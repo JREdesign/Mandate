@@ -1,0 +1,78 @@
+.city-marker {
+  color: #e6dbc7;
+  cursor: pointer;
+  transition: color .15s ease;
+}
+
+.city-marker[data-city-size="grande"] {
+  color: var(--color-mandate-text);
+}
+
+.city-marker-icon {
+  filter: drop-shadow(0 1px 1px #080e15) drop-shadow(0 0 1px #080e15);
+  transition: filter .15s ease, transform .15s ease;
+}
+
+.city-marker:is(:hover, :focus-visible) {
+  z-index: 1;
+  color: #fff3da;
+}
+
+.city-marker:is(:hover, :focus-visible) .city-marker-icon {
+  filter: drop-shadow(0 1px 1px #080e15) drop-shadow(0 0 4px #ffe2acb3);
+  transform: scale(1.1);
+}
+
+.city-marker[aria-pressed="true"] {
+  z-index: 2;
+  color: #ffd28b;
+}
+
+.city-marker[aria-pressed="true"] .city-marker-icon {
+  stroke-width: 2.25;
+  filter: drop-shadow(0 1px 1px #080e15) drop-shadow(0 0 3px #ffd28bcc) drop-shadow(0 0 8px #f4ae6a99);
+  transform: scale(1.15);
+}
+
+.city-marker:focus-visible {
+  outline: 0;
+}
+
+.city-marker:focus-visible .city-marker-icon {
+  filter: drop-shadow(0 1px 1px #080e15) drop-shadow(0 0 3px #fff3da) drop-shadow(0 0 7px #ffe2acb3);
+}
+
+.city-marker-count,
+.city-marker-label {
+  position: absolute;
+  font-weight: 700;
+  text-shadow: -1px 0 #080e15, 1px 0 #080e15, 0 -1px #080e15, 0 1px #080e15, 0 1px 5px #080e15;
+  pointer-events: none;
+}
+
+.city-marker-count {
+  top: 0;
+  right: 0;
+  color: var(--color-mandate-light);
+  font-size: 10px;
+  line-height: 1;
+}
+
+.city-marker-label {
+  top: calc(50% + 17px);
+  left: 50%;
+  display: none;
+  translate: -50% 0;
+  color: var(--color-mandate-text);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.city-marker-label[data-above="true"] {
+  top: auto;
+  bottom: calc(50% + 17px);
+}
+
+.city-marker:is(:hover, :focus-visible) .city-marker-label {
+  display: block;
+}

@@ -1,0 +1,1032 @@
+import React, {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { geoGraticule10, geoNaturalEarth1, geoPath } from 'd3-geo';
+import { feature, mesh } from 'topojson-client';
+import type { Feature, Geometry } from 'geojson';
+import { Compass, Minus, Plus } from 'lucide-react';
+import { MapCity, MapRegionMeta, Nation } from '../game/types';
+import { NationFlag } from './NationFlag';
+import { CityMarkers, placeCityMarkers } from './CityMarkers';
+import {
+  computeIdealZoomForRegion,
+  getRegionControllerId,
+  isCityVisibleOnMap,
+  loadProvinceLayer,
+  PROVINCE_DETAIL_ZOOM,
+  type ProvinceLayer,
+  LoadedWorldAtlas,
+  RawRegionProps,
+} from '../game/regions';
+
+export interface MapFocusTarget {
+  lon: number;
+  lat: number;
+  zoom?: number;
+  seq: number;
+}
+
+export interface WorldMapHandle {
+  zoomIn: () => void;
+  zoomOut: () => void;
+  resetCamera: () => void;
+  jumpToRegion: (region: MapRegionMeta) => void;
+  jumpToCity: (city: MapCity) => void;
+}
+
+interface WorldMapProps {
+  atlas: LoadedWorldAtlas | null;
+  nations: Record<string, Nation>;
+  regionControllers: Record<string, string>;
+  playerNationId: string;
+  selectedNationId: string | null;
+  selectedRegionId: string | null;
+  selectedCityId: string | null;
+  focusTarget: MapFocusTarget | null;
+  showRegionBorders: boolean;
+  isTitleMode: boolean;
+  onZoomChange?: (zoom: number) => void;
+  onSelectRegion?: (region: MapRegionMeta | null) => void;
+  onSelectCity: (city: MapCity | null) => void;
+}
+
+interface ProjectedRegionItem {
+  meta: MapRegionMeta;
+  pathD: string;
+  path2D: Path2D | null;
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+  px: number;
+  py: number;
+}
+
+interface ProjectedProvinceGroup {
+  items: ProjectedRegionItem[];
+  border: Path2D | null;
+}
+
+const MAP_WIDTH = 1040;
+const MAP_HEIGHT = 560;
+const MIN_ZOOM = 0.9;
+const MAX_ZOOM = 160;
+
+function clampPan(panX: number, panY: number, zoom: number): { x: number; y: number } {
+  const maxPanX = MAP_WIDTH * 0.56 * zoom;
+  const maxPanY = MAP_HEIGHT * 0.56 * zoom;
+  return {
+    x: Math.max(-maxPanX, Math.min(maxPanX, panX)),
+    y: Math.max(-maxPanY, Math.min(maxPanY, panY)),
+  };
+}
+
+export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function WorldMap(
+  {
+    atlas,
+    nations,
+    regionControllers,
+    playerNationId,
+    selectedNationId,
+    selectedRegionId,
+    selectedCityId,
+    focusTarget,
+    showRegionBorders,
+    isTitleMode,
+    onZoomChange,
+    onSelectRegion,
+    onSelectCity,
+  },
+  ref
+) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hitCtxRef = useRef<CanvasRenderingContext2D | null>(null);
+
+  const [viewportSize, setViewportSize] = useState({ w: 1040, h: 640 });
+  const [zoom, setZoom] = useState(isTitleMode ? 1.08 : 1.18);
+  const [pan, setPan] = useState({ x: isTitleMode ? 120 : 0, y: 8 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [provinceLayers, setProvinceLayers] = useState<Record<string, ProvinceLayer>>({});
+
+  const [hovered, setHovered] = useState<{
+    regionId: string;
+    x: number;
+    y: number;
+  } | null>(null);
+
+  const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number; moved: boolean }>({
+    x: 0,
+    y: 0,
+    panX: 0,
+    panY: 0,
+    moved: false,
+  });
+
+  // Notify parent whenever zoom level updates (drives top bar readout)
+  useEffect(() => {
+    onZoomChange?.(zoom);
+  }, [zoom, onZoomChange]);
+
+  // Track container dimensions cleanly for razor-sharp HiDPI Canvas rendering
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const syncSize = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setViewportSize((prev) =>
+          Math.abs(prev.w - rect.width) < 1 && Math.abs(prev.h - rect.height) < 1
+            ? prev
+            : { w: rect.width, h: rect.height }
+        );
+      }
+    };
+    syncSize();
+    const ro = new ResizeObserver(syncSize);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Lazily initialize offscreen hit-test context
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const hitCanvas = document.createElement('canvas');
+    hitCanvas.width = 1;
+    hitCanvas.height = 1;
+    hitCtxRef.current = hitCanvas.getContext('2d');
+  }, []);
+
+  // Projection & base graticule/sphere Path2D
+  const { projection, pathGen, graticulePath2D, spherePath2D } = useMemo(() => {
+    const proj = geoNaturalEarth1()
+      .scale(192)
+      .translate([MAP_WIDTH / 2, MAP_HEIGHT / 2 + 16]);
+    const pg = geoPath(proj);
+    const gratD = pg(geoGraticule10()) ?? '';
+    const sphD = pg({ type: 'Sphere' }) ?? '';
+    return {
+      projection: proj,
+      pathGen: pg,
+      graticulePath2D: typeof Path2D !== 'undefined' && gratD ? new Path2D(gratD) : null,
+      spherePath2D: typeof Path2D !== 'undefined' && sphD ? new Path2D(sphD) : null,
+    };
+  }, []);
+
+  const projectRegion = useCallback((shape: Feature<Geometry>, meta: MapRegionMeta): ProjectedRegionItem | null => {
+    const point = projection([meta.lon, meta.lat]);
+    if (meta.mapPoint && point) {
+      const [px, py] = point;
+      return { meta, px, py, pathD: '', path2D: null, minX: px, minY: py, maxX: px, maxY: py };
+    }
+    const pathD = pathGen(shape);
+    if (!pathD) return null;
+    const [[minX, minY], [maxX, maxY]] = pathGen.bounds(shape);
+    return {
+      meta,
+      pathD,
+      path2D: typeof Path2D !== 'undefined' ? new Path2D(pathD) : null,
+      minX: Number.isFinite(minX) ? minX : 0,
+      minY: Number.isFinite(minY) ? minY : 0,
+      maxX: Number.isFinite(maxX) ? maxX : MAP_WIDTH,
+      maxY: Number.isFinite(maxY) ? maxY : MAP_HEIGHT,
+      px: point?.[0] ?? MAP_WIDTH / 2,
+      py: point?.[1] ?? MAP_HEIGHT / 2,
+    };
+  }, [pathGen, projection]);
+
+  // Keep the first-level map projected and project provinces only as their regions enter view.
+  const { projectedRegions, projectedById } = useMemo(() => {
+    if (!atlas) {
+      return {
+        projectedRegions: [] as ProjectedRegionItem[],
+        projectedById: {} as Record<string, ProjectedRegionItem>,
+      };
+    }
+    const fc = feature(atlas.topology, atlas.topology.objects.regions);
+    const items: ProjectedRegionItem[] = [];
+    const byId: Record<string, ProjectedRegionItem> = {};
+
+    for (const f of fc.features as Array<Feature<Geometry, RawRegionProps>>) {
+      const id = f.properties?.id;
+      if (!id) continue;
+      const meta = atlas.regionsById[id];
+      if (!meta) continue;
+      const item = projectRegion(f, meta);
+      if (!item) continue;
+      items.push(item);
+      byId[id] = item;
+    }
+
+    return { projectedRegions: items, projectedById: byId };
+  }, [atlas, projectRegion]);
+
+  // Dynamic seam-free TopoJSON mesh borders
+  const { internalRegionMesh2D, smallDivisionMesh2D, sovereignBorderMesh2D, playerBorderMesh2D } = useMemo(() => {
+    if (!atlas || typeof Path2D === 'undefined') {
+      return {
+        internalRegionMesh2D: null as Path2D | null,
+        smallDivisionMesh2D: null as Path2D | null,
+        sovereignBorderMesh2D: null as Path2D | null,
+        playerBorderMesh2D: null as Path2D | null,
+      };
+    }
+    const obj = atlas.topology.objects.regions;
+    const ctrlOf = (geom: { properties?: unknown } | undefined): string => {
+      const p = geom?.properties as Partial<RawRegionProps> | undefined;
+      if (!p || !p.id || !p.n) return '';
+      return getRegionControllerId({ id: p.id, nationId: p.n }, regionControllers, nations);
+    };
+    const isSmallDivision = (geometry: { properties?: unknown }) => {
+      const nationId = (geometry.properties as Partial<RawRegionProps> | undefined)?.n;
+      return !!nationId && atlas.smallNationIds.has(nationId);
+    };
+
+    const internalD =
+      pathGen(
+        mesh(atlas.topology, obj, (a, b) => a !== b && !isSmallDivision(a) && !isSmallDivision(b) && ctrlOf(a) === ctrlOf(b))
+      ) ?? '';
+    const smallDivisionD = pathGen(mesh(atlas.topology, obj, (a, b) =>
+      a !== b && isSmallDivision(a) && isSmallDivision(b) && ctrlOf(a) === ctrlOf(b))) ?? '';
+    const sovereignD =
+      pathGen(
+        mesh(atlas.topology, obj, (a, b) => {
+          if (a === b) return true;
+          return ctrlOf(a) !== ctrlOf(b);
+        })
+      ) ?? '';
+    const playerD =
+      pathGen(
+        mesh(atlas.topology, obj, (a, b) => {
+          const aPlayer = ctrlOf(a) === playerNationId;
+          if (a === b) return aPlayer;
+          const bPlayer = ctrlOf(b) === playerNationId;
+          return aPlayer !== bPlayer;
+        })
+      ) ?? '';
+
+    return {
+      internalRegionMesh2D: internalD ? new Path2D(internalD) : null,
+      smallDivisionMesh2D: smallDivisionD ? new Path2D(smallDivisionD) : null,
+      sovereignBorderMesh2D: sovereignD ? new Path2D(sovereignD) : null,
+      playerBorderMesh2D: playerD ? new Path2D(playerD) : null,
+    };
+  }, [atlas, nations, regionControllers, playerNationId, pathGen]);
+
+  // Selected sovereign outer border mesh
+  const selectedNationBorder2D = useMemo(() => {
+    if (!atlas || !selectedNationId || typeof Path2D === 'undefined') return null;
+    const obj = atlas.topology.objects.regions;
+    const ctrlOf = (geom: { properties?: unknown } | undefined): string => {
+      const p = geom?.properties as Partial<RawRegionProps> | undefined;
+      if (!p || !p.id || !p.n) return '';
+      return getRegionControllerId({ id: p.id, nationId: p.n }, regionControllers, nations);
+    };
+    const selD =
+      pathGen(
+        mesh(atlas.topology, obj, (a, b) => {
+          const aSel = ctrlOf(a) === selectedNationId;
+          if (a === b) return aSel;
+          const bSel = ctrlOf(b) === selectedNationId;
+          return aSel !== bSel;
+        })
+      ) ?? '';
+    return selD ? new Path2D(selD) : null;
+  }, [atlas, selectedNationId, regionControllers, nations, pathGen]);
+
+  useEffect(() => {
+    setZoom(isTitleMode ? 1.08 : 1.18);
+    setPan({ x: isTitleMode ? 120 : 0, y: 8 });
+  }, [isTitleMode]);
+
+  const centerCameraAt = useCallback((lon: number, lat: number, requestedZoom: number) => {
+    const projected = projection([lon, lat]);
+    if (!projected) return;
+    const targetZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, requestedZoom));
+    const [px, py] = projected;
+    const nextPan = clampPan(
+      -(px - MAP_WIDTH / 2) * targetZoom,
+      -(py - MAP_HEIGHT / 2) * targetZoom,
+      targetZoom
+    );
+    setZoom(targetZoom);
+    setPan(nextPan);
+  }, [projection]);
+
+  // Fly camera to focused coordinate & zoom
+  useEffect(() => {
+    if (focusTarget) centerCameraAt(focusTarget.lon, focusTarget.lat, focusTarget.zoom ?? 8);
+  }, [centerCameraAt, focusTarget]);
+
+  const clientToSvgCoords = useCallback((clientX: number, clientY: number): [number, number] | null => {
+    const container = containerRef.current;
+    if (!container) return null;
+    const rect = container.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const scale = Math.min(rect.width / MAP_WIDTH, rect.height / MAP_HEIGHT);
+    const renderedW = MAP_WIDTH * scale;
+    const renderedH = MAP_HEIGHT * scale;
+    const offsetX = rect.left + (rect.width - renderedW) / 2;
+    const offsetY = rect.top + (rect.height - renderedH) / 2;
+    return [(clientX - offsetX) / scale, (clientY - offsetY) / scale];
+  }, []);
+
+  const zoomTowardPoint = useCallback(
+    (factor: number, clientX?: number, clientY?: number) => {
+      setZoom((prevZoom) => {
+        const nextZoom = Math.max(
+          MIN_ZOOM,
+          Math.min(MAX_ZOOM, Number((prevZoom * factor).toFixed(2)))
+        );
+        if (nextZoom === prevZoom) return prevZoom;
+
+        const ratio = nextZoom / prevZoom;
+        const svgPt =
+          clientX !== undefined && clientY !== undefined
+            ? clientToSvgCoords(clientX, clientY)
+            : [MAP_WIDTH / 2, MAP_HEIGHT / 2];
+
+        if (svgPt) {
+          const cx = svgPt[0] - MAP_WIDTH / 2;
+          const cy = svgPt[1] - MAP_HEIGHT / 2;
+          setPan((prevPan) =>
+            clampPan(cx - (cx - prevPan.x) * ratio, cy - (cy - prevPan.y) * ratio, nextZoom)
+          );
+        }
+        return nextZoom;
+      });
+    },
+    [clientToSvgCoords]
+  );
+
+  const resetCamera = useCallback(() => {
+    setZoom(isTitleMode ? 1.08 : 1.18);
+    setPan({ x: isTitleMode ? 120 : 0, y: 8 });
+  }, [isTitleMode]);
+
+  const jumpToRegion = useCallback(
+    (region: MapRegionMeta) => {
+      const zoomForSize = computeIdealZoomForRegion(region.span);
+      centerCameraAt(region.lon, region.lat, zoomForSize);
+      onSelectRegion?.(region);
+    },
+    [centerCameraAt, onSelectRegion]
+  );
+
+  const jumpToCity = useCallback((city: MapCity) => {
+    centerCameraAt(city.lon, city.lat, Math.max(zoom, 18));
+    onSelectCity(city);
+  }, [centerCameraAt, onSelectCity, zoom]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      zoomIn: () => zoomTowardPoint(1.6),
+      zoomOut: () => zoomTowardPoint(0.625),
+      resetCamera,
+      jumpToRegion,
+      jumpToCity,
+    }),
+    [zoomTowardPoint, resetCamera, jumpToRegion, jumpToCity]
+  );
+
+  // Shared exact camera viewBox (keeps Canvas 2D and SVG overlay pixel-locked at 1x–160x)
+  const vbW = MAP_WIDTH / zoom;
+  const vbH = MAP_HEIGHT / zoom;
+  const vbX = MAP_WIDTH / 2 - (MAP_WIDTH / 2 + pan.x) / zoom;
+  const vbY = MAP_HEIGHT / 2 - (MAP_HEIGHT / 2 + pan.y) / zoom;
+  const scale = Math.min(viewportSize.w / vbW, viewportSize.h / vbH);
+  const offsetX = (viewportSize.w - vbW * scale) / 2 - vbX * scale;
+  const offsetY = (viewportSize.h - vbH * scale) / 2 - vbY * scale;
+
+  const visibleRegions = useMemo(() => {
+    const minX = -offsetX / scale;
+    const minY = -offsetY / scale;
+    const maxX = (viewportSize.w - offsetX) / scale;
+    const maxY = (viewportSize.h - offsetY) / scale;
+    return projectedRegions.filter(item => item.maxX >= minX && item.minX <= maxX && item.maxY >= minY && item.minY <= maxY);
+  }, [projectedRegions, offsetX, offsetY, scale, viewportSize]);
+
+  const occupiedParentIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const id of Object.keys(regionControllers)) {
+      const parent = atlas?.regionsById[id]?.parentRegionId;
+      if (parent) ids.add(parent);
+    }
+    return ids;
+  }, [atlas, regionControllers]);
+
+  const provinceDetail = !isTitleMode && zoom >= PROVINCE_DETAIL_ZOOM;
+  const detailedRegions = useMemo(() => isTitleMode ? [] : visibleRegions.filter(({ meta }) =>
+    atlas?.provincesByRegionId[meta.id] && (provinceDetail || occupiedParentIds.has(meta.id))),
+  [atlas, isTitleMode, occupiedParentIds, provinceDetail, visibleRegions]);
+  const detailedNations = [...new Set(detailedRegions.map(item => item.meta.nationId))].sort().join(',');
+
+  useEffect(() => {
+    if (!detailedNations) return;
+    let active = true;
+    for (const nationId of detailedNations.split(',')) {
+      loadProvinceLayer(nationId)
+        .then(layer => {
+          if (active) setProvinceLayers(previous => previous[nationId] ? previous : { ...previous, [nationId]: layer });
+        })
+        .catch(error => {
+          if (active) console.error(`No se pudieron cargar las provincias de ${nationId}`, error);
+        });
+    }
+    return () => { active = false; };
+  }, [detailedNations]);
+
+  const provinceProjectionCache = useMemo(() => new Map<string, ProjectedProvinceGroup>(), [atlas, projectRegion]);
+  const provinceGroups = useMemo(() => {
+    const groups = new Map<string, ProjectedProvinceGroup>();
+    for (const { meta: parent } of detailedRegions) {
+      const layer = provinceLayers[parent.nationId];
+      const shapes = layer?.shapesByRegionId[parent.id];
+      if (!atlas || !shapes?.length) continue;
+
+      let group = provinceProjectionCache.get(parent.id);
+      if (!group) {
+        const items: ProjectedRegionItem[] = [];
+        for (const shape of shapes) {
+          const meta = shape.properties && atlas.regionsById[shape.properties.id];
+          const projected = meta && projectRegion(feature(layer.topology, shape) as Feature<Geometry>, meta);
+          if (projected) items.push(projected);
+        }
+        const borderD = pathGen(mesh(layer.topology, { type: 'GeometryCollection', geometries: shapes }, (a, b) => a !== b));
+        group = { items, border: borderD && typeof Path2D !== 'undefined' ? new Path2D(borderD) : null };
+        provinceProjectionCache.set(parent.id, group);
+      }
+
+      groups.set(parent.id, group);
+    }
+    return groups;
+  }, [atlas, detailedRegions, pathGen, projectRegion, provinceLayers, provinceProjectionCache]);
+
+  const cityPoints = useMemo(() => {
+    if (!atlas || isTitleMode) return [];
+    const territory = { nations, regionControllers, playerNationId };
+    return atlas.cities.flatMap(city => {
+      if (!isCityVisibleOnMap(city, atlas, territory)) return [];
+      if (!city.capitalOfNationId && city.size === 'pequeña' && zoom < 12 && city.id !== selectedCityId) return [];
+      const point = projection([city.lon, city.lat]);
+      return point ? [{ city, x: point[0] * scale + offsetX, y: point[1] * scale + offsetY }] : [];
+    });
+  }, [atlas, isTitleMode, nations, regionControllers, playerNationId, projection, offsetX, offsetY, scale, zoom, selectedCityId]);
+  const cityMarkers = useMemo(() => placeCityMarkers(cityPoints, viewportSize, selectedCityId), [cityPoints, viewportSize, selectedCityId]);
+
+  const internalBorderOpacity = !showRegionBorders
+    ? 0
+    : zoom >= 20
+    ? 0.62
+    : zoom >= 5
+    ? 0.48
+    : zoom >= 2
+    ? 0.34
+    : 0.2;
+
+  // High-speed HiDPI Canvas 2D renderer with viewport frustum culling (<10ms per frame even at 160x)
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const cw = Math.max(1, viewportSize.w);
+    const ch = Math.max(1, viewportSize.h);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.round(cw * dpr);
+    const targetH = Math.round(ch * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#111820';
+    ctx.fillRect(0, 0, cw, ch);
+
+    ctx.save();
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(scale, scale);
+
+    // 1. Ocean Sphere with deep cartographic vignette
+    if (spherePath2D) {
+      const grad = ctx.createRadialGradient(
+        MAP_WIDTH * 0.5,
+        MAP_HEIGHT * 0.46,
+        20,
+        MAP_WIDTH * 0.5,
+        MAP_HEIGHT * 0.46,
+        MAP_WIDTH * 0.62
+      );
+      grad.addColorStop(0, '#1d2730');
+      grad.addColorStop(0.7, '#151d25');
+      grad.addColorStop(1, '#111820');
+      ctx.fillStyle = grad;
+      ctx.fill(spherePath2D);
+      ctx.strokeStyle = '#3a454e';
+      ctx.lineWidth = 0.9 / scale;
+      ctx.stroke(spherePath2D);
+    }
+
+    // 2. Cartographic Graticule
+    if (graticulePath2D) {
+      ctx.strokeStyle = 'rgba(58, 69, 78, 0.5)';
+      ctx.lineWidth = 0.5 / scale;
+      ctx.stroke(graticulePath2D);
+    }
+
+    // 3. Frustum-culled Regional Territory Fills
+    for (const item of visibleRegions) {
+      const controllerId = getRegionControllerId(item.meta, regionControllers, nations);
+      const isPlayerRegion = controllerId === playerNationId;
+      const sovereign = nations[controllerId];
+      const fill = sovereign ? sovereign.color : '#1c2b3a';
+
+      ctx.globalAlpha = isPlayerRegion ? 0.94 : 0.87;
+      ctx.fillStyle = fill;
+      if (item.path2D) {
+        ctx.fill(item.path2D);
+      } else if (item.meta.mapPoint) {
+        ctx.beginPath();
+        ctx.arc(item.px, item.py, 2.4 / scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // Clip the detailed layer to the existing first-level map, keeping the global coastline consistent.
+    for (const [regionId, group] of provinceGroups) {
+      const parent = projectedById[regionId];
+      if (!parent?.path2D) continue;
+      ctx.save();
+      ctx.clip(parent.path2D);
+      const parentController = getRegionControllerId(parent.meta, regionControllers, nations);
+      if (occupiedParentIds.has(regionId)) {
+        for (const item of group.items) {
+          const controller = getRegionControllerId(item.meta, regionControllers, nations);
+          if (item.path2D && controller !== parentController) {
+            ctx.fillStyle = nations[controller]?.color ?? '#1c2b3a';
+            ctx.fill(item.path2D);
+          }
+        }
+      }
+      if (group.border && provinceDetail && showRegionBorders) {
+        ctx.strokeStyle = 'rgba(8, 18, 30, .67)';
+        ctx.lineWidth = .55 / scale;
+        ctx.setLineDash([2.4 / scale, 2 / scale]);
+        ctx.stroke(group.border);
+      }
+      ctx.restore();
+    }
+
+    if (smallDivisionMesh2D && showRegionBorders && zoom >= 4.5) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(8, 18, 30, .67)';
+      ctx.lineWidth = .55 / scale;
+      ctx.setLineDash([2.4 / scale, 2 / scale]);
+      ctx.stroke(smallDivisionMesh2D);
+      ctx.restore();
+    }
+
+    // 4. Internal Sub-National Regional Borders
+    if (internalRegionMesh2D && internalBorderOpacity > 0) {
+      ctx.strokeStyle = `rgba(10, 20, 32, ${internalBorderOpacity})`;
+      ctx.lineWidth = 0.65 / scale;
+      ctx.stroke(internalRegionMesh2D);
+    }
+
+    // 5. International Sovereign Frontiers
+    if (sovereignBorderMesh2D) {
+      ctx.strokeStyle = '#071019';
+      ctx.lineWidth = 1.15 / scale;
+      ctx.stroke(sovereignBorderMesh2D);
+    }
+
+    // 6. Player territory outline (includes Ceuta, Melilla, islands)
+    if (playerBorderMesh2D) {
+      ctx.strokeStyle = '#b6a486';
+      ctx.lineWidth = 1.55 / scale;
+      ctx.stroke(playerBorderMesh2D);
+    }
+
+    // 7. Selected Non-Player Sovereign Outline
+    if (selectedNationBorder2D && selectedNationId !== playerNationId) {
+      ctx.strokeStyle = '#f5dfb3';
+      ctx.lineWidth = 1.45 / scale;
+      ctx.stroke(selectedNationBorder2D);
+    }
+
+    ctx.restore();
+  }, [
+    viewportSize,
+    offsetX,
+    offsetY,
+    scale,
+    spherePath2D,
+    graticulePath2D,
+    visibleRegions,
+    provinceGroups,
+    provinceDetail,
+    occupiedParentIds,
+    projectedById,
+    showRegionBorders,
+    smallDivisionMesh2D,
+    zoom,
+    nations,
+    regionControllers,
+    playerNationId,
+    selectedNationId,
+    internalRegionMesh2D,
+    internalBorderOpacity,
+    sovereignBorderMesh2D,
+    playerBorderMesh2D,
+    selectedNationBorder2D,
+  ]);
+
+  const clientToMapCoords = useCallback(
+    (clientX: number, clientY: number): [number, number] | null => {
+      const container = containerRef.current;
+      if (!container) return null;
+      const rect = container.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const scale = Math.min(rect.width / vbW, rect.height / vbH);
+      const offsetX = (rect.width - vbW * scale) / 2 - vbX * scale;
+      const offsetY = (rect.height - vbH * scale) / 2 - vbY * scale;
+      const localX = clientX - rect.left;
+      const localY = clientY - rect.top;
+      return [(localX - offsetX) / scale, (localY - offsetY) / scale];
+    },
+    [vbX, vbY, vbW, vbH]
+  );
+
+  const findRegionAtClientPoint = useCallback(
+    (clientX: number, clientY: number): ProjectedRegionItem | null => {
+      const hitCtx = hitCtxRef.current;
+      if (!hitCtx || projectedRegions.length === 0) return null;
+      const mapPt = clientToMapCoords(clientX, clientY);
+      if (!mapPt) return null;
+      const [mx, my] = mapPt;
+
+      let best: ProjectedRegionItem | null = null;
+      let nearestPoint: ProjectedRegionItem | null = null;
+      let pointDistance = 5 / scale;
+      for (const item of visibleRegions) {
+        if (item.meta.mapPoint) {
+          const distance = Math.hypot(mx - item.px, my - item.py);
+          if (distance < pointDistance) {
+            nearestPoint = item;
+            pointDistance = distance;
+          }
+          continue;
+        }
+        if (!item.path2D) continue;
+        if (mx < item.minX || mx > item.maxX || my < item.minY || my > item.maxY) continue;
+        if (hitCtx.isPointInPath(item.path2D, mx, my)) {
+          if (!best || item.meta.span < best.meta.span) {
+            best = item;
+          }
+        }
+      }
+      return best ?? nearestPoint;
+    },
+    [clientToMapCoords, scale, visibleRegions]
+  );
+
+  const handleWheel = (e: React.WheelEvent) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.3 : 0.77;
+    zoomTowardPoint(factor, e.clientX, e.clientY);
+  };
+
+  const handleDoubleClick = (e: React.MouseEvent) => {
+    if (dragStartRef.current.moved) return;
+    zoomTowardPoint(2.1, e.clientX, e.clientY);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    setIsDragging(true);
+    dragStartRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      panX: pan.x,
+      panY: pan.y,
+      moved: false,
+    };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+
+    if (!isDragging) {
+      const target = e.target as Element | null;
+      if (target?.closest('[data-map-ui="true"]')) {
+        if (hovered) setHovered(null);
+        return;
+      }
+      const hit = findRegionAtClientPoint(e.clientX, e.clientY);
+      if (hit && rect) {
+        setHovered({
+          regionId: hit.meta.id,
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top,
+        });
+      } else if (hovered) {
+        setHovered(null);
+      }
+      return;
+    }
+
+    const baseScale = rect
+      ? Math.min(rect.width / MAP_WIDTH, rect.height / MAP_HEIGHT) || 1
+      : 1;
+    const dx = (e.clientX - dragStartRef.current.x) / baseScale;
+    const dy = (e.clientY - dragStartRef.current.y) / baseScale;
+    if (
+      Math.abs(e.clientX - dragStartRef.current.x) > 4 ||
+      Math.abs(e.clientY - dragStartRef.current.y) > 4
+    ) {
+      dragStartRef.current.moved = true;
+    }
+    setPan(clampPan(dragStartRef.current.panX + dx, dragStartRef.current.panY + dy, zoom));
+  };
+
+  const handlePointerUp = () => {
+    setIsDragging(false);
+  };
+
+  const handleMapClick = (e: React.MouseEvent) => {
+    if (dragStartRef.current.moved) return;
+    const target = e.target as Element | null;
+    if (target?.closest('[data-map-ui="true"]')) return;
+    const hit = findRegionAtClientPoint(e.clientX, e.clientY);
+    onSelectRegion?.(hit?.meta ?? null);
+    if (!hit && selectedCityId) onSelectCity(null);
+  };
+
+  // Dynamic regional name labels inside current viewport when zoomed in
+  const visibleRegionLabels = useMemo(() => {
+    if (!atlas || isTitleMode || zoom < 4.5) return [];
+    const minSpan = zoom >= 40 ? 0 : zoom >= 18 ? 0.04 : zoom >= 9 ? 0.5 : 1.6;
+    const inView = ({ px, py }: ProjectedRegionItem) => px >= vbX && px <= vbX + vbW && py >= vbY && py <= vbY + vbH;
+    const labels = new Map<string, { item: ProjectedRegionItem; name: string; country: boolean; selected: boolean }>();
+    for (const item of visibleRegions) {
+      if (!inView(item)) continue;
+      const { id, nationId, name, span, areaKm2 } = item.meta;
+      const selected = id === selectedRegionId;
+      const country = nationId !== playerNationId && atlas.smallNationIds.has(nationId);
+      if (!country && !selected && span < minSpan) continue;
+      const key = country ? nationId : id;
+      const existing = labels.get(key);
+      if (!existing || selected || (!existing.selected && areaKm2 > existing.item.meta.areaKm2)) {
+        labels.set(key, { item, name: country ? nations[nationId]?.name ?? name : name, country, selected });
+      }
+    }
+    const ordered = [...labels].sort(([, a], [, b]) =>
+      Number(b.selected) - Number(a.selected) || Number(b.country) - Number(a.country) || b.item.meta.areaKm2 - a.item.meta.areaKm2);
+    const occupied = cityMarkers.map(({ x, y, diameter }) => {
+      const radius = (diameter / 2 + 2) / scale;
+      return { x: (x - offsetX) / scale, y: (y - offsetY) / scale, width: radius, height: radius };
+    });
+    const results: Array<{ key: string; name: string; country: boolean; selected: boolean; x: number; y: number }> = [];
+    for (const [key, label] of ordered) {
+      const fontSize = (label.selected || label.country ? 10.5 : 8.5) / zoom;
+      const { px: x, py } = label.item;
+      const width = fontSize * label.name.length * .29 + 3 / scale;
+      const height = fontSize * .65;
+      const shift = 22 / scale + height;
+      const y = [py, py + shift, py - shift].find(candidate =>
+        candidate >= vbY + height && candidate <= vbY + vbH - height &&
+        !occupied.some(other => Math.abs(other.x - x) < other.width + width &&
+          Math.abs(other.y - candidate) < other.height + height));
+      if (y === undefined) continue;
+      occupied.push({ x, y, width, height });
+      results.push({ key, name: label.name, country: label.country, selected: label.selected, x, y });
+      if (results.length === 42) break;
+    }
+    return results;
+  }, [atlas, cityMarkers, isTitleMode, nations, offsetX, offsetY, playerNationId, scale, selectedRegionId, vbX, vbY, vbW, vbH, visibleRegions, zoom]);
+
+  const hoveredItem = hovered ? projectedById[hovered.regionId] : null;
+  const hoveredControllerId = hoveredItem
+    ? getRegionControllerId(hoveredItem.meta, regionControllers, nations)
+    : null;
+  const hoveredSovereign = hoveredControllerId ? nations[hoveredControllerId] : null;
+  const hoveredOriginalNation = hoveredItem ? nations[hoveredItem.meta.nationId] : null;
+
+  const selectedRegionItem = selectedRegionId ? projectedById[selectedRegionId] : null;
+  const highlightedPoint = selectedRegionItem?.meta.mapPoint ? selectedRegionItem : hoveredItem?.meta.mapPoint ? hoveredItem : null;
+  const usesFineOutline = (item: ProjectedRegionItem) => atlas?.smallNationIds.has(item.meta.nationId);
+  const fineDash = `${2.4 / scale} ${2 / scale}`;
+
+  return (
+    <div
+      ref={containerRef}
+      data-testid="world-map-stage"
+      data-zoom={zoom.toFixed(2)}
+      data-regions-loaded={projectedRegions.length}
+      className={`relative h-full w-full overflow-hidden bg-mandate-canvas select-none ${
+        isDragging ? 'cursor-grabbing' : hoveredItem ? 'cursor-pointer' : 'cursor-grab'
+      }`}
+      onWheel={handleWheel}
+      onDoubleClick={handleDoubleClick}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onClick={handleMapClick}
+      onPointerLeave={() => {
+        setIsDragging(false);
+        setHovered(null);
+      }}
+    >
+      {/* Layer A: High-Speed HiDPI Canvas 2D renderer for all 3,109 sub-national regions & dynamic borders */}
+      <canvas
+        ref={canvasRef}
+        aria-label="Mapa geopolítico mundial regional de alta resolución"
+        className="block h-full w-full"
+      />
+
+      {/* Layer B: Lightweight Pixel-Locked SVG Overlay for Highlights & Regional Labels */}
+      <svg
+        viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`}
+        preserveAspectRatio="xMidYMid meet"
+        className="pointer-events-none absolute inset-0 h-full w-full"
+        aria-hidden="false"
+      >
+        <g>
+          {highlightedPoint && !isTitleMode && (
+            <circle cx={highlightedPoint.px} cy={highlightedPoint.py} r={4 / scale}
+              fill="none" stroke="#ffe7b8" strokeWidth={1 / scale} />
+          )}
+          {/* Hovered Region Highlight */}
+          {hoveredItem?.pathD && (
+            <path
+              d={hoveredItem.pathD}
+              fill="#ffffff"
+              fillOpacity={0.14}
+              stroke="#eef5fc"
+              strokeWidth={usesFineOutline(hoveredItem) ? 0.7 / scale : 1.1 / zoom}
+              strokeDasharray={usesFineOutline(hoveredItem) ? fineDash : undefined}
+              pointerEvents="none"
+            />
+          )}
+
+          {/* Selected Specific Region Highlight */}
+          {selectedRegionItem?.pathD && !isTitleMode && (
+            <path
+              d={selectedRegionItem.pathD}
+              fill="#f7ddb0"
+              fillOpacity={0.18}
+              stroke="#ffe7b8"
+              strokeWidth={usesFineOutline(selectedRegionItem) ? 0.9 / scale : 1.55 / zoom}
+              strokeDasharray={usesFineOutline(selectedRegionItem) ? fineDash : undefined}
+              pointerEvents="none"
+            />
+          )}
+
+          {/* Dynamic Regional Cartographic Labels on Medium/Deep Zoom */}
+          {visibleRegionLabels.length > 0 && (
+            <g pointerEvents="none">
+              {visibleRegionLabels.map(({ key, name, country, selected: isSelected, x, y }) => {
+                const fontSize = (isSelected || country ? 10.5 : 8.5) / zoom;
+                return (
+                  <text
+                    key={`lbl-${key}`}
+                    data-map-label={country ? 'country' : 'region'}
+                    x={x}
+                    y={y}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fill={isSelected ? '#fff2d6' : '#dce6f0'}
+                    fillOpacity={isSelected ? 0.98 : 0.82}
+                    stroke="#07101a"
+                    strokeWidth={2.2 / zoom}
+                    paintOrder="stroke"
+                    fontSize={fontSize}
+                    fontFamily="DM Sans, sans-serif"
+                    fontWeight={isSelected ? '700' : '600'}
+                  >
+                    {name}
+                  </text>
+                );
+              })}
+            </g>
+          )}
+        </g>
+      </svg>
+
+      {atlas && cityMarkers.length > 0 && (
+        <CityMarkers
+          markers={cityMarkers}
+          regionsById={atlas.regionsById}
+          nations={nations}
+          viewport={viewportSize}
+          selectedCityId={selectedCityId}
+          onSelect={onSelectCity}
+          onExpand={city => centerCameraAt(city.lon, city.lat, Math.max(4, zoom * 2.4))}
+        />
+      )}
+
+      {/* Loading Indicator while 10m Atlas Loads */}
+      {!atlas && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-mandate-canvas/80 text-xs text-mandate-muted">
+          Cargando cartografía regional 10m...
+        </div>
+      )}
+
+      {/* Hover Tooltip for Region + Sovereign Nation */}
+      {hovered && hoveredItem && hoveredSovereign && (
+        <div
+          className="pointer-events-none absolute z-30 min-w-[215px] max-w-[270px] border-t border-mandate-border bg-mandate-canvas/96 px-3 py-2.5 text-xs shadow-lg"
+          style={{
+            left: Math.min(
+              (containerRef.current?.clientWidth ?? 900) - 280,
+              Math.max(12, hovered.x + 16)
+            ),
+            top: Math.min(
+              (containerRef.current?.clientHeight ?? 600) - 115,
+              Math.max(68, hovered.y + 14)
+            ),
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold text-mandate-text truncate">{hoveredItem.meta.name}</span>
+            <span className="font-mono-num text-[11px] text-mandate-accent shrink-0">
+              ${Math.round(hoveredSovereign.gdp).toLocaleString('es-ES')}B
+            </span>
+          </div>
+          <div className="mt-1 flex items-center gap-1.5 text-[11px] text-mandate-accent">
+            <NationFlag nation={hoveredSovereign} size="xs" />
+            <span className="truncate font-medium">{hoveredSovereign.name}</span>
+            {hoveredOriginalNation && hoveredOriginalNation.id !== hoveredSovereign.id && (
+              <span className="text-mandate-muted truncate">(antes {hoveredOriginalNation.name})</span>
+            )}
+          </div>
+          <div className="mt-1 flex items-center justify-between gap-1.5 text-[11px] text-mandate-muted">
+            <span className="truncate">
+              {hoveredSovereign.region} · {hoveredSovereign.bloc}
+            </span>
+            {hoveredSovereign.id === playerNationId && (
+              <span className="shrink-0 font-medium text-mandate-accent">Tu Nación</span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Title-Mode Only Bottom-Right Zoom Controls (in playing mode, all map controls live in the unified top bar) */}
+      {isTitleMode && (
+        <div
+          data-map-ui="true"
+          onPointerDown={(e) => e.stopPropagation()}
+          className="absolute right-5 bottom-5 z-20 flex items-center gap-1 border-t border-mandate-border/75 bg-mandate-canvas/93 px-1"
+        >
+          <span className="font-mono-num px-2 text-[11px] text-mandate-muted select-none">
+            {zoom >= 10 ? `${Math.round(zoom)}×` : `${zoom.toFixed(1)}×`}
+          </span>
+          <button
+            type="button"
+            aria-label="Acercar mapa"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              zoomTowardPoint(1.6);
+            }}
+            className="map-control grid h-8 w-8 place-items-center"
+          >
+            <Plus className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Alejar mapa"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              zoomTowardPoint(0.625);
+            }}
+            className="map-control grid h-8 w-8 place-items-center"
+          >
+            <Minus className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Centrar mapa"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              resetCamera();
+            }}
+            className="map-control flex h-8 items-center gap-1.5 px-2.5 text-xs whitespace-nowrap"
+          >
+            <Compass className="h-3.5 w-3.5" />
+            <span>Centrar</span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+});

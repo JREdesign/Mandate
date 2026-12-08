@@ -1,0 +1,298 @@
+import { addDays, daysBetween } from './calendar';
+import { randomDraw } from './characters';
+import { CIVIC_ISSUES, GROUP_BY_ID, LAW_BY_ID, SOCIAL_GROUPS } from './civicData';
+import { concernDrivers, explainTotal, organizationOpinions, popularityExplanation, positionExplanation, socialPosition, votePreference } from './opinions';
+import { billAxis, billValue, clamp, currentValue, lawTitle, policyChange, policyEffects, policyIntensity, round1, round3, validValue } from './policies';
+import { getGovernmentMajorityStatus, normalizePartyShares } from './politics';
+import { advancePersonnel } from './personnel';
+import { ageCorruption, corruptionIndex } from './integrity';
+import { addNews } from './news';
+import type { BillRecord, BillText, CivicState, CivicIssue, GameState, OpinionModifier, PendingBill, PoliticalContact, ScheduledEvent, SimulatedNewsEvent, VoteResult } from './types';
+
+export { createCivicState, contactOrganization } from './characters';
+export { holdMeeting, meetingUnavailable } from './meetings';
+export { billAxis, policyEffects, policyChange } from './policies';
+export { socialPosition } from './opinions';
+
+export function hasSimpleMajority(vote: Pick<VoteResult, 'yes' | 'no'>): boolean {
+  return vote.yes > vote.no;
+}
+
+export interface GroupReaction {
+  contact: PoliticalContact;
+  score: number;
+  stake: number;
+  reason: string;
+  modifiers: OpinionModifier[];
+}
+
+export function billOutlook(state: Pick<GameState, 'politics' | 'civic'>, text: BillText, pledges: string[] = []) {
+  const { politics, civic } = state;
+  const law = LAW_BY_ID[text.lawId];
+  const groups: GroupReaction[] = civic.contacts.filter(c => c.kind === 'social').map(contact => {
+    const stake = GROUP_BY_ID[contact.affiliationId]?.interests[law.issue] ?? 0;
+    const pledged = pledges.includes(contact.id);
+    const { value: score, modifiers } = positionExplanation(contact, text, civic, pledged);
+    let reason = law.debate[score >= 0 ? 0 : 1];
+    if (law.control) reason = score > 10 ? 'Valora positivamente el cambio propuesto.' : score < -10 ? 'El cambio perjudica sus prioridades.' : 'Mantiene reservas sobre la medida.';
+    if (pledged) reason = 'Su representante ha comprometido apoyo público.';
+    return { contact, score, stake, reason, modifiers };
+  });
+  const weight = (g: GroupReaction) => GROUP_BY_ID[g.contact.affiliationId].reach * (.3 + Math.abs(g.stake));
+  const totalWeight = groups.reduce((sum, g) => sum + weight(g), 0);
+  const publicSignal = groups.reduce((sum, g) => sum + g.score * weight(g), 0) / totalWeight;
+  const publicSupport = Math.round(50 + publicSignal / 2);
+  const result: VoteResult = { yes: 0, no: 0, abstain: 0, byParty: {} };
+  const explanations: Record<string, OpinionModifier[]> = {};
+  const minister = civic.contacts.find(c => c.id === civic.cabinet[law.ministry]);
+  const blockade = politics.brokenPactIds.length > 0 && getGovernmentMajorityStatus(politics).coalitionSeats < politics.absoluteMajority;
+  for (const party of politics.parties.filter(p => p.seats > 0)) {
+    const formerPartner = politics.brokenPactIds.includes(party.id);
+    if (formerPartner || blockade && !politics.coalitionPartyIds.includes(party.id)) {
+      result.byParty[party.id] = { yes: 0, no: party.seats, abstain: 0 };
+      result.no += party.seats;
+      explanations[party.id] = [{ id: 'base', label: 'Disponibilidad inicial', value: 50 },
+        { id: 'ruptura', label: formerPartner ? 'Disciplina de voto tras la ruptura del pacto' : 'Bloqueo de la oposición al Gobierno en minoría', value: -50 }];
+      continue;
+    }
+    const delegates = civic.contacts.filter(c => c.kind === 'parlamentario' && c.affiliationId === party.id);
+    let personal = 0;
+    let personalPosition = 0;
+    let influence = 0;
+    let agreement = 0;
+    for (const delegate of delegates) {
+      const reach = delegate.influence * (delegate.postId?.startsWith('parlamentario-') ? 5 : 1);
+      const preference = votePreference(state, delegate, text);
+      personal += (preference.modifiers.find(m => m.id === 'relacion-presidente')?.value ?? 0) * reach;
+      personalPosition += (preference.modifiers.find(m => m.id === 'afinidad-ley')?.value ?? 0) * reach;
+      if (pledges.includes(delegate.id)) agreement += reach;
+      influence += reach;
+    }
+    let pressure = 0;
+    let reach = 0;
+    for (const g of groups) {
+      const link = weight(g) * Math.pow(clamp(1 - Math.abs(g.contact.axis - party.axis) / 155, .1, 1), 2);
+      pressure += link * g.score;
+      reach += link;
+    }
+    const ministerAxis = minister ? (law.dimension === 'social' ? minister.socialAxis : minister.axis) : 0;
+    const partyAxis = law.dimension === 'social' && delegates.length ? delegates.reduce((total, c) => total + c.socialAxis, 0) / delegates.length : party.axis;
+    const ministerSupport = minister ? (1 - Math.abs(partyAxis - ministerAxis) / 100) * minister.competence / 22 : 0;
+    const intensity = policyIntensity(text, currentValue(civic, law.id));
+    const rows: OpinionModifier[] = [
+      { id: 'base', label: 'Disponibilidad inicial', value: 50 },
+      { id: 'ideologia', label: 'Afinidad del partido con la medida', value: round1((24 - Math.abs(partyAxis - billAxis(text, civic)) * .48) * Math.min(1.5, intensity + .3)) },
+      { id: 'coalicion', label: 'Gobierno, coalición u oposición', value: party.id === politics.rulingPartyId ? 27 : politics.coalitionPartyIds.includes(party.id) ? 10 : -12 },
+      { id: 'relaciones', label: 'Relación de sus parlamentarios contigo', value: influence ? round1(personal / influence) : 0 },
+      { id: 'criterio', label: 'Criterio personal de sus parlamentarios', value: influence ? round1(personalPosition / influence) : 0, detail: 'Influyen también los valores y las prioridades de sus representantes.' },
+      { id: 'grupos', label: 'Presión de organizaciones próximas', value: round1(pressure / reach * .34) },
+      { id: 'ministro', label: `Mediación de ${minister?.name ?? 'la cartera'}`, value: round1(ministerSupport), detail: 'Influyen la competencia del ministro y su proximidad al partido.' },
+    ];
+    if (minister && pledges.includes(minister.id)) rows.push({ id: 'patrocinio', label: 'Defensa del proyecto por el ministro', value: round1(2 + minister.competence * .05) });
+    const raw = rows.reduce((sum, row) => sum + row.value, 0);
+    const preliminary = clamp(raw, 2, 98);
+    if (preliminary !== raw) rows.push({ id: 'limite-inicial', label: 'Límite de apoyo antes de los acuerdos', value: round1(preliminary - raw) });
+    const pledgeGain = influence ? (100 - preliminary) * agreement / influence * .8 : 0;
+    rows.push({ id: 'compromisos', label: 'Votos comprometidos en audiencia', value: round1(pledgeGain), detail: 'La dirección del grupo pesa cinco veces más que un diputado.' });
+    const support = explainTotal(rows, 2, 98);
+    const abstain = Math.round(party.seats * (1 - Math.abs(support.value - 50) / 50) * .15);
+    const yes = Math.round((party.seats - abstain) * support.value / 100);
+    const no = party.seats - yes - abstain;
+    result.byParty[party.id] = { yes, no, abstain };
+    explanations[party.id] = support.modifiers;
+    result.yes += yes;
+    result.no += no;
+    result.abstain += abstain;
+  }
+  return { result, publicSupport, groups, explanations };
+}
+
+export function proposalUnavailable(state: GameState, lawId: string, value?: number): string | undefined {
+  const law = LAW_BY_ID[lawId];
+  if (!law || state.phase !== 'playing') return 'Medida no disponible.';
+  if (plenaryOpen(state)) return 'Hay una sesión de votación en curso.';
+  if (state.civic.bills.some(b => LAW_BY_ID[b.lawId].policyId === law.policyId)) return 'Esta medida ya se está tramitando.';
+  if (state.politics.pendingInvestiture || state.politics.calledElectionDate || addDays(state.currentDate, 7) >= state.politics.nextScheduledElectionDate) return 'El Congreso se reabre tras la investidura.';
+  const proposed = value ?? law.control?.proposal ?? 1;
+  if (law.control && !validValue(lawId, proposed)) return 'Introduce una cantidad válida dentro del intervalo.';
+  if (Math.abs(proposed - currentValue(state.civic, lawId)) < .0001) return 'Coincide con el valor vigente.';
+}
+
+export function proposeBill(state: GameState, lawId: string, value?: number): GameState {
+  if (proposalUnavailable(state, lawId, value)) return state;
+  const number = state.civic.billNumber + 1;
+  const bill: PendingBill = {
+    id: `ley-${number}`, lawId, value: value ?? LAW_BY_ID[lawId].control?.proposal, amended: false,
+    originalValue: currentValue(state.civic, lawId), introduced: state.currentDate, voteDate: addDays(state.currentDate, 7), pledges: [],
+  };
+  const contacts = state.civic.contacts.map(c => {
+    const reaction = socialPosition(c, bill, state.civic);
+    const modifier: OpinionModifier = { id: `propuesta-${bill.id}`, label: `Propuesta · ${LAW_BY_ID[lawId].title}`, value: round1(reaction * .07), expiresOn: addDays(state.currentDate, 21), detail: lawTitle(bill) };
+    return { ...c, modifiers: [...c.modifiers, modifier] };
+  });
+  const event: ScheduledEvent = {
+    id: `pleno-${bill.id}`, linkedEntityId: bill.id, date: bill.voteDate, title: lawTitle(bill),
+    kind: 'votacion_ley', notes: 'Votación por mayoría simple.', pauseOnReach: true, status: 'pending',
+  };
+  return {
+    ...state, civic: { ...state.civic, contacts, bills: [...state.civic.bills, bill], billNumber: number },
+    agenda: [...state.agenda, event].sort((a, b) => a.date.localeCompare(b.date)),
+  };
+}
+
+function closeBill(civic: CivicState, bill: PendingBill, record: BillRecord): CivicState {
+  const contacts = civic.contacts.map(c => {
+    const proposal = c.modifiers.find(m => m.id === `propuesta-${bill.id}`);
+    const modifiers = c.modifiers.filter(m => m.id !== `propuesta-${bill.id}`);
+    if (record.status !== 'aprobada' && proposal) {
+      modifiers.push({ ...proposal, id: `memoria-${bill.id}`, label: `${record.status === 'retirada' ? 'Recuerda la propuesta' : 'Expectativas frustradas'} · ${LAW_BY_ID[bill.lawId].title}`, value: record.status === 'retirada' ? Math.min(0, proposal.value) : -Math.abs(proposal.value) * .7, expiresOn: addDays(record.date, 30) });
+    }
+    return { ...c, modifiers };
+  });
+  return { ...civic, contacts, bills: civic.bills.filter(b => b.id !== bill.id), history: [record, ...civic.history].slice(0, 80),
+    plenary: { ...civic.plenary, queue: civic.plenary.queue.filter(id => id !== bill.id) } };
+}
+
+export function withdrawBill(state: GameState, billId?: string): GameState {
+  const bill = state.civic.bills.find(b => !billId || b.id === billId);
+  if (!bill) return state;
+  const record: BillRecord = { ...bill, date: state.currentDate, status: 'retirada' };
+  const keep = (event: ScheduledEvent) => !(event.kind === 'votacion_ley' && event.linkedEntityId === bill.id);
+  return { ...state, civic: closeBill(state.civic, bill, record), agenda: state.agenda.filter(keep), dueEventsToday: state.dueEventsToday.filter(keep) };
+}
+
+export function monthlyPolicyBalance(civic: CivicState): number {
+  return round3(Object.values(civic.enacted).reduce((sum, text) => sum + policyEffects(text).budget, 0));
+}
+
+function civicNews(state: GameState, id: string, headline: string, summary: string, category: SimulatedNewsEvent['category'] = 'politica'): SimulatedNewsEvent {
+  const nation = state.nations[state.playerNationId];
+  return { id, date: state.currentDate, time: '09:00', scope: 'nacional', category, nationId: nation.id, nationName: nation.name, headline, summary, impacts: ['Reacción política y social'] };
+}
+
+function resolveBill(state: GameState, bill: PendingBill) {
+  const { result, publicSupport } = billOutlook(state, bill, bill.pledges);
+  const passed = hasSimpleMajority(result);
+  const law = LAW_BY_ID[bill.lawId];
+  const record: BillRecord = { ...bill, date: state.currentDate, status: passed ? 'aprobada' : 'rechazada', result };
+  let civic = closeBill(state.civic, bill, record);
+  let nation = state.nations[state.playerNationId];
+  if (passed) {
+    const effects = policyChange(bill, civic.enacted[law.policyId]);
+    nation = {
+      ...nation, gdpGrowth: round3(clamp(nation.gdpGrowth + effects.growth, -6, 10)),
+      inflation: round3(clamp(nation.inflation + effects.inflation, .2, 24)),
+      stability: clamp(nation.stability + effects.stability, 15, 98),
+      technology: clamp(nation.technology + effects.technology, 20, 99),
+    };
+    civic = { ...civic, enacted: { ...civic.enacted, [law.policyId]: { lawId: bill.lawId, value: bill.value, amended: bill.amended } } };
+  }
+  const momentum = passed ? (publicSupport - 50) * .045 + .5 : -1.5;
+  civic = { ...civic, president: { ...civic.president, modifiers: [...civic.president.modifiers, {
+    id: `pleno-${bill.id}`, label: `${passed ? 'Aprobación' : 'Derrota parlamentaria'} · ${law.title}`, value: round1(momentum), expiresOn: addDays(state.currentDate, 21),
+  }] } };
+  const tally = `${result.yes} sí · ${result.no} no · ${result.abstain} ${result.abstain === 1 ? 'abstención' : 'abstenciones'}`;
+  const title = `${passed ? 'Aprobada' : 'Rechazada'} · ${lawTitle(bill)}`;
+  const updateEvent = (event: ScheduledEvent) => event.kind === 'votacion_ley' && event.linkedEntityId === bill.id ? { ...event, title, notes: tally } : event;
+  return {
+    state: { ...state, civic, nations: { ...state.nations, [nation.id]: nation },
+      agenda: state.agenda.map(updateEvent), dueEventsToday: state.dueEventsToday.map(updateEvent),
+      leader: { ...state.leader, popularity: clamp(state.leader.popularity + momentum) } },
+    news: civicNews(state, `news-pleno-${bill.id}`, title, `${tally}. El apoyo social estimado es del ${publicSupport} %.`),
+  };
+}
+
+export function plenaryOpen(state: GameState): boolean {
+  return !!state.civic.plenary.result || state.civic.plenary.queue.length > 0;
+}
+
+export function castPlenaryVote(state: GameState, billId: string): GameState {
+  const session = state.civic.plenary;
+  if (session.result || session.queue[0] !== billId) return state;
+  const bill = state.civic.bills.find(b => b.id === billId);
+  if (!bill) return state;
+  const { state: voted, news } = resolveBill(state, bill);
+  const civic = voted.civic;
+  return addNews({ ...voted, civic: { ...civic, plenary: { ...civic.plenary, result: civic.history[0] } } }, [news]);
+}
+
+export function acknowledgeVote(state: GameState, billId: string): GameState {
+  if (state.civic.plenary.result?.id !== billId) return state;
+  return { ...state, civic: { ...state.civic, plenary: { ...state.civic.plenary, result: null } },
+    dueEventsToday: state.dueEventsToday.filter(e => e.linkedEntityId !== billId) };
+}
+
+/** Every way of advancing time goes through the same daily pipeline. */
+export function advanceCivicDay(state: GameState, triggered: ScheduledEvent[], newsIssue?: CivicIssue) {
+  let next = state;
+  const news: SimulatedNewsEvent[] = [];
+  if (state.politics.pendingInvestiture) {
+    for (const bill of state.civic.bills) next = withdrawBill(next, bill.id);
+  }
+  const turnover = advancePersonnel(next);
+  const civic = { ...turnover.civic };
+  turnover.reports.forEach((report, i) => news.push(civicNews(next, `news-relevo-${state.currentDate}-${i}`, report.split('.')[0], report)));
+  const due = civic.bills.filter(b => b.voteDate <= state.currentDate).map(b => b.id);
+  civic.plenary = { ...civic.plenary, queue: [...new Set([...civic.plenary.queue, ...due])] };
+  civic.corruption = ageCorruption(civic, state.currentDate);
+  const nation = next.nations[next.playerNationId];
+  civic.performance = { inflation: nation.inflation, gdpGrowth: nation.gdpGrowth, stability: nation.stability, debtRatio: nation.debtRatio };
+  civic.contacts = civic.contacts.map(c => {
+    const modifiers = c.modifiers.filter(m => (!m.expiresOn || m.expiresOn > state.currentDate) && m.id !== 'ausencia-familiar');
+    if (c.familyRole) {
+      const lastVisit = c.interactions.filter(i => i.action === 'familia').at(-1);
+      const absence = lastVisit ? daysBetween(lastVisit.date, state.currentDate) : state.dayCount;
+      if (absence > 20) modifiers.push({ id: 'ausencia-familiar', label: 'Poco tiempo compartido', value: -Math.min(12, Math.floor((absence - 20) / 7)), detail: 'Dedicar tiempo a este allegado mejora la relación.' });
+    }
+    return { ...c, modifiers };
+  });
+  civic.president = { ...civic.president, stress: round1(clamp(civic.president.stress + .15)), modifiers: civic.president.modifiers.filter(m => !m.expiresOn || m.expiresOn > state.currentDate) };
+  civic.attention = { ...civic.attention };
+  const opinions = organizationOpinions({ ...next, civic });
+  for (const issue of CIVIC_ISSUES) {
+    const target = concernDrivers({ ...next, civic }, issue, opinions).reduce((total, factor) => total + factor.value, 0);
+    civic.attention[issue] = round1(clamp(civic.attention[issue] + (target - civic.attention[issue]) * .085 + (newsIssue === issue ? 6 : 0)));
+  }
+  civic.dossiers = { ...civic.dossiers };
+  for (const [id, dossier] of Object.entries(civic.dossiers)) {
+    if (dossier.status !== 'pendiente' || dossier.dueDate > state.currentDate) continue;
+    const contact = civic.contacts.find(c => c.id === id)!;
+    const evidence = randomDraw(civic.seed, `expediente-${id}`) > contact.integrity * .65;
+    civic.dossiers[id] = { ...dossier, status: 'completo', finding: evidence ? 'Indicios documentados de financiación opaca en su entorno.' : 'La investigación concluye sin pruebas comprometedoras.', leverage: evidence ? 30 + randomDraw(civic.seed, `pruebas-${id}`, 45) : 0 };
+    news.push(civicNews(next, `news-expediente-${id}`, `Informe reservado sobre ${contact.name}`, 'Los servicios de información han entregado el expediente a Presidencia. Puedes consultarlo en la ficha del personaje.'));
+  }
+  civic.organizations = { ...civic.organizations };
+  for (const [id, org] of Object.entries(civic.organizations)) {
+    if (org.until && org.until <= state.currentDate) civic.organizations[id] = { ...org, mobilization: 'calma', until: undefined };
+  }
+  const candidate = SOCIAL_GROUPS
+    .filter(g => g.category !== 'secta' && (!civic.organizations[g.id].lastActionDate || addDays(civic.organizations[g.id].lastActionDate!, 14) <= state.currentDate))
+    .filter(g => randomDraw(civic.seed, `reaccion-${g.id}-${state.currentDate}`) < 14)
+    .map(g => ({ group: g, opinion: opinions[g.id] }))
+    .sort((a, b) => a.opinion - b.opinion)[0];
+  if (candidate && candidate.opinion < 35) {
+    const g = candidate.group;
+    const action = g.category === 'sindicato' ? 'huelga' : 'protesta';
+    const editorial = g.category === 'medio';
+    civic.organizations[g.id] = { mobilization: editorial ? 'calma' : action, until: editorial ? undefined : addDays(state.currentDate, 5), lastActionDate: state.currentDate };
+    news.push(civicNews(next, `news-grupo-${g.id}-${state.currentDate}`, `${g.name} ${editorial ? 'publica una crítica al Gobierno' : action === 'huelga' ? 'convoca paros' : 'convoca una protesta'}`,
+      `La valoración del Ejecutivo cae a ${Math.round(candidate.opinion)}/100 en esta organización. Su representante reclama una reunión con el Presidente.`, 'sociedad'));
+  }
+  next = { ...next, civic };
+  const strikes = Object.values(civic.organizations).filter(g => g.mobilization === 'huelga').length;
+  const balance = state.currentDate.endsWith('-01') ? monthlyPolicyBalance(civic) : 0;
+  if (balance || strikes) {
+    const funds = nation.treasury + balance;
+    next.nations = { ...next.nations, [nation.id]: { ...next.nations[nation.id],
+      treasury: round3(Math.max(0, funds)), debtRatio: nation.debtRatio + (funds < 0 ? -funds / nation.gdp * 100 : 0),
+      gdpGrowth: round3(clamp(next.nations[nation.id].gdpGrowth - strikes * .015, -6, 10)),
+      stability: clamp(next.nations[nation.id].stability - strikes * .1, 15, 98),
+    } };
+  }
+  const target = popularityExplanation(next).value;
+  const change = (target - next.leader.popularity) * .08;
+  const pollShift = change * .09 - Math.max(0, corruptionIndex(civic) - 30) * .0018;
+  const parties = normalizePartyShares(next.politics.parties.map(p => ({ ...p, pollingShare: Math.max(.1, p.pollingShare + (p.id === next.politics.rulingPartyId ? pollShift : -pollShift / (next.politics.parties.length - 1))) })));
+  next = { ...next, leader: { ...next.leader, popularity: round1(clamp(next.leader.popularity + change)) }, politics: { ...next.politics, parties } };
+  return { state: next, news };
+}

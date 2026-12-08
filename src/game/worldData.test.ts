@@ -1,0 +1,183 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { geoContains } from 'd3-geo';
+import { feature } from 'topojson-client';
+import { createInitialGameState, LOCKED_PLAYABLE_NATION_ID, SCENARIOS } from './worldData.ts';
+import { formatCalendarDateShort } from './calendar.ts';
+import { CONTINENTS, MAP_CITIES } from './geography.ts';
+import {
+  buildWorldRegionsAtlas,
+  computeIdealZoomForRegion,
+  formatRegionArea,
+  getRegionControllerId,
+  isCityVisibleOnMap,
+  normalizeSearchText,
+  setTerritorialController,
+  type ProvinceCatalog,
+  type ProvinceTopology,
+  type WorldRegionsTopology,
+} from './regions.ts';
+import {
+  buildGenericRegionalFlagSvg,
+  getOfficialFlagUrl,
+  sanitizeSvgMarkup,
+} from './flags.ts';
+
+test('createInitialGameState locks playable nation to Spain and initializes leader', () => {
+  const state = createInitialGameState('multipolar-2026', '840', 'title');
+  assert.equal(state.phase, 'title');
+  assert.equal(state.playerNationId, LOCKED_PLAYABLE_NATION_ID);
+  assert.equal(state.playerNationId, '724');
+  assert.equal(state.currentDate, '2026-01-01');
+  assert.equal(state.dayCount, 1);
+  assert.deepEqual(state.agenda, []);
+  assert.ok(state.leader.name.length > 0);
+  assert.ok(state.leader.popularity >= 15 && state.leader.popularity <= 90);
+  assert.ok(Object.keys(state.nations).length >= 230, 'Expected at least 230 real-world countries');
+  assert.equal(state.nations['724'].name, 'España');
+  assert.deepEqual(state.regionControllers, {});
+});
+
+test('scenario modifiers adjust initial nation stats and leader popularity cleanly', () => {
+  const base = createInitialGameState('multipolar-2026', '724', 'playing');
+  const shock = createInitialGameState('energy-shock-2026', '724', 'playing');
+  assert.equal(SCENARIOS.length, 3);
+  assert.ok(shock.nations['724'].stability < base.nations['724'].stability);
+  assert.ok(shock.nations['724'].inflation > base.nations['724'].inflation);
+  assert.ok(shock.leader.popularity < base.leader.popularity);
+  assert.equal(formatCalendarDateShort(shock.currentDate), '1 jul 2026');
+});
+
+test('regional helpers resolve controllers, search normalization, and deep enclave zoom', () => {
+  const state = createInitialGameState('multipolar-2026', '724', 'playing');
+  const ceuta = { id: 'ES-CE', nationId: '724' };
+
+  assert.equal(getRegionControllerId(ceuta, {}, state.nations), '724');
+  assert.equal(getRegionControllerId(ceuta, { 'ES-CE': '504' }, state.nations), '504');
+  assert.equal(normalizeSearchText('Cataluña / Andalucía'), 'cataluna / andalucia');
+
+  const enclaveZoom = computeIdealZoomForRegion(0.05);
+  const largeRegionZoom = computeIdealZoomForRegion(14);
+  assert.ok(enclaveZoom >= 100, `Expected deep zoom for tiny enclaves, got ${enclaveZoom}`);
+  assert.ok(largeRegionZoom < enclaveZoom);
+});
+
+test('every country or territory in the map belongs to exactly one continent in the catalog', () => {
+  const { nations } = createInitialGameState();
+  const ids = CONTINENTS.flatMap(continent => continent.nationIds);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.deepEqual(ids.sort(), Object.keys(nations).sort());
+  for (const continent of CONTINENTS) {
+    for (const id of continent.nationIds) assert.equal(nations[id].continentId, continent.id);
+  }
+  assert.equal(nations['484'].continentId, 'america-del-norte');
+  assert.equal(nations['076'].continentId, 'america-del-sur');
+  assert.equal(nations['724'].continentId, 'europa');
+});
+
+test('Spanish city markers lie inside their regions and cover every Spanish territory in the atlas', () => {
+  const topology: WorldRegionsTopology = JSON.parse(readFileSync(new URL('../../public/world-regions-10m.topo.json', import.meta.url), 'utf8'));
+  const atlas = buildWorldRegionsAtlas(topology);
+  const features = feature(topology, topology.objects.regions).features;
+  const cities = atlas.cities.filter(city => atlas.regionsById[city.regionId].nationId === '724');
+  assert.equal(cities.length, MAP_CITIES.length);
+  assert.deepEqual(cities.filter(city => city.size === 'grande').map(city => city.id), ['madrid', 'barcelona', 'valencia']);
+  assert.deepEqual(new Set(cities.map(city => city.size)), new Set(['grande', 'mediana', 'pequeña']));
+  const covered = new Set(cities.map(city => city.regionId));
+  assert.deepEqual([...covered].sort(), atlas.regionsByOriginalNation['724'].map(region => region.id).sort());
+  for (const city of cities) {
+    const territory = features.find(region => (region.properties as { id: string })?.id === city.regionId);
+    assert.ok(territory && geoContains(territory, [city.lon, city.lat]), city.name);
+  }
+});
+
+test('the province atlas preserves regions and defines the smallest territories', () => {
+  const topology: WorldRegionsTopology = JSON.parse(readFileSync(new URL('../../public/world-regions-10m.topo.json', import.meta.url), 'utf8'));
+  const provinces: ProvinceCatalog = JSON.parse(readFileSync(new URL('../../public/world-provinces-10m.json', import.meta.url), 'utf8'));
+  const spain: ProvinceTopology = JSON.parse(readFileSync(new URL('../../public/provinces/724.topo.json', import.meta.url), 'utf8'));
+  const atlas = buildWorldRegionsAtlas(topology, provinces, spain);
+
+  assert.equal(new Set(provinces.map(([id]) => id)).size, provinces.length);
+  assert.equal(atlas.regions.length, topology.objects.regions.geometries.length);
+  assert.ok(atlas.regions.every(region => Number.isFinite(region.areaKm2) && region.areaKm2 > 0));
+  assert.equal(atlas.regionsById['TV-TUVALU'].areaKm2, 26);
+  assert.equal(atlas.regionsById['TV-TUVALU'].mapPoint, true);
+  assert.equal(atlas.territorialUnits.filter(unit => unit.nationId === '724').length, 52);
+  assert.equal(atlas.territorialUnits.filter(unit => unit.nationId === '724' && unit.parentRegionId).length, 50);
+  assert.equal(atlas.provincesByRegionId['ES-ANDALUCIA'].length, 8);
+  assert.ok(atlas.territorialUnits.some(unit => unit.nationId === '250' && unit.parentRegionId));
+  assert.ok(atlas.territorialUnits.some(unit => unit.nationId === '380' && unit.parentRegionId));
+  assert.equal(formatRegionArea(atlas.regionsById['ES-ANDALUCIA'].areaKm2), '87.628.000.000 m²');
+
+  for (const id of ['020', '674']) {
+    assert.ok(atlas.smallNationIds.has(id));
+    assert.deepEqual(atlas.territorialUnits.filter(unit => unit.nationId === id).map(unit => unit.id).sort(),
+      atlas.regionsByOriginalNation[id].map(region => region.id).sort());
+  }
+  const provinceOf = (cityId: string) => atlas.cities.find(city => city.id === cityId)?.provinceId;
+  assert.equal(provinceOf('madrid'), 'ES-P-28');
+  assert.equal(provinceOf('sevilla'), 'ES-P-41');
+  assert.equal(provinceOf('barcelona'), 'ES-P-08');
+  assert.equal(provinceOf('ceuta'), undefined);
+  assert.equal(provinceOf('melilla'), undefined);
+
+  const state = createInitialGameState('multipolar-2026', '724', 'playing');
+  const legacyState = { ...state, regionControllers: { 'ES-ANDALUCIA': '250' } };
+  const [first, second] = atlas.provincesByRegionId['ES-ANDALUCIA'];
+  assert.equal(getRegionControllerId(first, legacyState.regionControllers, state.nations), '250');
+  const updated = setTerritorialController(legacyState, atlas, first.id, '724');
+  assert.equal(getRegionControllerId(first, updated.regionControllers, state.nations), '724');
+  assert.equal(getRegionControllerId(second, updated.regionControllers, state.nations), '250');
+  assert.equal(setTerritorialController(updated, atlas, 'ES-ANDALUCIA', '724'), updated);
+  assert.equal(setTerritorialController(updated, atlas, 'ES-ML', '250').regionControllers['ES-ML'], '250');
+});
+
+test('the map shows capitals worldwide and other cities only under player control', () => {
+  const topology: WorldRegionsTopology = JSON.parse(readFileSync(new URL('../../public/world-regions-10m.topo.json', import.meta.url), 'utf8'));
+  const provinces: ProvinceCatalog = JSON.parse(readFileSync(new URL('../../public/world-provinces-10m.json', import.meta.url), 'utf8'));
+  const spain: ProvinceTopology = JSON.parse(readFileSync(new URL('../../public/provinces/724.topo.json', import.meta.url), 'utf8'));
+  const atlas = buildWorldRegionsAtlas(topology, provinces, spain);
+  const state = createInitialGameState('multipolar-2026', '724', 'playing');
+  const capitals = atlas.cities.filter(city => city.capitalOfNationId);
+  const represented = new Set(capitals.map(city => city.capitalOfNationId));
+
+  assert.equal(new Set(atlas.cities.map(city => city.id)).size, atlas.cities.length);
+  assert.equal(capitals.length, represented.size);
+  assert.deepEqual(Object.keys(state.nations).filter(id => !represented.has(id)), ['334', '905']);
+  for (const city of capitals) {
+    assert.equal(city.capitalOfNationId, atlas.regionsById[city.regionId].nationId);
+    assert.equal(city.name, state.nations[city.capitalOfNationId!].capital);
+    assert.ok(Math.abs(city.lon) <= 180 && Math.abs(city.lat) <= 90, city.name);
+    assert.ok(isCityVisibleOnMap(city, atlas, state), city.name);
+  }
+
+  const ronda = atlas.cities.find(city => city.id === 'ronda')!;
+  const sevilla = atlas.cities.find(city => city.id === 'sevilla')!;
+  const madrid = atlas.cities.find(city => city.id === 'madrid')!;
+  assert.ok(isCityVisibleOnMap(ronda, atlas, state));
+  assert.equal(ronda.provinceId, 'ES-P-29');
+  const occupied = setTerritorialController(state, atlas, 'ES-P-29', '504');
+  assert.ok(!isCityVisibleOnMap(ronda, atlas, occupied));
+  assert.ok(isCityVisibleOnMap(sevilla, atlas, occupied));
+  assert.ok(isCityVisibleOnMap(madrid, atlas, { ...state, playerNationId: '250' }));
+  assert.ok(!isCityVisibleOnMap(sevilla, atlas, { ...state, playerNationId: '250' }));
+});
+
+test('vector flag helpers resolve official flags, generic fallbacks, and sanitize SVGs', () => {
+  assert.equal(getOfficialFlagUrl('724'), '/flags/es.svg');
+  assert.equal(getOfficialFlagUrl('999'), null);
+
+  const generic = buildGenericRegionalFlagSvg({
+    id: '999',
+    region: 'Europa Occidental',
+    bloc: 'No Alineados',
+    color: '#3b6c94',
+  });
+  assert.ok(generic.includes('<svg') && generic.includes('viewBox="0 0 600 400"') && generic.includes('</svg>'));
+
+  const sanitized = sanitizeSvgMarkup(
+    '<svg viewBox="0 0 90 60" onload="alert(1)"><script>evil()</script><rect width="90" height="60" fill="#123"/></svg>'
+  );
+  assert.ok(sanitized && !sanitized.includes('<script') && !sanitized.includes('onload'));
+});

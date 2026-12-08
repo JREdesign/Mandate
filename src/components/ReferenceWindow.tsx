@@ -1,0 +1,314 @@
+import { useId, useMemo, useState } from 'react';
+import { MapPin, Search, X } from 'lucide-react';
+import { formatCalendarDateShort } from '../game/calendar';
+import { LAW_BY_ID } from '../game/civicData';
+import { corruptionFactors, corruptionIndex } from '../game/integrity';
+import { GAME_MENUS, SOCIETY_SECTIONS, type ReferenceWindowTarget } from '../game/navigation';
+import { explainTotal } from '../game/opinions';
+import { currentValue, valueLabel } from '../game/policies';
+import { formatRegionArea, getCityControllerId, normalizeSearchText, type LoadedWorldAtlas } from '../game/regions';
+import type { GameState, MapCity, MapRegionMeta, Nation } from '../game/types';
+import { PublicOpinion } from './CivicWorkspace';
+import { ModifierRows } from './Explain';
+import { renderGameSectionIcon } from './MinistryDock';
+import { NationFlag } from './NationFlag';
+import { PersonalityDirectory } from './PersonalityDirectory';
+
+interface ReferenceWindowProps {
+  target: ReferenceWindowTarget;
+  state: GameState;
+  atlas: LoadedWorldAtlas | null;
+  onMeet: (contactId: string) => void;
+  onShowRegion: (region: MapRegionMeta) => void;
+  onShowCity: (city: MapCity) => void;
+  onClose: () => void;
+}
+
+interface DirectoryEntry {
+  id: string;
+  name: string;
+  detail: string;
+  nation?: Nation;
+  onLocate?: () => void;
+}
+
+const number = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
+const formatNumber = (value: number) => number.format(value);
+
+function ReferenceDirectory({ entries, searchLabel }: { entries: DirectoryEntry[]; searchLabel: string }) {
+  const [query, setQuery] = useState('');
+  const term = normalizeSearchText(query);
+  const results = entries.filter(entry => normalizeSearchText(`${entry.name} ${entry.detail}`).includes(term));
+
+  return (
+    <>
+      <label className="directory-search mb-3">
+        <Search className="size-4 shrink-0" aria-hidden="true" />
+        <input type="search" aria-label={searchLabel} placeholder={searchLabel} value={query} onChange={event => setQuery(event.target.value)} />
+      </label>
+      {results.length ? (
+        <ul className="divide-y divide-mandate-border/60 border-y border-mandate-border/60">
+          {results.map(({ id, name, detail, nation, onLocate }) => (
+            <li key={id} className="flex items-center justify-between gap-3 py-2.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                {nation && <NationFlag nation={nation} />}
+                <div>
+                  <strong className="block text-sm font-medium">{name}</strong>
+                  <span className="text-xs text-mandate-muted">{detail}</span>
+                </div>
+              </div>
+              {onLocate && (
+                <button type="button" className="civic-link shrink-0" aria-label={`Ver ${name} en el mapa`} onClick={onLocate}>
+                  <MapPin className="size-3.5" aria-hidden="true" /> Ver en el mapa
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : <p className="civic-muted">No hay resultados.</p>}
+    </>
+  );
+}
+
+function RegionDirectory({ state, atlas, onShowRegion }: {
+  state: GameState;
+  atlas: LoadedWorldAtlas;
+  onShowRegion: (region: MapRegionMeta) => void;
+}) {
+  const [nationId, setNationId] = useState(state.playerNationId);
+  const [query, setQuery] = useState('');
+  const countries = useMemo(() => Object.keys(atlas.regionsByOriginalNation)
+    .map(id => state.nations[id])
+    .filter(Boolean)
+    .sort((a, b) => a.name.localeCompare(b.name, 'es')), [atlas, state.nations]);
+  const term = normalizeSearchText(query);
+  const rows = (atlas.regionsByOriginalNation[nationId] ?? []).flatMap(region => {
+    const provinces = atlas.provincesByRegionId[region.id] ?? [];
+    const matchesRegion = normalizeSearchText(region.name).includes(term);
+    const matches = matchesRegion ? provinces : provinces.filter(province => normalizeSearchText(province.name).includes(term));
+    return matchesRegion || matches.length ? [{ region, provinces: matches, total: provinces.length }] : [];
+  });
+
+  return (
+    <>
+      <div className="directory-filters">
+        <label className="flex items-center gap-2 text-mandate-muted">
+          País
+          <select className="civic-select" value={nationId} onChange={event => {
+            setNationId(event.target.value);
+            setQuery('');
+          }}>
+            {countries.map(country => <option key={country.id} value={country.id}>{country.name}</option>)}
+          </select>
+        </label>
+        <label className="directory-search">
+          <Search className="size-4 shrink-0" aria-hidden="true" />
+          <input type="search" aria-label="Buscar región o provincia" placeholder="Buscar región o provincia" value={query} onChange={event => setQuery(event.target.value)} />
+        </label>
+      </div>
+      {!rows.length && <p className="civic-muted">No hay resultados.</p>}
+      <ul className="divide-y divide-mandate-border/60 border-y border-mandate-border/60">
+        {rows.map(({ region, provinces, total }) => (
+          <li key={region.id} className="py-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <strong className="block text-sm font-medium">{region.name}</strong>
+                <span className="font-mono-num text-xs text-mandate-muted">{formatRegionArea(region.areaKm2)}</span>
+              </div>
+              <button type="button" className="civic-link shrink-0" aria-label={`Ver ${region.name} en el mapa`} onClick={() => onShowRegion(region)}>
+                <MapPin className="size-3.5" aria-hidden="true" /> Ver en el mapa
+              </button>
+            </div>
+            {provinces.length > 0 && (
+              <details key={term} open={term ? true : undefined} className="mt-2 pl-3">
+                <summary className="cursor-pointer text-xs text-mandate-light">{total === 1 ? '1 provincia' : `${total} provincias`}</summary>
+                <ul className="mt-1 divide-y divide-mandate-border/40 border-l border-mandate-border/60 pl-2.5">
+                  {provinces.map(province => (
+                    <li key={province.id} className="flex flex-wrap justify-between gap-x-3 py-1.5 text-xs">
+                      <span>{province.name}</span>
+                      <span className="font-mono-num text-mandate-muted">{formatRegionArea(province.areaKm2)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function Territory({ id, state, atlas, onShowRegion, onShowCity }: Pick<ReferenceWindowProps, 'state' | 'atlas' | 'onShowRegion' | 'onShowCity'> & {
+  id: Extract<ReferenceWindowTarget, { menu: 'territorio' }>['id'];
+}) {
+  if (id === 'recursos-naturales') {
+    return <p className="civic-muted">Este escenario todavía no tiene un inventario de recursos naturales.</p>;
+  }
+  if (!atlas) return <p className="civic-muted">El atlas aún no está disponible.</p>;
+
+  if (id === 'regiones') {
+    return <RegionDirectory state={state} atlas={atlas} onShowRegion={onShowRegion} />;
+  }
+
+  const entries = atlas.cities.filter(city =>
+    getCityControllerId(city, atlas, state.regionControllers, state.nations) === state.playerNationId,
+  ).map(city => ({
+    id: city.id,
+    name: city.name,
+    detail: atlas.regionsById[city.regionId].name,
+    onLocate: () => onShowCity(city),
+  })).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  return <ReferenceDirectory entries={entries} searchLabel="Buscar ciudad" />;
+}
+
+function International({ id, state }: { id: Extract<ReferenceWindowTarget, { menu: 'internacional' }>['id']; state: GameState }) {
+  const nations = useMemo(() => Object.values(state.nations).sort((a, b) => a.name.localeCompare(b.name, 'es')), [state.nations]);
+
+  if (id === 'paises') {
+    const entries = nations.map(nation => ({
+      id: nation.id,
+      name: nation.name,
+      detail: `${nation.capital} · ${nation.region} · ${nation.bloc}`,
+      nation,
+    }));
+    return <ReferenceDirectory entries={entries} searchLabel="Buscar país, capital o bloque" />;
+  }
+
+  if (id === 'organizaciones-internacionales') {
+    const groups = new Map<string, number>();
+    for (const { bloc } of nations) {
+      if (bloc !== 'No Alineados') groups.set(bloc, (groups.get(bloc) ?? 0) + 1);
+    }
+    return (
+      <section className="civic-panel">
+        <h3>Bloques del escenario</h3>
+        <dl className="divide-y divide-mandate-border/60">
+          {[...groups].sort(([a], [b]) => a.localeCompare(b, 'es')).map(([bloc, count]) => (
+            <div key={bloc} className="flex justify-between gap-3 py-2.5">
+              <dt className="text-sm">{bloc}</dt>
+              <dd className="text-xs text-mandate-muted">{count} {count === 1 ? 'país o territorio' : 'países o territorios'}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    );
+  }
+
+  const securityNews = state.newsFeed.filter(event => event.scope === 'mundial' && event.category === 'seguridad');
+  return (
+    <section className="civic-panel">
+      <h3>Noticias de seguridad internacional</h3>
+      {!securityNews.length && <p className="civic-muted">Todavía no hay noticias de seguridad internacional.</p>}
+      <ul className="divide-y divide-mandate-border/60">
+        {securityNews.map(event => (
+          <li key={event.id} className="py-3">
+            <time className="text-xs text-mandate-muted" dateTime={event.date}>{formatCalendarDateShort(event.date)} · {event.nationName}</time>
+            <h4 className="mt-1">{event.headline}</h4>
+            <p className="civic-muted">{event.summary}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Metrics({ values }: { values: { label: string; value: string }[] }) {
+  return (
+    <dl className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+      {values.map(({ label, value }) => (
+        <div key={label} className="rounded border border-mandate-border bg-mandate-raised/60 px-3 py-2.5">
+          <dt className="text-xs text-mandate-muted">{label}</dt>
+          <dd className="font-mono-num mt-1 text-base text-mandate-light">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Indicators({ id, state, onMeet }: Pick<ReferenceWindowProps, 'state' | 'onMeet'> & {
+  id: Extract<ReferenceWindowTarget, { menu: 'indicadores' }>['id'];
+}) {
+  const nation = state.nations[state.playerNationId];
+
+  switch (id) {
+    case 'economia':
+      return <Metrics values={[
+        { label: 'PIB', value: `${formatNumber(nation.gdp)} mil millones USD` },
+        { label: 'Crecimiento anualizado', value: `${formatNumber(nation.gdpGrowth)} %` },
+        { label: 'Inflación anual', value: `${formatNumber(nation.inflation)} %` },
+        { label: 'Tesoro', value: `${formatNumber(nation.treasury)} mil millones USD` },
+        { label: 'Deuda pública', value: `${formatNumber(nation.debtRatio)} % del PIB` },
+      ]} />;
+    case 'demografia':
+      return <Metrics values={[{ label: 'Población total', value: `${formatNumber(nation.population)} millones` }]} />;
+    case 'empleo':
+      return <Metrics values={[
+        { label: 'Atención pública al empleo', value: `${formatNumber(state.civic.attention.empleo)}/100` },
+        ...['smi', 'jornada', 'prestacion-paro'].map(lawId => ({
+          label: LAW_BY_ID[lawId].title,
+          value: valueLabel(lawId, currentValue(state.civic, lawId)),
+        })),
+      ]} />;
+    case 'desarrollo':
+      return <Metrics values={[
+        { label: 'Tecnología', value: `${formatNumber(nation.technology)}/100` },
+        { label: 'PIB por habitante', value: nation.population > 0 ? `${formatNumber(nation.gdp * 1000 / nation.population)} USD` : 'Sin datos' },
+      ]} />;
+    case 'corrupcion':
+      return (
+        <div className="space-y-4">
+          <Metrics values={[{ label: 'Corrupción percibida', value: `${formatNumber(corruptionIndex(state.civic))}/100` }]} />
+          <section className="civic-panel">
+            <h3>Factores del indicador</h3>
+            <ModifierRows modifiers={explainTotal(corruptionFactors(state.civic)).modifiers} />
+          </section>
+        </div>
+      );
+    case 'opinion-publica':
+      return <PublicOpinion state={state} onMeet={onMeet} />;
+  }
+}
+
+export function ReferenceWindow({ target, state, atlas, onMeet, onShowRegion, onShowCity, onClose }: ReferenceWindowProps) {
+  const headingId = useId();
+  const menu = GAME_MENUS.find(menu => menu.id === target.menu)!;
+  const { label } = menu.sections.find(({ target: section }) => section.id === target.id)!;
+  const nation = state.nations[state.playerNationId];
+
+  return (
+    <div data-map-ui="true" className="ministry-window-layer pointer-events-none fixed inset-x-0 top-[var(--hud-bar-height)] z-30 flex items-center justify-center px-3 py-3 sm:px-6">
+      <section
+        role="dialog"
+        aria-labelledby={headingId}
+        data-testid="reference-window"
+        onPointerDown={event => event.stopPropagation()}
+        onWheel={event => event.stopPropagation()}
+        className="pointer-events-auto flex h-[640px] max-h-full w-full max-w-[920px] flex-col overflow-hidden border-t border-mandate-accent/70 bg-mandate-panel shadow-[0_24px_70px_rgba(0,0,0,0.55)]"
+      >
+        <header className="flex items-center justify-between gap-3 border-b border-mandate-border/70 px-4 py-3 sm:px-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="shrink-0 text-mandate-light">{renderGameSectionIcon(target, 'size-5')}</span>
+            <div>
+              <h2 id={headingId} className="font-display text-base font-semibold leading-tight text-mandate-text">{label}</h2>
+              <p className="text-[11px] text-mandate-muted">{menu.label}{target.menu !== 'internacional' && ` · ${nation.name}`}</p>
+            </div>
+          </div>
+          <button type="button" aria-label={`Cerrar ${label}`} className="map-control grid size-8 shrink-0 place-items-center" onClick={onClose}>
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        </header>
+        <div className="civic atlas-scroll min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+          {target.menu === 'sociedad' && <PersonalityDirectory
+            state={state}
+            organizationCategory={SOCIETY_SECTIONS.find(section => section.id === target.id)?.category}
+            onMeet={onMeet}
+          />}
+          {target.menu === 'territorio' && <Territory id={target.id} state={state} atlas={atlas} onShowRegion={onShowRegion} onShowCity={onShowCity} />}
+          {target.menu === 'internacional' && <International id={target.id} state={state} />}
+          {target.menu === 'indicadores' && <Indicators id={target.id} state={state} onMeet={onMeet} />}
+        </div>
+      </section>
+    </div>
+  );
+}

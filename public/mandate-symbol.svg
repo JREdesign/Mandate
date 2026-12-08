@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 76">
+  <title>Mandate</title>
+  <rect width="76" height="76" rx="12" fill="#111820"/>
+  <g transform="translate(-132 8)" fill="none" stroke="#B6A486" stroke-width="2.2" stroke-linecap="round">
+    <path d="M143 43 A27 27 0 0 1 197 43 M150 43 A20 20 0 0 1 190 43 M157 43 A13 13 0 0 1 183 43"/>
+    <path d="M150 43 L141 43 M151.52 35.35 L143.21 31.90 M155.86 28.86 L149.49 22.49 M162.35 24.52 L158.90 16.21 M170 23 L170 14 M177.65 24.52 L181.10 16.21 M184.14 28.86 L190.51 22.49 M188.48 35.35 L196.79 31.90 M190 43 L199 43 M139 46 H201"/>
+  </g>
+</svg>

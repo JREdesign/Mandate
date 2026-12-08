@@ -1,0 +1,438 @@
+export type ContinentId = 'africa' | 'america-del-norte' | 'america-del-sur' | 'antartida' | 'asia' | 'europa' | 'oceania';
+
+export type GeopoliticalRegion =
+  | 'Europa Occidental'
+  | 'Europa Oriental'
+  | 'América del Norte'
+  | 'América Latina'
+  | 'Oriente Medio'
+  | 'África del Norte'
+  | 'África Subsahariana'
+  | 'Asia Oriental'
+  | 'Asia Meridional'
+  | 'Sudeste Asiático'
+  | 'Asia Central'
+  | 'Oceanía';
+
+export type DiplomaticBloc =
+  | 'OTAN / UE'
+  | 'OTAN'
+  | 'BRICS+'
+  | 'ASEAN'
+  | 'CELAC'
+  | 'Unión Africana'
+  | 'Liga Árabe'
+  | 'No Alineados';
+
+export interface Nation {
+  /** ISO-3166-1 numeric 3-digit string matching map region data (e.g. "724" for Spain) */
+  id: string;
+  name: string;
+  territoryName: string;
+  capital: string;
+  /** Reference continent for the country or territory in the geographic catalog. */
+  continentId: ContinentId | null;
+  region: GeopoliticalRegion;
+  bloc: DiplomaticBloc;
+  ideology: string;
+  /** Nation ID that currently controls this territory (defaults to own id) */
+  controllerId: string;
+  /** Map fill color in political view */
+  color: string;
+  /** Annual GDP in billions USD */
+  gdp: number;
+  /** Annualized GDP growth % */
+  gdpGrowth: number;
+  /** Population in millions */
+  population: number;
+  /** Liquid state reserves in billions USD */
+  treasury: number;
+  /** Public debt as % of GDP */
+  debtRatio: number;
+  /** Annual inflation % */
+  inflation: number;
+  /** 0 - 100 */
+  stability: number;
+  /** 0 - 100 */
+  military: number;
+  /** 0 - 100 */
+  technology: number;
+  /** 0 - 100 */
+  prestige: number;
+  traits: string[];
+}
+
+export interface CustomNationFlag {
+  svg: string;
+  title: string;
+  historicalContext: string;
+  symbolismSummary?: string;
+  adoptedDate: string;
+}
+
+export interface MapRegionMeta {
+  /** Stable unique region ID (e.g. "ES-CE", "ES-ML", "ES-ANDALUCIA") */
+  id: string;
+  /** Spanish display name of the region / province / state / autonomous city */
+  name: string;
+  /** Original parent country ISO-3 numeric ID (e.g. "724" for Spain) */
+  nationId: string;
+  /** Parent region of a province. First-level divisions have no parent region. */
+  parentRegionId?: string;
+  /** Geographic center longitude */
+  lon: number;
+  /** Geographic center latitude */
+  lat: number;
+  /** Angular bounding-box span in degrees */
+  span: number;
+  /** Approximate area in square km */
+  areaKm2: number;
+  /** The source geometry has collapsed to a point at the atlas resolution. */
+  mapPoint?: boolean;
+}
+
+export interface MapCity {
+  id: string;
+  name: string;
+  /** Region in the atlas containing this city's location. */
+  regionId: string;
+  /** Province containing this city when that level exists. */
+  provinceId?: string;
+  /** Nation or territory whose capital or administrative seat this city represents. */
+  capitalOfNationId?: string;
+  lon: number;
+  lat: number;
+  /** Local city marker size. Capitals have their own symbol size. */
+  size?: 'grande' | 'mediana' | 'pequeña';
+}
+
+export type TimeAdvanceStep = 'day' | 'week' | 'month';
+
+export type SimulationSpeed = 0 | 1 | 2 | 3;
+
+export type WorldEventScope = 'nacional' | 'mundial';
+
+export type WorldEventCategory =
+  | 'politica'
+  | 'economia'
+  | 'diplomacia'
+  | 'sociedad'
+  | 'seguridad';
+
+export interface SimulatedNewsEvent {
+  id: string;
+  /** Real Gregorian calendar date YYYY-MM-DD */
+  date: string;
+  /** 24h clock timestamp HH:MM */
+  time: string;
+  scope: WorldEventScope;
+  category: WorldEventCategory;
+  headline: string;
+  summary: string;
+  /** Primary nation ISO-3 numeric ID (e.g. "724" for Spain) */
+  nationId: string;
+  nationName: string;
+  /** Concise parameter impact labels (e.g. "Estabilidad +1", "Inflación -0.2%") */
+  impacts: string[];
+}
+
+export type ScheduledEventKind =
+  | 'reunion'
+  | 'votacion_ley'
+  | 'cumbre'
+  | 'elecciones'
+  | 'evento';
+
+export interface ScheduledEvent {
+  id: string;
+  /** Real Gregorian calendar date YYYY-MM-DD */
+  date: string;
+  title: string;
+  kind: ScheduledEventKind;
+  /** Optional notes, participants, or legislative summary */
+  notes?: string;
+  /** When true, multi-day simulation (week/month) pauses upon reaching this exact day */
+  pauseOnReach: boolean;
+  status: 'pending' | 'completed';
+  /** Extensible hook for future systems (lawId, characterId, nationId, etc.) */
+  linkedEntityId?: string;
+}
+
+export interface ScenarioDefinition {
+  id: string;
+  name: string;
+  /** Real Gregorian start date YYYY-MM-DD */
+  startDate: string;
+  subtitle: string;
+  briefing: string;
+  globalTension: number;
+  featuredNationIds: string[];
+  initialModifiers: {
+    inflationOffset?: number;
+    stabilityOffset?: number;
+    techOffset?: number;
+  };
+}
+
+export type PlayerPoliticalRole = 'gobierno' | 'oposicion';
+
+export type PartyScope = 'nacional' | 'autonomico';
+
+export interface PoliticalParty {
+  id: string;
+  acronym: string;
+  name: string;
+  color: string;
+  ideology: string;
+  /** -100 (izquierda) to +100 (derecha) */
+  axis: number;
+  /** -100 (centralista) to +100 (autonomista / soberanista) */
+  territorialAxis: number;
+  scope: PartyScope;
+  /** Constituency IDs where regional parties run (omitted for nationwide parties) */
+  regions?: string[];
+  leaderName: string;
+  leaderGender: 'm' | 'f';
+  leaderHairColor: string;
+  leaderTieColor: string;
+  /** True only for the actual incumbent governing party at scenario start */
+  isIncumbent: boolean;
+  /** Major national party displayed on campaign setup (incumbent in Government mode; others in Opposition mode) */
+  playableAtStart: boolean;
+  /** Current national voting intention % (0 - 100) */
+  pollingShare: number;
+  /** Current seats in the Congreso de los Diputados (sum = 350) */
+  seats: number;
+  /** Bilateral political affinity/relation with player's party (0 - 100) */
+  relationWithPlayer: number;
+}
+
+export interface ConstituencyDefinition {
+  id: string;
+  name: string;
+  seats: number;
+  /** Share of Spanish national electorate (sums to 1.0) */
+  electorateWeight: number;
+  /** Regional strength multipliers per party ID */
+  partyMultipliers: Record<string, number>;
+}
+
+export interface ConstituencyElectionResult {
+  constituencyId: string;
+  constituencyName: string;
+  totalSeats: number;
+  voteShareByParty: Record<string, number>;
+  seatsByParty: Record<string, number>;
+}
+
+export interface ElectionRecord {
+  id: string;
+  /** Real Gregorian Sunday YYYY-MM-DD */
+  date: string;
+  legislatureNumber: number;
+  turnoutPct: number;
+  calledEarly: boolean;
+  voteShareByParty: Record<string, number>;
+  seatsByParty: Record<string, number>;
+  seatDeltaByParty: Record<string, number>;
+  constituencyResults: ConstituencyElectionResult[];
+  winningPartyId: string;
+}
+
+export interface PoliticalSystemState {
+  chamberName: string;
+  totalSeats: number;
+  absoluteMajority: number;
+  electoralThresholdPct: number;
+  mandateYears: number;
+  legislatureNumber: number;
+  legislatureStartDate: string;
+  /** Ordinary 4-year election Sunday YYYY-MM-DD */
+  nextScheduledElectionDate: string;
+  /** Active election day when early elections are called or campaign is underway */
+  calledElectionDate: string | null;
+  playerRole: PlayerPoliticalRole;
+  playerPartyId: string;
+  rulingPartyId: string;
+  /** Party IDs supporting the Government (always includes rulingPartyId first) */
+  coalitionPartyIds: string[];
+  brokenPactIds: string[];
+  censure: { sponsorId: string; date: string } | null;
+  lastCensureDate?: string;
+  /** True right after an election until the player confirms the new legislature's government */
+  pendingInvestiture: boolean;
+  parties: PoliticalParty[];
+  lastElection: ElectionRecord;
+  electionHistory: ElectionRecord[];
+}
+
+export interface LeaderProfile {
+  name: string;
+  title: string;
+  party: string;
+  partyId: string;
+  partyAcronym: string;
+  partyColor: string;
+  gender: 'm' | 'f';
+  hairColor: string;
+  tieColor: string;
+  /** Approval rating 0 - 100 */
+  popularity: number;
+}
+
+export type GamePhase = 'title' | 'playing';
+
+export type CivicIssue =
+  | 'vivienda' | 'empleo' | 'fiscalidad' | 'energia' | 'educacion' | 'pensiones'
+  | 'sanidad' | 'seguridad' | 'libertades' | 'religion' | 'medios' | 'cultura' | 'defensa';
+export type ContactTrait = 'pragmatismo' | 'conviccion' | 'orgullo' | 'dialogo';
+export type MeetingAction =
+  | 'escuchar' | 'cafe' | 'adular' | 'pedir' | 'negociar' | 'chantajear'
+  | 'sobornar' | 'condecorar' | 'entrevista' | 'calmar' | 'familia' | 'investigar' | 'nombrar';
+
+export interface OpinionModifier {
+  id: string;
+  label: string;
+  value: number;
+  detail?: string;
+  expiresOn?: string;
+}
+
+export interface MeetingEntry {
+  date: string;
+  action: MeetingAction;
+  reply: string;
+  success: boolean;
+  billId?: string;
+}
+
+export interface PoliticalContact {
+  id: string;
+  kind: 'social' | 'parlamentario' | 'familia' | 'ministro' | 'director' | 'asesor' | 'reserva';
+  /** A post has successive holders; the person's id follows them between jobs. */
+  postId: string | null;
+  familyRole?: string;
+  formerAdvisor?: boolean;
+  affiliationId: string;
+  name: string;
+  gender: 'm' | 'f';
+  hairColor: string;
+  tieColor: string;
+  complexion: number;
+  glasses: boolean;
+  hairStyle: number;
+  axis: number;
+  /** -100 progressive/secular to +100 conservative/confessional. */
+  socialAxis: number;
+  age: number;
+  faith: string;
+  trait: ContactTrait;
+  influence: number;
+  charisma: number;
+  competence: number;
+  integrity: number;
+  ambition: number;
+  role: string;
+  portfolioId?: string;
+  /** Personal starting affinity. Current opinion is calculated from its modifiers. */
+  trust: number;
+  modifiers: OpinionModifier[];
+  interactions: MeetingEntry[];
+  lastMeeting?: { date: string; reply: string };
+}
+
+export interface BillText {
+  lawId: string;
+  amended: boolean;
+  /** Amount or variant index. Omitted in saves created before adjustable measures. */
+  value?: number;
+}
+
+export interface PendingBill extends BillText {
+  id: string;
+  introduced: string;
+  voteDate: string;
+  pledges: string[];
+  originalValue?: number;
+}
+
+export interface Division {
+  yes: number;
+  no: number;
+  abstain: number;
+}
+
+export interface VoteResult extends Division {
+  byParty: Record<string, Division>;
+}
+
+export interface BillRecord extends BillText {
+  id: string;
+  date: string;
+  status: 'aprobada' | 'rechazada' | 'retirada';
+  result?: VoteResult;
+}
+
+export interface CivicState {
+  version: 5;
+  seed: number;
+  nextPersonNumber: number;
+  corruption: { base: number; incidents: OpinionModifier[] };
+  plenary: { queue: string[]; result: BillRecord | null };
+  president: {
+    axis: number;
+    socialAxis: number;
+    charisma: number;
+    health: number;
+    stress: number;
+    wealth: number;
+    modifiers: OpinionModifier[];
+  };
+  contacts: PoliticalContact[];
+  attention: Record<CivicIssue, number>;
+  performance: Pick<Nation, 'inflation' | 'gdpGrowth' | 'stability' | 'debtRatio'>;
+  cabinet: Record<string, string>;
+  organizations: Record<string, {
+    mobilization: 'calma' | 'protesta' | 'huelga';
+    until?: string;
+    lastActionDate?: string;
+  }>;
+  dossiers: Record<string, {
+    dueDate: string;
+    status: 'pendiente' | 'completo';
+    finding?: string;
+    leverage: number;
+  }>;
+  billNumber: number;
+  bills: PendingBill[];
+  enacted: Record<string, BillText>;
+  history: BillRecord[];
+}
+
+export interface GameState {
+  phase: GamePhase;
+  scenarioId: string;
+  /** Current real Gregorian calendar date YYYY-MM-DD */
+  currentDate: string;
+  /** Real-time simulation clock minutes elapsed in current day (0 - 1439) */
+  minutesOfDay: number;
+  /** Number of simulated days elapsed (Day 1 = scenario start date) */
+  dayCount: number;
+  playerNationId: string;
+  leader: LeaderProfile;
+  politics: PoliticalSystemState;
+  civic: CivicState;
+  nations: Record<string, Nation>;
+  /** Sovereignty overrides keyed by the smallest territorial unit. Legacy parent keys are inherited. */
+  regionControllers: Record<string, string>;
+  /** National agenda of scheduled meetings, law votes, elections, summits, and dates */
+  agenda: ScheduledEvent[];
+  /** Events reached on the latest time advance awaiting player review */
+  dueEventsToday: ScheduledEvent[];
+  /** True when a week/month advance paused early because a blocking agenda date arrived */
+  stoppedEarlyForEvent: boolean;
+  /** Chronological feed of simulated national and world events (newest first) */
+  newsFeed: SimulatedNewsEvent[];
+  /** Unread dispatches since player last opened the Noticias panel */
+  unreadNewsCount: number;
+}

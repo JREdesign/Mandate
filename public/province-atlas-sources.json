@@ -1,0 +1,956 @@
+[
+  {
+    "code": "ESP",
+    "source": "Instituto Geográfico Nacional (IGN)",
+    "terms": "Licencia de uso del IGN, compatible con CC BY 4.0",
+    "url": "https://services1.arcgis.com/nCKYwcSONQTkPA4K/ArcGIS/rest/services/Prov/FeatureServer"
+  },
+  {
+    "code": "AFG",
+    "source": "Afghanistan Information Management Services, Esri Disaster Response Program",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "AGO",
+    "source": "geoBoundaries, Wikimedia Commons",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "ALB",
+    "source": "geoBoundaries, Albania districts blank 2.svg",
+    "terms": "Creative Commons Attribution 2.5 Generic",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "ARG",
+    "source": "Instituto Geografico Nacional and UNHCR, OCHA ROLAC",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "ARM",
+    "source": "Government of Armenia, OCHA ROCCA",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "AUS",
+    "source": "Australian Bureau of Statistics",
+    "terms": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "AUT",
+    "source": "Federal Office for Metrology and Survey, Austria, Derived from ADM4 layer",
+    "terms": "Creative Commons Attribution-ShareAlike 2.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "AZE",
+    "source": "Wikipedia",
+    "terms": "Creative Commons Attribution-ShareAlike 3.0 Unported",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "BDI",
+    "source": "New York University Spatial Data Repository, Stanford University, Map Maker Limited",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "BEL",
+    "source": "Statistics Belgium",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "BEN",
+    "source": "Map Maker Ltd., Stanford earthworks",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "BFA",
+    "source": "World Bank",
+    "terms": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "BGD",
+    "source": "Bangladesh Bureau of Statistics (BBS), OCHA ROAP",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "BGR",
+    "source": "geoBoundaries, Wikimedia",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "BIH",
+    "source": "Wikimedia Commons",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "BLR",
+    "source": "geoBoundaries, CIESIN",
+    "terms": "Creative Commons Attribution 3.0 License",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "BLZ",
+    "source": "geoBoundaries, Wikipedia",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "BOL",
+    "source": "GeoBolivia, Derived from ADM3 layer",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "BRA",
+    "source": "Instituto Brasileiro de Geografia e Estatística (IBGE), OCHA ROLAC",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "BRN",
+    "source": "geoBoundaries, Wikimedia Commons; credit to user 'Rarelibra'",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "BTN",
+    "source": "OCHA ROAP",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "BWA",
+    "source": "RCMRD",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "CAF",
+    "source": "geoBoundaries, UNHCR",
+    "terms": "Creative Commons Attribution 3.0 License",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "CAN",
+    "source": "Statistics Canada (StatCan)",
+    "terms": "Open Government Canada 2.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "CHE",
+    "source": "Federal Office of Topography swisstopo",
+    "terms": "Federal Office of Topography swisstopo License",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "CHL",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "CHN",
+    "source": "National Administration of Surveying, Mapping and Geoinformation of China, Revolutionary GIS",
+    "terms": "Open Data Commons Public Domain Dedication and License (PDDL) v1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "CIV",
+    "source": "World Bank",
+    "terms": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "CMR",
+    "source": "Open Africa",
+    "terms": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "COD",
+    "source": "Referenciel Géographique Commun, OCHA DR Congo",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "COG",
+    "source": "New York University Spatial Data Repository, Stanford University, Map Maker Limited",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "COL",
+    "source": "Departamento Administrativo Nacional de Estadistica",
+    "terms": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "CPV",
+    "source": "OCHA ROWCA, OCHA ROWCA",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "CRI",
+    "source": "geoBoundaries, Wikimedia Commons",
+    "terms": "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "CUB",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "CYP",
+    "source": "Wikipedia, Cyprus Department of Land Registry and Geometry",
+    "terms": "Creative Commons Attribution-ShareAlike 3.0 Unported",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "CZE",
+    "source": "geoBoundaries, Wikimedia Commons",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "DEU",
+    "source": "geoBoundaries gbOpen ADM3",
+    "terms": "Data license Germany - Attribution - Version 2.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "DJI",
+    "source": "FEWS, OCHA FISS",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "DNK",
+    "source": "geoBoundaries, Wikimedia Commons",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "DOM",
+    "source": "Caribbean GeoPortal, N/A",
+    "terms": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "ECU",
+    "source": "INEC - Instituto Nacional de Estadística y Censos, OCHA ROLAC",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "EGY",
+    "source": "OCHA ROMENA/HDX, Central Agency for Public Mobilization and Statistics (CAPMAS)",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "ERI",
+    "source": "OCHA ROSEA, OCHA ROSEA",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "EST",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "ETH",
+    "source": "Open Africa, Code for Ethiopia",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "FIN",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "FJI",
+    "source": "pacificdata.org",
+    "terms": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "FRA",
+    "source": "Institut national de l'information géographique et forestière (IGN-F)",
+    "terms": "Etalab Open License 2.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "GAB",
+    "source": "geoBoundaries, Wikimedia",
+    "terms": "Creative Commons Attribution 3.0 License",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "GBR",
+    "source": "Office for National Statistics Open Geography Portal",
+    "terms": "Open Government Licence v3.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "GEO",
+    "source": "geoBoundaries, Wikimedia Commons",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "GHA",
+    "source": "USAID Ghana HPNO, Ghana Statistical Service",
+    "terms": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "GIN",
+    "source": "World Food Programme, OCHA ROWCA",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "GMB",
+    "source": "geoBoundaries, Knippenberg, Erwin, & Moritz, Meyer. “The Hidden Potential of Mobile Phone Data: Insights on COVID-19 in the Gambia.” The World Bank Data Catalog",
+    "terms": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "GNB",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "GNQ",
+    "source": "World Resources Institute, Congo Forest Basin Atlas",
+    "terms": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "GRC",
+    "source": "EuroGeoGraphics, Regional IM Working Group - Europe",
+    "terms": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "GTM",
+    "source": "Coordinadora Nacional Para La Reducción De Desastres, OCHA FISS",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "GUY",
+    "source": "DEVInfo LAC project, OCHA FISS",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "HND",
+    "source": "Gobierno de la República de Honduras, Red Honduras",
+    "terms": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "HRV",
+    "source": "Open Street Map, geoBoundaries",
+    "terms": "Creative Commons Attribution-ShareAlike 2.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "HTI",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "HUN",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "IDN",
+    "source": "Badan Pusat Statistik (BPS - Statistics Indonesia), World Food Programme, OCHA ROAP",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "IND",
+    "source": "Pathways Data Pvt. Ltd., lgdirectory.gov.in",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "IRL",
+    "source": "Ordnance Survey Ireland",
+    "terms": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "IRN",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "IRQ",
+    "source": "Iraq Central Statistics Office, OCHA Iraq",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "ISL",
+    "source": "National Land Survey of Iceland",
+    "terms": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "ISR",
+    "source": "geoBoundaries, Wikimedia Commons",
+    "terms": "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "ITA",
+    "source": "geoBoundaries gbOpen ADM3",
+    "terms": "Creative Commons Attribution 3.0 License",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "JAM",
+    "source": "Justin Meyers, Planning Office of Jamaica",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "JOR",
+    "source": "geoBoundaries, Wikimedia Commons",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "JPN",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Creative Commons Attribution-ShareAlike 2.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "KAZ",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "KEN",
+    "source": "IEBC, OCHA ROSEA",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "KGZ",
+    "source": "geoBoundaries, Wikipedia, Districts of Kyrgyzstan",
+    "terms": "Creative Commons Attribution-ShareAlike 3.0 Unported",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "KHM",
+    "source": "Open Development Mekong, Open Development Cambodia",
+    "terms": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "KOR",
+    "source": "geoBoundaries, citypopulation.de",
+    "terms": "Creative Commons Attribution 3.0 License",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "KWT",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "LAO",
+    "source": "National Geographic Department, OCHA ROAP",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "LBN",
+    "source": "geoBoundaries, Wikipedia",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "LBR",
+    "source": "UNMIL, OCHA ROWCA",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "LSO",
+    "source": "Brian Engelsma",
+    "terms": "Other - Direct Permission",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "LTU",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "LVA",
+    "source": "Valsts zemes dienests",
+    "terms": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "MAR",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "MDG",
+    "source": "Madagascar National Disaster Management Office (BNGRC), OCHA ROSA",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "MEX",
+    "source": "World Bank",
+    "terms": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "MKD",
+    "source": "EuroGeographics, Regional IM Working Group - Europe",
+    "terms": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "MLI",
+    "source": "DNCT - Direction Nationale des Colelctivités Territorielles, DNP - Direction Nationale de la Population, United Nations Office for the Coordination of Humanitarian Affairs, Mali",
+    "terms": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "MMR",
+    "source": "Myanmar Analytics Project, USAID/Burma",
+    "terms": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "MNG",
+    "source": "National Statistical Office of Mongolia, OCHA ROAP",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "MOZ",
+    "source": "Mozambique INE (Instituto Nacional de Estatistica), OCHA ROSEA",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "MRT",
+    "source": "World Food Programme, OCHA ROWCA",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "MYS",
+    "source": "geoBoundaries, citypopulation.de",
+    "terms": "Creative Commons Attribution 3.0 License",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "NAM",
+    "source": "Stanford Digital Repository, Namibia Statistics Agency",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "NER",
+    "source": "geoBoundaries, City Population",
+    "terms": "Creative Commons Attribution 3.0 License",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "NGA",
+    "source": "GRID3",
+    "terms": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "NIC",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "NLD",
+    "source": "National Georegister",
+    "terms": "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "NOR",
+    "source": "2021",
+    "terms": "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "NPL",
+    "source": "Wikimedia Commons",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "NZL",
+    "source": "Stats NZ",
+    "terms": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "OMN",
+    "source": "Oman National Geographic Structure",
+    "terms": "Other - Direct Permission",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "PAK",
+    "source": "Wikipedia",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "PAN",
+    "source": "Milton Solano, of the Smithsonian Tropical Research Institute, on ArcGIS online, GIS Laboratory. Smithsonian Tropical Research Institute, Panama, 2012",
+    "terms": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "PER",
+    "source": "Instituto Geográfico Nacional - IGN, OCHA ROLAC",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "PHL",
+    "source": "National Mapping and Resource Information Authority (NAMRIA), Philippines Statistics Authority (PSA), OCHA Philippines",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "PNG",
+    "source": "OCHA ROAP, Papua New Guinea National Statistics Office",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "POL",
+    "source": "Geoboundaries, OpenStreetMap",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "PRI",
+    "source": "United States Census Bureau, MAF/TIGER",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "PRK",
+    "source": "World Food Programme, OCHA ROAP",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "PRT",
+    "source": "Wikipedia",
+    "terms": "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "PRY",
+    "source": "Direcion General de Estadica, Encuestas y Censos",
+    "terms": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "PSE",
+    "source": "Open Data Watch",
+    "terms": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "QAT",
+    "source": "geoBoundaries, Qatar Open Data Portal",
+    "terms": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "ROU",
+    "source": "Agentia Nationala de Cadastru si Publicitate Imobiliara",
+    "terms": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "RUS",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "RWA",
+    "source": "Open Data Rwanda",
+    "terms": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "SAU",
+    "source": "geoBoundaries, OpenStreetMap",
+    "terms": "Creative Commons Attribution-ShareAlike 2.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "SDN",
+    "source": "OCHA ROSEA, Information Management Working Group",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "SEN",
+    "source": "Government of Senegal, OCHA ROWCA",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "SLB",
+    "source": "Solomon Islands National Statistics Office (SINSO), OCHA ROAP",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "SLE",
+    "source": "Government of Sierra Leone, OCHA ROWCA",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "SLV",
+    "source": "geoBoundaries",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "SOM",
+    "source": "Global Polio Eradication Initiative (GPEI), Frank Salet",
+    "terms": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "SRB",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "SSD",
+    "source": "South Sudan Information Management Working Group (IMWG), National Bureau of Statistics (NBS), and OCHA, OCHA South Sudan",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "SUR",
+    "source": "geoBoundaries, Wikimedia Commons",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "SVK",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "SVN",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "SWE",
+    "source": "geoBoundaries, Wikimedia Commons",
+    "terms": "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "SWZ",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "SYR",
+    "source": "United Nations Cartographic Section (UNCS) and United Nations Office for the Coordination of Humanitarian Affairs (UNOCHA), OCHA ROSC",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "TCD",
+    "source": "UNHCR Operational Data Portal",
+    "terms": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "TGO",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Creative Commons Attribution-ShareAlike 2.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "THA",
+    "source": "Royal Thai Survey Department, OCHA ROAP",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "TJK",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "TKM",
+    "source": "CIESIN",
+    "terms": "Creative Commons Attribution-ShareAlike 3.0 Unported",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "TLS",
+    "source": "WHO, OCHA ROAP",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "TUN",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "TUR",
+    "source": "OpenStreetMap, OSM Boundaries",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "TWN",
+    "source": "OpenStreetMap, Wambacher",
+    "terms": "Creative Commons Attribution-ShareAlike 2.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "TZA",
+    "source": "Tanzania National Bureau of Statistics / UN OCHA ROSA, OCHA ROSA",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "UGA",
+    "source": "geoBoundaries, Wikimedia Commons",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "UKR",
+    "source": "geoBoundaries, Wikimedia Commons",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "URY",
+    "source": "geoBoundaries, Wikimedia Commons",
+    "terms": "Creative Commons Attribution-ShareAlike 3.0 Unported",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "USA",
+    "source": "United States Census Bureau, MAF/TIGER Database",
+    "terms": "Public Domain",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "UZB",
+    "source": "OCHA ROCCA",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "VEN",
+    "source": "Efrain Porto Tapiquen Geografia, SIG y Estudios Ambientales",
+    "terms": "Open Data Commons Open Database License 1.0",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "VNM",
+    "source": "OCHA ROAP, Government of Viet Nam",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "VUT",
+    "source": "PopGIS3",
+    "terms": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "YEM",
+    "source": "Central Statistical Organization (CSO), OCHA Yemen",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "ZAF",
+    "source": "OCHA ROSEA, South African Municipal Demarcation Board",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "ZMB",
+    "source": "GRID3, Office of the Surveyor General",
+    "terms": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  },
+  {
+    "code": "ZWE",
+    "source": "Zimbabwe National Statistics Agency (ZIMSTAT www.zimstat.co.zw) Central Statistics Office, OCHA ROSEA",
+    "terms": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "url": "https://www.geoboundaries.org/countryDownloads"
+  }
+]

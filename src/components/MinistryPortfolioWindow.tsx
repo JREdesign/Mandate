@@ -1,0 +1,240 @@
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { ArrowUpRight, ChevronDown, ClipboardList, FileText, HardHat, PieChart, UserRound, X } from 'lucide-react';
+import { formatCalendarDateShort } from '../game/calendar';
+import { LAWS, LAW_BY_ID, TRAITS } from '../game/civicData';
+import { getMinistryTitle, type MinistryId } from '../game/ministries';
+import { lawMatchesMinistry, ministryActivity, ministryBudget } from '../game/ministryData';
+import { directorPostId, MINISTRY_PROFILES, sectionForLaw } from '../game/ministrySections';
+import type { BillRecord, GameState } from '../game/types';
+import { MeasureEditor, type LegislationActions } from './CivicWorkspace';
+import { CharacterPortrait } from './LeaderBadgeCard';
+import { renderMinistryIcon } from './MinistryDock';
+import './ministryPortfolio.css';
+
+const TABS = [
+  { id: 'legislacion', label: 'Legislación', Icon: FileText },
+  { id: 'presupuesto', label: 'Presupuesto', Icon: PieChart },
+  { id: 'construccion', label: 'Construcción', Icon: HardHat },
+  { id: 'operaciones', label: 'Operaciones', Icon: ClipboardList },
+] as const;
+type PortfolioTab = (typeof TABS)[number]['id'];
+
+const BILL_STATUS: Record<BillRecord['status'], string> = {
+  aprobada: 'Aprobada',
+  rechazada: 'Rechazada',
+  retirada: 'Retirada',
+};
+
+const amount = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
+const percent = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
+const money = (annual: number) => `${amount.format(annual * 1000)} M$`;
+
+function PortfolioBudget({ state, ministryId, sectionId }: { state: GameState; ministryId: MinistryId; sectionId?: string }) {
+  const budget = ministryBudget(state, ministryId);
+  const selected = budget.sections.find(section => section.id === sectionId);
+  const scopeAnnual = selected?.annual ?? budget.annual;
+  const scopeShare = budget.stateAnnual > 0 ? 100 * scopeAnnual / budget.stateAnnual : 0;
+  const ministryShare = budget.stateAnnual > 0 ? 100 * budget.annual / budget.stateAnnual : 0;
+  const scopeName = selected?.name ?? getMinistryTitle(ministryId);
+  const rows = [
+    { slice: 'scope', label: scopeName, value: scopeAnnual },
+    ...(selected ? [{ slice: 'ministry', label: 'Resto del ministerio', value: budget.annual - scopeAnnual }] : []),
+    { slice: 'state', label: 'Resto del Estado', value: budget.stateAnnual - budget.annual },
+  ];
+
+  return <>
+    <h3>Gasto anual</h3>
+    <div className="portfolio-budget-overview">
+      <div
+        className="portfolio-budget-chart"
+        role="img"
+        aria-label={`${scopeName} representa el ${percent.format(scopeShare)} % del gasto estatal${selected ? `. El conjunto del ministerio representa el ${percent.format(ministryShare)} %` : ''}.`}
+        style={{ background: `conic-gradient(var(--budget-scope) 0% ${scopeShare}%, var(--budget-ministry) ${scopeShare}% ${ministryShare}%, var(--budget-state) ${ministryShare}% 100%)` }}
+      >
+        <div className="portfolio-budget-chart-center" aria-hidden="true">
+          <strong>{percent.format(scopeShare)} %</strong>
+          <span>del gasto estatal</span>
+        </div>
+      </div>
+      <dl className="portfolio-budget-legend">
+        {rows.map(row => <div data-slice={row.slice} key={row.slice}>
+          <dt><i aria-hidden="true" />{row.label}</dt><dd>{money(row.value)}</dd>
+        </div>)}
+        <div className="portfolio-budget-total"><dt>Gasto total del Estado</dt><dd>{money(budget.stateAnnual)}</dd></div>
+        {selected && <div className="portfolio-budget-context"><dt>Peso de toda la cartera</dt><dd>{percent.format(ministryShare)} %</dd></div>}
+      </dl>
+    </div>
+    <p className="portfolio-note">Estimación anual a partir del PIB y las leyes vigentes.</p>
+    {!selected && <div className="portfolio-budget-breakdown">
+      <h4>Reparto por sección</h4>
+      <dl>{budget.sections.map(section => <div key={section.id}><dt>{section.name}</dt><dd>{money(section.annual)}</dd></div>)}</dl>
+    </div>}
+  </>;
+}
+
+interface MinistryPortfolioProps extends LegislationActions {
+  ministryId: MinistryId;
+  onClose: () => void;
+}
+
+export function MinistryPortfolioWindow({ ministryId, onClose, ...actions }: MinistryPortfolioProps) {
+  const { state, onMeet } = actions;
+  const [sectionId, setSectionId] = useState<string>();
+  const [tab, setTab] = useState<PortfolioTab>('legislacion');
+  const [openLawId, setOpenLawId] = useState<string>();
+  const titleId = useId();
+  const sectionsId = useId();
+  const historyId = useId();
+  const content = useRef<HTMLDivElement>(null);
+  const history = useRef<HTMLElement>(null);
+  const { sections } = MINISTRY_PROFILES[ministryId];
+  const currentSection = sections.find(section => section.id === sectionId);
+  const ministryTitle = getMinistryTitle(ministryId);
+  const minister = state.civic.contacts.find(contact => contact.id === state.civic.cabinet[ministryId]);
+  const scope = { ministryId, sectionId };
+  const laws = LAWS.filter(law => !law.legacy && lawMatchesMinistry(law.id, scope));
+  const activities = useMemo(() => ministryActivity(state.newsFeed, { ministryId, sectionId }), [state.newsFeed, ministryId, sectionId]);
+  const activityRows = activities.filter(activity => activity.kind === tab);
+  const historyRows = [
+    ...state.civic.history.filter(bill => lawMatchesMinistry(bill.lawId, scope)).map(bill => ({
+      id: bill.id,
+      date: bill.date,
+      title: LAW_BY_ID[bill.lawId].title,
+      status: BILL_STATUS[bill.status],
+      tone: bill.status,
+    })),
+    ...activities.map(({ event, kind }) => ({
+      id: event.id,
+      date: event.date,
+      title: event.headline,
+      status: kind === 'construccion' ? 'Construcción' : 'Operación',
+      tone: 'actividad',
+    })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
+
+  useEffect(() => { content.current?.scrollTo(0, 0); }, [tab, sectionId]);
+  useEffect(() => { history.current?.scrollTo(0, 0); }, [sectionId]);
+
+  return (
+    <div data-map-ui="true" className="portfolio-window-layer">
+      <section
+        role="dialog"
+        aria-labelledby={titleId}
+        data-testid="ministry-portfolio-window"
+        onPointerDown={event => event.stopPropagation()}
+        onWheel={event => event.stopPropagation()}
+        className="civic portfolio-window"
+      >
+        <header className="portfolio-header">
+          <h2 id={titleId}>{renderMinistryIcon(ministryId, 'size-5')} {ministryTitle}</h2>
+          <button type="button" className="map-control portfolio-close" aria-label="Cerrar cartera ministerial" onClick={onClose} autoFocus>
+            <X size={19} aria-hidden="true" />
+          </button>
+          {minister ? <div className="portfolio-minister">
+            <button type="button" className="portfolio-portrait portfolio-minister-portrait" aria-label={`Ver ficha de ${minister.name}`} onClick={() => onMeet(minister.id)}>
+              <CharacterPortrait person={minister} />
+              <ArrowUpRight className="portfolio-portrait-link" size={14} aria-hidden="true" />
+            </button>
+            <div className="portfolio-minister-info">
+              <span>{minister.gender === 'f' ? 'Ministra' : 'Ministro'}</span>
+              <strong>{minister.name}</strong>
+              <p>{TRAITS[minister.trait]}</p>
+              <dl>
+                <div><dt>Competencia</dt><dd>{minister.competence}/100</dd></div>
+                <div><dt>Influencia</dt><dd>{minister.influence}/100</dd></div>
+              </dl>
+            </div>
+          </div> : <p className="portfolio-note">Cartera vacante</p>}
+        </header>
+
+        <section className="portfolio-sections" aria-labelledby={sectionsId}>
+          <div className="portfolio-sections-bar">
+            <h3 id={sectionsId}>Secciones principales</h3>
+            <button type="button" className="portfolio-all" aria-pressed={!currentSection} onClick={() => setSectionId(undefined)}>Todo el ministerio</button>
+          </div>
+          <ul className="portfolio-roster">
+            {sections.map(section => {
+              const director = state.civic.contacts.find(contact => contact.postId === directorPostId(ministryId, section.id));
+              return <li key={section.id}>
+                <button
+                  type="button"
+                  className="portfolio-section-filter"
+                  aria-pressed={sectionId === section.id}
+                  aria-label={section.name}
+                  onClick={() => setSectionId(current => current === section.id ? undefined : section.id)}
+                >
+                  <span className="portfolio-portrait portfolio-director-portrait" aria-hidden="true">
+                    {director ? <CharacterPortrait person={director} /> : <UserRound size={24} />}
+                  </span>
+                  <span>{section.name}</span>
+                </button>
+                {director && <button type="button" className="portfolio-director-link" aria-label={`Ver ficha de ${director.name}`} onClick={() => onMeet(director.id)}>
+                  <span>{director.name}</span><ArrowUpRight size={12} aria-hidden="true" />
+                </button>}
+              </li>;
+            })}
+          </ul>
+        </section>
+
+        <nav className="portfolio-tabs" aria-label="Contenido del ministerio">
+          {TABS.map(({ id, label, Icon }) => <button key={id} type="button" aria-pressed={id === tab} onClick={() => setTab(id)}>
+            <Icon size={16} aria-hidden="true" /> {label}
+          </button>)}
+        </nav>
+
+        <div className="portfolio-body">
+          <aside className="portfolio-history" aria-labelledby={historyId} ref={history}>
+            <h3 id={historyId}>Historial</h3>
+            {historyRows.length ? <ul>
+              {historyRows.map(row => <li key={row.id} data-tone={row.tone}>
+                <span>{row.title}</span>
+                <small>{row.status} · <time dateTime={row.date}>{formatCalendarDateShort(row.date)}</time></small>
+              </li>)}
+            </ul> : <p className="portfolio-note">{currentSection ? 'Esta sección aún no tiene historial.' : 'Aún no hay registros.'}</p>}
+          </aside>
+
+          <div className="portfolio-content" ref={content} role="region" tabIndex={0} aria-label={TABS.find(item => item.id === tab)?.label}>
+            {tab === 'legislacion' && <>
+              <h3>Leyes disponibles</h3>
+              {laws.length ? <ul className="portfolio-laws">
+                {laws.map(law => {
+                  const expanded = law.id === openLawId;
+                  const pending = state.civic.bills.some(bill => LAW_BY_ID[bill.lawId]?.policyId === law.policyId);
+                  const section = sectionForLaw(ministryId, law.id);
+                  return <li key={law.id}>
+                    <button type="button" className="portfolio-law-button" aria-expanded={expanded} onClick={() => setOpenLawId(expanded ? undefined : law.id)}>
+                      <FileText size={17} aria-hidden="true" />
+                      <span>
+                        <strong>{law.title}</strong>
+                        {!currentSection && section && <small>{section.name}</small>}
+                      </span>
+                      {pending && <small className="portfolio-law-status">En trámite</small>}
+                      <ChevronDown size={16} aria-hidden="true" />
+                    </button>
+                    {expanded && <div className="portfolio-law-editor">
+                      <MeasureEditor {...actions} lawId={law.id} />
+                    </div>}
+                  </li>;
+                })}
+              </ul> : <p className="portfolio-note">{currentSection ? 'Esta sección aún no tiene leyes disponibles.' : 'Este ministerio aún no tiene leyes disponibles.'}</p>}
+            </>}
+            {tab === 'presupuesto' && <PortfolioBudget state={state} ministryId={ministryId} sectionId={sectionId} />}
+            {(tab === 'construccion' || tab === 'operaciones') && <>
+              <h3>{tab === 'construccion' ? 'Obras registradas' : 'Operaciones registradas'}</h3>
+              {activityRows.length ? <ul className="portfolio-activity">
+                {activityRows.map(({ event, sectionId: activitySectionId }) => <li key={event.id}>
+                  <div className="portfolio-activity-meta">
+                    <time dateTime={event.date}>{formatCalendarDateShort(event.date)}</time>
+                    {!currentSection && <span>{sections.find(section => section.id === activitySectionId)?.name}</span>}
+                  </div>
+                  <h4>{event.headline}</h4>
+                  <p>{event.summary}</p>
+                </li>)}
+              </ul> : <p className="portfolio-note">Aún no hay {tab === 'construccion' ? 'obras' : 'operaciones'} registradas {currentSection ? 'en esta sección' : 'en este ministerio'}.</p>}
+            </>}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

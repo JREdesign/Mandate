@@ -1,0 +1,6 @@
+{
+  "name": "Mandate",
+  "description": "Simulador de gobierno y estrategia geopolítica con un mapa regional interactivo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
