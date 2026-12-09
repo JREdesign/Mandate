@@ -1,8 +1,9 @@
+import { MEETING_SLOTS, nextAppointment } from './appointments';
 import {
   advanceCalendar,
   computeTargetDate,
   daysBetween,
-  formatClockTime,
+  MINUTES_PER_DAY,
 } from './calendar';
 import {
   evolvePollingOverDays,
@@ -13,21 +14,25 @@ import { advanceCivicDay, plenaryOpen } from './legislation';
 import { randomDraw } from './characters';
 import { ISSUES, GROUP_BY_ID } from './civicData';
 import { advanceConfidence } from './governance';
-import { addNews } from './news';
+import { addNews, newsNationImpacts } from './news';
+import { applyIssueChanges } from './opinions';
+import { resolveRepercussions, scheduleRepercussion } from './repercussions';
+import { advancePrivateMessages } from './privateMessages';
+import { expireTemporaryRecords } from './retention';
+import { countryLeaders } from './foreignLeaders';
 import {
   CivicIssue,
   CivicState,
   GameState,
   Nation,
+  NewsReference,
   SimulatedNewsEvent,
   TimeAdvanceStep,
   WorldEventCategory,
 } from './types';
 
 export const START_MINUTES_OF_DAY = 8 * 60; // 08:00
-export const MINUTES_PER_DAY = 24 * 60; // 1440
-export { MAX_NEWS_FEED_ITEMS } from './news';
-export { formatClockTime } from './calendar';
+export { formatClockTime, MINUTES_PER_DAY } from './calendar';
 
 export const EVENT_CATEGORY_LABELS: Record<WorldEventCategory, string> = {
   politica: 'Política',
@@ -49,6 +54,17 @@ export function computeFastForwardTarget(currentDate: string, step: TimeAdvanceS
   return computeTargetDate(currentDate, step);
 }
 
+function internationalParticipants(civic: CivicState, nation: Nation, story: Pick<SimulatedNewsEvent, 'summary' | 'category'>) {
+  const references: NewsReference[] = [{ kind: 'nation', id: nation.id }];
+  const leaders = countryLeaders(civic, nation.id);
+  const leader = leaders.find(item => item.office.headOfGovernment) ?? leaders[0];
+  const summary = story.category === 'diplomacia' && leader
+    ? `${story.summary} La ficha de ${nation.name} identifica a ${leader.person.name} al frente de ${leader.office.headOfGovernment ? 'su Gobierno' : 'la jefatura del Estado'}.`
+    : story.summary;
+  if (summary !== story.summary && leader) references.push({ kind: 'person', id: leader.person.id });
+  return { summary, references };
+}
+
 /** Initial Day-1 national & international dispatches so the Noticias feed starts alive and grounded */
 export function createOpeningNewsEvents(
   startDate: string,
@@ -68,22 +84,26 @@ export function createOpeningNewsEvents(
       summary: national.summary,
       nationId: '724',
       nationName: 'España',
-      impacts: ['Primera agenda social'],
+      impacts: [],
+      references: national.references,
     },
     {
       id: `news-init-world-${startDate}`,
       date: startDate,
       time: '07:45',
       scope: 'mundial',
-      category: world.category, headline: world.headline, summary: world.summary,
+      category: world.category, headline: world.headline,
       nationId: world.nationId, nationName: nations[world.nationId].name,
-      impacts: ['Apertura internacional'],
+      impacts: [],
+      ...internationalParticipants(civic, nations[world.nationId], world),
     },
   ];
 }
 
 interface NationalEventTemplate {
   issue?: CivicIssue;
+  attention?: number;
+  references?: NewsReference[];
   id: string;
   category: WorldEventCategory;
   headline: string;
@@ -93,7 +113,6 @@ interface NationalEventTemplate {
   gdpGrowthDelta?: number;
   prestigeDelta?: number;
   technologyDelta?: number;
-  popularityDelta?: number;
   rulingPollDelta?: number;
 }
 
@@ -114,15 +133,21 @@ interface WorldEventTemplate {
 }
 
 function domesticStory(civic: CivicState, date: string): NationalEventTemplate {
-  const leaders = civic.contacts.filter(c => c.kind === 'social');
-  const person = leaders[randomDraw(civic.seed, 'actor/' + date, leaders.length)];
-  const group = GROUP_BY_ID[person.affiliationId];
-  const topics = Object.keys(group.interests) as CivicIssue[];
+  const voices = civic.contacts.filter(c => c.kind === 'social' || c.kind === 'personalidad' && c.postId && !c.nationId && c.publicProfile?.interests.length);
+  const person = voices[randomDraw(civic.seed, 'actor/' + date, voices.length)];
+  const group = person.kind === 'social' ? GROUP_BY_ID[person.affiliationId] : undefined;
+  const topics = group ? Object.keys(group.interests) as CivicIssue[] : person.publicProfile!.interests;
   const issue = topics[randomDraw(civic.seed, 'asunto/' + date, topics.length)];
   const topic = ISSUES[issue].toLocaleLowerCase('es');
-  const headlines = [`${group.name} solicita una audiencia sobre ${topic}`, `${person.name} abre el debate sobre ${topic}`, `${group.name} presenta sus propuestas sobre ${topic}`];
-  return { id: 'sociedad-' + group.id, issue, category: 'sociedad', headline: headlines[randomDraw(civic.seed, 'gesto/' + date, headlines.length)],
-    summary: `${person.name} traslada a Presidencia las prioridades de ${group.name}. El asunto vuelve a la agenda pública.` };
+  const voice = group?.name ?? person.name;
+  const headlines = [`${voice} pide debatir sobre ${topic}`, `${person.name} interviene en el debate sobre ${topic}`, `${voice} sitúa ${topic} en el debate público`];
+  const references: NewsReference[] = [{ kind: 'person', id: person.id }, { kind: 'issue', id: issue }];
+  if (group) references.push({ kind: 'organization', id: group.id });
+  return {
+    id: 'sociedad-' + (group?.id ?? person.id), issue, category: 'sociedad', references,
+    headline: headlines[randomDraw(civic.seed, 'gesto/' + date, headlines.length)],
+    summary: `${person.name}${group ? `, portavoz de ${group.name},` : ''} ha intervenido públicamente sobre una de sus prioridades.`,
+  };
 }
 
 function internationalStory(seed: number, nations: Record<string, Nation>, date: string): WorldEventTemplate {
@@ -140,145 +165,143 @@ function internationalStory(seed: number, nations: Record<string, Nation>, date:
 const NATIONAL_EVENT_TEMPLATES: NationalEventTemplate[] = [
   {
     id: 'es-turismo-record',
+    issue: 'turismo', attention: -1,
     category: 'economia',
     headline: 'El sector turístico y portuario marca un repunte de ingresos en España',
     summary:
-      'Los datos adelantados del INE reflejan un alza de visitantes internacionales y mayor actividad en los puertos de Algeciras, Valencia y Barcelona.',
+      'El impulso del turismo y de la actividad portuaria mejora las perspectivas de crecimiento de la economía española.',
     gdpGrowthDelta: 0.2,
-    popularityDelta: 1,
     rulingPollDelta: 0.3,
   },
   {
     id: 'es-renovables-grid',
-    issue: 'energia',
+    issue: 'energia', attention: -3,
     category: 'economia',
     headline: 'La generación solar y eólica cubre máximos de demanda eléctrica',
     summary:
-      'La entrada en servicio de nuevos parques fotovoltaicos y almacenamiento reduce la factura mayorista y alivia los costes industriales.',
+      'El escenario registra un abaratamiento energético y una mejora del indicador tecnológico.',
     inflationDelta: -0.2,
     technologyDelta: 1,
-    popularityDelta: 1,
   },
   {
     id: 'es-ipc-alimentos',
-    issue: 'vivienda',
+    issue: 'poder-adquisitivo', attention: 5,
     category: 'sociedad',
     headline: 'Presión en la cesta de la compra y el alquiler en grandes áreas urbanas',
     summary:
-      'Las asociaciones de consumidores reclaman nuevas medidas frente al encarecimiento residencial en Madrid, Barcelona, Málaga y Palma.',
+      'El repunte de precios presiona la economía de los hogares y reabre el debate sobre la cesta de la compra y el alquiler.',
     inflationDelta: 0.2,
     stabilityDelta: -1,
-    popularityDelta: -1,
     rulingPollDelta: -0.4,
   },
   {
     id: 'es-acuerdo-social',
-    issue: 'empleo',
+    issue: 'empleo', attention: -2,
     category: 'sociedad',
     headline: 'Patronal y sindicatos acercan posturas sobre formación y empleo',
     summary:
-      'La mesa de diálogo social desbloquea convenios clave en industria y servicios, reduciendo la conflictividad laboral prevista.',
+      'El diálogo entre patronal y sindicatos mejora la estabilidad del escenario.',
     stabilityDelta: 1,
-    popularityDelta: 1,
     rulingPollDelta: 0.25,
   },
   {
     id: 'es-debate-congreso',
+    issue: 'sector-publico', attention: 4,
     category: 'politica',
     headline: 'Intenso debate de control al Gobierno en el Congreso de los Diputados',
     summary:
-      'Los grupos de la oposición endurecen sus preguntas sobre ejecución presupuestaria mientras los socios parlamentarios exigen avances en la agenda territorial.',
+      'El debate parlamentario se centra en las prioridades del gasto público.',
     stabilityDelta: -1,
-    popularityDelta: -1,
     rulingPollDelta: -0.35,
   },
   {
     id: 'es-corredor-mediterraneo',
+    issue: 'transporte-ferroviario', attention: 3,
     category: 'economia',
     headline: 'Avanza la licitación de tramos estratégicos del Corredor Mediterráneo',
     summary:
-      'Las cámaras de comercio valoran positivamente la aceleración de obras ferroviarias de mercancías hacia la frontera francesa.',
+      'Las licitaciones del corredor ferroviario vuelven a la agenda económica. El escenario mejora sus previsiones de actividad.',
     gdpGrowthDelta: 0.1,
     prestigeDelta: 1,
-    popularityDelta: 1,
   },
   {
     id: 'es-sequia-cuencas',
+    issue: 'agricultura', attention: 4,
     category: 'sociedad',
     headline: 'Alerta hídrica en las cuencas del sur y levante preocupa al sector agrario',
     summary:
-      'Las organizaciones agrarias solicitan planes de modernización de regadíos y apoyo ante el descenso de las reservas embalsadas.',
+      'La alerta sobre la disponibilidad de agua eleva la presión sobre el sector agrario y los precios.',
     stabilityDelta: -1,
     inflationDelta: 0.1,
-    popularityDelta: -1,
   },
   {
     id: 'es-hub-semiconductores',
+    issue: 'investigacion', attention: 3,
     category: 'economia',
     headline: 'Consorcio europeo anuncia inversión en fotónica y microchips en España',
     summary:
-      'Centros de investigación y universidades españolas captan financiación comunitaria para laboratorios de diseño de chips.',
+      'El anuncio de inversión en chips y fotónica mejora las perspectivas tecnológicas y económicas del escenario.',
     technologyDelta: 1,
     gdpGrowthDelta: 0.1,
     prestigeDelta: 1,
   },
   {
     id: 'es-deuda-prima',
-    issue: 'fiscalidad',
+    issue: 'fiscalidad', attention: -2,
     category: 'economia',
     headline: 'El Tesoro coloca bonos con demanda sólida y prima de riesgo contenida',
     summary:
-      'Los mercados internacionales mantienen la confianza en la solvencia financiera española pese a la volatilidad europea.',
+      'La confianza en la colocación de bonos favorece la estabilidad y el prestigio del país.',
     stabilityDelta: 1,
     prestigeDelta: 1,
   },
   {
     id: 'es-huelga-transporte',
-    issue: 'empleo',
+    issue: 'transporte', attention: 5,
     category: 'sociedad',
-    headline: 'Paros parciales en el transporte y logística generan retrasos regionales',
+    headline: 'La huelga del transporte sigue en la agenda pública',
     summary:
-      'Sindicatos del sector reclaman mejoras salariales y garantías de costes operativos ante las fluctuaciones del combustible.',
-    stabilityDelta: -2,
-    gdpGrowthDelta: -0.1,
-    popularityDelta: -1,
-    rulingPollDelta: -0.3,
+      'La Unión de Transportistas mantiene los paros convocados. La movilización sigue teniendo repercusiones en la actividad económica del escenario.',
+    references: [{ kind: 'organization', id: 'transporte' }],
   },
   {
     id: 'es-cumbre-iberoamericana',
+    issue: 'exteriores', attention: 3,
     category: 'diplomacia',
     headline: 'España impulsa una agenda de inversión y energía con América Latina',
     summary:
-      'Madrid refuerza su papel como puente económico entre la Unión Europea y las principales economías iberoamericanas.',
+      'España impulsa una agenda comercial y energética en la cumbre y mejora su proyección internacional.',
     prestigeDelta: 1,
-    popularityDelta: 1,
     rulingPollDelta: 0.2,
   },
   {
     id: 'es-ceuta-melilla-frontera',
+    issue: 'inmigracion-controlada', attention: 3,
     category: 'seguridad',
     headline: 'Refuerzo de cooperación aduanera y vigilancia en Ceuta, Melilla y el Estrecho',
     summary:
-      'El Ministerio del Interior coordina medios de control marítimo y protocolos fronterizos con socios europeos y magrebíes.',
+      'Interior anuncia una coordinación aduanera con sus socios. El asunto vuelve a la agenda pública.',
     stabilityDelta: 1,
     prestigeDelta: 1,
   },
   {
     id: 'es-exportaciones-auto',
+    issue: 'industria', attention: 2,
     category: 'economia',
     headline: 'Las plantas españolas aumentan la exportación de vehículos eléctricos',
     summary:
-      'El ajuste de líneas de montaje en Zaragoza, Martorell, Vigo y Almussafes consolida la cuota industrial española en Europa.',
+      'El sector eléctrico y de automoción mejora las perspectivas de actividad y el indicador tecnológico.',
     gdpGrowthDelta: 0.2,
     technologyDelta: 1,
     rulingPollDelta: 0.25,
   },
   {
     id: 'es-barometro-cis',
+    issue: 'sector-publico', attention: 1,
     category: 'politica',
     headline: 'Un nuevo barómetro electoral refleja un electorado altamente polarizado',
     summary:
-      'El sondeo mensual señala ligeros trasvases entre bloques y mantiene abierta la aritmética de futuras mayorías parlamentarias.',
+      'El barómetro de la simulación actualiza la intención de voto de los partidos.',
     rulingPollDelta: -0.15,
   },
 ];
@@ -450,12 +473,6 @@ const WORLD_EVENT_TEMPLATES: WorldEventTemplate[] = [
   },
 ];
 
-function formatDeltaImpact(label: string, delta: number, suffix = ''): string {
-  const sign = delta > 0 ? '+' : '';
-  const formatted = Number.isInteger(delta) ? String(delta) : delta.toFixed(1);
-  return `${label} ${sign}${formatted}${suffix}`;
-}
-
 function applyNationDeltas(
   nation: Nation,
   deltas: {
@@ -468,11 +485,11 @@ function applyNationDeltas(
 ): Nation {
   return {
     ...nation,
-    stability: clamp(Math.round(nation.stability + (deltas.stability ?? 0)), 15, 98),
-    inflation: round1(clamp(nation.inflation + (deltas.inflation ?? 0), 0.2, 24.0)),
-    gdpGrowth: round1(clamp(nation.gdpGrowth + (deltas.gdpGrowth ?? 0), -6.0, 10.0)),
-    prestige: clamp(Math.round(nation.prestige + (deltas.prestige ?? 0)), 15, 99),
-    technology: clamp(Math.round(nation.technology + (deltas.technology ?? 0)), 20, 99),
+    stability: deltas.stability ? clamp(nation.stability + deltas.stability, 15, 98) : nation.stability,
+    inflation: deltas.inflation ? Number(clamp(nation.inflation + deltas.inflation, .2, 24).toFixed(3)) : nation.inflation,
+    gdpGrowth: deltas.gdpGrowth ? Number(clamp(nation.gdpGrowth + deltas.gdpGrowth, -6, 10).toFixed(3)) : nation.gdpGrowth,
+    prestige: deltas.prestige ? clamp(nation.prestige + deltas.prestige, 15, 99) : nation.prestige,
+    technology: deltas.technology ? clamp(nation.technology + deltas.technology, 20, 99) : nation.technology,
   };
 }
 
@@ -490,8 +507,7 @@ export interface DaySimulationResult {
  * - Deterministically simulates National (Spain) and World (International) events with real bounded effects
  * - Evolves Spanish polling and leader popularity smoothly
  */
-export function simulateSingleDayStep(state: GameState): DaySimulationResult {
-  if (plenaryOpen(state)) return { nextState: state, hitBlockingEvent: true, hitElection: false, generatedEvents: [] };
+function simulateCalendarDay(state: GameState): DaySimulationResult {
   const effectiveAgenda = [...state.agenda];
   const scheduledElectionDate =
     state.politics.calledElectionDate ?? state.politics.nextScheduledElectionDate;
@@ -521,9 +537,9 @@ export function simulateSingleDayStep(state: GameState): DaySimulationResult {
   const spainBase = state.nations[state.playerNationId];
   let nextSpain = spainBase;
   let nextPolitics = state.politics;
-  let nextPopularity = state.leader.popularity;
   const generatedEvents: SimulatedNewsEvent[] = [];
-  let newsIssue: CivicIssue | undefined;
+  const topicNotices: Array<{ event: SimulatedNewsEvent; issue: CivicIssue; attention: number }> = [];
+  let oppositionStatement: { event: SimulatedNewsEvent; strength: number } | undefined;
 
   // Subtle daily compounding of Spain's GDP based on annualized gdpGrowth
   if (nextSpain) {
@@ -542,10 +558,13 @@ export function simulateSingleDayStep(state: GameState): DaySimulationResult {
 
   // 1) National (Spain) simulated event
   if (nextSpain && natRoll < 26) {
-    const startIdx = draw('noticia-nacional', NATIONAL_EVENT_TEMPLATES.length);
-    let tpl = NATIONAL_EVENT_TEMPLATES[startIdx];
-    for (let offset = 0; offset < NATIONAL_EVENT_TEMPLATES.length; offset++) {
-      const candidate = NATIONAL_EVENT_TEMPLATES[(startIdx + offset) % NATIONAL_EVENT_TEMPLATES.length];
+    const active = NATIONAL_EVENT_TEMPLATES.filter(template =>
+      template.id !== 'es-huelga-transporte' || state.civic.organizations.transporte.mobilization === 'huelga'
+        && (state.civic.organizations.transporte.until ?? newDate) > newDate);
+    const startIdx = draw('noticia-nacional', active.length);
+    let tpl = active[startIdx];
+    for (let offset = 0; offset < active.length; offset++) {
+      const candidate = active[(startIdx + offset) % active.length];
       if (!recentIds.has(candidate.headline)) {
         tpl = candidate;
         break;
@@ -554,8 +573,7 @@ export function simulateSingleDayStep(state: GameState): DaySimulationResult {
 
     const local = domesticStory(state.civic, newDate);
     if (draw('actualidad-social', 100) < 50 && !recentIds.has(local.headline)) tpl = local;
-    const impacts: string[] = [];
-    newsIssue = tpl.issue;
+    const before = nextSpain;
     nextSpain = applyNationDeltas(nextSpain, {
       stability: tpl.stabilityDelta,
       inflation: tpl.inflationDelta,
@@ -564,15 +582,7 @@ export function simulateSingleDayStep(state: GameState): DaySimulationResult {
       technology: tpl.technologyDelta,
     });
 
-    if (tpl.stabilityDelta) impacts.push(formatDeltaImpact('Estabilidad', tpl.stabilityDelta));
-    if (tpl.inflationDelta) impacts.push(formatDeltaImpact('Inflación', tpl.inflationDelta, '%'));
-    if (tpl.gdpGrowthDelta) impacts.push(formatDeltaImpact('Crec. PIB', tpl.gdpGrowthDelta, '%'));
-    if (tpl.technologyDelta) impacts.push(formatDeltaImpact('Tecnología', tpl.technologyDelta));
-    if (tpl.prestigeDelta) impacts.push(formatDeltaImpact('Prestigio', tpl.prestigeDelta));
-    if (tpl.popularityDelta) {
-      nextPopularity = clamp(Math.round(nextPopularity + tpl.popularityDelta), 14, 88);
-      impacts.push(formatDeltaImpact('Popularidad', tpl.popularityDelta, '%'));
-    }
+    const impacts = newsNationImpacts(before, nextSpain);
     if (tpl.rulingPollDelta) {
       const adjusted = nextPolitics.parties.map((p) => {
         if (p.id === nextPolitics.rulingPartyId) {
@@ -589,20 +599,35 @@ export function simulateSingleDayStep(state: GameState): DaySimulationResult {
       };
     }
 
-    const hour = 9 + draw('hora-nacional', 10);
-    const min = draw('minuto-nacional', 4) * 15;
-    generatedEvents.push({
+    const references = [...(tpl.references ?? [])];
+    if (tpl.issue && !references.some(ref => ref.kind === 'issue' && ref.id === tpl.issue)) references.push({ kind: 'issue', id: tpl.issue });
+    if (tpl.id === 'es-ceuta-melilla-frontera') references.push({ kind: 'ministry', id: 'interior' });
+    const event: SimulatedNewsEvent = {
       id: `news-${newDate}-${tpl.id}-${nextDayCount}`,
       date: newDate,
-      time: formatClockTime(hour * 60 + min),
+      time: '00:00',
       scope: 'nacional',
       category: tpl.category,
       headline: tpl.headline,
       summary: tpl.summary,
       nationId: nextSpain.id,
       nationName: nextSpain.name,
-      impacts: impacts.length > 0 ? impacts : ['Actualidad parlamentaria'],
-    });
+      impacts,
+      references,
+    };
+    if (tpl.id === 'es-debate-congreso') {
+      const opposition = nextPolitics.parties.filter(party => party.seats > 0 && !nextPolitics.coalitionPartyIds.includes(party.id))
+        .sort((a, b) => b.seats - a.seats)[0];
+      const spokesperson = opposition && state.civic.contacts.find(contact => contact.postId === `parlamentario-${opposition.id}`);
+      if (opposition && spokesperson) {
+        event.headline = `${spokesperson.name} cuestiona las prioridades del gasto público`;
+        event.summary = `En el debate de control, la dirección del grupo de ${opposition.acronym} pide al Gobierno que explique sus prioridades presupuestarias.`;
+        references.push({ kind: 'person', id: spokesperson.id }, { kind: 'party', id: opposition.id });
+        oppositionStatement = { event, strength: opposition.pollingShare / 14 };
+      }
+    }
+    generatedEvents.push(event);
+    if (tpl.issue) topicNotices.push({ event, issue: tpl.issue, attention: tpl.attention ?? 5 });
   }
 
   // 2) World (International) simulated event
@@ -633,48 +658,37 @@ export function simulateSingleDayStep(state: GameState): DaySimulationResult {
       }
       nextNations[updatedTarget.id] = updatedTarget;
 
-      const impacts: string[] = [];
+      const impacts = newsNationImpacts(targetNation, updatedTarget, `${updatedTarget.name} · `);
+      let spillover: { issue: CivicIssue; attention: number } | undefined;
       if (nextSpain && (tpl.spainInflationDelta || tpl.spainGdpGrowthDelta || tpl.spainPrestigeDelta)) {
+        const before = nextSpain;
         nextSpain = applyNationDeltas(nextSpain, {
           inflation: tpl.spainInflationDelta,
           gdpGrowth: tpl.spainGdpGrowthDelta,
           prestige: tpl.spainPrestigeDelta,
         });
-        if (tpl.spainInflationDelta) {
-          impacts.push(formatDeltaImpact('España · Inflación', tpl.spainInflationDelta, '%'));
-        }
-        if (tpl.spainGdpGrowthDelta) {
-          impacts.push(formatDeltaImpact('España · PIB', tpl.spainGdpGrowthDelta, '%'));
-        }
-        if (tpl.spainPrestigeDelta) {
-          impacts.push(formatDeltaImpact('España · Prestigio', tpl.spainPrestigeDelta));
-        }
-      } else {
-        if (tpl.targetStabilityDelta) {
-          impacts.push(formatDeltaImpact(`${updatedTarget.name} · Estabilidad`, tpl.targetStabilityDelta));
-        }
-        if (tpl.targetGdpGrowthDelta) {
-          impacts.push(formatDeltaImpact(`${updatedTarget.name} · PIB`, tpl.targetGdpGrowthDelta, '%'));
-        }
-        if (tpl.targetPrestigeDelta) {
-          impacts.push(formatDeltaImpact(`${updatedTarget.name} · Prestigio`, tpl.targetPrestigeDelta));
+        impacts.push(...newsNationImpacts(before, nextSpain, `${nextSpain.name} · `));
+        if (nextSpain.inflation !== before.inflation) {
+          spillover = { issue: 'poder-adquisitivo', attention: clamp((nextSpain.inflation - before.inflation) * 16, -5, 5) };
+        } else if (nextSpain.gdpGrowth !== before.gdpGrowth) {
+          spillover = { issue: 'empleo', attention: clamp((before.gdpGrowth - nextSpain.gdpGrowth) * 16, -5, 5) };
         }
       }
 
-      const hour = 10 + draw('hora-mundial', 11);
-      const min = draw('minuto-mundial', 4) * 15;
-      generatedEvents.push({
+      const event: SimulatedNewsEvent = {
         id: `news-${newDate}-${tpl.id}-${nextDayCount}`,
         date: newDate,
-        time: formatClockTime(hour * 60 + min),
+        time: '00:00',
         scope: 'mundial',
         category: tpl.category,
         headline: tpl.headline,
-        summary: tpl.summary,
         nationId: updatedTarget.id,
         nationName: updatedTarget.name,
-        impacts: impacts.length > 0 ? impacts : [`Contexto ${updatedTarget.bloc}`],
-      });
+        impacts,
+        ...internationalParticipants(state.civic, updatedTarget, tpl),
+      };
+      generatedEvents.push(event);
+      if (spillover) topicNotices.push({ event, ...spillover });
     }
   }
 
@@ -685,17 +699,9 @@ export function simulateSingleDayStep(state: GameState): DaySimulationResult {
     nextNations[nextSpain.id] = nextSpain;
   }
 
-  // Smooth daily evolution of voting intention & leader popularity
+  // The electoral model evolves voting intention. Civic opinion handles approval.
   if (nextSpain) {
-    const evolved = evolvePollingOverDays(
-      nextPolitics,
-      nextSpain,
-      nextPopularity,
-      cal.daysAdvanced,
-      newDate
-    );
-    nextPolitics = evolved.politics;
-    nextPopularity = evolved.popularity;
+    nextPolitics = evolvePollingOverDays(nextPolitics, nextSpain, cal.daysAdvanced, newDate, state.civic.ideology);
   }
 
   const hitElection = cal.triggeredEvents.some((ev) => ev.kind === 'elecciones');
@@ -706,7 +712,7 @@ export function simulateSingleDayStep(state: GameState): DaySimulationResult {
     generatedEvents.unshift({
       id: `news-election-${newDate}-${nextPolitics.legislatureNumber}`,
       date: newDate,
-      time: '21:30',
+      time: '09:00',
       scope: 'nacional',
       category: 'politica',
       headline: `Resultados electorales: ${winner?.acronym ?? 'Congreso'} lidera con ${winner?.seats ?? 0} escaños`,
@@ -714,6 +720,8 @@ export function simulateSingleDayStep(state: GameState): DaySimulationResult {
       nationId: '724',
       nationName: 'España',
       impacts: [`Participación ${nextPolitics.lastElection.turnoutPct.toFixed(1)}%`, 'Nueva investidura'],
+      references: winner ? [{ kind: 'party', id: winner.id }] : [],
+      historical: true,
     });
   }
 
@@ -731,23 +739,62 @@ export function simulateSingleDayStep(state: GameState): DaySimulationResult {
   const confidence = advanceConfidence({
     ...state,
     currentDate: newDate,
+    minutesOfDay: 0,
     dayCount: nextDayCount,
-    leader: { ...state.leader, popularity: nextPopularity },
     politics: nextPolitics,
     nations: nextNations,
     agenda: cleanedAgenda,
     dueEventsToday: nonElectionTriggered.length > 0 ? nonElectionTriggered : state.dueEventsToday,
     stoppedEarlyForEvent: hitBlockingEvent && nonElectionTriggered.length > 0,
   });
-  const day = advanceCivicDay(confidence.state, cal.triggeredEvents, newsIssue);
+  const day = advanceCivicDay(confidence.state, cal.triggeredEvents);
+  let civic = day.state.civic;
+  for (const { event, issue, attention } of topicNotices) {
+    const effect = applyIssueChanges(civic, [{ issue, attention, satisfaction: 0 }]);
+    civic = effect.civic;
+    event.issueChanges = effect.changes;
+  }
+  let next = { ...day.state, civic };
+  if (oppositionStatement) {
+    const { event, strength } = oppositionStatement;
+    next = scheduleRepercussion(next, {
+      id: `declaracion-${event.id}`, title: 'Declaración de la oposición sobre el gasto',
+      kind: 'declaracion', relatedNewsId: event.id, references: event.references,
+      changes: [{ issue: 'sector-publico', attention: 0, satisfaction: -strength }],
+      coverage: {
+        headline: 'El debate del gasto repercute en la valoración del Gobierno', category: 'politica',
+        summary: 'La reacción a la intervención parlamentaria sigue el alcance de su grupo en la intención de voto.',
+      },
+    });
+  }
   // Keep the election result at the head of the bulletin when a personnel change falls on polling day.
   generatedEvents.splice(hitElection ? 1 : 0, 0, ...confidence.news, ...day.news);
   return {
-    nextState: addNews(day.state, generatedEvents),
+    nextState: advancePrivateMessages(expireTemporaryRecords(addNews(next, generatedEvents))),
     hitBlockingEvent: hitBlockingEvent || plenaryOpen(day.state),
     hitElection,
     generatedEvents,
   };
+}
+
+function reachMinute(state: GameState, minute: number) {
+  const appointment = nextAppointment(state, minute);
+  const actual = appointment?.meeting ? Math.max(state.minutesOfDay, MEETING_SLOTS[appointment.meeting.slot].minute) : minute;
+  const resolved = resolveRepercussions({ ...state, minutesOfDay: actual });
+  if (!appointment) return { ...resolved, shouldPause: false };
+  const notices = resolved.state.dueEventsToday.some(item => item.id === appointment.id)
+    ? resolved.state.dueEventsToday : [...resolved.state.dueEventsToday, appointment];
+  return { ...resolved, state: { ...resolved.state, dueEventsToday: notices, stoppedEarlyForEvent: true }, shouldPause: true };
+}
+
+export function simulateSingleDayStep(state: GameState, arrivalMinute = state.minutesOfDay): DaySimulationResult {
+  if (plenaryOpen(state)) return { nextState: state, hitBlockingEvent: true, hitElection: false, generatedEvents: [] };
+  const evening = reachMinute(state, MINUTES_PER_DAY - 1);
+  if (evening.shouldPause) return { nextState: evening.state, hitBlockingEvent: true, hitElection: false, generatedEvents: evening.news };
+  const day = simulateCalendarDay(evening.state);
+  const morning = reachMinute(day.nextState, day.hitBlockingEvent ? 9 * 60 : arrivalMinute);
+  return { ...day, nextState: morning.state, hitBlockingEvent: day.hitBlockingEvent || morning.shouldPause,
+    generatedEvents: [...evening.news, ...day.generatedEvents, ...morning.news] };
 }
 
 export interface RealTimeTickResult {
@@ -780,36 +827,29 @@ export function advanceRealTimeMinutes(
   let current = state;
   let totalMinutes = current.minutesOfDay + deltaMinutes;
   let daysCrossed = 0;
-  let shouldPause = false;
-  let hitElection = false;
   const allGenerated: SimulatedNewsEvent[] = [];
 
   while (totalMinutes >= MINUTES_PER_DAY) {
     totalMinutes -= MINUTES_PER_DAY;
-    const dayRes = simulateSingleDayStep(current);
+    const oldDate = current.currentDate;
+    const dayRes = simulateSingleDayStep(current, 0);
     current = dayRes.nextState;
-    daysCrossed += 1;
+    if (current.currentDate !== oldDate) daysCrossed += 1;
     if (dayRes.generatedEvents.length > 0) {
       allGenerated.push(...dayRes.generatedEvents);
     }
     if (dayRes.hitBlockingEvent) {
-      shouldPause = true;
-      hitElection = dayRes.hitElection;
-      // Snap cleanly to 09:00 on the day of the scheduled appointment or election
-      totalMinutes = 9 * 60;
-      break;
+      return { nextState: current, daysCrossed, shouldPause: true, hitElection: dayRes.hitElection, generatedEvents: allGenerated };
     }
   }
 
+  const resolved = reachMinute(current, Math.floor(totalMinutes));
   return {
-    nextState: {
-      ...current,
-      minutesOfDay: Math.floor(totalMinutes),
-    },
+    nextState: resolved.state,
     daysCrossed,
-    shouldPause,
-    hitElection,
-    generatedEvents: allGenerated,
+    shouldPause: resolved.shouldPause,
+    hitElection: false,
+    generatedEvents: [...allGenerated, ...resolved.news],
   };
 }
 
@@ -833,6 +873,10 @@ export function advanceFastForwardTick(
 ): FastForwardTickResult {
   const remainingDays = daysBetween(state.currentDate, targetDate);
   if (plenaryOpen(state)) return { nextState: state, reachedTarget: true, shouldPause: true, hitElection: false, generatedEvents: [] };
+  if (nextAppointment(state)) {
+    const reached = reachMinute(state, state.minutesOfDay);
+    return { nextState: reached.state, reachedTarget: true, shouldPause: true, hitElection: false, generatedEvents: reached.news };
+  }
   if (remainingDays <= 0) {
     return {
       nextState: state,
@@ -847,24 +891,19 @@ export function advanceFastForwardTick(
     // Sweep smoothly across 4-hour increments until crossing into targetDate at 08:00
     const nextMinutes = state.minutesOfDay + 240;
     if (nextMinutes < MINUTES_PER_DAY) {
+      const tick = advanceRealTimeMinutes(state, 240);
       return {
-        nextState: {
-          ...state,
-          minutesOfDay: nextMinutes,
-        },
-        reachedTarget: false,
-        shouldPause: false,
+        nextState: tick.nextState,
+        reachedTarget: tick.shouldPause,
+        shouldPause: tick.shouldPause,
         hitElection: false,
-        generatedEvents: [],
+        generatedEvents: tick.generatedEvents,
       };
     }
 
-    const dayRes = simulateSingleDayStep(state);
+    const dayRes = simulateSingleDayStep(state, START_MINUTES_OF_DAY);
     return {
-      nextState: {
-        ...dayRes.nextState,
-        minutesOfDay: dayRes.hitBlockingEvent ? 9 * 60 : START_MINUTES_OF_DAY,
-      },
+      nextState: dayRes.nextState,
       reachedTarget: true,
       shouldPause: dayRes.hitBlockingEvent,
       hitElection: dayRes.hitElection,
@@ -873,18 +912,14 @@ export function advanceFastForwardTick(
   }
 
   // Week / Month fast-forward: simulate 1 full calendar day per animated tick
-  const dayRes = simulateSingleDayStep(state);
+  const arrival = remainingDays === 1 ? START_MINUTES_OF_DAY : 12 * 60 + (((state.dayCount + 1) * 3) % 6) * 30;
+  const dayRes = simulateSingleDayStep(state, arrival);
   const reached =
     dayRes.hitBlockingEvent || daysBetween(dayRes.nextState.currentDate, targetDate) <= 0;
 
   return {
     nextState: {
       ...dayRes.nextState,
-      minutesOfDay: dayRes.hitBlockingEvent
-        ? 9 * 60
-        : reached
-        ? START_MINUTES_OF_DAY
-        : 12 * 60 + ((dayRes.nextState.dayCount * 3) % 6) * 30,
       stoppedEarlyForEvent:
         dayRes.hitBlockingEvent &&
         daysBetween(dayRes.nextState.currentDate, targetDate) > 0 &&

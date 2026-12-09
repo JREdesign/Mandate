@@ -1,48 +1,109 @@
-import { useState } from 'react';
-import { Archive, ArrowLeft, BriefcaseBusiness, Church, Compass, Factory, Handshake, House, Landmark, Network, Newspaper, Search, Vote } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ArrowLeft, BookOpen, BriefcaseBusiness, Building2, Church, Compass, Crown, Flag, Gem, Handshake, House, Landmark, Network, Palette, Search, Shield, Trophy, Users, Vote, Wallet } from 'lucide-react';
 import { contactOrganization, contactRole } from '../game/characters';
-import { GROUP_BY_ID, ORGANIZATION_CATEGORIES as names } from '../game/civicData';
+import { GROUP_BY_ID, ORGANIZATION_CATEGORIES as names, SOCIAL_GROUPS } from '../game/civicData';
 import { relationshipExplanation } from '../game/opinions';
 import type { OrganizationCategory } from '../game/organizations';
+import { PERSONALITY_CATEGORIES, PERSONALITY_CATEGORY_IDS, personalityCategories, type PersonalityCategory } from '../game/personalities';
 import { normalizeSearchText } from '../game/regions';
 import type { GameState } from '../game/types';
 import { ContactCard } from './ContactCard';
+import { AffiliationLogo } from './AffiliationLogo';
+import { organizationMemberships } from '../game/affiliations';
+import { isAvailablePerson } from '../game/appointments';
+import { appointmentIncompatibility } from '../game/personnel';
+import type { AppointmentTarget } from '../game/types';
 
-const categories = [
-  ['sindicato', names.sindicato, Handshake], ['patronal', names.patronal, Factory],
-  ['asociacion', names.asociacion, Network], ['medio', names.medio, Newspaper],
-  ['religion', names.religion, Church], ['secta', names.secta, Compass],
-  ['parlamentario', 'Grupos políticos', Vote], ['ministro', 'Gobierno', Landmark], ['familia', 'Familia y allegados', House],
-  ['asesor', 'Asesores', BriefcaseBusiness], ['reserva', 'Antiguos cargos', Archive],
-] as const;
+const CATEGORY_ICONS: Record<PersonalityCategory, typeof Crown> = {
+  'jefes-estado': Crown, organizaciones: Network, acreedores: Wallet, gobierno: Landmark, instituciones: Building2,
+  'partido-gobierno': Flag, 'otros-partidos': Vote, sindicatos: Handshake, asociaciones: Users, militares: Shield,
+  religiosos: Church, sectas: Compass, multimillonarios: Gem, 'directores-generales': BriefcaseBusiness,
+  artistas: Palette, intelectuales: BookOpen, deportistas: Trophy, parientes: House,
+};
+const ORGANIZATION_TYPES: Partial<Record<PersonalityCategory, OrganizationCategory>> = {
+  sindicatos: 'sindicato', asociaciones: 'asociacion', religiosos: 'religion', sectas: 'secta',
+};
+
+export interface PersonalitySelectionMode {
+  label: string;
+  target?: AppointmentTarget;
+}
 
 interface PersonalityDirectoryProps {
   state: GameState;
   organizationCategory?: OrganizationCategory;
+  organizationId?: string;
   onMeet: (id: string) => void;
+  selection?: PersonalitySelectionMode;
 }
 
-export function PersonalityDirectory({ state, organizationCategory, onMeet }: PersonalityDirectoryProps) {
-  const [category, setCategory] = useState('');
+export function PersonalityDirectory({ state, organizationCategory, organizationId, onMeet, selection }: PersonalityDirectoryProps) {
+  const [category, setCategory] = useState<PersonalityCategory>();
+  const [focusedOrganization, setFocusedOrganization] = useState(organizationId);
   const [query, setQuery] = useState('');
-  const [sort, setSort] = useState('influencia');
-  const groups = categories.map(([id, label, Icon]) => ({ id, label, Icon, people: state.civic.contacts.filter(c =>
-    id === 'familia' ? !!c.familyRole : (c.kind === 'social' ? GROUP_BY_ID[c.affiliationId]?.category : c.kind) === id) }));
-  const selected = groups.find(g => g.id === (organizationCategory ?? category));
+  const [showAll, setShowAll] = useState(false);
+  const [sort, setSort] = useState(selection?.target ? 'competencia' : 'influencia');
   const normalizedQuery = normalizeSearchText(query);
-  const browsingPeople = !!selected || !!normalizedQuery;
-  const contacts = (selected?.people ?? state.civic.contacts).filter(c =>
-    normalizeSearchText(`${c.name} ${contactRole(state.civic, c)} ${contactOrganization(c, state.politics)}`).includes(normalizedQuery)
-  ).sort((a, b) => sort === 'relacion' ? relationshipExplanation(state, a).value - relationshipExplanation(state, b).value : b.influence - a.influence);
+  const target = selection?.target;
+  const directory = useMemo(() => state.civic.contacts.filter(contact => isAvailablePerson(contact)
+    && (!target || (!appointmentIncompatibility(state, contact, target.postId)
+      && (!target.portfolioId || contact.portfolioId !== target.portfolioId)))).map(contact => ({
+    contact, categories: personalityCategories(contact, state.civic, state.politics),
+  })), [state.civic, state.politics, target]);
+  const organization = focusedOrganization ? GROUP_BY_ID[focusedOrganization] : undefined;
+  const activeOrganizationType = organizationCategory ?? (category ? ORGANIZATION_TYPES[category] : undefined);
+  const browsingOrganizations = !organization && (!!activeOrganizationType || category === 'organizaciones');
+  const browsingPeople = !!(showAll || category || organizationCategory || organization || normalizedQuery);
+  const organizations = browsingOrganizations ? SOCIAL_GROUPS.filter(group => {
+    if (activeOrganizationType && activeOrganizationType !== group.category) return false;
+    const chair = directory.find(({ contact }) => contact.kind === 'social' && contact.affiliationId === group.id)?.contact;
+    return normalizeSearchText(group.name + ' ' + group.description + ' ' + (chair?.name ?? '')).includes(normalizedQuery);
+  }).sort((a, b) => b.reach - a.reach) : [];
+  const contacts = browsingPeople ? directory.filter(({ contact, categories }) => {
+    const memberships = organizationMemberships(contact);
+    if (organization && !memberships.includes(organization.id)) return false;
+    if (organizationCategory && !memberships.some(id => GROUP_BY_ID[id].category === organizationCategory)) return false;
+    if (category && !categories.includes(category)) return false;
+    const countries = contact.foreignOffice?.offices.map(office => state.nations[office.nationId]?.name).join(' ')
+      ?? state.nations[contact.nationId ?? '']?.name ?? '';
+    const text = `${contact.name} ${contactRole(state.civic, contact)} ${contactOrganization(contact, state.politics)} ${countries} ${memberships.map(id => GROUP_BY_ID[id].name).join(' ')}`;
+    return normalizeSearchText(text).includes(normalizedQuery);
+  }).map(({ contact }) => ({
+    contact, rank: sort === 'competencia' ? contact.competence
+      : sort === 'relacion' ? -relationshipExplanation(state, contact).value : contact.influence,
+  })).sort((a, b) => b.rank - a.rank) : [];
+  const caption = organization?.name ?? (organizationCategory ? names[organizationCategory] : category ? PERSONALITY_CATEGORIES[category] : showAll ? 'Todas las personalidades' : 'Resultados');
   return <section className="directory">
-    <div className="directory-filters">{selected && !organizationCategory && <button className="directory-back" onClick={() => { setCategory(''); setQuery(''); }}><ArrowLeft size={15} /> Categorías</button>}
-      <label className="directory-search"><Search size={14} /><input aria-label="Buscar personaje u organización" placeholder="Nombre u organización" value={query} onChange={e => setQuery(e.target.value)} /></label>
-      {browsingPeople && <select aria-label="Ordenar personajes" className="civic-select" value={sort} onChange={e => setSort(e.target.value)}><option value="influencia">Más influyentes</option><option value="relacion">Relación más difícil</option></select>}
+    <div className="directory-filters">{(organization || category || showAll) && <button className="directory-back" onClick={() => {
+      if (!organization) setCategory(undefined);
+      setFocusedOrganization(undefined); setShowAll(false); setQuery('');
+    }}><ArrowLeft size={15} /> {organizationCategory ? names[organizationCategory] : 'Categorías'}</button>}
+      <label className="directory-search"><Search size={14} /><input aria-label="Buscar personaje u organización" placeholder="Nombre, cargo, país u organización" value={query} onChange={e => setQuery(e.target.value)} /></label>
+      {selection && !browsingPeople && <button className="civic-link" type="button" onClick={() => setShowAll(true)}>Ver todas las personalidades</button>}
+      {browsingPeople && !browsingOrganizations && <select aria-label="Ordenar personajes" className="civic-select" value={sort} onChange={e => setSort(e.target.value)}>
+        {target && <option value="competencia">Mayor competencia</option>}
+        <option value="influencia">Más influyentes</option><option value="relacion">Relación más difícil</option>
+      </select>}
     </div>
-    {!browsingPeople ? <div className="directory-categories">{groups.filter(g => g.id !== 'reserva' || g.people.length).map(({ id, label, Icon, people }) =>
-      <button key={id} type="button" className="directory-category" onClick={() => setCategory(id)}><Icon size={25} aria-hidden="true" /><strong>{label}</strong><small>{people.length} {people.length === 1 ? 'persona' : 'personas'}</small></button>
-    )}</div> : <><div className="directory-caption"><span>{selected?.label ?? 'Resultados'} · {contacts.length}</span><span>Relación con el Presidente</span></div>
-      <div className="directory-grid">{contacts.map(c => <ContactCard key={c.id} state={state} contact={c} onMeet={onMeet} />)}</div>
+    {!browsingPeople ? <div className="directory-categories">{PERSONALITY_CATEGORY_IDS.map(id => {
+      const Icon = CATEGORY_ICONS[id];
+      const count = directory.filter(person => person.categories.includes(id)).length;
+      return <button key={id} type="button" className="directory-category" onClick={() => setCategory(id)}><Icon size={25} aria-hidden="true" /><strong>{PERSONALITY_CATEGORIES[id]}</strong><small>{count} {count === 1 ? 'persona' : 'personas'}</small></button>;
+    })}</div> : browsingOrganizations ? <>
+      <div className="directory-grid">
+        {organizations.map(group => <button key={group.id} type="button" className="organization-directory-entry"
+          onClick={() => { setFocusedOrganization(group.id); setQuery(''); }}>
+          <AffiliationLogo {...group} /><span><strong>{group.name}</strong><small>{group.description}</small></span>
+        </button>)}
+      </div>
+      {organizations.length === 0 && <p className="civic-muted">Ninguna organización coincide con la búsqueda.</p>}
+    </> : <>
+      {organization && <div className="organization-directory-entry">
+        <AffiliationLogo {...organization} /><span><strong>{organization.name}</strong><small>{organization.description}</small></span>
+      </div>}
+      <div className="directory-caption"><span>{caption} · {contacts.length}</span><span>Relación con el Presidente</span></div>
+      <div className="directory-grid">{contacts.map(({ contact }) => <ContactCard key={contact.id} state={state} contact={contact} onMeet={onMeet}
+        selecting={!!selection} note={target ? `Competencia ${contact.competence}/100 · Integridad ${contact.integrity}/100` : undefined} />)}</div>
       {!contacts.length && <p className="civic-muted">Ningún personaje coincide con la búsqueda.</p>}</>}
   </section>;
 }

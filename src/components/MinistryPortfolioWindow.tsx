@@ -1,14 +1,18 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, ChevronDown, ClipboardList, FileText, HardHat, PieChart, UserRound, X } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, ClipboardList, FileText, HardHat, PieChart, X } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { LAWS, LAW_BY_ID, TRAITS } from '../game/civicData';
 import { getMinistryTitle, type MinistryId } from '../game/ministries';
 import { lawMatchesMinistry, ministryActivity, ministryBudget } from '../game/ministryData';
 import { directorPostId, MINISTRY_PROFILES, sectionForLaw } from '../game/ministrySections';
-import type { BillRecord, GameState } from '../game/types';
+import type { AppointmentTarget, BillRecord, GameState } from '../game/types';
+import { ministryManagement } from '../game/policyExecution';
 import { MeasureEditor, type LegislationActions } from './CivicWorkspace';
-import { CharacterPortrait } from './LeaderBadgeCard';
+import { ContactPortrait } from './ContactPortrait';
+import { Explain } from './Explain';
 import { renderMinistryIcon } from './MinistryDock';
+import { VacantPortrait } from './VacantPortrait';
+import { useDraggableWindow } from './useDraggableWindow';
 import './ministryPortfolio.css';
 
 const TABS = [
@@ -74,25 +78,30 @@ function PortfolioBudget({ state, ministryId, sectionId }: { state: GameState; m
 
 interface MinistryPortfolioProps extends LegislationActions {
   ministryId: MinistryId;
+  focusLawId?: string;
+  onPickCandidate: (target: AppointmentTarget) => void;
   onClose: () => void;
 }
 
-export function MinistryPortfolioWindow({ ministryId, onClose, ...actions }: MinistryPortfolioProps) {
+export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidate, onClose, ...actions }: MinistryPortfolioProps) {
+  const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const { state, onMeet } = actions;
-  const [sectionId, setSectionId] = useState<string>();
+  const [sectionId, setSectionId] = useState<string | undefined>(() => focusLawId ? sectionForLaw(ministryId, focusLawId)?.id : undefined);
   const [tab, setTab] = useState<PortfolioTab>('legislacion');
-  const [openLawId, setOpenLawId] = useState<string>();
+  const [openLawId, setOpenLawId] = useState(focusLawId);
   const titleId = useId();
   const sectionsId = useId();
   const historyId = useId();
   const content = useRef<HTMLDivElement>(null);
   const history = useRef<HTMLElement>(null);
+  const focusedLaw = useRef<HTMLLIElement>(null);
   const { sections } = MINISTRY_PROFILES[ministryId];
   const currentSection = sections.find(section => section.id === sectionId);
   const ministryTitle = getMinistryTitle(ministryId);
   const minister = state.civic.contacts.find(contact => contact.id === state.civic.cabinet[ministryId]);
+  const management = ministryManagement(state.civic, ministryId);
   const scope = { ministryId, sectionId };
-  const laws = LAWS.filter(law => !law.legacy && lawMatchesMinistry(law.id, scope));
+  const laws = LAWS.filter(law => (law.id === focusLawId || !law.legacy) && lawMatchesMinistry(law.id, scope));
   const activities = useMemo(() => ministryActivity(state.newsFeed, { ministryId, sectionId }), [state.newsFeed, ministryId, sectionId]);
   const activityRows = activities.filter(activity => activity.kind === tab);
   const historyRows = [
@@ -114,10 +123,12 @@ export function MinistryPortfolioWindow({ ministryId, onClose, ...actions }: Min
 
   useEffect(() => { content.current?.scrollTo(0, 0); }, [tab, sectionId]);
   useEffect(() => { history.current?.scrollTo(0, 0); }, [sectionId]);
+  useEffect(() => { if (focusLawId) focusedLaw.current?.scrollIntoView?.({ block: 'nearest' }); }, [focusLawId]);
 
   return (
     <div data-map-ui="true" className="portfolio-window-layer">
       <section
+        ref={windowRef}
         role="dialog"
         aria-labelledby={titleId}
         data-testid="ministry-portfolio-window"
@@ -125,14 +136,14 @@ export function MinistryPortfolioWindow({ ministryId, onClose, ...actions }: Min
         onWheel={event => event.stopPropagation()}
         className="civic portfolio-window"
       >
-        <header className="portfolio-header">
+        <header className="portfolio-header" {...dragHandle}>
           <h2 id={titleId}>{renderMinistryIcon(ministryId, 'size-5')} {ministryTitle}</h2>
           <button type="button" className="map-control portfolio-close" aria-label="Cerrar cartera ministerial" onClick={onClose} autoFocus>
             <X size={19} aria-hidden="true" />
           </button>
           {minister ? <div className="portfolio-minister">
             <button type="button" className="portfolio-portrait portfolio-minister-portrait" aria-label={`Ver ficha de ${minister.name}`} onClick={() => onMeet(minister.id)}>
-              <CharacterPortrait person={minister} />
+              <ContactPortrait person={minister} state={state} />
               <ArrowUpRight className="portfolio-portrait-link" size={14} aria-hidden="true" />
             </button>
             <div className="portfolio-minister-info">
@@ -141,10 +152,18 @@ export function MinistryPortfolioWindow({ ministryId, onClose, ...actions }: Min
               <p>{TRAITS[minister.trait]}</p>
               <dl>
                 <div><dt>Competencia</dt><dd>{minister.competence}/100</dd></div>
-                <div><dt>Influencia</dt><dd>{minister.influence}/100</dd></div>
+                <div><dt>Integridad</dt><dd>{minister.integrity}/100</dd></div>
               </dl>
             </div>
-          </div> : <p className="portfolio-note">Cartera vacante</p>}
+          </div> : <div className="portfolio-minister">
+            <VacantPortrait className="portfolio-portrait portfolio-minister-portrait" label={`Buscar titular · ${ministryTitle}`}
+              onSelect={() => onPickCandidate({ portfolioId: ministryId })} />
+            <div className="portfolio-minister-info"><strong>Cartera vacante</strong></div>
+          </div>}
+          <Explain title="Efectividad de gestión" content={<><ul>{management.factors.map(factor => <li key={factor.label}>{factor.label} · {percent.format(factor.value)}</li>)}</ul>
+            <span className="tooltip-copy">La capacidad de gestión determina el ritmo de aplicación de las nuevas medidas.</span></>}>
+            <span className="portfolio-effectiveness">Efectividad de gestión · {management.effectiveness} %</span>
+          </Explain>
         </header>
 
         <section className="portfolio-sections" aria-labelledby={sectionsId}>
@@ -154,23 +173,29 @@ export function MinistryPortfolioWindow({ ministryId, onClose, ...actions }: Min
           </div>
           <ul className="portfolio-roster">
             {sections.map(section => {
-              const director = state.civic.contacts.find(contact => contact.postId === directorPostId(ministryId, section.id));
+              const postId = directorPostId(ministryId, section.id);
+              const director = state.civic.contacts.find(contact => contact.postId === postId);
+              const selected = sectionId === section.id;
+              const toggle = () => setSectionId(current => current === section.id ? undefined : section.id);
               return <li key={section.id}>
-                <button
-                  type="button"
-                  className="portfolio-section-filter"
-                  aria-pressed={sectionId === section.id}
-                  aria-label={section.name}
-                  onClick={() => setSectionId(current => current === section.id ? undefined : section.id)}
-                >
-                  <span className="portfolio-portrait portfolio-director-portrait" aria-hidden="true">
-                    {director ? <CharacterPortrait person={director} /> : <UserRound size={24} />}
-                  </span>
-                  <span>{section.name}</span>
-                </button>
-                {director && <button type="button" className="portfolio-director-link" aria-label={`Ver ficha de ${director.name}`} onClick={() => onMeet(director.id)}>
-                  <span>{director.name}</span><ArrowUpRight size={12} aria-hidden="true" />
-                </button>}
+                {director ? <>
+                  <button type="button" className="portfolio-section-filter" aria-pressed={selected} aria-label={section.name} onClick={toggle}>
+                    <span className="portfolio-portrait portfolio-director-portrait" aria-hidden="true">
+                      <ContactPortrait person={director} state={state} />
+                    </span>
+                    <span>{section.name}</span>
+                  </button>
+                  <button type="button" className="portfolio-director-link" aria-label={`Ver ficha de ${director.name}`} onClick={() => onMeet(director.id)}>
+                    <span>{director.name}</span><ArrowUpRight size={12} aria-hidden="true" />
+                  </button>
+                </> : <>
+                  <div className="portfolio-section-filter">
+                    <VacantPortrait className="portfolio-portrait portfolio-director-portrait" label={`Buscar responsable · ${section.name}`}
+                      onSelect={() => onPickCandidate({ postId })} />
+                    <button type="button" className="portfolio-section-name" aria-pressed={selected} onClick={toggle}>{section.name}</button>
+                  </div>
+                  <span className="portfolio-director-link">Dirección vacante</span>
+                </>}
               </li>;
             })}
           </ul>
@@ -201,7 +226,7 @@ export function MinistryPortfolioWindow({ ministryId, onClose, ...actions }: Min
                   const expanded = law.id === openLawId;
                   const pending = state.civic.bills.some(bill => LAW_BY_ID[bill.lawId]?.policyId === law.policyId);
                   const section = sectionForLaw(ministryId, law.id);
-                  return <li key={law.id}>
+                  return <li key={law.id} ref={law.id === focusLawId ? focusedLaw : undefined}>
                     <button type="button" className="portfolio-law-button" aria-expanded={expanded} onClick={() => setOpenLawId(expanded ? undefined : law.id)}>
                       <FileText size={17} aria-hidden="true" />
                       <span>

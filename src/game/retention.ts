@@ -1,0 +1,72 @@
+import { addMonths } from './calendar';
+import { isAvailablePerson, MEETING_SLOTS } from './appointments';
+import { newsReferenceLabel } from './news';
+import type { GameState, OpinionModifier, ScheduledEvent } from './types';
+
+export function expireTemporaryRecords(state: GameState): GameState {
+  const { currentDate, civic } = state;
+  const cutoff = addMonths(currentDate, -3);
+  const unexpired = (modifier: OpinionModifier) => !modifier.expiresOn || modifier.expiresOn > currentDate;
+  const available = new Set(civic.contacts.filter(isAvailablePerson).map(person => person.id));
+  const news = state.newsFeed.filter(event => event.historical || event.date >= cutoff);
+  const newsIds = new Set(news.map(event => event.id));
+  const historyReferences = new Set<string>();
+  const savedAgenda = new Map(state.agenda.map(event => [event.id, event]));
+  const agenda: ScheduledEvent[] = [];
+  for (const event of state.agenda) {
+    let updated = event;
+    if (event.meeting && (event.status === 'pending' || event.status === 'proposed' || event.status === 'active')) {
+      const missedOffer = event.status === 'proposed' && (event.date < currentDate ||
+        event.date === currentDate && MEETING_SLOTS[event.meeting.slot].minute <= state.minutesOfDay);
+      const superseded = event.status === 'proposed' && event.meeting.replacesId
+        && savedAgenda.get(event.meeting.replacesId)?.status !== 'pending';
+      if (!available.has(event.meeting.personId) || missedOffer || superseded) updated = { ...event, status: 'cancelled', closedOn: currentDate };
+    }
+    if (!['completed', 'cancelled'].includes(updated.status) || (updated.closedOn ?? updated.date) >= cutoff ||
+      updated.kind === 'elecciones' || updated.linkedEntityId === 'mocion-censura') {
+      agenda.push(updated);
+      if (updated.meeting) historyReferences.add(updated.meeting.personId);
+    }
+  }
+  const agendaById = new Map(agenda.map(event => [event.id, event]));
+  const messages = civic.messages.filter(message => message.date >= cutoff).map(message => {
+    if (message.invitation?.appointmentId && !agendaById.has(message.invitation.appointmentId)) {
+      return { ...message, invitation: undefined };
+    }
+    return message;
+  });
+  for (const item of [...news, ...messages, ...civic.pendingRepercussions]) {
+    for (const reference of item.references ?? []) if (reference.kind === 'person') historyReferences.add(reference.id);
+  }
+  for (const message of messages) historyReferences.add(message.senderId);
+  for (const item of civic.pendingRepercussions) for (const response of item.relationships ?? []) historyReferences.add(response.personId);
+  for (const bill of civic.bills) for (const id of bill.pledges) historyReferences.add(id);
+  for (const id of Object.keys(civic.dossiers)) historyReferences.add(id);
+  const contacts = civic.contacts.filter(person => !person.retiredOn || person.retiredOn >= cutoff
+    || historyReferences.has(person.id) || !!person.familyRole || !!person.foreignOffice).map(person => ({
+    ...person, modifiers: person.modifiers.filter(unexpired), interactions: person.interactions
+      .filter(entry => entry.date >= cutoff).map(entry => entry.meetingId && !agendaById.has(entry.meetingId) ? { ...entry, meetingId: undefined } : entry),
+    lastMeeting: person.lastMeeting && person.lastMeeting.date >= cutoff ? person.lastMeeting : undefined,
+    dismissal: person.dismissal && person.dismissal.date >= cutoff ? person.dismissal : undefined,
+  }));
+  const dueEventsToday = state.dueEventsToday.map(event => agendaById.get(event.id)).filter((event): event is ScheduledEvent =>
+    !!event && event.status !== 'cancelled' && (event.closedOn ?? event.date) >= cutoff);
+  const next = {
+    ...state, agenda, dueEventsToday, stoppedEarlyForEvent: state.stoppedEarlyForEvent && dueEventsToday.length > 0,
+    unreadNewsCount: Math.min(state.unreadNewsCount, news.length),
+    civic: {
+      ...civic, contacts, messages, ideologyModifiers: civic.ideologyModifiers.filter(unexpired),
+      president: { ...civic.president, modifiers: civic.president.modifiers.filter(unexpired) },
+      recentRepercussions: civic.recentRepercussions.filter(item => item.date >= cutoff)
+        .map(item => item.newsId && !newsIds.has(item.newsId) ? { ...item, newsId: undefined } : item),
+    },
+  };
+  return {
+    ...next,
+    newsFeed: news.map(event => ({
+      ...event, references: event.references?.filter(reference => !!newsReferenceLabel(next, reference)),
+      relatedNewsId: event.relatedNewsId && newsIds.has(event.relatedNewsId) ? event.relatedNewsId : undefined,
+      ...(event.historical && event.date < cutoff ? { reaction: undefined, issueChanges: undefined } : {}),
+    })),
+  };
+}

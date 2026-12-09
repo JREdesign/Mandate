@@ -20,6 +20,7 @@ import {
   isCityVisibleOnMap,
   loadProvinceLayer,
   PROVINCE_DETAIL_ZOOM,
+  REGION_DETAIL_ZOOM,
   type ProvinceLayer,
   LoadedWorldAtlas,
   RawRegionProps,
@@ -52,7 +53,7 @@ interface WorldMapProps {
   showRegionBorders: boolean;
   isTitleMode: boolean;
   onZoomChange?: (zoom: number) => void;
-  onSelectRegion?: (region: MapRegionMeta | null) => void;
+  onSelectRegion?: (region: MapRegionMeta | null, zoom: number) => void;
   onSelectCity: (city: MapCity | null) => void;
 }
 
@@ -111,6 +112,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
 
   const [viewportSize, setViewportSize] = useState({ w: 1040, h: 640 });
   const [zoom, setZoom] = useState(isTitleMode ? 1.08 : 1.18);
+  const regionLevel = !isTitleMode && zoom >= REGION_DETAIL_ZOOM;
   const [pan, setPan] = useState({ x: isTitleMode ? 120 : 0, y: 8 });
   const [isDragging, setIsDragging] = useState(false);
   const [provinceLayers, setProvinceLayers] = useState<Record<string, ProvinceLayer>>({});
@@ -372,9 +374,9 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
 
   const jumpToRegion = useCallback(
     (region: MapRegionMeta) => {
-      const zoomForSize = computeIdealZoomForRegion(region.span);
+      const zoomForSize = Math.max(REGION_DETAIL_ZOOM, computeIdealZoomForRegion(region.span));
       centerCameraAt(region.lon, region.lat, zoomForSize);
-      onSelectRegion?.(region);
+      onSelectRegion?.(region, zoomForSize);
     },
     [centerCameraAt, onSelectRegion]
   );
@@ -554,6 +556,10 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
       ctx.fillStyle = fill;
       if (item.path2D) {
         ctx.fill(item.path2D);
+        if (!isTitleMode && selectedNationId === controllerId) {
+          ctx.fillStyle = '#f7ddb033';
+          ctx.fill(item.path2D);
+        }
       } else if (item.meta.mapPoint) {
         ctx.beginPath();
         ctx.arc(item.px, item.py, 2.4 / scale, 0, Math.PI * 2);
@@ -587,7 +593,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
       ctx.restore();
     }
 
-    if (smallDivisionMesh2D && showRegionBorders && zoom >= 4.5) {
+    if (smallDivisionMesh2D && showRegionBorders && regionLevel) {
       ctx.save();
       ctx.strokeStyle = 'rgba(8, 18, 30, .67)';
       ctx.lineWidth = .55 / scale;
@@ -617,8 +623,8 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
       ctx.stroke(playerBorderMesh2D);
     }
 
-    // 7. Selected Non-Player Sovereign Outline
-    if (selectedNationBorder2D && selectedNationId !== playerNationId) {
+    // 7. Selected sovereign outline
+    if (selectedNationBorder2D && (!isTitleMode || selectedNationId !== playerNationId)) {
       ctx.strokeStyle = '#f5dfb3';
       ctx.lineWidth = 1.45 / scale;
       ctx.stroke(selectedNationBorder2D);
@@ -640,6 +646,8 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
     showRegionBorders,
     smallDivisionMesh2D,
     zoom,
+    isTitleMode,
+    regionLevel,
     nations,
     regionControllers,
     playerNationId,
@@ -768,13 +776,13 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
     const target = e.target as Element | null;
     if (target?.closest('[data-map-ui="true"]')) return;
     const hit = findRegionAtClientPoint(e.clientX, e.clientY);
-    onSelectRegion?.(hit?.meta ?? null);
+    onSelectRegion?.(hit?.meta ?? null, zoom);
     if (!hit && selectedCityId) onSelectCity(null);
   };
 
   // Dynamic regional name labels inside current viewport when zoomed in
   const visibleRegionLabels = useMemo(() => {
-    if (!atlas || isTitleMode || zoom < 4.5) return [];
+    if (!atlas || !regionLevel) return [];
     const minSpan = zoom >= 40 ? 0 : zoom >= 18 ? 0.04 : zoom >= 9 ? 0.5 : 1.6;
     const inView = ({ px, py }: ProjectedRegionItem) => px >= vbX && px <= vbX + vbW && py >= vbY && py <= vbY + vbH;
     const labels = new Map<string, { item: ProjectedRegionItem; name: string; country: boolean; selected: boolean }>();
@@ -813,7 +821,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
       if (results.length === 42) break;
     }
     return results;
-  }, [atlas, cityMarkers, isTitleMode, nations, offsetX, offsetY, playerNationId, scale, selectedRegionId, vbX, vbY, vbW, vbH, visibleRegions, zoom]);
+  }, [atlas, cityMarkers, regionLevel, nations, offsetX, offsetY, playerNationId, scale, selectedRegionId, vbX, vbY, vbW, vbH, visibleRegions, zoom]);
 
   const hoveredItem = hovered ? projectedById[hovered.regionId] : null;
   const hoveredControllerId = hoveredItem
@@ -832,6 +840,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
       ref={containerRef}
       data-testid="world-map-stage"
       data-zoom={zoom.toFixed(2)}
+      data-selection-level={regionLevel ? 'region' : 'nation'}
       data-regions-loaded={projectedRegions.length}
       className={`relative h-full w-full overflow-hidden bg-mandate-canvas select-none ${
         isDragging ? 'cursor-grabbing' : hoveredItem ? 'cursor-pointer' : 'cursor-grab'
@@ -867,7 +876,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
               fill="none" stroke="#ffe7b8" strokeWidth={1 / scale} />
           )}
           {/* Hovered Region Highlight */}
-          {hoveredItem?.pathD && (
+          {regionLevel && hoveredItem?.pathD && (
             <path
               d={hoveredItem.pathD}
               fill="#ffffff"
@@ -880,7 +889,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
           )}
 
           {/* Selected Specific Region Highlight */}
-          {selectedRegionItem?.pathD && !isTitleMode && (
+          {selectedRegionItem?.pathD && !isTitleMode && !selectedNationId && (
             <path
               d={selectedRegionItem.pathD}
               fill="#f7ddb0"
@@ -958,15 +967,15 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
           }}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="font-semibold text-mandate-text truncate">{hoveredItem.meta.name}</span>
+            <span className="font-semibold text-mandate-text truncate">{regionLevel ? hoveredItem.meta.name : hoveredSovereign.name}</span>
             <span className="font-mono-num text-[11px] text-mandate-accent shrink-0">
               ${Math.round(hoveredSovereign.gdp).toLocaleString('es-ES')}B
             </span>
           </div>
           <div className="mt-1 flex items-center gap-1.5 text-[11px] text-mandate-accent">
-            <NationFlag nation={hoveredSovereign} size="xs" />
-            <span className="truncate font-medium">{hoveredSovereign.name}</span>
-            {hoveredOriginalNation && hoveredOriginalNation.id !== hoveredSovereign.id && (
+            <NationFlag nation={hoveredSovereign} size="xs" showInfo={false} />
+            <span className="truncate font-medium">{regionLevel ? hoveredSovereign.name : hoveredSovereign.capital}</span>
+            {regionLevel && hoveredOriginalNation && hoveredOriginalNation.id !== hoveredSovereign.id && (
               <span className="text-mandate-muted truncate">(antes {hoveredOriginalNation.name})</span>
             )}
           </div>

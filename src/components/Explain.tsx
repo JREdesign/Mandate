@@ -4,7 +4,9 @@ import type { OpinionModifier } from '../game/types';
 import './civic.css';
 
 /** Hover, keyboard focus and touch all reveal the same calculation used by the simulation. */
-export function Explain({ title, children, content }: { title: string; children: ReactNode; content: ReactNode }) {
+export function Explain({ title, children, content, focusable = true, compact = false }: {
+  title: string; children: ReactNode; content: ReactNode; focusable?: boolean; compact?: boolean;
+}) {
   const id = useId();
   const anchor = useRef<HTMLSpanElement>(null);
   const surface = useRef<HTMLSpanElement>(null);
@@ -49,8 +51,14 @@ export function Explain({ title, children, content }: { title: string; children:
   };
   const scheduleShow = () => { clearTimeout(timer.current); timer.current = setTimeout(show, 220); };
   const hide = () => { clearTimeout(timer.current); timer.current = setTimeout(() => setOpen(false), 180); };
-  return <span ref={anchor} className="explain" tabIndex={0} aria-label={title} aria-describedby={open ? id : undefined}
-    onPointerEnter={scheduleShow} onPointerLeave={hide} onFocus={show}
+  const isNestedTrigger = (target: EventTarget | null) => target instanceof Element && !surface.current?.contains(target)
+    && target.closest('.explain') !== anchor.current;
+  const close = () => { clearTimeout(timer.current); setOpen(false); };
+  return <span ref={anchor} className={compact ? 'explain identity-tooltip' : 'explain'} tabIndex={focusable ? 0 : undefined}
+    aria-label={title} aria-describedby={open ? id : undefined}
+    onPointerEnter={event => { if (!isNestedTrigger(event.target)) scheduleShow(); }}
+    onPointerOver={event => { if (isNestedTrigger(event.target)) close(); }}
+    onPointerLeave={hide} onFocus={event => { if (!isNestedTrigger(event.target)) show(); }}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) hide(); }}
     onClick={event => {
       if ((event.target as Element).closest('button,a,select,input')) { clearTimeout(timer.current); setOpen(false); return; }
@@ -59,7 +67,7 @@ export function Explain({ title, children, content }: { title: string; children:
     }}
     onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setOpen(false); } }}>
     {children}
-    {open && <span ref={surface} popover="manual" id={id} role="tooltip" className="modifier-tooltip"
+    {open && <span ref={surface} popover="manual" id={id} role="tooltip" className={compact ? 'modifier-tooltip identity-tooltip-card' : 'modifier-tooltip'}
       onPointerEnter={() => clearTimeout(timer.current)} onPointerLeave={hide} onClick={event => event.stopPropagation()}>
       <strong className="tooltip-title">{title}</strong>{content}
     </span>}

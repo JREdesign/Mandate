@@ -4,10 +4,11 @@ import { addDays } from './calendar.ts';
 import { CIVIC_ISSUES, GROUP_BY_ID, LAWS, SOCIAL_GROUPS } from './civicData.ts';
 import { MINISTRIES } from './ministries.ts';
 import { contactRole, randomDraw } from './characters.ts';
-import { acknowledgeVote, advanceCivicDay, billOutlook, castPlenaryVote, hasSimpleMajority, holdMeeting, monthlyPolicyBalance, proposeBill, proposalUnavailable, withdrawBill } from './legislation.ts';
+import { acknowledgeVote, advanceCivicDay, billOutlook, castPlenaryVote, hasSimpleMajority, monthlyPolicyBalance, proposeBill, proposalUnavailable, withdrawBill } from './legislation.ts';
+import { holdMeeting } from './meetingTestSupport.ts';
 import { meetingAssessment, meetingUnavailable } from './meetings.ts';
 import { popularityExplanation, policyPreference, relationshipExplanation } from './opinions.ts';
-import { billValue, policyEffects, validValue } from './policies.ts';
+import { billValue, policyEffects, round1, validValue } from './policies.ts';
 import { advanceRealTimeMinutes, simulateSingleDayStep } from './simulation.ts';
 import { createInitialGameState } from './worldData.ts';
 import { loadCampaign, saveCampaign } from '../utils/storage.ts';
@@ -65,7 +66,7 @@ test('numeric laws coexist, validate their amounts, schedule independently and r
     assert.equal(result.yes + result.no + result.abstain, 350);
     for (const p of s.politics.parties.filter(p => p.seats)) {
       const votes = result.byParty[p.id];
-      const support = explanations[p.id].reduce((sum, m) => sum + m.value, 0);
+      const support = round1(explanations[p.id].reduce((sum, m) => sum + m.value, 0));
       assert.equal(Math.round((p.seats - votes.abstain) * support / 100), votes.yes);
       assert.equal(votes.yes + votes.no + votes.abstain, p.seats);
       assert.ok([votes.yes, votes.no, votes.abstain].every(v => Number.isInteger(v) && v >= 0));

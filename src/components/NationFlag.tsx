@@ -5,11 +5,12 @@ import {
   getOfficialFlagUrl,
   svgToDataUrl,
 } from '../game/flags';
+import { Explain } from './Explain';
 
 export type FlagSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 interface NationFlagProps {
-  nation: Pick<Nation, 'id' | 'name' | 'color'> & {
+  nation: Pick<Nation, 'id' | 'name' | 'color'> & Partial<Pick<Nation, 'capital' | 'ideology' | 'population'>> & {
     region?: GeopoliticalRegion;
     bloc?: DiplomaticBloc;
   };
@@ -18,6 +19,8 @@ interface NationFlagProps {
   overrideSvg?: string | null;
   size?: FlagSize;
   className?: string;
+  showInfo?: boolean;
+  focusable?: boolean;
 }
 
 const SIZE_CLASSES: Record<FlagSize, string> = {
@@ -42,6 +45,8 @@ export const NationFlag: React.FC<NationFlagProps> = ({
   overrideSvg,
   size = 'sm',
   className = '',
+  showInfo = true,
+  focusable = false,
 }) => {
   const [failedOfficialUrl, setFailedOfficialUrl] = useState<string | null>(null);
 
@@ -61,13 +66,14 @@ export const NationFlag: React.FC<NationFlagProps> = ({
     (officialUrl && failedOfficialUrl !== officialUrl ? officialUrl : genericDataUrl);
 
   const isCustom = Boolean(customDataUrl);
+  const hasInfo = showInfo && (nation.capital || nation.region || nation.bloc || nation.ideology);
 
-  return (
+  const flag = (
     <span
       className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden border bg-mandate-panel shadow-xs ${
         isCustom ? 'border-mandate-accent/75' : 'border-white/18'
       } ${SIZE_CLASSES[size]} ${className}`}
-      title={customFlag ? `${customFlag.title} (${nation.name})` : `Bandera de ${nation.name}`}
+      title={hasInfo ? undefined : customFlag ? `${customFlag.title} (${nation.name})` : `Bandera de ${nation.name}`}
     >
       <img
         src={src}
@@ -90,4 +96,10 @@ export const NationFlag: React.FC<NationFlagProps> = ({
       )}
     </span>
   );
+  return hasInfo ? <Explain title={nation.name} compact focusable={focusable} content={<>
+    {nation.capital && <span className="tooltip-copy">Capital · {nation.capital}</span>}
+    {nation.ideology && <span className="tooltip-copy">{nation.ideology}</span>}
+    {(nation.region || nation.bloc) && <span className="tooltip-copy">{[nation.region, nation.bloc].filter(Boolean).join(' · ')}</span>}
+    {nation.population !== undefined && <span className="tooltip-copy">Población · {nation.population.toLocaleString('es-ES')} M</span>}
+  </>}>{flag}</Explain> : flag;
 };

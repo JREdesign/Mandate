@@ -1,7 +1,9 @@
-import { assignMinisterialPost, characterFactory, createCivicState, createMinister, withSectionDirectors } from './characters';
+import { assignMinisterialPost, characterFactory, createCivicState, createMinister, initialSocialOpinion, withPublicPersonalities, withSectionDirectors } from './characters';
 import { LAW_BY_ID } from './civicData';
 import { MINISTRIES, type MinistryId } from './ministries';
 import { hashSeed } from './politics';
+import { initialIdeology } from './ideology';
+import { organizationMemberships } from './affiliations';
 import { migrateOffices } from './personnel';
 import type { CivicState, GameState, PendingBill, PoliticalContact, PoliticalSystemState } from './types';
 
@@ -77,7 +79,7 @@ function upgradeCabinet(civic: CivicState, politics: PoliticalSystemState): Civi
   return { ...civic, cabinet, contacts, nextPersonNumber };
 }
 
-export function migrateCivicState(state: GameState): CivicState {
+function migrateOfficesAndLaws(state: GameState): CivicState {
   const old = (state.civic ?? {}) as OlderCivic;
   if (old.version === 5) return state.civic;
   if (old.version === 4) return withSectionDirectors(state.civic, state.politics);
@@ -104,4 +106,27 @@ export function migrateCivicState(state: GameState): CivicState {
   const staffed = migrateOffices({ ...migrated, president: old.president ?? fresh.president, performance: old.performance ?? fresh.performance,
     organizations: old.organizations ?? fresh.organizations, cabinet, dossiers: old.dossiers ?? {} }, state.politics);
   return withSectionDirectors(staffed, state.politics);
+}
+
+export function migrateCivicState(state: GameState): CivicState {
+  const previous = migrateOfficesAndLaws(state);
+  const civic = previous.ideology && previous.messages && previous.nextAppointmentNumber && previous.vacantPosts
+    && previous.policyExecution && previous.ideologyModifiers ? previous : {
+    ...previous, messages: previous.messages ?? [], nextAppointmentNumber: previous.nextAppointmentNumber ?? 1,
+    vacantPosts: previous.vacantPosts ?? {}, policyExecution: previous.policyExecution ?? {}, ideologyModifiers: previous.ideologyModifiers ?? [],
+    ideology: previous.ideology ?? initialIdeology(state.politics, state.currentDate),
+    contacts: previous.contacts.map(person => ({ ...person, organizationIds: organizationMemberships(person), nationId: person.nationId ?? state.playerNationId })),
+  };
+  if (civic.attentionTrend && civic.satisfaction && civic.opinionWeek && civic.pendingRepercussions && civic.recentRepercussions) {
+    return withPublicPersonalities(civic);
+  }
+  const initial = initialSocialOpinion(civic.performance, civic.seed);
+  const attention = { ...initial.attention, ...civic.attention };
+  const satisfaction = { ...initial.satisfaction, ...civic.satisfaction };
+  return withPublicPersonalities({
+    ...civic, attention, satisfaction, attentionTrend: { ...initial.attentionTrend, ...civic.attentionTrend },
+    opinionWeek: civic.opinionWeek ?? { attention, satisfaction },
+    pendingRepercussions: civic.pendingRepercussions ?? [],
+    recentRepercussions: civic.recentRepercussions ?? [],
+  });
 }

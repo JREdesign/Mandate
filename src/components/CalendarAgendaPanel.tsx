@@ -1,464 +1,208 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus, Trash2, X } from 'lucide-react';
-import { ScheduledEvent, ScheduledEventKind } from '../game/types';
-import {
-  buildMonthGrid,
-  canCancelAgendaEvent,
-  daysBetween,
-  agendaKindLabel,
-  formatCalendarDateLong,
-  formatCalendarDateShort,
-  formatMonthYear,
-  formatRelativeDayLabel,
-  parseIsoDate,
-  WEEKDAYS_SHORT_MON_FIRST_ES,
-} from '../game/calendar';
+import { useEffect, useState } from 'react';
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
+import { isMeetingSlotOpen, MEETING_SLOTS, nextAppointment, type AppointmentResponse, type MeetingRequest } from '../game/appointments';
+import { addDays, agendaKindLabel, canCancelAgendaEvent, daysBetween, formatCalendarDateShort, formatClockTime, getWeekdayIndex, WEEKDAYS_ES } from '../game/calendar';
+import { MINISTRIES } from '../game/ministries';
+import type { AppointmentTarget, GameState, MeetingVisibility, ScheduledEvent, ScheduledEventKind } from '../game/types';
+import { ContactPortrait } from './ContactPortrait';
+import { useDraggableWindow } from './useDraggableWindow';
+import './presidency.css';
+
+export type AgendaSlot = Pick<MeetingRequest, 'date' | 'slot'>;
+
+export interface AgendaDraft {
+  personId: string;
+  target?: AppointmentTarget;
+  replacesId?: string;
+  preferredSlot?: AgendaSlot;
+  visibility?: MeetingVisibility;
+}
 
 export interface NewScheduledEventInput {
-  date: string;
   title: string;
+  date: string;
   kind: ScheduledEventKind;
   notes?: string;
   pauseOnReach: boolean;
 }
 
-interface CalendarAgendaPanelProps {
-  currentDate: string;
-  agenda: ScheduledEvent[];
+interface Props {
+  state: GameState;
+  draft?: AgendaDraft;
+  onPick: (slot?: AgendaSlot, target?: AppointmentTarget) => void;
+  onRequest: (personId: string, request: MeetingRequest, replacesId?: string) => AppointmentResponse;
+  onAcceptProposal: (id: string) => boolean;
+  onFinishDraft: () => void;
+  onMeeting: (event: ScheduledEvent, mode?: 'begin' | 'move') => void;
   onScheduleEvent: (input: NewScheduledEventInput) => void;
   onRemoveEvent: (eventId: string) => void;
   onOpenLegislation: () => void;
   onClose: () => void;
 }
 
-const EVENT_KINDS: ScheduledEventKind[] = ['reunion', 'votacion_ley', 'cumbre', 'evento'];
+const meetingStatus = {
+  proposed: 'Alternativa propuesta', pending: 'Confirmada', active: 'En curso', completed: 'Celebrada', cancelled: 'Cancelada',
+} satisfies Record<ScheduledEvent['status'], string>;
 
-const KIND_PLACEHOLDERS: Record<ScheduledEventKind, string> = {
-  reunion: 'Ej.: Consejo de Ministros o reunión bilateral',
-  votacion_ley: 'Ej.: Preparar la intervención en el pleno',
-  cumbre: 'Ej.: Cumbre extraordinaria del Consejo Europeo',
-  elecciones: 'Ej.: Elecciones Generales al Congreso',
-  evento: 'Ej.: Comparecencia nacional o firma de tratado',
-};
-
-const KIND_INDICATOR_CLASS: Record<ScheduledEventKind, string> = {
-  reunion: 'bg-[#5d96c8]',
-  votacion_ley: 'bg-mandate-accent',
-  cumbre: 'bg-[#58a885]',
-  elecciones: 'bg-[#e0525c]',
-  evento: 'bg-[#98abc0]',
-};
-
-export const CalendarAgendaPanel: React.FC<CalendarAgendaPanelProps> = ({
-  currentDate,
-  agenda,
-  onScheduleEvent,
-  onRemoveEvent,
-  onOpenLegislation,
-  onClose,
-}) => {
-  const currentParts = parseIsoDate(currentDate);
-  const [viewYear, setViewYear] = useState(currentParts.year);
-  const [viewMonth, setViewMonth] = useState(currentParts.month);
-  const [selectedDate, setSelectedDate] = useState(currentDate);
-
-  // Form state for scheduling a new event on the selected date
-  const [kind, setKind] = useState<ScheduledEventKind>('reunion');
-  const [title, setTitle] = useState('');
-  const [notes, setNotes] = useState('');
-  const [pauseOnReach, setPauseOnReach] = useState(true);
-
-  // Keep selected date aligned if simulation advances past it while open
+export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptProposal, onFinishDraft, onMeeting, onScheduleEvent, onRemoveEvent, onOpenLegislation, onClose }: Props) {
+  const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
+  const { currentDate, agenda } = state;
+  const monday = addDays(currentDate, -((getWeekdayIndex(currentDate) + 6) % 7));
+  const [offset, setOffset] = useState(0);
+  const [chosenSlot, setChosenSlot] = useState<AgendaSlot>();
+  const [visibility, setVisibility] = useState<MeetingVisibility>('discreta');
+  const [reply, setReply] = useState<{ text: string; proposalId?: string }>();
+  const [reminderTitle, setReminderTitle] = useState('');
+  const [reminderDate, setReminderDate] = useState(addDays(currentDate, 1));
+  const [reminderKind, setReminderKind] = useState<'evento' | 'cumbre' | 'votacion_ley'>('evento');
+  const start = addDays(monday, offset * 7);
+  const week = Array.from({ length: 7 }, (_, index) => addDays(start, index));
+  const due = nextAppointment(state);
+  const requester = draft && state.civic.contacts.find(contact => contact.id === draft.personId);
+  const appointmentPost = draft?.target && (MINISTRIES.find(item => item.id === draft.target?.portfolioId)?.name
+    ?? state.civic.vacantPosts[draft.target.postId ?? '']?.role);
+  const proposal = agenda.find(event => event.id === reply?.proposalId && event.status === 'proposed');
+  const slotValid = chosenSlot && isMeetingSlotOpen(state, chosenSlot.date, chosenSlot.slot, draft?.replacesId);
   useEffect(() => {
-    const parts = parseIsoDate(currentDate);
-    setViewYear(parts.year);
-    setViewMonth(parts.month);
-    setSelectedDate((prev) => (daysBetween(currentDate, prev) < 0 ? currentDate : prev));
-  }, [currentDate]);
-
-  const monthCells = useMemo(() => buildMonthGrid(viewYear, viewMonth), [viewYear, viewMonth]);
-
-  const eventsByDate = useMemo(() => {
-    const map: Record<string, ScheduledEvent[]> = {};
-    for (const ev of agenda) {
-      if (!map[ev.date]) map[ev.date] = [];
-      map[ev.date].push(ev);
-    }
-    return map;
-  }, [agenda]);
-
-  const selectedDayEvents = eventsByDate[selectedDate] ?? [];
-  const isSelectedPast = daysBetween(currentDate, selectedDate) < 0;
-
-  const upcomingEvents = useMemo(() => {
-    return agenda
-      .filter((ev) => ev.status === 'pending' && daysBetween(currentDate, ev.date) >= 0)
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .slice(0, 8);
-  }, [agenda, currentDate]);
-
-  const handlePrevMonth = () => {
-    if (viewMonth === 1) {
-      setViewYear((y) => y - 1);
-      setViewMonth(12);
-    } else {
-      setViewMonth((m) => m - 1);
-    }
-  };
-
-  const handleNextMonth = () => {
-    if (viewMonth === 12) {
-      setViewYear((y) => y + 1);
-      setViewMonth(1);
-    } else {
-      setViewMonth((m) => m + 1);
-    }
-  };
-
-  const handleJumpToday = () => {
-    const p = parseIsoDate(currentDate);
-    setViewYear(p.year);
-    setViewMonth(p.month);
-    setSelectedDate(currentDate);
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmedTitle = title.trim();
-    if (!trimmedTitle || isSelectedPast) return;
-    onScheduleEvent({
-      date: selectedDate,
-      title: trimmedTitle,
-      kind,
-      notes: notes.trim() || undefined,
-      pauseOnReach,
-    });
-    setTitle('');
-    setNotes('');
-  };
-
-  return (
-    <aside
-      data-map-ui="true"
-      data-testid="calendar-agenda-panel"
-      aria-label="Calendario oficial y agenda de Estado"
-      onPointerDown={(e) => e.stopPropagation()}
-      onWheel={(e) => e.stopPropagation()}
-      className="fixed top-[var(--hud-panel-top)] right-5 z-20 flex max-h-[calc(100dvh-var(--hud-panel-top)-1rem)] w-[392px] flex-col overflow-hidden border-t border-mandate-accent/70 bg-mandate-canvas/97 shadow-xl"
-    >
-      {/* Header: Month Navigation + Hoy + Close */}
-      <div className="flex items-center justify-between gap-2 border-b border-mandate-border px-4 py-3">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <button
-            type="button"
-            aria-label="Mes anterior"
-            onClick={handlePrevMonth}
-            className="flex h-7 w-7 items-center justify-center rounded text-mandate-muted hover:bg-[#162638] hover:text-white transition-colors"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <h2
-            data-testid="calendar-month-label"
-            className="font-display min-w-[138px] text-center text-sm font-semibold tracking-wide text-mandate-text"
-          >
-            {formatMonthYear(viewYear, viewMonth)}
-          </h2>
-          <button
-            type="button"
-            aria-label="Mes siguiente"
-            onClick={handleNextMonth}
-            className="flex h-7 w-7 items-center justify-center rounded text-mandate-muted hover:bg-[#162638] hover:text-white transition-colors"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={handleJumpToday}
-            className="rounded border border-mandate-border bg-mandate-raised px-2.5 py-1 text-[11px] font-medium text-[#c9d6e3] hover:bg-[#182c40] hover:text-white transition-colors whitespace-nowrap"
-          >
-            Hoy
-          </button>
-          <button
-            type="button"
-            aria-label="Cerrar calendario"
-            onClick={onClose}
-            className="flex h-7 w-7 items-center justify-center rounded text-mandate-muted hover:bg-[#162638] hover:text-white transition-colors"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+    if (!draft) return;
+    setChosenSlot(draft.preferredSlot);
+    setVisibility(draft.visibility ?? 'discreta');
+    setReply(undefined);
+  }, [draft]);
+  const preferredDate = draft?.preferredSlot?.date;
+  useEffect(() => {
+    if (preferredDate) setOffset(Math.floor(daysBetween(monday, preferredDate) / 7));
+  }, [monday, preferredDate]);
+  const electionDate = state.politics.calledElectionDate ?? state.politics.nextScheduledElectionDate;
+  const events = agenda.some(event => event.kind === 'elecciones' && event.date === electionDate) ? agenda : [
+    ...agenda, { id: 'preview-election', date: electionDate, kind: 'elecciones' as const,
+      title: 'Elecciones generales', status: 'pending' as const, pauseOnReach: true },
+  ];
+  return <div className="agenda-backdrop" data-map-ui="true" onPointerDown={onClose}>
+    <section ref={windowRef} className="civic weekly-agenda" role="dialog" aria-modal="true" aria-labelledby="weekly-agenda-title"
+      onPointerDown={event => event.stopPropagation()} onWheel={event => event.stopPropagation()}>
+      <header className="agenda-header" {...dragHandle}>
+        <h2 id="weekly-agenda-title"><CalendarDays size={18} aria-hidden="true" /> Agenda presidencial</h2>
+        <button type="button" className="map-control" aria-label="Cerrar agenda" onClick={onClose}><X size={18} /></button>
+      </header>
+      <div className="agenda-toolbar">
+        <button type="button" className="civic-link" aria-label="Semana anterior" onClick={() => setOffset(offset - 1)}><ChevronLeft size={17} /></button>
+        <strong>{formatCalendarDateShort(start)} – {formatCalendarDateShort(week[6])}</strong>
+        <button type="button" className="civic-link" aria-label="Semana siguiente" onClick={() => setOffset(offset + 1)}><ChevronRight size={17} /></button>
+        <button type="button" className="civic-link" onClick={() => setOffset(0)}>Semana actual</button>
       </div>
-
-      {/* Scrollable Body */}
-      <div className="atlas-scroll flex-1 overflow-y-auto px-4 py-3 space-y-4">
-        {/* Real Gregorian Month Grid (Monday-first) */}
-        <section aria-label="Cuadrícula mensual del calendario">
-          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-[#7e93a8]">
-            {WEEKDAYS_SHORT_MON_FIRST_ES.map((dayLabel) => (
-              <div key={dayLabel} className="py-1">
-                {dayLabel}
-              </div>
-            ))}
+      {draft && requester ? <form className="agenda-request" onSubmit={event => {
+        event.preventDefault();
+        if (!chosenSlot || !slotValid) return;
+        const result = onRequest(draft.personId, { ...chosenSlot, visibility, target: draft.target }, draft.replacesId);
+        setReply({ text: result.reply, proposalId: result.status === 'counter' ? result.event?.id : undefined });
+        if (result.status === 'accepted') {
+          setOffset(Math.floor(daysBetween(monday, chosenSlot.date) / 7));
+          onFinishDraft();
+        }
+      }}>
+        <div className="agenda-request-person">
+          <span className="agenda-avatar"><ContactPortrait person={requester} state={state} /></span>
+          <div><strong>{requester.name}</strong>
+            <small>{appointmentPost ? `Nombramiento · ${appointmentPost}` : draft.replacesId ? 'Reprogramar cita' : 'Nueva cita'}</small>
           </div>
-
-          <div className="mt-1 grid grid-cols-7 gap-1">
-            {monthCells.map((cell) => {
-              const isToday = cell.date === currentDate;
-              const isSelected = cell.date === selectedDate;
-              const isPast = daysBetween(currentDate, cell.date) < 0;
-              const dayEvents = eventsByDate[cell.date] ?? [];
-              const pendingKinds = Array.from(
-                new Set(dayEvents.map((e) => e.kind))
-              ).slice(0, 3);
-
-              return (
-                <button
-                  key={cell.date}
-                  type="button"
-                  data-calendar-date={cell.date}
-                  aria-label={`${formatCalendarDateLong(cell.date)}${
-                    dayEvents.length > 0 ? `, ${dayEvents.length} citas` : ''
-                  }`}
-                  aria-pressed={isSelected}
-                  aria-current={isToday ? 'date' : undefined}
-                  title={
-                    dayEvents.length > 0
-                      ? dayEvents.map((e) => `${agendaKindLabel(e)}: ${e.title}`).join(' · ')
-                      : formatCalendarDateLong(cell.date)
-                  }
-                  onClick={() => {
-                    setSelectedDate(cell.date);
-                    if (!cell.inCurrentMonth) {
-                      setViewYear(cell.year);
-                      setViewMonth(cell.month);
-                    }
-                  }}
-                  className={`map-control relative flex h-9 flex-col items-center justify-center font-mono-num text-xs aria-pressed:font-semibold aria-pressed:text-mandate-light aria-[current=date]:bg-mandate-accent/12 aria-[current=date]:font-semibold aria-[current=date]:text-mandate-light ${
-                    !cell.inCurrentMonth
-                      ? 'text-mandate-muted/50'
-                      : isPast
-                      ? 'text-mandate-muted/70'
-                      : cell.isWeekend
-                      ? 'text-mandate-muted'
-                      : 'text-mandate-text'
-                  }`}
-                >
-                  <span>{cell.day}</span>
-                  {pendingKinds.length > 0 && (
-                    <span className="mt-0.5 flex items-center gap-0.5" aria-hidden="true">
-                      {pendingKinds.map((k) => (
-                        <span
-                          key={k}
-                          className={`h-1 w-2.5 rounded-xs ${KIND_INDICATOR_CLASS[k]}`}
-                        />
-                      ))}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Selected Day Details & Inline Event Scheduler */}
-        <section
-          aria-label="Día seleccionado y programación de agenda"
-          className="border-t border-mandate-border pt-3.5"
-        >
-          <div className="flex items-baseline justify-between gap-2">
-            <h3 className="text-xs font-semibold text-mandate-text">
-              {formatCalendarDateLong(selectedDate)}
-            </h3>
-            <span className="font-mono-num text-[11px] text-mandate-muted shrink-0">
-              {formatRelativeDayLabel(currentDate, selectedDate)}
-            </span>
-          </div>
-
-          {/* Events on Selected Day */}
-          {selectedDayEvents.length > 0 ? (
-            <ul className="mt-2.5 space-y-2">
-              {selectedDayEvents.map((ev) => (
-                <li
-                  key={ev.id}
-                  className="flex items-start justify-between gap-2 border-b border-[#192838] pb-2 last:border-b-0 last:pb-0"
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-medium text-mandate-text">{ev.title}</div>
-                    <div className="mt-0.5 text-[11px] text-mandate-muted">
-                      <span>{agendaKindLabel(ev)}</span>
-                      <span aria-hidden="true"> · </span>
-                      <span>{ev.status === 'completed' ? 'Realizado' : 'Pendiente'}</span>
-                      {ev.status === 'pending' && ev.pauseOnReach && (
-                        <>
-                          <span aria-hidden="true"> · </span>
-                          <span className="text-mandate-accent">Detiene avance</span>
-                        </>
-                      )}
-                    </div>
-                    {ev.notes && (
-                      <p className="mt-1 text-[11px] text-mandate-muted leading-snug">{ev.notes}</p>
-                    )}
-                  </div>
-                  {canCancelAgendaEvent(ev) && (
-                    <button
-                      type="button"
-                      aria-label={`Cancelar ${ev.title}`}
-                      onClick={() => onRemoveEvent(ev.id)}
-                      className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded text-mandate-muted hover:bg-[#2a1519] hover:text-[#f0a5a9] transition-colors"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-1.5 text-[11px] text-[#7f94a8]">
-              Sin citas ni votaciones programadas para esta fecha.
-            </p>
-          )}
-
-          {/* Schedule Form (only for today or future dates) */}
-          {!isSelectedPast ? (
-            <form onSubmit={handleSubmit} className="mt-3 space-y-2.5 border-t border-[#1a2a3b] pt-3">
-              <div className="text-[11px] font-semibold text-mandate-accent">
-                Agendar en esta fecha
-              </div>
-
-              {/* Event Kind Segmented Selector */}
-              <div
-                role="group"
-                aria-label="Tipo de compromiso"
-                className="grid grid-cols-2 gap-1 rounded bg-mandate-canvas p-1"
-              >
-                {EVENT_KINDS.map((option) => {
-                  const active = kind === option;
-                  return (
-                    <button
-                      key={option}
-                      type="button"
-                      onClick={() => setKind(option)}
-                      className={`rounded px-2 py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap ${
-                        active
-                          ? 'bg-[#1a2c40] text-mandate-text'
-                          : 'text-[#8ea3b8] hover:text-[#dce5ee]'
-                      }`}
-                    >
-                      {agendaKindLabel({ kind: option })}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {kind === 'votacion_ley' && <button type="button" onClick={onOpenLegislation}
-                className="text-left text-xs text-[#e3bd77] hover:underline">Consultar expedientes legislativos →</button>}
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder={KIND_PLACEHOLDERS[kind]}
-                aria-label="Título de la cita o votación"
-                maxLength={90}
-                className="w-full rounded border border-[#24384c] bg-mandate-canvas px-2.5 py-1.5 text-xs text-mandate-text placeholder-[#657b91] focus:border-mandate-accent focus:outline-none"
-              />
-
-              <input
-                type="text"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Notas o participantes (opcional)"
-                aria-label="Notas opcionales"
-                maxLength={140}
-                className="w-full rounded border border-[#24384c] bg-mandate-canvas px-2.5 py-1.5 text-xs text-[#dbe4ed] placeholder-[#657b91] focus:border-mandate-accent focus:outline-none"
-              />
-
-              <div className="flex items-center justify-between gap-2 pt-0.5">
-                <label className="flex items-center gap-2 text-[11px] text-mandate-muted cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={pauseOnReach}
-                    onChange={(e) => setPauseOnReach(e.target.checked)}
-                    className="h-3.5 w-3.5 rounded border-[#344e69] bg-mandate-canvas accent-mandate-accent"
-                  />
-                  <span>Pausar al llegar este día</span>
-                </label>
-
-                <button
-                  type="submit"
-                  disabled={!title.trim()}
-                  data-testid="schedule-event-submit"
-                  className="flex items-center gap-1 rounded bg-mandate-accent px-3 py-1.5 text-xs font-semibold text-[#0a111a] hover:bg-[#d9ad5d] disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Agendar</span>
-                </button>
-              </div>
-            </form>
-          ) : (
-            <p className="mt-2.5 text-[11px] text-[#6d8296]">
-              Fecha pasada. Selecciona el día de hoy o una fecha futura para agendar.
-            </p>
-          )}
-        </section>
-
-        {/* Upcoming Agenda Overview */}
-        <section
-          aria-label="Próximos compromisos en agenda"
-          className="border-t border-mandate-border pt-3"
-        >
-          <div className="flex items-center justify-between">
-            <h3 className="text-[11px] font-semibold text-mandate-muted">Próximos compromisos</h3>
-            <span className="font-mono-num text-[11px] text-[#788ea3]">
-              {upcomingEvents.length}
-            </span>
-          </div>
-
-          {upcomingEvents.length === 0 ? (
-            <p className="mt-1.5 text-[11px] text-[#73889d]">
-              No hay reuniones ni votaciones futuras agendadas.
-            </p>
-          ) : (
-            <ul className="mt-2 space-y-1.5">
-              {upcomingEvents.map((ev) => (
-                <li key={ev.id} className="flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const p = parseIsoDate(ev.date);
-                      setViewYear(p.year);
-                      setViewMonth(p.month);
-                      setSelectedDate(ev.date);
-                    }}
-                    className="min-w-0 flex-1 rounded px-2 py-1.5 text-left hover:bg-[#132335] transition-colors"
-                  >
-                    <div className="text-xs font-medium text-[#ece6da] truncate">{ev.title}</div>
-                    <div className="text-[11px] text-mandate-muted truncate">
-                      <span className="font-mono-num text-mandate-accent">
-                        {formatCalendarDateShort(ev.date)}
-                      </span>
-                      <span aria-hidden="true"> · </span>
-                      <span>{agendaKindLabel(ev)}</span>
-                      <span aria-hidden="true"> · </span>
-                      <span>{formatRelativeDayLabel(currentDate, ev.date)}</span>
-                    </div>
+        </div>
+        <fieldset className="agenda-visibility">
+          <legend>Visibilidad</legend>
+          <label><input type="radio" name="agenda-visibility" checked={visibility === 'discreta'} onChange={() => setVisibility('discreta')} /> Discreta</label>
+          <label><input type="radio" name="agenda-visibility" checked={visibility === 'publica'} onChange={() => setVisibility('publica')} /> Pública</label>
+        </fieldset>
+        <div className="agenda-request-actions">
+          <span>{chosenSlot ? `${formatCalendarDateShort(chosenSlot.date)} · ${MEETING_SLOTS[chosenSlot.slot].label}` : 'Elige un turno libre'}</span>
+          <button type="submit" className="civic-primary" disabled={!slotValid}>Solicitar cita</button>
+          {!draft.replacesId && <button type="button" className="civic-link" onClick={() => onPick(chosenSlot, draft.target)}>Cambiar personalidad</button>}
+          <button type="button" className="civic-link" onClick={() => { onFinishDraft(); setReply(undefined); }}>Cancelar solicitud</button>
+        </div>
+      </form> : <div className="agenda-choose-person">
+        <button type="button" className="civic-link" onClick={() => onPick()}><Plus size={14} /> Elegir personalidad</button>
+      </div>}
+      {reply && <div className="agenda-response">
+        <p role="status">{reply.text}</p>
+        {proposal?.meeting && <div className="agenda-options">
+          <span>Alternativa · {formatCalendarDateShort(proposal.date)} · {MEETING_SLOTS[proposal.meeting.slot].label}</span>
+          <button type="button" className="civic-primary" disabled={!isMeetingSlotOpen(state, proposal.date, proposal.meeting.slot)}
+            onClick={() => {
+              if (!onAcceptProposal(proposal.id)) {
+                setReply({ text: 'El turno o la cita original ya no están disponibles.' });
+                return;
+              }
+              onFinishDraft();
+              setOffset(Math.floor(daysBetween(monday, proposal.date) / 7));
+              setReply({ text: 'Cita confirmada.' });
+            }}>Aceptar alternativa</button>
+          <button type="button" className="civic-link" onClick={() => { onRemoveEvent(proposal.id); setReply(undefined); }}>Rechazar alternativa</button>
+        </div>}
+      </div>}
+      <div className="agenda-scroll atlas-scroll">
+        <div className="agenda-week">
+          {week.map(date => <section key={date} className={'agenda-day' + (date === currentDate ? ' agenda-today' : '')}>
+            <h3>{WEEKDAYS_ES[getWeekdayIndex(date)]}<small>{formatCalendarDateShort(date)}</small></h3>
+            {(['manana', 'tarde'] as const).map(slot => {
+              const event = agenda.find(item => item.date === date && item.meeting?.slot === slot
+                && (item.status === 'pending' || item.status === 'active' || item.status === 'completed'));
+              const person = event && state.civic.contacts.find(contact => contact.id === event.meeting?.personId);
+              const free = isMeetingSlotOpen(state, date, slot, draft?.replacesId);
+              const choosing = chosenSlot?.date === date && chosenSlot.slot === slot && !!draft;
+              const choose = () => draft ? setChosenSlot({ date, slot }) : onPick({ date, slot });
+              return <div key={slot} className={'agenda-slot' + (choosing ? ' agenda-slot-chosen' : '')}>
+                <div className="agenda-slot-time">{MEETING_SLOTS[slot].label} <time>{formatClockTime(MEETING_SLOTS[slot].minute)}</time></div>
+                {event && person ? <>
+                  <button type="button" className="agenda-person" onClick={() => onMeeting(event)}>
+                    <span className="agenda-avatar"><ContactPortrait person={person} state={state} /></span>
+                    <strong>{person.name}</strong>
                   </button>
-                  {canCancelAgendaEvent(ev) && <button
-                    type="button"
-                    aria-label={`Eliminar ${ev.title}`}
-                    onClick={() => onRemoveEvent(ev.id)}
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-[#7f94a8] hover:bg-[#2a1519] hover:text-[#f0a5a9] transition-colors"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>}
+                  {event.notes && <span>{event.notes}</span>}
+                  <small>{event.meeting?.visibility === 'publica' ? 'Pública' : 'Discreta'} · {meetingStatus[event.status]}</small>
+                  {due?.id === event.id ? <button className="civic-primary" type="button" onClick={() => onMeeting(event, 'begin')}>
+                    {event.status === 'active' ? 'Continuar reunión' : 'Iniciar reunión'}
+                  </button> : draft?.replacesId === event.id && free ? <button type="button" className="civic-link" aria-pressed={choosing} onClick={choose}>Usar este turno</button>
+                    : event.status === 'pending' ? <div className="agenda-options">
+                    <button className="civic-link" type="button" onClick={() => onMeeting(event, 'move')}>Reprogramar</button>
+                    <button className="civic-link" type="button" onClick={() => onRemoveEvent(event.id)}>Cancelar</button>
+                  </div> : null}
+                </> : free ? <button className="civic-link agenda-free" type="button" aria-pressed={draft ? choosing : undefined}
+                  aria-label={(draft ? 'Elegir turno · ' : 'Solicitar cita · ') + MEETING_SLOTS[slot].label + ' del ' + formatCalendarDateShort(date)}
+                  onClick={choose}><Plus size={14} /> {choosing ? 'Seleccionado' : 'Libre'}</button>
+                  : <span className="civic-muted">Sin cita</span>}
+              </div>;
+            })}
+            <ul className="agenda-world">
+              {agenda.filter(event => event.meeting && event.date === date && ['proposed', 'cancelled'].includes(event.status)).map(event => (
+                <li key={event.id}><button className="civic-link" type="button" onClick={() => onMeeting(event)}>{event.title}</button><small>{meetingStatus[event.status]}</small></li>
+              ))}
+              {events.filter(event => !event.meeting && event.date === date).map(event => (
+                <li key={event.id}>
+                  <strong>{event.title}</strong><small>{agendaKindLabel(event)}</small>
+                  {event.kind === 'votacion_ley' && event.linkedEntityId && <button className="civic-link" type="button" onClick={onOpenLegislation}>Ver leyes</button>}
+                  {event.id !== 'preview-election' && canCancelAgendaEvent(event) && <button className="civic-link" type="button" onClick={() => onRemoveEvent(event.id)}>Quitar</button>}
                 </li>
               ))}
             </ul>
-          )}
-        </section>
+          </section>)}
+        </div>
       </div>
-    </aside>
-  );
-};
+      <details className="agenda-reminder">
+        <summary>Añadir recordatorio</summary>
+        <form onSubmit={event => {
+          event.preventDefault();
+          if (!reminderTitle.trim() || reminderDate <= currentDate) return;
+          onScheduleEvent({ date: reminderDate, kind: reminderKind, title: reminderTitle.trim(), pauseOnReach: true });
+          setOffset(Math.floor(daysBetween(monday, reminderDate) / 7));
+          setReminderTitle('');
+        }}>
+          <label className="measure-field">Asunto<input className="civic-select" required value={reminderTitle} maxLength={100} onChange={event => setReminderTitle(event.target.value)} /></label>
+          <label className="measure-field">Fecha<input type="date" className="civic-select" required min={addDays(currentDate, 1)} value={reminderDate} onChange={event => setReminderDate(event.target.value)} /></label>
+          <label className="measure-field">Tipo<select className="civic-select" value={reminderKind} onChange={event => setReminderKind(event.target.value as typeof reminderKind)}>
+            <option value="evento">Compromiso</option><option value="cumbre">Cumbre</option><option value="votacion_ley">Recordatorio de pleno</option>
+          </select></label>
+          <button type="submit" className="civic-primary">Añadir</button>
+        </form>
+      </details>
+    </section>
+  </div>;
+}

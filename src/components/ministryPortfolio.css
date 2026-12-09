@@ -168,7 +168,8 @@
   text-align: center;
 }
 
-.portfolio-section-filter > span:last-child {
+.portfolio-section-filter > span:last-child,
+.portfolio-section-name {
   margin-block: auto;
   padding-bottom: .13rem;
   border-bottom: 1px solid transparent;
@@ -183,6 +184,7 @@
 
 .portfolio-section-filter[aria-pressed="true"] { color: var(--portfolio-active); }
 .portfolio-section-filter[aria-pressed="true"] > span:last-child { border-bottom-color: var(--portfolio-active); }
+.portfolio-section-name[aria-pressed="true"] { color: var(--portfolio-active); border-bottom-color: var(--portfolio-active); }
 
 .portfolio-director-link {
   display: flex;

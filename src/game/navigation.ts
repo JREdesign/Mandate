@@ -1,5 +1,8 @@
 import { MINISTRIES, STATE_SECTIONS, STATE_TITLE } from './ministries';
-import type { OrganizationCategory } from './organizations';
+import { LAW_BY_ID } from './civicData';
+import { newsReferenceLabel } from './news';
+import { GROUP_BY_ID, type OrganizationCategory } from './organizations';
+import type { GameState, NewsReference } from './types';
 
 export const SOCIETY_SECTIONS = [
   { id: 'personalidades', label: 'Personalidades', category: undefined },
@@ -52,3 +55,27 @@ type GameMenu = (typeof GAME_MENUS)[number];
 export type GameMenuId = GameMenu['id'];
 export type GameWindowTarget = GameMenu['sections'][number]['target'];
 export type ReferenceWindowTarget = Exclude<GameWindowTarget, { menu: 'estado' | 'ministerios' }>;
+
+export function newsReferenceDestination(
+  state: GameState, reference: NewsReference,
+): { contactId: string } | { window: GameWindowTarget; focusId?: string } | undefined {
+  if (!newsReferenceLabel(state, reference)) return;
+  const { id } = reference;
+  switch (reference.kind) {
+    case 'person': return { contactId: id };
+    case 'organization': {
+      const group = GROUP_BY_ID[id];
+      const section = SOCIETY_SECTIONS.find(item => item.category === group.category);
+      return { window: { menu: 'sociedad', id: section?.id ?? 'personalidades' }, focusId: id };
+    }
+    case 'party': return { window: { menu: 'estado', id: 'partidos' }, focusId: id };
+    case 'ministry': {
+      const ministry = MINISTRIES.find(item => item.id === id);
+      if (ministry) return { window: { menu: 'ministerios', id: ministry.id } };
+      return;
+    }
+    case 'nation': return { window: { menu: 'internacional', id: 'paises' }, focusId: id };
+    case 'law': return { window: { menu: 'ministerios', id: LAW_BY_ID[id].ministry }, focusId: id };
+    case 'issue': return { window: { menu: 'indicadores', id: 'opinion-publica' }, focusId: id };
+  }
+}

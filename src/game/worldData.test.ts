@@ -13,6 +13,8 @@ import {
   getRegionControllerId,
   isCityVisibleOnMap,
   normalizeSearchText,
+  REGION_DETAIL_ZOOM,
+  resolveMapTerritory,
   setTerritorialController,
   type ProvinceCatalog,
   type ProvinceTopology,
@@ -47,6 +49,14 @@ test('scenario modifiers adjust initial nation stats and leader popularity clean
   assert.ok(shock.nations['724'].inflation > base.nations['724'].inflation);
   assert.ok(shock.leader.popularity < base.leader.popularity);
   assert.equal(formatCalendarDateShort(shock.currentDate), '1 jul 2026');
+});
+
+test('map selection switches from the controlling country to the region at regional zoom', () => {
+  const { nations } = createInitialGameState();
+  const madrid = { id: 'ES-MD', nationId: '724' };
+  assert.deepEqual(resolveMapTerritory(madrid, REGION_DETAIL_ZOOM - 0.01, {}, nations), { kind: 'nation', id: '724' });
+  assert.deepEqual(resolveMapTerritory(madrid, REGION_DETAIL_ZOOM, {}, nations), { kind: 'region', id: 'ES-MD' });
+  assert.deepEqual(resolveMapTerritory(madrid, 1, { 'ES-MD': '250' }, nations), { kind: 'nation', id: '250' });
 });
 
 test('regional helpers resolve controllers, search normalization, and deep enclave zoom', () => {

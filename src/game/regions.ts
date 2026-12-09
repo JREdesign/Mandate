@@ -56,6 +56,7 @@ const EARTH_RADIUS_KM = 6371.0088;
 const SMALL_COUNTRY_AREA_KM2 = 3000;
 const areaFormat = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
 
+export const REGION_DETAIL_ZOOM = 4.5;
 export const PROVINCE_DETAIL_ZOOM = 12;
 
 export function formatRegionArea(areaKm2: number): string {
@@ -202,6 +203,19 @@ export function getRegionControllerId(
   if (inherited && nations[inherited]) return inherited;
   const origNation = nations[region.nationId];
   return origNation?.controllerId ?? region.nationId;
+}
+
+export function resolveMapTerritory(
+  region: Pick<MapRegionMeta, 'id' | 'nationId' | 'parentRegionId'>,
+  zoom: number,
+  regionControllers: Record<string, string> | undefined,
+  nations: Record<string, Nation>,
+): { kind: 'region' | 'nation'; id: string } {
+  if (zoom < REGION_DETAIL_ZOOM) {
+    const controllerId = getRegionControllerId(region, regionControllers, nations);
+    if (nations[controllerId]) return { kind: 'nation', id: controllerId };
+  }
+  return { kind: 'region', id: region.id };
 }
 
 export function setTerritorialController(

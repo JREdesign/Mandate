@@ -7,6 +7,11 @@ export const round2 = (n: number) => (Math.round(n * 100) + 0) / 100;
 export const round3 = (n: number) => (Math.round(n * 1000) + 0) / 1000;
 export const sum = (values: number[]) => values.reduce((total, n) => total + n, 0);
 const policyNumber = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
+const pointsNumber = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+
+export function signedPoints(value: number): string {
+  return pointsNumber.format(value).replace('-', '−');
+}
 
 export function billValue(text: BillText): number {
   const control = LAW_BY_ID[text.lawId].control;

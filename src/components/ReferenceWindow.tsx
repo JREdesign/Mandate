@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { MapPin, Search, X } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
+import { countryLeaders } from '../game/foreignLeaders';
 import { LAW_BY_ID } from '../game/civicData';
 import { corruptionFactors, corruptionIndex } from '../game/integrity';
 import { GAME_MENUS, SOCIETY_SECTIONS, type ReferenceWindowTarget } from '../game/navigation';
@@ -12,12 +13,16 @@ import { PublicOpinion } from './CivicWorkspace';
 import { ModifierRows } from './Explain';
 import { renderGameSectionIcon } from './MinistryDock';
 import { NationFlag } from './NationFlag';
-import { PersonalityDirectory } from './PersonalityDirectory';
+import { PersonalityDirectory, type PersonalitySelectionMode } from './PersonalityDirectory';
+import { ContactCard } from './ContactCard';
+import { useDraggableWindow } from './useDraggableWindow';
 
 interface ReferenceWindowProps {
   target: ReferenceWindowTarget;
+  focusId?: string;
   state: GameState;
   atlas: LoadedWorldAtlas | null;
+  selection?: PersonalitySelectionMode;
   onMeet: (contactId: string) => void;
   onShowRegion: (region: MapRegionMeta) => void;
   onShowCity: (city: MapCity) => void;
@@ -30,6 +35,7 @@ interface DirectoryEntry {
   detail: string;
   nation?: Nation;
   onLocate?: () => void;
+  onOpen?: () => void;
 }
 
 const number = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
@@ -48,12 +54,13 @@ function ReferenceDirectory({ entries, searchLabel }: { entries: DirectoryEntry[
       </label>
       {results.length ? (
         <ul className="divide-y divide-mandate-border/60 border-y border-mandate-border/60">
-          {results.map(({ id, name, detail, nation, onLocate }) => (
+          {results.map(({ id, name, detail, nation, onLocate, onOpen }) => (
             <li key={id} className="flex items-center justify-between gap-3 py-2.5">
               <div className="flex min-w-0 items-center gap-2.5">
                 {nation && <NationFlag nation={nation} />}
                 <div>
-                  <strong className="block text-sm font-medium">{name}</strong>
+                  {onOpen ? <button className="civic-link block text-sm" type="button" onClick={onOpen}>{name}</button>
+                    : <strong className="block text-sm font-medium">{name}</strong>}
                   <span className="text-xs text-mandate-muted">{detail}</span>
                 </div>
               </div>
@@ -162,15 +169,37 @@ function Territory({ id, state, atlas, onShowRegion, onShowCity }: Pick<Referenc
   return <ReferenceDirectory entries={entries} searchLabel="Buscar ciudad" />;
 }
 
-function International({ id, state }: { id: Extract<ReferenceWindowTarget, { menu: 'internacional' }>['id']; state: GameState }) {
+function International({ id, state, focusId, onMeet }: Pick<ReferenceWindowProps, 'state' | 'focusId' | 'onMeet'> & {
+  id: Extract<ReferenceWindowTarget, { menu: 'internacional' }>['id'];
+}) {
   const nations = useMemo(() => Object.values(state.nations).sort((a, b) => a.name.localeCompare(b.name, 'es')), [state.nations]);
+  const [selectedNationId, setSelectedNationId] = useState(focusId);
 
   if (id === 'paises') {
+    const selected = selectedNationId ? state.nations[selectedNationId] : undefined;
+    if (selected) {
+      const offices = countryLeaders(state.civic, selected.id);
+      return <>
+        <button className="civic-link mb-3" type="button" onClick={() => setSelectedNationId(undefined)}>Ver todos los países</button>
+        <section className="civic-panel">
+          <div className="flex items-center gap-2"><NationFlag nation={selected} focusable /><h3>{selected.name}</h3></div>
+          <p className="civic-muted">{selected.capital} · {selected.region} · {selected.bloc}</p>
+        </section>
+        <section className="civic-panel mt-3">
+          <h3>Jefaturas del Estado y del Gobierno</h3>
+          {offices.length ? <div className="directory-grid">
+            {offices.map(({ person, office }) => <ContactCard key={person.id} state={state} contact={person} onMeet={onMeet}
+              note={office.headOfState && office.headOfGovernment ? 'Jefatura del Estado y del Gobierno' : office.headOfState ?? office.headOfGovernment} />)}
+          </div> : <p className="civic-muted">{selected.id === state.playerNationId ? state.leader.name + ' · ' + state.leader.title : 'Titulares sin registrar para este escenario.'}</p>}
+        </section>
+      </>;
+    }
     const entries = nations.map(nation => ({
       id: nation.id,
       name: nation.name,
       detail: `${nation.capital} · ${nation.region} · ${nation.bloc}`,
       nation,
+      onOpen: () => setSelectedNationId(nation.id),
     }));
     return <ReferenceDirectory entries={entries} searchLabel="Buscar país, capital o bloque" />;
   }
@@ -226,7 +255,7 @@ function Metrics({ values }: { values: { label: string; value: string }[] }) {
   );
 }
 
-function Indicators({ id, state, onMeet }: Pick<ReferenceWindowProps, 'state' | 'onMeet'> & {
+function Indicators({ id, state, onMeet, focusId }: Pick<ReferenceWindowProps, 'state' | 'onMeet' | 'focusId'> & {
   id: Extract<ReferenceWindowTarget, { menu: 'indicadores' }>['id'];
 }) {
   const nation = state.nations[state.playerNationId];
@@ -266,32 +295,39 @@ function Indicators({ id, state, onMeet }: Pick<ReferenceWindowProps, 'state' | 
         </div>
       );
     case 'opinion-publica':
-      return <PublicOpinion state={state} onMeet={onMeet} />;
+      return <PublicOpinion state={state} onMeet={onMeet} focusId={focusId} />;
   }
 }
 
-export function ReferenceWindow({ target, state, atlas, onMeet, onShowRegion, onShowCity, onClose }: ReferenceWindowProps) {
+export function ReferenceWindow({ target, focusId, state, atlas, selection, onMeet, onShowRegion, onShowCity, onClose }: ReferenceWindowProps) {
   const headingId = useId();
+  const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const menu = GAME_MENUS.find(menu => menu.id === target.menu)!;
   const { label } = menu.sections.find(({ target: section }) => section.id === target.id)!;
   const nation = state.nations[state.playerNationId];
 
   return (
-    <div data-map-ui="true" className="ministry-window-layer pointer-events-none fixed inset-x-0 top-[var(--hud-bar-height)] z-30 flex items-center justify-center px-3 py-3 sm:px-6">
+    <div data-map-ui="true" className={selection
+      ? 'fixed inset-0 z-[45] flex items-center justify-center bg-[#020913ab] px-3 py-3 sm:px-6'
+      : 'ministry-window-layer pointer-events-none fixed inset-x-0 top-[var(--hud-bar-height)] z-30 flex items-center justify-center px-3 py-3 sm:px-6'}>
       <section
+        ref={windowRef}
         role="dialog"
+        aria-modal={selection ? true : undefined}
         aria-labelledby={headingId}
         data-testid="reference-window"
         onPointerDown={event => event.stopPropagation()}
         onWheel={event => event.stopPropagation()}
         className="pointer-events-auto flex h-[640px] max-h-full w-full max-w-[920px] flex-col overflow-hidden border-t border-mandate-accent/70 bg-mandate-panel shadow-[0_24px_70px_rgba(0,0,0,0.55)]"
       >
-        <header className="flex items-center justify-between gap-3 border-b border-mandate-border/70 px-4 py-3 sm:px-5">
+        <header {...dragHandle} className="flex items-center justify-between gap-3 border-b border-mandate-border/70 px-4 py-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
             <span className="shrink-0 text-mandate-light">{renderGameSectionIcon(target, 'size-5')}</span>
             <div>
               <h2 id={headingId} className="font-display text-base font-semibold leading-tight text-mandate-text">{label}</h2>
-              <p className="text-[11px] text-mandate-muted">{menu.label}{target.menu !== 'internacional' && ` · ${nation.name}`}</p>
+              <p className="text-[11px] text-mandate-muted">
+                {selection?.label ?? (target.menu === 'internacional' ? menu.label : `${menu.label} · ${nation.name}`)}
+              </p>
             </div>
           </div>
           <button type="button" aria-label={`Cerrar ${label}`} className="map-control grid size-8 shrink-0 place-items-center" onClick={onClose}>
@@ -302,11 +338,13 @@ export function ReferenceWindow({ target, state, atlas, onMeet, onShowRegion, on
           {target.menu === 'sociedad' && <PersonalityDirectory
             state={state}
             organizationCategory={SOCIETY_SECTIONS.find(section => section.id === target.id)?.category}
+            organizationId={focusId}
             onMeet={onMeet}
+            selection={selection}
           />}
           {target.menu === 'territorio' && <Territory id={target.id} state={state} atlas={atlas} onShowRegion={onShowRegion} onShowCity={onShowCity} />}
-          {target.menu === 'internacional' && <International id={target.id} state={state} />}
-          {target.menu === 'indicadores' && <Indicators id={target.id} state={state} onMeet={onMeet} />}
+          {target.menu === 'internacional' && <International id={target.id} state={state} focusId={focusId} onMeet={onMeet} />}
+          {target.menu === 'indicadores' && <Indicators id={target.id} state={state} onMeet={onMeet} focusId={focusId} />}
         </div>
       </section>
     </div>

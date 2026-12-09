@@ -1,8 +1,10 @@
 import { addDays, addMonths, getWeekdayIndex } from './calendar';
+import { ideologyMean } from './ideology';
 import {
   ConstituencyDefinition,
   ConstituencyElectionResult,
   ElectionRecord,
+  ElectorateIdeology,
   LeaderProfile,
   Nation,
   PlayerPoliticalRole,
@@ -1037,17 +1039,17 @@ export function resolveGeneralElection(
 }
 
 /**
- * Evolves party voting intentions and leader popularity smoothly across elapsed days
+ * Evolves party voting intentions smoothly across elapsed days
  * based on economic/stability performance and subtle political momentum.
  */
 export function evolvePollingOverDays(
   politics: PoliticalSystemState,
   nation: Nation,
-  leaderPopularity: number,
   daysAdvanced: number,
-  newDate: string
-): { politics: PoliticalSystemState; popularity: number } {
-  if (daysAdvanced <= 0) return { politics, popularity: leaderPopularity };
+  newDate: string,
+  ideology?: ElectorateIdeology,
+): PoliticalSystemState {
+  if (daysAdvanced <= 0) return politics;
 
   // Monthly scale factor
   const scale = Math.min(1.5, daysAdvanced / 30);
@@ -1058,13 +1060,10 @@ export function evolvePollingOverDays(
   const growthSignal = (nation.gdpGrowth - 1.8) / 5;
   const govPerformance = Math.max(-1, Math.min(1, stabilitySignal * 0.45 + inflationSignal * 0.35 + growthSignal * 0.2));
 
-  const popJitter = (((hashSeed(`pop-${newDate}`) % 100) - 50) / 100) * 0.8;
-  const nextPopularity = Math.max(
-    14,
-    Math.min(88, Number((leaderPopularity + (govPerformance * 1.4 + popJitter) * scale).toFixed(1)))
-  );
-
   const rawShares: Record<string, number> = {};
+  const economic = ideology ? ideologyMean(ideology.economic) : 0;
+  const social = ideology ? ideologyMean(ideology.social) : 0;
+  const baseline = ideology?.history[0];
   for (const p of politics.parties) {
     const partyJitter = (((hashSeed(`poll-${newDate}-${p.id}`) % 200) - 100) / 100) * 0.38;
     const isGov = p.id === politics.rulingPartyId;
@@ -1075,8 +1074,10 @@ export function evolvePollingOverDays(
       ? (govPerformance * 0.3 + partyJitter * 0.7) * scale
       : (-govPerformance * 0.25 + partyJitter * 0.8) * scale;
 
+    const preference = baseline ? ((economic - baseline.economic) * p.axis
+      + (social - baseline.social) * p.axis * 1.15) / 2200 : 0;
     const minFloor = p.scope === 'nacional' ? 1.5 : 0.2;
-    rawShares[p.id] = Math.max(minFloor, p.pollingShare + delta);
+    rawShares[p.id] = Math.max(minFloor, p.pollingShare + delta + preference * scale);
   }
 
   const normalized = normalizeShares(rawShares);
@@ -1085,13 +1086,7 @@ export function evolvePollingOverDays(
     pollingShare: normalized[p.id] ?? p.pollingShare,
   }));
 
-  return {
-    politics: {
-      ...politics,
-      parties: updatedParties,
-    },
-    popularity: Math.round(nextPopularity),
-  };
+  return { ...politics, parties: updatedParties };
 }
 
 export interface HemicycleSeatPoint {

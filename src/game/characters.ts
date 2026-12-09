@@ -1,6 +1,9 @@
 import { CIVIC_ISSUES, GROUP_BY_ID, SOCIAL_GROUPS } from './civicData';
+import { issueBaseline, issueContextPressure } from './issues';
+import { PERSONALITY_POSTS } from './personalities';
 import { getMinistryTitle, MINISTRIES } from './ministries';
 import { directorPostId, MINISTRY_PROFILES } from './ministrySections';
+import { initialIdeology } from './ideology';
 import { hashSeed } from './politics';
 import { clamp } from './policies';
 import type { CivicIssue, CivicState, Nation, PoliticalContact, PoliticalSystemState } from './types';
@@ -21,13 +24,17 @@ export function randomDraw(seed: number, key: string, count = 100): number {
 }
 
 export function baselineAttention(nation: Pick<Nation, 'inflation' | 'gdpGrowth' | 'stability' | 'debtRatio'>): Record<CivicIssue, number> {
-  return {
-    vivienda: 50 + nation.inflation * 2.4, empleo: 56 + (3 - nation.gdpGrowth) * 6,
-    fiscalidad: 31 + nation.debtRatio * .22, energia: 26 + nation.inflation * 6.8,
-    educacion: 37 + (80 - nation.stability) * .5, pensiones: 41 + nation.inflation * 2.5,
-    sanidad: 45 + (80 - nation.stability) * .5, seguridad: 38 + (80 - nation.stability),
-    libertades: 36, religion: 24, medios: 32, cultura: 22, defensa: 28,
-  };
+  return Object.fromEntries(CIVIC_ISSUES.map(issue => [issue, issueBaseline(issue, nation)])) as Record<CivicIssue, number>;
+}
+
+export function initialSocialOpinion(performance: CivicState['performance'], seed: number) {
+  const attention = baselineAttention(performance);
+  for (const issue of CIVIC_ISSUES) attention[issue] = clamp(Math.round(attention[issue]) + randomDraw(seed, issue, 11) - 5);
+  const satisfaction = Object.fromEntries(CIVIC_ISSUES.map(issue => [
+    issue, Math.round(50 + clamp(-issueContextPressure(issue, performance) * .65, -24, 24)),
+  ])) as Record<CivicIssue, number>;
+  const attentionTrend = Object.fromEntries(CIVIC_ISSUES.map(issue => [issue, 0])) as Record<CivicIssue, number>;
+  return { attention, satisfaction, attentionTrend, opinionWeek: { attention, satisfaction } };
 }
 
 export function characterFactory(seed: number, names: Set<string>) {
@@ -52,6 +59,9 @@ export function characterFactory(seed: number, names: Set<string>) {
     names.add(name);
     return {
       id, postId: id, kind, affiliationId, role, name, gender, axis: clamp(axis + draw('axis', 31) - 15, -100, 100),
+      ...(kind === 'parlamentario' ? { partyId: affiliationId } : {}),
+      ...(kind === 'social' ? { organizationIds: [affiliationId], profession: role } : {}),
+      ...(kind === 'personalidad' || kind === 'director' || kind === 'asesor' ? { profession: role } : {}),
       socialAxis: clamp(socialAxis + draw('values', 31) - 15, -100, 100),
       age: 33 + draw('age', 38), hairColor: HAIR[draw('hair', HAIR.length)], tieColor: color,
       complexion: draw('skin', 4), glasses: draw('glasses', 3) === 0, hairStyle: draw('hairStyle', 3),
@@ -76,8 +86,30 @@ export function assignMinisterialPost(person: PoliticalContact, portfolio: Cabin
     postId: `ministro-${portfolio.id}`,
     portfolioId: portfolio.id,
     role: `Ministerio de ${portfolio.name}`,
+    ...(person.kind === 'parlamentario' ? { partyId: person.affiliationId } : {}),
     ...(person.kind === 'asesor' ? { formerAdvisor: true } : {}),
   };
+}
+
+export function withPublicPersonalities(civic: CivicState): CivicState {
+  const posts = new Set(civic.contacts.map(contact => contact.postId));
+  const ids = new Set(civic.contacts.map(contact => contact.id));
+  const make = characterFactory(civic.seed, new Set(civic.contacts.map(contact => contact.name)));
+  const added: PoliticalContact[] = [];
+  let nextPersonNumber = civic.nextPersonNumber;
+  for (const profile of PERSONALITY_POSTS) {
+    const postId = `personalidad-${profile.id}`;
+    if (posts.has(postId)) continue;
+    let id = postId;
+    while (ids.has(id)) id = `relevo-${nextPersonNumber++}`;
+    ids.add(id);
+    const person = make(id, 'personalidad', profile.id, profile.role, profile.axis ?? 0, profile.socialAxis ?? 0, '#9aaab9');
+    added.push({
+      ...person, postId, nationId: profile.nationId,
+      publicProfile: { categories: profile.categories, interests: profile.interests },
+    });
+  }
+  return added.length ? { ...civic, contacts: [...civic.contacts, ...added], nextPersonNumber } : civic;
 }
 
 export function createMinister(
@@ -102,7 +134,7 @@ export function withSectionDirectors(civic: CivicState, politics: PoliticalSyste
   for (const { id: ministryId } of MINISTRIES) {
     for (const section of MINISTRY_PROFILES[ministryId].sections) {
       const postId = directorPostId(ministryId, section.id);
-      if (posts.has(postId)) continue;
+      if (posts.has(postId) || civic.vacantPosts?.[postId]) continue;
       let id = postId;
       while (ids.has(id)) id = `relevo-${nextPersonNumber++}`;
       ids.add(id);
@@ -150,16 +182,19 @@ export function createCivicState(
   for (const [id, role] of [['gabinete', 'Jefatura de gabinete'], ['medico', 'Médico personal'], ['seguridad', 'Jefatura de seguridad']] as const) {
     contacts.push(make(`asesor-${id}`, 'asesor', id, role, player.axis, player.axis, '#839c9a'));
   }
-  const attention = baselineAttention(nation);
-  for (const issue of CIVIC_ISSUES) attention[issue] = clamp(Math.round(attention[issue]) + randomDraw(seed, issue, 11) - 5);
   const civic: CivicState = {
-    version: 5, seed, contacts, attention, cabinet, bills: [], enacted: {}, history: [], billNumber: 0, dossiers: {},
+    version: 5, seed, contacts, cabinet, bills: [], enacted: {}, history: [], billNumber: 0, dossiers: {},
+    ...initialSocialOpinion(nation, seed), pendingRepercussions: [], recentRepercussions: [],
+    messages: [], nextAppointmentNumber: 1, vacantPosts: {}, policyExecution: {},
+    ideology: initialIdeology(politics, politics.legislatureStartDate), ideologyModifiers: [],
     nextPersonNumber: 1, corruption: { base: 12 + randomDraw(seed, 'corrupcion-inicial', 9), incidents: [] }, plenary: { queue: [], result: null },
     organizations: Object.fromEntries(SOCIAL_GROUPS.map(g => [g.id, { mobilization: 'calma' as const }])),
     performance: { inflation: nation.inflation, gdpGrowth: nation.gdpGrowth, stability: nation.stability, debtRatio: nation.debtRatio },
     president: { axis: player.axis, socialAxis: player.axis * 1.1, charisma: 65, health: 86, stress: 24, wealth: .8, modifiers: [] },
   };
-  return portfolios === MINISTRIES ? withSectionDirectors(civic, politics) : civic;
+  const staffed = withPublicPersonalities(civic);
+  const complete = portfolios === MINISTRIES ? withSectionDirectors(staffed, politics) : staffed;
+  return { ...complete, contacts: complete.contacts.map(person => ({ ...person, nationId: person.nationId ?? nation.id })) };
 }
 
 export function contactOrganization(contact: PoliticalContact, politics: PoliticalSystemState): string {
@@ -181,8 +216,9 @@ export function contactRole(civic: CivicState, contact: PoliticalContact): strin
 
 /** A private priority can distinguish people in the same profession or parliamentary group. */
 export function personalPriority(civic: CivicState, contact: PoliticalContact): CivicIssue {
-  const interests = GROUP_BY_ID[contact.affiliationId]?.interests;
-  const priorities = interests ? CIVIC_ISSUES.filter(issue => Math.abs(interests[issue] ?? 0) >= .5) : CIVIC_ISSUES;
+  const interests = contact.kind === 'social' ? GROUP_BY_ID[contact.affiliationId]?.interests : undefined;
+  const priorities = contact.publicProfile?.interests
+    ?? (interests ? CIVIC_ISSUES.filter(issue => Math.abs(interests[issue] ?? 0) >= .5) : CIVIC_ISSUES);
   const pool = priorities.length ? priorities : CIVIC_ISSUES;
   return pool[randomDraw(civic.seed, `${contact.id}/prioridad`, pool.length)];
 }

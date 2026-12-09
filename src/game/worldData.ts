@@ -18,6 +18,7 @@ import {
 } from './simulation';
 import { createCivicState } from './legislation';
 import { getNationContinentId } from './geography';
+import { withForeignLeaders } from './foreignLeaders';
 
 /** While core systems are being built, gameplay is focused exclusively on Spain ("724") */
 export const LOCKED_PLAYABLE_NATION_ID = '724';
@@ -469,7 +470,9 @@ export function createInitialGameState(
   const rulingParty =
     politics.parties.find((p) => p.id === politics.rulingPartyId) ?? politics.parties[0];
   const leader = buildLeaderFromParty(rulingParty, scenario, politics.playerRole);
-  const civic = createCivicState(politics, nations[safePlayerId], campaignSeed);
+  const civic = withForeignLeaders(createCivicState(politics, nations[safePlayerId], campaignSeed), scenario.startDate, nations);
+  const ideology = civic.ideology.history[0];
+  if (ideology) ideology.date = scenario.startDate;
   const openingNews = createOpeningNewsEvents(scenario.startDate, civic, nations);
 
   return {

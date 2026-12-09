@@ -1,6 +1,6 @@
 # Atlas territorial
 
-El atlas conserva las regiones de primer nivel de `public/world-regions-10m.topo.json`. `public/world-provinces-10m.json` vincula cada provincia a su región mediante un identificador estable. El mapa carga la geometría de `public/provinces/` por país al acercarse. Las fronteras provinciales y las divisiones internas de los microestados usan un trazo discontinuo fino. La selección y las etiquetas del mapa trabajan con las regiones de primer nivel. Los nombres y superficies de las provincias se consultan en **Territorio → Regiones**.
+El atlas conserva las regiones de primer nivel de `public/world-regions-10m.topo.json`. `public/world-provinces-10m.json` vincula cada provincia a su región mediante un identificador estable. El mapa carga la geometría de `public/provinces/` por país al acercarse. Las fronteras provinciales y las divisiones internas de los microestados usan un trazo discontinuo fino. En vista general se selecciona el país que controla el territorio. A partir de 4,5×, el mapa selecciona y etiqueta las regiones de primer nivel. Los nombres y superficies de las provincias se consultan en **Territorio → Regiones**.
 
 ## Control territorial
 

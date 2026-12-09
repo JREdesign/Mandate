@@ -1,5 +1,7 @@
 import { ScheduledEvent, ScheduledEventKind, TimeAdvanceStep } from './types';
 
+export const MINUTES_PER_DAY = 24 * 60;
+
 export interface CalendarDateParts {
   year: number;
   month: number; // 1-12
@@ -197,7 +199,7 @@ export function advanceCalendar(
     cursor = addDays(cursor, 1);
     daysAdvanced += 1;
 
-    const dueToday = agenda.filter((ev) => ev.status === 'pending' && ev.date === cursor);
+    const dueToday = agenda.filter((ev) => ev.status === 'pending' && ev.date === cursor && !ev.meeting);
     if (dueToday.length > 0) {
       for (const ev of dueToday) {
         triggeredIds.add(ev.id);

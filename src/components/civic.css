@@ -159,7 +159,7 @@
 .contact-open .contact-identity { display: block; }.contact-identity small { display: block; }
 .contact-thumb > .explain { width: 100%; height: 100%; }
 .contact-note { display: block; width: 100%; color: #bfae83; padding-left: 50px; }
-.contact-row .organization-name { color: #8ea9bd; font-size: 11px; }.contact-row > .explain:last-child { margin: -5px 0 0 50px; }
+.contact-row .organization-name { color: #8ea9bd; font-size: 11px; }.contact-row > .explain:has(.organization-name) { margin: -5px 0 0 50px; }
 .relation-value { font: 600 17px var(--font-mono); min-width: 25px; text-align: right; }
 .contact-arrow { color: #94aabd; padding: 3px; }
 .directory-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -170,6 +170,15 @@
 .directory-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 25px; }
 .gps-opinion { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 16px; }
 .gps-opinion .issue-row { width: 100%; padding: 9px 0; }.gps-opinion .civic-panel > .explain { display: block; }
+.gps-opinion .issue-list { max-height: min(54dvh, 29rem); margin: 0; padding-right: 5px; overflow-y: auto; }
+.gps-opinion .issue-list li + li { border-top: 1px solid var(--line); }
+.gps-opinion .issue-stats, .issue-stats-heading { display: grid; grid-template-columns: minmax(0, 1fr) 5.2rem 5rem; gap: .6rem; align-items: center; }
+.issue-stats-heading { margin-top: 12px; padding: 0 5px 5px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 10px; }
+.issue-stats-heading span:not(:first-child), .issue-stats strong { text-align: right; }
+.issue-stats b { display: flex; justify-content: flex-end; align-items: center; gap: 5px; }
+.issue-stats strong { color: var(--paper); font-size: 11px; font-variant-numeric: tabular-nums; }
+.opinion-issue-factors { display: grid; gap: 12px; margin: 10px 0 14px; }
+.opinion-issue-factors h4, .gps-opinion .civic-panel > h4 { margin: 0 0 5px; color: var(--muted); font-size: 11px; }
 .presidency { display: grid; gap: 1.1rem; }
 .president-overview {
   display: grid;

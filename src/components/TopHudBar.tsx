@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useDraggableWindow } from './useDraggableWindow';
 import {
   ArrowLeft,
   CalendarDays,
@@ -67,12 +68,14 @@ interface TopHudBarProps {
   onJumpToCity: (city: MapCity) => void;
   onToggleCalendar: () => void;
   onToggleNews: () => void;
+  onOpenNews: (id: string) => void;
   onSetSimSpeed: (speed: SimulationSpeed) => void;
   onStartFastForward: (step: TimeAdvanceStep) => void;
   onCancelFastForward: () => void;
   onDismissBreakingEvent: () => void;
   onDismissDueEvents: () => void;
   onOpenCalendarToToday: () => void;
+  onBeginAppointment: (id: string) => void;
 }
 
 export const TopHudBar: React.FC<TopHudBarProps> = ({
@@ -104,15 +107,19 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
   onJumpToCity,
   onToggleCalendar,
   onToggleNews,
+  onOpenNews,
   onSetSimSpeed,
   onStartFastForward,
   onCancelFastForward,
   onDismissBreakingEvent,
   onDismissDueEvents,
   onOpenCalendarToToday,
+  onBeginAppointment,
 }) => {
   const [regionSearchOpen, setRegionSearchOpen] = useState(false);
   const [regionSearchQuery, setRegionSearchQuery] = useState('');
+  const searchWindow = useDraggableWindow<HTMLDivElement>(regionSearchOpen);
+  const agendaNotice = useDraggableWindow<HTMLElement>(dueEventsToday.length > 0 && !calendarOpen);
 
   const compactDate = formatCalendarDateCompact(currentDate);
   const fullDate = formatCalendarDateLong(currentDate);
@@ -171,6 +178,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           <div className="flex items-center gap-2">
             <NationFlag
               nation={player}
+              focusable
               size="lg"
               className="h-8 w-12"
             />
@@ -318,12 +326,14 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
             {/* Quick region and city locator */}
             {regionSearchOpen && (
               <div
+                ref={searchWindow.windowRef}
                 role="dialog"
                 aria-label="Buscador de regiones y ciudades"
                 onPointerDown={(e) => e.stopPropagation()}
                 onWheel={(e) => e.stopPropagation()}
                 className="absolute top-full left-0 z-30 mt-3.5 w-[295px] border-t border-mandate-accent/70 bg-mandate-canvas/98 p-2.5 shadow-xl"
               >
+                <header className="mb-1.5 px-1 text-[11px] font-medium text-mandate-muted" {...searchWindow.dragHandle}>Buscar en el mapa</header>
                 <div className="flex items-center gap-1.5">
                   <div className="relative flex-1">
                     <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#768ca3]" />
@@ -555,6 +565,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
       {/* Due Scheduled Event Notification Card directly under top bar */}
       {dueEventsToday.length > 0 && !calendarOpen && (
         <section
+          ref={agendaNotice.windowRef}
           role="status"
           aria-label="Citas de la agenda alcanzadas hoy"
           data-map-ui="true"
@@ -562,7 +573,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           onPointerDown={(e) => e.stopPropagation()}
           className="fixed top-[var(--hud-panel-top)] right-5 z-20 w-[380px] border-t border-mandate-accent/70 bg-mandate-canvas/97 p-3.5 shadow-lg"
         >
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start justify-between gap-3" {...agendaNotice.dragHandle}>
             <div className="min-w-0">
               <div className="text-[11px] font-medium text-mandate-accent">
                 {stoppedEarlyForEvent
@@ -573,14 +584,14 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
                 {fullDate}
               </div>
             </div>
-            <button
+            {dueEventsToday.some(event => !event.meeting) && <button
               type="button"
               onClick={onDismissDueEvents}
               className="map-control flex shrink-0 items-center gap-1 px-2.5 py-1 text-[11px] font-medium whitespace-nowrap"
             >
               <Check className="h-3 w-3" />
               <span>Entendido</span>
-            </button>
+            </button>}
           </div>
 
           <ul className="mt-2.5 space-y-2 border-t border-[#1e2f42] pt-2.5">
@@ -595,6 +606,8 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
                 {ev.notes && (
                   <p className="mt-0.5 text-[11px] text-mandate-muted leading-snug">{ev.notes}</p>
                 )}
+                {ev.meeting && <button type="button" className="mt-1 text-[11px] font-semibold text-mandate-accent hover:underline"
+                  onClick={() => onBeginAppointment(ev.id)}>Iniciar reunión</button>}
               </li>
             ))}
           </ul>
@@ -622,16 +635,15 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
             className="breaking-news-ticker fixed top-[var(--hud-bar-height)] inset-x-0 z-10 flex h-9 items-center overflow-hidden border-b border-[#31577a] bg-[#0b2740]/90 px-5 shadow-lg backdrop-blur-md"
           >
             <span className="mr-5 shrink-0 font-mono-num text-[10px] font-bold uppercase tracking-[0.18em] text-[#f0c36d]">Última hora</span>
-            <div className="breaking-news-track flex min-w-max items-center gap-10">
+            <div className="min-w-0 flex-1 overflow-hidden"><div className="breaking-news-track flex min-w-max items-center gap-10">
               {[latestBreakingEvent, ...newsFeed.filter(event => event.id !== latestBreakingEvent.id).slice(0, 4)].map(event => (
-                <button key={event.id} type="button" onClick={onToggleNews} className="flex items-center gap-2 text-left text-xs text-[#e2edf7] hover:text-white">
+                <button key={event.id} type="button" onClick={() => onOpenNews(event.id)} className="flex items-center gap-2 text-left text-xs text-[#e2edf7] hover:text-white">
                   <span className="font-semibold text-[#9ec7ed]">{event.nationName}</span>
                   <span className="text-[#6f8da8]">·</span>
                   <span className="font-semibold">{event.headline}</span>
-                  <span className="font-mono-num text-[10px] text-[#91b0c9]">{event.impacts.join(' · ')}</span>
                 </button>
               ))}
-            </div>
+            </div></div>
             <button type="button" aria-label="Ocultar teletipo" onClick={onDismissBreakingEvent} className="ml-auto grid h-6 w-6 shrink-0 place-items-center text-[#8ba7c0] hover:text-white"><X className="h-3.5 w-3.5" /></button>
           </aside>
         )}

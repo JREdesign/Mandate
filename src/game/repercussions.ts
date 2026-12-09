@@ -1,0 +1,100 @@
+import { MINUTES_PER_DAY, addDays, formatClockTime } from './calendar';
+import { randomDraw } from './characters';
+import { recordCorruption } from './integrity';
+import { addNews, nationalNews } from './news';
+import { applyIssueChanges, popularityExplanation } from './opinions';
+import { clamp, round1 } from './policies';
+import type { GameState, PendingRepercussion, RepercussionKind, SimulatedNewsEvent } from './types';
+
+const DELAY_HOURS: Record<RepercussionKind, readonly [min: number, max: number]> = {
+  declaracion: [1, 3], entrevista: [2, 6], reunion: [2, 12], escandalo: [1, 12], ley: [6, 48], presupuesto: [24, 72],
+};
+
+export function scheduleRepercussion(
+  state: GameState,
+  { kind, ...input }: Omit<PendingRepercussion, 'date' | 'minute'> & { kind: RepercussionKind },
+): GameState {
+  const { pendingRepercussions, recentRepercussions } = state.civic;
+  if (pendingRepercussions.some(item => item.id === input.id) || recentRepercussions.some(item => item.id === input.id)) return state;
+  const [min, max] = DELAY_HOURS[kind];
+  const offset = min * 60 + randomDraw(state.civic.seed, `repercusion/${input.id}`, (max - min) * 60 + 1);
+  const minutes = state.minutesOfDay + offset;
+  const pending: PendingRepercussion = {
+    ...input, date: addDays(state.currentDate, Math.floor(minutes / MINUTES_PER_DAY)), minute: minutes % MINUTES_PER_DAY,
+  };
+  return { ...state, civic: { ...state.civic, pendingRepercussions: [...pendingRepercussions, pending] } };
+}
+
+/** Resolves the queue up to the exact time reached by either clock path. */
+export function resolveRepercussions(state: GameState): { state: GameState; news: SimulatedNewsEvent[] } {
+  const due = state.civic.pendingRepercussions.filter(item =>
+    item.date < state.currentDate || item.date === state.currentDate && item.minute <= state.minutesOfDay)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.minute - b.minute || a.id.localeCompare(b.id));
+  let next = state;
+  const news: SimulatedNewsEvent[] = [];
+
+  for (const item of due) {
+    if (!next.civic.pendingRepercussions.some(pending => pending.id === item.id)) continue;
+    const before = popularityExplanation({ ...next, currentDate: item.date }).value;
+    const effects = applyIssueChanges(next.civic, item.changes ?? []);
+    let civic = {
+      ...effects.civic, pendingRepercussions: effects.civic.pendingRepercussions.filter(pending => pending.id !== item.id),
+    };
+    if (item.publicity) {
+      const { id, value, days } = item.publicity;
+      civic.president = { ...civic.president, modifiers: [
+        ...civic.president.modifiers.filter(modifier => modifier.id !== id),
+        { id, value, label: item.title, expiresOn: addDays(item.date, days) },
+      ] };
+    }
+    if (item.relationships?.length) {
+      const responses = new Map(item.relationships.map(response => [response.personId, response]));
+      civic.contacts = civic.contacts.map(person => {
+        const response = responses.get(person.id);
+        if (!response || person.deceased || person.retiredOn) return person;
+        const id = `reaccion-${item.id}`;
+        return { ...person, modifiers: [...person.modifiers.filter(modifier => modifier.id !== id),
+          { id, label: item.title, value: response.value, expiresOn: addDays(item.date, response.days) }] };
+      });
+    }
+    if (item.ideologyInfluence) {
+      const { axis, value, days } = item.ideologyInfluence;
+      civic.ideologyModifiers = [...civic.ideologyModifiers, { id: item.id, label: item.title, axis, value, expiresOn: addDays(item.date, days) }];
+    }
+    if (item.scandal) civic = recordCorruption(civic, item.date, item.id, item.scandal.label, item.scandal.severity);
+
+    // Apply the target's actual change once. The daily movement still converges to the same target.
+    const after = popularityExplanation({ ...next, civic, currentDate: item.date }).value;
+    const popularity = round1(clamp(next.leader.popularity + after - before));
+    const delta = round1(popularity - next.leader.popularity);
+    const significant = Math.abs(delta) >= .3 || effects.changes.some(change =>
+      Math.abs(change.attention) >= 4 || Math.abs(change.satisfaction) >= 2.5);
+    const coverage = item.coverage;
+    const publish = coverage && (coverage.always || significant);
+    const newsId = publish ? `news-repercusion-${item.id}` : item.relatedNewsId;
+    const then = { ...next, currentDate: item.date, minutesOfDay: item.minute };
+
+    civic.recentRepercussions = [{
+      id: item.id, title: item.title, date: item.date, time: formatClockTime(item.minute), delta, newsId,
+    }, ...civic.recentRepercussions];
+    next = { ...next, civic, leader: { ...next.leader, popularity } };
+
+    if (publish && coverage) {
+      news.push(nationalNews(then, {
+        id: newsId!, headline: coverage.headline, summary: coverage.summary, category: coverage.category,
+        references: item.references, relatedNewsId: item.relatedNewsId, issueChanges: effects.changes,
+        popularityChange: delta, certainty: coverage.certainty,
+      }));
+    } else if (item.relatedNewsId) {
+      next = {
+        ...next,
+        newsFeed: next.newsFeed.map(event => event.id === item.relatedNewsId ? {
+          ...event,
+          references: [...(event.references ?? []), ...(item.references ?? [])],
+          reaction: { date: item.date, time: formatClockTime(item.minute), issueChanges: effects.changes, popularityChange: delta },
+        } : event),
+      };
+    }
+  }
+  return { state: addNews(next, news), news };
+}

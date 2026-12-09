@@ -1,8 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   GameState,
+  AppointmentTarget,
   MapCity,
   MapRegionMeta,
+  NewsReference,
   PlayerPoliticalRole,
   ScheduledEvent,
   SimulatedNewsEvent,
@@ -12,6 +14,7 @@ import {
 import {
   LoadedWorldAtlas,
   loadWorldRegionsAtlas,
+  resolveMapTerritory,
 } from './game/regions';
 import {
   canCancelAgendaEvent,
@@ -20,11 +23,15 @@ import {
 } from './game/calendar';
 import { acknowledgeVote, castPlenaryVote, holdMeeting, plenaryOpen, proposeBill, withdrawBill } from './game/legislation';
 import { changeGovernmentPact, dissolveParliament } from './game/governance';
+import { acceptCounterOffer, acceptMessageInvitation, activeAppointment, beginAppointment, cancelAppointment, finishAppointment, nextAppointment, requestAppointment } from './game/appointments';
+import { dismissContact } from './game/personnel';
+import { MINISTRIES } from './game/ministries';
+import { readPrivateMessage } from './game/privateMessages';
 import { PactWarning, PlenarySession } from './components/ParliamentDialogs';
 import {
   INCUMBENT_RULING_PARTY_ID,
 } from './game/politics';
-import type { GameMenuId, GameWindowTarget } from './game/navigation';
+import { newsReferenceDestination, type GameMenuId, type GameWindowTarget } from './game/navigation';
 import {
   advanceFastForwardTick,
   advanceRealTimeMinutes,
@@ -41,10 +48,11 @@ import { soundEngine } from './utils/sound';
 import { MapFocusTarget, WorldMap, WorldMapHandle } from './components/WorldMap';
 import { TitleOverlay } from './components/TitleOverlay';
 import { TopHudBar } from './components/TopHudBar';
-import type { NewScheduledEventInput } from './components/CalendarAgendaPanel';
+import type { AgendaDraft, AgendaSlot, NewScheduledEventInput } from './components/CalendarAgendaPanel';
+import { PrivateInbox, PrivateMessageNotice } from './components/PrivateInbox';
 import { MinistryDock } from './components/MinistryDock';
 import { LeaderBadgeCard } from './components/LeaderBadgeCard';
-import { RegionDetails } from './components/RegionDetails';
+import { CountryDetails, RegionDetails } from './components/RegionDetails';
 
 const StateFloatingWindow = lazy(async () => ({
   default: (await import('./components/MinistryFloatingWindow')).StateFloatingWindow,
@@ -101,11 +109,19 @@ export default function App() {
   const [mapZoom, setMapZoom] = useState(1.18);
   const [showRegionBorders, setShowRegionBorders] = useState(true);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [agendaDraft, setAgendaDraft] = useState<AgendaDraft>();
   const [newsOpen, setNewsOpen] = useState(false);
+  const [newsArticleId, setNewsArticleId] = useState<string>();
   const [audienceId, setAudienceId] = useState<string | null>(null);
+  const [personSelection, setPersonSelection] = useState<{ preferredSlot?: AgendaSlot; target?: AppointmentTarget }>();
+  const [inboxOpen, setInboxOpen] = useState(false);
+  const [messageId, setMessageId] = useState<string>();
   const [breakPartyId, setBreakPartyId] = useState<string | null>(null);
   const breakParty = gameState.politics.parties.find(p => p.id === breakPartyId && gameState.politics.coalitionPartyIds.includes(p.id));
   const audience = audienceId ? gameState.civic.contacts.find(c => c.id === audienceId) : null;
+  const selectionTarget = personSelection?.target;
+  const selectionPost = MINISTRIES.find(ministry => ministry.id === selectionTarget?.portfolioId)?.name
+    ?? gameState.civic.vacantPosts[selectionTarget?.postId ?? '']?.role;
 
   // Geopolitical Simulator-style continuous real-time clock & animated D/S/M fast-forward state
   const [simSpeed, setSimSpeed] = useState<SimulationSpeed>(() => (initialAutostart ? 1 : 0));
@@ -114,6 +130,20 @@ export default function App() {
 
   const [activeMenu, setActiveMenu] = useState<GameMenuId | null>(null);
   const [openWindow, setOpenWindow] = useState<GameWindowTarget | null>(null);
+  const [windowFocusId, setWindowFocusId] = useState<string>();
+  const closeCalendar = useCallback(() => {
+    setCalendarOpen(false);
+    setAgendaDraft(undefined);
+  }, []);
+
+  const toggleCalendar = useCallback(() => {
+    setActiveMenu(null);
+    setOpenWindow(null);
+    setNewsOpen(false);
+    setInboxOpen(false);
+    setAgendaDraft(undefined);
+    setCalendarOpen(open => !open);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -131,6 +161,9 @@ export default function App() {
 
   const player = gameState.nations[LOCKED_PLAYABLE_NATION_ID] ?? gameState.nations[gameState.playerNationId];
   const selectedTerritory = selectedRegionId ? atlas?.regionsById[selectedRegionId] : undefined;
+  const mapSelection = selectedTerritory && !selectedCityId
+    ? resolveMapTerritory(selectedTerritory, mapZoom, gameState.regionControllers, gameState.nations) : undefined;
+  const selectedCountry = mapSelection?.kind === 'nation' ? gameState.nations[mapSelection.id] : undefined;
 
   const pendingAgendaCount = useMemo(
     () =>
@@ -158,7 +191,7 @@ export default function App() {
       saveCampaign(latestGameStateRef.current);
       setSavedCampaign(latestGameStateRef.current);
     }
-  }, [persistSignature, gameState.civic]);
+  }, [persistSignature, gameState.civic, gameState.agenda, gameState.dueEventsToday]);
 
   // Surface newest simulated news event cleanly as a live breaking-news strip
   const prevTopNewsIdRef = useRef<string | null>(gameState.newsFeed[0]?.id ?? null);
@@ -186,18 +219,18 @@ export default function App() {
     ) {
       setFastForward(null);
       setSimSpeed(0);
-      setCalendarOpen(false);
+      closeCalendar();
       setNewsOpen(false);
       setActiveMenu(null);
       setOpenWindow({ menu: 'estado', id: 'gobierno' });
     }
     prevPendingInvestitureRef.current = isNowPending;
-  }, [gameState.phase, gameState.politics.pendingInvestiture]);
+  }, [gameState.phase, gameState.politics.pendingInvestiture, closeCalendar]);
 
   // Continuous Real-Time Clock & Animated Fast-Forward Loop
   const inPlenary = plenaryOpen(gameState);
   const simPausedByModal =
-    gameState.phase !== 'playing' || gameState.politics.pendingInvestiture || !!audience || !!breakParty || inPlenary;
+    gameState.phase !== 'playing' || gameState.politics.pendingInvestiture || !!audience || !!personSelection || (calendarOpen && !!agendaDraft) || !!breakParty || inPlenary;
 
   useEffect(() => {
     if (simPausedByModal) return;
@@ -261,14 +294,14 @@ export default function App() {
     setSelectedRegionId(null);
     setSelectedCityId(null);
     setFocusTarget(null);
-    setCalendarOpen(false);
+    closeCalendar();
     setNewsOpen(false);
     setLatestBreakingEvent(null);
     setFastForward(null);
     setSimSpeed(1);
     setActiveMenu(null);
     setOpenWindow(null);
-  }, []);
+  }, [closeCalendar]);
 
   const handleContinueSaved = useCallback(() => {
     if (!savedCampaign) return;
@@ -277,14 +310,14 @@ export default function App() {
     setSelectedRegionId(null);
     setSelectedCityId(null);
     setFocusTarget(null);
-    setCalendarOpen(false);
+    closeCalendar();
     setNewsOpen(false);
     setLatestBreakingEvent(null);
     setFastForward(null);
     setSimSpeed(plenaryOpen(savedCampaign) || savedCampaign.politics.pendingInvestiture ? 0 : 1);
     setActiveMenu(null);
     setOpenWindow(null);
-  }, [savedCampaign]);
+  }, [savedCampaign, closeCalendar]);
 
   const handleDeleteSaved = useCallback(() => {
     soundEngine.playSelect();
@@ -297,14 +330,17 @@ export default function App() {
     setFastForward(null);
     setSimSpeed(0);
     setGameState((prev) => ({ ...prev, phase: 'title' }));
+    setInboxOpen(false);
+    setPersonSelection(undefined);
+    setAudienceId(null);
     setSelectedRegionId(null);
     setSelectedCityId(null);
     setFocusTarget(null);
-    setCalendarOpen(false);
+    closeCalendar();
     setNewsOpen(false);
     setActiveMenu(null);
     setOpenWindow(null);
-  }, []);
+  }, [closeCalendar]);
 
   const handleSetSimSpeed = useCallback((speed: SimulationSpeed) => {
     soundEngine.playSelect();
@@ -325,22 +361,26 @@ export default function App() {
     setSimSpeed(0);
   }, []);
 
-  const handleToggleNews = useCallback(() => {
+  const handleOpenNews = useCallback((articleId?: string) => {
     soundEngine.playSelect();
-    setNewsOpen((wasOpen) => {
-      const willOpen = !wasOpen;
-      if (willOpen) {
-        setCalendarOpen(false);
-        setActiveMenu(null);
-        setOpenWindow(null);
-        setLatestBreakingEvent(null);
-        setGameState((prev) =>
-          prev.unreadNewsCount > 0 ? { ...prev, unreadNewsCount: 0 } : prev
-        );
-      }
-      return willOpen;
-    });
-  }, []);
+    setNewsArticleId(articleId);
+    setNewsOpen(true);
+    setInboxOpen(false);
+    closeCalendar();
+    setActiveMenu(null);
+    setOpenWindow(null);
+    setLatestBreakingEvent(null);
+    setGameState(prev => prev.unreadNewsCount > 0 ? { ...prev, unreadNewsCount: 0 } : prev);
+  }, [closeCalendar]);
+
+  const handleToggleNews = useCallback(() => {
+    if (newsOpen) {
+      soundEngine.playSelect();
+      setNewsOpen(false);
+    } else {
+      handleOpenNews();
+    }
+  }, [newsOpen, handleOpenNews]);
 
   const handleSelectMenu = useCallback((menu: GameMenuId | null) => {
     soundEngine.playSelect();
@@ -348,12 +388,16 @@ export default function App() {
     setOpenWindow(null);
   }, []);
 
-  const handleSelectWindow = useCallback((target: GameWindowTarget) => {
+  const handleSelectWindow = useCallback((target: GameWindowTarget, focusId?: string) => {
     soundEngine.playSelect();
     setActiveMenu(null);
-    setOpenWindow(target);
-    setCalendarOpen(false);
+    const agenda = target.menu === 'estado' && target.id === 'agenda';
+    setOpenWindow(agenda ? null : target);
+    setWindowFocusId(focusId);
+    setCalendarOpen(agenda);
+    setAgendaDraft(undefined);
     setNewsOpen(false);
+    setInboxOpen(false);
   }, []);
 
   const handleProposeBill = (lawId: string, value?: number) => {
@@ -369,6 +413,48 @@ export default function App() {
   const handleMeet = (id: string) => {
     soundEngine.playSelect();
     setAudienceId(id);
+  };
+  const handlePickCandidate = (target: AppointmentTarget) => setPersonSelection({ target });
+
+  const openAppointmentAgenda = (personId: string, existing?: ScheduledEvent, target?: AppointmentTarget, slot?: AgendaSlot) => {
+    const appointment = existing?.meeting;
+    setAgendaDraft({
+      personId, target: target ?? appointment?.target, replacesId: existing?.id, visibility: appointment?.visibility,
+      preferredSlot: slot ?? (existing && appointment ? { date: existing.date, slot: appointment.slot } : undefined),
+    });
+    setPersonSelection(undefined);
+    setAudienceId(null);
+    setNewsOpen(false);
+    setInboxOpen(false);
+    setActiveMenu(null);
+    setCalendarOpen(true);
+  };
+
+  const handleAgendaMeeting = (event: ScheduledEvent, mode?: 'begin' | 'move') => {
+    if (!event.meeting) return;
+    if (mode === 'move') {
+      openAppointmentAgenda(event.meeting.personId, event);
+      return;
+    }
+    if (mode === 'begin') setGameState(prev => beginAppointment(prev, event.id));
+    handleMeet(event.meeting.personId);
+  };
+
+  const handleOpenMessage = (id: string) => {
+    setMessageId(id);
+    setGameState(prev => readPrivateMessage(prev, id));
+  };
+
+  const handleNewsReference = (reference: NewsReference) => {
+    const destination = newsReferenceDestination(gameState, reference);
+    if (!destination) return;
+    setInboxOpen(false);
+    if ('contactId' in destination) {
+      setNewsOpen(false);
+      handleMeet(destination.contactId);
+    } else {
+      handleSelectWindow(destination.window, destination.focusId);
+    }
   };
 
   const handleAdvanceToVote = (billId: string) => {
@@ -405,6 +491,7 @@ export default function App() {
   }, []);
 
   const handleScheduleEvent = useCallback((input: NewScheduledEventInput) => {
+    if (input.kind === 'reunion') return;
     soundEngine.playOrderAdd();
     const newEvent: ScheduledEvent = {
       id: `evt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -425,6 +512,7 @@ export default function App() {
     soundEngine.playSelect();
     setGameState((prev) => {
       const removed = prev.agenda.find((ev) => ev.id === eventId);
+      if (removed?.meeting) return cancelAppointment(prev, eventId);
       if (!removed || !canCancelAgendaEvent(removed)) return prev;
       if (removed?.kind === 'votacion_ley' && prev.civic.bills.some(b => b.id === removed.linkedEntityId)) {
         return withdrawBill(prev, removed.linkedEntityId);
@@ -443,11 +531,8 @@ export default function App() {
   }, []);
 
   const handleDismissDueEvents = useCallback(() => {
-    setGameState((prev) => ({
-      ...prev,
-      dueEventsToday: [],
-      stoppedEarlyForEvent: false,
-    }));
+    setGameState(prev => ({ ...prev, dueEventsToday: prev.dueEventsToday.filter(event => event.meeting),
+      stoppedEarlyForEvent: !!nextAppointment(prev) }));
   }, []);
 
   // Keyboard shortcuts: Enter/Space on Title; Space pause/resume, 1/2/3 speeds, D/S/M fast-forward, C calendar, N news, Escape dismiss
@@ -474,12 +559,16 @@ export default function App() {
       if (gameState.phase === 'playing') {
         if (e.key === 'Escape') {
           e.preventDefault();
-          if (openWindow) {
+          if (personSelection) {
+            setPersonSelection(undefined);
+          } else if (inboxOpen) {
+            setInboxOpen(false);
+          } else if (calendarOpen) {
+            closeCalendar();
+          } else if (openWindow) {
             setOpenWindow(null);
           } else if (activeMenu) {
             setActiveMenu(null);
-          } else if (calendarOpen) {
-            setCalendarOpen(false);
           } else if (newsOpen) {
             setNewsOpen(false);
           } else if (selectedCityId) {
@@ -519,10 +608,7 @@ export default function App() {
           handleStartFastForward('month');
         } else if (e.key.toLowerCase() === 'c') {
           e.preventDefault();
-          setActiveMenu(null);
-          setOpenWindow(null);
-          setNewsOpen(false);
-          setCalendarOpen((open) => !open);
+          toggleCalendar();
         } else if (e.key.toLowerCase() === 'n') {
           e.preventDefault();
           handleToggleNews();
@@ -537,6 +623,10 @@ export default function App() {
     openWindow,
     calendarOpen,
     newsOpen,
+    inboxOpen,
+    personSelection,
+    closeCalendar,
+    toggleCalendar,
     selectedCityId,
     selectedRegionId,
     activeMenu,
@@ -592,14 +682,21 @@ export default function App() {
   };
 
   const handleSelectRegionOnMap = useCallback(
-    (region: MapRegionMeta | null) => {
+    (region: MapRegionMeta | null, zoom: number) => {
       if (gameState.phase === 'title') {
         return;
       }
       setSelectedCityId(null);
-      setSelectedRegionId(prev => prev === region?.id ? null : region?.id ?? null);
+      setSelectedRegionId(previous => {
+        if (!region) return null;
+        const anchor = previous ? atlas?.regionsById[previous] : undefined;
+        if (!anchor) return region.id;
+        const old = resolveMapTerritory(anchor, zoom, gameState.regionControllers, gameState.nations);
+        const clicked = resolveMapTerritory(region, zoom, gameState.regionControllers, gameState.nations);
+        return old.kind === clicked.kind && old.id === clicked.id ? null : region.id;
+      });
     },
-    [gameState.phase]
+    [atlas, gameState.phase, gameState.regionControllers, gameState.nations]
   );
 
   const handleSelectCityOnMap = useCallback((city: MapCity | null) => {
@@ -630,7 +727,7 @@ export default function App() {
           nations={gameState.nations}
           regionControllers={gameState.regionControllers ?? {}}
           playerNationId={gameState.playerNationId}
-          selectedNationId={gameState.phase === 'title' ? gameState.playerNationId : null}
+          selectedNationId={gameState.phase === 'title' ? gameState.playerNationId : selectedCountry?.id ?? null}
           selectedRegionId={gameState.phase === 'title' ? null : selectedRegionId}
           selectedCityId={selectedCityId}
           focusTarget={focusTarget}
@@ -643,12 +740,17 @@ export default function App() {
 
         {gameState.phase === 'playing' && atlas && selectedTerritory && !selectedCityId &&
           !openWindow && !calendarOpen && !newsOpen && !inPlenary && (
-            <RegionDetails
+            (selectedCountry ? <CountryDetails
+              country={selectedCountry}
+              onOpenCountry={id => handleSelectWindow({ menu: 'internacional', id: 'paises' }, id)}
+              onClose={() => setSelectedRegionId(null)}
+            /> : <RegionDetails
               region={selectedTerritory}
               atlas={atlas}
               state={gameState}
+              onOpenCountry={id => handleSelectWindow({ menu: 'internacional', id: 'paises' }, id)}
               onClose={() => setSelectedRegionId(null)}
-            />
+            />)
         )}
 
         {/* Unified Full-Width Top Bar: Nation + Stats + Map Controls + Real-Time Clock/Speed/Steps + News */}
@@ -680,44 +782,77 @@ export default function App() {
             onResetCamera={() => mapRef.current?.resetCamera()}
             onJumpToRegion={handleShowRegion}
             onJumpToCity={handleShowCity}
-            onToggleCalendar={() => {
-              setActiveMenu(null);
-              setOpenWindow(null);
-              setNewsOpen(false);
-              setCalendarOpen((v) => !v);
-            }}
+            onToggleCalendar={toggleCalendar}
             onToggleNews={handleToggleNews}
+            onOpenNews={handleOpenNews}
             onSetSimSpeed={handleSetSimSpeed}
             onStartFastForward={handleStartFastForward}
             onCancelFastForward={handleCancelFastForward}
             onDismissBreakingEvent={() => setLatestBreakingEvent(null)}
             onDismissDueEvents={handleDismissDueEvents}
+            onBeginAppointment={id => {
+              const event = gameState.agenda.find(item => item.id === id);
+              if (event) handleAgendaMeeting(event, 'begin');
+            }}
             onOpenCalendarToToday={() => {
               setActiveMenu(null);
               setOpenWindow(null);
               setNewsOpen(false);
+              setAgendaDraft(undefined);
               setCalendarOpen(true);
               handleDismissDueEvents();
             }}
           />
         )}
 
+        {gameState.phase === 'playing' && !inPlenary && <PrivateMessageNotice state={gameState} onOpen={() => {
+          setInboxOpen(!inboxOpen);
+          if (!inboxOpen) {
+            const newest = gameState.civic.messages.find(message => !message.read) ?? gameState.civic.messages[0];
+            if (newest) handleOpenMessage(newest.id);
+          }
+        }} />}
+
+        {gameState.phase === 'playing' && inboxOpen && !inPlenary && <PrivateInbox state={gameState} selectedId={messageId}
+          onClose={() => setInboxOpen(false)} onSelect={handleOpenMessage} onReference={handleNewsReference}
+          onRequestMeeting={id => openAppointmentAgenda(id)}
+          onAccept={id => setGameState(prev => acceptMessageInvitation(prev, id))} />}
+
         <Suspense fallback={<span role="status" className="sr-only">Abriendo panel…</span>}>
         {gameState.phase === 'playing' && calendarOpen && (
           <CalendarAgendaPanel
-            currentDate={gameState.currentDate}
-            agenda={gameState.agenda}
+            state={gameState}
+            draft={agendaDraft}
+            onPick={(preferredSlot, target) => setPersonSelection({ preferredSlot, target })}
+            onRequest={(personId, request, replacesId) => {
+              const response = requestAppointment(latestGameStateRef.current, personId, request, replacesId);
+              latestGameStateRef.current = response.state;
+              setGameState(response.state);
+              return response;
+            }}
+            onAcceptProposal={id => {
+              const current = latestGameStateRef.current;
+              const next = acceptCounterOffer(current, id);
+              if (next === current) return false;
+              latestGameStateRef.current = next;
+              setGameState(next);
+              return true;
+            }}
+            onFinishDraft={() => setAgendaDraft(undefined)}
+            onMeeting={handleAgendaMeeting}
             onScheduleEvent={handleScheduleEvent}
             onRemoveEvent={handleRemoveEvent}
             onOpenLegislation={() => handleSelectWindow({ menu: 'estado', id: 'legislacion' })}
-            onClose={() => setCalendarOpen(false)}
+            onClose={closeCalendar}
           />
         )}
 
         {gameState.phase === 'playing' && newsOpen && (
           <NewsChroniclePanel
-            events={gameState.newsFeed}
-            nations={gameState.nations}
+            state={gameState}
+            articleId={newsArticleId}
+            onSelectArticle={setNewsArticleId}
+            onReference={handleNewsReference}
             onClose={() => setNewsOpen(false)}
           />
         )}
@@ -726,25 +861,28 @@ export default function App() {
         <Suspense fallback={<span role="status" className="sr-only">Abriendo sección…</span>}>
           {gameState.phase === 'playing' && openWindow?.menu === 'ministerios' && (
             <MinistryPortfolioWindow
-              key={openWindow.id}
+              key={openWindow.id + (windowFocusId ?? '')}
               ministryId={openWindow.id}
+              focusLawId={windowFocusId}
               state={gameState}
               onPropose={handleProposeBill}
               onWithdraw={handleWithdrawBill}
               onMeet={handleMeet}
+              onPickCandidate={handlePickCandidate}
               onAdvance={handleAdvanceToVote}
               onClose={() => setOpenWindow(null)}
             />
           )}
           {gameState.phase === 'playing' && openWindow?.menu === 'estado' && player && (
             <StateFloatingWindow
+              key={windowFocusId ?? 'estado'}
               sectionId={openWindow.id}
+              focusPartyId={windowFocusId}
               state={gameState}
               onWithdraw={handleWithdrawBill}
               onMeet={handleMeet}
+              onPickCandidate={handlePickCandidate}
               onAdvanceToVote={handleAdvanceToVote}
-              onScheduleEvent={handleScheduleEvent}
-              onRemoveEvent={handleRemoveEvent}
               onToggleCoalitionPartner={handleToggleCoalitionPartner}
               onCallSnapElections={handleCallSnapElections}
               onConfirmInvestiture={handleConfirmInvestiture}
@@ -757,8 +895,9 @@ export default function App() {
           )}
           {gameState.phase === 'playing' && openWindow && openWindow.menu !== 'estado' && openWindow.menu !== 'ministerios' && (
             <ReferenceWindow
-              key={`${openWindow.menu}-${openWindow.id}`}
+              key={`${openWindow.menu}-${openWindow.id}-${windowFocusId ?? ''}`}
               target={openWindow}
+              focusId={windowFocusId}
               state={gameState}
               atlas={atlas}
               onMeet={handleMeet}
@@ -769,9 +908,36 @@ export default function App() {
           )}
         </Suspense>
 
+        {gameState.phase === 'playing' && personSelection && <Suspense fallback={null}>
+          <ReferenceWindow
+            target={{ menu: 'sociedad', id: 'personalidades' }}
+            state={gameState}
+            atlas={atlas}
+            selection={{ label: selectionPost ? `Seleccionar candidato · ${selectionPost}` : 'Elegir interlocutor', target: selectionTarget }}
+            onMeet={personId => {
+              const existing = gameState.agenda.find(event => event.status === 'pending' && event.meeting?.personId === personId);
+              openAppointmentAgenda(personId, existing, personSelection.target, personSelection.preferredSlot);
+            }}
+            onShowRegion={handleShowRegion}
+            onShowCity={handleShowCity}
+            onClose={() => setPersonSelection(undefined)}
+          />
+        </Suspense>}
+
         {gameState.phase === 'playing' && audience && <Suspense fallback={null}><PoliticalAudience key={audience.id} state={gameState} contact={audience}
           onAction={(action, subject) => { soundEngine.playSelect(); setGameState(prev => holdMeeting(prev, audience.id, action, subject)); }}
-          onClose={() => setAudienceId(null)} /></Suspense>}
+          onSchedule={appointment => openAppointmentAgenda(audience.id, appointment)}
+          onBegin={id => setGameState(prev => beginAppointment(prev, id))}
+          onAccept={id => setGameState(prev => acceptCounterOffer(prev, id))}
+          onCancelMeeting={handleRemoveEvent}
+          onDismiss={() => setGameState(prev => dismissContact(prev, audience.id))}
+          onClose={() => {
+            setGameState(prev => {
+              const appointment = activeAppointment(prev, audience.id);
+              return appointment ? finishAppointment(prev, appointment.id) : prev;
+            });
+            setAudienceId(null);
+          }} /></Suspense>}
 
         {gameState.phase === 'playing' && breakParty && <PactWarning state={gameState} party={breakParty}
           onCancel={() => setBreakPartyId(null)} onConfirm={() => {
@@ -788,6 +954,7 @@ export default function App() {
               leader={gameState.leader}
               nation={player}
               state={gameState}
+              onOpenNews={handleOpenNews}
               onOpenGovernment={() => handleSelectWindow({ menu: 'estado', id: 'presidencia' })}
             />}
             <MinistryDock

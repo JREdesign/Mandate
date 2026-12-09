@@ -68,10 +68,6 @@
     grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
   }
 
-  .game-bottom-bar > button {
-    max-width: 18rem;
-  }
-
   .ministry-subdock {
     position: absolute;
     inset-inline-start: 0;

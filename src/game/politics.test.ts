@@ -143,20 +143,19 @@ test('snap election call, resolution, polling projection, and 350-seat hemicycle
   const evolved = evolvePollingOverDays(
     calledPol,
     game.nations['724'],
-    game.leader.popularity,
     30,
     '2026-01-31'
   );
-  const pollSum = evolved.politics.parties.reduce((acc, p) => acc + p.pollingShare, 0);
+  const pollSum = evolved.parties.reduce((acc, p) => acc + p.pollingShare, 0);
   assert.ok(pollSum >= 99.5 && pollSum <= 100.5, `Expected normalized polls ~100%, got ${pollSum}`);
 
   // Live projection sums to 350
-  const projection = projectCurrentPolls(evolved.politics, '2026-01-31');
+  const projection = projectCurrentPolls(evolved, '2026-01-31');
   const projSeats = Object.values(projection.seatsByParty).reduce((a, b) => a + b, 0);
   assert.equal(projSeats, 350);
 
   // Resolve election on election day
-  const resolved = resolveGeneralElection(evolved.politics, event.date, true);
+  const resolved = resolveGeneralElection(evolved, event.date, true);
   assert.equal(resolved.legislatureNumber, 17);
   assert.equal(resolved.calledElectionDate, null);
   assert.equal(resolved.pendingInvestiture, true);

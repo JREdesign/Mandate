@@ -1,3 +1,8 @@
+import type { CivicIssue } from './issues';
+import type { PersonalityCategory } from './personalities';
+
+export type { CivicIssue } from './issues';
+
 export type ContinentId = 'africa' | 'america-del-norte' | 'america-del-sur' | 'antartida' | 'asia' | 'europa' | 'oceania';
 
 export type GeopoliticalRegion =
@@ -134,6 +139,50 @@ export interface SimulatedNewsEvent {
   nationName: string;
   /** Concise parameter impact labels (e.g. "Estabilidad +1", "Inflación -0.2%") */
   impacts: string[];
+  references?: NewsReference[];
+  issueChanges?: IssueChange[];
+  popularityChange?: number;
+  relatedNewsId?: string;
+  certainty?: 'rumor';
+  historical?: boolean;
+  reaction?: { date: string; time: string; issueChanges: IssueChange[]; popularityChange: number };
+}
+
+export type NewsReference =
+  | { kind: 'person' | 'organization' | 'party' | 'ministry' | 'nation' | 'law'; id: string }
+  | { kind: 'issue'; id: CivicIssue };
+
+export interface IssueChange {
+  issue: CivicIssue;
+  attention: number;
+  satisfaction: number;
+}
+
+export type RepercussionKind = 'declaracion' | 'entrevista' | 'reunion' | 'escandalo' | 'ley' | 'presupuesto';
+
+export interface PendingRepercussion {
+  id: string;
+  title: string;
+  date: string;
+  minute: number;
+  policyId?: string;
+  changes?: IssueChange[];
+  publicity?: { id: string; value: number; days: number };
+  relationships?: { personId: string; value: number; days: number }[];
+  ideologyInfluence?: { axis: 'economic' | 'social'; value: number; days: number };
+  scandal?: { label: string; severity: number };
+  references?: NewsReference[];
+  relatedNewsId?: string;
+  coverage?: { headline: string; summary: string; category: WorldEventCategory; always?: boolean; certainty?: 'rumor' };
+}
+
+export interface PopularityRepercussion {
+  id: string;
+  title: string;
+  date: string;
+  time: string;
+  delta: number;
+  newsId?: string;
 }
 
 export type ScheduledEventKind =
@@ -142,6 +191,10 @@ export type ScheduledEventKind =
   | 'cumbre'
   | 'elecciones'
   | 'evento';
+
+export type MeetingSlot = 'manana' | 'tarde';
+export type MeetingVisibility = 'publica' | 'discreta';
+export interface AppointmentTarget { portfolioId?: string; postId?: string }
 
 export interface ScheduledEvent {
   id: string;
@@ -153,9 +206,25 @@ export interface ScheduledEvent {
   notes?: string;
   /** When true, multi-day simulation (week/month) pauses upon reaching this exact day */
   pauseOnReach: boolean;
-  status: 'pending' | 'completed';
+  status: 'proposed' | 'pending' | 'active' | 'completed' | 'cancelled';
   /** Extensible hook for future systems (lawId, characterId, nationId, etc.) */
   linkedEntityId?: string;
+  meeting?: { personId: string; slot: MeetingSlot; visibility: MeetingVisibility; replacesId?: string; target?: AppointmentTarget };
+  closedOn?: string;
+}
+
+export interface PrivateMessage {
+  id: string;
+  topic: string;
+  senderId: string;
+  date: string;
+  title: string;
+  body: string;
+  references?: NewsReference[];
+  read?: boolean;
+  approval?: number;
+  polling?: number;
+  invitation?: { date: string; slot: MeetingSlot; visibility: MeetingVisibility; appointmentId?: string };
 }
 
 export interface ScenarioDefinition {
@@ -184,6 +253,7 @@ export interface PoliticalParty {
   name: string;
   color: string;
   ideology: string;
+  logoUrl?: string;
   /** -100 (izquierda) to +100 (derecha) */
   axis: number;
   /** -100 (centralista) to +100 (autonomista / soberanista) */
@@ -282,13 +352,10 @@ export interface LeaderProfile {
 
 export type GamePhase = 'title' | 'playing';
 
-export type CivicIssue =
-  | 'vivienda' | 'empleo' | 'fiscalidad' | 'energia' | 'educacion' | 'pensiones'
-  | 'sanidad' | 'seguridad' | 'libertades' | 'religion' | 'medios' | 'cultura' | 'defensa';
 export type ContactTrait = 'pragmatismo' | 'conviccion' | 'orgullo' | 'dialogo';
 export type MeetingAction =
   | 'escuchar' | 'cafe' | 'adular' | 'pedir' | 'negociar' | 'chantajear'
-  | 'sobornar' | 'condecorar' | 'entrevista' | 'calmar' | 'familia' | 'investigar' | 'nombrar';
+  | 'sobornar' | 'condecorar' | 'entrevista' | 'calmar' | 'familia' | 'investigar' | 'nombrar' | 'afiliar';
 
 export interface OpinionModifier {
   id: string;
@@ -304,15 +371,50 @@ export interface MeetingEntry {
   reply: string;
   success: boolean;
   billId?: string;
+  meetingId?: string;
 }
+
+export interface ContactPost {
+  postId: string;
+  kind: PoliticalContact['kind'];
+  affiliationId: string;
+  role: string;
+  portfolioId?: string;
+}
+
+export interface ElectorateIdeology {
+  economic: number[];
+  social: number[];
+  history: { date: string; economic: number; social: number }[];
+}
+export interface ForeignOffice {
+  nationId: string;
+  headOfState?: string;
+  headOfGovernment?: string;
+}
+
+export type PolicyImpact = Record<'inflation' | 'gdpGrowth' | 'stability' | 'technology', number>;
 
 export interface PoliticalContact {
   id: string;
-  kind: 'social' | 'parlamentario' | 'familia' | 'ministro' | 'director' | 'asesor' | 'reserva';
+  kind: 'social' | 'parlamentario' | 'familia' | 'ministro' | 'director' | 'asesor' | 'reserva' | 'personalidad';
   /** A post has successive holders; the person's id follows them between jobs. */
   postId: string | null;
   familyRole?: string;
+  deceased?: true;
   formerAdvisor?: boolean;
+  partyId?: string;
+  organizationIds?: string[];
+  nationId?: string;
+  profession?: string;
+  previousPost?: ContactPost;
+  retiredOn?: string;
+  lastPartyInvite?: string;
+  lastFamilyMeetingOn?: string;
+  dismissal?: { date: string; reply: string };
+  foreignOffice?: { asOf: string; offices: ForeignOffice[] };
+  publicProfile?: { categories: PersonalityCategory[]; interests: CivicIssue[] };
+  /** Entity tied to the current post. Membership is stored separately. */
   affiliationId: string;
   name: string;
   gender: 'm' | 'f';
@@ -390,6 +492,18 @@ export interface CivicState {
   };
   contacts: PoliticalContact[];
   attention: Record<CivicIssue, number>;
+  satisfaction: Record<CivicIssue, number>;
+  attentionTrend: Record<CivicIssue, number>;
+  opinionWeek: { attention: Record<CivicIssue, number>; satisfaction: Record<CivicIssue, number> };
+  pendingRepercussions: PendingRepercussion[];
+  recentRepercussions: PopularityRepercussion[];
+  messages: PrivateMessage[];
+  nextAppointmentNumber: number;
+  vacantPosts: Record<string, ContactPost>;
+  policyExecution: Record<string, { ministryId: string; remaining: PolicyImpact; progress: number }>;
+  ideology: ElectorateIdeology;
+  /** Signed influence for future education, culture and media measures. Units are ideology points. */
+  ideologyModifiers: (OpinionModifier & { axis: 'economic' | 'social' })[];
   performance: Pick<Nation, 'inflation' | 'gdpGrowth' | 'stability' | 'debtRatio'>;
   cabinet: Record<string, string>;
   organizations: Record<string, {

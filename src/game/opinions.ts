@@ -1,8 +1,10 @@
-import { baselineAttention, personalPriority } from './characters';
-import { GROUP_BY_ID, ISSUES, LAW_BY_ID, SOCIAL_GROUPS } from './civicData';
+import { personalPriority } from './characters';
+import { CIVIC_ISSUES, GROUP_BY_ID, ISSUES, LAW_BY_ID, SOCIAL_GROUPS, lawIssueWeights } from './civicData';
 import { corruptionIndex } from './integrity';
+import { ideologyMean } from './ideology';
+import { issueBaseline, issueContextPressure } from './issues';
 import { billValue, clamp, currentValue, lawTitle, policyIntensity, round1, sum } from './policies';
-import type { BillText, CivicIssue, CivicState, OpinionModifier, PoliticalContact, PoliticalSystemState } from './types';
+import type { BillText, CivicIssue, CivicState, IssueChange, OpinionModifier, PoliticalContact, PoliticalSystemState } from './types';
 
 export interface Explanation {
   value: number;
@@ -20,7 +22,7 @@ export function explainTotal(modifiers: OpinionModifier[], min = 0, max = 100): 
 
 export function policyPreference(contact: PoliticalContact, text: BillText, civic: CivicState, fromValue?: number): Explanation {
   const law = LAW_BY_ID[text.lawId];
-  const org = GROUP_BY_ID[contact.affiliationId];
+  const org = contact.kind === 'social' ? GROUP_BY_ID[contact.affiliationId] : undefined;
   const direction = Math.sign(billValue(text) - (fromValue ?? law.control?.baseline ?? 0));
   const axis = law.axis * direction;
   const characterAxis = law.dimension === 'social' ? contact.socialAxis : contact.axis;
@@ -65,9 +67,12 @@ export function groupExplanation(context: CivicContext, groupId: string): Explan
   const org = GROUP_BY_ID[groupId];
   const leader = context.civic.contacts.find(c => c.kind === 'social' && c.affiliationId === groupId)!;
   const personal = relationshipExplanation(context, leader).value;
+  const publicAffinity = 1 - (Math.abs(leader.axis - ideologyMean(context.civic.ideology.economic))
+    + Math.abs(leader.socialAxis - ideologyMean(context.civic.ideology.social))) / 200;
   const rows: OpinionModifier[] = [
     { id: 'base', label: 'Posición inicial', value: 50 },
     { id: 'portavoz', label: `Influencia de ${leader.name}`, value: round1((personal - 50) * .45), detail: `Relación del representante con el Presidente ${personal}/100.` },
+    { id: 'afinidad-social', label: 'Afinidad ideológica con la población', value: round1((publicAffinity - .5) * org.reach * .035) },
   ];
   for (const text of Object.values(context.civic.enacted)) {
     const preference = policyPreference(leader, text, context.civic).value;
@@ -100,9 +105,14 @@ export function organizationOpinions(context: CivicContext): Record<string, numb
 }
 
 export function concernDrivers(context: CivicContext, issue: CivicIssue, opinions: Record<string, number>): OpinionModifier[] {
-  const baseline = baselineAttention(context.civic.performance)[issue];
-  const debate = context.civic.bills.filter(b => LAW_BY_ID[b.lawId].issue === issue).length * 9;
-  const unrest = SOCIAL_GROUPS.reduce((total, g) => total + Math.max(0, 40 - opinions[g.id]) * Math.abs(g.interests[issue] ?? 0) * .1, 0);
+  const baseline = issueBaseline(issue, context.civic.performance);
+  const debate = context.civic.bills.reduce((total, bill) => total +
+    9 * (lawIssueWeights(LAW_BY_ID[bill.lawId]).find(([id]) => id === issue)?.[1] ?? 0), 0);
+  const unrest = SOCIAL_GROUPS.reduce((total, group) => {
+    const mobilisation = context.civic.organizations[group.id]?.mobilization;
+    const pressure = mobilisation === 'huelga' ? 3 : mobilisation === 'protesta' ? 2 : 0;
+    return total + Math.abs(group.interests[issue] ?? 0) * (Math.max(0, 40 - opinions[group.id]) * .1 + pressure);
+  }, 0);
   return [
     { id: 'situacion', label: 'Situación social y económica', value: round1(baseline) },
     { id: 'debate', label: 'Debate parlamentario abierto', value: debate },
@@ -113,7 +123,98 @@ export function concernDrivers(context: CivicContext, issue: CivicIssue, opinion
 export function concernExplanation(context: CivicContext, issue: CivicIssue, opinions = organizationOpinions(context)): Explanation {
   const drivers = concernDrivers(context, issue, opinions);
   const difference = context.civic.attention[issue] - sum(drivers.map(d => d.value));
-  return explainTotal([...drivers, { id: 'inercia', label: 'Noticias recientes y evolución acumulada', value: difference, detail: 'La atención se acerca al nivel que marcan estos factores un 8,5 % al día. Una noticia sobre el asunto añade seis puntos.' }]);
+  return explainTotal([...drivers, { id: 'inercia', label: 'Evolución y acontecimientos recientes', value: difference, detail: 'La atención cambia progresivamente. Los acontecimientos relevantes y las reacciones públicas pueden moverla de inmediato.' }]);
+}
+
+/**
+ * The electorate's ideological distribution is independent of parliamentary discipline and polls.
+ */
+export function electoratePolicySignal(context: CivicContext, text: BillText, fromValue?: number): number {
+  const law = LAW_BY_ID[text.lawId];
+  const direction = Math.sign(billValue(text) - (fromValue ?? law.control?.baseline ?? 0)) * law.axis;
+  const intensity = Math.min(1.6, policyIntensity(text, fromValue));
+  const values = law.dimension === 'social' ? context.civic.ideology.social : context.civic.ideology.economic;
+  return clamp(ideologyMean(values) * direction / 100 * intensity, -100, 100);
+}
+
+export function enactedIssueSupport(context: CivicContext): Partial<Record<CivicIssue, number>> {
+  const pending = new Set(context.civic.pendingRepercussions.map(item => item.policyId));
+  const support: Partial<Record<CivicIssue, number>> = {};
+  for (const text of Object.values(context.civic.enacted)) {
+    const law = LAW_BY_ID[text.lawId];
+    if (pending.has(law.policyId)) continue;
+    const signal = electoratePolicySignal(context, text);
+    for (const [issue, weight] of lawIssueWeights(law)) {
+      support[issue] = (support[issue] ?? 0) + signal * weight * (context.civic.policyExecution[law.policyId]?.progress ?? 1);
+    }
+  }
+  return support;
+}
+
+function satisfactionDrivers(context: CivicContext, issue: CivicIssue, support: Partial<Record<CivicIssue, number>>): OpinionModifier[] {
+  const conditions = clamp(-issueContextPressure(issue, context.civic.performance) * .65, -24, 24);
+  const alignment = clamp((support[issue] ?? 0) * .42, -20, 20);
+  const unattended = clamp(Math.max(0, context.civic.attention[issue] - 53) * .55 - Math.max(0, alignment) * .55, 0, 19);
+  return [
+    { id: 'partida', label: 'Valoración de referencia', value: 50 },
+    { id: 'indicadores', label: 'Indicadores nacionales relacionados', value: round1(conditions), detail: 'Precios, actividad, estabilidad y deuda se usan donde aportan contexto al asunto.' },
+    { id: 'preferencias', label: 'Afinidad con las medidas vigentes', value: round1(alignment), detail: 'Se estima a partir de las preferencias del electorado y de las medidas sobre este asunto.' },
+    { id: 'preocupacion', label: 'Presión de una preocupación persistente', value: -round1(unattended) },
+  ];
+}
+
+export function satisfactionExplanation(context: CivicContext, issue: CivicIssue, support = enactedIssueSupport(context)): Explanation {
+  const drivers = satisfactionDrivers(context, issue, support);
+  return explainTotal([...drivers, {
+    id: 'evolucion', label: 'Reacciones recientes y evolución acumulada',
+    value: context.civic.satisfaction[issue] - sum(drivers.map(row => row.value)),
+  }]);
+}
+
+/** Applies a set of issue effects once and returns the actual, clamped changes. */
+export function applyIssueChanges(civic: CivicState, changes: readonly IssueChange[]) {
+  const combined = new Map<CivicIssue, IssueChange>();
+  for (const change of changes) {
+    const previous = combined.get(change.issue);
+    combined.set(change.issue, previous ? {
+      issue: change.issue, attention: previous.attention + change.attention, satisfaction: previous.satisfaction + change.satisfaction,
+    } : change);
+  }
+  if (!combined.size) return { civic, changes: [] as IssueChange[] };
+  const attention = { ...civic.attention };
+  const satisfaction = { ...civic.satisfaction };
+  const attentionTrend = { ...civic.attentionTrend };
+  const actual: IssueChange[] = [];
+  for (const { issue, attention: concern, satisfaction: approval } of combined.values()) {
+    attention[issue] = round1(clamp(attention[issue] + concern));
+    satisfaction[issue] = round1(clamp(satisfaction[issue] + approval));
+    const attentionChange = round1(attention[issue] - civic.attention[issue]);
+    const satisfactionChange = round1(satisfaction[issue] - civic.satisfaction[issue]);
+    attentionTrend[issue] = attentionChange;
+    if (attentionChange || satisfactionChange) actual.push({ issue, attention: attentionChange, satisfaction: satisfactionChange });
+  }
+  return { civic: { ...civic, attention, satisfaction, attentionTrend }, changes: actual };
+}
+
+export function evolvePublicOpinion(context: CivicContext, opinions: Record<string, number>) {
+  const { civic } = context;
+  const support = enactedIssueSupport(context);
+  return applyIssueChanges(civic, CIVIC_ISSUES.map(issue => ({
+    issue,
+    attention: (clamp(sum(concernDrivers(context, issue, opinions).map(row => row.value))) - civic.attention[issue]) * .085,
+    satisfaction: (clamp(sum(satisfactionDrivers(context, issue, support).map(row => row.value))) - civic.satisfaction[issue]) * .075,
+  })));
+}
+
+export function issueManagementScore(civic: CivicState): number {
+  let total = 0;
+  let weights = 0;
+  for (const issue of CIVIC_ISSUES) {
+    const weight = Math.pow(Math.max(0, civic.attention[issue] - 12) / 88, 2);
+    total += civic.satisfaction[issue] * weight;
+    weights += weight;
+  }
+  return weights ? total / weights : 50;
 }
 
 export function popularityExplanation(context: CivicContext): Explanation {
@@ -127,8 +228,9 @@ export function popularityExplanation(context: CivicContext): Explanation {
     weights += weight;
   }
   return explainTotal([
-    { id: 'ciudadanos', label: 'Opinión ciudadana · 50 %', value: round1(citizen / 2), detail: 'Responde a los precios, el crecimiento y la estabilidad.' },
-    { id: 'organizaciones', label: 'Personalidades y organizaciones · 50 %', value: round1(total / weights / 2), detail: 'Cada organización pesa según su audiencia, implantación e influencia.' },
+    { id: 'ciudadanos', label: 'Situación económica y estabilidad · 40 %', value: round1(citizen * .4), detail: 'Responde a los precios, el crecimiento y la estabilidad.' },
+    { id: 'organizaciones', label: 'Personalidades y organizaciones · 35 %', value: round1(total / weights * .35), detail: 'Cada organización pesa según su audiencia, implantación e influencia.' },
+    { id: 'inquietudes', label: 'Gestión de las inquietudes sociales · 25 %', value: round1(issueManagementScore(context.civic) * .25), detail: 'La satisfacción en los asuntos de mayor preocupación tiene más peso.' },
     { id: 'corrupcion', label: 'Corrupción percibida del Gobierno', value: -round1(Math.max(0, corruptionIndex(context.civic) - 25) * .32) },
     ...president.modifiers.filter(m => !m.expiresOn || !context.currentDate || m.expiresOn > context.currentDate),
   ]);

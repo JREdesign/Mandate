@@ -1,5 +1,6 @@
 import { Building, Building2, House, X } from 'lucide-react';
 import type { MapCity, MapRegionMeta, Nation } from '../game/types';
+import { useDraggableWindow } from './useDraggableWindow';
 import './cityMarkers.css';
 
 const CITY_MARKER = {
@@ -58,6 +59,7 @@ export function CityMarkers({ markers, regionsById, nations, viewport, selectedC
   const selected = markers.find(marker => marker.city.id === selectedCityId);
   const region = selected ? regionsById[selected.city.regionId] : undefined;
   const country = region ? nations[region.nationId] : undefined;
+  const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>(!!selected && !!region);
   const panelWidth = Math.min(256, viewport.w - 24);
   const above = selected && selected.y > viewport.h - 122;
 
@@ -102,6 +104,7 @@ export function CityMarkers({ markers, regionsById, nations, viewport, selectedC
 
       {selected && region && (
         <section
+          ref={windowRef}
           role="dialog"
           aria-labelledby="selected-map-city"
           className={`pointer-events-auto absolute z-10 border-t border-mandate-accent/75 bg-mandate-canvas/96 px-3 py-2.5 text-mandate-text shadow-lg ${above ? '-translate-y-full' : ''}`}
@@ -112,13 +115,13 @@ export function CityMarkers({ markers, regionsById, nations, viewport, selectedC
           }}
           onWheel={event => event.stopPropagation()}
         >
-          <div className="flex items-start justify-between gap-2">
+          <header className="flex items-start justify-between gap-2" {...dragHandle}>
             <h2 id="selected-map-city" className="text-sm font-semibold">{selected.city.name}</h2>
             <button type="button" aria-label="Cerrar ficha de ciudad" onClick={() => onSelect(null)}
               className="grid h-6 w-6 shrink-0 place-items-center rounded text-mandate-muted hover:bg-mandate-hover hover:text-mandate-text">
               <X size={15} />
             </button>
-          </div>
+          </header>
           <p className="text-xs text-mandate-muted">
             {selected.city.capitalOfNationId ? 'Capital' : region.name === selected.city.name ? 'Ciudad autónoma' : region.name}
             {country && ` · ${country.name}`}

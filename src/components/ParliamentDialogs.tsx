@@ -1,27 +1,32 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Landmark } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { computeHemicycleLayout, getGovernmentMajorityStatus } from '../game/politics';
 import { lawTitle } from '../game/policies';
 import type { GameState, PoliticalParty, VoteResult } from '../game/types';
+import { useDraggableWindow } from './useDraggableWindow';
 
-function ParliamentaryDialog({ children, labelledBy, cancel }: { children: ReactNode; labelledBy: string; cancel?: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
+function ParliamentaryDialog({ children, heading, labelledBy, cancel }: {
+  children: ReactNode; heading: ReactNode; labelledBy: string; cancel?: () => void;
+}) {
+  const { windowRef: ref, dragHandle } = useDraggableWindow<HTMLDialogElement>();
   useEffect(() => {
     const node = ref.current!;
     node.showModal();
     return () => node.close();
-  }, []);
+  }, [ref]);
   return <dialog ref={ref} className="civic parliament-dialog" aria-labelledby={labelledBy}
-    onCancel={e => { e.preventDefault(); cancel?.(); }}>{children}</dialog>;
+    onCancel={e => { e.preventDefault(); cancel?.(); }}>
+    <header className="session-header" {...dragHandle}><Landmark size={19} /> {heading}</header>
+    {children}
+  </dialog>;
 }
 
 export function PactWarning({ state, party, onCancel, onConfirm }: { state: GameState; party: PoliticalParty; onCancel: () => void; onConfirm: () => void }) {
   const before = getGovernmentMajorityStatus(state.politics).coalitionSeats;
   const seats = before - party.seats;
   const minority = seats < state.politics.absoluteMajority;
-  return <ParliamentaryDialog labelledBy="pact-warning-title" cancel={onCancel}>
-    <header className="session-header"><Landmark size={19} /> Gobierno e investidura</header>
+  return <ParliamentaryDialog labelledBy="pact-warning-title" heading="Gobierno e investidura" cancel={onCancel}>
     <div className="session-body"><h2 id="pact-warning-title">Romper el pacto con {party.acronym}</h2>
       <p>El bloque de Gobierno pasará de <strong>{before} a {seats} escaños</strong>. La mayoría absoluta está en {state.politics.absoluteMajority}.</p>
       <p>{party.acronym} votará en contra de tus leyes durante el resto de esta legislatura.</p>
@@ -74,8 +79,8 @@ export function PlenarySession({ state, cast, acknowledge }: { state: GameState;
   const { queue, result } = state.civic.plenary;
   const text = result ?? state.civic.bills.find(b => b.id === queue[0]);
   if (!text) return null;
-  return <ParliamentaryDialog labelledBy="plenary-title">
-    <header className="session-header"><Landmark size={19} /> Congreso de los Diputados <span>{formatCalendarDateShort(state.currentDate)}</span></header>
+  return <ParliamentaryDialog labelledBy="plenary-title"
+    heading={<>Congreso de los Diputados <span>{formatCalendarDateShort(state.currentDate)}</span></>}>
     <div className="session-body"><h2 id="plenary-title">{result ? lawTitle(text) : `La ley «${lawTitle(text)}» está a punto de votarse`}</h2>
       <ChamberCount key={text.id + (result ? '-recuento' : '-aviso')} state={state} vote={result?.result}
         onContinue={() => result ? acknowledge(result.id) : cast(text.id)} />

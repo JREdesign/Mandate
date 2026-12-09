@@ -1,13 +1,18 @@
 import React, { useId, useMemo } from 'react';
+import { ArrowDown, ArrowUp, Minus } from 'lucide-react';
+import { formatCalendarDateShort } from '../game/calendar';
 import { GameState, LeaderProfile, Nation, PoliticalContact } from '../game/types';
 import { popularityExplanation } from '../game/opinions';
+import { signedPoints } from '../game/policies';
 import { Explain, ModifierRows } from './Explain';
 import { NationFlag } from './NationFlag';
+import { AffiliationLogo } from './AffiliationLogo';
 
 interface LeaderBadgeCardProps {
   leader: LeaderProfile;
   nation: Nation;
   state?: GameState;
+  onOpenNews?: (id: string) => void;
   onOpenGovernment?: () => void;
 }
 
@@ -183,20 +188,48 @@ export const LeaderBadgeCard: React.FC<LeaderBadgeCardProps> = ({
   leader,
   nation,
   state,
+  onOpenNews,
   onOpenGovernment,
 }) => {
-  const popularity = Math.max(0, Math.min(100, Math.round(leader.popularity)));
+  const popularity = Math.max(0, Math.min(100, leader.popularity));
+  const rating = popularity.toLocaleString('es-ES', { maximumFractionDigits: 1 });
   const tone = getPopularityTone(popularity);
   const approval = useMemo(() => state && popularityExplanation(state), [state?.civic, state?.currentDate]);
+  const recent = state?.civic.recentRepercussions.slice(0, 4) ?? [];
+  const party = state?.politics.parties.find(item => item.id === leader.partyId);
 
   return (
+    <div className="relative w-full max-w-[18rem]">
+      {recent.length > 0 && <section data-map-ui="true" data-testid="recent-popularity" aria-label="Repercusiones recientes"
+        className="pointer-events-auto absolute inset-x-0 bottom-full mb-2 border-t border-mandate-accent/65 bg-mandate-canvas/95 px-2.5 py-2 shadow-lg">
+        <h2 className="mb-1 text-[10px] font-semibold text-mandate-light">Repercusiones recientes</h2>
+        <ul className="divide-y divide-mandate-border/60">
+          {recent.map(item => {
+            const Icon = item.delta > 0 ? ArrowUp : item.delta < 0 ? ArrowDown : Minus;
+            const color = item.delta > 0 ? 'text-[#73c99c]' : item.delta < 0 ? 'text-[#e88b8b]' : 'text-mandate-muted';
+            const newsId = item.newsId;
+            const className = 'grid min-w-0 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1.5 py-1 text-left text-[10px]';
+            const content = <>
+              <Icon size={13} className={color} aria-hidden="true" />
+              <span className="truncate text-mandate-text" title={item.title}>{item.title}</span>
+              <span className={`font-mono-num ${color}`}>{signedPoints(item.delta)} pp</span>
+              <time dateTime={`${item.date}T${item.time}`} className="col-start-2 text-[9px] text-mandate-muted">
+                {formatCalendarDateShort(item.date)} · {item.time}
+              </time>
+            </>;
+            return <li key={item.id}>{newsId && onOpenNews && state?.newsFeed.some(event => event.id === newsId)
+              ? <button type="button" className={`map-control ${className}`} onClick={() => onOpenNews(newsId)}>{content}</button>
+              : <div className={className}>{content}</div>}</li>;
+          })}
+        </ul>
+      </section>}
     <button
       type="button"
       data-map-ui="true"
       data-testid="leader-badge-card"
       onClick={() => onOpenGovernment?.()}
       onPointerDown={(e) => e.stopPropagation()}
-      aria-label={`${leader.name}, ${leader.title} de ${nation.name} (${leader.partyAcronym}). Popularidad: ${popularity}%`}
+      aria-label={`${leader.name}, ${leader.title} de ${nation.name} (${leader.partyAcronym}). Popularidad ${rating}%`}
       className="group pointer-events-auto flex w-full cursor-pointer items-center gap-3 text-left"
     >
       <div className="leader-portrait relative h-[104px] w-[84px] shrink-0 overflow-hidden border border-[#315473] bg-mandate-panel shadow-[0_0_22px_rgba(29,91,137,0.28)]">
@@ -207,7 +240,8 @@ export const LeaderBadgeCard: React.FC<LeaderBadgeCardProps> = ({
         </>}>
           <CharacterPortrait person={leader} />
         </Explain> : <CharacterPortrait person={leader} />}
-        <span className="pointer-events-none absolute bottom-0.5 left-0.5 flex">
+        <span className="portrait-affiliations"><AffiliationLogo {...party} name={leader.party} color={leader.partyColor} initials={leader.partyAcronym} /></span>
+        <span className="absolute bottom-0.5 right-0.5 flex">
           <NationFlag nation={nation} size="xs" />
         </span>
       </div>
@@ -232,7 +266,7 @@ export const LeaderBadgeCard: React.FC<LeaderBadgeCardProps> = ({
             data-testid="leader-popularity-value"
             className={`font-mono-num text-sm font-semibold ${tone.textClass}`}
           >
-            {popularity}%
+            {rating}%
           </span>
         </div>
 
@@ -248,5 +282,6 @@ export const LeaderBadgeCard: React.FC<LeaderBadgeCardProps> = ({
 
       </div>
     </button>
+    </div>
   );
 };

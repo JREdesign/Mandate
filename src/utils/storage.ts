@@ -12,6 +12,7 @@ import {
 } from '../game/simulation';
 import { LOCKED_PLAYABLE_NATION_ID, SCENARIOS } from '../game/worldData';
 import { migrateCivicState } from '../game/civicMigration';
+import { withForeignLeaders } from '../game/foreignLeaders';
 import { getNationContinentId } from '../game/geography';
 
 const STORAGE_KEY = 'mandate_campaign_v1';
@@ -106,6 +107,13 @@ export function loadCampaign(): GameState | null {
       }));
     }
     parsed.civic = migrateCivicState(parsed);
+    if (!parsed.civic.contacts.some(person => person.foreignOffice)) {
+      parsed.civic = withForeignLeaders({
+        ...parsed.civic,
+        contacts: parsed.civic.contacts.map(person => person.postId === 'personalidad-jefatura-francia'
+          ? { ...person, postId: null, retiredOn: parsed.currentDate, role: 'Ficha de escenario anterior' } : person),
+      }, sc.startDate, parsed.nations);
+    }
     if (!parsed.leader || typeof parsed.leader.popularity !== 'number' || !parsed.leader.partyAcronym) {
       const rulingParty =
         parsed.politics.parties.find((p) => p.id === parsed.politics.rulingPartyId) ??

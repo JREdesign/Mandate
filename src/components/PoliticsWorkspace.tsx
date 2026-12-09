@@ -1,6 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  CalendarClock,
   Check,
   Handshake,
   Lock,
@@ -19,24 +18,23 @@ import {
   SPANISH_CONSTITUENCIES,
 } from '../game/politics';
 import {
-  addDays,
   daysBetween,
   formatCalendarDateLong,
   formatCalendarDateShort,
 } from '../game/calendar';
-import { NewScheduledEventInput } from './CalendarAgendaPanel';
+import { AffiliationLogo } from './AffiliationLogo';
 import { CongressHemicycle } from './CongressHemicycle';
 import { canCallSnapElection } from '../game/governance';
 
 interface PoliticsWorkspaceProps {
   subFunctionId: 'gobierno' | 'parlamento' | 'partidos' | 'elecciones';
+  focusPartyId?: string;
   politics: PoliticalSystemState;
   leader: LeaderProfile;
   currentDate: string;
   onToggleCoalitionPartner: (partyId: string) => void;
   onCallSnapElections: () => void;
   onConfirmInvestiture: () => void;
-  onScheduleEvent: (input: NewScheduledEventInput) => void;
   onMeet: (contactId: string) => void;
 }
 
@@ -46,13 +44,13 @@ function getIdeologyPositionPct(axis: number): number {
 
 export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
   subFunctionId,
+  focusPartyId,
   politics,
   leader,
   currentDate,
   onToggleCoalitionPartner,
   onCallSnapElections,
   onConfirmInvestiture,
-  onScheduleEvent,
   onMeet,
 }) => {
   const [highlightedPartyId, setHighlightedPartyId] = useState<string | null>(null);
@@ -60,6 +58,8 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
   const [selectedConstituencyId, setSelectedConstituencyId] = useState<string>('madrid');
   const [electionsView, setElectionsView] = useState<'sondeo' | 'circunscripciones' | 'ultimo'>('sondeo');
   const [confirmingSnapElection, setConfirmingSnapElection] = useState(false);
+  const focusedParty = useRef<HTMLLIElement>(null);
+  useEffect(() => { if (focusPartyId) focusedParty.current?.scrollIntoView?.({ block: 'center' }); }, [focusPartyId, subFunctionId]);
 
   const rulingParty = useMemo(
     () => politics.parties.find((p) => p.id === politics.rulingPartyId) ?? politics.parties[0],
@@ -104,11 +104,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
 
   const renderPartyLabel = (party: PoliticalParty) => (
     <span className="flex min-w-0 items-center gap-2">
-      <span
-        className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
-        style={{ backgroundColor: party.color }}
-        aria-hidden="true"
-      />
+      <AffiliationLogo {...party} initials={party.acronym} focusable />
       <span className="font-semibold text-mandate-text">{party.acronym}</span>
     </span>
   );
@@ -397,11 +393,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-2">
-                      <span
-                        className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
-                        style={{ backgroundColor: party.color }}
-                        aria-hidden="true"
-                      />
+                      <AffiliationLogo {...party} initials={party.acronym} focusable />
                       <span className="font-semibold text-mandate-text shrink-0">
                         {party.acronym}
                       </span>
@@ -486,7 +478,8 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
             return (
               <li
                 key={party.id}
-                className="flex items-center justify-between gap-2 py-2.5"
+                ref={party.id === focusPartyId ? focusedParty : undefined}
+                className={`flex items-center justify-between gap-2 py-2.5 ${party.id === focusPartyId ? 'bg-mandate-raised px-2' : ''}`}
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -550,23 +543,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
                         </button>
                       ) : null}
 
-                      <button
-                        type="button"
-                        title={`Agendar reunión con ${party.acronym}`}
-                        aria-label={`Agendar reunión con ${party.acronym}`}
-                        onClick={() => {
-                          onScheduleEvent({
-                            date: addDays(currentDate, 4),
-                            title: `Reunión política con ${party.acronym} (${party.leaderName})`,
-                            kind: 'reunion',
-                            notes: `Encuentro bilateral con ${party.name}.`,
-                            pauseOnReach: true,
-                          });
-                        }}
-                        className="flex h-7 w-7 items-center justify-center rounded border border-[#243c54] bg-mandate-raised text-[#9ab2c8] hover:border-mandate-accent/70 hover:text-white transition-colors"
-                      >
-                        <CalendarClock className="h-3.5 w-3.5" />
-                      </button>
+
                     </div>
                   )}
                 </div>

@@ -1,81 +1,163 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import { formatCalendarDateShort } from '../game/calendar';
+import { formatCalendarDateShort, formatClockTime } from '../game/calendar';
 import { contactOrganization, contactRole, personalPriority } from '../game/characters';
 import { axisLabel, GROUP_BY_ID, ISSUES, TRAITS } from '../game/civicData';
-import { MEETING_ACTIONS, meetingAssessment, meetingUnavailable, type MeetingSubject } from '../game/meetings';
+import { MEETING_ACTIONS, meetingActionOffered, meetingAssessment, meetingUnavailable, type MeetingSubject } from '../game/meetings';
 import { MINISTRIES } from '../game/ministries';
+import { activeAppointment, isAvailablePerson, isMeetingSlotOpen, MEETING_SLOTS, nextAppointment } from '../game/appointments';
+import { organizationMemberships, partyMembership } from '../game/affiliations';
+import { appointmentIncompatibility, canDismiss } from '../game/personnel';
 import { relationshipExplanation } from '../game/opinions';
 import { lawTitle } from '../game/policies';
 import { corruptionFactors, corruptionIndex } from '../game/integrity';
 import { explainTotal } from '../game/opinions';
-import type { CivicIssue, GameState, MeetingAction, PoliticalContact } from '../game/types';
+import type { CivicIssue, GameState, MeetingAction, PoliticalContact, ScheduledEvent } from '../game/types';
 import { Explain, ModifierRows } from './Explain';
-import { CharacterPortrait } from './LeaderBadgeCard';
+import { ContactPortrait } from './ContactPortrait';
+import { useDraggableWindow } from './useDraggableWindow';
+import './presidency.css';
 
 interface Props {
   state: GameState;
   contact: PoliticalContact;
   onAction: (action: MeetingAction, subject: MeetingSubject) => void;
+  onSchedule: (appointment?: ScheduledEvent) => void;
+  onBegin: (id: string) => void;
+  onAccept: (id: string) => void;
+  onCancelMeeting: (id: string) => void;
+  onDismiss: () => void;
   onClose: () => void;
 }
 type Topic = 'conversation' | 'legislation' | 'reserved' | 'government';
 
-export function PoliticalAudience({ state, contact, onAction, onClose }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [topic, setTopic] = useState<Topic>('conversation');
+export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegin, onAccept, onCancelMeeting, onDismiss, onClose }: Props) {
+  const { windowRef: dialog, dragHandle } = useDraggableWindow<HTMLDialogElement>();
+  const active = activeAppointment(state, contact.id);
+  const pending = state.agenda.find(event => event.meeting?.personId === contact.id && event.status === 'pending');
+  const counterOffer = state.agenda.find(event => event.meeting?.personId === contact.id && event.status === 'proposed'
+    && isMeetingSlotOpen(state, event.date, event.meeting.slot));
+  const due = nextAppointment(state)?.id === pending?.id && !!pending;
+  const target = active?.meeting?.target ?? pending?.meeting?.target;
+  const [confirmDismissal, setConfirmDismissal] = useState(false);
+  const [confirmReplacement, setConfirmReplacement] = useState(false);
+  const [topic, setTopic] = useState<Topic>(target && active ? 'government' : 'conversation');
   const [billId, setBillId] = useState(state.civic.bills[0]?.id ?? '');
-  const [portfolioId, setPortfolioId] = useState('hacienda');
-  useEffect(() => { dialog.current?.showModal(); return () => dialog.current?.close(); }, []);
+  const [assignment, setAssignment] = useState(target?.postId ?? target?.portfolioId ?? 'hacienda');
+  useEffect(() => {
+    const node = dialog.current;
+    node?.showModal();
+    return () => node?.close();
+  }, [dialog]);
   const org = contact.kind === 'social' ? GROUP_BY_ID[contact.affiliationId] : undefined;
   const opinion = relationshipExplanation(state, contact);
   const today = contact.interactions.filter(i => i.date === state.currentDate);
-  const subject = { billId: state.civic.bills.some(b => b.id === billId) ? billId : state.civic.bills[0]?.id, portfolioId };
+  const ministry = MINISTRIES.find(item => item.id === assignment);
+  const subject = {
+    billId: state.civic.bills.some(b => b.id === billId) ? billId : state.civic.bills[0]?.id,
+    portfolioId: ministry?.id,
+    postId: ministry ? undefined : assignment,
+  };
   const dossier = state.civic.dossiers[contact.id];
-  const conversation: MeetingAction[] = ['escuchar', 'cafe', 'adular', 'condecorar'];
+  const conversation: MeetingAction[] = ['escuchar', 'cafe', 'adular', 'condecorar', 'afiliar'];
   if (contact.familyRole) conversation.push('familia');
   if (org?.category === 'medio') conversation.push('entrevista');
-  const actions: Record<Topic, MeetingAction[]> = {
+  const allActions: Record<Topic, MeetingAction[]> = {
     conversation, legislation: ['pedir', 'negociar', 'calmar'],
     reserved: ['investigar', 'chantajear', 'sobornar'], government: ['nombrar'],
   };
+  const actions = Object.fromEntries(Object.entries(allActions).map(([id, entries]) =>
+    [id, entries.filter(action => meetingActionOffered(state, contact, action))])) as Record<Topic, MeetingAction[]>;
+  const currentTopic = actions[topic].length ? topic : 'conversation';
+  const affiliations = organizationMemberships(contact).map(id => GROUP_BY_ID[id].name);
+  const party = state.politics.parties.find(item => item.id === partyMembership(contact));
+  const country = state.nations[contact.nationId ?? ''];
   const priorities = org && Object.entries(org.interests).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3).map(([id]) => ISSUES[id as CivicIssue]).join(' · ');
   return <dialog ref={dialog} className="civic audience-dialog" aria-labelledby="audience-name" onCancel={event => { event.preventDefault(); onClose(); }}>
-    <header className="audience-top"><span>Presidencia · Audiencia privada</span><button type="button" aria-label="Cerrar audiencia" onClick={onClose} autoFocus><X size={17} /></button></header>
+    <header className="audience-top" {...dragHandle}><span>{active ? `Presidencia · Reunión ${active.meeting?.visibility === 'publica' ? 'pública' : 'discreta'}` : 'Ficha de personalidad'}</span><button type="button" aria-label="Cerrar ficha" onClick={onClose} autoFocus><X size={17} /></button></header>
     <div className="audience-body">
-      <div className="audience-identity"><Explain title={contact.name} content={<><span className="tooltip-copy">{contact.age} años · {contact.faith} · Influencia {contact.influence}/100</span><ModifierRows modifiers={opinion.modifiers} /></>}>
-        <span className="audience-portrait"><CharacterPortrait person={contact} /></span></Explain>
-        <div><div className="civic-kicker">{contactRole(state.civic, contact)}</div><h2 id="audience-name">{contact.name}</h2>{contact.kind !== 'ministro' && contact.kind !== 'asesor' && <strong>{contactOrganization(contact, state.politics)}</strong>}<p>{TRAITS[contact.trait]}</p></div>
+      <div className="audience-identity"><Explain title={contact.name} content={<><span className="tooltip-copy">{contact.foreignOffice ? 'Atributos de simulación' : `${contact.age} años · ${contact.faith}`} · Influencia {contact.influence}/100</span><ModifierRows modifiers={opinion.modifiers} /></>}>
+        <span className="audience-portrait"><ContactPortrait person={contact} state={state} /></span></Explain>
+        <div><div className="civic-kicker">{contactRole(state.civic, contact)}</div><h2 id="audience-name">{contact.name}</h2>
+          {org && <strong>{contactOrganization(contact, state.politics)}</strong>}<p>{contact.foreignOffice ? state.nations[contact.nationId ?? '']?.name : TRAITS[contact.trait]}</p></div>
         <Explain title="Relación contigo" content={<ModifierRows modifiers={opinion.modifiers} />}><span className="audience-relation"><b className={opinion.value >= 60 ? 'opinion-good' : opinion.value < 40 ? 'opinion-bad' : ''}>{Math.round(opinion.value)}</b><small>/100 contigo</small></span></Explain>
       </div>
-      <dl className="audience-facts"><div><dt>Tendencia política</dt><dd>{axisLabel(contact.axis)}</dd></div><div><dt>Valores</dt><dd>{contact.socialAxis < -20 ? 'Progresistas' : contact.socialAxis > 20 ? 'Tradicionales' : 'Moderados'}</dd></div>
+      {contact.foreignOffice ? <section className="appointment-form">
+        <h3>Cargos del escenario · {formatCalendarDateShort(contact.foreignOffice.asOf)}</h3>
+        <ul>{contact.foreignOffice.offices.map(office => <li key={office.nationId}>{state.nations[office.nationId]?.name} · {[...new Set([office.headOfState, office.headOfGovernment].filter(Boolean))].join(' y ')}</li>)}</ul>
+        <small>Retrato y atributos de simulación.</small>
+      </section> : <dl className="audience-facts"><div><dt>Tendencia política</dt><dd>{axisLabel(contact.axis)}</dd></div><div><dt>Valores</dt><dd>{contact.socialAxis < -20 ? 'Progresistas' : contact.socialAxis > 20 ? 'Tradicionales' : 'Moderados'}</dd></div>
         <div><dt>Edad y confesión</dt><dd>{contact.age} · {contact.faith}</dd></div><div><dt>Carisma / influencia</dt><dd>{contact.charisma} / {contact.influence}</dd></div>
         <div><dt>Prioridad personal</dt><dd>{ISSUES[personalPriority(state.civic, contact)]}</dd></div>
         <div><dt>Corrupción que percibe</dt><dd><Explain title="Cómo valora la integridad del Gobierno" content={<ModifierRows modifiers={explainTotal(corruptionFactors(state.civic, contact)).modifiers} />}>{corruptionIndex(state.civic, contact)}/100</Explain></dd></div>
-        {priorities && <div><dt>Prioridades de la organización</dt><dd>{priorities}</dd></div>}</dl>
-      <nav className="audience-topics" aria-label="Asunto de la conversación">{([['conversation', 'Conversación'], ['legislation', 'Política'], ['reserved', 'Reservado'], ['government', 'Gobierno']] as const).map(([id, label]) =>
-        <button type="button" key={id} aria-pressed={topic === id} onClick={() => setTopic(id)}>{label}</button>)}</nav>
-      {(topic === 'legislation' || topic === 'reserved') && <label className="measure-field">Proyecto que deseas tratar<select className="civic-select" aria-label="Proyecto para negociar" value={subject.billId ?? ''} onChange={e => setBillId(e.target.value)}>
+        {country && <div><dt>País</dt><dd>{country.name}</dd></div>}
+        {contact.profession && contact.profession !== contact.role && <div><dt>Profesión</dt><dd>{contact.profession}</dd></div>}
+        {party && <div><dt>Partido</dt><dd>{party.name}</dd></div>}
+        {affiliations.length > 0 && <div><dt>Organizaciones</dt><dd>{affiliations.join(' · ')}</dd></div>}
+        {priorities && <div><dt>Prioridades de la organización</dt><dd>{priorities}</dd></div>}</dl>}
+      {contact.dismissal && <div className="audience-reply" aria-live="polite"><small>Respuesta al cese · {formatCalendarDateShort(contact.dismissal.date)}</small><p>«{contact.dismissal.reply}»</p></div>}
+      {!active && canDismiss(state, contact) && <div className="staff-dismiss">
+        {confirmDismissal ? <><p>¿Confirmas la destitución de {contact.name}? Su puesto queda vacante.</p>
+          <button type="button" className="civic-primary" onClick={() => { onDismiss(); setConfirmDismissal(false); }}>Confirmar destitución</button>
+          <button type="button" className="civic-link" onClick={() => setConfirmDismissal(false)}>Conservar el cargo</button></>
+          : <button type="button" className="civic-link" onClick={() => setConfirmDismissal(true)}>Destituir del cargo</button>}
+      </div>}
+      {!active && isAvailablePerson(contact) && <section className="appointment-form" aria-label="Cita presidencial">
+        {pending ? <>
+          <h3>Cita confirmada</h3>
+          <p>{formatCalendarDateShort(pending.date)} · {MEETING_SLOTS[pending.meeting!.slot].label} · {formatClockTime(MEETING_SLOTS[pending.meeting!.slot].minute)} · {pending.meeting?.visibility === 'publica' ? 'Pública' : 'Discreta'}</p>
+          <p>{pending.notes}</p>
+          <div className="agenda-options">
+            {due ? <button className="civic-primary" type="button" disabled={state.civic.plenary.queue.length > 0 || !!state.civic.plenary.result} onClick={() => {
+              if (target) setTopic('government');
+              onBegin(pending.id);
+            }}>Iniciar reunión</button> : <button className="civic-link" type="button" onClick={() => onSchedule(pending)}>Reprogramar</button>}
+            <button type="button" className="civic-link" onClick={() => onCancelMeeting(pending.id)}>Cancelar cita</button>
+          </div>
+        </> : <button type="button" className="civic-primary" onClick={() => onSchedule()}>Solicitar cita</button>}
+        {counterOffer?.meeting && (!pending || counterOffer.meeting.replacesId === pending.id) && <div className="inbox-invitation">
+          <p>Alternativa · {formatCalendarDateShort(counterOffer.date)} · {MEETING_SLOTS[counterOffer.meeting.slot].label}</p>
+          <button type="button" className="civic-primary" onClick={() => onAccept(counterOffer.id)}>Aceptar alternativa</button>
+          <button type="button" className="civic-link" onClick={() => onCancelMeeting(counterOffer.id)}>Rechazar alternativa</button>
+        </div>}
+      </section>}
+      {active && <>
+      <nav className="audience-topics" aria-label="Asunto de la conversación">{([['conversation', 'Conversación'], ['legislation', 'Política'], ['reserved', 'Reservado'], ['government', 'Gobierno']] as const).filter(([id]) => actions[id].length).map(([id, label]) =>
+        <button type="button" key={id} aria-pressed={currentTopic === id} onClick={() => setTopic(id)}>{label}</button>)}</nav>
+      {(currentTopic === 'legislation' || currentTopic === 'reserved' && actions.reserved.includes('sobornar')) && <label className="measure-field">Proyecto que deseas tratar<select className="civic-select" aria-label="Proyecto para negociar" value={subject.billId ?? ''} onChange={e => setBillId(e.target.value)}>
         {!state.civic.bills.length && <option value="">Sin proyectos en tramitación</option>}{state.civic.bills.map(b => <option key={b.id} value={b.id}>{lawTitle(b)}</option>)}</select></label>}
-      {topic === 'government' && <label className="measure-field">Cartera que deseas ofrecer<select aria-label="Cartera ministerial" className="civic-select" value={portfolioId} onChange={e => setPortfolioId(e.target.value)}>{MINISTRIES.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>}
-      {topic === 'reserved' && <div className="dossier-summary"><h4>Expediente de inteligencia</h4>{dossier ? <><p>{dossier.status === 'pendiente' ? `Entrega prevista el ${formatCalendarDateShort(dossier.dueDate)}.` : dossier.finding}</p>
+      {currentTopic === 'government' && <label className="measure-field">Puesto que deseas ofrecer<select aria-label="Puesto gubernamental" className="civic-select" value={assignment} onChange={e => { setAssignment(e.target.value); setConfirmReplacement(false); }}>
+        <optgroup label="Ministerios">{MINISTRIES.map(m => <option key={m.id} value={m.id}>{m.name}{!state.civic.cabinet[m.id] ? ' · Vacante' : ''}</option>)}</optgroup>
+        <optgroup label="Personal vacante">{Object.values(state.civic.vacantPosts).filter(post => post.kind !== 'ministro' && !appointmentIncompatibility(state, contact, post.postId))
+          .map(post => <option key={post.postId} value={post.postId}>{post.role}</option>)}</optgroup>
+      </select></label>}
+      {currentTopic === 'reserved' && <div className="dossier-summary"><h4>Expediente de inteligencia</h4>{dossier ? <><p>{dossier.status === 'pendiente' ? `Entrega prevista el ${formatCalendarDateShort(dossier.dueDate)}.` : dossier.finding}</p>
         {dossier.status === 'completo' && <small>Integridad {contact.integrity}/100 · Ambición {contact.ambition}/100 · Fuerza de las pruebas {dossier.leverage}/100</small>}</> : <p>Puedes encargar un informe sobre su perfil y posibles irregularidades.</p>}</div>}
-      {topic === 'government' && contact.portfolioId !== portfolioId && (contact.kind === 'asesor' || contact.formerAdvisor || contact.familyRole) && <p className="coalition-status">
+      {currentTopic === 'government' && contact.portfolioId !== subject.portfolioId && (contact.kind === 'asesor' || contact.formerAdvisor || contact.familyRole) && <p className="coalition-status">
         Si acepta, nombrar a alguien de tu círculo personal puede elevar la corrupción percibida hasta {contact.familyRole ? 18 : 12} puntos.
       </p>}
-      <div className="audience-actions">{actions[topic].map(action => {
+      <div className="audience-actions">{actions[currentTopic].map(action => {
         const item = MEETING_ACTIONS[action];
         const unavailable = meetingUnavailable(state, contact, action, subject);
         const assessment = meetingAssessment(state, contact, action, subject);
         return <Explain key={action} title={item.title} content={<><span className="tooltip-copy">{unavailable ?? item.description}</span>{!unavailable && <><span className="tooltip-subtitle">Probabilidad de aceptación {assessment.value} %</span><ModifierRows modifiers={assessment.modifiers} /></>}</>}>
-          <button type="button" disabled={!!unavailable} onClick={() => onAction(action, subject)} className={action === 'chantajear' || action === 'sobornar' ? 'risky' : ''}>
-            <span><strong>{action === 'pedir' && contact.kind === 'parlamentario' ? 'Pedir el voto' : item.title}</strong><small>{unavailable ?? item.description}</small></span>{!unavailable && <b>{Math.round(assessment.value)} %</b>}
+          <button type="button" disabled={!!unavailable} onClick={() => {
+            if (action === 'nombrar' && subject.portfolioId && state.civic.cabinet[subject.portfolioId]) setConfirmReplacement(true);
+            else onAction(action, subject);
+          }} className={action === 'chantajear' || action === 'sobornar' ? 'risky' : ''}>
+            <span><strong>{action === 'pedir' && contact.kind === 'parlamentario' ? 'Pedir el voto' : action === 'nombrar' && subject.postId ? 'Ofrecer el puesto' : item.title}</strong><small>{unavailable ?? item.description}</small></span>{!unavailable && <b>{Math.round(assessment.value)} %</b>}
           </button></Explain>;
       })}</div>
+      {confirmReplacement && currentTopic === 'government' && <div className="staff-dismiss">
+        <p>Si acepta la cartera, el titular actual será cesado.</p>
+        <button type="button" className="civic-primary" onClick={() => { setConfirmReplacement(false); onAction('nombrar', subject); }}>Confirmar propuesta</button>
+        <button type="button" className="civic-link" onClick={() => setConfirmReplacement(false)}>Cancelar</button>
+      </div>}
+      </>}
       {contact.interactions.length > 0 && <section className="conversation-log" aria-label="Respuestas de la audiencia" aria-live="polite">
         {contact.interactions.slice(-3).map((entry, i) => <div className="audience-reply" key={`${entry.date}-${entry.action}-${i}`}><small>{formatCalendarDateShort(entry.date)} · {MEETING_ACTIONS[entry.action].title}</small><p>«{entry.reply}»</p></div>)}
       </section>}
-      <div className="audience-footer"><small>{today.length} de 6 intervenciones hoy</small><button type="button" className="civic-primary" onClick={onClose}>Terminar audiencia</button></div>
+      {active && <div className="audience-footer"><small>{today.length} de 6 intervenciones hoy</small><button type="button" className="civic-primary" onClick={onClose}>Terminar reunión</button></div>}
     </div>
   </dialog>;
 }

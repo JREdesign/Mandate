@@ -1,12 +1,135 @@
-import type { GameState, SimulatedNewsEvent } from './types';
-
-export const MAX_NEWS_FEED_ITEMS = 80;
+import { daysBetween, formatClockTime } from './calendar';
+import { CIVIC_ISSUES, GROUP_BY_ID, ISSUES, LAW_BY_ID } from './civicData';
+import { MINISTRIES, getMinistryTitle } from './ministries';
+import { round1, signedPoints } from './policies';
+import type { CivicState, GameState, Nation, NewsReference, SimulatedNewsEvent } from './types';
 
 export function addNews(state: GameState, items: SimulatedNewsEvent[]): GameState {
   if (!items.length) return state;
+  const existing = new Set(state.newsFeed.map(item => item.id));
+  const added = items.filter(item => {
+    if (existing.has(item.id)) return false;
+    existing.add(item.id);
+    return true;
+  });
+  if (!added.length) return state;
+  const sorted = [...added, ...state.newsFeed].sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time));
   return {
     ...state,
-    newsFeed: [...items, ...state.newsFeed].slice(0, MAX_NEWS_FEED_ITEMS),
-    unreadNewsCount: state.unreadNewsCount + items.length,
+    newsFeed: sorted,
+    unreadNewsCount: state.unreadNewsCount + added.length,
   };
+}
+
+export function nationalNews(
+  state: Pick<GameState, 'nations' | 'playerNationId' | 'currentDate' | 'minutesOfDay'>,
+  story: Pick<SimulatedNewsEvent, 'id' | 'category' | 'headline' | 'summary'> &
+    Partial<Pick<SimulatedNewsEvent, 'impacts' | 'references' | 'issueChanges' | 'popularityChange' | 'relatedNewsId' | 'certainty' | 'historical'>>,
+): SimulatedNewsEvent {
+  const nation = state.nations[state.playerNationId];
+  return {
+    date: state.currentDate, time: formatClockTime(state.minutesOfDay), scope: 'nacional',
+    nationId: nation.id, nationName: nation.name, impacts: [], ...story,
+  };
+}
+
+export function newsReferenceLabel(state: GameState, reference: NewsReference): string | undefined {
+  switch (reference.kind) {
+    case 'person': return state.civic.contacts.find(contact => contact.id === reference.id)?.name;
+    case 'organization': return Object.hasOwn(GROUP_BY_ID, reference.id) ? GROUP_BY_ID[reference.id].name : undefined;
+    case 'party': return state.politics.parties.find(party => party.id === reference.id)?.name;
+    case 'ministry': {
+      const ministry = MINISTRIES.find(item => item.id === reference.id);
+      return ministry ? getMinistryTitle(ministry.id) : undefined;
+    }
+    case 'nation': return state.nations[reference.id]?.name;
+    case 'law': return Object.hasOwn(LAW_BY_ID, reference.id) ? LAW_BY_ID[reference.id].title : undefined;
+    case 'issue': return ISSUES[reference.id];
+  }
+}
+
+export function eventReferences(event: SimulatedNewsEvent): NewsReference[] {
+  const references: NewsReference[] = [{ kind: 'nation', id: event.nationId }, ...(event.references ?? [])];
+  for (const change of [...(event.issueChanges ?? []), ...(event.reaction?.issueChanges ?? [])]) {
+    references.push({ kind: 'issue', id: change.issue });
+  }
+  return [...new Map(references.map(reference => [`${reference.kind}:${reference.id}`, reference])).values()];
+}
+
+export interface LinkedTextPart { text: string; reference?: NewsReference }
+
+/** Match only the display names of entities explicitly identified by the author of the dispatch. */
+export function linkEntityText(state: GameState, value: string, references: NewsReference[]): LinkedTextPart[] {
+  const mentions = new Map<string, NewsReference>();
+  const collator = (label: string) => label.toLocaleLowerCase('es');
+  for (const reference of references) {
+    const name = newsReferenceLabel(state, reference);
+    if (!name) continue;
+    const labels = [name];
+    if (reference.kind === 'party') {
+      const party = state.politics.parties.find(item => item.id === reference.id);
+      if (party) labels.push(party.acronym);
+    }
+    if (reference.kind === 'ministry') labels.push(name.replace(/^Ministerio/, 'Ministro'), name.replace(/^Ministerio/, 'Ministra'));
+    for (const label of labels.filter(Boolean)) mentions.set(collator(label), reference);
+  }
+  if (!mentions.size) return [{ text: value }];
+  const escaped = [...mentions.keys()].sort((a, b) => b.length - a.length)
+    .map(label => label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}])(?:${escaped.join('|')})(?![\\p{L}\\p{N}])`, 'giu');
+  const result: LinkedTextPart[] = [];
+  let written = 0;
+  for (const match of value.matchAll(pattern)) {
+    const index = match.index;
+    if (index > written) result.push({ text: value.slice(written, index) });
+    result.push({ text: match[0], reference: mentions.get(collator(match[0])) });
+    written = index + match[0].length;
+  }
+  if (written < value.length) result.push({ text: value.slice(written) });
+  return result;
+}
+
+export function newsNationImpacts(before: Nation, after: Nation, prefix = ''): string[] {
+  const metrics = [['stability', 'Estabilidad'], ['inflation', 'Inflación'], ['gdpGrowth', 'Crec. PIB'],
+    ['technology', 'Tecnología'], ['prestige', 'Prestigio']] as const;
+  return metrics.flatMap(([metric, label]) => {
+    const delta = round1(after[metric] - before[metric]);
+    const points = metric === 'inflation' || metric === 'gdpGrowth' ? ' pp' : '';
+    return delta ? [`${prefix}${label} ${signedPoints(delta)}${points}`] : [];
+  });
+}
+
+export function opinionNews(state: GameState, before: CivicState['opinionWeek'], weekly: boolean): SimulatedNewsEvent | undefined {
+  const { attention, satisfaction } = state.civic;
+  const recent = state.newsFeed.filter(item => item.id.startsWith('news-opinion-') && daysBetween(item.date, state.currentDate) < 6);
+  const first = (values: CivicState['attention']) => CIVIC_ISSUES.reduce((top, issue) => values[issue] > values[top] ? issue : top);
+  const former = first(before.attention);
+  const current = first(attention);
+  const newPriority = current !== former && attention[current] >= attention[former] + 1.5;
+  const minAttention = weekly ? 4 : 2.5;
+  const minSatisfaction = weekly ? 4 : 2.5;
+  const candidates = CIVIC_ISSUES
+    .filter(issue => !recent.some(item => item.references?.some(ref => ref.kind === 'issue' && ref.id === issue)))
+    .map(issue => ({
+      issue, attention: round1(attention[issue] - before.attention[issue]),
+      satisfaction: round1(satisfaction[issue] - before.satisfaction[issue]),
+      leading: newPriority && issue === current,
+    }))
+    .filter(entry => entry.leading || Math.abs(entry.attention) >= minAttention || Math.abs(entry.satisfaction) >= minSatisfaction);
+  const significance = (entry: typeof candidates[number]) => (entry.leading ? 10 : 0) +
+    Math.max(Math.abs(entry.attention), Math.abs(entry.satisfaction)) * (.4 + attention[entry.issue] / 100);
+  const change = candidates.sort((a, b) => significance(b) - significance(a))[0];
+  if (!change) return;
+  const { issue, leading, ...deltas } = change;
+  const name = ISSUES[issue];
+  const attentionDominates = Math.abs(change.attention) >= Math.abs(change.satisfaction);
+  const headline = leading ? `«${name}» pasa a ser la principal preocupación`
+    : attentionDominates ? `${change.attention > 0 ? 'Aumenta' : 'Baja'} la preocupación por «${name}»`
+    : `${change.satisfaction > 0 ? 'Mejora' : 'Empeora'} la valoración del Gobierno en «${name}»`;
+  const number = (value: number) => value.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+  return nationalNews(state, {
+    id: `news-opinion-${issue}-${state.currentDate}`, category: 'sociedad', headline,
+    summary: `${weekly ? 'Desde el anterior corte semanal' : 'En el último balance diario'}, la preocupación pasó de ${number(before.attention[issue])} a ${number(attention[issue])} y la satisfacción de ${number(before.satisfaction[issue])} a ${number(satisfaction[issue])}, ambas en una escala de 0 a 100.`,
+    references: [{ kind: 'issue', id: issue }], issueChanges: [{ issue, ...deltas }],
+  });
 }
