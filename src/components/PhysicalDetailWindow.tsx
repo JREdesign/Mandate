@@ -6,7 +6,7 @@ import { count } from '../game/economy/labor';
 import { GRADES, QUALIFICATIONS } from '../game/economy/types';
 import { RESOURCES, type ResourceId } from '../game/resources/catalog';
 import { latestResources } from '../game/resources/history';
-import { resourceProfileById } from '../game/resources/model';
+import { resolveResourceProfile } from '../game/resources/model';
 import { facilityType, facilityUnit } from '../game/resources/queries';
 import { activityForSite, facilityParameters } from '../game/resources/technologies';
 import { MODERNIZATION, STATUS_LABELS, type Deposit, type Facility, type PhysicalTarget } from '../game/resources/types';
@@ -19,7 +19,7 @@ import { useDraggableWindow } from './useDraggableWindow';
 
 function DepositContents({ deposit, territorial, navigation }: ResourceViewProps & { deposit: Deposit }) {
   const physical = territorial.resources!;
-  const profile = resourceProfileById(physical.profileId)!;
+  const profile = resolveResourceProfile(physical)!;
   const resource = RESOURCES[deposit.resource];
   const remaining = physical.reserves[deposit.id];
   const sites = Object.values(profile.facilities).filter(site => site.kind === 'extraction' && site.depositId === deposit.id);
@@ -54,7 +54,7 @@ function DepositContents({ deposit, territorial, navigation }: ResourceViewProps
 
 function FacilityContents({ site, territorial, navigation }: ResourceViewProps & { site: Facility }) {
   const physical = territorial.resources!;
-  const profile = resourceProfileById(physical.profileId)!;
+  const profile = resolveResourceProfile(physical)!;
   const operational = physical.facilities[site.id];
   const data = physical.current.facilities[site.id];
   const tech = facilityParameters(site, operational.level);
@@ -127,7 +127,7 @@ export function PhysicalDetailWindow({ territorial, navigation, target, atlas, o
   const labelId = useId();
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const physical = territorial.resources;
-  const profile = physical && resourceProfileById(physical.profileId);
+  const profile = physical && resolveResourceProfile(physical);
   if (!profile) return null;
   const site = target.kind === 'facility' ? profile.facilities[target.id] : undefined;
   const deposit = target.kind === 'deposit' ? profile.deposits[target.id] : undefined;

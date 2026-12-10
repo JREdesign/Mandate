@@ -12,6 +12,8 @@ La transformación también debe hacerse visible en los indicadores, las institu
 
 La geografía productiva da continuidad a esa historia. Los emplazamientos energéticos y extractivos, su modernización, la evolución de las reservas, la industrialización y la presión ambiental permiten seguir la transformación de un lugar a lo largo de la partida. [Recursos, energía y medio ambiente](recursos-energia-medioambiente.md)
 
+La construcción estratégica conecta las decisiones públicas con obras, nuevas instalaciones y cambios de acceso entre territorios. [Construcción e infraestructuras](construccion-infraestructuras.md)
+
 ## Complejidad en la simulación, sencillez en la gestión
 
 El jugador gobierna mediante leyes, presupuestos, inversiones públicas, regulación, nombramientos, destituciones, negociación, relaciones con personalidades, diplomacia y decisiones estratégicas. La simulación se encarga del funcionamiento cotidiano de las empresas, los trabajadores, las explotaciones, las infraestructuras y los servicios. El tiempo del jugador se dedica a fijar prioridades y decidir cómo intervenir.

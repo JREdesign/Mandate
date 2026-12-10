@@ -4,7 +4,7 @@ import { scheduleRepercussion } from '../repercussions';
 import type { CivicIssue, GameState, NewsReference } from '../types';
 import { RESOURCES } from './catalog';
 import { latestResources } from './history';
-import { energyDependency, resourceProfileById } from './model';
+import { energyDependency, resolveResourceProfile } from './model';
 import type { MaterialBalance } from './types';
 
 const percentage = (share: number) => new Intl.NumberFormat('es-ES', { style: 'percent', maximumFractionDigits: 1 }).format(share);
@@ -70,7 +70,7 @@ export function reportResources(before: GameState, state: GameState) {
       });
     }
   }
-  const profile = resourceProfileById(economy.profileId);
+  const profile = resolveResourceProfile(economy);
   if (profile) {
     for (const [region, data] of Object.entries(current.regions)) {
       const last = earlier.regions[region];

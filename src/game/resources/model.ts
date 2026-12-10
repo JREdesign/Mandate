@@ -19,8 +19,21 @@ const profiles = [SPAIN_RESOURCES];
 export const resourceProfileForNation = (nationId: string) => profiles.find(profile => profile.nationId === nationId);
 export const resourceProfileById = (id: string) => profiles.find(profile => profile.id === id);
 
+export function resolveResourceProfile(economy: ResourceEconomy): ResourceProfile | undefined {
+  const profile = resourceProfileById(economy.profileId);
+  if (!profile || !economy.campaignFacilities && !economy.campaignCapacities && !economy.removedFacilities) return profile;
+  const facilities = { ...profile.facilities, ...economy.campaignFacilities };
+  for (const [id, capacity] of Object.entries(economy.campaignCapacities ?? {})) {
+    const site = facilities[id];
+    if (site) facilities[id] = { ...site, capacity,
+      jobs: site.jobs === undefined ? undefined : Math.round(site.jobs * capacity / site.capacity) };
+  }
+  for (const id of Object.keys(economy.removedFacilities ?? {})) delete facilities[id];
+  return { ...profile, facilities };
+}
+
 type Stocks = Pick<ResourceEconomy, 'facilities' | 'reserves' | 'renewableStocks' | 'conditions'>;
-type MonthContext = { from: string; to: string; technology: number; seed: number };
+type MonthContext = { from: string; to: string; technology: number; seed: number; constructionOrders?: Demand[] };
 type Requirements = Partial<Record<ResourceId, number>>;
 
 function accumulate<T extends string>(target: Partial<Record<T, number>>, key: T, amount: number) {
@@ -166,7 +179,7 @@ export function simulateResourceMonth(profile: ResourceProfile, stocks: Stocks, 
   const days = daysBetween(context.from, context.to);
   const fraction = days / DAYS_PER_YEAR;
   const month = Number(context.from.slice(5, 7));
-  const entries = forecastDemand(regions, fraction, -Math.cos((month - 1) * Math.PI / 6));
+  const entries = forecastDemand(regions, fraction, -Math.cos((month - 1) * Math.PI / 6)).concat(context.constructionOrders ?? []);
   let plan = runPass(profile, stocks, regions, context, entries, fraction, 1);
   if (plan.siteDraw > plan.grid.available) {
     plan = runPass(profile, stocks, regions, context, entries, fraction, plan.grid.available / plan.siteDraw * .97);
@@ -382,7 +395,8 @@ export function reconcileResourceFacilities(economy: ResourceEconomy, profile: R
 }
 
 export function validResourceEconomy(economy: ResourceEconomy, nationId: string, date: string): boolean {
-  const profile = resourceProfileForNation(nationId);
+  const profile = economy && resolveResourceProfile(economy);
+  if (profile?.nationId !== nationId) return false;
   if (!profile || economy?.version !== 1 || economy.profileId !== profile.id || !economy.current?.regions || !economy.current.facilities
     || !economy.reserves || !economy.renewableStocks || !economy.valuation || !economy.conditions?.imports
     || !Number.isFinite(economy.conditions.hydro) || !economy.history?.initial || !Array.isArray(economy.history.monthly)

@@ -12,6 +12,7 @@ import {
 } from './game/types';
 import {
   LoadedWorldAtlas,
+  getRegionControllerId,
   loadWorldRegionsAtlas,
   resolveMapTerritory,
 } from './game/regions';
@@ -46,8 +47,10 @@ import { MinistryDock, type DockMenuId } from './components/MinistryDock';
 import { LeaderBadgeCard } from './components/LeaderBadgeCard';
 import { CountryDetails, RegionDetails } from './components/RegionDetails';
 import type { PhysicalNavigation } from './components/ResourcePanels';
+import type { ConstructionControls } from './components/ConstructionPanel';
+import type { TransportPoint } from './game/transportInfrastructure';
 import { DEFAULT_MAP_LAYERS, physicalMapLocation } from './game/resources/mapLayers';
-import { resourceProfileById } from './game/resources/model';
+import { resolveResourceProfile } from './game/resources/model';
 import type { PhysicalTarget } from './game/resources/types';
 
 const StateFloatingWindow = lazy(async () => ({
@@ -107,7 +110,12 @@ export default function App() {
   const [mapLayers, setMapLayers] = useState(DEFAULT_MAP_LAYERS);
   const showRegionBorders = mapLayers.borders;
   const resourceState = gameState.territorialEconomy?.resources;
-  const resourceProfile = resourceState && resourceProfileById(resourceState.profileId);
+  const resourceProfile = resourceState && resolveResourceProfile(resourceState);
+  const [constructionPoint, setConstructionPoint] = useState<Parameters<ConstructionControls['selectPoint']>[0]>();
+  const [constructionDraft, setConstructionDraft] = useState<TransportPoint[]>([]);
+  const selectConstructionPoint = useCallback<ConstructionControls['selectPoint']>(callback => {
+    setConstructionPoint(() => callback);
+  }, []);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [agendaDraft, setAgendaDraft] = useState<AgendaDraft>();
   const [newsOpen, setNewsOpen] = useState(false);
@@ -191,7 +199,7 @@ export default function App() {
       saveCampaign(latestGameStateRef.current);
       setSavedCampaign(latestGameStateRef.current);
     }
-  }, [persistSignature, gameState.civic, gameState.agenda, gameState.dueEventsToday, gameState.territorialEconomy]);
+  }, [persistSignature, gameState.civic, gameState.agenda, gameState.dueEventsToday, gameState.territorialEconomy, gameState.construction]);
 
   // Surface newest simulated news event cleanly as a live breaking-news strip
   const prevTopNewsIdRef = useRef<string | null>(gameState.newsFeed[0]?.id ?? null);
@@ -741,11 +749,23 @@ export default function App() {
           layers={mapLayers}
           selectedPhysical={selectedPhysical}
           resourceProfile={resourceProfile}
+          construction={gameState.construction}
+          constructionDraft={constructionDraft}
           isTitleMode={gameState.phase === 'title'}
           onZoomChange={setMapZoom}
           onSelectRegion={handleSelectRegionOnMap}
           onSelectCity={handleSelectCityOnMap}
           onSelectPhysical={handleOpenPhysical}
+          onConstructionPoint={constructionPoint && ((region, [lon, lat], coastal) => {
+            setConstructionPoint(undefined);
+            if (!region || region.nationId !== gameState.playerNationId
+              || getRegionControllerId(region, gameState.regionControllers, gameState.nations) !== gameState.playerNationId) {
+              constructionPoint(null);
+              return;
+            }
+            constructionPoint({ regionId: region.parentRegionId ?? region.id,
+              location: { lon, lat, coastal, provinceId: region.parentRegionId ? region.id : undefined } });
+          })}
         />
 
         {gameState.phase === 'playing' && atlas && selectedTerritory && !selectedCityId && !selectedPhysical &&
@@ -873,7 +893,7 @@ export default function App() {
 
         <Suspense fallback={<span role="status" className="sr-only">Abriendo sección…</span>}>
           {gameState.phase === 'playing' && openWindow?.menu === 'ministerios' && (
-            <MinistryPortfolioWindow
+            <div className={constructionPoint ? 'invisible' : 'contents'}><MinistryPortfolioWindow
               key={openWindow.id + (windowFocusId ?? '')}
               ministryId={openWindow.id}
               focusLawId={windowFocusId}
@@ -883,10 +903,11 @@ export default function App() {
               onMeet={handleMeet}
               onPickCandidate={handlePickCandidate}
               onOpenRegionEconomy={handleOpenRegionEconomy}
+              constructionControls={{ update: setGameState, selectPoint: selectConstructionPoint, showDraft: setConstructionDraft }}
               physicalNavigation={physicalNavigation}
               onAdvance={handleAdvanceToVote}
               onClose={() => setOpenWindow(null)}
-            />
+            /></div>
           )}
           {gameState.phase === 'playing' && openWindow?.menu === 'estado' && player && (
             <StateFloatingWindow
@@ -928,6 +949,10 @@ export default function App() {
             <PhysicalDetailWindow key={selectedPhysical.kind + selectedPhysical.id} target={selectedPhysical} atlas={atlas}
               territorial={gameState.territorialEconomy} navigation={physicalNavigation} onClose={() => setSelectedPhysical(undefined)} />}
         </Suspense>
+        {constructionPoint && <div className="fixed inset-x-0 top-[calc(var(--hud-bar-height)+1rem)] z-30 mx-auto w-fit rounded border border-mandate-accent bg-mandate-panel px-3 py-2 text-sm shadow-lg">
+          Selecciona un punto en el mapa.
+          <button type="button" className="map-control ml-3 px-2 py-1" onClick={() => setConstructionPoint(undefined)}>Cancelar selección</button>
+        </div>}
 
         {gameState.phase === 'playing' && personSelection && <Suspense fallback={null}>
           <ReferenceWindow

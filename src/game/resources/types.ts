@@ -183,6 +183,9 @@ export interface ResourceRecord {
 }
 
 export interface ResourceEconomy {
+  campaignFacilities?: Record<string, Facility>;
+  campaignCapacities?: Record<string, number>;
+  removedFacilities?: Record<string, true>;
   version: 1;
   profileId: string;
   facilities: Record<string, FacilityState>;

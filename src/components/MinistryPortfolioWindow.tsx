@@ -16,6 +16,8 @@ import { useDraggableWindow } from './useDraggableWindow';
 import { MinistryEconomyPanel, ministryEconomyLabel } from './EconomyPanels';
 import { EnvironmentalIndicators, IndustryResources, TechnologyIndicators, type PhysicalNavigation } from './ResourcePanels';
 import './ministryPortfolio.css';
+import { ConstructionPanel, type ConstructionControls } from './ConstructionPanel';
+import { TransportConstruction } from './TransportConstruction';
 
 const TABS = [
   { id: 'legislacion', label: 'Legislación', Icon: FileText },
@@ -90,9 +92,10 @@ interface MinistryPortfolioProps extends LegislationActions {
   onClose: () => void;
   onOpenRegionEconomy?: (id: string) => void;
   physicalNavigation?: PhysicalNavigation;
+  constructionControls?: ConstructionControls;
 }
 
-export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidate, onOpenRegionEconomy, physicalNavigation, onClose, ...actions }: MinistryPortfolioProps) {
+export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidate, onOpenRegionEconomy, physicalNavigation, constructionControls, onClose, ...actions }: MinistryPortfolioProps) {
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const { state, onMeet } = actions;
   const [sectionId, setSectionId] = useState<string | undefined>(() => focusLawId ? sectionForLaw(ministryId, focusLawId)?.id : undefined);
@@ -264,7 +267,11 @@ export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidat
               ministryId={ministryId} onOpenRegion={onOpenRegionEconomy} />}
             {tab === 'physical' && physical && state.territorialEconomy && physicalNavigation &&
               <physical.Panel territorial={state.territorialEconomy} navigation={physicalNavigation} />}
-            {(tab === 'construccion' || tab === 'operaciones') && <>
+            {(tab === 'construccion' || tab === 'operaciones') && ministryId === 'industria' && constructionControls &&
+              <ConstructionPanel state={state} controls={constructionControls} operations={tab === 'operaciones'} />}
+            {(tab === 'construccion' || tab === 'operaciones') && ministryId === 'transporte' && constructionControls &&
+              <TransportConstruction state={state} controls={constructionControls} operations={tab === 'operaciones'} />}
+            {(tab === 'construccion' || tab === 'operaciones') && (ministryId !== 'industria' && ministryId !== 'transporte' || !constructionControls) && <>
               <h3>{tab === 'construccion' ? 'Obras registradas' : 'Operaciones registradas'}</h3>
               {activityRows.length ? <ul className="portfolio-activity">
                 {activityRows.map(({ event, sectionId: activitySectionId }) => <li key={event.id}>

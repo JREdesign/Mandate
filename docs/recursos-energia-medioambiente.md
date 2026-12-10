@@ -1,5 +1,7 @@
 # Recursos, energía y medio ambiente
 
+Desde la Fase 4, las instalaciones nuevas y las de partida comparten el cálculo físico mensual. El informe de esta página conserva el corte y los resultados de la Fase 3. [Construcción](construccion-infraestructuras.md)
+
 La Fase 3 incorpora balances físicos en las 19 regiones españolas de la campaña del **1 de enero de 2027**. Las instalaciones usan las actividades, la población activa y los precios comparables de la [economía territorial](economia-territorial.md). El país detallado obtiene su producción física de esas regiones. Los países extranjeros mantienen sus indicadores agregados y el suministro exterior funciona como un mercado de referencia con límites de cantidad.
 
 ## Entidades y unidades

@@ -12,6 +12,7 @@ import { advancePolicyExecution, queuePolicyExecution } from './policyExecution'
 import { evolveElectorateIdeology } from './ideology';
 import { latestEconomy, unemploymentRate } from './economy/accounts';
 import { addDemandImpulse, advanceTerritorialDay } from './economy/model';
+import { advanceConstructionMonth, constructionOrders } from './construction';
 import { resourceOpinionSignals } from './resources/model';
 import type { BillRecord, BillText, CivicState, CivicIssue, GameState, NewsReference, OpinionModifier, PendingBill, PoliticalContact, ScheduledEvent, SimulatedNewsEvent, VoteResult } from './types';
 
@@ -358,7 +359,27 @@ export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[]) 
     } };
     if (strikes && next.territorialEconomy) next.territorialEconomy = addDemandImpulse(next.territorialEconomy, -strikes * .015);
   }
-  next = advanceTerritorialDay(next);
+  const priorConstruction = next.construction;
+  next = advanceConstructionMonth(advanceTerritorialDay(next, next.currentDate.endsWith('-01') ? constructionOrders(next) : []));
+  if (next.construction !== priorConstruction) {
+    for (const project of next.construction?.projects ?? []) {
+      if (project.history.at(-1)?.date !== next.currentDate) continue;
+      const completed = project.status === 'finalizado';
+      const started = project.started === next.currentDate && project.cost >= .08;
+      const delayed = project.status === 'ralentizado' && project.cost >= .3 &&
+        !project.history.slice(0, -1).some(item => item.status === 'ralentizado');
+      if (!completed && !started && !delayed) continue;
+      news.push(nationalNews(next, {
+        id: 'news-obra-' + project.status + '-' + project.id, category: 'economia',
+        headline: project.name + (completed ? ' · obra finalizada' : delayed ? ' · obra ralentizada' : ' · inicio de obra'),
+        summary: completed ? 'Terminados los trabajos de ' + project.action + '. El balance operativo se actualiza al siguiente cierre.'
+          : delayed ? 'La ejecución se ralentiza por ' + project.delays.join(', ').toLocaleLowerCase('es') + '.'
+            : 'Han comenzado los trabajos de ' + project.action + ' en la fecha registrada.',
+        references: [{ kind: 'ministry', id: project.ministry }, { kind: 'region', id: project.regionId },
+          ...(completed && project.ministry === 'industria' && project.action !== 'desmantelar' ? [{ kind: 'facility' as const, id: project.site.id }] : [])],
+      }));
+    }
+  }
   const performance = next.nations[next.playerNationId];
   const economy = next.territorialEconomy;
   civic.performance = { inflation: performance.inflation, gdpGrowth: performance.gdpGrowth, stability: performance.stability, debtRatio: performance.debtRatio,

@@ -17,7 +17,7 @@ import { getNationContinentId } from '../game/geography';
 import { latestEconomy, projectEconomy, unemploymentRate } from '../game/economy/accounts';
 import { hasMaterialPolicy, validTerritorialEconomy } from '../game/economy/model';
 import { policyMagnitude } from '../game/policies';
-import { createResourceEconomy, reconcileResourceFacilities, resourceOpinionSignals, resourceProfileForNation } from '../game/resources/model';
+import { createResourceEconomy, reconcileResourceFacilities, resolveResourceProfile, resourceOpinionSignals, resourceProfileForNation } from '../game/resources/model';
 
 const STORAGE_KEY = 'mandate_campaign_v1';
 const LEGACY_SAVE_SUFFIXES = ['_save_v5', '_save_v3', '_campaign_v2', '_campaign_v1'];
@@ -115,7 +115,15 @@ export function loadCampaign(): GameState | null {
     if (parsed.territorialEconomy !== undefined) {
       const profile = TERRITORIAL_ECONOMY_PROFILES[nation.id];
       if (physical && parsed.territorialEconomy?.resources) {
-        parsed.territorialEconomy.resources = reconcileResourceFacilities(parsed.territorialEconomy.resources, physical);
+        const resources = parsed.territorialEconomy.resources;
+        const campaignProfile = resolveResourceProfile(resources);
+        if (campaignProfile && resources.reserves) {
+          for (const id of ['recurso-valdeflorez', 'recurso-caliza-morata']) {
+            const reserve = campaignProfile.deposits[id]?.reserve;
+            if (reserve?.kind === 'estimated') resources.reserves[id] ??= reserve.amount;
+          }
+          parsed.territorialEconomy.resources = reconcileResourceFacilities(resources, campaignProfile);
+        }
       }
       if (!profile || !validTerritorialEconomy(parsed.territorialEconomy, nation.id, parsed.currentDate, profile.seeds.map(seed => seed.id))) {
         console.warn('La partida guardada contiene datos económicos incompatibles.');

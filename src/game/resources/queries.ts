@@ -1,6 +1,6 @@
 import { RESOURCES, type ResourceId } from './catalog';
 import { combineResourceRecords, latestResources } from './history';
-import { resourceProfileById } from './model';
+import { resolveResourceProfile } from './model';
 import { GENERATORS } from './technologies';
 import type { Facility, PhysicalTarget, PowerBalance, ResourceEconomy, ResourceProfile } from './types';
 
@@ -46,7 +46,7 @@ export function electricityEmissionsPerMWh(power: PowerBalance): number {
 }
 
 export function currentGenerationEmployment(economy: ResourceEconomy, regionId: string): number {
-  const profile = resourceProfileById(economy.profileId);
+  const profile = resolveResourceProfile(economy);
   return profile ? facilitiesFor(profile, regionId).reduce((sum, site) => {
     if (site.kind !== 'power') return sum;
     return sum + (economy.current.facilities[site.id]?.employed.reduce((a, b) => a + b, 0) ?? 0);

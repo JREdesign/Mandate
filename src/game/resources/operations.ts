@@ -105,6 +105,14 @@ export function extractResources(plans: PeriodPlans, demand: Partial<Record<Reso
   const extractors = Object.values(plans).filter(plan => plan.site.kind === 'extraction')
     .sort((a, b) => Number(!!(a.site as Extract<Facility,{ kind:'extraction' }>).coproductOf)
       - Number(!!(b.site as Extract<Facility,{ kind:'extraction' }>).coproductOf));
+  const competition = new Set(extractors.flatMap(({ site }) =>
+    site.kind === 'extraction' && site.source === 'Construcción durante la campaña' ? [site.resource] : []));
+  const remainingPotential: Partial<Record<ResourceId, number>> = {};
+  for (const { site, observation } of extractors) {
+    if (site.kind !== 'extraction' || !competition.has(site.resource)) continue;
+    const potential = Math.min(observation.potential, stock[site.depositId] ?? Infinity);
+    remainingPotential[site.resource] = (remainingPotential[site.resource] ?? 0) + potential;
+  }
   for (const plan of extractors) {
     const { site, observation, parameters } = plan;
     if (site.kind !== 'extraction') continue;
@@ -112,7 +120,13 @@ export function extractResources(plans: PeriodPlans, demand: Partial<Record<Reso
     const naturalFlow = site.subtype === 'salina';
     const external = markets[site.resource];
     const offtake = (wanted[site.resource] ?? 0) + external.exportLimit;
-    const remaining = Math.max(0, offtake - external.balance.production);
+    let remaining = Math.max(0, offtake - external.balance.production);
+    const competingPotential = remainingPotential[site.resource];
+    if (competingPotential !== undefined) {
+      const potential = Math.min(observation.potential, reserve ?? Infinity);
+      remaining *= balancedShare(potential, competingPotential);
+      remainingPotential[site.resource] = Math.max(0, competingPotential - potential);
+    }
     const companion = site.coproductOf ? plans[site.coproductOf] : undefined;
     const laborAndInputs = companion ? balancedShare(companion.observation.output, companion.capacityInPeriod) : gridReadiness;
     const quantity = Math.min(observation.potential * laborAndInputs, reserve ?? (naturalFlow ? Infinity : 0), remaining, waterLimit(plan, water));

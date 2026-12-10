@@ -32,6 +32,8 @@ La explotación localizada representa su yacimiento en el mapa. El yacimiento co
 
 Para futuras capas se reserva el cuadrado morado para industria de alta tecnología, el pentágono verde para instalaciones militares y el cuadrado verde claro para parques, reservas y otros espacios naturales.
 
+Las capas de Transporte y obras muestran corredores estratégicos, terminales y proyectos activos. El trazado de obra se distingue con línea discontinua. Las coordenadas de las nuevas infraestructuras se guardan en la campaña. [Transporte y construcción](construccion-infraestructuras.md)
+
 Las futuras capas temáticas usarán colores o intensidades en regiones. El diseño prevé combinar una lectura temática de desarrollo, PIB, empleo, demografía, emisiones o presión ambiental con los iconos físicos que estén activos. Las familias pendientes incluyen **Economía**, **Demografía y empleo**, **Medio ambiente**, **Infraestructuras y servicios** y **Defensa**. La comparación del mismo territorio entre fechas queda pendiente junto a esas vistas.
 
 ## Datos y fuentes

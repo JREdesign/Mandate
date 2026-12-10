@@ -10,6 +10,8 @@ Una política educativa puede cambiar la cualificación, la productividad, el em
 
 ## Capacidad material e institucional
 
+Los ministerios comparten la ejecución de proyectos. Las instalaciones nuevas y las de partida admiten actuaciones bajo las mismas reglas operativas. El mapa representa infraestructuras de escala estratégica y la infraestructura ordinaria se refleja en agregados territoriales. [Construcción](construccion-infraestructuras.md)
+
 El desarrollo combina financiación, trabajadores disponibles, cualificación, recursos, materias primas, energía, infraestructuras, tecnología, demanda y capacidad institucional. La simulación debe representar qué factor limita cada actividad o proyecto y cómo se resuelve con el tiempo. Estas condiciones explican por qué medidas semejantes pueden producir resultados distintos en varios países.
 
 La presencia de recursos abre posibilidades productivas cuando hay instalaciones, empleo, demanda y abastecimiento. La autosuficiencia eléctrica y la independencia energética se evalúan por separado. Cada tecnología tiene ventajas y costes según el territorio, su fiabilidad, sus insumos y su impacto. Las instalaciones modifican la producción, el empleo y el medio ambiente a través de su actividad efectiva. La modernización mejora capacidades e intensidades concretas, y la carga ambiental total también depende del volumen producido. La gestión conserva el nivel estratégico aunque estos procesos se calculen en detalle. [Recursos, energía y medio ambiente](recursos-energia-medioambiente.md)

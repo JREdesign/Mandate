@@ -48,6 +48,8 @@ El mapa usa D3 Geo y TopoJSON sobre Canvas 2D con capas SVG y controles HTML. Lu
 
 ## Tiempo y reproducibilidad
 
+El cierre mensual incorpora las órdenes de obra al balance físico y liquida el avance de los proyectos tras la actualización territorial. Las adiciones de campaña se combinan con el perfil inicial por identificador. El catálogo de transporte y sus cambios también se componen al consultar la red. [Construcción e infraestructuras](construccion-infraestructuras.md)
+
 El reloj representa la fecha ISO `YYYY-MM-DD`, el minuto del día y los días transcurridos. La ejecución continua y el avance rápido comparten el paso diario y la resolución de minutos. El paso diario trata los acontecimientos, la evolución política, el bloque cívico, la crónica, la retención y los mensajes. `reachMinute` procesa las repercusiones vencidas hasta el instante alcanzado y detiene el reloj cuando corresponde una cita. Los plenos y las elecciones también bloquean el avance según sus reglas. [Calendario](../src/game/calendar.ts) · [Simulación](../src/game/simulation.ts)
 
 La semilla de la campaña se guarda en `civic.seed`. Los sorteos simulados reutilizan esa semilla con claves de fecha o entidad para reproducir su secuencia. Los efectos pendientes mantienen su identidad y su instante de ejecución. Al ampliar el motor, verifica la ejecución una sola vez en el avance continuo, diario, semanal y mensual, así como al cargar una campaña cuando proceda. [Repercusiones](../src/game/repercussions.ts) · [Pruebas de campañas](../src/game/longCampaign.test.ts)

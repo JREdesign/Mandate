@@ -6,11 +6,12 @@ import { latestEconomy, unemploymentRate } from '../game/economy/accounts';
 import type { GameState, MapRegionMeta, Nation } from '../game/types';
 import { NationFlag } from './NationFlag';
 import { useDraggableWindow } from './useDraggableWindow';
+import { transportAccess, transportNetwork } from '../game/transportInfrastructure';
 
 interface RegionDetailsProps {
   region: MapRegionMeta;
   atlas: LoadedWorldAtlas;
-  state: Pick<GameState, 'nations' | 'playerNationId' | 'regionControllers' | 'territorialEconomy'>;
+  state: Pick<GameState, 'nations' | 'playerNationId' | 'regionControllers' | 'territorialEconomy' | 'construction'>;
   onOpenCountry: (id: string) => void;
   onOpenEconomy?: (id: string) => void;
   onOpenResources?: (id: string) => void;
@@ -71,6 +72,8 @@ export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenEcono
   const profile = SPAIN_REGION_PROFILES[region.id];
   const economy = state.territorialEconomy;
   const figures = economy ? latestEconomy(economy).regions[region.id] : undefined;
+  const projects = state.construction?.projects.filter(project => project.status !== 'cancelado' && project.status !== 'finalizado'
+    && (project.ministry === 'transporte' ? project.asset.points.some(point => point.regionId === region.id) : project.regionId === region.id)) ?? [];
   const cities = atlas.cities.filter(city => city.regionId === region.id && isCityVisibleOnMap(city, atlas, state));
   const controllers = new Map<string, number>();
   for (const unit of children.length ? children : [region]) {
@@ -97,6 +100,8 @@ export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenEcono
             <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Población</dt><dd className="font-mono-num">{populationFormat.format(figures.population)}</dd></div>
             <div className="flex justify-between gap-3"><dt className="text-mandate-muted">PIB regional</dt><dd className="font-mono-num">{figures.nominalGdp.toLocaleString('es-ES', { maximumFractionDigits: 2 })} mil M USD</dd></div>
             <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Desempleo</dt><dd className="font-mono-num">{unemploymentRate(figures).toLocaleString('es-ES', { maximumFractionDigits: 1 })} %</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Acceso a la red estratégica</dt><dd className="font-mono-num">{Math.round(transportAccess(transportNetwork(state.construction?.transport), region.id) * 100)} / 100</dd></div>
+            {!!projects.length && <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Obras abiertas</dt><dd>{projects.length}</dd></div>}
           </>}
           {control && <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Control territorial</dt><dd className="text-right">{control}</dd></div>}
         </dl>

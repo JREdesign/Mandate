@@ -7,6 +7,7 @@ import { advanceFastForwardTick, advanceRealTimeMinutes, simulateSingleDayStep }
 import { buildWorldRegionsAtlas, setTerritorialController } from './regions.ts';
 import { createInitialGameState } from './worldData.ts';
 import { loadCampaign, saveCampaign } from '../utils/storage.ts';
+import { proposeConstruction } from './construction.ts';
 import { latestEconomy, perCapita, unemploymentRate } from './economy/accounts.ts';
 import { ACTIVITIES } from './economy/activities.ts';
 import { populationSize, transferInternalResidents, evolvePopulation, trainWorkers } from './economy/demography.ts';
@@ -65,6 +66,16 @@ function advanceTo(state: GameState, date: string, method: 'daily' | 'normal' | 
   }
   return state;
 }
+
+test('construction follows the same monthly ledger in daily and accelerated modes', () => {
+  const campaign = proposeConstruction(start(), { kind: 'eolica', capacity: 50, regionId: 'ES-ANDALUCIA',
+    location: { lon: -4.58, lat: 37.36 } });
+  const normal = advanceTo(campaign, '2027-04-01', 'daily');
+  const fast = advanceTo(campaign, '2027-04-01', 'month');
+  assert.ok(normal.construction!.projects[0].spent > 0);
+  assert.deepEqual(normal.construction, fast.construction);
+  tolerance(normal.nations['724'].treasury, fast.nations['724'].treasury);
+});
 
 test('territorial starting accounts reconcile with the atlas, national aggregates and official reference totals', () => {
   const state = start();
@@ -206,6 +217,12 @@ test('local save and load preserve the exact territorial trajectory', t => {
   assert.ok(restored);
   assert.deepEqual(restored.territorialEconomy, campaign.territorialEconomy);
   assert.deepEqual(advanceTo(restored, '2027-05-01').territorialEconomy, advanceTo(campaign, '2027-05-01').territorialEconomy);
+
+  const withWorks = proposeConstruction(campaign, { kind: 'fotovoltaica', capacity: 50, regionId: 'ES-ANDALUCIA',
+    location: { lon: -5.7, lat: 37.4 } });
+  saveCampaign(withWorks);
+  assert.ok(withWorks.construction?.projects.length);
+  assert.deepEqual(loadCampaign()?.construction, withWorks.construction);
 
   const previousCatalog = structuredClone(campaign);
   const inventory = previousCatalog.territorialEconomy!.resources!;

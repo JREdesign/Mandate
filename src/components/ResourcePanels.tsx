@@ -7,7 +7,7 @@ import type { TerritorialEconomy } from '../game/economy/types';
 import { RESOURCES, RESOURCE_CATEGORIES, RESOURCE_IDS, POTENTIALS, type ResourceCategory, type ResourceId } from '../game/resources/catalog';
 import { ENERGY_USES, latestResources } from '../game/resources/history';
 import { foreignShare, marketPrice } from '../game/resources/market';
-import { energyDependency, resourceProfileById } from '../game/resources/model';
+import { energyDependency, resolveResourceProfile } from '../game/resources/model';
 import { currentGenerationEmployment, depositsFor, electricityEmissionsPerMWh, facilitiesFor, facilityType, facilityUnit, resourceHistory } from '../game/resources/queries';
 import { activityForSite, GENERATORS } from '../game/resources/technologies';
 import { MODERNIZATION, STATUS_LABELS, USES, type Facility, type MaterialBalance, type ModernizationLevel,
@@ -175,7 +175,7 @@ export function FacilityDirectory({ territorial, navigation, regionId, mode = 'a
   const [aggregate, setAggregate] = useState(false);
   const [page, setPage] = useState(0);
   const physical = territorial.resources!;
-  const profile = resourceProfileById(physical.profileId)!;
+  const profile = resolveResourceProfile(physical)!;
   const pool = facilitiesFor(profile, regionId).filter(site => mode === 'all' || (mode === 'generation') === (site.kind === 'power'));
   const technologies = [...new Set(pool.map(facilityType))].sort((a, b) => a.localeCompare(b, 'es'));
   const term = normalizeSearchText(query);
@@ -241,7 +241,7 @@ export function ResourceInventory({ territorial, navigation, focusId, extraction
   focusId?: string; extractionOnly?: boolean;
 }) {
   const physical = territorial.resources!;
-  const profile = resourceProfileById(physical.profileId)!;
+  const profile = resolveResourceProfile(physical)!;
   const latest = latestResources(physical);
   const [category, setCategory] = useState<ResourceCategory | ''>('');
   const [query, setQuery] = useState('');
@@ -347,7 +347,7 @@ const environmentalSectors = { ...SECTOR_LABELS, hogares: 'Hogares', transporte:
 export function EnvironmentalIndicators({ territorial, navigation }: ResourceViewProps) {
   const physical = territorial.resources!;
   const { record, picker } = useResourcePeriod(physical);
-  const profile = resourceProfileById(physical.profileId)!;
+  const profile = resolveResourceProfile(physical)!;
   const top = facilitiesFor(profile).filter(site => site.location && physical.current.facilities[site.id].co2 > 0)
     .sort((a, b) => physical.current.facilities[b.id].co2 - physical.current.facilities[a.id].co2).slice(0, 8);
   const { environment } = record;
@@ -391,7 +391,7 @@ export function EnvironmentalIndicators({ territorial, navigation }: ResourceVie
 
 export function TechnologyIndicators({ territorial, navigation }: ResourceViewProps) {
   const physical = territorial.resources!;
-  const profile = resourceProfileById(physical.profileId)!;
+  const profile = resolveResourceProfile(physical)!;
   const all = facilitiesFor(profile).filter(site => site.location);
   const high = (sites: Facility[]) => count(sites.map(site => physical.current.facilities[site.id].jobs[2]));
   const avg = (sites: Facility[]) => sites.length ? physicalNumber(count(sites.map(site => physical.facilities[site.id].level)) / sites.length) + ' / 5' : '—';
@@ -431,7 +431,7 @@ export function TechnologyIndicators({ territorial, navigation }: ResourceViewPr
 export function RegionalResourcesPanel({ territorial, navigation, regionId }: ResourceViewProps & { regionId: string }) {
   const [tab, setTab] = useState<'energy' | 'resources' | 'environment' | 'facilities'>('energy');
   const physical = territorial.resources!;
-  const profile = resourceProfileById(physical.profileId)!;
+  const profile = resolveResourceProfile(physical)!;
   const territory = profile.territories[regionId];
   const region = physical.current.regions[regionId];
   if (!region || !territory) return null;

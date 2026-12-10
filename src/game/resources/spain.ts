@@ -64,7 +64,10 @@ for (const [id, name, regionId, resource, subtype, capacity, reserve, jobs, sour
 deposits.push(
   { id: 'recurso-valdeflorez', name: 'San José–Valdeflórez', regionId: ES.extremadura, resource: 'litio',
     location: location(-6.36,39.47,'10','Cáceres; área oriental'), source: 'Junta de Extremadura, tramitación de San José–Valdeflórez',
-    reserve: { kind: 'unknown', geologicalContext: 'Mineralización identificada, sin producción de partida.' }, viability: .55 },
+    reserve: { kind: 'estimated', amount: 650_000, geologicalContext: 'Reserva de juego en carbonato equivalente. Mineralización identificada, sin producción de partida.' }, viability: .55 },
+  { id: 'recurso-caliza-morata', name: 'Calizas de Morata de Tajuña', regionId: ES.madrid, resource: 'caliza',
+    location: location(-3.43,40.23,'28','Morata de Tajuña; referencia municipal'), source: 'Comunidad de Madrid, memoria técnica de El Alto',
+    reserve: { kind: 'estimated', amount: 4_000_000, geologicalContext: 'Dotación de juego sin explotación individualizada en el escenario.' }, viability: .84 },
   { id: 'recurso-retortillo', name: 'Yacimiento de Retortillo', regionId: ES.leon, resource: 'uranio',
     location: location(-6.36,40.80,'37','Retortillo'), source: 'CSN, expediente de la planta de Retortillo',
     reserve: { kind: 'unknown', geologicalContext: 'Presencia geológica; sin extracción ni suministro inicial.' }, viability: .35 },

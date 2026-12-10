@@ -17,6 +17,10 @@ export const MAP_LAYER_GROUPS = [
   { id: 'resources', title: 'Recursos naturales', kind: 'physical', entries: [
     { id: 'deposits', label: 'Yacimientos sin explotación' },
   ] },
+  { id: 'transport', title: 'Transporte y obras', kind: 'physical', entries: [
+    { id: 'autovia', label: 'Autovías' }, { id: 'alta-velocidad', label: 'Alta velocidad' },
+    { id: 'puerto', label: 'Puertos' }, { id: 'aeropuerto', label: 'Aeropuertos' }, { id: 'works', label: 'Obras en curso' },
+  ] },
 ] as const;
 export type MapLayer = typeof MAP_LAYER_GROUPS[number]['entries'][number]['id'];
 export type MapLayers = Record<MapLayer, boolean>;

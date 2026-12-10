@@ -531,6 +531,7 @@ export interface GameState {
   territorialEconomy?: TerritorialEconomy;
   /** Sovereignty overrides keyed by the smallest territorial unit. Legacy parent keys are inherited. */
   regionControllers: Record<string, string>;
+  construction?: import('./construction').ConstructionState;
   /** National agenda of scheduled meetings, law votes, elections, summits, and dates */
   agenda: ScheduledEvent[];
   /** Events reached on the latest time advance awaiting player review */

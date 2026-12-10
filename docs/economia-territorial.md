@@ -109,3 +109,7 @@ Las [pruebas de economía](../src/game/economy.test.ts) concilian los agregados,
 Con los balances físicos de Fase 3, el guardado de esa campaña ocupa 2.398.253 bytes en JSON UTF-8. En la comparación a tres años, el PIB real fue de 1.920,61 mil millones USD en la campaña base y 1.938,86 con dos reformas aprobadas, becas y ayudas industriales. La población activa de cualificación alta pasó de 6.119.198 en la campaña base a 6.631.528 en la campaña con reformas. Los resultados se obtienen ejecutando `node --import tsx --test src/game/economy.test.ts`.
 
 La simulación utiliza un deflactor común y una representación agregada de envejecimiento, formación, demanda, inversión y rotación. Los coeficientes se pueden recalibrar cuando se amplíen las fuentes. Los balances físicos tienen cobertura parcial y el mercado agregado usa precios de referencia. Las empresas, la formación detallada de precios, el comercio bilateral, el presupuesto, la incorporación económica territorial y la evolución de ciudades e infraestructuras se desarrollarán en las fases del [roadmap](roadmap.md). Las medidas futuras de inmigración pueden reutilizar los flujos existentes.
+
+### Obra pública y conectividad
+
+Las obras de la Fase 4 añaden demanda física y actividad constructiva dentro del cierre territorial. Los proyectos usan personal de la construcción existente. El cambio de acceso a la red estratégica modula la actividad respecto a la red de partida. [Construcción](construccion-infraestructuras.md)

@@ -4,7 +4,7 @@ import { MINISTRIES, getMinistryTitle } from './ministries';
 import { round1, signedPoints } from './policies';
 import type { CivicState, GameState, Nation, NewsReference, SimulatedNewsEvent } from './types';
 import { RESOURCES, type ResourceId } from './resources/catalog';
-import { resourceProfileById } from './resources/model';
+import { resolveResourceProfile } from './resources/model';
 
 export function addNews(state: GameState, items: SimulatedNewsEvent[]): GameState {
   if (!items.length) return state;
@@ -50,8 +50,8 @@ export function newsReferenceLabel(state: GameState, reference: NewsReference): 
     case 'issue': return ISSUES[reference.id];
     case 'facility':
     case 'deposit': {
-      const stateId = state.territorialEconomy?.resources?.profileId;
-      const profile = stateId ? resourceProfileById(stateId) : undefined;
+      const resources = state.territorialEconomy?.resources;
+      const profile = resources && resolveResourceProfile(resources);
       const entities = reference.kind === 'facility' ? profile?.facilities : profile?.deposits;
       return entities && Object.hasOwn(entities, reference.id) ? entities[reference.id].name : undefined;
     }

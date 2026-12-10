@@ -57,6 +57,8 @@ La capa **Ciudades** incluye las capitales provinciales españolas bajo control 
 
 ## Recursos, energía y medio ambiente
 
+Industria y Transporte incluyen proyectos y actuaciones en **Construcción** y **Operaciones**. El mapa permite elegir puntos y abrir las fichas de obras y de transporte. La botonera controla sus capas. [Construcción](construccion-infraestructuras.md)
+
 | Ruta | Contenido |
 | --- | --- |
 | Industria → Energía y extracción | Balance de electricidad y combustibles, series mensuales y anuales, directorios de generación y extracción y materiales. Los directorios filtran por texto, tecnología, región y estado. |

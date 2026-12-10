@@ -1,7 +1,9 @@
 import { addMonths, daysBetween, isValidIsoDate } from '../calendar';
 import { clamp } from '../policies';
 import { latestResources } from '../resources/history';
-import { createResourceEconomy, closeResourceMonth, materialStress, resourceProfileById, technologyDiffusion, validResourceEconomy } from '../resources/model';
+import { SPAIN_TRANSPORT, transportAccess, transportNetwork } from '../transportInfrastructure';
+import type { Demand } from '../resources/demand';
+import { createResourceEconomy, closeResourceMonth, materialStress, resolveResourceProfile, technologyDiffusion, validResourceEconomy } from '../resources/model';
 import type { ResourceProfile } from '../resources/types';
 import { groupSiteLabor, planSiteLabor, seedSiteLabor } from '../resources/workforce';
 import type { GameState, Nation } from '../types';
@@ -115,16 +117,18 @@ function recordEconomyMonth(history: TerritorialEconomy['history'], snapshot: Ec
   return { ...history, monthly, annual: [...history.annual, annual], yearFlows: undefined };
 }
 
-function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, seed: number): TerritorialEconomy {
+function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, seed: number,
+  transport: NonNullable<GameState['construction']>['transport'], orders: Demand[]): TerritorialEconomy {
   const previous = latestEconomy(economy);
   const month = monthNumber(date);
   const from = economy.history.monthly.find(snapshot => monthNumber(snapshot.date) === month - 12) ?? economy.history.initial;
   const span = month - monthNumber(from.date);
   const national = previous.national;
   const physical = economy.resources;
-  const resourceProfile = physical && resourceProfileById(physical.profileId);
+  const resourceProfile = physical && resolveResourceProfile(physical);
   const siteGroups = resourceProfile && groupSiteLabor(resourceProfile, physical);
   const previousEnvironment = physical && latestResources(physical).environment.pressure;
+  const activeTransport = transport && nation.id === '724' ? transportNetwork(transport) : undefined;
   const attractions = Object.fromEntries(Object.values(economy.regions).map(region => {
     const figures = previous.regions[region.id];
     const opportunity = (unemploymentRate(national) - unemploymentRate(figures)) / 24;
@@ -146,7 +150,11 @@ function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, 
   const priceIndex = economy.priceIndex * economy.accruedPrices;
   const regions = Object.fromEntries(Object.values(moved).map(region => {
     const populationChange = (populationSize(region.population) / Math.max(1, previous.regions[region.id].population) - 1) * 1200;
-    const support = { agricultura: clamp(policy('ayuda-agraria'), -4, 8), industria: clamp(policy('ayuda-industrial'), -4, 8) };
+    const access = activeTransport ? transportAccess(activeTransport, region.id) - transportAccess(SPAIN_TRANSPORT, region.id) : 0;
+    const works = orders.filter(entry => entry.regionId === region.id).reduce((sum, entry) => sum + (entry.inputs.aridos ?? 0), 0);
+    const support = { agricultura: clamp(policy('ayuda-agraria'), -4, 8) + access * 2,
+      industria: clamp(policy('ayuda-industrial'), -4, 8) + access * 5 + Math.min(3, works / 220_000),
+      servicios: access * 4, construccion: Math.min(6, works / 90_000) };
     const activities = evolveProduction(region, {
       technology: nation.technology, trend: economy.trend, demandImpulse: economy.demandImpulse + clamp(policy('prestacion-paro') * .13, -.8, .8),
       sectorImpulses: economy.sectorImpulses, support, research: clamp(policy('investigacion'), -3, 6),
@@ -158,7 +166,7 @@ function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, 
   const fromDate = addMonths(date, -1);
   const start = physical?.history.initial.from;
   const resources = physical && resourceProfile ? closeResourceMonth(physical, resourceProfile, regions, {
-    from: start && start > fromDate ? start : fromDate, to: date, seed, technology: nation.technology,
+    from: start && start > fromDate ? start : fromDate, to: date, seed, technology: nation.technology, constructionOrders: orders,
   }, economy.productTaxRate) : undefined;
 
   for (const [regionId, evolved] of Object.entries(regions)) {
@@ -181,7 +189,7 @@ function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, 
   return { ...next, history: recordEconomyMonth(economy.history, snapshot) };
 }
 
-export function advanceTerritorialDay(state: GameState): GameState {
+export function advanceTerritorialDay(state: GameState, orders: Demand[] = []): GameState {
   const { territorialEconomy: economy, currentDate } = state;
   if (!economy || economy.lastProcessedDate >= currentDate) return state;
   const nation = state.nations[economy.nationId];
@@ -194,7 +202,7 @@ export function advanceTerritorialDay(state: GameState): GameState {
   // Event-driven inflation dissipates. The policy changes applied to the underlying rate remain.
   const inflation = daily.priceImpulse ? clamp(nation.inflation - daily.priceImpulse * .40, .2, 24) : nation.inflation;
   const priceImpulse = daily.priceImpulse + inflation - nation.inflation;
-  let monthly = evolveMonth({ ...daily, priceImpulse }, nation, currentDate, state.civic.seed);
+  let monthly = evolveMonth({ ...daily, priceImpulse }, nation, currentDate, state.civic.seed, state.construction?.transport, orders);
   // Wholesale scarcity reaches prices gradually. The trade bill remains outside the public accounts.
   const relativeScarcity = monthly.resources ? materialStress(latestResources(monthly.resources)) : 0;
   const scarcityInflation = clamp((relativeScarcity - .035) * .33, 0, .45);

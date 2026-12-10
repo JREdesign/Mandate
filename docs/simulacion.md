@@ -126,3 +126,7 @@ Las reformas constitucionales seguirán un procedimiento propio. Se ha acordado 
 ### Integración política y social
 
 Los cambios de la economía y el territorio repercuten cuando corresponda en la efectividad ministerial, las inquietudes, la satisfacción, la ideología, la popularidad, la intención de voto, las organizaciones, las personalidades, los partidos y las relaciones parlamentarias. El gabinete, la crónica y los acontecimientos nacionales e internacionales pueden comunicar esos efectos. Cada cambio material se registra una sola vez y puede generar varias lecturas o reacciones.
+
+### Construcción estratégica
+
+Los proyectos de Industria y Transporte se liquidan en el cierre mensual. Utilizan tesorería, personal cualificado y suministro físico. El resultado actualiza el perfil de instalaciones y la conectividad territorial de la campaña. [Modelo de construcción](construccion-infraestructuras.md)
