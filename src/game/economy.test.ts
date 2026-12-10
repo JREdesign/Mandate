@@ -206,6 +206,29 @@ test('local save and load preserve the exact territorial trajectory', t => {
   assert.ok(restored);
   assert.deepEqual(restored.territorialEconomy, campaign.territorialEconomy);
   assert.deepEqual(advanceTo(restored, '2027-05-01').territorialEconomy, advanceTo(campaign, '2027-05-01').territorialEconomy);
+
+  const previousCatalog = structuredClone(campaign);
+  const inventory = previousCatalog.territorialEconomy!.resources!;
+  delete inventory.facilities['escombreras-cc'];
+  delete inventory.current.facilities['escombreras-cc'];
+  inventory.facilities.barruecopardo.level = 5;
+  inventory.reserves['reserva-barruecopardo'] = 300;
+  saveCampaign(previousCatalog);
+  const reconciled = loadCampaign()?.territorialEconomy?.resources;
+  assert.ok(reconciled);
+  assert.deepEqual(reconciled.facilities.barruecopardo, inventory.facilities.barruecopardo);
+  assert.deepEqual(reconciled.reserves, inventory.reserves);
+  assert.deepEqual(reconciled.history, inventory.history);
+  assert.equal(reconciled.current.facilities['escombreras-cc'].output, 0);
+
+  saveCampaign({ ...campaign, territorialEconomy: { ...campaign.territorialEconomy!, resources: undefined } });
+  const previousPhase = loadCampaign();
+  assert.ok(previousPhase?.territorialEconomy?.resources);
+  assert.deepEqual(previousPhase.territorialEconomy.history, campaign.territorialEconomy!.history);
+  const firstResourceMonth = advanceTo(previousPhase, '2027-04-01').territorialEconomy!.resources!.history.monthly[0];
+  assert.equal(firstResourceMonth.from, campaign.currentDate);
+  assert.equal(firstResourceMonth.to, '2027-04-01');
+
   saveCampaign({ ...campaign, territorialEconomy: undefined });
   const earlierFormat = loadCampaign();
   assert.ok(earlierFormat?.territorialEconomy);

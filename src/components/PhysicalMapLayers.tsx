@@ -1,0 +1,101 @@
+import { useId, useState } from 'react';
+import { ChevronUp, Gem, Layers3, X } from 'lucide-react';
+import { MAP_LAYER_GROUPS, type MapLayer, type MapLayers, type PhysicalCluster } from '../game/resources/mapLayers';
+import type { PhysicalTarget } from '../game/resources/types';
+import { facilityIcon } from './facilityIcon';
+import './physicalMapLayers.css';
+
+export function MapLayerSelector({ layers, hasPhysicalLayers, expanded, onToggle, onChange }: {
+  layers: MapLayers;
+  hasPhysicalLayers: boolean;
+  expanded: boolean;
+  onToggle: () => void;
+  onChange: (layers: MapLayers) => void;
+}) {
+  const menuId = useId();
+  const groups = hasPhysicalLayers ? MAP_LAYER_GROUPS : MAP_LAYER_GROUPS.slice(0, 1);
+  const visibleLayers = groups.flatMap(group => group.entries.map(entry => entry.id));
+  const allSelected = visibleLayers.every(id => layers[id]);
+  const setLayers = (ids: readonly MapLayer[], enabled: boolean) => {
+    const next = { ...layers };
+    for (const id of ids) next[id] = enabled;
+    onChange(next);
+  };
+  return <>
+    <button type="button" className="map-layer-trigger ministry-trigger ministry-button map-control group pointer-events-auto flex h-11 items-center gap-1.5 text-sm font-semibold"
+      aria-label="Capas del mapa" aria-expanded={expanded} aria-controls={expanded ? menuId : undefined} onClick={onToggle}>
+      <Layers3 className="size-4 shrink-0" aria-hidden="true" /> Capas
+      <ChevronUp className="ministry-chevron size-3.5 shrink-0 transition-transform group-aria-expanded:rotate-180" aria-hidden="true" />
+    </button>
+    {expanded && <div id={menuId} role="group" aria-label="Capas del mapa"
+      className="map-layer-options ministry-subdock atlas-scroll pointer-events-auto grid gap-2">
+      <button type="button" className="ministry-button map-control justify-self-end text-xs font-medium"
+        onClick={() => setLayers(visibleLayers, !allSelected)}>
+        {allSelected ? 'Deseleccionar todo' : 'Seleccionar todo'}
+      </button>
+      {groups.map(group => {
+        const checked = group.entries.every(entry => layers[entry.id]);
+        const partial = group.entries.some(entry => layers[entry.id]) && !checked;
+        return <fieldset key={group.id} className="space-y-1">
+          <legend className="text-sm font-semibold text-mandate-light">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" ref={element => { if (element) element.indeterminate = partial; }} checked={checked}
+                onChange={event => setLayers(group.entries.map(entry => entry.id), event.target.checked)} />
+              {group.title}
+            </label>
+          </legend>
+          <div className="map-layer-entries ml-1 grid gap-1">
+            {group.entries.map(({ id, label }) => <label key={id} className="flex items-center gap-1.5 text-xs text-mandate-text">
+              <input type="checkbox" checked={layers[id]} onChange={event => onChange({ ...layers, [id]: event.target.checked })} />
+              {label}
+            </label>)}
+          </div>
+        </fieldset>;
+      })}
+    </div>}
+  </>;
+}
+
+export function PhysicalMapMarkers({ clusters, selected, viewport, onSelect }: {
+  clusters: PhysicalCluster[]; selected?: PhysicalTarget; viewport: { w: number; h: number }; onSelect: (target: PhysicalTarget) => void;
+}) {
+  const [opened, setOpened] = useState<string>();
+  const cluster = clusters.find(item => item.id === opened && item.points.length > 1);
+  return <div className="physical-map-markers" aria-label="Instalaciones y yacimientos del mapa">
+    {clusters.map(group => {
+      const { points } = group;
+      const item = points[0];
+      const Icon = item.facility ? facilityIcon(item.facility) : Gem;
+      const name = points.length > 1 ? `${points.length} instalaciones o yacimientos` : item.name;
+      const active = points.some(point => selected && (
+        (point.target.id === selected.id && point.target.kind === selected.kind) ||
+        (selected.kind === 'deposit' && point.facility?.kind === 'extraction' && point.facility.depositId === selected.id)
+      ));
+      const category = points.length > 1 ? 'cluster' : !item.facility ? 'deposit' : item.facility.kind === 'power' ? 'power' : 'industry';
+      return <button type="button" className="physical-map-marker" data-map-ui="true" data-testid="physical-marker"
+        data-layer={points.length > 1 ? 'cluster' : item.layer} data-marker-category={category} key={group.id} title={name} aria-label={name}
+        aria-expanded={points.length > 1 ? opened === group.id : undefined} aria-current={active ? 'true' : undefined}
+        style={{ left: group.x, top: group.y }}
+        onPointerDown={event => event.stopPropagation()} onClick={event => {
+          event.stopPropagation();
+          if (points.length > 1) setOpened(opened === group.id ? undefined : group.id);
+          else { setOpened(undefined); onSelect(item.target); }
+        }}>
+        {category === 'deposit' && <svg viewBox="0 0 26 26" className="physical-deposit-outline" aria-hidden="true">
+          <path d="M1.5 4H24.5L13 24Z" />
+        </svg>}
+        {points.length > 1 ? points.length : <Icon className="physical-marker-icon" aria-hidden="true" />}
+      </button>;
+    })}
+    {cluster && <div className="physical-marker-popover atlas-scroll" data-map-ui="true"
+      style={{ left: Math.max(8, Math.min(viewport.w - 249, cluster.x + 14)), top: Math.max(55, Math.min(viewport.h - 235, cluster.y + 13)) }}
+      onPointerDown={event => event.stopPropagation()}>
+      <div className="mb-1 flex items-center justify-between gap-1 text-xs text-mandate-light">
+        <strong>Instalaciones y yacimientos</strong>
+        <button type="button" className="map-control p-1" aria-label="Cerrar agrupación" onClick={() => setOpened(undefined)}><X className="size-3" /></button>
+      </div>
+      {cluster.points.map(point => <button key={point.target.kind + point.target.id} type="button" className="civic-link block py-1 text-left"
+        onClick={() => { setOpened(undefined); onSelect(point.target); }}>{point.name}</button>)}
+    </div>}
+  </div>;
+}

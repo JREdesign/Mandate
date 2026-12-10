@@ -1,6 +1,6 @@
 # Economía territorial, demografía y empleo
 
-La Fase 2 simula la economía española en las 17 comunidades autónomas, Ceuta y Melilla. Cada gran región tiene población, mercado laboral y actividades productivas propias. El PIB, la población y el desempleo nacionales se derivan de esos territorios. La campaña del 1 de enero de 2027 adopta esta calibración a partir de las referencias fechadas de la tabla de fuentes. [Escenario único](simulacion.md#escenario-único)
+La Fase 2 simula la economía española en las 17 comunidades autónomas, Ceuta y Melilla. Cada gran región tiene población, mercado laboral y actividades productivas propias. El PIB, la población y el desempleo nacionales se derivan de esos territorios. La campaña del 1 de enero de 2027 adopta esta calibración a partir de referencias fechadas. La Fase 3 incorpora límites físicos de suministro y la operación de instalaciones. [Escenario único](simulacion.md#escenario-único) · [Modelo físico](recursos-energia-medioambiente.md)
 
 ## Arquitectura
 
@@ -55,6 +55,8 @@ Cada actividad pertenece a un sector y registra el ministerio relacionado, los r
 
 Las magnitudes monetarias usan miles de millones USD por año. La productividad se expresa como índice con base de referencia 100. El uso de capacidad divide el VAB real efectivo por la capacidad a productividad actual. El PIB regional real resulta de `Σ VAB real × (1 + coeficiente de impuestos netos)`. El PIB nominal aplica el índice de precios común al resultado real. El PIB por habitante convierte miles de millones a USD y divide por habitantes. El crecimiento compara el PIB real con el de doce meses antes, usando el periodo desde el inicio anualizado hasta disponer de esa comparación. El desarrollo de 0 a 100 converge gradualmente según tecnología, PIB real por habitante, producción por ocupado, desempleo, cualificación y diversidad sectorial. El índice nacional de desarrollo se pondera por población. [Producción](../src/game/economy/production.ts) · [Cuentas](../src/game/economy/accounts.ts)
 
+Las actividades convencionales conservan capacidad, demanda, productividad y ocupación como límites. El factor de abastecimiento de la Fase 3 reduce el resultado efectivo y condiciona el ajuste posterior de demanda y empleo. En las actividades con instalaciones, el VAB deriva de la producción física valorada con el coeficiente inicial. Sus empleos se asignan con el mismo emparejamiento regional. Las plantas y explotaciones se reparten los trabajadores del agregado según sus necesidades de cualificación, modernización y estado.
+
 ## Población y trabajo
 
 Las cohortes son menores de 16 años, personas de 16 a 64, y personas de 65 o más. Nacimientos y defunciones se calibran con el Movimiento Natural de 2025. El paso de edad aplica transiciones mensuales de cohorte. La inmigración exterior tiene una composición por edades propia. La emigración, las defunciones y la jubilación retiran participantes del conjunto activo. La inmigración y las cohortes que alcanzan la edad laboral incorporan participantes. La tendencia de la participación y la jubilación también dependen de la atracción económica y de la medida vigente que se haya ejecutado.
@@ -90,7 +92,7 @@ Las inquietudes de empleo y economía leen la tasa de desempleo y el crecimiento
 
 El cambio de día registra los impulsos, el progreso de las leyes y los precios. El primer día de cada mes aplica demografía, cualificación, movilidad, producción y agregación. El reloj continuo y los avances rápidos llegan al mismo paso diario. El motor guarda la última fecha procesada y usa el calendario simulado para aplicar una vez cada corte.
 
-Se conserva el estado inicial, un máximo de 24 cortes mensuales recientes y un corte cada 1 de enero. El histórico contiene agregados por país, región y sector. Los nacimientos, defunciones e inmigración que muestra un corte anual corresponden al mes que termina ese día. Los niveles corrientes de capacidad y empleo de cada actividad se guardan en la partida. El autoguardado local conserva también los efectos pendientes y el estado temporal. Las partidas de prueba anteriores a la fase obtienen un perfil territorial inicial desde su fecha y su PIB guardados. Las estructuras económicas incoherentes se rechazan con un aviso en consola. [Paso económico](../src/game/economy/model.ts) · [Guardado](../src/utils/storage.ts)
+Se conserva el estado inicial, un máximo de 24 cortes mensuales recientes y un corte cada 1 de enero. El histórico contiene agregados por país, región y sector. Los cortes demográficos anuales nuevos acumulan los flujos de los meses del ejercicio. La vista marca cuántos meses incluye cada corte. Los niveles corrientes de capacidad, empleo y abastecimiento se guardan en la partida junto con los balances físicos y sus históricos compactos. Las partidas de prueba anteriores conservan su fecha y cuentas disponibles. Las estructuras económicas incoherentes se rechazan con un aviso en consola. [Paso económico](../src/game/economy/model.ts) · [Guardado](../src/utils/storage.ts)
 
 ## Verificación y alcance pendiente
 
@@ -98,12 +100,12 @@ Las [pruebas de economía](../src/game/economy.test.ts) concilian los agregados,
 
 | Indicador | Inicio, enero de 2027 | Campaña de 20 años, enero de 2047 |
 | --- | ---: | ---: |
-| Población | 49.618.622 | 62.108.661 |
-| PIB real, miles de millones USD | 1.750,00 | 2.944,65 |
-| PIB nominal, miles de millones USD | 1.750,00 | 6.239,47 |
-| Ocupados | 22.905.427 | 30.814.963 |
+| Población | 49.618.622 | 61.578.915 |
+| PIB real, miles de millones USD | 1.750,00 | 2.587,24 |
+| PIB nominal, miles de millones USD | 1.750,00 | 5.527,56 |
+| Ocupados | 22.905.427 | 30.372.175 |
 | Paro | 10,18 % | 1,20 % |
 
-El guardado de esa campaña ocupa 1.578.685 bytes en JSON codificado en UTF-8. En la comparación a tres años, el PIB real fue de 1.922,00 mil millones USD en la campaña base y 1.940,51 con dos reformas aprobadas, becas y ayudas industriales. La población activa de cualificación alta pasó de 6.135.983 en la campaña base a 6.648.657 en la campaña con reformas. Los resultados se obtienen ejecutando `node --import tsx --test src/game/economy.test.ts`.
+Con los balances físicos de Fase 3, el guardado de esa campaña ocupa 2.398.253 bytes en JSON UTF-8. En la comparación a tres años, el PIB real fue de 1.920,61 mil millones USD en la campaña base y 1.938,86 con dos reformas aprobadas, becas y ayudas industriales. La población activa de cualificación alta pasó de 6.119.198 en la campaña base a 6.631.528 en la campaña con reformas. Los resultados se obtienen ejecutando `node --import tsx --test src/game/economy.test.ts`.
 
-La simulación utiliza un deflactor común y una representación agregada de envejecimiento, formación, demanda, inversión y rotación. Los coeficientes y los datos de las ramas productivas podrán recalibrarse conforme se amplíen las fuentes y los sistemas. Energía representa actividad monetaria. Los balances físicos de materiales y energía, el comercio y los precios sectoriales, las empresas y su propiedad, el sistema presupuestario futuro, la incorporación económica territorial y la evolución de ciudades e infraestructuras quedan para las fases indicadas en el [roadmap](roadmap.md). Las medidas futuras de inmigración pueden reutilizar los flujos del modelo. Los ministerios y la interfaz consultan el estado compartido mediante las vistas y consultas actuales.
+La simulación utiliza un deflactor común y una representación agregada de envejecimiento, formación, demanda, inversión y rotación. Los coeficientes se pueden recalibrar cuando se amplíen las fuentes. Los balances físicos tienen cobertura parcial y el mercado agregado usa precios de referencia. Las empresas, la formación detallada de precios, el comercio bilateral, el presupuesto, la incorporación económica territorial y la evolución de ciudades e infraestructuras se desarrollarán en las fases del [roadmap](roadmap.md). Las medidas futuras de inmigración pueden reutilizar los flujos existentes.

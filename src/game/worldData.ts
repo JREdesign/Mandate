@@ -19,6 +19,7 @@ import { createTerritorialEconomy } from './economy/model';
 import { projectEconomy, unemploymentRate } from './economy/accounts';
 import { SPAIN_ECONOMY_SEEDS, SPAIN_PRODUCT_TAX_RATE } from './economy/spain';
 import type { RegionEconomySeed } from './economy/types';
+import { resourceProfileForNation } from './resources/model';
 
 /** While core systems are being built, gameplay is focused exclusively on Spain ("724") */
 export const LOCKED_PLAYABLE_NATION_ID = '724';
@@ -29,9 +30,9 @@ export const TERRITORIAL_ECONOMY_PROFILES: Partial<Record<string, { seeds: reado
   '724': { seeds: SPAIN_ECONOMY_SEEDS, productTaxRate: SPAIN_PRODUCT_TAX_RATE },
 };
 
-export function initialTerritorialEconomy(nation: Nation, date: string) {
+export function initialTerritorialEconomy(nation: Nation, date: string, seed = 0) {
   const profile = TERRITORIAL_ECONOMY_PROFILES[nation.id];
-  return profile && createTerritorialEconomy(nation, date, profile.seeds, profile.productTaxRate);
+  return profile && createTerritorialEconomy(nation, date, profile.seeds, profile.productTaxRate, resourceProfileForNation(nation.id), seed);
 }
 
 interface RawNationSeed {
@@ -413,13 +414,13 @@ export function createInitialGameState(
 ): GameState {
   const nations = buildInitialNations();
   const playerNationId = LOCKED_PLAYABLE_NATION_ID;
-  const territorialEconomy = initialTerritorialEconomy(nations[playerNationId], CAMPAIGN_START_DATE);
-  if (territorialEconomy) nations[playerNationId] = projectEconomy(nations[playerNationId], territorialEconomy);
   const politics = createInitialPoliticalState(CAMPAIGN_START_DATE);
   const rulingParty =
     politics.parties.find((p) => p.id === politics.rulingPartyId) ?? politics.parties[0];
   const leader = buildLeaderFromParty(rulingParty, politics.playerRole);
   const civic = withForeignLeaders(createCivicState(politics, nations[playerNationId], campaignSeed), FOREIGN_LEADERS_REFERENCE_DATE, nations);
+  const territorialEconomy = initialTerritorialEconomy(nations[playerNationId], CAMPAIGN_START_DATE, civic.seed);
+  if (territorialEconomy) nations[playerNationId] = projectEconomy(nations[playerNationId], territorialEconomy);
   if (territorialEconomy) civic.performance.unemployment = unemploymentRate(territorialEconomy.history.initial.national);
   const ideology = civic.ideology.history[0];
   if (ideology) ideology.date = CAMPAIGN_START_DATE;

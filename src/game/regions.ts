@@ -3,6 +3,7 @@ import { feature } from 'topojson-client';
 import type { Topology, GeometryCollection, MultiPolygon, Polygon } from 'topojson-specification';
 import { CAPITAL_LOCATIONS } from './capitalLocations';
 import { MAP_CITIES } from './geography';
+import { SPAIN_PROVINCIAL_CAPITALS, municipalMarkerSize } from './spainCities';
 import { SMALL_ISLAND_AREAS_KM2, SPAIN_REGION_PROFILES } from './regionProfiles';
 import type { GameState, MapCity, MapRegionMeta, Nation } from './types';
 
@@ -58,6 +59,7 @@ const areaFormat = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
 
 export const REGION_DETAIL_ZOOM = 4.5;
 export const PROVINCE_DETAIL_ZOOM = 12;
+export const MAX_MAP_ZOOM = 640;
 
 export function formatRegionArea(areaKm2: number): string {
   if (!Number.isFinite(areaKm2) || areaKm2 <= 0) return 'Sin superficie disponible';
@@ -128,7 +130,8 @@ export function buildWorldRegionsAtlas(
   const regionsByOriginalNation: Record<string, MapRegionMeta[]> = {};
   const provincesByRegionId: Record<string, MapRegionMeta[]> = {};
 
-  for (const shape of feature(topology, topology.objects.regions).features) {
+  const regionFeatures = feature(topology, topology.objects.regions).features;
+  for (const shape of regionFeatures) {
     const properties = shape.properties as Partial<RawRegionProps> | undefined;
     if (!properties?.id || !properties.n) continue;
     const mappedAreaKm2 = geoArea(shape) * EARTH_RADIUS_KM ** 2;
@@ -175,6 +178,15 @@ export function buildWorldRegionsAtlas(
     const provinceId = province?.properties?.id;
     return provinceId && regionsById[provinceId]?.parentRegionId === city.regionId ? { ...city, provinceId } : city;
   });
+  const spanishRegions = regionFeatures.filter(shape => shape.properties?.n === '724');
+  for (const [code, id, name, referencePopulation, lon, lat] of SPAIN_PROVINCIAL_CAPITALS) {
+    const province = regionsById[`ES-P-${code}`];
+    const regionId = province?.parentRegionId ?? spanishRegions.find(shape => geoContains(shape, [lon, lat]))?.properties?.id;
+    if (regionId) cities.push({
+      id, name, lon, lat, regionId, provinceId: province?.id, provincialCapital: true, referencePopulation,
+      capitalOfNationId: id === 'madrid' ? '724' : undefined, size: municipalMarkerSize(referencePopulation),
+    });
+  }
   for (const [nationId, name, regionId, lon, lat] of CAPITAL_LOCATIONS) {
     if (regionsById[regionId]?.nationId === nationId) {
       cities.push({ id: `capital-${nationId}`, name, regionId, lon, lat, capitalOfNationId: nationId });

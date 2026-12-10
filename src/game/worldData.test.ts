@@ -91,17 +91,32 @@ test('every country or territory in the map belongs to exactly one continent in 
   assert.equal(nations['724'].continentId, 'europa');
 });
 
-test('Spanish city markers lie inside their regions and cover every Spanish territory in the atlas', () => {
+test('all Spanish provinces have a capital with a population-based marker inside the province', () => {
   const topology: WorldRegionsTopology = JSON.parse(readFileSync(new URL('../../public/world-regions-10m.topo.json', import.meta.url), 'utf8'));
-  const atlas = buildWorldRegionsAtlas(topology);
+  const provinces: ProvinceCatalog = JSON.parse(readFileSync(new URL('../../public/world-provinces-10m.json', import.meta.url), 'utf8'));
+  const spain: ProvinceTopology = JSON.parse(readFileSync(new URL('../../public/provinces/724.topo.json', import.meta.url), 'utf8'));
+  const atlas = buildWorldRegionsAtlas(topology, provinces, spain);
   const features = feature(topology, topology.objects.regions).features;
+  const provinceFeatures = feature(spain, spain.objects.provinces).features;
   const cities = atlas.cities.filter(city => atlas.regionsById[city.regionId].nationId === '724');
-  assert.equal(cities.length, MAP_CITIES.length);
-  assert.deepEqual(cities.filter(city => city.size === 'grande').map(city => city.id), ['madrid', 'barcelona', 'valencia']);
+  assert.equal(cities.length, MAP_CITIES.length + 50);
+  const capitals = cities.filter(city => city.provincialCapital);
+  const expectedProvinces = atlas.territorialUnits.filter(unit => unit.nationId === '724' && unit.parentRegionId);
+  assert.deepEqual(capitals.map(capital => capital.provinceId).sort(), expectedProvinces.map(province => province.id).sort());
+  for (const city of capitals) {
+    const province = provinceFeatures.find(shape => shape.properties?.id === city.provinceId);
+    assert.ok(province && geoContains(province, [city.lon, city.lat]), city.name);
+    assert.equal(city.regionId, atlas.regionsById[city.provinceId!].parentRegionId);
+  }
+  for (const [id, population, size] of [['teruel', 36_655, 'pequeña'], ['logrono', 152_150, 'mediana'], ['madrid', 3_506_730, 'grande']] as const) {
+    const city = capitals.find(capital => capital.id === id);
+    assert.equal(city?.referencePopulation, population);
+    assert.equal(city?.size, size);
+  }
   assert.deepEqual(new Set(cities.map(city => city.size)), new Set(['grande', 'mediana', 'pequeña']));
   const covered = new Set(cities.map(city => city.regionId));
   assert.deepEqual([...covered].sort(), atlas.regionsByOriginalNation['724'].map(region => region.id).sort());
-  for (const city of cities) {
+  for (const city of cities.filter(item => !item.provincialCapital)) {
     const territory = features.find(region => (region.properties as { id: string })?.id === city.regionId);
     assert.ok(territory && geoContains(territory, [city.lon, city.lat]), city.name);
   }

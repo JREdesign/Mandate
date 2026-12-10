@@ -1,12 +1,17 @@
-import { daysBetween, isValidIsoDate } from '../calendar';
+import { addMonths, daysBetween, isValidIsoDate } from '../calendar';
 import { clamp } from '../policies';
+import { latestResources } from '../resources/history';
+import { createResourceEconomy, closeResourceMonth, materialStress, resourceProfileById, technologyDiffusion, validResourceEconomy } from '../resources/model';
+import type { ResourceProfile } from '../resources/types';
+import { groupSiteLabor, planSiteLabor, seedSiteLabor } from '../resources/workforce';
 import type { GameState, Nation } from '../types';
 import { latestEconomy, perCapita, projectEconomy, summarizeRegion, takeSnapshot, unemploymentRate } from './accounts';
 import { ACTIVITY_BY_ID } from './activities';
 import { EMPTY_FLOWS, evolvePopulation, migrateInternally, mortalityExposure, populationSize, trainWorkers } from './demography';
 import { allocateGrades, count, employment } from './labor';
-import { evolveProduction, prepareActivities } from './production';
-import { ECONOMIC_SECTORS, GRADES, type Counts, type EconomicSector, type EconomyFigures, type EconomySnapshot, type RegionEconomy, type RegionEconomySeed, type TerritorialEconomy } from './types';
+import { evolveProduction, prepareActivities, realValueAdded } from './production';
+import { ECONOMIC_SECTORS, GRADES, type Counts, type EconomicSector, type EconomyFigures, type EconomySnapshot,
+  type PopulationFlows, type RegionEconomy, type RegionEconomySeed, type TerritorialEconomy } from './types';
 
 const MONTHLY_HISTORY_LIMIT = 24;
 const monthNumber = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
@@ -26,13 +31,16 @@ function developmentTarget(figures: EconomyFigures, technology: number): number 
     + skill * 18 + diversity * 8, 0, 100);
 }
 
-export function createTerritorialEconomy(nation: Nation, date: string, seeds: readonly RegionEconomySeed[], productTaxRate: number): TerritorialEconomy {
+export function createTerritorialEconomy(nation: Nation, date: string, seeds: readonly RegionEconomySeed[], productTaxRate: number,
+  resourceProfile?: ResourceProfile, seed = 0): TerritorialEconomy {
   const profileTotal = count(seeds.map(seed => seed.gdpWeight));
   // The regional shares allocate the scenario's existing GDP in USD billions.
   const valueAddedPerWeight = nation.gdp / (1 + productTaxRate) / profileTotal;
+  const siteGroups = resourceProfile && groupSiteLabor(resourceProfile);
   const regions = Object.fromEntries(seeds.map(seed => {
     const { id, name, population, potentials } = seed;
-    const activities = prepareActivities(seed, seed.gdpWeight * valueAddedPerWeight, nation.technology);
+    const activities = prepareActivities(seed, seed.gdpWeight * valueAddedPerWeight, nation.technology,
+      siteGroups ? seedSiteLabor(siteGroups[id]) : undefined);
     const unemployed = allocateGrades(seed.active - seed.employed, [.58, .34, .08]);
     const active: Counts = [...unemployed];
     for (const activity of Object.values(activities)) {
@@ -57,7 +65,8 @@ export function createTerritorialEconomy(nation: Nation, date: string, seeds: re
     priceImpulse: 0, demandImpulse: 0, sectorImpulses: {}, appliedPolicies: {}, lastProcessedDate: date,
   } as const;
   const history = { initial: takeSnapshot(economy, date, 0), monthly: [], annual: [] };
-  return { ...economy, history };
+  const resources = resourceProfile ? createResourceEconomy(resourceProfile, regions, date, nation.technology, seed, history.initial.national.realGdp) : undefined;
+  return { ...economy, history, resources };
 }
 
 /** Growth impulses affect demand at the monthly update. Published GDP and real growth come from accounts. */
@@ -83,19 +92,48 @@ export function applyMaterialPolicy(economy: TerritorialEconomy, id: string, tar
   return { ...economy, appliedPolicies: { ...economy.appliedPolicies, [id]: previous + (target - previous) * share } };
 }
 
-function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string): TerritorialEconomy {
+function addPopulationFlows(first: PopulationFlows, second: PopulationFlows): PopulationFlows {
+  const sum = { ...first };
+  for (const id of Object.keys(EMPTY_FLOWS) as (keyof PopulationFlows)[]) sum[id] += second[id];
+  return sum;
+}
+
+function recordEconomyMonth(history: TerritorialEconomy['history'], snapshot: EconomySnapshot): TerritorialEconomy['history'] {
+  const year = addMonths(snapshot.date, -1).slice(0, 4);
+  const accrued = history.yearFlows?.year === year ? history.yearFlows : undefined;
+  const previous = accrued?.regions ?? {};
+  const months = (accrued?.months ?? 0) + 1;
+  const regions = Object.fromEntries(Object.entries(snapshot.regions).map(([id, figures]) => [
+    id, addPopulationFlows(previous[id] ?? EMPTY_FLOWS, figures.flows),
+  ]));
+  const monthly = [...history.monthly, snapshot].slice(-MONTHLY_HISTORY_LIMIT);
+  if (!snapshot.date.endsWith('-01-01')) return { ...history, monthly, yearFlows: { year, months, regions } };
+  const annual: EconomySnapshot = { ...snapshot, flowMonths: months,
+    regions: Object.fromEntries(Object.entries(snapshot.regions).map(([id, figures]) => [id, { ...figures, flows: regions[id] }])),
+    national: { ...snapshot.national, flows: Object.values(regions).reduce(addPopulationFlows, EMPTY_FLOWS) },
+  };
+  return { ...history, monthly, annual: [...history.annual, annual], yearFlows: undefined };
+}
+
+function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, seed: number): TerritorialEconomy {
   const previous = latestEconomy(economy);
   const month = monthNumber(date);
   const from = economy.history.monthly.find(snapshot => monthNumber(snapshot.date) === month - 12) ?? economy.history.initial;
   const span = month - monthNumber(from.date);
   const national = previous.national;
+  const physical = economy.resources;
+  const resourceProfile = physical && resourceProfileById(physical.profileId);
+  const siteGroups = resourceProfile && groupSiteLabor(resourceProfile, physical);
+  const previousEnvironment = physical && latestResources(physical).environment.pressure;
   const attractions = Object.fromEntries(Object.values(economy.regions).map(region => {
     const figures = previous.regions[region.id];
     const opportunity = (unemploymentRate(national) - unemploymentRate(figures)) / 24;
     const relativeIncome = perCapita(figures.realGdp, figures.population) / Math.max(1, perCapita(national.realGdp, national.population)) - 1;
     const availableJobs = count(figures.vacancies) / Math.max(1, count(figures.active));
+    const regionPressure = physical?.current.regions[region.id]?.environment.pressure ?? previousEnvironment ?? 0;
+    const environment = (regionPressure - (previousEnvironment ?? regionPressure)) / 250;
     return [region.id, clamp(opportunity + relativeIncome * .50 + availableJobs * 1.8
-      + (figures.development - national.development) / 160, -1, 1)];
+      + (figures.development - national.development) / 160 - environment, -1, 1)];
   }));
   const policy = (id: string) => economy.appliedPolicies[id] ?? 0;
   const education = clamp(policy('becas') * .55 - policy('tasas-universidad') * .48 + policy('investigacion') * .10, -3, 5);
@@ -114,24 +152,33 @@ function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string):
       sectorImpulses: economy.sectorImpulses, support, research: clamp(policy('investigacion'), -3, 6),
       laborCost: clamp(policy('smi') * .25 + policy('cotizacion-patronal') * .13, -2.6, 3.8),
       workingHours: policy('jornada'), populationChange,
-    }, month);
-    const evolved = { ...region, activities };
-    const figures = summarizeRegion(evolved, priceIndex, economy.productTaxRate);
-    return [region.id, { ...evolved,
-      growth: annualizedGrowth(from.regions[region.id].realGdp, figures.realGdp, span),
-      development: clamp(region.development + (developmentTarget(figures, nation.technology) - region.development) * .022, 0, 100),
-    }];
+    }, month, siteGroups ? planSiteLabor(siteGroups[region.id]) : undefined);
+    return [region.id, { ...region, activities }];
   }));
+  const fromDate = addMonths(date, -1);
+  const start = physical?.history.initial.from;
+  const resources = physical && resourceProfile ? closeResourceMonth(physical, resourceProfile, regions, {
+    from: start && start > fromDate ? start : fromDate, to: date, seed, technology: nation.technology,
+  }, economy.productTaxRate) : undefined;
+
+  for (const [regionId, evolved] of Object.entries(regions)) {
+    if (resources) {
+      for (const [id, activity] of Object.entries(evolved.activities)) {
+        const base = realValueAdded(economy.regions[regionId].activities[id] ?? activity);
+        activity.growth = base > .0001 ? (realValueAdded(activity) / base - 1) * 100 : 0;
+      }
+    }
+    const figures = summarizeRegion(evolved, priceIndex, economy.productTaxRate);
+    evolved.growth = annualizedGrowth(from.regions[regionId].realGdp, figures.realGdp, span);
+    evolved.development = clamp(evolved.development + (developmentTarget(figures, nation.technology) - evolved.development) * .022, 0, 100);
+  }
   const next = {
-    ...economy, regions, priceIndex, accruedPrices: 1, demandImpulse: economy.demandImpulse * .60,
+    ...economy, regions, resources, priceIndex, accruedPrices: 1, demandImpulse: economy.demandImpulse * .60,
     sectorImpulses: Object.fromEntries(Object.entries(economy.sectorImpulses).map(([key, value]) => [key, value * .60])),
   };
   const snapshot = takeSnapshot(next, date, 0);
   snapshot.national.growth = annualizedGrowth(from.national.realGdp, snapshot.national.realGdp, span);
-  return { ...next, history: {
-    ...economy.history, monthly: [...economy.history.monthly, snapshot].slice(-MONTHLY_HISTORY_LIMIT),
-    annual: date.slice(5, 7) === '01' ? [...economy.history.annual, snapshot] : economy.history.annual,
-  } };
+  return { ...next, history: recordEconomyMonth(economy.history, snapshot) };
 }
 
 export function advanceTerritorialDay(state: GameState): GameState {
@@ -147,8 +194,15 @@ export function advanceTerritorialDay(state: GameState): GameState {
   // Event-driven inflation dissipates. The policy changes applied to the underlying rate remain.
   const inflation = daily.priceImpulse ? clamp(nation.inflation - daily.priceImpulse * .40, .2, 24) : nation.inflation;
   const priceImpulse = daily.priceImpulse + inflation - nation.inflation;
-  const monthly = evolveMonth({ ...daily, priceImpulse }, nation, currentDate);
-  return { ...state, territorialEconomy: monthly, nations: { ...state.nations, [nation.id]: projectEconomy({ ...nation, inflation }, monthly) } };
+  let monthly = evolveMonth({ ...daily, priceImpulse }, nation, currentDate, state.civic.seed);
+  // Wholesale scarcity reaches prices gradually. The trade bill remains outside the public accounts.
+  const relativeScarcity = monthly.resources ? materialStress(latestResources(monthly.resources)) : 0;
+  const scarcityInflation = clamp((relativeScarcity - .035) * .33, 0, .45);
+  const projectedInflation = clamp(inflation + scarcityInflation, .2, 24);
+  monthly = { ...monthly, priceImpulse: monthly.priceImpulse + projectedInflation - inflation };
+  const technology = nation.technology + technologyDiffusion(monthly.resources, nation.technology);
+  return { ...state, territorialEconomy: monthly,
+    nations: { ...state.nations, [nation.id]: projectEconomy({ ...nation, technology, inflation: projectedInflation }, monthly) } };
 }
 
 const nonNegative = (value: number) => Number.isFinite(value) && value >= 0;
@@ -180,6 +234,7 @@ export function validTerritorialEconomy(economy: TerritorialEconomy, nationId: s
       && expectedIds.every(id => validFigures(snapshot.regions?.[id]));
   }
   if (![economy.history.initial, ...economy.history.monthly, ...economy.history.annual].every(validSnapshot)) return false;
+  if (economy.resources && !validResourceEconomy(economy.resources, nationId, date)) return false;
   return expectedIds.every(id => {
     const region = economy.regions[id];
     if (region?.id !== id || !region.population || !region.activities || !region.potentials || !validCounts(region.active)
@@ -191,6 +246,8 @@ export function validTerritorialEconomy(economy: TerritorialEconomy, nationId: s
         && Array.isArray(activity.staff) && activity.staff.length === 3 && activity.staff.every((staff, required) =>
           validCounts(staff) && count(staff) <= activity.jobs[required] && staff.slice(0, required).every(value => value === 0))
         && [activity.capacity, activity.demand, activity.productivity, activity.workersPerUnit, activity.idleMonths].every(nonNegative)
+        && (activity.supplyFactor === undefined || activity.supplyFactor >= 0 && activity.supplyFactor <= 1)
+        && (activity.physicalValueAdded === undefined || nonNegative(activity.physicalValueAdded))
         && Number.isFinite(activity.growth);
     });
     return activityStateValid && validFigures(summarizeRegion(region, economy.priceIndex, economy.productTaxRate));

@@ -181,7 +181,7 @@ function EconomyHistory({ economy, regionId, initialView = 'general', initialSec
 }) {
   const [view, setView] = useState(initialView);
   const [sector, setSector] = useState(initialSector);
-  const rows = economyTimeline(economy).map(snapshot => ({ date: snapshot.date,
+  const rows = economyTimeline(economy, view === 'demografia').map(snapshot => ({ date: snapshot.date, flowMonths: snapshot.flowMonths,
     figures: regionId ? snapshot.regions[regionId] : snapshot.national })).filter(row => !!row.figures).reverse();
   if (!rows.length) return null;
   const cells = historyFields(rows[0].figures, view, sector);
@@ -203,12 +203,13 @@ function EconomyHistory({ economy, regionId, initialView = 'general', initialSec
       <table className="civic-table">
         <thead><tr><th scope="col">Corte</th>{cells.map(cell => <th key={cell.label} scope="col">{cell.label}</th>)}</tr></thead>
         <tbody>{rows.map(row => <tr key={row.date}>
-          <th scope="row">{formatCalendarDateShort(row.date)}{row.date === economy.history.initial.date ? ' · Inicio' : ''}</th>
+          <th scope="row">{formatCalendarDateShort(row.date)}{row.date === economy.history.initial.date ? ' · Inicio'
+            : view === 'demografia' && row.flowMonths ? ' · ' + row.flowMonths + ' meses' : ''}</th>
           {historyFields(row.figures, view, sector).map(cell => <td key={cell.label}>{cell.value}</td>)}
         </tr>)}</tbody>
       </table>
     </div>
-    {view === 'demografia' && <p className="civic-muted mt-2">Los flujos corresponden al mes que termina en cada corte.</p>}
+    {view === 'demografia' && <p className="civic-muted mt-2">Los flujos abarcan el mes de cada cierre o el periodo indicado en los cortes anuales.</p>}
   </section>;
 }
 
@@ -233,19 +234,19 @@ function RegionalRanking({ economy, title, metric, select }: {
   </section>;
 }
 
-export function RegionEconomyPanel({ economy, regionId, geography }: {
-  economy: TerritorialEconomy; regionId: string; geography: Metric[];
+export function RegionEconomyPanel({ economy, regionId, geography, physical, initialPhysical }: {
+  economy: TerritorialEconomy; regionId: string; geography: Metric[]; physical?: React.ReactNode; initialPhysical?: boolean;
 }) {
-  const [tab, setTab] = useState<'general' | 'economia' | 'empleo' | 'evolucion'>('general');
+  const [tab, setTab] = useState<'general' | 'economia' | 'empleo' | 'evolucion' | 'physical'>(initialPhysical && physical ? 'physical' : 'general');
   const figures = latestEconomy(economy).regions[regionId];
   const region = economy.regions[regionId];
   const activities = useMemo(() => productionByActivity([region]), [region]);
   const populationChange = (figures.population / Math.max(1, economy.history.initial.regions[regionId].population) - 1) * 100;
-  const tabs = { general: 'General', economia: 'Economía', empleo: 'Empleo', evolucion: 'Evolución' } as const;
+  const tabs = { general: 'General', economia: 'Economía', empleo: 'Empleo', evolucion: 'Evolución', physical: 'Energía y recursos' } as const;
 
   return <div className="space-y-3">
     <div role="group" aria-label="Ficha territorial" className="flex flex-wrap gap-2 border-b border-mandate-border pb-2">
-      {(Object.keys(tabs) as (keyof typeof tabs)[]).map(id => <button key={id} type="button" aria-pressed={tab === id}
+      {(Object.keys(tabs) as (keyof typeof tabs)[]).filter(id => id !== 'physical' || physical).map(id => <button key={id} type="button" aria-pressed={tab === id}
         className="map-control px-3 py-1.5" onClick={() => setTab(id)}>{tabs[id]}</button>)}
     </div>
     {tab === 'general' && <MetricGrid values={[
@@ -260,6 +261,7 @@ export function RegionEconomyPanel({ economy, regionId, geography }: {
     </>}
     {tab === 'empleo' && <LaborTable figures={figures} />}
     {tab === 'evolucion' && <EconomyHistory economy={economy} regionId={regionId} />}
+    {tab === 'physical' && physical}
   </div>;
 }
 

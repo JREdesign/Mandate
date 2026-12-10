@@ -17,6 +17,7 @@ import { getNationContinentId } from '../game/geography';
 import { latestEconomy, projectEconomy, unemploymentRate } from '../game/economy/accounts';
 import { hasMaterialPolicy, validTerritorialEconomy } from '../game/economy/model';
 import { policyMagnitude } from '../game/policies';
+import { createResourceEconomy, reconcileResourceFacilities, resourceOpinionSignals, resourceProfileForNation } from '../game/resources/model';
 
 const STORAGE_KEY = 'mandate_campaign_v1';
 const LEGACY_SAVE_SUFFIXES = ['_save_v5', '_save_v3', '_campaign_v2', '_campaign_v1'];
@@ -110,14 +111,18 @@ export function loadCampaign(): GameState | null {
     }
     parsed.civic = migrateCivicState(parsed);
     const nation = parsed.nations[parsed.playerNationId];
+    const physical = resourceProfileForNation(nation.id);
     if (parsed.territorialEconomy !== undefined) {
       const profile = TERRITORIAL_ECONOMY_PROFILES[nation.id];
+      if (physical && parsed.territorialEconomy?.resources) {
+        parsed.territorialEconomy.resources = reconcileResourceFacilities(parsed.territorialEconomy.resources, physical);
+      }
       if (!profile || !validTerritorialEconomy(parsed.territorialEconomy, nation.id, parsed.currentDate, profile.seeds.map(seed => seed.id))) {
         console.warn('La partida guardada contiene datos económicos incompatibles.');
         return null;
       }
     } else {
-      const economy = initialTerritorialEconomy(nation, parsed.currentDate);
+      const economy = initialTerritorialEconomy(nation, parsed.currentDate, parsed.civic.seed);
       if (economy) {
         for (const [id, text] of Object.entries(parsed.civic.enacted)) {
           if (hasMaterialPolicy(id)) economy.appliedPolicies[id] =
@@ -127,10 +132,14 @@ export function loadCampaign(): GameState | null {
       }
     }
     if (parsed.territorialEconomy) {
+      const economy = parsed.territorialEconomy;
+      if (!economy.resources && physical) {
+        economy.resources = createResourceEconomy(physical, economy.regions, parsed.currentDate, nation.technology, parsed.civic.seed, latestEconomy(economy).national.realGdp);
+      }
       const projected = projectEconomy(nation, parsed.territorialEconomy);
       parsed.nations[nation.id] = projected;
-      parsed.civic.performance.gdpGrowth = projected.gdpGrowth;
-      parsed.civic.performance.unemployment = unemploymentRate(latestEconomy(parsed.territorialEconomy).national);
+      parsed.civic.performance = { ...parsed.civic.performance, gdpGrowth: projected.gdpGrowth,
+        unemployment: unemploymentRate(latestEconomy(economy).national), ...resourceOpinionSignals(economy.resources) };
     }
     if (!parsed.civic.contacts.some(person => person.foreignOffice)) {
       const snapshotDate = LEGACY_CAMPAIGN_DATES[parsed.scenarioId] ?? FOREIGN_LEADERS_REFERENCE_DATE;

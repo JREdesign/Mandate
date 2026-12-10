@@ -25,7 +25,7 @@ export function emptyStaff(): Staffing {
   return [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
 }
 
-export function employment(activity: ActivityState): Counts {
+export function employment(activity: Pick<ActivityState, 'staff'>): Counts {
   const { staff } = activity;
   return [staff[0][0], staff[0][1] + staff[1][1], staff[0][2] + staff[1][2] + staff[2][2]];
 }
@@ -39,7 +39,7 @@ const SPECIALIZED_FIRST = [2, 1, 0] as const;
 const WORKFLOW_WEIGHTS: Counts = [1, 1.15, 1.35];
 const MONTHLY_JOB_TURNOVER = .012;
 
-export function staffingRatio(activity: ActivityState): number {
+export function staffingRatio(activity: Pick<ActivityState, 'jobs' | 'staff'>): number {
   const weightedJobs = GRADES.reduce<number>((sum, grade) => sum + activity.jobs[grade] * WORKFLOW_WEIGHTS[grade], 0);
   const filled = GRADES.reduce<number>((sum, grade) => sum + count(activity.staff[grade]) * WORKFLOW_WEIGHTS[grade], 0);
   return weightedJobs ? Math.min(1, filled / weightedJobs) : 0;

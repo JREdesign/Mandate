@@ -39,12 +39,19 @@ import {
 } from 'lucide-react';
 import type { MinistryId } from '../game/ministries';
 import { GAME_MENUS, type GameMenuId, type GameWindowTarget } from '../game/navigation';
+import type { MapLayers } from '../game/resources/mapLayers';
+import { MapLayerSelector } from './PhysicalMapLayers';
+
+export type DockMenuId = GameMenuId | 'capas';
 
 interface MinistryDockProps {
-  activeMenu: GameMenuId | null;
+  activeMenu: DockMenuId | null;
   openWindow: GameWindowTarget | null;
-  onSelectMenu: (menu: GameMenuId | null) => void;
+  onSelectMenu: (menu: DockMenuId | null) => void;
   onSelectWindow: (target: GameWindowTarget) => void;
+  mapLayers: MapLayers;
+  hasPhysicalLayers: boolean;
+  onChangeMapLayers: (layers: MapLayers) => void;
 }
 
 const menuIcons: Record<GameMenuId, LucideIcon> = {
@@ -120,7 +127,7 @@ export function renderGameSectionIcon(target: GameWindowTarget, className = 'siz
   return <Icon className={className} aria-hidden="true" />;
 }
 
-export function MinistryDock({ activeMenu, openWindow, onSelectMenu, onSelectWindow }: MinistryDockProps) {
+export function MinistryDock({ activeMenu, openWindow, onSelectMenu, onSelectWindow, mapLayers, hasPhysicalLayers, onChangeMapLayers }: MinistryDockProps) {
   const dockId = useId();
 
   return (
@@ -179,6 +186,8 @@ export function MinistryDock({ activeMenu, openWindow, onSelectMenu, onSelectWin
           </Fragment>
         );
       })}
+      <MapLayerSelector layers={mapLayers} hasPhysicalLayers={hasPhysicalLayers} expanded={activeMenu === 'capas'}
+        onToggle={() => onSelectMenu(activeMenu === 'capas' ? null : 'capas')} onChange={onChangeMapLayers} />
     </nav>
   );
 }

@@ -14,11 +14,15 @@ import { Compass, Minus, Plus } from 'lucide-react';
 import { MapCity, MapRegionMeta, Nation } from '../game/types';
 import { NationFlag } from './NationFlag';
 import { CityMarkers, placeCityMarkers } from './CityMarkers';
+import { PhysicalMapMarkers } from './PhysicalMapLayers';
+import { groupPhysicalPoints, physicalMapPoints, type MapLayers } from '../game/resources/mapLayers';
+import type { PhysicalTarget, ResourceProfile } from '../game/resources/types';
 import {
   computeIdealZoomForRegion,
   getRegionControllerId,
   isCityVisibleOnMap,
   loadProvinceLayer,
+  MAX_MAP_ZOOM,
   PROVINCE_DETAIL_ZOOM,
   REGION_DETAIL_ZOOM,
   type ProvinceLayer,
@@ -51,10 +55,14 @@ interface WorldMapProps {
   selectedCityId: string | null;
   focusTarget: MapFocusTarget | null;
   showRegionBorders: boolean;
+  layers: MapLayers;
+  resourceProfile?: ResourceProfile;
+  selectedPhysical?: PhysicalTarget;
   isTitleMode: boolean;
   onZoomChange?: (zoom: number) => void;
   onSelectRegion?: (region: MapRegionMeta | null, zoom: number) => void;
   onSelectCity: (city: MapCity | null) => void;
+  onSelectPhysical: (target: PhysicalTarget) => void;
 }
 
 interface ProjectedRegionItem {
@@ -77,7 +85,6 @@ interface ProjectedProvinceGroup {
 const MAP_WIDTH = 1040;
 const MAP_HEIGHT = 560;
 const MIN_ZOOM = 0.9;
-const MAX_ZOOM = 160;
 
 function clampPan(panX: number, panY: number, zoom: number): { x: number; y: number } {
   const maxPanX = MAP_WIDTH * 0.56 * zoom;
@@ -99,10 +106,14 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
     selectedCityId,
     focusTarget,
     showRegionBorders,
+    layers,
+    resourceProfile,
+    selectedPhysical,
     isTitleMode,
     onZoomChange,
     onSelectRegion,
     onSelectCity,
+    onSelectPhysical,
   },
   ref
 ) {
@@ -310,7 +321,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
   const centerCameraAt = useCallback((lon: number, lat: number, requestedZoom: number) => {
     const projected = projection([lon, lat]);
     if (!projected) return;
-    const targetZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, requestedZoom));
+    const targetZoom = Math.max(MIN_ZOOM, Math.min(MAX_MAP_ZOOM, requestedZoom));
     const [px, py] = projected;
     const nextPan = clampPan(
       -(px - MAP_WIDTH / 2) * targetZoom,
@@ -344,7 +355,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
       setZoom((prevZoom) => {
         const nextZoom = Math.max(
           MIN_ZOOM,
-          Math.min(MAX_ZOOM, Number((prevZoom * factor).toFixed(2)))
+          Math.min(MAX_MAP_ZOOM, Number((prevZoom * factor).toFixed(2)))
         );
         if (nextZoom === prevZoom) return prevZoom;
 
@@ -475,13 +486,23 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
     if (!atlas || isTitleMode) return [];
     const territory = { nations, regionControllers, playerNationId };
     return atlas.cities.flatMap(city => {
+      if (city.capitalOfNationId ? !layers.capitals : !layers.cities) return [];
       if (!isCityVisibleOnMap(city, atlas, territory)) return [];
       if (!city.capitalOfNationId && city.size === 'pequeña' && zoom < 12 && city.id !== selectedCityId) return [];
       const point = projection([city.lon, city.lat]);
       return point ? [{ city, x: point[0] * scale + offsetX, y: point[1] * scale + offsetY }] : [];
     });
-  }, [atlas, isTitleMode, nations, regionControllers, playerNationId, projection, offsetX, offsetY, scale, zoom, selectedCityId]);
+  }, [atlas, isTitleMode, nations, regionControllers, playerNationId, projection, offsetX, offsetY, scale, zoom,
+    selectedCityId, layers.capitals, layers.cities]);
   const cityMarkers = useMemo(() => placeCityMarkers(cityPoints, viewportSize, selectedCityId), [cityPoints, viewportSize, selectedCityId]);
+  const physicalMarkers = useMemo(() => {
+    if (!resourceProfile || !atlas || isTitleMode) return [];
+    const points = physicalMapPoints(resourceProfile, layers, zoom).flatMap(point => {
+      const xy = projection([point.lon, point.lat]);
+      return xy ? [{ ...point, x: xy[0] * scale + offsetX, y: xy[1] * scale + offsetY }] : [];
+    });
+    return groupPhysicalPoints(points, viewportSize, zoom);
+  }, [resourceProfile, atlas, isTitleMode, layers, zoom, projection, scale, offsetX, offsetY, viewportSize]);
 
   const internalBorderOpacity = !showRegionBorders
     ? 0
@@ -709,13 +730,14 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
   );
 
   const handleWheel = (e: React.WheelEvent) => {
+    if ((e.target as Element | null)?.closest('[data-map-ui="true"]')) return;
     e.preventDefault();
     const factor = e.deltaY < 0 ? 1.3 : 0.77;
     zoomTowardPoint(factor, e.clientX, e.clientY);
   };
 
   const handleDoubleClick = (e: React.MouseEvent) => {
-    if (dragStartRef.current.moved) return;
+    if (dragStartRef.current.moved || (e.target as Element | null)?.closest('[data-map-ui="true"]')) return;
     zoomTowardPoint(2.1, e.clientX, e.clientY);
   };
 
@@ -942,6 +964,9 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
           onSelect={onSelectCity}
           onExpand={city => centerCameraAt(city.lon, city.lat, Math.max(4, zoom * 2.4))}
         />
+      )}
+      {!isTitleMode && (
+        <PhysicalMapMarkers clusters={physicalMarkers} selected={selectedPhysical} viewport={viewportSize} onSelect={onSelectPhysical} />
       )}
 
       {/* Loading Indicator while 10m Atlas Loads */}

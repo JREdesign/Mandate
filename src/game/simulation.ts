@@ -22,6 +22,7 @@ import { expireTemporaryRecords } from './retention';
 import { countryLeaders } from './foreignLeaders';
 import { addDemandImpulse } from './economy/model';
 import { reportEconomy } from './economy/reporting';
+import { reportResources } from './resources/reporting';
 import type { EconomicSector } from './economy/types';
 import { signedPoints } from './policies';
 import {
@@ -794,6 +795,11 @@ function simulateCalendarDay(state: GameState): DaySimulationResult {
   if (economicReport) {
     next = economicReport.state;
     generatedEvents.push(economicReport.news);
+  }
+  const physicalReport = reportResources(state, next);
+  if (physicalReport) {
+    next = physicalReport.state;
+    generatedEvents.push(...physicalReport.news);
   }
   return {
     nextState: advancePrivateMessages(expireTemporaryRecords(addNews(next, generatedEvents))),

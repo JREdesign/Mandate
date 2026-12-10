@@ -72,8 +72,10 @@ export function latestEconomy(economy: TerritorialEconomy): EconomySnapshot {
   return economy.history.monthly.at(-1) ?? economy.history.initial;
 }
 
-export function economyTimeline(economy: TerritorialEconomy): EconomySnapshot[] {
-  return [...new Map([economy.history.initial, ...economy.history.annual, ...economy.history.monthly]
+export function economyTimeline(economy: TerritorialEconomy, annualFlows = false): EconomySnapshot[] {
+  const { initial, annual, monthly } = economy.history;
+  const timeline = annualFlows ? [initial, ...monthly, ...annual] : [initial, ...annual, ...monthly];
+  return [...new Map(timeline
     .map(snapshot => [snapshot.date, snapshot])).values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 

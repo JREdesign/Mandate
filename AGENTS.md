@@ -12,6 +12,8 @@
 - Conserva la filosofía del proyecto y la coherencia visual y funcional de la interfaz. Reutiliza sistemas, modelos y componentes existentes para resolver cada necesidad una sola vez.
 - Mantén módulos pequeños con responsabilidades claras. Justifica las refactorizaciones y las dependencias externas por una necesidad de la tarea. Prefiere soluciones sencillas que admitan ampliaciones.
 - Separa los datos de cada país de las reglas compartidas. Usa identificadores estables, deriva los datos de su fuente principal y da a los valores, modificadores y efectos una función verificable en la simulación.
+- Las instalaciones usan el empleo y el VAB de su actividad existente. Distingue reservas, capacidades y flujos, y conserva la unidad y el periodo de los datos físicos y monetarios.
+- Las instalaciones usan el empleo y el VAB de su actividad existente. Distingue reservas, capacidades y flujos, y conserva la unidad y el periodo de los datos físicos y monetarios.
 - Integra cada proceso con el reloj de juego y sus distintos modos de avance. Las partidas actuales son de prueba. Reserva las migraciones extensas de partidas para solicitudes expresas.
 - Limita los cambios al alcance solicitado. Realiza commits, publicaciones en GitHub u operaciones destructivas solo con autorización.
 

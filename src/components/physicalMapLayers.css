@@ -1,0 +1,36 @@
+.map-layer-trigger { margin-inline-start: auto; }
+.map-layer-options {
+  inset-inline: auto 0;
+  width: min(21rem, 100%);
+  grid-template-columns: minmax(0, 1fr);
+  padding: .65rem;
+}
+.map-layer-options legend { margin-bottom: 5px; }
+.map-layer-options input { accent-color: #e7c982; }
+.map-layer-entries { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); }
+@media (max-width: 46rem) {
+  .map-layer-trigger { margin-inline-start: 0; grid-column: -2 / -1; }
+}
+.physical-map-markers { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+.physical-map-marker {
+  pointer-events: auto; position: absolute; display: grid; place-items: center; transform: translate(-50%, -50%);
+  width: 23px; height: 23px; border: 1px solid currentColor; border-radius: 4px; background: #101f2ef5;
+  box-shadow: 0 2px 6px #0009; color: #f5ddaa; font-size: 11px; font-weight: 600; cursor: pointer;
+}
+.physical-map-marker[data-marker-category='power'] { color: #ffda57; }
+.physical-map-marker[data-marker-category='industry'] { color: #ff9f56; }
+.physical-map-marker[data-marker-category='deposit'] {
+  width: 32px; height: 32px; border: 0; background: transparent; box-shadow: none; color: #d7ad82;
+}
+.physical-deposit-outline { position: absolute; inset: 0; width: 100%; height: 100%; }
+.physical-deposit-outline path { fill: #101f2ef5; stroke: currentColor; stroke-width: 1.5px; stroke-linejoin: round; }
+.physical-marker-icon { width: 14px; height: 14px; }
+[data-marker-category='deposit'] .physical-marker-icon { position: relative; width: 13px; height: 13px; translate: 0 -3px; }
+.physical-map-marker:hover, .physical-map-marker:focus-visible, .physical-map-marker[aria-current='true'] {
+  outline: 1px solid #fff3ce; outline-offset: 2px; z-index: 2;
+}
+.physical-marker-popover {
+  pointer-events: auto; position: absolute; z-index: 3; width: min(240px, calc(100vw - 24px)); max-height: 180px;
+  overflow: auto; padding: 8px; border-top: 1px solid var(--color-mandate-accent); background: var(--color-mandate-panel);
+  box-shadow: 0 8px 20px #000b;
+}

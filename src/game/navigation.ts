@@ -3,6 +3,7 @@ import { LAW_BY_ID } from './civicData';
 import { newsReferenceLabel } from './news';
 import { GROUP_BY_ID, type OrganizationCategory } from './organizations';
 import type { GameState, NewsReference } from './types';
+import type { PhysicalTarget } from './resources/types';
 
 export const SOCIETY_SECTIONS = [
   { id: 'personalidades', label: 'Personalidades', category: undefined },
@@ -58,7 +59,7 @@ export type ReferenceWindowTarget = Exclude<GameWindowTarget, { menu: 'estado' |
 
 export function newsReferenceDestination(
   state: GameState, reference: NewsReference,
-): { contactId: string } | { window: GameWindowTarget; focusId?: string } | undefined {
+): { contactId: string } | { window: GameWindowTarget; focusId?: string } | { physical: PhysicalTarget } | undefined {
   if (!newsReferenceLabel(state, reference)) return;
   const { id } = reference;
   switch (reference.kind) {
@@ -78,5 +79,8 @@ export function newsReferenceDestination(
     case 'region': return { window: { menu: 'territorio', id: 'regiones' }, focusId: id };
     case 'law': return { window: { menu: 'ministerios', id: LAW_BY_ID[id].ministry }, focusId: id };
     case 'issue': return { window: { menu: 'indicadores', id: 'opinion-publica' }, focusId: id };
+    case 'resource': return { window: { menu: 'territorio', id: 'recursos-naturales' }, focusId: id };
+    case 'facility':
+    case 'deposit': return { physical: { kind: reference.kind, id } };
   }
 }

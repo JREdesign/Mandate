@@ -10,7 +10,7 @@ Las orientaciones aprobadas, los parámetros abiertos y las ampliaciones reserva
 
 ### Escenario único
 
-Todas las partidas nuevas empiezan el **1 de enero de 2027**. España es el primer país jugable. La campaña reutiliza las referencias contrastadas de la Fase 2 con sus fechas de origen y distingue los datos estimados y los parámetros de simulación. Después del inicio, los acontecimientos y las decisiones producen una historia propia. [Datos de partida](economia-territorial.md#datos-de-partida-y-conciliación)
+Todas las partidas nuevas empiezan el **1 de enero de 2027**. España es el primer país jugable. La campaña usa referencias fechadas para la economía y para el inventario físico y distingue los datos estimados y los parámetros de simulación. Después del inicio, los acontecimientos y las decisiones producen una historia propia. [Economía](economia-territorial.md#datos-de-partida-y-conciliación) · [Inventario físico](recursos-energia-medioambiente.md#inventario-español-y-fuentes)
 
 ### Profundidad e incorporación de territorios
 
@@ -24,7 +24,7 @@ Al incorporar un territorio, su estado detallado debe reflejar la evolución eco
 
 La unidad principal será la gran región, principalmente la comunidad autónoma o una división equivalente en España. Las provincias y otras subdivisiones sirven para el control, la geografía y la localización de actividades, recursos, ciudades e instalaciones.
 
-Cada gran región puede evolucionar en población, población activa, empleo, paro, cualificación, PIB, PIB por habitante, crecimiento, desarrollo y producción monetaria, incluida la de las actividades energéticas. Está previsto añadir recursos, energía física, empresas, infraestructuras, estabilidad, opinión y valoración del Gobierno nacional, y representantes territoriales.
+Cada gran región puede evolucionar en población, población activa, empleo, paro, cualificación, PIB, PIB por habitante, crecimiento, desarrollo y producción. Los cortes incluyen generación, consumo, extracción, reservas, emisiones y presión ambiental. Las empresas, las infraestructuras jugables, la opinión territorial detallada y los representantes regionales siguen en el [roadmap](roadmap.md).
 
 | Indicador nacional | Base territorial |
 | --- | --- |
@@ -51,7 +51,7 @@ El catálogo productivo tendrá un detalle intermedio. La referencia de alrededo
 | Agricultura, ganadería y pesca | Cultivos, ganadería, alimentos primarios, pesca, acuicultura y explotación forestal. | Agricultura. |
 | Industria convencional | Minería, siderurgia, metalurgia, automoción, maquinaria, química, alimentación, materiales de construcción y manufacturas. | Industria. |
 | Comercio y servicios | Comercio, turismo, hostelería, banca, seguros, servicios profesionales, transporte, logística y entretenimiento. | Economía como visión de conjunto y la cartera competente en cada actividad. |
-| Energía | Combustibles, generación eléctrica y otras actividades energéticas. | Industria es una propuesta para la gestión principal. El nombre Industria y Energía sigue en debate. |
+| Energía | Combustibles, generación eléctrica y otras actividades energéticas. | Industria ofrece el cuadro energético y el seguimiento de instalaciones y extracción. |
 | Alta tecnología | Inteligencia artificial, robótica, sector aeroespacial, aeronáutica avanzada, semiconductores, computación cuántica, biotecnología, tecnología médica, telecomunicaciones, ciberseguridad, software, baterías, automatización, materiales avanzados y tecnología militar avanzada. | Ciencia como cartera principal. |
 | Construcción | Edificación residencial, comercial, industrial e infraestructuras. | Vivienda, Transporte y las carteras responsables de las instalaciones. |
 
@@ -69,7 +69,7 @@ La propiedad puede ser pública, privada o mixta. Las nacionalizaciones y privat
 
 ### Recursos y abastecimiento
 
-Los recursos naturales tendrán efectos económicos, industriales, territoriales y geoestratégicos. Este catálogo es orientativo.
+Los recursos naturales tienen efectos económicos, industriales, territoriales y geoestratégicos a través de su extracción y suministro.
 
 | Familia | Ejemplos |
 | --- | --- |
@@ -79,13 +79,15 @@ Los recursos naturales tendrán efectos económicos, industriales, territoriales
 | Metales preciosos | Oro, plata y platino. |
 | Minerales no metálicos | Caliza, yeso, fosfatos, potasa, sal y arena industrial. |
 | Renovables y naturales | Agua dulce, bosques, suelo agrícola y recursos pesqueros. |
-| Potencial energético | Solar, eólico, hidroeléctrico y geotérmico. |
+| Potencial energético | Solar, eólico, hidroeléctrico, geotérmico y biomasa. |
 
-El petróleo y el gas tienen especial importancia para la seguridad energética. La disponibilidad de recursos puede afectar a dependencia exterior, competitividad, comercio, diplomacia, sanciones, embargos e interés geoestratégico. Los recursos no renovables pueden tener reservas, capacidad de extracción, producción, demanda, comercio y precios de referencia. La extracción reduce las reservas y una futura prospección podría ampliar las conocidas. La explotación de los recursos renovables incorporará su disponibilidad y regeneración.
+El petróleo y el gas tienen especial importancia para la seguridad energética. Los recursos agotables distinguen reserva explotable, capacidad y producción. El agotamiento reduce o detiene la extracción. En los renovables se simulan existencias y regeneración o se conservan dotaciones, según el recurso. Los contratos, las sanciones y el descubrimiento de reservas quedan para fases propias.
 
-La producción depende de insumos adecuados. El hierro abastece a la siderurgia, el petróleo al refino y la petroquímica, el gas a generación e industria, el litio a las baterías, el cobre a la actividad eléctrica y electrónica, los fosfatos a los fertilizantes, la madera a las industrias forestales y el uranio a la generación nuclear. Son relaciones ilustrativas, con cadenas que se representarán a un nivel agregado.
+La producción depende de insumos adecuados. El hierro abastece a la siderurgia, el petróleo al refino y la petroquímica, el gas a generación e industria, el litio a las baterías, el cobre a la actividad eléctrica y electrónica, los fosfatos a los fertilizantes, la madera a las industrias forestales y el uranio a la generación nuclear. Estas cadenas se simulan a nivel agregado. Los déficits afectan a la producción y a la contratación.
 
-El abastecimiento se gestionará automáticamente cuando sea posible. Las importaciones pueden cubrir carencias según la disponibilidad comercial y la capacidad económica, y los excedentes pueden exportarse. La autosuficiencia es una opción estratégica. La gestión ordinaria usa flujos agregados y deja el detalle de almacenes, rutas o envíos para una futura decisión específica.
+El suministro se reparte automáticamente. Las importaciones cubren demanda hasta sus techos de disponibilidad, y los excedentes se exportan hasta el límite exterior. El cierre mensual separa electricidad, combustibles, consumo final y dependencia energética. La electricidad puede abastecer a un territorio distinto del que la genera.
+
+Las instalaciones son entidades persistentes con conservación y cinco niveles de modernización. Usan la mano de obra de su propia actividad y su producción física determina el valor añadido que se registra en ella. Emisiones y presión local derivan de la operación. Sus cambios afectan a la atracción territorial, las inquietudes y las noticias. La construcción, el mantenimiento, la propiedad y las decisiones de modernización quedan para fases propias. [Recursos, energía y medio ambiente](recursos-energia-medioambiente.md)
 
 ### Trabajo, cualificación y migraciones
 

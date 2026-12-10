@@ -1,4 +1,5 @@
 import { clamp } from '../policies';
+import { SITE_ACTIVITIES } from '../resources/technologies';
 import { ACTIVITIES, ACTIVITY_BY_ID, activityPotential, type ActivityDefinition } from './activities';
 import { allocateGrades, allocatePeople, count, emptyStaff, employment, matchWorkers, staffingRatio } from './labor';
 import { ECONOMIC_SECTORS, GRADES, type ActivityState, type Counts, type EconomicSector, type RegionEconomy, type RegionEconomySeed } from './types';
@@ -8,32 +9,43 @@ const INITIAL_SPECIALTIES: Record<EconomicSector, number> = {
 };
 
 export function realValueAdded(activity: ActivityState): number {
+  return activity.physicalValueAdded ?? unconstrainedValueAdded(activity) * (activity.supplyFactor ?? 1);
+}
+
+export function unconstrainedValueAdded(activity: ActivityState): number {
   return Math.min(activity.capacity, activity.demand) * activity.productivity * staffingRatio(activity);
 }
 
-export function prepareActivities(seed: RegionEconomySeed, valueAdded: number, technology: number): Record<string, ActivityState> {
+interface SiteAllocation { jobs: Counts; weight: number }
+export function prepareActivities(seed: RegionEconomySeed, valueAdded: number, technology: number,
+  sites?: Record<string, SiteAllocation>): Record<string, ActivityState> {
   const scale = count(Object.values(seed.sectorWeights));
   const rows = ECONOMIC_SECTORS.flatMap(sector => {
     const sectorValue = valueAdded * seed.sectorWeights[sector] / scale;
     if (sectorValue <= 0) return [];
     const ranked = ACTIVITIES.filter(activity => activity.sector === sector && activity.minTechnology <= technology)
-      .map(activity => ({ activity, weight: activity.weight * activityPotential(activity, seed.potentials) }))
+      .filter(activity => !sites || !SITE_ACTIVITIES.has(activity.id) || !!sites[activity.id])
+      .map(activity => ({ activity, weight: sites?.[activity.id]
+        ? sites[activity.id].weight / (sector === 'energia' ? 485 : 330)
+        : activity.weight * activityPotential(activity, seed.potentials) }))
       .filter(row => row.weight > 0)
       .sort((a, b) => b.weight - a.weight);
     if (!ranked.length) throw new Error('Falta una actividad inicial para ' + sector);
     const limit = Math.min(INITIAL_SPECIALTIES[sector], 2 + Math.floor(Math.log2(1 + seed.employed / 1000) * 2));
-    const selected = ranked.slice(0, limit);
+    const selected = ranked.filter(({ activity }, i) => i < limit || !!sites?.[activity.id]);
     const sectorTotal = count(selected.map(row => row.weight));
     return selected.map(({ activity, weight }) => ({ activity, value: sectorValue * weight / sectorTotal }));
   });
-  const employed = allocatePeople(seed.employed, rows.map(row => row.value * row.activity.workersPerUnit));
+  const siteJobs = rows.reduce((sum, row) => sum + count(sites?.[row.activity.id]?.jobs ?? []), 0);
+  const employed = allocatePeople(seed.employed - siteJobs, rows.map(row => sites?.[row.activity.id] ? 0 : row.value * row.activity.workersPerUnit));
 
   return Object.fromEntries(rows.map(({ activity, value }, i) => {
-    const jobs = allocateGrades(employed[i], activity.workforce);
+    const jobs = sites?.[activity.id]?.jobs ?? allocateGrades(employed[i], activity.workforce);
     const staff = emptyStaff();
     for (const grade of GRADES) staff[grade][grade] = jobs[grade];
     return [activity.id, { demand: value, capacity: value * 1.075, productivity: 1, jobs, staff,
-      workersPerUnit: employed[i] / value, growth: 0, idleMonths: 0 } satisfies ActivityState];
+      ...(sites?.[activity.id] ? { physicalValueAdded: value } : {}),
+      workersPerUnit: count(jobs) / value, growth: 0, idleMonths: 0 } satisfies ActivityState];
   }));
 }
 
@@ -58,7 +70,8 @@ function updateActivity(activity: ActivityState, definition: ActivityDefinition,
   const support = conditions.support[sector] ?? 0;
   const staffed = staffingRatio(activity);
   const researchExposure = sector === 'tecnologia' ? 1 : sector === 'industria' ? .35 : .10;
-  const costPressure = conditions.laborCost * (.35 + workforce[0] * .7);
+  const inputScarcity = 1 - (activity.supplyFactor ?? 1);
+  const costPressure = conditions.laborCost * (.35 + workforce[0] * .7) + inputScarcity * 4.5;
   const hours = clamp(1 + conditions.workingHours * .012, .83, 1.12);
   const technicalRoom = clamp((conditions.technology - definition.minTechnology) / 80, 0, 1);
   const demandRate = conditions.trend * .53 + SECTOR_TRENDS[sector] + (potential - 1) * .55
@@ -72,12 +85,12 @@ function updateActivity(activity: ActivityState, definition: ActivityDefinition,
   const productivityRate = .47 + technicalRoom * .43 + conditions.research * researchExposure * .42 - (1 - staffed) * 1.45;
   const productivity = clamp(activity.productivity + clamp(productivityRate, -2, 3) / 1200, .60, 2.25);
   const jobs = allocateGrades(Math.max(1, Math.round(Math.min(capacity, demand) * activity.workersPerUnit
-    / (Math.sqrt(productivity) * hours))), workforce);
+    * (1 - inputScarcity * .48) / (Math.sqrt(productivity) * hours))), workforce);
   const idleMonths = staffed < .31 && realValueAdded(activity) < .035 ? activity.idleMonths + 1 : 0;
   return { ...activity, capacity, demand, productivity, jobs, idleMonths };
 }
 
-function potentialEntrant(region: RegionEconomy, conditions: ProductionConditions, monthIndex: number) {
+function potentialEntrant(region: RegionEconomy, conditions: ProductionConditions, monthIndex: number, physical: boolean) {
   if (monthIndex % 4 !== 0 || conditions.trend + conditions.demandImpulse < -.8) return undefined;
   const workers: Counts = [...region.active];
   let existingValue = 0;
@@ -88,7 +101,7 @@ function potentialEntrant(region: RegionEconomy, conditions: ProductionCondition
   }
   const scale = clamp(existingValue * .0015, .012, .18);
   const opportunities = ACTIVITIES.filter(definition => !Object.hasOwn(region.activities, definition.id)
-    && definition.minTechnology <= conditions.technology);
+    && definition.minTechnology <= conditions.technology && (!physical || !SITE_ACTIVITIES.has(definition.id)));
   let best: { score: number; definition: ActivityDefinition; jobs: Counts } | undefined;
   for (const definition of opportunities) {
     const potential = activityPotential(definition, region.potentials);
@@ -106,14 +119,22 @@ function potentialEntrant(region: RegionEconomy, conditions: ProductionCondition
     workersPerUnit: definition.workersPerUnit, jobs, staff: emptyStaff(), growth: 0, idleMonths: 0 } satisfies ActivityState };
 }
 
-export function evolveProduction(region: RegionEconomy, conditions: ProductionConditions, monthIndex: number): Record<string, ActivityState> {
+export function evolveProduction(region: RegionEconomy, conditions: ProductionConditions, monthIndex: number,
+  siteLabor?: Record<string, { jobs: Counts }>): Record<string, ActivityState> {
   const activities: Record<string, ActivityState> = {};
   for (const [id, activity] of Object.entries(region.activities)) {
+    if (siteLabor && SITE_ACTIVITIES.has(id)) continue;
     const definition = ACTIVITY_BY_ID[id];
     const next = updateActivity(activity, definition, activityPotential(definition, region.potentials), conditions);
     if (next.idleMonths < 18) activities[id] = next;
   }
-  const entrant = potentialEntrant(region, conditions, monthIndex);
+  for (const [id, { jobs }] of Object.entries(siteLabor ?? {})) {
+    const base = region.activities[id];
+    activities[id] = base ? { ...base, jobs } : {
+      jobs, staff: emptyStaff(), capacity: .01, demand: .01, productivity: 1, workersPerUnit: 0, idleMonths: 0, growth: 0,
+    };
+  }
+  const entrant = potentialEntrant(region, conditions, monthIndex, !!siteLabor);
   if (entrant) activities[entrant.id] = entrant.state;
   const matched = matchWorkers(region.active, activities);
   for (const [id, activity] of Object.entries(matched)) {

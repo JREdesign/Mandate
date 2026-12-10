@@ -104,11 +104,13 @@ export interface MapCity {
   regionId: string;
   /** Province containing this city when that level exists. */
   provinceId?: string;
+  provincialCapital?: boolean;
+  referencePopulation?: number;
   /** Nation or territory whose capital or administrative seat this city represents. */
   capitalOfNationId?: string;
   lon: number;
   lat: number;
-  /** Local city marker size. Capitals have their own symbol size. */
+  /** Size of the local marker when known. */
   size?: 'grande' | 'mediana' | 'pequeña';
 }
 
@@ -150,7 +152,7 @@ export interface SimulatedNewsEvent {
 }
 
 export type NewsReference =
-  | { kind: 'person' | 'organization' | 'party' | 'ministry' | 'nation' | 'law' | 'region'; id: string }
+  | { kind: 'person' | 'organization' | 'party' | 'ministry' | 'nation' | 'law' | 'region' | 'facility' | 'deposit' | 'resource'; id: string }
   | { kind: 'issue'; id: CivicIssue };
 
 export interface IssueChange {
@@ -490,7 +492,9 @@ export interface CivicState {
   ideology: ElectorateIdeology;
   /** Signed influence for future education, culture and media measures. Units are ideology points. */
   ideologyModifiers: (OpinionModifier & { axis: 'economic' | 'social' })[];
-  performance: Pick<Nation, 'inflation' | 'gdpGrowth' | 'stability' | 'debtRatio'> & { unemployment?: number };
+  performance: Pick<Nation, 'inflation' | 'gdpGrowth' | 'stability' | 'debtRatio'> & {
+    unemployment?: number; supplyDifficulty?: number; energyDependencyShift?: number; environmentalShift?: number;
+  };
   cabinet: Record<string, string>;
   organizations: Record<string, {
     mobilization: 'calma' | 'protesta' | 'huelga';

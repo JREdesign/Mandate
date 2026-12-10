@@ -64,6 +64,11 @@ export function advancePrivateMessages(state: GameState): GameState {
     .sort((a, b) => a.date.localeCompare(b.date))[0];
   const major = state.newsFeed.find(item => item.date > since && (item.id.startsWith('news-aplicacion-') || item.historical || Math.abs(item.popularityChange ?? 0) >= 1));
   const economicUpdate = state.newsFeed.find(item => item.date > since && item.id.startsWith('news-economia-'));
+  const supplyUpdate = state.newsFeed.find(item => item.date === currentDate && item.id.startsWith('news-recursos-'));
+  if (supplyUpdate && !recent('abastecimiento', 12)) {
+    const minister = contacts.find(person => person.id === civic.cabinet.industria) ?? chief;
+    if (minister) send(minister, 'abastecimiento', supplyUpdate.headline, supplyUpdate.summary, supplyUpdate.references ?? []);
+  }
   if (chief && !recent('gabinete', 7) && (latestVote || vacant.length || popularityDrop <= -1.5 || Math.abs(pollDrop) >= 1.5
     || state.politics.censure || major || economicUpdate || agenda || !recent('gabinete', 14))) {
     const references: NewsReference[] = [{ kind: 'issue', id: top }];
@@ -109,8 +114,8 @@ export function advancePrivateMessages(state: GameState): GameState {
       && previous?.body.split('\n').slice(2).join('\n') === lines.slice(2).join('\n');
     if (!samePriorities || !recent('gabinete', 21)) {
       send(chief, 'gabinete', 'Informe de Jefatura de Gabinete', body, references);
-      sent[0].approval = state.leader.popularity;
-      sent[0].polling = governing?.pollingShare;
+      sent.at(-1)!.approval = state.leader.popularity;
+      sent.at(-1)!.polling = governing?.pollingShare;
     }
   }
   const group = contacts.find(person => person.kind === 'social' && ['sindicato', 'asociacion'].includes(GROUP_BY_ID[person.affiliationId]?.category)

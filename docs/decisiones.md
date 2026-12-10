@@ -2,6 +2,8 @@
 
 Las entradas iniciales se registraron el **9 de diciembre de 2026**. Es la fecha de registro, incluida la de las decisiones que proceden de indicaciones anteriores. El estado de cada decisión figura en el encabezado de su tabla. La ejecución se consulta en el [roadmap](roadmap.md).
 
+Las entradas D-050 a D-060 se registraron el **10 de diciembre de 2026** con la Fase 3 y sus ajustes de mapa.
+
 Al cambiar una decisión, asigna un identificador nuevo a su reemplazo, traslada la anterior a **Sustituida** y vincula ambas. Conserva la fecha de registro y documenta la fecha de sustitución cuando sea conocida. Los valores de balance, fórmulas provisionales y ejemplos ilustrativos se conservan como tales en su documentación de sistema.
 
 ## Aprobada
@@ -49,21 +51,33 @@ Al cambiar una decisión, asigna un identificador nuevo a su reemplazo, traslada
 | D-039 | Comunicación | Los avisos privados van a la izquierda, los mensajes se pueden retirar con una papelera y una reunión que pausa el reloj se anuncia en una ventana central destacada. | Da relevancia a las comunicaciones y a las interrupciones que requieren una decisión. | [Interfaz](interfaz.md) · [Presidencia](presidencia-y-sociedad.md) |
 | D-040 | Historial | Los registros ordinarios se limpian con las reglas vigentes y se preservan las referencias e hitos necesarios. Las reuniones discretas pueden generar rumores identificados como tales. | Preserva el contexto de la partida y limita el volumen de registros temporales. | [Presidencia](presidencia-y-sociedad.md) |
 | D-049 | Cuentas territoriales | El país con simulación detallada obtiene su PIB y su población de las grandes regiones. El PIB suma valor añadido e impuestos netos sobre los productos, y el crecimiento real se mide a precios comparables. Los acontecimientos y las leyes alimentan el modelo territorial. | Mantiene una fuente común para territorio, Hacienda, indicadores y opinión. | [Economía territorial](economia-territorial.md) |
+| D-050 | Yacimientos e instalaciones | Una reserva explotable y la instalación que puede extraerla son entidades distintas. Recursos y materias primas tienen alcance económico y geoestratégico, según D-022 y D-023. | La existencia de un recurso solo abre una posibilidad productiva. | [Recursos](recursos-energia-medioambiente.md) |
+| D-052 | Actividades y empleo | Las instalaciones usan la economía territorial, con un único empleo y valor añadido por actividad. La energía y los materiales limitan su resultado. | Los efectos económicos y laborales dependen de la actividad efectiva. | [Economía](economia-territorial.md) |
+| D-053 | Energía | Existe un balance eléctrico nacional y otro de combustibles y dependencia energética. Industria acoge el cuadro operativo con el nombre ministerial vigente. | Permite distinguir cobertura eléctrica y procedencia de la energía. Resuelve la parte operativa de D-042. | [Balances](recursos-energia-medioambiente.md#dependencia-energética-y-emisiones) |
+| D-054 | Tecnología | Cinco niveles de modernización. El nivel instalado, la antigüedad, la conservación y la capacidad tecnológica nacional se definen por separado. | Distingue la tecnología implantada de la disponible y aplica efectos por tipo de instalación. | [Modernización](recursos-energia-medioambiente.md#modernización) |
+| D-055 | Medio ambiente | Las emisiones, el consumo de agua y la presión ambiental se calculan a partir de flujos y actividad. | Permite consecuencias territoriales y sociales basadas en resultados y atribuir las emisiones directas una sola vez. | [Emisiones](recursos-energia-medioambiente.md#dependencia-energética-y-emisiones) |
+| D-056 | Abastecimiento | D-024 se aplica inicialmente mediante mercado agregado con disponibilidad, precios de referencia, límites comerciales y déficit. | Da consecuencias económicas a la escasez y conserva el comercio bilateral para su fase. | [Orden mensual](recursos-energia-medioambiente.md#orden-mensual-e-integración) |
+| D-060 | Mapa físico | El selector de la botonera inferior distingue generación eléctrica, gran industria y yacimientos sin explotación localizada. Cada grupo tiene un color y forma definidos y se mantiene la combinación con futuras capas temáticas. | Permite reconocer si un punto genera electricidad, corresponde a una operación industrial o representa un recurso sin explotación localizada. | [Mapa](mapa.md#capas-temáticas-y-de-instalaciones) |
+| D-061 | Ciudades del mapa | El catálogo español incorpora una capital por provincia. Los umbrales visuales para estas capitales se calculan con la población municipal de referencia. | D-037 sigue rigiendo la visibilidad según el control territorial. D-029 mantiene la evolución urbana como diseño futuro. | [Capitales y ciudades](mapa.md#capitales-y-ciudades) |
 
 ## Pendiente de debate
 
 | ID | Sistema | Cuestión abierta | Motivo | Referencia |
 | --- | --- | --- | --- | --- |
 | D-041 | Producción y trabajo | Calibración final de catálogos, datos regionales, fórmulas, coeficientes laborales y reglas de crecimiento, movilidad y contratación. | La Fase 2 incorpora una base operativa con parámetros provisionales. La calibración podrá incorporar datos más detallados y límites materiales. | [Economía territorial](economia-territorial.md) · [Roadmap](roadmap.md) |
-| D-042 | Empresas, energía y comercio | Valoración y operaciones de propiedad, fuentes y precios energéticos, flujos comerciales y formación de precios. También se debe decidir el encaje de Energía en Industria. | Las orientaciones requieren reglas operativas y datos de partida. | [Simulación](simulacion.md) · [Roadmap](roadmap.md) |
+| D-042 | Empresas, energía y comercio | Valoración y propiedad empresarial, comercio completo y formación detallada de precios. | D-053 y D-056 resuelven el encaje operativo de Energía y los balances de la Fase 3. | [Simulación](simulacion.md) · [Roadmap](roadmap.md) |
 | D-043 | Hacienda | Modelo de ingresos, gasto, presupuestos, asignaciones, déficit, deuda, tesorería y moneda. | El gasto proyectado actual es una base para el prototipo. | [Arquitectura](arquitectura.md) · [Roadmap](roadmap.md) |
 | D-044 | Constitución y territorio | Artículos, variantes, reglas institucionales, competencias, autonomía y condiciones para incorporar territorio. | El acuerdo de reforma reforzada deja abiertos sus mecanismos y consecuencias. | [Simulación](simulacion.md) |
 | D-045 | Ciudades e infraestructuras | Umbrales urbanos, ritmos de crecimiento y fórmulas de obra, capacidad y mantenimiento. | Deben ajustarse con el modelo territorial y laboral. | [Simulación](simulacion.md) · [Roadmap](roadmap.md) |
 | D-046 | Interfaz | Composición definitiva del HUD y presentación de magnitudes, monedas y unidades. | Dependen de los indicadores que produzca la simulación nacional y territorial. | [Interfaz](interfaz.md) |
 | D-047 | Legislación | Artículos configurables, compatibilidad constitucional, dependencias e incompatibilidades y plazos propios por tipo de medida. | Requieren ampliar la base actual de valores y variantes reutilizando el trámite y los efectos existentes. | [Arquitectura](arquitectura.md) · [Roadmap](roadmap.md) |
+| D-057 | Desarrollo tecnológico | Árbol de Ciencia, investigación nacional, licencias y compras, cooperación, transferencia, acceso a cada nivel, modernización pública y privada y obsolescencia relativa. | Se conoce el efecto de los niveles implantados y queda por definir cómo se adquieren. | [Modernización](recursos-energia-medioambiente.md#modernización) |
+| D-058 | Infraestructura y reservas | Construcción, ampliación, mantenimiento, cierre y exploración. | Requieren inversión, responsabilidades de propiedad y reglas de ejecución. | [Roadmap](roadmap.md) |
+| D-059 | Redes y geoestrategia | Redes eléctricas detalladas, comercio bilateral, acuerdos de suministro, sanciones, embargos y comparación histórica de mapas. | Ampliarán la representación agregada actual con sus propios modelos. | [Mapa](mapa.md) · [Roadmap](roadmap.md) |
 
 ## Sustituida
 
 | ID | Sistema | Decisión anterior | Decisión vigente | Referencia |
 | --- | --- | --- | --- | --- |
 | D-048 | Navegación | La indicación anterior usaba Gobierno y Congreso como rótulos de Estado. | D-036 fija Legislatura y Parlamento. | [Interfaz](interfaz.md) |
+| D-051 | Mapa físico | El selector agrupaba las instalaciones en Energía y Recursos naturales. Registrada el 10 de diciembre de 2026. | D-060 separa generación, gran industria y yacimientos desde el 10 de diciembre de 2026. | [Mapa](mapa.md#capas-temáticas-y-de-instalaciones) |

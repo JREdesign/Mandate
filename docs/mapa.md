@@ -12,7 +12,27 @@ El atlas conserva las regiones de primer nivel de `public/world-regions-10m.topo
 
 Durante la partida, el mapa representa las capitales y sedes registradas con el icono de ciudad. Para las demás ciudades, la visibilidad depende de qué país controla su unidad territorial. Al acercarse aparecen las ciudades pequeñas y se deshacen las agrupaciones de iconos cercanos.
 
+El catálogo español incluye las **50 capitales provinciales**, además de Ceuta, Melilla y las otras localidades registradas. El tamaño de una capital provincial se calcula con su población municipal de referencia. Los umbrales visuales son pequeña por debajo de 100.000 habitantes, mediana desde 100.000 y grande desde 300.000. La ficha muestra el padrón de 2025 y el vínculo provincial se resuelve por código INE. Las coordenadas usan el anuario, los puntos ya registrados para Santander y Santa Cruz de Tenerife y la plaza de María Pita para A Coruña. [Padrón de 2025](https://boe.es/diario_boe/txt.php?id=BOE-A-2025-25362) · [Anuario astronómico, pp. 161–163](https://www.ign.es/web/resources/acercaDe/libDigPub/Anuario2027.pdf#page=161) · [Praza de María Pita](https://ograncamino.gal/wp-content/uploads/2026/04/OGC26-Mediabook-1.pdf#page=15)
+
 `src/game/capitalLocations.ts` relaciona las coordenadas de las capitales y sedes con los identificadores del atlas y los nombres del escenario. Las coordenadas se obtuvieron de Natural Earth y GeoNames, con referencias específicas para King Edward Point y Nicosia Norte. Las Islas Heard y McDonald y el glaciar de Siachen quedan fuera del catálogo de capitales urbanas. [Natural Earth 1:10m](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/) · [Dominio público](https://www.naturalearthdata.com/about/terms-of-use/) · [GeoNames](https://www.geonames.org/export) · [British Antarctic Survey](https://psddb.nerc-bas.ac.uk/data/access/info.php?bc=1%2C1%2C4&cat=site&class=58&id=39&menu=4&type=Skiymet&year=2016) · [Wikidata](https://www.wikidata.org/wiki/Q14208315)
+
+## Capas temáticas y de instalaciones
+
+El botón **Capas** está en la botonera inferior. Su desplegable permite seleccionar o deseleccionar todas las capas disponibles y ofrece casillas por grupo y por tipo. **Política y territorio** controla divisiones, capitales y ciudades. El botón de divisiones de la barra superior comparte ese ajuste. Las capitales con tamaño registrado usan el icono del tamaño de su ciudad, como Madrid, Barcelona y Valencia en la categoría grande.
+
+Las ciudades se dibujan por delante de los marcadores de instalaciones y yacimientos. En las zonas de solapamiento, el clic selecciona la ciudad.
+
+| Grupo | Entidades | Marcador |
+| --- | --- | --- |
+| Generación eléctrica | Nucleares, térmicas, eólicas, solares, hidráulicas y otras centrales. | Cuadrado amarillo. |
+| Gran industria | Minas, canteras, salinas, pozos de petróleo y gas y refinerías. | Cuadrado naranja. |
+| Recursos naturales | Yacimientos sin explotación localizada. | Triángulo invertido marrón claro de 32 px. |
+
+La explotación localizada representa su yacimiento en el mapa. El yacimiento conserva su propia ficha y el enlace para situarlo centra la explotación. Las instalaciones aparecen desde 3,8× y los yacimientos desde 5,2×. Al máximo de 640×, los marcadores próximos se colocan en posiciones separadas en pantalla, incluso si comparten coordenadas, como las dos instalaciones de Viura. Las agrupaciones de niveles anteriores abren una lista de emplazamientos. Los grupos económicos sin localización se consultan en los directorios. [Capas y agrupación](../src/game/resources/mapLayers.ts) · [Inventario](recursos-energia-medioambiente.md)
+
+Para futuras capas se reserva el cuadrado morado para industria de alta tecnología, el pentágono verde para instalaciones militares y el cuadrado verde claro para parques, reservas y otros espacios naturales.
+
+Las futuras capas temáticas usarán colores o intensidades en regiones. El diseño prevé combinar una lectura temática de desarrollo, PIB, empleo, demografía, emisiones o presión ambiental con los iconos físicos que estén activos. Las familias pendientes incluyen **Economía**, **Demografía y empleo**, **Medio ambiente**, **Infraestructuras y servicios** y **Defensa**. La comparación del mismo territorio entre fechas queda pendiente junto a esas vistas.
 
 ## Datos y fuentes
 

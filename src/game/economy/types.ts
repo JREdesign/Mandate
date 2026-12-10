@@ -1,3 +1,5 @@
+import type { ResourceEconomy } from '../resources/types';
+
 export const ECONOMIC_SECTORS = ['agricultura', 'industria', 'tecnologia', 'servicios', 'energia', 'construccion'] as const;
 export type EconomicSector = typeof ECONOMIC_SECTORS[number];
 
@@ -33,6 +35,10 @@ export interface ActivityState {
   staff: Staffing;
   growth: number;
   idleMonths: number;
+  /** Fraction of ordinary production supported by physical inputs. */
+  supplyFactor?: number;
+  /** Annualized real value added of the output settled by the site's physical balance. */
+  physicalValueAdded?: number;
 }
 
 export interface RegionEconomySeed {
@@ -89,6 +95,8 @@ export interface EconomyFigures {
 
 export interface EconomySnapshot {
   date: string;
+  /** Number of months covered by the demographic flows at an annual cutoff. */
+  flowMonths?: number;
   national: EconomyFigures;
   regions: Record<string, EconomyFigures>;
 }
@@ -107,5 +115,7 @@ export interface TerritorialEconomy {
   sectorImpulses: Partial<Record<EconomicSector, number>>;
   appliedPolicies: Record<string, number>;
   lastProcessedDate: string;
-  history: { initial: EconomySnapshot; monthly: EconomySnapshot[]; annual: EconomySnapshot[] };
+  resources?: ResourceEconomy;
+  history: { initial: EconomySnapshot; monthly: EconomySnapshot[]; annual: EconomySnapshot[];
+    yearFlows?: { year: string; months: number; regions: Record<string, PopulationFlows> } };
 }

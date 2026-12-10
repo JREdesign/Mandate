@@ -68,6 +68,10 @@
     grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
   }
 
+  .ministry-dock {
+    container: game-dock / inline-size;
+  }
+
   .ministry-subdock {
     position: absolute;
     inset-inline-start: 0;
@@ -125,6 +129,24 @@
     box-shadow: inset 0 -3px #d6ae67, 0 0 12px rgba(86, 155, 207, .35);
   }
 
+  @container game-dock (max-width: 62rem) {
+    .ministry-chevron {
+      display: none;
+    }
+
+    .ministry-button.ministry-trigger {
+      padding-inline: .65rem;
+    }
+  }
+
+  @container game-dock (max-width: 51rem) {
+    .ministry-button.ministry-trigger {
+      gap: .25rem;
+      padding-inline: .45rem;
+      font-size: .8rem;
+    }
+  }
+
   @media (max-width: 76rem) {
     .game-bottom-bar {
       grid-template-columns: minmax(0, 1fr);
@@ -138,7 +160,7 @@
   @media (max-width: 46rem) {
     .ministry-dock {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
     .ministry-button.ministry-trigger {
@@ -147,16 +169,21 @@
       font-size: .75rem;
     }
 
-    .ministry-chevron {
-      display: none;
-    }
-
     .ministry-window-layer {
       bottom: 7.25rem;
     }
   }
 
   @media (max-width: 25rem) {
+    .ministry-dock {
+      column-gap: .2rem;
+    }
+
+    .ministry-button.ministry-trigger {
+      padding-inline: .2rem;
+      font-size: .7rem;
+    }
+
     .ministry-trigger svg {
       display: none;
     }

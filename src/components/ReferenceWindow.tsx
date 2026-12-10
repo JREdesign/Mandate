@@ -18,6 +18,7 @@ import { PersonalityDirectory, type PersonalitySelectionMode } from './Personali
 import { ContactCard } from './ContactCard';
 import { useDraggableWindow } from './useDraggableWindow';
 import { MetricGrid as Metrics, NationalEconomyPanel, RegionEconomyPanel, persons } from './EconomyPanels';
+import { RegionalResourcesPanel, ResourceInventory, type PhysicalNavigation } from './ResourcePanels';
 
 interface ReferenceWindowProps {
   target: ReferenceWindowTarget;
@@ -29,6 +30,8 @@ interface ReferenceWindowProps {
   onShowRegion: (region: MapRegionMeta) => void;
   onShowCity: (city: MapCity) => void;
   onOpenRegionEconomy?: (id: string) => void;
+  physicalNavigation?: PhysicalNavigation;
+  initialRegionPhysical?: boolean;
   onClose: () => void;
 }
 
@@ -80,11 +83,13 @@ function ReferenceDirectory({ entries, searchLabel }: { entries: DirectoryEntry[
   );
 }
 
-function RegionDirectory({ state, atlas, focusId, onShowRegion }: {
+function RegionDirectory({ state, atlas, focusId, onShowRegion, physicalNavigation, initialRegionPhysical }: {
   state: GameState;
   atlas: LoadedWorldAtlas;
   focusId?: string;
   onShowRegion: (region: MapRegionMeta) => void;
+  physicalNavigation?: PhysicalNavigation;
+  initialRegionPhysical?: boolean;
 }) {
   const [nationId, setNationId] = useState(state.playerNationId);
   const [query, setQuery] = useState('');
@@ -117,7 +122,9 @@ function RegionDirectory({ state, atlas, focusId, onShowRegion }: {
         </button>
       </div>
       <h3 className="font-display text-lg">{detail.name}</h3>
-      <RegionEconomyPanel key={detail.id} economy={economy} regionId={detail.id} geography={geography} />
+      <RegionEconomyPanel key={detail.id} economy={economy} regionId={detail.id} geography={geography}
+        initialPhysical={initialRegionPhysical} physical={physicalNavigation && economy.resources
+          ? <RegionalResourcesPanel regionId={detail.id} territorial={economy} navigation={physicalNavigation} /> : undefined} />
     </div>;
   }
 
@@ -175,16 +182,20 @@ function RegionDirectory({ state, atlas, focusId, onShowRegion }: {
   );
 }
 
-function Territory({ id, state, atlas, focusId, onShowRegion, onShowCity }: Pick<ReferenceWindowProps, 'state' | 'atlas' | 'focusId' | 'onShowRegion' | 'onShowCity'> & {
+function Territory({ id, state, atlas, focusId, onShowRegion, onShowCity, physicalNavigation, initialRegionPhysical }:
+  Pick<ReferenceWindowProps, 'state' | 'atlas' | 'focusId' | 'onShowRegion' | 'onShowCity' | 'physicalNavigation' | 'initialRegionPhysical'> & {
   id: Extract<ReferenceWindowTarget, { menu: 'territorio' }>['id'];
 }) {
   if (id === 'recursos-naturales') {
-    return <p className="civic-muted">Este escenario todavía no tiene un inventario de recursos naturales.</p>;
+    const territorial = state.territorialEconomy;
+    return territorial?.resources && physicalNavigation ? <ResourceInventory territorial={territorial} navigation={physicalNavigation} focusId={focusId} />
+      : <p className="civic-muted">Este país no dispone de un inventario territorial detallado.</p>;
   }
   if (!atlas) return <p className="civic-muted">El atlas aún no está disponible.</p>;
 
   if (id === 'regiones') {
-    return <RegionDirectory state={state} atlas={atlas} focusId={focusId} onShowRegion={onShowRegion} />;
+    return <RegionDirectory state={state} atlas={atlas} focusId={focusId} onShowRegion={onShowRegion}
+      physicalNavigation={physicalNavigation} initialRegionPhysical={initialRegionPhysical} />;
   }
 
   const entries = atlas.cities.filter(city =>
@@ -321,7 +332,8 @@ function Indicators({ id, state, onMeet, focusId, onOpenRegionEconomy }: Pick<Re
   }
 }
 
-export function ReferenceWindow({ target, focusId, state, atlas, selection, onMeet, onShowRegion, onShowCity, onOpenRegionEconomy, onClose }: ReferenceWindowProps) {
+export function ReferenceWindow({ target, focusId, state, atlas, selection, onMeet, onShowRegion, onShowCity, onOpenRegionEconomy,
+  physicalNavigation, initialRegionPhysical, onClose }: ReferenceWindowProps) {
   const headingId = useId();
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const menu = GAME_MENUS.find(menu => menu.id === target.menu)!;
@@ -364,7 +376,8 @@ export function ReferenceWindow({ target, focusId, state, atlas, selection, onMe
             onMeet={onMeet}
             selection={selection}
           />}
-          {target.menu === 'territorio' && <Territory id={target.id} state={state} atlas={atlas} focusId={focusId} onShowRegion={onShowRegion} onShowCity={onShowCity} />}
+          {target.menu === 'territorio' && <Territory id={target.id} state={state} atlas={atlas} focusId={focusId} onShowRegion={onShowRegion}
+            onShowCity={onShowCity} physicalNavigation={physicalNavigation} initialRegionPhysical={initialRegionPhysical} />}
           {target.menu === 'internacional' && <International id={target.id} state={state} focusId={focusId} onMeet={onMeet} />}
           {target.menu === 'indicadores' && <Indicators id={target.id} state={state} onMeet={onMeet} focusId={focusId} onOpenRegionEconomy={onOpenRegionEconomy} />}
         </div>

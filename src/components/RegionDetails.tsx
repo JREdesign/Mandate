@@ -13,6 +13,7 @@ interface RegionDetailsProps {
   state: Pick<GameState, 'nations' | 'playerNationId' | 'regionControllers' | 'territorialEconomy'>;
   onOpenCountry: (id: string) => void;
   onOpenEconomy?: (id: string) => void;
+  onOpenResources?: (id: string) => void;
   onClose: () => void;
 }
 
@@ -63,7 +64,7 @@ export function CountryDetails({ country, onOpenCountry, onClose }: {
   </TerritoryWindow>;
 }
 
-export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenEconomy, onClose }: RegionDetailsProps) {
+export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenEconomy, onOpenResources, onClose }: RegionDetailsProps) {
   const { nations, regionControllers } = state;
   const country = nations[region.nationId];
   const children = atlas.provincesByRegionId[region.id] ?? [];
@@ -104,9 +105,12 @@ export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenEcono
         ) : <p className="mt-3 text-mandate-muted">Unidad territorial mínima</p>}
         {cities.length > 0 && <p className="mt-2 text-mandate-muted">Ciudades del mapa · {cities.map(city => city.name).join(', ')}</p>}
         {figures && onOpenEconomy && <button className="entity-link mt-3 block" type="button" onClick={() => onOpenEconomy(region.id)}>Ver economía y empleo</button>}
-        {profile ? (
-          <a className="mt-3 inline-block text-[10px] text-mandate-muted hover:underline" href={SPAIN_REGION_DATA_SOURCE} target="_blank" rel="noreferrer">{figures ? 'Fuente de superficie · IGN' : 'INE · 1 ene 2025'}</a>
-        ) : (
+        {economy?.resources?.current.regions[region.id] && onOpenResources &&
+          <button type="button" className="entity-link mt-2 block" onClick={() => onOpenResources(region.id)}>Ver energía e instalaciones</button>}
+        {profile && !figures && (
+          <a className="mt-3 inline-block text-[10px] text-mandate-muted hover:underline" href={SPAIN_REGION_DATA_SOURCE} target="_blank" rel="noreferrer">INE · 1 ene 2025</a>
+        )}
+        {!profile && (
           <a className="mt-3 inline-block text-[10px] text-mandate-muted hover:underline" href="/province-atlas-sources.json" target="_blank" rel="noreferrer">Fuentes cartográficas</a>
         )}
     </TerritoryWindow>

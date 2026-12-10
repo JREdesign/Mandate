@@ -47,9 +47,25 @@ El desarrollo económico se integra principalmente en las carteras, las fichas t
 
 El mapa ocupa el fondo de la campaña. El buscador, el zoom y el control de divisiones regionales permiten ajustar el contexto al consultar fichas. El clic cambia de país controlador a región de primer nivel según la escala. Las provincias se consultan en la ficha regional y aportan divisiones de control. [Comportamiento del atlas](mapa.md)
 
-En España, la ficha del mapa muestra población, PIB y desempleo del corte vigente. **Ver economía y empleo** abre el detalle regional de **Territorio → Regiones**, que organiza la información en General, Economía, Empleo y Evolución. Las actividades se despliegan por sector y admiten búsqueda. [Economía territorial](economia-territorial.md)
+En España, la ficha del mapa muestra población, PIB y desempleo del corte vigente. **Ver economía y empleo** abre el detalle de **Territorio → Regiones**. **Ver energía e instalaciones** lleva a su pestaña **Energía y recursos**. La ficha conserva General, Economía, Empleo y Evolución. Las actividades se despliegan por sector y admiten búsqueda. [Economía territorial](economia-territorial.md)
 
 Al evolucionar la simulación, el mapa deberá mostrar cambios de ciudades, desarrollo regional, actividad económica, recursos, infraestructuras y control territorial. La representación debe permitir leer cómo se ha transformado un territorio. [Visión](vision.md) · [Modelo de simulación](simulacion.md)
+
+**Capas** comparte la botonera inferior y el estilo translúcido de los desplegables principales. Permite cambiar la visibilidad de todas las capas, de un grupo o de una categoría individual. Los iconos de Generación eléctrica, Gran industria y Recursos naturales aparecen al acercarse y una agrupación permite elegir un emplazamiento concreto. Las fichas y los directorios comparten el acceso a la localización y al detalle físico. [Atlas y capas](mapa.md)
+
+La capa **Ciudades** incluye las capitales provinciales españolas bajo control del jugador y su tamaño refleja la población municipal de referencia. Las ciudades tienen prioridad visual y de clic cuando coinciden con marcadores físicos. A 640× se pueden pulsar por separado las instalaciones que comparten coordenadas. Las referencias de superficie de las fichas territoriales de campaña se consultan en la documentación del atlas. [Atlas y fuentes](mapa.md)
+
+## Recursos, energía y medio ambiente
+
+| Ruta | Contenido |
+| --- | --- |
+| Industria → Energía y extracción | Balance de electricidad y combustibles, series mensuales y anuales, directorios de generación y extracción y materiales. Los directorios filtran por texto, tecnología, región y estado. |
+| Territorio → Recursos naturales | Catálogo por categorías, abastecimiento, reservas, territorios productores y enlaces a yacimientos y explotaciones. |
+| Regiones → Energía y recursos | Generación y consumo regionales, potenciales, reservas, instalaciones y evolución ambiental. |
+| Medio ambiente → Indicadores ambientales | Total directo, atribución al uso eléctrico, intensidad, CO₂ biogénico, agua y comparaciones por sector, fuente y territorio. |
+| Ciencia → Modernización | Puestos de cualificación alta, reparto en los cinco niveles y fichas de instalaciones. |
+
+Las fichas indican la unidad, si el corte es una proyección o un periodo cerrado, y cuándo una ubicación o reserva es estimada. [Modelo físico y fuentes](recursos-energia-medioambiente.md)
 
 ## Indicadores y unidades
 

@@ -1,6 +1,6 @@
-import type { Nation } from './types';
+import type { CivicState } from './types';
 
-type Performance = Pick<Nation, 'inflation' | 'gdpGrowth' | 'stability' | 'debtRatio'> & { unemployment?: number };
+type Performance = CivicState['performance'];
 type Metric = keyof Performance;
 type IssueProfile = readonly [name: string, concern: number, signals?: Partial<Record<Metric, number>>];
 
@@ -31,7 +31,7 @@ const PROFILES = {
   educacion: ['Educación', 43],
   empleo: ['Empleo', 57, { gdpGrowth: -6, unemployment: 1.9 }],
   empresas: ['Empresas', 35, { gdpGrowth: -3 }],
-  energia: ['Energía (política)', 43, { inflation: 4.5 }],
+  energia: ['Energía (política)', 43, { inflation: 4.5, supplyDifficulty: 1.05 }],
   eutanasia: ['Eutanasia', 20],
   familia: ['Familia', 33],
   'fisica-quimica': ['Física/Química', 13],
@@ -39,8 +39,8 @@ const PROFILES = {
   genetica: ['Genética', 14],
   humanitario: ['Humanitario', 27],
   'ia-etica': ['IA Ética', 28],
-  'independencia-energetica': ['Independencia energética', 30, { inflation: 1.3 }],
-  industria: ['Industria (política)', 32, { gdpGrowth: -3.2 }],
+  'independencia-energetica': ['Independencia energética', 30, { inflation: 1.3, energyDependencyShift: .65 }],
+  industria: ['Industria (política)', 32, { gdpGrowth: -3.2, supplyDifficulty: .48 }],
   'inmigracion-controlada': ['Inmigración controlada', 39],
   integracion: ['Integración/antirracismo', 31],
   investigacion: ['Investigación', 29],
@@ -54,7 +54,7 @@ const PROFILES = {
   sida: ['Lucha contra el SIDA', 22],
   tabaco: ['Lucha contra el tabaco', 23],
   'lucha-sectas': ['Lucha contra las sectas', 15],
-  medioambiente: ['Medioambiente (política)', 40],
+  medioambiente: ['Medioambiente (política)', 40, { environmentalShift: .86 }],
   medios: ['Medios de comunicación', 32],
   meteorologia: ['Meteorología', 15],
   'musica-clasica': ['Música clásica', 11],
@@ -95,7 +95,8 @@ export type CivicIssue = keyof typeof PROFILES;
 export const CIVIC_ISSUES = Object.keys(PROFILES) as CivicIssue[];
 export const ISSUES = Object.fromEntries(CIVIC_ISSUES.map(issue => [issue, PROFILES[issue][0]])) as Record<CivicIssue, string>;
 
-const REFERENCE = { inflation: 2.5, gdpGrowth: 2.6, stability: 75, debtRatio: 90, unemployment: 10 } satisfies Required<Performance>;
+const REFERENCE = { inflation: 2.5, gdpGrowth: 2.6, stability: 75, debtRatio: 90, unemployment: 10,
+  supplyDifficulty: 0, energyDependencyShift: 0, environmentalShift: 0 } satisfies Required<Performance>;
 
 export function issueContextPressure(issue: CivicIssue, performance: Performance): number {
   const [, , signals] = PROFILES[issue] as IssueProfile;

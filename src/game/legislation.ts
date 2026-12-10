@@ -12,6 +12,7 @@ import { advancePolicyExecution, queuePolicyExecution } from './policyExecution'
 import { evolveElectorateIdeology } from './ideology';
 import { latestEconomy, unemploymentRate } from './economy/accounts';
 import { addDemandImpulse, advanceTerritorialDay } from './economy/model';
+import { resourceOpinionSignals } from './resources/model';
 import type { BillRecord, BillText, CivicState, CivicIssue, GameState, NewsReference, OpinionModifier, PendingBill, PoliticalContact, ScheduledEvent, SimulatedNewsEvent, VoteResult } from './types';
 
 export { createCivicState, contactOrganization } from './characters';
@@ -361,7 +362,8 @@ export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[]) 
   const performance = next.nations[next.playerNationId];
   const economy = next.territorialEconomy;
   civic.performance = { inflation: performance.inflation, gdpGrowth: performance.gdpGrowth, stability: performance.stability, debtRatio: performance.debtRatio,
-    unemployment: economy ? unemploymentRate(latestEconomy(economy).national) : undefined };
+    unemployment: economy ? unemploymentRate(latestEconomy(economy).national) : undefined,
+    ...resourceOpinionSignals(economy?.resources) };
   civic.ideology = evolveElectorateIdeology(next);
   const weekly = (state.dayCount - 1) % 7 === 0;
   const opinion = evolvePublicOpinion(next, opinions);

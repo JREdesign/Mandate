@@ -19,3 +19,5 @@ Con Node.js instalado, ejecuta `npm install` y `npm run dev`. El juego estará d
 - [Registro de decisiones](docs/decisiones.md) y [roadmap](docs/roadmap.md)
 - [Atlas y control territorial](docs/mapa.md) y [Presidencia y simulación social](docs/presidencia-y-sociedad.md)
 - [Economía territorial, demografía y empleo](docs/economia-territorial.md)
+- [Recursos naturales, energía, instalaciones y medio ambiente](docs/recursos-energia-medioambiente.md)
+- [Recursos naturales, energía, instalaciones y medio ambiente](docs/recursos-energia-medioambiente.md)

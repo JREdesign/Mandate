@@ -27,7 +27,7 @@ import { dismissContact } from './game/personnel';
 import { MINISTRIES } from './game/ministries';
 import { deletePrivateMessage, inboxMessages, readPrivateMessage } from './game/privateMessages';
 import { PactWarning, PlenarySession } from './components/ParliamentDialogs';
-import { newsReferenceDestination, type GameMenuId, type GameWindowTarget } from './game/navigation';
+import { newsReferenceDestination, type GameWindowTarget } from './game/navigation';
 import {
   advanceFastForwardTick,
   advanceRealTimeMinutes,
@@ -42,9 +42,13 @@ import { TitleOverlay } from './components/TitleOverlay';
 import { TopHudBar } from './components/TopHudBar';
 import type { AgendaDraft, AgendaSlot, NewScheduledEventInput } from './components/CalendarAgendaPanel';
 import { PrivateInbox, PrivateMessageNotice } from './components/PrivateInbox';
-import { MinistryDock } from './components/MinistryDock';
+import { MinistryDock, type DockMenuId } from './components/MinistryDock';
 import { LeaderBadgeCard } from './components/LeaderBadgeCard';
 import { CountryDetails, RegionDetails } from './components/RegionDetails';
+import type { PhysicalNavigation } from './components/ResourcePanels';
+import { DEFAULT_MAP_LAYERS, physicalMapLocation } from './game/resources/mapLayers';
+import { resourceProfileById } from './game/resources/model';
+import type { PhysicalTarget } from './game/resources/types';
 
 const StateFloatingWindow = lazy(async () => ({
   default: (await import('./components/MinistryFloatingWindow')).StateFloatingWindow,
@@ -63,6 +67,9 @@ const CalendarAgendaPanel = lazy(async () => ({
 }));
 const NewsChroniclePanel = lazy(async () => ({
   default: (await import('./components/NewsChroniclePanel')).NewsChroniclePanel,
+}));
+const PhysicalDetailWindow = lazy(async () => ({
+  default: (await import('./components/PhysicalDetailWindow')).PhysicalDetailWindow,
 }));
 
 function getAutostartFromUrl(): boolean {
@@ -92,9 +99,15 @@ export default function App() {
   const [atlas, setAtlas] = useState<LoadedWorldAtlas | null>(null);
   const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
   const [selectedCityId, setSelectedCityId] = useState<string | null>(null);
+  const [selectedPhysical, setSelectedPhysical] = useState<PhysicalTarget>();
+  const [initialRegionPhysical, setInitialRegionPhysical] = useState(false);
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
+  const focusSequence = useRef(0);
   const [mapZoom, setMapZoom] = useState(1.18);
-  const [showRegionBorders, setShowRegionBorders] = useState(true);
+  const [mapLayers, setMapLayers] = useState(DEFAULT_MAP_LAYERS);
+  const showRegionBorders = mapLayers.borders;
+  const resourceState = gameState.territorialEconomy?.resources;
+  const resourceProfile = resourceState && resourceProfileById(resourceState.profileId);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [agendaDraft, setAgendaDraft] = useState<AgendaDraft>();
   const [newsOpen, setNewsOpen] = useState(false);
@@ -115,7 +128,7 @@ export default function App() {
   const [fastForward, setFastForward] = useState<ActiveFastForward | null>(null);
   const [latestBreakingEvent, setLatestBreakingEvent] = useState<SimulatedNewsEvent | null>(null);
 
-  const [activeMenu, setActiveMenu] = useState<GameMenuId | null>(null);
+  const [activeMenu, setActiveMenu] = useState<DockMenuId | null>(null);
   const [openWindow, setOpenWindow] = useState<GameWindowTarget | null>(null);
   const [windowFocusId, setWindowFocusId] = useState<string>();
   const closeCalendar = useCallback(() => {
@@ -272,6 +285,7 @@ export default function App() {
     setGameState(createInitialGameState('playing'));
     setSelectedRegionId(null);
     setSelectedCityId(null);
+    setSelectedPhysical(undefined);
     setFocusTarget(null);
     closeCalendar();
     setNewsOpen(false);
@@ -288,6 +302,7 @@ export default function App() {
     setGameState({ ...savedCampaign, phase: 'playing' });
     setSelectedRegionId(null);
     setSelectedCityId(null);
+    setSelectedPhysical(undefined);
     setFocusTarget(null);
     closeCalendar();
     setNewsOpen(false);
@@ -314,6 +329,7 @@ export default function App() {
     setAudienceId(null);
     setSelectedRegionId(null);
     setSelectedCityId(null);
+    setSelectedPhysical(undefined);
     setFocusTarget(null);
     closeCalendar();
     setNewsOpen(false);
@@ -361,10 +377,13 @@ export default function App() {
     }
   }, [newsOpen, handleOpenNews]);
 
-  const handleSelectMenu = useCallback((menu: GameMenuId | null) => {
+  const handleSelectMenu = useCallback((menu: DockMenuId | null) => {
     soundEngine.playSelect();
     setActiveMenu(menu);
-    setOpenWindow(null);
+    if (menu && menu !== 'capas') {
+      setOpenWindow(null);
+      setSelectedPhysical(undefined);
+    }
   }, []);
 
   const handleSelectWindow = useCallback((target: GameWindowTarget, focusId?: string) => {
@@ -373,6 +392,8 @@ export default function App() {
     const agenda = target.menu === 'estado' && target.id === 'agenda';
     setOpenWindow(agenda ? null : target);
     setWindowFocusId(focusId);
+    setInitialRegionPhysical(false);
+    setSelectedPhysical(undefined);
     setCalendarOpen(agenda);
     setAgendaDraft(undefined);
     setNewsOpen(false);
@@ -436,6 +457,9 @@ export default function App() {
     if ('contactId' in destination) {
       setNewsOpen(false);
       handleMeet(destination.contactId);
+    } else if ('physical' in destination) {
+      setNewsOpen(false);
+      setSelectedPhysical(destination.physical);
     } else {
       handleSelectWindow(destination.window, destination.focusId);
     }
@@ -549,6 +573,10 @@ export default function App() {
             setInboxOpen(false);
           } else if (calendarOpen) {
             closeCalendar();
+          } else if (activeMenu === 'capas') {
+            setActiveMenu(null);
+          } else if (selectedPhysical) {
+            setSelectedPhysical(undefined);
           } else if (openWindow) {
             setOpenWindow(null);
           } else if (activeMenu) {
@@ -612,6 +640,7 @@ export default function App() {
     closeCalendar,
     toggleCalendar,
     selectedCityId,
+    selectedPhysical,
     selectedRegionId,
     activeMenu,
     fastForward,
@@ -635,6 +664,7 @@ export default function App() {
         return;
       }
       setSelectedCityId(null);
+      setSelectedPhysical(undefined);
       setSelectedRegionId(previous => {
         if (!region) return null;
         const anchor = previous ? atlas?.regionsById[previous] : undefined;
@@ -648,6 +678,7 @@ export default function App() {
   );
 
   const handleSelectCityOnMap = useCallback((city: MapCity | null) => {
+    setSelectedPhysical(undefined);
     setSelectedCityId(city?.id ?? null);
     setSelectedRegionId(city?.regionId ?? null);
     if (city) {
@@ -667,6 +698,31 @@ export default function App() {
   };
 
   const handleOpenRegionEconomy = (id: string) => handleSelectWindow({ menu: 'territorio', id: 'regiones' }, id);
+  const handleOpenRegionResources = (id: string) => {
+    handleSelectWindow({ menu: 'territorio', id: 'regiones' }, id);
+    setInitialRegionPhysical(true);
+  };
+  const handleOpenPhysical = useCallback((target: PhysicalTarget) => {
+    setSelectedPhysical(target);
+    soundEngine.playSelect();
+  }, []);
+  const physicalNavigation: PhysicalNavigation = {
+    open: handleOpenPhysical,
+    locate: target => {
+      if (!resourceProfile) return;
+      const marker = physicalMapLocation(resourceProfile, target);
+      if (!marker) return;
+      const { location, layer } = marker;
+      setMapLayers(previous => previous[layer] ? previous : { ...previous, [layer]: true });
+      setOpenWindow(null);
+      setSelectedCityId(null);
+      setSelectedRegionId(null);
+      setFocusTarget({ lon: location.lon, lat: location.lat, zoom: Math.max(15, mapZoom), seq: ++focusSequence.current });
+      handleOpenPhysical(target);
+    },
+    region: handleOpenRegionResources,
+    resource: id => handleSelectWindow({ menu: 'territorio', id: 'recursos-naturales' }, id),
+  };
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-mandate-canvas text-mandate-text">
@@ -682,13 +738,17 @@ export default function App() {
           selectedCityId={selectedCityId}
           focusTarget={focusTarget}
           showRegionBorders={showRegionBorders}
+          layers={mapLayers}
+          selectedPhysical={selectedPhysical}
+          resourceProfile={resourceProfile}
           isTitleMode={gameState.phase === 'title'}
           onZoomChange={setMapZoom}
           onSelectRegion={handleSelectRegionOnMap}
           onSelectCity={handleSelectCityOnMap}
+          onSelectPhysical={handleOpenPhysical}
         />
 
-        {gameState.phase === 'playing' && atlas && selectedTerritory && !selectedCityId &&
+        {gameState.phase === 'playing' && atlas && selectedTerritory && !selectedCityId && !selectedPhysical &&
           !openWindow && !calendarOpen && !newsOpen && !inPlenary && (
             (selectedCountry ? <CountryDetails
               country={selectedCountry}
@@ -700,6 +760,7 @@ export default function App() {
               state={gameState}
               onOpenCountry={id => handleSelectWindow({ menu: 'internacional', id: 'paises' }, id)}
               onOpenEconomy={handleOpenRegionEconomy}
+              onOpenResources={handleOpenRegionResources}
               onClose={() => setSelectedRegionId(null)}
             />)
         )}
@@ -727,7 +788,7 @@ export default function App() {
             dueEventsToday={inPlenary ? [] : gameState.dueEventsToday}
             stoppedEarlyForEvent={gameState.stoppedEarlyForEvent}
             onBackToTitle={handleBackToTitle}
-            onToggleRegionBorders={() => setShowRegionBorders((v) => !v)}
+            onToggleRegionBorders={() => setMapLayers(previous => ({ ...previous, borders: !previous.borders }))}
             onZoomIn={() => mapRef.current?.zoomIn()}
             onZoomOut={() => mapRef.current?.zoomOut()}
             onResetCamera={() => mapRef.current?.resetCamera()}
@@ -822,6 +883,7 @@ export default function App() {
               onMeet={handleMeet}
               onPickCandidate={handlePickCandidate}
               onOpenRegionEconomy={handleOpenRegionEconomy}
+              physicalNavigation={physicalNavigation}
               onAdvance={handleAdvanceToVote}
               onClose={() => setOpenWindow(null)}
             />
@@ -848,7 +910,7 @@ export default function App() {
           )}
           {gameState.phase === 'playing' && openWindow && openWindow.menu !== 'estado' && openWindow.menu !== 'ministerios' && (
             <ReferenceWindow
-              key={`${openWindow.menu}-${openWindow.id}-${windowFocusId ?? ''}`}
+              key={`${openWindow.menu}-${openWindow.id}-${windowFocusId ?? ''}-${initialRegionPhysical}`}
               target={openWindow}
               focusId={windowFocusId}
               state={gameState}
@@ -857,9 +919,14 @@ export default function App() {
               onShowRegion={handleShowRegion}
               onShowCity={handleShowCity}
               onOpenRegionEconomy={handleOpenRegionEconomy}
+              physicalNavigation={physicalNavigation}
+              initialRegionPhysical={initialRegionPhysical}
               onClose={() => setOpenWindow(null)}
             />
           )}
+          {gameState.phase === 'playing' && selectedPhysical && gameState.territorialEconomy?.resources &&
+            <PhysicalDetailWindow key={selectedPhysical.kind + selectedPhysical.id} target={selectedPhysical} atlas={atlas}
+              territorial={gameState.territorialEconomy} navigation={physicalNavigation} onClose={() => setSelectedPhysical(undefined)} />}
         </Suspense>
 
         {gameState.phase === 'playing' && personSelection && <Suspense fallback={null}>
@@ -916,6 +983,9 @@ export default function App() {
               openWindow={openWindow}
               onSelectMenu={handleSelectMenu}
               onSelectWindow={handleSelectWindow}
+              mapLayers={mapLayers}
+              hasPhysicalLayers={!!resourceProfile}
+              onChangeMapLayers={setMapLayers}
             />
           </div>
         )}

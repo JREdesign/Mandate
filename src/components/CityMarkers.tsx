@@ -11,7 +11,7 @@ const CITY_MARKER = {
 const CAPITAL_MARKER = { Icon: Building2, diameter: 24, iconSize: 17 };
 
 function getMarker(city: MapCity) {
-  return city.capitalOfNationId ? CAPITAL_MARKER : CITY_MARKER[city.size ?? 'mediana'];
+  return city.size ? CITY_MARKER[city.size] : city.capitalOfNationId ? CAPITAL_MARKER : CITY_MARKER.mediana;
 }
 
 export interface CityPoint {
@@ -58,6 +58,7 @@ interface CityMarkerProps {
 export function CityMarkers({ markers, regionsById, nations, viewport, selectedCityId, onSelect, onExpand }: CityMarkerProps) {
   const selected = markers.find(marker => marker.city.id === selectedCityId);
   const region = selected ? regionsById[selected.city.regionId] : undefined;
+  const province = selected?.city.provinceId ? regionsById[selected.city.provinceId] : undefined;
   const country = region ? nations[region.nationId] : undefined;
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>(!!selected && !!region);
   const panelWidth = Math.min(256, viewport.w - 24);
@@ -65,7 +66,7 @@ export function CityMarkers({ markers, regionsById, nations, viewport, selectedC
 
   return (
     <div role="group" aria-label="Ciudades del mapa" data-map-ui="true"
-      className="pointer-events-none absolute inset-0"
+      className="pointer-events-none absolute inset-0 z-10"
       onPointerDown={event => event.stopPropagation()}
       onDoubleClick={event => event.stopPropagation()}
     >
@@ -123,9 +124,14 @@ export function CityMarkers({ markers, regionsById, nations, viewport, selectedC
             </button>
           </header>
           <p className="text-xs text-mandate-muted">
-            {selected.city.capitalOfNationId ? 'Capital' : region.name === selected.city.name ? 'Ciudad autónoma' : region.name}
+            {selected.city.capitalOfNationId ? 'Capital del país'
+              : selected.city.provincialCapital && province ? `Capital provincial · ${province.name}`
+                : region.name === selected.city.name ? 'Ciudad autónoma' : region.name}
             {country && ` · ${country.name}`}
           </p>
+          {selected.city.referencePopulation !== undefined && <p className="text-xs text-mandate-muted">
+            {selected.city.referencePopulation.toLocaleString('es-ES')} habitantes · Padrón 2025
+          </p>}
         </section>
       )}
     </div>

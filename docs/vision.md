@@ -10,6 +10,8 @@ Mandate es un simulador político, económico, social y geopolítico en el que e
 
 La transformación también debe hacerse visible en los indicadores, las instituciones, las empresas y las personalidades. Los cambios acumulados deben permitir reconocer qué ha sucedido en cada territorio y qué condiciones ha heredado el país.
 
+La geografía productiva da continuidad a esa historia. Los emplazamientos energéticos y extractivos, su modernización, la evolución de las reservas, la industrialización y la presión ambiental permiten seguir la transformación de un lugar a lo largo de la partida. [Recursos, energía y medio ambiente](recursos-energia-medioambiente.md)
+
 ## Complejidad en la simulación, sencillez en la gestión
 
 El jugador gobierna mediante leyes, presupuestos, inversiones públicas, regulación, nombramientos, destituciones, negociación, relaciones con personalidades, diplomacia y decisiones estratégicas. La simulación se encarga del funcionamiento cotidiano de las empresas, los trabajadores, las explotaciones, las infraestructuras y los servicios. El tiempo del jugador se dedica a fijar prioridades y decidir cómo intervenir.

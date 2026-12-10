@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, ChartColumn, ChevronDown, ClipboardList, FileText, HardHat, PieChart, X } from 'lucide-react';
+import { ArrowUpRight, ChartColumn, ChevronDown, ClipboardList, FileText, HardHat, Leaf, PieChart, X, Zap, Cpu } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { LAWS, LAW_BY_ID, TRAITS } from '../game/civicData';
 import { getMinistryTitle, type MinistryId } from '../game/ministries';
@@ -14,6 +14,7 @@ import { renderMinistryIcon } from './MinistryDock';
 import { VacantPortrait } from './VacantPortrait';
 import { useDraggableWindow } from './useDraggableWindow';
 import { MinistryEconomyPanel, ministryEconomyLabel } from './EconomyPanels';
+import { EnvironmentalIndicators, IndustryResources, TechnologyIndicators, type PhysicalNavigation } from './ResourcePanels';
 import './ministryPortfolio.css';
 
 const TABS = [
@@ -22,7 +23,12 @@ const TABS = [
   { id: 'construccion', label: 'Construcción', Icon: HardHat },
   { id: 'operaciones', label: 'Operaciones', Icon: ClipboardList },
 ] as const;
-type PortfolioTab = (typeof TABS)[number]['id'] | 'economia';
+type PortfolioTab = (typeof TABS)[number]['id'] | 'economia' | 'physical';
+const PHYSICAL_TABS = {
+  industria: { label: 'Energía y extracción', Icon: Zap, Panel: IndustryResources },
+  'medio-ambiente': { label: 'Indicadores ambientales', Icon: Leaf, Panel: EnvironmentalIndicators },
+  ciencia: { label: 'Modernización', Icon: Cpu, Panel: TechnologyIndicators },
+} as const;
 
 const BILL_STATUS: Record<BillRecord['status'], string> = {
   aprobada: 'Aprobada',
@@ -83,15 +89,21 @@ interface MinistryPortfolioProps extends LegislationActions {
   onPickCandidate: (target: AppointmentTarget) => void;
   onClose: () => void;
   onOpenRegionEconomy?: (id: string) => void;
+  physicalNavigation?: PhysicalNavigation;
 }
 
-export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidate, onOpenRegionEconomy, onClose, ...actions }: MinistryPortfolioProps) {
+export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidate, onOpenRegionEconomy, physicalNavigation, onClose, ...actions }: MinistryPortfolioProps) {
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const { state, onMeet } = actions;
   const [sectionId, setSectionId] = useState<string | undefined>(() => focusLawId ? sectionForLaw(ministryId, focusLawId)?.id : undefined);
   const [tab, setTab] = useState<PortfolioTab>('legislacion');
   const economyLabel = state.territorialEconomy && ministryEconomyLabel(ministryId);
-  const tabs = economyLabel ? [...TABS, { id: 'economia' as const, label: economyLabel, Icon: ChartColumn }] : TABS;
+  const physical = state.territorialEconomy?.resources && physicalNavigation
+    ? PHYSICAL_TABS[ministryId as keyof typeof PHYSICAL_TABS] : undefined;
+  const tabs = [...TABS,
+    ...(economyLabel ? [{ id: 'economia' as const, label: economyLabel, Icon: ChartColumn }] : []),
+    ...(physical ? [{ id: 'physical' as const, label: physical.label, Icon: physical.Icon }] : []),
+  ];
   const [openLawId, setOpenLawId] = useState(focusLawId);
   const titleId = useId();
   const sectionsId = useId();
@@ -250,6 +262,8 @@ export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidat
             {tab === 'presupuesto' && <PortfolioBudget state={state} ministryId={ministryId} sectionId={sectionId} />}
             {tab === 'economia' && state.territorialEconomy && <MinistryEconomyPanel economy={state.territorialEconomy}
               ministryId={ministryId} onOpenRegion={onOpenRegionEconomy} />}
+            {tab === 'physical' && physical && state.territorialEconomy && physicalNavigation &&
+              <physical.Panel territorial={state.territorialEconomy} navigation={physicalNavigation} />}
             {(tab === 'construccion' || tab === 'operaciones') && <>
               <h3>{tab === 'construccion' ? 'Obras registradas' : 'Operaciones registradas'}</h3>
               {activityRows.length ? <ul className="portfolio-activity">
