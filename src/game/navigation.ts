@@ -49,6 +49,7 @@ export const GAME_MENUS = [
     { id: 'desarrollo', label: 'Desarrollo' },
     { id: 'corrupcion', label: 'Corrupción' },
     { id: 'opinion-publica', label: 'Opinión pública' },
+    { id: 'obras-publicas', label: 'Obras públicas' },
   ]),
 ] as const;
 
@@ -56,11 +57,12 @@ type GameMenu = (typeof GAME_MENUS)[number];
 export type GameMenuId = GameMenu['id'];
 export type GameWindowTarget = GameMenu['sections'][number]['target'];
 export type ReferenceWindowTarget = Exclude<GameWindowTarget, { menu: 'estado' | 'ministerios' }>;
-type ConstructionDestination = { ministry: 'transporte' | 'industria'; entity: 'transport' | 'project'; id: string };
+type ConstructionDestination = { ministry: 'transporte' | 'industria'; entity: 'project'; id: string };
 
 export function newsReferenceDestination(
   state: GameState, reference: NewsReference,
-): { contactId: string } | { window: GameWindowTarget; focusId?: string } | { physical: PhysicalTarget } | { construction: ConstructionDestination } | undefined {
+): { contactId: string } | { window: GameWindowTarget; focusId?: string } | { physical: PhysicalTarget } |
+  { transportId: string } | { construction: ConstructionDestination } | undefined {
   if (!newsReferenceLabel(state, reference)) return;
   const { id } = reference;
   switch (reference.kind) {
@@ -79,7 +81,7 @@ export function newsReferenceDestination(
     case 'nation': return { window: { menu: 'internacional', id: 'paises' }, focusId: id };
     case 'region': return { window: { menu: 'territorio', id: 'regiones' }, focusId: id };
     case 'city': return { window: { menu: 'territorio', id: 'ciudades' }, focusId: id };
-    case 'transport': return { construction: { ministry: 'transporte', entity: 'transport', id } };
+    case 'transport': return { transportId: id };
     case 'project': {
       const project = state.construction?.projects.find(project => project.id === id);
       if (project) return { construction: { ministry: project.ministry, entity: 'project', id } };

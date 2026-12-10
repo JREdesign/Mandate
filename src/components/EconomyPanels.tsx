@@ -234,19 +234,26 @@ function RegionalRanking({ economy, title, metric, select }: {
   </section>;
 }
 
-export function RegionEconomyPanel({ economy, regionId, geography, physical, initialPhysical }: {
-  economy: TerritorialEconomy; regionId: string; geography: Metric[]; physical?: React.ReactNode; initialPhysical?: boolean;
+export function RegionEconomyPanel({ economy, regionId, geography, physical, infrastructure, initialSection }: {
+  economy: TerritorialEconomy; regionId: string; geography: Metric[]; physical?: React.ReactNode;
+  infrastructure?: React.ReactNode; initialSection?: 'physical' | 'infrastructure';
 }) {
-  const [tab, setTab] = useState<'general' | 'economia' | 'empleo' | 'evolucion' | 'physical'>(initialPhysical && physical ? 'physical' : 'general');
+  const [tab, setTab] = useState<'general' | 'economia' | 'empleo' | 'evolucion' | 'physical' | 'infrastructure'>(() => {
+    if (initialSection === 'physical' && physical) return 'physical';
+    if (initialSection === 'infrastructure' && infrastructure) return 'infrastructure';
+    return 'general';
+  });
   const figures = latestEconomy(economy).regions[regionId];
   const region = economy.regions[regionId];
   const activities = useMemo(() => productionByActivity([region]), [region]);
   const populationChange = (figures.population / Math.max(1, economy.history.initial.regions[regionId].population) - 1) * 100;
-  const tabs = { general: 'General', economia: 'Economía', empleo: 'Empleo', evolucion: 'Evolución', physical: 'Energía y recursos' } as const;
+  const tabs = { general: 'General', economia: 'Economía', empleo: 'Empleo', evolucion: 'Evolución', physical: 'Energía y recursos',
+    infrastructure: 'Infraestructuras' } as const;
 
   return <div className="space-y-3">
     <div role="group" aria-label="Ficha territorial" className="flex flex-wrap gap-2 border-b border-mandate-border pb-2">
-      {(Object.keys(tabs) as (keyof typeof tabs)[]).filter(id => id !== 'physical' || physical).map(id => <button key={id} type="button" aria-pressed={tab === id}
+      {(Object.keys(tabs) as (keyof typeof tabs)[]).filter(id => (id !== 'physical' || physical) && (id !== 'infrastructure' || infrastructure))
+        .map(id => <button key={id} type="button" aria-pressed={tab === id}
         className="map-control px-3 py-1.5" onClick={() => setTab(id)}>{tabs[id]}</button>)}
     </div>
     {tab === 'general' && <MetricGrid values={[
@@ -262,6 +269,7 @@ export function RegionEconomyPanel({ economy, regionId, geography, physical, ini
     {tab === 'empleo' && <LaborTable figures={figures} />}
     {tab === 'evolucion' && <EconomyHistory economy={economy} regionId={regionId} />}
     {tab === 'physical' && physical}
+    {tab === 'infrastructure' && infrastructure}
   </div>;
 }
 

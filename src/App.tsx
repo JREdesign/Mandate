@@ -12,6 +12,7 @@ import {
 } from './game/types';
 import {
   LoadedWorldAtlas,
+  computeIdealZoomForRegion,
   getRegionControllerId,
   loadWorldRegionsAtlas,
   resolveMapTerritory,
@@ -48,7 +49,7 @@ import { LeaderBadgeCard } from './components/LeaderBadgeCard';
 import { CountryDetails, RegionDetails } from './components/RegionDetails';
 import type { PhysicalNavigation } from './components/ResourcePanels';
 import type { ConstructionControls, ConstructionFocus } from './components/ConstructionPanel';
-import type { TransportPoint } from './game/transportInfrastructure';
+import { isCorridor, transportNetwork, type TransportAsset, type TransportPoint } from './game/transportInfrastructure';
 import { createTransportGeography, routeOptions } from './game/transportGeography';
 import type { RouteEditor } from './components/routeEditing';
 import { updateInitiative } from './game/initiatives';
@@ -56,6 +57,7 @@ import type { Initiative } from './game/initiativeTypes';
 import { DEFAULT_MAP_LAYERS, physicalMapLocation } from './game/resources/mapLayers';
 import { resolveResourceProfile } from './game/resources/model';
 import type { PhysicalTarget } from './game/resources/types';
+import type { InfrastructureNavigation } from './components/PublicWorksPanel';
 
 const StateFloatingWindow = lazy(async () => ({
   default: (await import('./components/MinistryFloatingWindow')).StateFloatingWindow,
@@ -77,6 +79,9 @@ const NewsChroniclePanel = lazy(async () => ({
 }));
 const PhysicalDetailWindow = lazy(async () => ({
   default: (await import('./components/PhysicalDetailWindow')).PhysicalDetailWindow,
+}));
+const TransportDetailWindow = lazy(async () => ({
+  default: (await import('./components/TransportDetailWindow')).TransportDetailWindow,
 }));
 
 function getAutostartFromUrl(): boolean {
@@ -108,7 +113,8 @@ export default function App() {
   const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
   const [selectedCityId, setSelectedCityId] = useState<string | null>(null);
   const [selectedPhysical, setSelectedPhysical] = useState<PhysicalTarget>();
-  const [initialRegionPhysical, setInitialRegionPhysical] = useState(false);
+  const [selectedTransportId, setSelectedTransportId] = useState<string>();
+  const [initialRegionSection, setInitialRegionSection] = useState<'physical' | 'infrastructure'>();
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
   const focusSequence = useRef(0);
   const [mapZoom, setMapZoom] = useState(1.18);
@@ -116,6 +122,8 @@ export default function App() {
   const showRegionBorders = mapLayers.borders;
   const resourceState = gameState.territorialEconomy?.resources;
   const resourceProfile = resourceState && resolveResourceProfile(resourceState);
+  const transportAssets = useMemo(() => transportNetwork(gameState.construction?.transport), [gameState.construction?.transport]);
+  const selectedTransport = transportAssets.find(asset => asset.id === selectedTransportId);
   const [constructionPoint, setConstructionPoint] = useState<Parameters<ConstructionControls['selectPoint']>[0]>();
   const [constructionDraft, setConstructionDraft] = useState<TransportPoint[]>([]);
   const [routeEditor, setRouteEditor] = useState<RouteEditor>();
@@ -305,6 +313,7 @@ export default function App() {
     setSelectedRegionId(null);
     setSelectedCityId(null);
     setSelectedPhysical(undefined);
+    setSelectedTransportId(undefined);
     setFocusTarget(null);
     closeCalendar();
     setNewsOpen(false);
@@ -322,6 +331,7 @@ export default function App() {
     setSelectedRegionId(null);
     setSelectedCityId(null);
     setSelectedPhysical(undefined);
+    setSelectedTransportId(undefined);
     setFocusTarget(null);
     closeCalendar();
     setNewsOpen(false);
@@ -349,6 +359,7 @@ export default function App() {
     setSelectedRegionId(null);
     setSelectedCityId(null);
     setSelectedPhysical(undefined);
+    setSelectedTransportId(undefined);
     setFocusTarget(null);
     closeCalendar();
     setNewsOpen(false);
@@ -383,6 +394,8 @@ export default function App() {
     closeCalendar();
     setActiveMenu(null);
     setOpenWindow(null);
+    setSelectedPhysical(undefined);
+    setSelectedTransportId(undefined);
     setLatestBreakingEvent(null);
     setGameState(prev => prev.unreadNewsCount > 0 ? { ...prev, unreadNewsCount: 0 } : prev);
   }, [closeCalendar]);
@@ -402,6 +415,7 @@ export default function App() {
     if (menu && menu !== 'capas') {
       setOpenWindow(null);
       setSelectedPhysical(undefined);
+      setSelectedTransportId(undefined);
     }
   }, []);
 
@@ -412,8 +426,9 @@ export default function App() {
     setOpenWindow(agenda ? null : target);
     setWindowFocusId(focusId);
     setConstructionFocus(undefined);
-    setInitialRegionPhysical(false);
+    setInitialRegionSection(undefined);
     setSelectedPhysical(undefined);
+    setSelectedTransportId(undefined);
     setCalendarOpen(agenda);
     setAgendaDraft(undefined);
     setNewsOpen(false);
@@ -475,6 +490,19 @@ export default function App() {
     setConstructionFocus({ ...focus, sequence: ++portfolioSequence.current });
   };
 
+  const handleOpenTransport = useCallback((id: string) => {
+    soundEngine.playSelect();
+    setSelectedPhysical(undefined);
+    setSelectedCityId(null);
+    setSelectedTransportId(id);
+    setNewsOpen(false);
+  }, []);
+
+  const handleOpenProject = (id: string) => {
+    const project = gameState.construction?.projects.find(item => item.id === id);
+    if (project) openConstruction(project.ministry, { tab: 'construccion', projectId: id });
+  };
+
   const handleNewsReference = (reference: NewsReference) => {
     const destination = newsReferenceDestination(gameState, reference);
     if (!destination) return;
@@ -484,10 +512,12 @@ export default function App() {
       handleMeet(destination.contactId);
     } else if ('physical' in destination) {
       setNewsOpen(false);
-      setSelectedPhysical(destination.physical);
+      handleOpenPhysical(destination.physical);
+    } else if ('transportId' in destination) {
+      handleOpenTransport(destination.transportId);
     } else if ('construction' in destination) {
-      const { ministry, entity, id } = destination.construction;
-      openConstruction(ministry, entity === 'project' ? { tab: 'construccion', projectId: id } : { tab: 'operaciones', assetId: id });
+      const { ministry, id } = destination.construction;
+      openConstruction(ministry, { tab: 'construccion', projectId: id });
     } else {
       handleSelectWindow(destination.window, destination.focusId);
     }
@@ -623,6 +653,8 @@ export default function App() {
             closeCalendar();
           } else if (activeMenu === 'capas') {
             setActiveMenu(null);
+          } else if (selectedTransportId) {
+            setSelectedTransportId(undefined);
           } else if (selectedPhysical) {
             setSelectedPhysical(undefined);
           } else if (openWindow) {
@@ -691,6 +723,7 @@ export default function App() {
     toggleCalendar,
     selectedCityId,
     selectedPhysical,
+    selectedTransportId,
     selectedRegionId,
     activeMenu,
     fastForward,
@@ -715,6 +748,7 @@ export default function App() {
       }
       setSelectedCityId(null);
       setSelectedPhysical(undefined);
+      setSelectedTransportId(undefined);
       setSelectedRegionId(previous => {
         if (!region) return null;
         const anchor = previous ? atlas?.regionsById[previous] : undefined;
@@ -729,6 +763,7 @@ export default function App() {
 
   const handleSelectCityOnMap = useCallback((city: MapCity | null) => {
     setSelectedPhysical(undefined);
+    setSelectedTransportId(undefined);
     setSelectedCityId(city?.id ?? null);
     setSelectedRegionId(city?.regionId ?? null);
     if (city) {
@@ -750,12 +785,35 @@ export default function App() {
   const handleOpenRegionEconomy = (id: string) => handleSelectWindow({ menu: 'territorio', id: 'regiones' }, id);
   const handleOpenRegionResources = (id: string) => {
     handleSelectWindow({ menu: 'territorio', id: 'regiones' }, id);
-    setInitialRegionPhysical(true);
+    setInitialRegionSection('physical');
+  };
+  const handleOpenRegionInfrastructure = (id: string) => {
+    handleSelectWindow({ menu: 'territorio', id: 'regiones' }, id);
+    setInitialRegionSection('infrastructure');
   };
   const handleOpenPhysical = useCallback((target: PhysicalTarget) => {
+    setSelectedTransportId(undefined);
     setSelectedPhysical(target);
     soundEngine.playSelect();
   }, []);
+  const infrastructureNavigation: InfrastructureNavigation = {
+    geography: transportGeography, openTransport: handleOpenTransport, openProject: handleOpenProject, openNews: handleOpenNews,
+  };
+  const handleLocateTransport = (asset: TransportAsset) => {
+    const origin = asset.points[0];
+    if (!origin) return;
+    const bounds = asset.points.reduce((box, { lon, lat }) => ({
+      west: Math.min(box.west, lon), east: Math.max(box.east, lon),
+      south: Math.min(box.south, lat), north: Math.max(box.north, lat),
+    }), { west: origin.lon, east: origin.lon, south: origin.lat, north: origin.lat });
+    const span = Math.max(bounds.east - bounds.west, bounds.north - bounds.south);
+    setMapLayers(previous => previous[asset.kind] ? previous : { ...previous, [asset.kind]: true });
+    setOpenWindow(null);
+    setSelectedCityId(null);
+    setSelectedRegionId(null);
+    setFocusTarget({ lon: (bounds.west + bounds.east) / 2, lat: (bounds.south + bounds.north) / 2,
+      zoom: isCorridor(asset.kind) ? Math.max(3.8, computeIdealZoomForRegion(span)) : Math.max(18, mapZoom), seq: ++focusSequence.current });
+  };
   const physicalNavigation: PhysicalNavigation = {
     open: handleOpenPhysical,
     locate: target => {
@@ -790,6 +848,7 @@ export default function App() {
           showRegionBorders={showRegionBorders}
           layers={mapLayers}
           selectedPhysical={selectedPhysical}
+          selectedTransportId={selectedTransportId}
           resourceProfile={resourceProfile}
           construction={gameState.construction}
           constructionDraft={constructionDraft}
@@ -800,6 +859,7 @@ export default function App() {
           onSelectRegion={handleSelectRegionOnMap}
           onSelectCity={handleSelectCityOnMap}
           onSelectPhysical={handleOpenPhysical}
+          onSelectInfrastructure={({ kind, id }) => kind === 'transport' ? handleOpenTransport(id) : handleOpenProject(id)}
           onConstructionPoint={constructionPoint && ((region, [lon, lat], coastal) => {
             setConstructionPoint(undefined);
             if (!region || region.nationId !== gameState.playerNationId
@@ -812,7 +872,7 @@ export default function App() {
           })}
         />
 
-        {gameState.phase === 'playing' && atlas && selectedTerritory && !selectedCityId && !selectedPhysical &&
+        {gameState.phase === 'playing' && atlas && selectedTerritory && !selectedCityId && !selectedPhysical && !selectedTransport &&
           !openWindow && !calendarOpen && !newsOpen && !inPlenary && (
             (selectedCountry ? <CountryDetails
               country={selectedCountry}
@@ -823,8 +883,9 @@ export default function App() {
               atlas={atlas}
               state={gameState}
               onOpenCountry={id => handleSelectWindow({ menu: 'internacional', id: 'paises' }, id)}
-              onOpenEconomy={handleOpenRegionEconomy}
-              onOpenResources={handleOpenRegionResources}
+              onOpenRegion={handleOpenRegionEconomy}
+              onOpenPhysical={handleOpenPhysical}
+              infrastructureNavigation={infrastructureNavigation}
               onClose={() => setSelectedRegionId(null)}
             />)
         )}
@@ -951,7 +1012,7 @@ export default function App() {
               onPickCandidate={handlePickCandidate}
               onOpenRegionEconomy={handleOpenRegionEconomy}
               constructionControls={{ update: setGameState, selectPoint: selectConstructionPoint, showDraft: setConstructionDraft,
-                editRoute: setRouteEditor, geography: transportGeography }}
+                editRoute: setRouteEditor, geography: transportGeography, openTransport: handleOpenTransport }}
               physicalNavigation={physicalNavigation}
               onAdvance={handleAdvanceToVote}
               onClose={() => setOpenWindow(null)}
@@ -979,7 +1040,7 @@ export default function App() {
           )}
           {gameState.phase === 'playing' && openWindow && openWindow.menu !== 'estado' && openWindow.menu !== 'ministerios' && (
             <ReferenceWindow
-              key={`${openWindow.menu}-${openWindow.id}-${windowFocusId ?? ''}-${initialRegionPhysical}`}
+              key={`${openWindow.menu}-${openWindow.id}-${windowFocusId ?? ''}-${initialRegionSection ?? ''}`}
               target={openWindow}
               focusId={windowFocusId}
               state={gameState}
@@ -989,13 +1050,20 @@ export default function App() {
               onShowCity={handleShowCity}
               onOpenRegionEconomy={handleOpenRegionEconomy}
               physicalNavigation={physicalNavigation}
-              initialRegionPhysical={initialRegionPhysical}
+              infrastructureNavigation={infrastructureNavigation}
+              initialRegionSection={initialRegionSection}
               onClose={() => setOpenWindow(null)}
             />
           )}
           {gameState.phase === 'playing' && selectedPhysical && gameState.territorialEconomy?.resources &&
             <PhysicalDetailWindow key={selectedPhysical.kind + selectedPhysical.id} target={selectedPhysical} atlas={atlas}
               territorial={gameState.territorialEconomy} navigation={physicalNavigation} onClose={() => setSelectedPhysical(undefined)} />}
+          {gameState.phase === 'playing' && selectedTransport &&
+            <TransportDetailWindow key={selectedTransport.id} asset={selectedTransport} network={transportAssets} state={gameState}
+              atlas={atlas} geography={transportGeography} onClose={() => setSelectedTransportId(undefined)} onRegion={handleOpenRegionInfrastructure}
+              onLocate={() => handleLocateTransport(selectedTransport)}
+              onOperations={() => openConstruction('transporte', { tab: 'operaciones', assetId: selectedTransport.id })}
+              onProject={handleOpenProject} />}
         </Suspense>
         <div id="construction-route-toolbar" className={routeEditor ? 'fixed inset-x-3 top-[calc(var(--hud-bar-height)+1rem)] z-30 mx-auto w-fit max-w-[calc(100%-1.5rem)]' : 'hidden'} />
         {constructionPoint && <div className="fixed inset-x-0 top-[calc(var(--hud-bar-height)+1rem)] z-30 mx-auto w-fit rounded border border-mandate-accent bg-mandate-panel px-3 py-2 text-sm shadow-lg">

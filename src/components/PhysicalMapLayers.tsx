@@ -1,9 +1,40 @@
 import { useId, useState } from 'react';
-import { ChevronUp, Gem, Layers3, X } from 'lucide-react';
+import { ChevronUp, Grid2X2, Layers3, X, type LucideIcon } from 'lucide-react';
 import { MAP_LAYER_GROUPS, type MapLayer, type MapLayers, type PhysicalCluster } from '../game/resources/mapLayers';
 import type { PhysicalTarget } from '../game/resources/types';
-import { facilityIcon } from './facilityIcon';
+import { CityLayerSymbol } from './CityMarkers';
+import { facilityIcon, PHYSICAL_LAYER_ICONS } from './facilityIcon';
+import { TransportLayerSymbol } from './TransportMapLayers';
 import './physicalMapLayers.css';
+
+function PhysicalGlyph({ icon: Icon, deposit }: { icon: LucideIcon; deposit: boolean }) {
+  return <>
+    {deposit && <svg viewBox="0 0 26 26" className="physical-deposit-outline" aria-hidden="true">
+      <path d="M1.5 4H24.5L13 24Z" />
+    </svg>}
+    <Icon className="physical-marker-icon" aria-hidden="true" />
+  </>;
+}
+
+function MapLayerSymbol({ layer, group }: { layer: MapLayer; group: (typeof MAP_LAYER_GROUPS)[number]['id'] }) {
+  switch (layer) {
+    case 'borders': return <Grid2X2 size={16} className="text-mandate-light" />;
+    case 'capitals':
+    case 'cities': return <CityLayerSymbol capital={layer === 'capitals'} />;
+    case 'autovia':
+    case 'alta-velocidad':
+    case 'puerto':
+    case 'aeropuerto':
+    case 'works': return <TransportLayerSymbol mode={layer} />;
+    default: {
+      const deposit = layer === 'deposits';
+      const category = deposit ? 'deposit' : group === 'energy' ? 'power' : 'industry';
+      return <span className="map-legend-physical" data-marker-category={category}>
+        <PhysicalGlyph icon={PHYSICAL_LAYER_ICONS[layer]} deposit={deposit} />
+      </span>;
+    }
+  }
+}
 
 export function MapLayerSelector({ layers, hasPhysicalLayers, expanded, onToggle, onChange }: {
   layers: MapLayers;
@@ -45,9 +76,10 @@ export function MapLayerSelector({ layers, hasPhysicalLayers, expanded, onToggle
             </label>
           </legend>
           <div className="map-layer-entries ml-1 grid gap-1">
-            {group.entries.map(({ id, label }) => <label key={id} className="flex items-center gap-1.5 text-xs text-mandate-text">
+            {group.entries.map(({ id, label }) => <label key={id} className="map-layer-entry text-xs text-mandate-text">
               <input type="checkbox" checked={layers[id]} onChange={event => onChange({ ...layers, [id]: event.target.checked })} />
-              {label}
+              <span className="map-layer-symbol" aria-hidden="true"><MapLayerSymbol layer={id} group={group.id} /></span>
+              <span>{label}</span>
             </label>)}
           </div>
         </fieldset>;
@@ -65,7 +97,7 @@ export function PhysicalMapMarkers({ clusters, selected, viewport, onSelect }: {
     {clusters.map(group => {
       const { points } = group;
       const item = points[0];
-      const Icon = item.facility ? facilityIcon(item.facility) : Gem;
+      const Icon = item.facility ? facilityIcon(item.facility) : PHYSICAL_LAYER_ICONS.deposits;
       const name = points.length > 1 ? `${points.length} instalaciones o yacimientos` : item.name;
       const active = points.some(point => selected && (
         (point.target.id === selected.id && point.target.kind === selected.kind) ||
@@ -81,10 +113,7 @@ export function PhysicalMapMarkers({ clusters, selected, viewport, onSelect }: {
           if (points.length > 1) setOpened(opened === group.id ? undefined : group.id);
           else { setOpened(undefined); onSelect(item.target); }
         }}>
-        {category === 'deposit' && <svg viewBox="0 0 26 26" className="physical-deposit-outline" aria-hidden="true">
-          <path d="M1.5 4H24.5L13 24Z" />
-        </svg>}
-        {points.length > 1 ? points.length : <Icon className="physical-marker-icon" aria-hidden="true" />}
+        {points.length > 1 ? points.length : <PhysicalGlyph icon={Icon} deposit={category === 'deposit'} />}
       </button>;
     })}
     {cluster && <div className="physical-marker-popover atlas-scroll" data-map-ui="true"

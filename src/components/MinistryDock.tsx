@@ -15,6 +15,7 @@ import {
   FlaskConical,
   Globe2,
   GraduationCap,
+  HardHat,
   Handshake,
   HeartHandshake,
   House,
@@ -114,6 +115,7 @@ const sectionIcons: Record<Exclude<GameWindowTarget, { menu: 'ministerios' }>['i
   desarrollo: TrendingUp,
   corrupcion: ShieldAlert,
   'opinion-publica': MessageCircle,
+  'obras-publicas': HardHat,
 };
 
 export function renderMinistryIcon(id: MinistryId, className = 'size-3.5') {

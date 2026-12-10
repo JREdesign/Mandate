@@ -10,6 +10,11 @@ const CITY_MARKER = {
 };
 const CAPITAL_MARKER = { Icon: Building2, diameter: 24, iconSize: 17 };
 
+export function CityLayerSymbol({ capital }: { capital: boolean }) {
+  const { Icon } = capital ? CAPITAL_MARKER : CITY_MARKER.mediana;
+  return <Icon size={16} strokeWidth={1.75} className="city-layer-symbol" aria-hidden="true" />;
+}
+
 function getMarker(city: MapCity) {
   return city.size ? CITY_MARKER[city.size] : city.capitalOfNationId ? CAPITAL_MARKER : CITY_MARKER.mediana;
 }

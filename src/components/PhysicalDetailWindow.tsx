@@ -1,5 +1,4 @@
-import { useId } from 'react';
-import { Gem, MapPin, X } from 'lucide-react';
+import { Gem, MapPin } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { ACTIVITY_BY_ID } from '../game/economy/activities';
 import { count } from '../game/economy/labor';
@@ -15,7 +14,7 @@ import { MetricGrid } from './EconomyPanels';
 import { capacityText, co2, commodityAmount, euros, physicalNumber, physicalShare, powerAmount,
   ResourceSection, ResourceTable, type ResourceViewProps } from './ResourcePanels';
 import { facilityIcon } from './facilityIcon';
-import { useDraggableWindow } from './useDraggableWindow';
+import { EntityDetailWindow } from './EntityDetailWindow';
 
 function DepositContents({ deposit, territorial, navigation }: ResourceViewProps & { deposit: Deposit }) {
   const physical = territorial.resources!;
@@ -124,8 +123,6 @@ function FacilityContents({ site, territorial, navigation }: ResourceViewProps &
 export function PhysicalDetailWindow({ territorial, navigation, target, atlas, onClose }: ResourceViewProps & {
   target: PhysicalTarget; atlas: LoadedWorldAtlas | null; onClose: () => void;
 }) {
-  const labelId = useId();
-  const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const physical = territorial.resources;
   const profile = physical && resolveResourceProfile(physical);
   if (!profile) return null;
@@ -137,20 +134,9 @@ export function PhysicalDetailWindow({ territorial, navigation, target, atlas, o
   const region = territorial.regions[entity.regionId];
   const position = entity.location;
   const province = position?.provinceId && atlas?.regionsById[position.provinceId]?.name;
-  return <section ref={windowRef} role="dialog" aria-labelledby={labelId}
-    className="fixed top-[calc(var(--hud-bar-height)+1rem)] right-4 z-[39] flex max-h-[min(650px,calc(100dvh-var(--hud-bar-height)-6rem))] w-[min(460px,calc(100vw-2rem))] flex-col overflow-hidden border-t border-mandate-accent bg-mandate-panel shadow-2xl"
-    data-testid="physical-detail">
-    <header {...dragHandle} className="flex items-start gap-3 border-b border-mandate-border p-3">
-      <Icon className="mt-1 size-5 shrink-0 text-mandate-accent" aria-hidden="true" />
-      <div className="min-w-0 flex-1">
-        <h2 id={labelId} className="font-display font-semibold text-mandate-text">{entity.name}</h2>
-        <p className="text-xs text-mandate-muted">{[region.name, province].filter(Boolean).join(' · ')}</p>
-      </div>
-      <button type="button" className="map-control grid size-8 shrink-0 place-items-center" aria-label="Cerrar ficha física" onClick={onClose}>
-        <X className="size-4" aria-hidden="true" />
-      </button>
-    </header>
-    <div className="civic atlas-scroll min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+  return <EntityDetailWindow title={entity.name} subtitle={[region.name, province].filter(Boolean).join(' · ')}
+    icon={<Icon className="mt-1 size-5 shrink-0 text-mandate-accent" aria-hidden="true" />}
+    closeLabel="Cerrar ficha física" testId="physical-detail" onClose={onClose}>
       <div className="flex flex-wrap gap-3">
         <button type="button" className="civic-link" onClick={() => navigation.region(region.id)}>Ficha regional</button>
         {position && <button type="button" className="civic-link" onClick={() => navigation.locate(target)}>
@@ -162,6 +148,5 @@ export function PhysicalDetailWindow({ territorial, navigation, target, atlas, o
       {site && <FacilityContents territorial={territorial} navigation={navigation} site={site} />}
       {deposit && <DepositContents territorial={territorial} navigation={navigation} deposit={deposit} />}
       <p className="civic-muted">{entity.source}. Los parámetros operativos y laborales son estimaciones de juego.{site?.notes && ' ' + site.notes}</p>
-    </div>
-  </section>;
+  </EntityDetailWindow>;
 }

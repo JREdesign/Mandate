@@ -39,7 +39,7 @@ Los seis menús se definen en `navigation.ts`. Las secciones de Estado y las car
 | Sociedad | Personalidades, Asociaciones, Sindicatos, Religiones y Sectas. |
 | Territorio | Regiones, Ciudades y Recursos naturales. |
 | Internacional | Países, Organizaciones internacionales y Conflictos. |
-| Indicadores | Economía, Demografía, Empleo, Desarrollo, Corrupción y Opinión pública. |
+| Indicadores | Economía, Demografía, Empleo, Desarrollo, Corrupción, Opinión pública y Obras públicas. |
 
 El desarrollo económico se integra principalmente en las carteras, las fichas territoriales y los indicadores nacionales correspondientes. Las secciones visibles pueden estar en distintos estados de desarrollo. [Navegación](../src/game/navigation.ts) · [Definición de menús](../src/game/ministries.ts) · [Inventario de funcionalidades](roadmap.md)
 
@@ -47,17 +47,21 @@ El desarrollo económico se integra principalmente en las carteras, las fichas t
 
 El mapa ocupa el fondo de la campaña. El buscador, el zoom y el control de divisiones regionales permiten ajustar el contexto al consultar fichas. El clic cambia de país controlador a región de primer nivel según la escala. Las provincias se consultan en la ficha regional y aportan divisiones de control. [Comportamiento del atlas](mapa.md)
 
-En España, la ficha del mapa muestra población, PIB y desempleo del corte vigente. **Ver economía y empleo** abre el detalle de **Territorio → Regiones**. **Ver energía e instalaciones** lleva a su pestaña **Energía y recursos**. La ficha conserva General, Economía, Empleo y Evolución. Las actividades se despliegan por sector y admiten búsqueda. [Economía territorial](economia-territorial.md)
+En España, la ficha del mapa muestra población, PIB y desempleo del corte vigente. **Ver ficha completa de la región** abre **General** para esa región en **Territorio → Regiones**. **Infraestructuras** reúne las instalaciones y obras abiertas en grupos plegados inicialmente, tanto en el mapa como en el directorio, con enlaces a las fichas y expedientes correspondientes. [Economía territorial](economia-territorial.md) · [Construcción](construccion-infraestructuras.md)
 
 Al evolucionar la simulación, el mapa deberá mostrar cambios de ciudades, desarrollo regional, actividad económica, recursos, infraestructuras y control territorial. La representación debe permitir leer cómo se ha transformado un territorio. [Visión](vision.md) · [Modelo de simulación](simulacion.md)
 
-**Capas** comparte la botonera inferior y el estilo translúcido de los desplegables principales. Permite cambiar la visibilidad de todas las capas, de un grupo o de una categoría individual. Los iconos de Generación eléctrica, Gran industria y Recursos naturales aparecen al acercarse y una agrupación permite elegir un emplazamiento concreto. Las fichas y los directorios comparten el acceso a la localización y al detalle físico. [Atlas y capas](mapa.md)
+**Capas** comparte la botonera inferior y el estilo translúcido de los desplegables principales. Permite cambiar la visibilidad de todas las capas, de un grupo o de una categoría individual. Cada capa tiene su símbolo en color en la leyenda, con un espacio fijo junto a la casilla. Los marcadores de instalaciones aparecen al acercarse y una agrupación permite elegir un emplazamiento concreto. Las fichas y los directorios comparten el acceso a la localización y al detalle físico. [Atlas y capas](mapa.md)
 
 La capa **Ciudades** incluye las capitales provinciales españolas bajo control del jugador y su tamaño refleja la población municipal de referencia. Las ciudades tienen prioridad visual y de clic cuando coinciden con marcadores físicos. A 640× se pueden pulsar por separado las instalaciones que comparten coordenadas. Las referencias de superficie de las fichas territoriales de campaña se consultan en la documentación del atlas. [Atlas y fuentes](mapa.md)
 
 ## Recursos, energía y medio ambiente
 
 Industria y Transporte incluyen proyectos y actuaciones en **Construcción** y **Operaciones**. Para una vía se abre una barra de edición sobre el mapa con longitud, coste, duración, nodos y validez. Se puede deshacer, cancelar y volver a revisar la obra en la cartera. La aprobación ocurre desde la evaluación final. La botonera controla las capas de obras y de transporte. [Construcción](construccion-infraestructuras.md)
+
+Los iconos cuadrados azul oscuro identifican aeropuertos con un avión y puertos con un ancla. Las autovías usan una calzada con mediana y la alta velocidad usa raíles con traviesas. Pulsar sobre un corredor o terminal abre una ficha movible del estilo de las instalaciones. Si coinciden varios trazados, el mapa permite elegir el que se quiere consultar.
+
+**Indicadores → Obras públicas** muestra las obras nacionales y permite buscar o filtrar por cartera y estado. Desde cada fila se puede abrir el proyecto en su ministerio y consultar el despacho vigente en la crónica. Los artículos identifican al medio y muestran las reacciones de los colectivos cuando el reloj las resuelve. [Crónica y reacción social](construccion-infraestructuras.md#crónica-y-reacción-social)
 
 Las recomendaciones aparecen en **Mensajes privados** y conservan su propio expediente en **Iniciativas**. Una comunicación puede abrir un balance, una ficha, una obra o una evaluación con el borrador precargado. La bandeja muestra remitente, cargo al emitir, fecha, hechos y seguimiento. Las noticias y la agenda siguen siendo los canales para futuras intervenciones públicas y reuniones vinculadas a expedientes. [Iniciativas](iniciativa-y-demandas.md)
 

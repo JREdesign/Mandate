@@ -1,5 +1,5 @@
-import { addMonths, daysBetween } from './calendar';
 import { evaluateConstruction, type ConstructionProject } from './construction';
+import { projectProblem } from './constructionWork';
 import { latestEconomy } from './economy/accounts';
 import type { InitiativeObservation, InitiativeObjective } from './initiativeTypes';
 import { linkAnchor, routeOptions, type TransportGeography } from './transportGeography';
@@ -9,13 +9,6 @@ import type { GameState, NewsReference } from './types';
 
 const pc = (share: number) => Math.round(share * 100);
 const quotation = (cost: number, months: number) => ` La evaluación preliminar estima ${Math.round(cost * 1_000)} M USD y ${months} meses base.`;
-
-export function projectProblem(project: ConstructionProject, date: string) {
-  const age = daysBetween(project.approved, date);
-  if (project.status === 'suspendido') return age >= 120 && project.cost >= .3;
-  return age >= 90 && project.status === 'ralentizado'
-    && (!project.due || project.due >= addMonths(project.baselineDue ?? addMonths(project.approved, project.months), 4));
-}
 
 export function observeProjects(state: GameState, ministry: ConstructionProject['ministry']): InitiativeObservation[] {
   return (state.construction?.projects ?? []).filter(project => project.ministry === ministry && projectProblem(project, state.currentDate)).map(project => ({

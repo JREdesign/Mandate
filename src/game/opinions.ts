@@ -79,6 +79,13 @@ export function groupExplanation(context: CivicContext, groupId: string): Explan
     if (Math.abs(preference) >= 1) rows.push({ id: text.lawId, label: LAW_BY_ID[text.lawId].title, value: round1(preference * .26), detail: lawTitle(text) });
   }
   rows.push({ id: 'coste', label: 'Precios y actividad económica', value: round1(clamp((3 - context.civic.performance.inflation) * (org.category === 'patronal' ? .4 : 1.2) + (context.civic.performance.gdpGrowth - 2) * .9, -10, 10)) });
+  const recent = context.civic.organizations[groupId]?.modifiers?.filter(modifier =>
+    !modifier.expiresOn || !context.currentDate || modifier.expiresOn > context.currentDate) ?? [];
+  if (recent.length) {
+    rows.push({ id: 'reacciones-publicas', label: 'Reacciones de la organización',
+      value: clamp(sum(recent.map(modifier => modifier.value)), -15, 15),
+      detail: recent.slice(-3).map(modifier => modifier.label + '. ' + modifier.detail).join(' ') });
+  }
   return explainTotal(rows);
 }
 

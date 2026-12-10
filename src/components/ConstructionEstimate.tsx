@@ -1,12 +1,18 @@
 import { formatCalendarDateShort } from '../game/calendar';
 import { setConstructionStatus, type ConstructionProject, type evaluateConstruction } from '../game/construction';
-import { projectInputs, projectRegionShares } from '../game/constructionWork';
+import { isOpenProject, projectInputs, projectRegionShares } from '../game/constructionWork';
 import type { GameState } from '../game/types';
 import type { ConstructionControls } from './ConstructionPanel';
 
 export const constructionButton = 'map-control border border-mandate-border px-2 py-1 text-xs disabled:opacity-50';
 export const quantity = (value: number) => value.toLocaleString('es-ES', { maximumFractionDigits: 1 });
 export const money = (usd: number) => quantity(usd * 1000) + ' M USD';
+export function projectDeadline(project: ConstructionProject) {
+  if (project.status === 'cancelado') return 'Cancelada el ' + formatCalendarDateShort(project.history.at(-1)?.date ?? project.approved);
+  if (project.status === 'suspendido') return 'Suspendida';
+  if (project.status === 'finalizado') return 'Finalizada el ' + formatCalendarDateShort(project.due ?? project.history.at(-1)?.date ?? project.approved);
+  return project.due ? 'Fin previsto ' + formatCalendarDateShort(project.due) : 'Sin fecha de finalización fiable';
+}
 function materials({ electricity, inputs }: ReturnType<typeof projectInputs>) {
   return `${quantity(inputs.aridos)} t de áridos · ${quantity(inputs.derivados)} t de derivados · ${quantity(inputs.cobre)} t de cobre · ${quantity(electricity)} MWh`;
 }
@@ -52,9 +58,7 @@ export function ConstructionProjects({ state, update, ministry, focusedId }: {
     {projects.map(project => <li key={project.id} data-project-id={project.id} className={focusedId === project.id ? 'outline outline-mandate-accent' : undefined}>
       <h4>{project.name} · {project.action}</h4>
       <p>{project.status} · {quantity(project.progress * 100)} % · {money(project.spent)} de {money(project.cost)}</p>
-      {project.status === 'finalizado' && project.due && <p>Finalizada el {formatCalendarDateShort(project.due)}</p>}
-      {['planificado', 'en construcción', 'ralentizado'].includes(project.status) &&
-        <p>{project.due ? 'Fin previsto ' + formatCalendarDateShort(project.due) : 'Sin fecha de finalización fiable'}</p>}
+      <p>Aprobada el {formatCalendarDateShort(project.approved)} · {projectDeadline(project)}</p>
       {!!project.delays.length && <p>{project.delays.join(' · ')}</p>}
       {project.settlement && <details open={focusedId === project.id || undefined}>
         <summary>Abastecimiento de la obra</summary>
@@ -62,7 +66,7 @@ export function ConstructionProjects({ state, update, ministry, focusedId }: {
         <p>Entregado y consumido: {materials(project.settlement.used)}.</p>
         <p>Pendiente para finalizar: {materials(projectInputs(project, 1 - project.progress))}.</p>
       </details>}
-      {project.status !== 'finalizado' && project.status !== 'cancelado' && <>
+      {isOpenProject(project) && <>
         <button type="button" className={constructionButton} onClick={() => update(current => setConstructionStatus(current, project.id,
           project.status === 'suspendido' ? 'planificado' : 'suspendido'))}>{project.status === 'suspendido' ? 'Reanudar obra' : 'Suspender obra'}</button>
         <button type="button" className={constructionButton} onClick={() => update(current => setConstructionStatus(current, project.id, 'cancelado'))}>Cancelar obra</button>

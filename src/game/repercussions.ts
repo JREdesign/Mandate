@@ -7,7 +7,7 @@ import { clamp, round1 } from './policies';
 import type { GameState, PendingRepercussion, RepercussionKind, SimulatedNewsEvent } from './types';
 
 const DELAY_HOURS: Record<RepercussionKind, readonly [min: number, max: number]> = {
-  declaracion: [1, 3], entrevista: [2, 6], reunion: [2, 12], escandalo: [1, 12], ley: [6, 48], presupuesto: [24, 72], economia: [6, 30],
+  declaracion: [1, 3], entrevista: [2, 6], reunion: [2, 12], escandalo: [1, 12], ley: [6, 48], presupuesto: [24, 72], economia: [6, 30], obra: [24, 72],
 };
 
 export function scheduleRepercussion(
@@ -57,6 +57,18 @@ export function resolveRepercussions(state: GameState): { state: GameState; news
           { id, label: item.title, value: response.value, expiresOn: addDays(item.date, response.days) }] };
       });
     }
+    const reactions = item.organizationReactions;
+    if (reactions) {
+      civic.organizations = { ...civic.organizations };
+      for (const { organizationId, value, reason } of reactions.entries) {
+        const organization = civic.organizations[organizationId];
+        if (!organization) continue;
+        civic.organizations[organizationId] = { ...organization, modifiers: [
+          ...(organization.modifiers ?? []).filter(modifier => modifier.id !== reactions.id),
+          { id: reactions.id, label: item.title, value, detail: reason, expiresOn: addDays(item.date, reactions.days) },
+        ] };
+      }
+    }
     if (item.ideologyInfluence) {
       const { axis, value, days } = item.ideologyInfluence;
       civic.ideologyModifiers = [...civic.ideologyModifiers, { id: item.id, label: item.title, axis, value, expiresOn: addDays(item.date, days) }];
@@ -83,7 +95,7 @@ export function resolveRepercussions(state: GameState): { state: GameState; news
       news.push(nationalNews(then, {
         id: newsId!, headline: coverage.headline, summary: coverage.summary, category: coverage.category,
         references: item.references, relatedNewsId: item.relatedNewsId, issueChanges: effects.changes,
-        popularityChange: delta, certainty: coverage.certainty,
+        popularityChange: delta, certainty: coverage.certainty, organizationReactions: reactions?.entries,
       }));
     } else if (item.relatedNewsId) {
       next = {
@@ -91,7 +103,8 @@ export function resolveRepercussions(state: GameState): { state: GameState; news
         newsFeed: next.newsFeed.map(event => event.id === item.relatedNewsId ? {
           ...event,
           references: [...(event.references ?? []), ...(item.references ?? [])],
-          reaction: { date: item.date, time: formatClockTime(item.minute), issueChanges: effects.changes, popularityChange: delta },
+          reaction: { date: item.date, time: formatClockTime(item.minute), issueChanges: effects.changes, popularityChange: delta,
+            organizationReactions: reactions?.entries },
         } : event),
       };
     }

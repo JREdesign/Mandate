@@ -1,0 +1,84 @@
+import { HardHat } from 'lucide-react';
+import { useMemo } from 'react';
+import { isOpenProject } from '../game/constructionWork';
+import { publicWorkRegions, transportRegionLengths } from '../game/infrastructureQueries';
+import { resolveResourceProfile } from '../game/resources/model';
+import { facilitiesFor, facilityType } from '../game/resources/queries';
+import { STATUS_LABELS, type PhysicalTarget } from '../game/resources/types';
+import { TRANSPORT_CATALOG, transportNetwork } from '../game/transportInfrastructure';
+import type { GameState } from '../game/types';
+import { quantity } from './ConstructionEstimate';
+import { facilityIcon } from './facilityIcon';
+import type { InfrastructureNavigation } from './PublicWorksPanel';
+import { TRANSPORT_ICONS } from './TransportMapLayers';
+
+function InventoryGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  return <details className="border-t border-mandate-border/55 py-1.5">
+    <summary className="cursor-pointer text-xs font-medium text-mandate-light">{title}</summary>
+    <ul className="mt-1 divide-y divide-mandate-border/40">{children}</ul>
+  </details>;
+}
+
+export function RegionInfrastructure({ state, regionId, navigation, onPhysical, compact }: {
+  state: Pick<GameState, 'construction' | 'territorialEconomy'>;
+  regionId: string;
+  navigation: InfrastructureNavigation;
+  onPhysical?: (target: PhysicalTarget) => void;
+  compact?: boolean;
+}) {
+  const knownRegion = !!state.territorialEconomy?.regions[regionId];
+  const resources = state.territorialEconomy?.resources;
+  const profile = resources && resolveResourceProfile(resources);
+  const assets = useMemo(() => knownRegion ? transportNetwork(state.construction?.transport).flatMap(asset => {
+    const length = transportRegionLengths(asset, navigation.geography).find(region => region.regionId === regionId);
+    return length ? [{ asset, km: length.km }] : [];
+  }) : [], [knownRegion, state.construction?.transport, navigation.geography, regionId]);
+  const projects = useMemo(() => (state.construction?.projects ?? []).filter(project =>
+    isOpenProject(project) && publicWorkRegions(project, navigation.geography).includes(regionId)),
+  [state.construction?.projects, navigation.geography, regionId]);
+  const facilities = profile && onPhysical ? facilitiesFor(profile, regionId).filter(site => site.location)
+    .sort((a, b) => a.name.localeCompare(b.name, 'es')) : [];
+  const kinds = ['aeropuerto', 'puerto', 'autovia', 'alta-velocidad'] as const;
+  const labels = { aeropuerto: 'Aeropuertos', puerto: 'Puertos', autovia: 'Autovías', 'alta-velocidad': 'Alta velocidad' };
+  if (!assets.length && !facilities.length && !projects.length) {
+    return compact ? null : <p className="civic-muted">No hay infraestructuras localizadas ni obras abiertas en esta región.</p>;
+  }
+  return <section aria-label="Inventario regional de infraestructuras" className={compact ? 'mt-3' : ''}>
+    {compact && <h3 className="mb-1.5 font-semibold">Infraestructuras</h3>}
+    {kinds.map(kind => {
+      const rows = assets.filter(({ asset }) => asset.kind === kind);
+      if (!rows.length) return null;
+      const Icon = TRANSPORT_ICONS[kind];
+      return <InventoryGroup key={kind} title={`${labels[kind]} (${rows.length})`}>
+        {rows.map(({ asset, km }) => <li key={asset.id} className="py-1">
+          <button type="button" className="entity-link inline-flex items-center gap-1.5 text-left" onClick={() => navigation.openTransport(asset.id)}>
+            <Icon size={13} className="shrink-0" aria-hidden="true" /> {asset.name}
+          </button>
+          <p className="pl-5 text-xs text-mandate-muted">{STATUS_LABELS[asset.status]}
+            {km > 0 ? ` · ${quantity(km)} km en la región`
+              : !TRANSPORT_CATALOG[kind].line ? ` · ${quantity(asset.capacity)} ${TRANSPORT_CATALOG[kind].unit}` : ''}</p>
+        </li>)}
+      </InventoryGroup>;
+    })}
+    {!!projects.length && <InventoryGroup title={`Obras abiertas (${projects.length})`}>
+      {projects.map(project => <li key={project.id} className="py-1">
+        <button type="button" className="entity-link inline-flex items-center gap-1.5 text-left" onClick={() => navigation.openProject(project.id)}>
+          <HardHat size={13} className="shrink-0" aria-hidden="true" /> {project.name}
+        </button>
+        <p className="pl-5 text-xs text-mandate-muted"><span className="capitalize">{project.status}</span> · {quantity(project.progress * 100)} %</p>
+      </li>)}
+    </InventoryGroup>}
+    {!!facilities.length && <InventoryGroup title={`Energía y gran industria (${facilities.length})`}>
+      {facilities.map(site => {
+        const Icon = facilityIcon(site);
+        const status = resources?.facilities[site.id]?.status ?? site.initial.status;
+        return <li key={site.id} className="py-1">
+          <button type="button" className="entity-link inline-flex items-center gap-1.5 text-left" onClick={() => onPhysical?.({ kind: 'facility', id: site.id })}>
+            <Icon size={13} className="shrink-0" aria-hidden="true" /> {site.name}
+          </button>
+          <p className="pl-5 text-xs text-mandate-muted">{facilityType(site)} · {STATUS_LABELS[status]}</p>
+        </li>;
+      })}
+    </InventoryGroup>}
+  </section>;
+}

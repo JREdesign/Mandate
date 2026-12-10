@@ -16,9 +16,12 @@ import { NationFlag } from './NationFlag';
 import { CityMarkers, placeCityMarkers } from './CityMarkers';
 import { PhysicalMapMarkers } from './PhysicalMapLayers';
 import type { ConstructionState } from '../game/construction';
-import { coordinates, distanceKm, transportNetwork, TRANSPORT_CATALOG, type TransportPoint } from '../game/transportInfrastructure';
+import { coordinates, distanceKm, isCorridor, transportNetwork, type TransportPoint } from '../game/transportInfrastructure';
 import { groundPoint, type RouteOptions, type TransportGeography } from '../game/transportGeography';
 import { snapRouteCursor, type RouteCursor, type RouteEditor } from './routeEditing';
+import { TransportMarkers, TransportRouteChoices, TransportRoutes } from './TransportMapLayers';
+import { placeInfrastructureMarkers, routesAtPoint, type MapInfrastructureTarget,
+  type ProjectedInfrastructureMarker, type ProjectedRoute } from './transportMapGeometry';
 import { groupPhysicalPoints, physicalMapPoints, type MapLayers } from '../game/resources/mapLayers';
 import type { PhysicalTarget, ResourceProfile } from '../game/resources/types';
 import {
@@ -62,6 +65,7 @@ interface WorldMapProps {
   layers: MapLayers;
   resourceProfile?: ResourceProfile;
   selectedPhysical?: PhysicalTarget;
+  selectedTransportId?: string;
   isTitleMode: boolean;
   onZoomChange?: (zoom: number) => void;
   onSelectRegion?: (region: MapRegionMeta | null, zoom: number) => void;
@@ -76,6 +80,7 @@ interface WorldMapProps {
     geography: TransportGeography;
   };
   onSelectPhysical: (target: PhysicalTarget) => void;
+  onSelectInfrastructure: (target: MapInfrastructureTarget) => void;
 }
 
 interface ProjectedRegionItem {
@@ -122,6 +127,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
     layers,
     resourceProfile,
     selectedPhysical,
+    selectedTransportId,
     isTitleMode,
     onZoomChange,
     onSelectRegion,
@@ -131,6 +137,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
     constructionDraft,
     routeEditing,
     onSelectPhysical,
+    onSelectInfrastructure,
   },
   ref
 ) {
@@ -213,13 +220,14 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
       spherePath2D: typeof Path2D !== 'undefined' && sphD ? new Path2D(sphD) : null,
     };
   }, []);
-  const drawArc = useCallback((vertices: TransportPoint[]) => vertices.flatMap((vertex, index) => {
+  const projectArc = useCallback((vertices: TransportPoint[]) => vertices.flatMap((vertex, index) => {
     if (index === 0) return [projection(coordinates(vertex))];
     const previous = vertices[index - 1];
     const interpolate = geoInterpolate(coordinates(previous), coordinates(vertex));
     const steps = Math.max(1, Math.ceil(distanceKm(previous, vertex) / 12));
     return Array.from({ length: steps }, (_, step) => projection(interpolate((step + 1) / steps)));
-  }).filter((xy): xy is [number, number] => !!xy).map(xy => xy.join(',')).join(' '), [projection]);
+  }).filter((xy): xy is [number, number] => !!xy), [projection]);
+  const drawArc = (vertices: TransportPoint[]) => projectArc(vertices).map(xy => xy.join(',')).join(' ');
 
   const projectRegion = useCallback((shape: Feature<Geometry>, meta: MapRegionMeta): ProjectedRegionItem | null => {
     const point = projection([meta.lon, meta.lat]);
@@ -533,20 +541,61 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
     return groupPhysicalPoints(points, viewportSize, zoom);
   }, [resourceProfile, atlas, isTitleMode, layers, zoom, projection, scale, offsetX, offsetY, viewportSize]);
 
-  const [selectedInfrastructureId, setSelectedInfrastructureId] = useState<string>();
+  const [routeChoices, setRouteChoices] = useState<{ x: number; y: number; keys: string[] }>();
   const regionalTransport = useMemo(() => transportNetwork(construction?.transport), [construction?.transport]);
-  const transportArcs = useMemo(() => new Map(regionalTransport.map(asset => [asset.id, drawArc(asset.points)])), [regionalTransport, drawArc]);
-  const transportMarkers = !isTitleMode && resourceProfile && zoom >= 3.8 ? regionalTransport.filter(asset =>
-    layers[asset.kind] && asset.status !== 'cerrada') : [];
-  const constructionMarkers = !isTitleMode && layers.works && zoom >= 3.8
-    ? construction?.projects.filter(project => project.status !== 'finalizado' && project.status !== 'cancelado') ?? [] : [];
-  const selectedInfrastructure = transportMarkers.find(asset => asset.id === selectedInfrastructureId);
-  const highlightedProject = constructionMarkers.find(project => project.id === selectedInfrastructureId);
+  const showTransport = !isTitleMode && !!resourceProfile && zoom >= 3.8;
+  const transportMap = useMemo(() => {
+    const routes: ProjectedRoute[] = [];
+    const points: ProjectedInfrastructureMarker[] = [];
+    const addMarker = (target: MapInfrastructureTarget, name: string, mode: ProjectedInfrastructureMarker['mode'],
+      location: { lon: number; lat: number }, inactive?: boolean) => {
+      const xy = projection(coordinates(location));
+      if (xy) points.push({ key: target.kind + '/' + target.id, target, name, mode, x: xy[0], y: xy[1], inactive });
+    };
+    if (showTransport) for (const asset of regionalTransport) {
+      if (!layers[asset.kind] || asset.status === 'cerrada' || !asset.points.length) continue;
+      const target = { kind: 'transport' as const, id: asset.id };
+      const inactive = asset.status === 'inactiva';
+      if (isCorridor(asset.kind)) {
+        routes.push({ key: 'transport/' + asset.id, target, name: asset.name, mode: asset.kind, line: projectArc(asset.points), inactive });
+      } else {
+        addMarker(target, asset.name, asset.kind, asset.points[0], inactive);
+      }
+    }
+    if (showTransport && layers.works) for (const project of construction?.projects ?? []) {
+      if (project.status === 'finalizado' || project.status === 'cancelado') continue;
+      const target = { kind: 'project' as const, id: project.id };
+      const inactive = project.status === 'suspendido';
+      if (project.ministry === 'transporte' && isCorridor(project.asset.kind)) {
+        routes.push({ key: 'project/' + project.id, target, name: project.name, mode: 'works', line: projectArc(project.asset.points), inactive });
+      } else {
+        addMarker(target, project.name, 'works', project.location, inactive);
+      }
+    }
+    return { routes, points };
+  }, [showTransport, layers, regionalTransport, construction?.projects, projection, projectArc]);
+  const visibleRoutes = useMemo(() => transportMap.routes.filter(({ line }) => {
+    const bounds = line.reduce(([minX, minY, maxX, maxY], [x, y]) =>
+      [Math.min(minX, x), Math.min(minY, y), Math.max(maxX, x), Math.max(maxY, y)], [Infinity, Infinity, -Infinity, -Infinity]);
+    return bounds[2] * scale + offsetX >= 0 && bounds[3] * scale + offsetY >= 0
+      && bounds[0] * scale + offsetX <= viewportSize.w && bounds[1] * scale + offsetY <= viewportSize.h;
+  }), [transportMap.routes, scale, offsetX, offsetY, viewportSize]);
+  const visibleTerminalMarkers = useMemo(() => placeInfrastructureMarkers(transportMap.points.map(point => ({
+    ...point, x: point.x * scale + offsetX, y: point.y * scale + offsetY,
+  })), [
+    ...cityMarkers.map(({ x, y, diameter }) => ({ x, y, radius: diameter / 2 })),
+    ...physicalMarkers.map(({ x, y, points }) => ({ x, y, radius: points[0].target.kind === 'deposit' ? 16 : 12 })),
+  ], viewportSize), [transportMap.points, cityMarkers, physicalMarkers, scale, offsetX, offsetY, viewportSize]);
+  const selectedTransport = selectedTransportId ? { kind: 'transport' as const, id: selectedTransportId } : undefined;
+  const selectInfrastructure = (target: MapInfrastructureTarget) => {
+    setRouteChoices(undefined);
+    setHovered(null);
+    onSelectInfrastructure(target);
+  };
   const draftPoints = constructionDraft.flatMap(point => {
     const xy = projection([point.lon, point.lat]);
     return xy ? [xy] : [];
   });
-  const infrastructureStrokes = { autovia: '#e7ac83', 'alta-velocidad': '#9dd2ee', puerto: '#7fc9d3', aeropuerto: '#b6bee0' };
 
   const internalBorderOpacity = !showRegionBorders
     ? 0
@@ -776,6 +825,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
   const handleWheel = (e: React.WheelEvent) => {
     if ((e.target as Element | null)?.closest('[data-map-ui="true"]')) return;
     e.preventDefault();
+    setRouteChoices(undefined);
     const factor = e.deltaY < 0 ? 1.3 : 0.77;
     zoomTowardPoint(factor, e.clientX, e.clientY);
   };
@@ -787,6 +837,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
 
   const handlePointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 || (e.target as Element | null)?.closest('[data-map-ui="true"]')) return;
+    setRouteChoices(undefined);
     if (routeEditing) e.currentTarget.setPointerCapture(e.pointerId);
     setIsDragging(true);
     dragStartRef.current = {
@@ -865,8 +916,8 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
       if (cursor) routeEditing.editor.onPick(cursor);
       return;
     }
-    const hit = findRegionAtClientPoint(e.clientX, e.clientY);
     if (onConstructionPoint) {
+      const hit = findRegionAtClientPoint(e.clientX, e.clientY);
       const xy = clientToMapCoords(e.clientX, e.clientY);
       const point = xy && projection.invert?.(xy);
       if (xy && point) {
@@ -881,6 +932,17 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
       }
       return;
     }
+    const xy = clientToMapCoords(e.clientX, e.clientY);
+    const routes = xy ? routesAtPoint(visibleRoutes, xy, scale) : [];
+    if (routes.length) {
+      if (routes.length === 1) selectInfrastructure(routes[0].target);
+      else if (xy) {
+        setHovered(null);
+        setRouteChoices({ x: xy[0] * scale + offsetX, y: xy[1] * scale + offsetY, keys: routes.map(route => route.key) });
+      }
+      return;
+    }
+    const hit = findRegionAtClientPoint(e.clientX, e.clientY);
     onSelectRegion?.(hit?.meta ?? null, zoom);
     if (!hit && selectedCityId) onSelectCity(null);
   };
@@ -937,6 +999,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
   const hoveredOriginalNation = hoveredItem ? nations[hoveredItem.meta.nationId] : null;
 
   const selectedRegionItem = selectedRegionId ? projectedById[selectedRegionId] : null;
+  const choiceRoutes = routeChoices ? routeChoices.keys.flatMap(key => visibleRoutes.find(route => route.key === key) ?? []) : [];
   const highlightedPoint = selectedRegionItem?.meta.mapPoint ? selectedRegionItem : hoveredItem?.meta.mapPoint ? hoveredItem : null;
   const usesFineOutline = (item: ProjectedRegionItem) => atlas?.smallNationIds.has(item.meta.nationId);
   const fineDash = `${2.4 / scale} ${2 / scale}`;
@@ -980,42 +1043,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
         aria-hidden="false"
       >
         <g>
-          {transportMarkers.map(asset => {
-            const points = asset.points.flatMap(point => {
-              const xy = projection([point.lon, point.lat]);
-              return xy ? [xy] : [];
-            });
-            const first = points[0];
-            if (!first) return null;
-            const color = infrastructureStrokes[asset.kind];
-            return <g key={asset.id} data-map-ui="true" tabIndex={0} role="button" aria-label={asset.name}
-              onClick={() => setSelectedInfrastructureId(asset.id)}
-              onKeyDown={event => { if (event.key === 'Enter') setSelectedInfrastructureId(asset.id); }}>
-              <title>{asset.name}</title>
-              {points.length > 1 ? <>
-                <polyline points={transportArcs.get(asset.id)} stroke="transparent" fill="none"
-                  strokeWidth={8 / scale} pointerEvents={placing ? 'none' : 'stroke'} />
-                <polyline points={transportArcs.get(asset.id)} stroke={color} fill="none" strokeWidth={2 / scale}
-                  strokeDasharray={asset.status === 'inactiva' ? `${3 / scale} ${3 / scale}` : undefined} />
-              </> : <circle cx={first[0]} cy={first[1]} r={6 / scale} stroke={color} strokeWidth={2 / scale}
-                fill="#142436" pointerEvents={placing ? 'none' : 'all'} />}
-            </g>;
-          })}
-          {constructionMarkers.map(project => {
-            const points = (project.ministry === 'transporte' ? project.asset.points : [project.location]).flatMap(point => {
-              const xy = projection([point.lon, point.lat]);
-              return xy ? [xy] : [];
-            });
-            if (!points.length) return null;
-            return <g key={project.id} data-map-ui="true" tabIndex={0} role="button" aria-label={'Obra · ' + project.name}
-              onClick={() => setSelectedInfrastructureId(project.id)} onKeyDown={event => { if (event.key === 'Enter') setSelectedInfrastructureId(project.id); }}>
-              <title>{project.name}</title>
-              {points.length > 1 && project.ministry === 'transporte' ? <polyline points={drawArc(project.asset.points)} fill="none"
-                stroke="#ffdaa0" strokeWidth={3 / scale} strokeDasharray={`${6 / scale} ${4 / scale}`} pointerEvents={placing ? 'none' : 'stroke'} />
-                : <circle cx={points[0][0]} cy={points[0][1]} r={9 / scale} stroke="#ffdaa0" strokeWidth={2 / scale}
-                  strokeDasharray={`${3 / scale} ${2 / scale}`} fill="#171c26" pointerEvents={placing ? 'none' : 'all'} />}
-            </g>;
-          })}
+          <TransportRoutes routes={visibleRoutes} selected={selectedTransport} placing={placing} onSelect={selectInfrastructure} />
           {(draftPoints.length > 0 || routeEditing) && <g aria-label="Trazado provisional">
             {routeEditing && zoom >= 7 && routeEditing.options.anchors.map(({ point, name }) => {
               const xy = projection(coordinates(point));
@@ -1115,15 +1143,12 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
       {!isTitleMode && (
         <PhysicalMapMarkers clusters={physicalMarkers} selected={selectedPhysical} viewport={viewportSize} onSelect={onSelectPhysical} />
       )}
+      {!placing && visibleTerminalMarkers.length > 0 &&
+        <TransportMarkers markers={visibleTerminalMarkers} selected={selectedTransport} onSelect={selectInfrastructure} />}
+      {!placing && routeChoices && choiceRoutes.length > 0 &&
+        <TransportRouteChoices routes={choiceRoutes} x={routeChoices.x} y={routeChoices.y} viewport={viewportSize}
+          onSelect={selectInfrastructure} onClose={() => setRouteChoices(undefined)} />}
       {placing && <div className={`absolute inset-0 z-[15] ${isDragging ? 'cursor-grabbing' : 'cursor-crosshair'}`} aria-label="Colocar infraestructura en el mapa" />}
-      {(selectedInfrastructure || highlightedProject) && <section data-map-ui="true"
-        className="absolute right-4 bottom-24 z-10 rounded border border-mandate-border bg-mandate-panel p-3 text-sm shadow-lg"
-        aria-label="Infraestructura del mapa">
-        <button type="button" className="map-control float-right px-2" onClick={() => setSelectedInfrastructureId(undefined)}>Cerrar</button>
-        <h3 className="font-semibold">{selectedInfrastructure?.name ?? highlightedProject?.name}</h3>
-        {selectedInfrastructure && <p>{selectedInfrastructure.capacity.toLocaleString('es-ES', { maximumFractionDigits: 1 })} {TRANSPORT_CATALOG[selectedInfrastructure.kind].unit} · {selectedInfrastructure.status}</p>}
-        {highlightedProject && <p>{highlightedProject.status} · {Math.round(highlightedProject.progress * 100)} %</p>}
-      </section>}
 
       {/* Loading Indicator while 10m Atlas Loads */}
       {!atlas && (

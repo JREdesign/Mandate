@@ -1,4 +1,4 @@
-import { addMonths } from './calendar';
+import { addMonths, daysBetween } from './calendar';
 import type { ConstructionProject } from './construction';
 import { ACTIVITY_BY_ID } from './economy/activities';
 import { employment } from './economy/labor';
@@ -15,6 +15,13 @@ export const isOpenProject = ({ status }: ConstructionProject) => status !== 'fi
 export const projectTerritory = (project: ConstructionProject) => project.ministry === 'transporte'
   ? project.asset.territory ?? project.asset.points
   : [{ ...project.location, regionId: project.regionId }];
+
+export function projectProblem(project: ConstructionProject, date: string) {
+  const age = daysBetween(project.approved, date);
+  if (project.status === 'suspendido') return age >= 120 && project.cost >= .3;
+  return age >= 90 && project.status === 'ralentizado'
+    && (!project.due || project.due >= addMonths(project.baselineDue ?? addMonths(project.approved, project.months), 4));
+}
 
 export function projectRegionShares(project: ConstructionProject) {
   const weights: Record<string, number> = {};

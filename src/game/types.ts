@@ -142,13 +142,15 @@ export interface SimulatedNewsEvent {
   nationName: string;
   /** Concise parameter impact labels (e.g. "Estabilidad +1", "Inflación -0.2%") */
   impacts: string[];
+  sourceOrganizationId?: string;
   references?: NewsReference[];
   issueChanges?: IssueChange[];
   popularityChange?: number;
   relatedNewsId?: string;
   certainty?: 'rumor';
   historical?: boolean;
-  reaction?: { date: string; time: string; issueChanges: IssueChange[]; popularityChange: number };
+  organizationReactions?: OrganizationReaction[];
+  reaction?: { date: string; time: string; issueChanges: IssueChange[]; popularityChange: number; organizationReactions?: OrganizationReaction[] };
 }
 
 export type NewsReference =
@@ -161,7 +163,13 @@ export interface IssueChange {
   satisfaction: number;
 }
 
-export type RepercussionKind = 'declaracion' | 'entrevista' | 'reunion' | 'escandalo' | 'ley' | 'presupuesto' | 'economia';
+export interface OrganizationReaction {
+  organizationId: string;
+  value: number;
+  reason: string;
+}
+
+export type RepercussionKind = 'declaracion' | 'entrevista' | 'reunion' | 'escandalo' | 'ley' | 'presupuesto' | 'economia' | 'obra';
 
 export interface PendingRepercussion {
   id: string;
@@ -172,6 +180,7 @@ export interface PendingRepercussion {
   changes?: IssueChange[];
   publicity?: { id: string; value: number; days: number };
   relationships?: { personId: string; value: number; days: number }[];
+  organizationReactions?: { id: string; days: number; entries: OrganizationReaction[] };
   ideologyInfluence?: { axis: 'economic' | 'social'; value: number; days: number };
   scandal?: { label: string; severity: number };
   references?: NewsReference[];
@@ -502,6 +511,7 @@ export interface CivicState {
     mobilization: 'calma' | 'protesta' | 'huelga';
     until?: string;
     lastActionDate?: string;
+    modifiers?: OpinionModifier[];
   }>;
   dossiers: Record<string, {
     dueDate: string;

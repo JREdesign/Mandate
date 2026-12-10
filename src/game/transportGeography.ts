@@ -13,6 +13,7 @@ type Coord = [number, number];
 const SAMPLE_KM = 1.2;
 const COAST_GAP_KM = 1.25;
 export const MAX_ROUTE_POINTS = 24;
+const derivedTerritories = new WeakMap<TransportGeography, WeakMap<TransportPoint[], RouteTerritory[]>>();
 export interface TransportGeography {
   cities: LoadedWorldAtlas['cities'];
   regions: LoadedWorldAtlas['regionsById'];
@@ -112,18 +113,50 @@ export function linkAnchor(
   } } };
 }
 
+function* routeSamples(a: TransportPoint, b: TransportPoint, km: number) {
+  const interpolate = geoInterpolate(coordinates(a), coordinates(b));
+  const intervals = Math.max(2, Math.ceil(km / SAMPLE_KM));
+  for (let i = 0; i < intervals; i++) yield { position: interpolate((i + .5) / intervals), step: km / intervals, index: i };
+}
+
+function appendTerritory(territory: RouteTerritory[], regionId: string, provinceId: string | undefined, km: number) {
+  const last = territory.at(-1);
+  if (last && last.regionId === regionId && last.provinceId === provinceId) last.km += km;
+  else territory.push({ regionId, provinceId, km });
+}
+
+/** Reconstruct the footprint of legacy routes from the atlas for the directory, regardless of controller. */
+export function transportTerritory(asset: TransportAsset, geography?: TransportGeography): readonly RouteTerritory[] {
+  if (asset.territory?.length) return asset.territory;
+  const vertices = () => asset.points.map(({ regionId, provinceId }) => ({ regionId, provinceId, km: 0 }));
+  if (!geography || !isCorridor(asset.kind)) return vertices();
+  let cache = derivedTerritories.get(geography);
+  if (!cache) derivedTerritories.set(geography, cache = new WeakMap());
+  const existing = cache.get(asset.points);
+  if (existing) return existing;
+  const territory: RouteTerritory[] = [];
+  for (let index = 1; index < asset.points.length; index++) {
+    const a = asset.points[index - 1], b = asset.points[index];
+    for (const { position, step } of routeSamples(a, b, distanceKm(a, b))) {
+      const meta = geography.locate(position);
+      if (meta) appendTerritory(territory, meta.parentRegionId ?? meta.id, meta.parentRegionId ? meta.id : undefined, step);
+    }
+  }
+  for (const vertex of vertices()) {
+    if (!territory.some(unit => unit.regionId === vertex.regionId)) territory.push(vertex);
+  }
+  cache.set(asset.points, territory);
+  return territory;
+}
+
 export function sampleRouteSegment(state: TerritoryState, geography: TransportGeography, a: TransportPoint, b: TransportPoint) {
   const km = distanceKm(a, b);
   if (!(km >= .001) || km > 850) return { error: 'El tramo debe medir entre un metro y 850 km.', territory: [] as RouteTerritory[] };
-  const interpolate = geoInterpolate(coordinates(a), coordinates(b));
-  const intervals = Math.max(2, Math.ceil(km / SAMPLE_KM));
-  const step = km / intervals;
   const territory: RouteTerritory[] = [];
   let gap = 0;
   let previous: MapRegionMeta | undefined;
   const portEndpoint = (point: TransportPoint) => point.node?.kind === 'terminal' && point.coastal;
-  for (let i = 0; i < intervals; i++) {
-    const position = interpolate((i + .5) / intervals);
+  for (const { position, step, index: i } of routeSamples(a, b, km)) {
     const meta = geography.locate(position);
     if (meta && !canUse(state, meta)) return { error: 'Un tramo cruza territorio fuera de tu control.', territory: [] };
     if (!meta) {
@@ -136,11 +169,7 @@ export function sampleRouteSegment(state: TerritoryState, geography: TransportGe
     }
     const unit = meta ?? previous ?? geography.regions[a.provinceId ?? a.regionId];
     if (!unit) continue;
-    const last = territory.at(-1);
-    const regionId = unit.parentRegionId ?? unit.id;
-    const provinceId = unit.parentRegionId ? unit.id : undefined;
-    if (last && last.regionId === regionId && last.provinceId === provinceId) last.km += step;
-    else territory.push({ regionId, provinceId, km: step });
+    appendTerritory(territory, unit.parentRegionId ?? unit.id, unit.parentRegionId ? unit.id : undefined, step);
     previous = unit;
   }
   return { territory, error: undefined };

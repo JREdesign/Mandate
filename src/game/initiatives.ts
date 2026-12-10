@@ -12,7 +12,8 @@ import { resolveResourceProfile } from './resources/model';
 import { groundPoint, type TransportGeography } from './transportGeography';
 import { transportNetwork } from './transportInfrastructure';
 import { buildTransportGraph, corridorConnection, nodeKey } from './transportNetwork';
-import { projectProblem, terminalMetrics, transportInitiatives } from './transportInitiatives';
+import { projectProblem } from './constructionWork';
+import { terminalMetrics, transportInitiatives } from './transportInitiatives';
 import type { GameState, PoliticalContact, PrivateMessage } from './types';
 
 export const INITIATIVE_RULES = {

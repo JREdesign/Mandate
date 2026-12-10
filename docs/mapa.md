@@ -18,7 +18,7 @@ El catálogo español incluye las **50 capitales provinciales**, además de Ceut
 
 ## Capas temáticas y de instalaciones
 
-El botón **Capas** está en la botonera inferior. Su desplegable permite seleccionar o deseleccionar todas las capas disponibles y ofrece casillas por grupo y por tipo. **Política y territorio** controla divisiones, capitales y ciudades. El botón de divisiones de la barra superior comparte ese ajuste. Las capitales con tamaño registrado usan el icono del tamaño de su ciudad, como Madrid, Barcelona y Valencia en la categoría grande.
+El botón **Capas** está en la botonera inferior. Su desplegable permite seleccionar o deseleccionar todas las capas disponibles y ofrece casillas por grupo y por tipo. Cada entrada de la leyenda muestra un símbolo en el color de su familia cartográfica. Las capas que reúnen varios tipos de marcador muestran un símbolo representativo. **Política y territorio** controla divisiones, capitales y ciudades. El botón de divisiones de la barra superior comparte ese ajuste. Las capitales con tamaño registrado usan el icono del tamaño de su ciudad, como Madrid, Barcelona y Valencia en la categoría grande.
 
 Las ciudades se dibujan por delante de los marcadores de instalaciones y yacimientos. En las zonas de solapamiento, el clic selecciona la ciudad.
 
@@ -32,7 +32,9 @@ La explotación localizada representa su yacimiento en el mapa. El yacimiento co
 
 Para futuras capas se reserva el cuadrado morado para industria de alta tecnología, el pentágono verde para instalaciones militares y el cuadrado verde claro para parques, reservas y otros espacios naturales.
 
-Las capas de Transporte y obras muestran corredores estratégicos, terminales y proyectos activos. El trazado de obra se distingue con línea discontinua. En edición continua se pueden colocar vértices mientras se mueve o acerca el mapa. El ajuste a ciudades, instalaciones y enlaces de una vía se muestra con un marcador de acceso. El siguiente tramo emplea una línea provisional y señala cruces inválidos. Las nuevas infraestructuras guardan coordenadas geográficas, referencias a los nodos funcionales y unidades atravesadas. Los vértices geométricos dan forma al trazado. El atlas provincial permite comprobar el recorrido a escala estratégica. [Transporte y construcción](construccion-infraestructuras.md)
+Las capas de Transporte y obras muestran corredores estratégicos, terminales y proyectos activos. Las autovías tienen calzada de borde cálido y mediana discontinua. La alta velocidad lleva raíles claros con traviesas. Las obras tienen trazo dorado discontinuo. Los puertos se representan con ancla en cuadrado azul oscuro y los aeropuertos con avión en el mismo estilo. El contorno de selección y los marcadores conservan su tamaño en pantalla. Cuando se solapan con ciudades u otras instalaciones, se pueden desplazar en pantalla con una línea al emplazamiento. El clic sobre líneas coincidentes ofrece elegir el corredor.
+
+En edición continua se pueden colocar vértices mientras se mueve o acerca el mapa. El ajuste a ciudades, instalaciones y enlaces de una vía se muestra con un marcador de acceso. El siguiente tramo emplea una línea provisional y señala cruces inválidos. Las nuevas infraestructuras guardan coordenadas geográficas, referencias a los nodos funcionales y unidades atravesadas. Los vértices geométricos dan forma al trazado. El atlas provincial permite comprobar el recorrido a escala estratégica. [Transporte y construcción](construccion-infraestructuras.md)
 
 Las futuras capas temáticas usarán colores o intensidades en regiones. El diseño prevé combinar una lectura temática de desarrollo, PIB, empleo, demografía, emisiones o presión ambiental con los iconos físicos que estén activos. Las familias pendientes incluyen **Economía**, **Demografía y empleo**, **Medio ambiente**, **Infraestructuras y servicios** y **Defensa**. La comparación del mismo territorio entre fechas queda pendiente junto a esas vistas.
 

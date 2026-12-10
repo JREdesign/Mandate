@@ -127,6 +127,7 @@ export function TransportConstruction({ state, controls, operations, focus }: {
         <p>{quantity(corridor ? routeKm(asset.points) : asset.capacity)} {definition.unit} · Nivel {asset.level} · Conservación {quantity(asset.condition * 100)} % · {asset.status}</p>
         <p>Acceso regional {quantity(100 * transportAccess(network, asset.points[0].regionId, accounts, physical?.current.facilities))} %</p>
         {terminal && <p>Utilización simulada {quantity(terminal.served)} de {quantity(terminal.capacity)} {definition.unit} · Demanda {quantity(terminal.demand)}</p>}
+        {controls.openTransport && <button type="button" className="civic-link" onClick={() => controls.openTransport?.(asset.id)}>Ver ficha de la infraestructura</button>}
         {operation?.transportId === asset.id && <ConstructionEstimate state={state} assessment={evaluateConstruction(state, operation, geography)} />}
         <div className="flex flex-wrap gap-2">
           {(['ampliar', 'modernizar', 'rehabilitar', 'desmantelar'] as const).map(action => <button key={action} type="button" className={button}

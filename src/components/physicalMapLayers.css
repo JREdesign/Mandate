@@ -1,31 +1,51 @@
 .map-layer-trigger { margin-inline-start: auto; }
 .map-layer-options {
   inset-inline: auto 0;
-  width: min(21rem, 100%);
+  width: min(23rem, 100%);
   grid-template-columns: minmax(0, 1fr);
   padding: .65rem;
 }
 .map-layer-options legend { margin-bottom: 5px; }
+.map-layer-options fieldset { min-inline-size: 0; }
 .map-layer-options input { accent-color: #e7c982; }
-.map-layer-entries { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); }
+.map-layer-entries { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); }
+.map-layer-entry {
+  display: grid; grid-template-columns: .875rem 1.5rem minmax(0, 1fr); align-items: center;
+  column-gap: .35rem; min-height: 1.35rem; line-height: 1.25;
+}
+.map-layer-entry input { justify-self: center; }
+.map-layer-entry > span:last-child { overflow-wrap: anywhere; }
+.map-layer-symbol { display: grid; width: 1.5rem; height: 1.25rem; place-items: center; }
 @media (max-width: 46rem) {
   .map-layer-trigger { margin-inline-start: 0; grid-column: -2 / -1; }
 }
 .physical-map-markers { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
-.physical-map-marker {
-  pointer-events: auto; position: absolute; display: grid; place-items: center; transform: translate(-50%, -50%);
-  width: 23px; height: 23px; border: 1px solid currentColor; border-radius: 4px; background: #101f2ef5;
-  box-shadow: 0 2px 6px #0009; color: #f5ddaa; font-size: 11px; font-weight: 600; cursor: pointer;
+.physical-map-marker, .map-legend-physical {
+  display: grid; place-items: center; border: 1px solid currentColor; border-radius: 4px; background: #101f2ef5; color: #f5ddaa;
 }
-.physical-map-marker[data-marker-category='power'] { color: #ffda57; }
-.physical-map-marker[data-marker-category='industry'] { color: #ff9f56; }
+.physical-map-marker {
+  pointer-events: auto; position: absolute; transform: translate(-50%, -50%);
+  width: 23px; height: 23px; box-shadow: 0 2px 6px #0009; font-size: 11px; font-weight: 600; cursor: pointer;
+}
+.map-legend-physical {
+  position: relative; width: 17px; height: 17px; border-radius: 3px; --physical-icon-size: 11px;
+}
+:is(.physical-map-marker, .map-legend-physical)[data-marker-category='power'] { color: #ffda57; }
+:is(.physical-map-marker, .map-legend-physical)[data-marker-category='industry'] { color: #ff9f56; }
+:is(.physical-map-marker, .map-legend-physical)[data-marker-category='deposit'] { border: 0; background: transparent; color: #d7ad82; }
 .physical-map-marker[data-marker-category='deposit'] {
-  width: 32px; height: 32px; border: 0; background: transparent; box-shadow: none; color: #d7ad82;
+  width: 32px; height: 32px; box-shadow: none;
+}
+.map-legend-physical[data-marker-category='deposit'] {
+  width: 20px; height: 20px; --physical-icon-size: 9px; --physical-deposit-icon-raise: -2px;
 }
 .physical-deposit-outline { position: absolute; inset: 0; width: 100%; height: 100%; }
 .physical-deposit-outline path { fill: #101f2ef5; stroke: currentColor; stroke-width: 1.5px; stroke-linejoin: round; }
-.physical-marker-icon { width: 14px; height: 14px; }
-[data-marker-category='deposit'] .physical-marker-icon { position: relative; width: 13px; height: 13px; translate: 0 -3px; }
+.physical-marker-icon { width: var(--physical-icon-size, 14px); height: var(--physical-icon-size, 14px); }
+[data-marker-category='deposit'] .physical-marker-icon {
+  position: relative; width: var(--physical-icon-size, 13px); height: var(--physical-icon-size, 13px);
+  translate: 0 var(--physical-deposit-icon-raise, -3px);
+}
 .physical-map-marker:hover, .physical-map-marker:focus-visible, .physical-map-marker[aria-current='true'] {
   outline: 1px solid #fff3ce; outline-offset: 2px; z-index: 2;
 }
@@ -34,3 +54,21 @@
   overflow: auto; padding: 8px; border-top: 1px solid var(--color-mandate-accent); background: var(--color-mandate-panel);
   box-shadow: 0 8px 20px #000b;
 }
+.transport-map-markers { position: absolute; inset: 0; z-index: 9; pointer-events: none; }
+.transport-terminal-marker, .transport-terminal-key {
+  display: grid; place-items: center; border: 1px solid #85b7d6; border-radius: 3px; background: #102b49; color: #e5f4ff;
+}
+.transport-terminal-marker {
+  position: absolute; pointer-events: auto; transform: translate(-50%, -50%);
+  width: 24px; height: 24px; box-shadow: 0 2px 6px #0009; cursor: pointer;
+}
+.transport-terminal-marker[data-transport-marker='works'] {
+  border-style: dashed; border-color: #ffda93; background: #282432; color: #ffda93;
+}
+.transport-terminal-marker[data-inactive='true'] { opacity: .63; }
+.transport-terminal-marker:is(:hover, :focus-visible, [aria-pressed='true']) { outline: 1px solid #fff1d2; outline-offset: 2px; }
+.transport-terminal-key { width: 16px; height: 16px; }
+.transport-corridor { outline: none; }
+.transport-route-focus { opacity: 0; }
+.transport-corridor:is(:focus-visible, [aria-pressed='true']) .transport-route-focus { opacity: .78; }
+.transport-route-choices { z-index: 16; }

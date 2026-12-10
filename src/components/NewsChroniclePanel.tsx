@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, ChevronRight, Newspaper, X } from 'lucide-react';
-import type { GameState, IssueChange, NewsReference, WorldEventScope } from '../game/types';
+import type { GameState, IssueChange, NewsReference, OrganizationReaction, WorldEventScope } from '../game/types';
 import { formatCalendarDateShort } from '../game/calendar';
 import { eventReferences, linkEntityText, newsReferenceLabel } from '../game/news';
 import { newsReferenceDestination } from '../game/navigation';
@@ -20,15 +20,16 @@ interface NewsChroniclePanelProps {
 
 type ScopeFilter = 'todas' | WorldEventScope;
 
-function RecordedEffects({ state, heading, impacts = [], changes = [], popularity, onReference }: {
+function RecordedEffects({ state, heading, impacts = [], changes = [], organizations = [], popularity, onReference }: {
   state: GameState;
   heading: string;
   impacts?: string[];
   changes?: IssueChange[];
+  organizations?: OrganizationReaction[];
   popularity?: number;
   onReference: NewsChroniclePanelProps['onReference'];
 }) {
-  if (!impacts.length && !changes.length && popularity === undefined) return null;
+  if (!impacts.length && !changes.length && !organizations.length && popularity === undefined) return null;
   return <section className="mt-4 border-t border-mandate-border/60 pt-3" aria-label={heading}>
     <h4 className="text-xs font-semibold text-mandate-text">{heading}</h4>
     <ul className="mt-1.5 space-y-1 text-xs text-mandate-muted">
@@ -43,6 +44,18 @@ function RecordedEffects({ state, heading, impacts = [], changes = [], popularit
         </li>;
       })}
     </ul>
+    {!!organizations.length && <ul aria-label="Reacciones de los colectivos" className="mt-2 space-y-2 text-xs">
+      {organizations.map(({ organizationId, value, reason }) => {
+        const reference = { kind: 'organization', id: organizationId } as const;
+        return <li key={organizationId}>
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <button type="button" className="text-mandate-light hover:underline" onClick={() => onReference(reference)}>{newsReferenceLabel(state, reference)}</button>
+            <span className={value > 0 ? 'opinion-good' : 'opinion-bad'}>{value > 0 ? 'Favorable' : 'Crítica'} · {signedPoints(value)} puntos</span>
+          </div>
+          <p className="mt-0.5 text-mandate-muted">{reason}</p>
+        </li>;
+      })}
+    </ul>}
   </section>;
 }
 
@@ -105,6 +118,8 @@ export function NewsChroniclePanel({ state, articleId, onSelectArticle, onRefere
           {visible.map(item => {
             const nation = nations[item.nationId];
             const nationRef: NewsReference = { kind: 'nation', id: item.nationId };
+            const sourceRef = item.sourceOrganizationId ? { kind: 'organization', id: item.sourceOrganizationId } as const : undefined;
+            const source = sourceRef && newsReferenceLabel(state, sourceRef);
             const related = events.filter(event => event.id === item.relatedNewsId || event.relatedNewsId === item.id);
             const changedIssues = new Set([...(item.issueChanges ?? []), ...(item.reaction?.issueChanges ?? [])].map(change => change.issue));
             const references = eventReferences(item);
@@ -112,11 +127,14 @@ export function NewsChroniclePanel({ state, articleId, onSelectArticle, onRefere
               linkEntityText(state, value, references).flatMap(part => part.reference ? [part.reference.kind + ':' + part.reference.id] : []))) : new Set<string>();
             return <article key={item.id} className={selected ? 'py-4' : 'py-3'}>
               <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-mandate-muted">
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {nation && <NationFlag nation={nation} size="xs" />}
                   {selected && nation ? <button type="button" onClick={() => onReference(nationRef)} className="text-mandate-light hover:underline">{item.nationName}</button> : item.nationName}
                   <span aria-hidden="true">·</span>
                   <span>{EVENT_CATEGORY_LABELS[item.category]}</span>
+                  {source && sourceRef && <><span aria-hidden="true">·</span>{selected
+                    ? <button type="button" onClick={() => onReference(sourceRef)} className="text-mandate-light hover:underline">{source}</button>
+                    : <span>{source}</span>}</>}
                   {item.certainty === 'rumor' && <span className="text-mandate-accent">· Rumor sin confirmar</span>}
                 </div>
                 <span className="font-mono-num whitespace-nowrap">{formatCalendarDateShort(item.date)} · {item.time}</span>
@@ -132,10 +150,11 @@ export function NewsChroniclePanel({ state, articleId, onSelectArticle, onRefere
                   <h3 className="mt-2 font-display text-lg font-semibold leading-snug text-mandate-text"><EntityLinkedText state={state} value={item.headline} references={references} onReference={onReference} /></h3>
                   <p className="mt-2 text-sm leading-relaxed text-mandate-light"><EntityLinkedText state={state} value={item.summary} references={references} onReference={onReference} /></p>
                   <RecordedEffects state={state} heading="Efectos registrados" impacts={item.impacts} changes={item.issueChanges}
-                    popularity={item.popularityChange} onReference={onReference} />
+                    organizations={item.organizationReactions} popularity={item.popularityChange} onReference={onReference} />
                   {item.reaction && <RecordedEffects state={state}
                     heading={`Reacción social · ${formatCalendarDateShort(item.reaction.date)} · ${item.reaction.time}`}
-                    changes={item.reaction.issueChanges} popularity={item.reaction.popularityChange} onReference={onReference} />}
+                    changes={item.reaction.issueChanges} organizations={item.reaction.organizationReactions}
+                    popularity={item.reaction.popularityChange} onReference={onReference} />}
                   <div className="mt-3 flex flex-wrap gap-2">
                     {references.filter(ref => !(ref.kind === 'nation' && ref.id === item.nationId)
                       && !embedded.has(ref.kind + ':' + ref.id)

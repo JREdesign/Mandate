@@ -771,7 +771,7 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
     dueEventsToday: nonElectionTriggered.length > 0 ? nonElectionTriggered : state.dueEventsToday,
     stoppedEarlyForEvent: hitBlockingEvent && nonElectionTriggered.length > 0,
   });
-  const day = advanceCivicDay(confidence.state, cal.triggeredEvents);
+  const day = advanceCivicDay(confidence.state, cal.triggeredEvents, geography);
   let civic = day.state.civic;
   for (const { event, issue, attention } of topicNotices) {
     const effect = applyIssueChanges(civic, [{ issue, attention, satisfaction: 0 }]);

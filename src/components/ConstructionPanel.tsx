@@ -16,6 +16,7 @@ export interface ConstructionControls {
   showDraft: (points: TransportPoint[]) => void;
   editRoute: (editor?: RouteEditor) => void;
   geography?: TransportGeography;
+  openTransport?: (id: string) => void;
 }
 
 export interface ConstructionFocus {
@@ -54,7 +55,7 @@ export function ConstructionPanel({ state, controls, operations, focus }: { stat
   const sites = Object.values(profile.facilities).filter(site => site.location).sort((a, b) => a.name.localeCompare(b.name, 'es'));
   const operating = physical.facilities[targetId];
   const request = (proposal: ConstructionProposal) => {
-    if (proposeConstruction(state, proposal) === state) {
+    if (!evaluateConstruction(state, proposal).project) {
       setStatus('El emplazamiento o la actuación no cumplen los requisitos.');
       return;
     }
@@ -72,7 +73,7 @@ export function ConstructionPanel({ state, controls, operations, focus }: { stat
       </label>
       {operating && <div className="flex flex-wrap gap-2">
         {(['ampliar', 'modernizar', 'rehabilitar', 'desmantelar'] as const).map(action => <button key={action} type="button" className={button}
-          disabled={proposeConstruction(state, { action, targetId }) === state} onClick={() => request({ action, targetId })}>{action}</button>)}
+          disabled={!evaluateConstruction(state, { action, targetId }).project} onClick={() => request({ action, targetId })}>{action}</button>)}
         {operating.status !== 'cerrada' && operating.status !== 'agotada' && <>
           <button type="button" className={button} onClick={() => update(current => setFacilityOperation(current, targetId, operating.status === 'inactiva' ? 'operativa' : 'inactiva'))}>
             {operating.status === 'inactiva' ? 'Reactivar' : 'Suspender actividad'}</button>

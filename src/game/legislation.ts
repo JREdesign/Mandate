@@ -13,7 +13,9 @@ import { evolveElectorateIdeology } from './ideology';
 import { latestEconomy, unemploymentRate } from './economy/accounts';
 import { addDemandImpulse } from './economy/model';
 import { advanceEconomyAndConstruction } from './construction';
+import { reportConstructionMilestones } from './constructionPublicity';
 import { resourceOpinionSignals } from './resources/model';
+import type { TransportGeography } from './transportGeography';
 import type { BillRecord, BillText, CivicState, CivicIssue, GameState, NewsReference, OpinionModifier, PendingBill, PoliticalContact, ScheduledEvent, SimulatedNewsEvent, VoteResult } from './types';
 
 export { createCivicState, contactOrganization } from './characters';
@@ -270,7 +272,7 @@ export function acknowledgeVote(state: GameState, billId: string): GameState {
 }
 
 /** Every way of advancing time goes through the same daily pipeline. */
-export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[]) {
+export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[], geography?: TransportGeography) {
   let next = state;
   const news: SimulatedNewsEvent[] = [];
   if (state.politics.pendingInvestiture) {
@@ -334,7 +336,8 @@ export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[]) 
     const g = candidate.group;
     const action = g.category === 'sindicato' ? 'huelga' : 'protesta';
     const editorial = g.category === 'medio';
-    civic.organizations[g.id] = { mobilization: editorial ? 'calma' : action, until: editorial ? undefined : addDays(state.currentDate, 5), lastActionDate: state.currentDate };
+    civic.organizations[g.id] = { ...civic.organizations[g.id], mobilization: editorial ? 'calma' : action,
+      until: editorial ? undefined : addDays(state.currentDate, 5), lastActionDate: state.currentDate };
     const spokesperson = civic.contacts.find(contact => contact.kind === 'social' && contact.affiliationId === g.id);
     const references: NewsReference[] = [{ kind: 'organization', id: g.id }];
     if (spokesperson) references.push({ kind: 'person', id: spokesperson.id });
@@ -361,25 +364,6 @@ export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[]) 
   }
   const priorConstruction = next.construction;
   next = advanceEconomyAndConstruction(next);
-  if (next.construction !== priorConstruction) {
-    for (const project of next.construction?.projects ?? []) {
-      if (project.history.at(-1)?.date !== next.currentDate) continue;
-      const completed = project.status === 'finalizado';
-      const started = project.started === next.currentDate && project.cost >= .08;
-      const delayed = project.status === 'ralentizado' && project.cost >= .3 &&
-        !project.history.slice(0, -1).some(item => item.status === 'ralentizado');
-      if (!completed && !started && !delayed) continue;
-      news.push(nationalNews(next, {
-        id: 'news-obra-' + project.status + '-' + project.id, category: 'economia',
-        headline: project.name + (completed ? ' · obra finalizada' : delayed ? ' · obra ralentizada' : ' · inicio de obra'),
-        summary: completed ? 'Terminados los trabajos de ' + project.action + '. El balance operativo se actualiza al siguiente cierre.'
-          : delayed ? 'La ejecución se ralentiza por ' + project.delays.join(', ').toLocaleLowerCase('es') + '.'
-            : 'Han comenzado los trabajos de ' + project.action + ' en la fecha registrada.',
-        references: [{ kind: 'ministry', id: project.ministry }, { kind: 'region', id: project.regionId },
-          ...(completed && project.ministry === 'industria' && project.action !== 'desmantelar' ? [{ kind: 'facility' as const, id: project.site.id }] : [])],
-      }));
-    }
-  }
   const performance = next.nations[next.playerNationId];
   const economy = next.territorialEconomy;
   civic.performance = { inflation: performance.inflation, gdpGrowth: performance.gdpGrowth, stability: performance.stability, debtRatio: performance.debtRatio,
@@ -397,5 +381,6 @@ export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[]) 
   const pollShift = change * .09 - Math.max(0, corruptionIndex(civic) - 30) * .0018;
   const parties = normalizePartyShares(next.politics.parties.map(p => ({ ...p, pollingShare: Math.max(.1, p.pollingShare + (p.id === next.politics.rulingPartyId ? pollShift : -pollShift / (next.politics.parties.length - 1))) })));
   next = { ...next, leader: { ...next.leader, popularity: round1(clamp(next.leader.popularity + change)) }, politics: { ...next.politics, parties } };
-  return { state: next, news };
+  const works = reportConstructionMilestones(next, priorConstruction, geography);
+  return { state: works.state, news: [...news, ...works.news] };
 }

@@ -10,6 +10,7 @@ import { accessScore, corridorDemand, transportAccessibility } from './transport
 import { routeOptions, validateCorridor, type TransportGeography } from './transportGeography';
 import { constructionControl, estimateConstructionWork, isOpenProject, planConstructionMonth, projectInputs, workDue } from './constructionWork';
 import { advanceTerritorialDay } from './economy/model';
+import { announceConstruction } from './constructionPublicity';
 
 type Action = 'construir' | 'ampliar' | 'modernizar' | 'rehabilitar' | 'desmantelar';
 export type SiteKind = 'eolica' | 'fotovoltaica' | 'ciclo' | 'hidraulica' | 'mina' | 'cantera';
@@ -237,7 +238,9 @@ export function proposeConstruction(state: GameState, proposal: ConstructionProp
   if (!project) return state;
   project.due = workDue(state.currentDate, 1, estimateConstructionWork(state, project).rate);
   const construction = state.construction ?? { sequence: 0, projects: [] };
-  return { ...state, construction: { ...construction, sequence: construction.sequence + 1, projects: [...construction.projects, project] } };
+  return announceConstruction({
+    ...state, construction: { ...construction, sequence: construction.sequence + 1, projects: [...construction.projects, project] },
+  }, project, geography);
 }
 
 export function setFacilityOperation(state: GameState, id: string, operation: 'inactiva' | 'operativa' | 'cerrada'): GameState {

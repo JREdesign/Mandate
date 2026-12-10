@@ -1,5 +1,8 @@
-.city-marker {
+.city-marker, .city-layer-symbol {
   color: #e6dbc7;
+}
+
+.city-marker {
   cursor: pointer;
   transition: color .15s ease;
 }

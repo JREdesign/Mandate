@@ -60,6 +60,9 @@ export function expireTemporaryRecords(state: GameState): GameState {
     unreadNewsCount: Math.min(state.unreadNewsCount, news.length),
     civic: {
       ...civic, contacts, messages, ideologyModifiers: civic.ideologyModifiers.filter(unexpired),
+      organizations: Object.fromEntries(Object.entries(civic.organizations).map(([id, organization]) => [
+        id, organization.modifiers ? { ...organization, modifiers: organization.modifiers.filter(unexpired) } : organization,
+      ])),
       president: { ...civic.president, modifiers: civic.president.modifiers.filter(unexpired) },
       recentRepercussions: civic.recentRepercussions.filter(item => item.date >= cutoff)
         .map(item => item.newsId && !newsIds.has(item.newsId) ? { ...item, newsId: undefined } : item),
@@ -70,7 +73,7 @@ export function expireTemporaryRecords(state: GameState): GameState {
     newsFeed: news.map(event => ({
       ...event, references: event.references?.filter(reference => !!newsReferenceLabel(next, reference)),
       relatedNewsId: event.relatedNewsId && newsIds.has(event.relatedNewsId) ? event.relatedNewsId : undefined,
-      ...(event.historical && event.date < cutoff ? { reaction: undefined, issueChanges: undefined } : {}),
+      ...(event.historical && event.date < cutoff ? { reaction: undefined, issueChanges: undefined, organizationReactions: undefined } : {}),
     })),
   };
 }
