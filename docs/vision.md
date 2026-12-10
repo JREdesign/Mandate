@@ -1,6 +1,6 @@
 # Visión de Mandate
 
-Mandate es un simulador político, económico, social y geopolítico en el que el jugador dirige un país. La legitimidad democrática, las elecciones y el ejercicio del poder conviven con la economía, las instituciones y las relaciones internacionales. El país y su entorno evolucionan por las decisiones del jugador, la iniciativa de otros actores y los acontecimientos nacionales y mundiales.
+Mandate es un simulador de nación, política y sociedad, con una dimensión económica, territorial y geopolítica. La legitimidad democrática, las elecciones y el ejercicio del poder conviven con la economía, las instituciones y las relaciones internacionales. El país y su entorno evolucionan por las decisiones del jugador, la iniciativa de otros actores y los acontecimientos nacionales y mundiales.
 
 ## El mapa debe reflejar la historia de nuestra gestión
 
@@ -31,5 +31,9 @@ El jugador intenta desarrollar su proyecto mientras atiende elecciones, pactos, 
 ## Cada partida debe generar su propia historia
 
 A lo largo de los años, las decisiones y los acontecimientos deben producir trayectorias reconocibles incluso cuando se parte del mismo escenario. El éxito se valora a través de indicadores económicos, sociales, demográficos, políticos, tecnológicos, ambientales, territoriales y militares. El jugador puede ver cómo ha cambiado el país y comparar ese resultado con sus objetivos y su situación inicial.
+
+## El mundo tiene iniciativa propia
+
+Las personalidades y organizaciones detectan problemas, identifican oportunidades, defienden intereses, presentan propuestas y reaccionan ante las decisiones o la inacción del Gobierno. Gobernar implica escuchar diagnósticos y propuestas, decidir qué prioridades atender y evaluar sus resultados en un país que sigue cambiando. [Iniciativa y demandas](iniciativa-y-demandas.md)
 
 [Principios de diseño](principios-diseno.md) · [Modelo de simulación](simulacion.md) · [Registro de decisiones](decisiones.md)

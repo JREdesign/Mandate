@@ -16,7 +16,7 @@ import { useDraggableWindow } from './useDraggableWindow';
 import { MinistryEconomyPanel, ministryEconomyLabel } from './EconomyPanels';
 import { EnvironmentalIndicators, IndustryResources, TechnologyIndicators, type PhysicalNavigation } from './ResourcePanels';
 import './ministryPortfolio.css';
-import { ConstructionPanel, type ConstructionControls } from './ConstructionPanel';
+import { ConstructionPanel, type ConstructionControls, type ConstructionFocus } from './ConstructionPanel';
 import { TransportConstruction } from './TransportConstruction';
 
 const TABS = [
@@ -93,13 +93,14 @@ interface MinistryPortfolioProps extends LegislationActions {
   onOpenRegionEconomy?: (id: string) => void;
   physicalNavigation?: PhysicalNavigation;
   constructionControls?: ConstructionControls;
+  constructionFocus?: ConstructionFocus;
 }
 
-export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidate, onOpenRegionEconomy, physicalNavigation, constructionControls, onClose, ...actions }: MinistryPortfolioProps) {
+export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidate, onOpenRegionEconomy, physicalNavigation, constructionControls, constructionFocus, onClose, ...actions }: MinistryPortfolioProps) {
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const { state, onMeet } = actions;
   const [sectionId, setSectionId] = useState<string | undefined>(() => focusLawId ? sectionForLaw(ministryId, focusLawId)?.id : undefined);
-  const [tab, setTab] = useState<PortfolioTab>('legislacion');
+  const [tab, setTab] = useState<PortfolioTab>(constructionFocus?.tab ?? 'legislacion');
   const economyLabel = state.territorialEconomy && ministryEconomyLabel(ministryId);
   const physical = state.territorialEconomy?.resources && physicalNavigation
     ? PHYSICAL_TABS[ministryId as keyof typeof PHYSICAL_TABS] : undefined;
@@ -141,6 +142,12 @@ export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidat
   ].sort((a, b) => b.date.localeCompare(a.date));
 
   useEffect(() => { content.current?.scrollTo(0, 0); }, [tab, sectionId]);
+  useEffect(() => {
+    if (tab !== 'construccion' || !constructionFocus?.projectId) return;
+    const row = Array.from(content.current?.querySelectorAll<HTMLElement>('[data-project-id]') ?? [])
+      .find(element => element.dataset.projectId === constructionFocus.projectId);
+    row?.scrollIntoView({ block: 'center' });
+  }, [tab, constructionFocus?.projectId]);
   useEffect(() => { history.current?.scrollTo(0, 0); }, [sectionId]);
   useEffect(() => { if (focusLawId) focusedLaw.current?.scrollIntoView?.({ block: 'nearest' }); }, [focusLawId]);
 
@@ -268,9 +275,9 @@ export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidat
             {tab === 'physical' && physical && state.territorialEconomy && physicalNavigation &&
               <physical.Panel territorial={state.territorialEconomy} navigation={physicalNavigation} />}
             {(tab === 'construccion' || tab === 'operaciones') && ministryId === 'industria' && constructionControls &&
-              <ConstructionPanel state={state} controls={constructionControls} operations={tab === 'operaciones'} />}
+              <ConstructionPanel state={state} controls={constructionControls} operations={tab === 'operaciones'} focus={constructionFocus} />}
             {(tab === 'construccion' || tab === 'operaciones') && ministryId === 'transporte' && constructionControls &&
-              <TransportConstruction state={state} controls={constructionControls} operations={tab === 'operaciones'} />}
+              <TransportConstruction state={state} controls={constructionControls} operations={tab === 'operaciones'} focus={constructionFocus} />}
             {(tab === 'construccion' || tab === 'operaciones') && (ministryId !== 'industria' && ministryId !== 'transporte' || !constructionControls) && <>
               <h3>{tab === 'construccion' ? 'Obras registradas' : 'Operaciones registradas'}</h3>
               {activityRows.length ? <ul className="portfolio-activity">

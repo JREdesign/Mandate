@@ -46,9 +46,9 @@ export class SupplyPool {
     this.balance.production += amount;
   }
 
-  take(requested: number, final = false): number {
+  take(requested: number, final = false, usable = requested): number {
     const balance = this.balance;
-    const amount = Math.min(requested, this.available);
+    const amount = Math.min(requested, usable, this.available);
     balance.demand += requested;
     balance.served += amount;
     if (final) balance.finalUse += amount;

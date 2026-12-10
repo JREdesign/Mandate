@@ -164,7 +164,13 @@
   box-shadow: 0 15px 40px #0009;
 }
 .inbox-empty { padding: 1rem; }
+.inbox-views { display: flex; gap: .75rem; padding: .5rem .85rem; border-bottom: 1px solid var(--line); }
+.inbox-views [aria-pressed="true"] { font-weight: 700; text-decoration: underline; }
 .inbox-columns { display: grid; grid-template-columns: 2fr 3fr; }
+.initiative-summary { border-top: 1px solid var(--line); margin-top: .75rem; padding-top: .5rem; }
+.initiative-facts { margin: .45rem 0; font-size: .75rem; }
+.initiative-facts div { display: flex; justify-content: space-between; gap: .75rem; }
+.initiative-facts dd { font-variant-numeric: tabular-nums; text-align: right; }
 .inbox-list, .inbox-body { max-height: min(52dvh, 30rem); overflow: auto; }
 .inbox-list { border-right: 1px solid var(--line); }
 .inbox-list li { display: grid; grid-template-columns: minmax(0, 1fr) 2.75rem; border-bottom: 1px solid var(--line); }

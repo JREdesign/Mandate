@@ -112,4 +112,6 @@ La simulación utiliza un deflactor común y una representación agregada de env
 
 ### Obra pública y conectividad
 
-Las obras de la Fase 4 añaden demanda física y actividad constructiva dentro del cierre territorial. Los proyectos usan personal de la construcción existente. El cambio de acceso a la red estratégica modula la actividad respecto a la red de partida. [Construcción](construccion-infraestructuras.md)
+La actividad constructiva usa cuadrillas del empleo existente, separadas por cualificación y compartidas entre proyectos. Los kilómetros recorridos por una obra reparten sus necesidades regionales. El gasto y la demanda que llegan a las actividades corresponden al trabajo ejecutado y a los insumos físicos consumidos.
+
+La conectividad usa pares de nodos operativos, alternativas convencionales y tiempos de viaje ponderados por capacidad y conservación. Los datos municipales atribuyen una parte de la población y del PIB regional a los nodos para estimar demanda. Los efectos de carga y pasajeros modulan las actividades ya existentes a partir de la diferencia respecto a la red inicial. Dos caminos que sirven el mismo par tienen un beneficio marginal limitado por la alternativa disponible. Transporte usa esta evaluación para recomendar conexiones con utilidad territorial. [Construcción](construccion-infraestructuras.md) · [Iniciativas](iniciativa-y-demandas.md)

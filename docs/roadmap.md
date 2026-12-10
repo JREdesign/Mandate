@@ -18,7 +18,9 @@ Estado de la copia local revisada el 10 de diciembre de 2026. El [registro de de
 | Noticias e internacional | Despachos nacionales y mundiales, teletipo, crónica con enlaces internos, noticias de seguridad y directorio de países. | Organizaciones internacionales enumera bloques del escenario y Conflictos muestra noticias de seguridad. Las instituciones internacionales y los conflictos jugables están en fases futuras. [Interfaz](interfaz.md) |
 | Economía, demografía y empleo | Economía detallada en las 19 regiones españolas, 112 actividades, PIB real y nominal, población por cohortes, migración, empleo y cualificación. | Los países extranjeros se simulan por agregados. El prototipo mantiene su escala monetaria y sus reglas presupuestarias. [Economía territorial](economia-territorial.md) |
 | Fase 3 · Recursos, energía y medio ambiente | Yacimientos y reservas, extracción, instalaciones físicas, cinco niveles tecnológicos, electricidad, combustibles, abastecimiento limitado, emisiones, presión ambiental, fichas y noticias. | Perfil representativo español, red nacional agregada y precios de referencia. Industria, Medio Ambiente, Ciencia y Territorio consultan los mismos datos. [Fase 3](recursos-energia-medioambiente.md) |
-| Fase 4 · Construcción e infraestructuras | Construcción y actuaciones desde Industria y Transporte. Proyectos persistentes, tesorería, materiales y trabajo, catálogo estratégico de transporte y capas de obras. | Colocación y conectividad agregadas. Los modelos detallados de emplazamiento, mantenimiento y logística siguen pendientes. [Fase 4](construccion-infraestructuras.md) |
+| Fase 4 · Construcción e infraestructuras | Construcción y actuaciones desde Industria y Transporte. Proyectos persistentes, tesorería, materiales y trabajo, catálogo estratégico de transporte y capas de obras. | Evaluación física y operación agregadas. [Construcción](construccion-infraestructuras.md) |
+| Fase 4.1 · Trazado, conectividad y obras | Trazado continuo con ajuste a nodos, revisión geográfica del recorrido, redes independientes, evaluación de demanda y accesibilidad, cuadrillas multirregionales y entrega física por obra. | Atlas estratégico, demanda indicativa, transporte ordinario agregado y financiación provisional. [Construcción](construccion-infraestructuras.md) |
+| Fase 4.1 · Iniciativas | Detectores y recomendaciones de Industria y Transporte, mensajes con navegación a la evaluación, seguimiento mensual y resolución por resultados. | Registro común, formato privado y reglas iniciales de frecuencia. [Iniciativas](iniciativa-y-demandas.md) |
 | Persistencia, limpieza y pruebas | Autoguardado local y series iniciales, mensuales y anuales de los sistemas económicos y físicos. Pruebas de reloj, leyes, guardado y campañas. | Simulación integrada de veinte años y prueba con treinta años de cierres físicos. [Arquitectura](arquitectura.md) |
 
 ## Diseño aprobado pendiente de implementación
@@ -28,6 +30,7 @@ Estado de la copia local revisada el 10 de diciembre de 2026. El [registro de de
 - **Producción y empresas.** Empresas destacadas y representantes, intervención sobre sectores y empresas, subvenciones y exenciones específicas, nacionalizaciones y privatizaciones, y propiedad pública, privada y mixta.
 - **Trabajo y migración.** Política migratoria y restricciones laborales ligadas a la ejecución de obras e infraestructuras.
 - **Estado.** Constitución adaptable con reformas por mayoría de dos tercios en el modelo inicial. Los artículos y las reglas concretas se diseñarán en una fase propia.
+- **Actores autónomos.** Demandas sindicales y asociativas, iniciativa de representantes territoriales, empresas, oposición, dirigentes extranjeros y organizaciones internacionales. Las manifestaciones y huelgas tendrán un desarrollo específico. [Iniciativas](iniciativa-y-demandas.md)
 
 [Modelo de simulación](simulacion.md) · [Decisiones aprobadas](decisiones.md#aprobada)
 
@@ -44,7 +47,7 @@ Estado de la copia local revisada el 10 de diciembre de 2026. El [registro de de
 
 ## Futuras ampliaciones
 
-- Construir y ubicar infraestructuras sobre el mapa y fundar nuevos núcleos urbanos.
+- Ampliar el catálogo de infraestructuras construibles sobre el mapa y desarrollar la fundación de núcleos urbanos.
 - Desarrollar exploración, mantenimiento, ampliación y modernización de instalaciones. Concretar el árbol científico y las vías de acceso a tecnología.
 - Desarrollar empresas y propiedad, intervención económica, presupuesto, representantes territoriales, evolución de ciudades e indicadores nacionales definitivos.
 - Desarrollar otros países jugables y profundizar en el control, la ocupación, la soberanía y la integración territorial.

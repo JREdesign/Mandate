@@ -109,9 +109,9 @@ Las ciudades ganarán o perderán población y podrán cambiar entre categorías
 
 La fundación de localidades es una ampliación futura. Una localidad fundada empezará como un núcleo pequeño y su evolución dependerá de las mismas condiciones territoriales y demográficas.
 
-La construcción directa sobre el mapa también se reserva para más adelante. Las obras se vincularán a su ubicación e incluirán instalaciones de energía, carreteras, ferrocarril y alta velocidad, aeropuertos, puertos, cuarteles, hospitales, universidades, centros de investigación, industria y explotaciones de recursos. Pueden tener coste, plazo, mantenimiento, capacidad, consumo de materiales, trabajadores y efectos económicos, sociales, territoriales, ambientales o estratégicos.
+La obra estratégica ya se emplaza en el mapa para autovías, alta velocidad, aeropuertos, puertos, instalaciones energéticas, minas y canteras. El catálogo podrá ampliarse a otros servicios e instalaciones. Las líneas se aprueban tras validar los tramos y sus enlaces de acceso. El efecto territorial surge de la utilidad de la red operativa después de la entrega.
 
-La ejecución dependerá de financiación, materiales, mano de obra, cualificación, capacidad constructora, tecnología y efectividad de la cartera. Las obras simultáneas pueden competir por los mismos recursos y provocar retrasos o sobrecostes. La mano de obra de una obra queda comprometida mientras dure. Al concluir, se liberan los trabajadores temporales y permanecen asignados los necesarios para operar la instalación. Las fórmulas siguen pendientes.
+El tamaño y la complejidad determinan el volumen de trabajo. El plazo depende de financiación, materiales, mano de obra y cualificación y de la efectividad de la cartera. Las obras simultáneas compiten por capacidad dentro de las regiones afectadas. Las cuadrillas temporales vuelven al conjunto disponible cuando se suspende o termina la obra. Los empleos operativos pertenecen a la actividad económica correspondiente. [Construcción y fórmulas](construccion-infraestructuras.md)
 
 ### Economía pública
 
@@ -126,6 +126,8 @@ Las reformas constitucionales seguirán un procedimiento propio. Se ha acordado 
 ### Integración política y social
 
 Los cambios de la economía y el territorio repercuten cuando corresponda en la efectividad ministerial, las inquietudes, la satisfacción, la ideología, la popularidad, la intención de voto, las organizaciones, las personalidades, los partidos y las relaciones parlamentarias. El gabinete, la crónica y los acontecimientos nacionales e internacionales pueden comunicar esos efectos. Cada cambio material se registra una sola vez y puede generar varias lecturas o reacciones.
+
+Al cerrar el mes, los detectores de Industria y Transporte buscan carencias, riesgos y oportunidades coherentes con los balances y las obras. La competencia del emisor ajusta la relevancia y su relación con la Presidencia influye en el tono. Un expediente puede seguir en consideración, entrar en ejecución o cerrarse por resultado, retirada o caducidad. La frecuencia y el enfriamiento dependen del calendario de juego. Las futuras reacciones de otros actores reutilizarán esos expedientes y su relación con las inquietudes. [Iniciativas](iniciativa-y-demandas.md)
 
 ### Construcción estratégica
 

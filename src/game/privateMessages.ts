@@ -65,7 +65,11 @@ export function advancePrivateMessages(state: GameState): GameState {
   const major = state.newsFeed.find(item => item.date > since && (item.id.startsWith('news-aplicacion-') || item.historical || Math.abs(item.popularityChange ?? 0) >= 1));
   const economicUpdate = state.newsFeed.find(item => item.date > since && item.id.startsWith('news-economia-'));
   const supplyUpdate = state.newsFeed.find(item => item.date === currentDate && item.id.startsWith('news-recursos-'));
-  if (supplyUpdate && !recent('abastecimiento', 12)) {
+  const initiatives = state.initiatives?.entries.filter(entry => !entry.closedOn) ?? [];
+  const coveredByAdvice = supplyUpdate && initiatives.some(entry =>
+    entry.objective.kind === 'power' && (supplyUpdate.id.startsWith('news-recursos-deficit-electrico-') || supplyUpdate.id.startsWith('news-recursos-dependencia-'))
+    || entry.objective.kind === 'material' && supplyUpdate.id.startsWith(`news-recursos-escasez-${entry.objective.resource}-`));
+  if (supplyUpdate && !coveredByAdvice && !recent('abastecimiento', 12)) {
     const minister = contacts.find(person => person.id === civic.cabinet.industria) ?? chief;
     if (minister) send(minister, 'abastecimiento', supplyUpdate.headline, supplyUpdate.summary, supplyUpdate.references ?? []);
   }

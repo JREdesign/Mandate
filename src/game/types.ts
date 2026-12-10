@@ -152,7 +152,7 @@ export interface SimulatedNewsEvent {
 }
 
 export type NewsReference =
-  | { kind: 'person' | 'organization' | 'party' | 'ministry' | 'nation' | 'law' | 'region' | 'facility' | 'deposit' | 'resource'; id: string }
+  | { kind: 'person' | 'organization' | 'party' | 'ministry' | 'nation' | 'law' | 'region' | 'facility' | 'deposit' | 'resource' | 'city' | 'transport' | 'project'; id: string }
   | { kind: 'issue'; id: CivicIssue };
 
 export interface IssueChange {
@@ -218,6 +218,8 @@ export interface ScheduledEvent {
 
 export interface PrivateMessage {
   id: string;
+  initiativeId?: string;
+  senderPost?: string;
   topic: string;
   senderId: string;
   date: string;
@@ -532,6 +534,7 @@ export interface GameState {
   /** Sovereignty overrides keyed by the smallest territorial unit. Legacy parent keys are inherited. */
   regionControllers: Record<string, string>;
   construction?: import('./construction').ConstructionState;
+  initiatives?: import('./initiativeTypes').InitiativeState;
   /** National agenda of scheduled meetings, law votes, elections, summits, and dates */
   agenda: ScheduledEvent[];
   /** Events reached on the latest time advance awaiting player review */

@@ -11,8 +11,8 @@ import { scheduleRepercussion } from './repercussions';
 import { advancePolicyExecution, queuePolicyExecution } from './policyExecution';
 import { evolveElectorateIdeology } from './ideology';
 import { latestEconomy, unemploymentRate } from './economy/accounts';
-import { addDemandImpulse, advanceTerritorialDay } from './economy/model';
-import { advanceConstructionMonth, constructionOrders } from './construction';
+import { addDemandImpulse } from './economy/model';
+import { advanceEconomyAndConstruction } from './construction';
 import { resourceOpinionSignals } from './resources/model';
 import type { BillRecord, BillText, CivicState, CivicIssue, GameState, NewsReference, OpinionModifier, PendingBill, PoliticalContact, ScheduledEvent, SimulatedNewsEvent, VoteResult } from './types';
 
@@ -360,7 +360,7 @@ export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[]) 
     if (strikes && next.territorialEconomy) next.territorialEconomy = addDemandImpulse(next.territorialEconomy, -strikes * .015);
   }
   const priorConstruction = next.construction;
-  next = advanceConstructionMonth(advanceTerritorialDay(next, next.currentDate.endsWith('-01') ? constructionOrders(next) : []));
+  next = advanceEconomyAndConstruction(next);
   if (next.construction !== priorConstruction) {
     for (const project of next.construction?.projects ?? []) {
       if (project.history.at(-1)?.date !== next.currentDate) continue;

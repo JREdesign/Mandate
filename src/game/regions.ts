@@ -42,6 +42,7 @@ export interface ProvinceLayer {
 
 export interface LoadedWorldAtlas {
   topology: WorldRegionsTopology;
+  spanishProvinceTopology?: ProvinceTopology;
   regions: MapRegionMeta[];
   regionsById: Record<string, MapRegionMeta>;
   regionsByOriginalNation: Record<string, MapRegionMeta[]>;
@@ -194,7 +195,7 @@ export function buildWorldRegionsAtlas(
   }
   const territorialUnits = regions.flatMap(region => provincesByRegionId[region.id] ?? [region]);
   return {
-    topology, regions, regionsById, regionsByOriginalNation, provincesByRegionId, territorialUnits, smallNationIds, cities,
+    topology, spanishProvinceTopology: cityProvinceTopology, regions, regionsById, regionsByOriginalNation, provincesByRegionId, territorialUnits, smallNationIds, cities,
   };
 }
 

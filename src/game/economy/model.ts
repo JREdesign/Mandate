@@ -1,7 +1,8 @@
 import { addMonths, daysBetween, isValidIsoDate } from '../calendar';
 import { clamp } from '../policies';
 import { latestResources } from '../resources/history';
-import { SPAIN_TRANSPORT, transportAccess, transportNetwork } from '../transportInfrastructure';
+import { SPAIN_TRANSPORT, transportNetwork } from '../transportInfrastructure';
+import { NO_ACCESS, transportAccessibility } from '../transportNetwork';
 import type { Demand } from '../resources/demand';
 import { createResourceEconomy, closeResourceMonth, materialStress, resolveResourceProfile, technologyDiffusion, validResourceEconomy } from '../resources/model';
 import type { ResourceProfile } from '../resources/types';
@@ -129,6 +130,8 @@ function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, 
   const siteGroups = resourceProfile && groupSiteLabor(resourceProfile, physical);
   const previousEnvironment = physical && latestResources(physical).environment.pressure;
   const activeTransport = transport && nation.id === '724' ? transportNetwork(transport) : undefined;
+  const access = activeTransport ? transportAccessibility(activeTransport, previous.regions, physical?.current.facilities) : {};
+  const baseline = activeTransport ? transportAccessibility(SPAIN_TRANSPORT, previous.regions, physical?.current.facilities) : {};
   const attractions = Object.fromEntries(Object.values(economy.regions).map(region => {
     const figures = previous.regions[region.id];
     const opportunity = (unemploymentRate(national) - unemploymentRate(figures)) / 24;
@@ -136,8 +139,9 @@ function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, 
     const availableJobs = count(figures.vacancies) / Math.max(1, count(figures.active));
     const regionPressure = physical?.current.regions[region.id]?.environment.pressure ?? previousEnvironment ?? 0;
     const environment = (regionPressure - (previousEnvironment ?? regionPressure)) / 250;
+    const passengerAccess = (access[region.id]?.passenger ?? 0) - (baseline[region.id]?.passenger ?? 0);
     return [region.id, clamp(opportunity + relativeIncome * .50 + availableJobs * 1.8
-      + (figures.development - national.development) / 160 - environment, -1, 1)];
+      + (figures.development - national.development) / 160 + passengerAccess * .25 - environment, -1, 1)];
   }));
   const policy = (id: string) => economy.appliedPolicies[id] ?? 0;
   const education = clamp(policy('becas') * .55 - policy('tasas-universidad') * .48 + policy('investigacion') * .10, -3, 5);
@@ -150,11 +154,14 @@ function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, 
   const priceIndex = economy.priceIndex * economy.accruedPrices;
   const regions = Object.fromEntries(Object.values(moved).map(region => {
     const populationChange = (populationSize(region.population) / Math.max(1, previous.regions[region.id].population) - 1) * 1200;
-    const access = activeTransport ? transportAccess(activeTransport, region.id) - transportAccess(SPAIN_TRANSPORT, region.id) : 0;
-    const works = orders.filter(entry => entry.regionId === region.id).reduce((sum, entry) => sum + (entry.inputs.aridos ?? 0), 0);
-    const support = { agricultura: clamp(policy('ayuda-agraria'), -4, 8) + access * 2,
-      industria: clamp(policy('ayuda-industrial'), -4, 8) + access * 5 + Math.min(3, works / 220_000),
-      servicios: access * 4, construccion: Math.min(6, works / 90_000) };
+    const currentAccess = access[region.id] ?? NO_ACCESS;
+    const initialAccess = baseline[region.id] ?? NO_ACCESS;
+    const freight = currentAccess.freight - initialAccess.freight;
+    const passenger = currentAccess.passenger - initialAccess.passenger;
+    const works = physical?.current.constructionMaterials?.[region.id] ?? 0;
+    const support = { agricultura: clamp(policy('ayuda-agraria'), -4, 8) + freight * 2,
+      industria: clamp(policy('ayuda-industrial'), -4, 8) + freight * 5 + Math.min(3, works / 220_000),
+      servicios: passenger * 4, construccion: Math.min(6, works / 90_000) };
     const activities = evolveProduction(region, {
       technology: nation.technology, trend: economy.trend, demandImpulse: economy.demandImpulse + clamp(policy('prestacion-paro') * .13, -.8, .8),
       sectorImpulses: economy.sectorImpulses, support, research: clamp(policy('investigacion'), -3, 6),

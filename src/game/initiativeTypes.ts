@@ -1,0 +1,69 @@
+import type { ConstructionProposal, SiteKind } from './construction';
+import type { MinistryId } from './ministries';
+import type { CorridorKind, TransportPoint } from './transportInfrastructure';
+import type { ResourceId } from './resources/catalog';
+import type { NewsReference } from './types';
+
+export type InitiativeStatus = 'pendiente' | 'en consideración' | 'en ejecución' | 'resuelta' | 'rechazada' | 'retirada' | 'caducada';
+export type InitiativeTone = 'técnico' | 'colaborador' | 'cordial' | 'preocupado' | 'crítico' | 'exigente' | 'confrontativo';
+export type InitiativeKind = 'información' | 'advertencia' | 'oportunidad' | 'recomendación' | 'petición' | 'reivindicación' | 'negociación' | 'acuerdo' | 'exigencia' | 'ultimátum' | 'reconocimiento';
+export interface InitiativeActor {
+  personId: string;
+  name: string;
+  post: string;
+  ministryId?: MinistryId;
+  represented?: NewsReference;
+}
+
+export type InitiativeObjective =
+  | { kind: 'power'; measure: 'deficit' | 'dependence' | 'margin'; limit: number }
+  | { kind: 'material'; resource: ResourceId; measure: 'deficit' | 'dependence'; limit: number }
+  | { kind: 'reserve'; id: string }
+  | { kind: 'facility' | 'transport'; id: string; measure: 'condition' | 'level' | 'saturation' | 'underuse' | 'unlinked'; limit: number }
+  | { kind: 'connection'; mode: CorridorKind; from: TransportPoint; to: TransportPoint; savings: number }
+  | { kind: 'project'; id: string };
+
+export type InitiativeAction =
+  | { kind: 'evaluate'; proposal: ConstructionProposal }
+  | { kind: 'site-planning'; technology: SiteKind; regionId: string; capacity: number }
+  | { kind: 'power-balance' }
+  | { kind: 'reference'; reference: NewsReference };
+
+export interface InitiativeFact { label: string; value: number; unit: string }
+export interface InitiativeObservation {
+  situationId: string;
+  kind: InitiativeKind;
+  objective: InitiativeObjective;
+  title: string;
+  summary: string;
+  priority: number;
+  persistence: number;
+  facts: InitiativeFact[];
+  references: NewsReference[];
+  action: InitiativeAction;
+}
+
+export interface Initiative extends InitiativeObservation {
+  id: string;
+  scopeId: string;
+  actor: InitiativeActor;
+  recipient: { kind: 'presidency'; nationId: string };
+  date: string;
+  lastReviewed: string;
+  tone: InitiativeTone;
+  status: InitiativeStatus;
+  history: { date: string; status: InitiativeStatus }[];
+  closedOn?: string;
+  reason?: string;
+  lastMessageOn: string;
+  communicatedPriority: number;
+  messageId: string;
+}
+
+export interface InitiativeState {
+  lastReview?: string;
+  entries: Initiative[];
+  signals: Record<string, number>;
+  recent: Record<string, string>;
+  lastChannel: Record<string, string>;
+}

@@ -39,6 +39,10 @@ export function expireTemporaryRecords(state: GameState): GameState {
     for (const reference of item.references ?? []) if (reference.kind === 'person') historyReferences.add(reference.id);
   }
   for (const message of messages) historyReferences.add(message.senderId);
+  for (const entry of state.initiatives?.entries ?? []) {
+    historyReferences.add(entry.actor.personId);
+    for (const reference of entry.references) if (reference.kind === 'person') historyReferences.add(reference.id);
+  }
   for (const item of civic.pendingRepercussions) for (const response of item.relationships ?? []) historyReferences.add(response.personId);
   for (const bill of civic.bills) for (const id of bill.pledges) historyReferences.add(id);
   for (const id of Object.keys(civic.dossiers)) historyReferences.add(id);

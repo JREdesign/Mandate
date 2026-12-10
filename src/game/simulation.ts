@@ -18,6 +18,8 @@ import { addNews, newsNationImpacts } from './news';
 import { applyIssueChanges } from './opinions';
 import { resolveRepercussions, scheduleRepercussion } from './repercussions';
 import { advancePrivateMessages } from './privateMessages';
+import { advanceInitiatives } from './initiatives';
+import type { TransportGeography } from './transportGeography';
 import { expireTemporaryRecords } from './retention';
 import { countryLeaders } from './foreignLeaders';
 import { addDemandImpulse } from './economy/model';
@@ -512,7 +514,7 @@ export interface DaySimulationResult {
  * - Deterministically simulates National (Spain) and World (International) events with real bounded effects
  * - Evolves Spanish polling and leader popularity smoothly
  */
-function simulateCalendarDay(state: GameState): DaySimulationResult {
+function simulateCalendarDay(state: GameState, geography?: TransportGeography): DaySimulationResult {
   const effectiveAgenda = [...state.agenda];
   const scheduledElectionDate =
     state.politics.calledElectionDate ?? state.politics.nextScheduledElectionDate;
@@ -802,7 +804,7 @@ function simulateCalendarDay(state: GameState): DaySimulationResult {
     generatedEvents.push(...physicalReport.news);
   }
   return {
-    nextState: advancePrivateMessages(expireTemporaryRecords(addNews(next, generatedEvents))),
+    nextState: advancePrivateMessages(advanceInitiatives(expireTemporaryRecords(addNews(next, generatedEvents)), geography)),
     hitBlockingEvent: hitBlockingEvent || plenaryOpen(day.state),
     hitElection,
     generatedEvents,
@@ -819,11 +821,11 @@ function reachMinute(state: GameState, minute: number) {
   return { ...resolved, state: { ...resolved.state, dueEventsToday: notices, stoppedEarlyForEvent: true }, shouldPause: true };
 }
 
-export function simulateSingleDayStep(state: GameState, arrivalMinute = state.minutesOfDay): DaySimulationResult {
+export function simulateSingleDayStep(state: GameState, arrivalMinute = state.minutesOfDay, geography?: TransportGeography): DaySimulationResult {
   if (plenaryOpen(state)) return { nextState: state, hitBlockingEvent: true, hitElection: false, generatedEvents: [] };
   const evening = reachMinute(state, MINUTES_PER_DAY - 1);
   if (evening.shouldPause) return { nextState: evening.state, hitBlockingEvent: true, hitElection: false, generatedEvents: evening.news };
-  const day = simulateCalendarDay(evening.state);
+  const day = simulateCalendarDay(evening.state, geography);
   const morning = reachMinute(day.nextState, day.hitBlockingEvent ? 9 * 60 : arrivalMinute);
   return { ...day, nextState: morning.state, hitBlockingEvent: day.hitBlockingEvent || morning.shouldPause,
     generatedEvents: [...evening.news, ...day.generatedEvents, ...morning.news] };
@@ -844,7 +846,8 @@ export interface RealTimeTickResult {
  */
 export function advanceRealTimeMinutes(
   state: GameState,
-  deltaMinutes: number
+  deltaMinutes: number,
+  geography?: TransportGeography,
 ): RealTimeTickResult {
   if (deltaMinutes <= 0 || plenaryOpen(state)) {
     return {
@@ -864,7 +867,7 @@ export function advanceRealTimeMinutes(
   while (totalMinutes >= MINUTES_PER_DAY) {
     totalMinutes -= MINUTES_PER_DAY;
     const oldDate = current.currentDate;
-    const dayRes = simulateSingleDayStep(current, 0);
+    const dayRes = simulateSingleDayStep(current, 0, geography);
     current = dayRes.nextState;
     if (current.currentDate !== oldDate) daysCrossed += 1;
     if (dayRes.generatedEvents.length > 0) {
@@ -901,7 +904,8 @@ export interface FastForwardTickResult {
 export function advanceFastForwardTick(
   state: GameState,
   targetDate: string,
-  stepKind: TimeAdvanceStep
+  stepKind: TimeAdvanceStep,
+  geography?: TransportGeography,
 ): FastForwardTickResult {
   const remainingDays = daysBetween(state.currentDate, targetDate);
   if (plenaryOpen(state)) return { nextState: state, reachedTarget: true, shouldPause: true, hitElection: false, generatedEvents: [] };
@@ -923,7 +927,7 @@ export function advanceFastForwardTick(
     // Sweep smoothly across 4-hour increments until crossing into targetDate at 08:00
     const nextMinutes = state.minutesOfDay + 240;
     if (nextMinutes < MINUTES_PER_DAY) {
-      const tick = advanceRealTimeMinutes(state, 240);
+      const tick = advanceRealTimeMinutes(state, 240, geography);
       return {
         nextState: tick.nextState,
         reachedTarget: tick.shouldPause,
@@ -933,7 +937,7 @@ export function advanceFastForwardTick(
       };
     }
 
-    const dayRes = simulateSingleDayStep(state, START_MINUTES_OF_DAY);
+    const dayRes = simulateSingleDayStep(state, START_MINUTES_OF_DAY, geography);
     return {
       nextState: dayRes.nextState,
       reachedTarget: true,
@@ -945,7 +949,7 @@ export function advanceFastForwardTick(
 
   // Week / Month fast-forward: simulate 1 full calendar day per animated tick
   const arrival = remainingDays === 1 ? START_MINUTES_OF_DAY : 12 * 60 + (((state.dayCount + 1) * 3) % 6) * 30;
-  const dayRes = simulateSingleDayStep(state, arrival);
+  const dayRes = simulateSingleDayStep(state, arrival, geography);
   const reached =
     dayRes.hitBlockingEvent || daysBetween(dayRes.nextState.currentDate, targetDate) <= 0;
 

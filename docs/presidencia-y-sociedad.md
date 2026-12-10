@@ -16,6 +16,10 @@ La bandeja privada agrupa avisos de Jefatura de Gabinete y de otros interlocutor
 
 ## Gestión y opinión pública
 
+Los titulares de Industria y Transporte asesoran por iniciativa propia a partir de balances y obras. La competencia ajusta el umbral práctico de relevancia y la relación con la Presidencia influye en la comunicación. Se conserva el cargo de emisión y el estado del expediente al sustituir al ministro. Las inquietudes, el apoyo al Gobierno y los mensajes siguen siendo registros distintos.
+
+Los futuros representantes territoriales, organizaciones sociales, empresas, oposición y dirigentes extranjeros compartirán el sistema para peticiones, negociaciones y demandas. Las distintas prioridades podrán generar recomendaciones contrapuestas. La agenda y la crónica admitirán sus futuras reuniones y reacciones públicas. Manifestaciones y huelgas tendrán una fase específica. [Iniciativa y demandas](iniciativa-y-demandas.md)
+
 Una destitución confirmada deja el puesto vacante hasta que se cubra mediante un nombramiento. Los ministerios vacantes aplican una capacidad de gestión del 50 %. La competencia, la integridad y la interlocución fijan la capacidad del titular. Esa capacidad determina el ritmo de ejecución de nuevas medidas. La calibración actual usa 28 días de referencia al 100 % y 56 días al 50 %. El texto vigente y su presupuesto se registran al aprobarse. Los efectos de ejecución se aplican diariamente y una reforma posterior ajusta la parte pendiente.
 
 La población se reparte en cinco tramos por eje económico y social. Las distribuciones se inicializan según el escenario y evolucionan semanalmente. La implementación de leyes, la situación económica y social, la influencia mediática y los modificadores de comunicación aportan presiones acotadas. Sus cambios influyen en las preferencias legislativas, la posición de las organizaciones y la intención de voto. El panel de Opinión pública conserva cortes mensuales.

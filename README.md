@@ -2,7 +2,7 @@
 
 <img src="public/mandate-logo.svg" width="340" height="180" alt="Mandate · Power is earned" />
 
-Simulador político, económico, social y geopolítico centrado en el ejercicio del gobierno y en cómo sus decisiones transforman el país.
+Simulador de nación, política y sociedad. El Gobierno, las instituciones y otros actores transforman el país y su entorno económico y geopolítico.
 
 Las partidas nuevas empiezan en España el **1 de enero de 2027**.
 
@@ -21,4 +21,4 @@ Con Node.js instalado, ejecuta `npm install` y `npm run dev`. El juego estará d
 - [Economía territorial, demografía y empleo](docs/economia-territorial.md)
 - [Recursos naturales, energía, instalaciones y medio ambiente](docs/recursos-energia-medioambiente.md)
 - [Construcción e infraestructuras](docs/construccion-infraestructuras.md)
-- [Recursos naturales, energía, instalaciones y medio ambiente](docs/recursos-energia-medioambiente.md)
+- [Iniciativa de los actores y demandas](docs/iniciativa-y-demandas.md)

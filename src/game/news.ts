@@ -5,6 +5,9 @@ import { round1, signedPoints } from './policies';
 import type { CivicState, GameState, Nation, NewsReference, SimulatedNewsEvent } from './types';
 import { RESOURCES, type ResourceId } from './resources/catalog';
 import { resolveResourceProfile } from './resources/model';
+import { SPAIN_PROVINCIAL_CAPITALS } from './spainCities';
+import { MAP_CITIES } from './geography';
+import { transportNetwork } from './transportInfrastructure';
 
 export function addNews(state: GameState, items: SimulatedNewsEvent[]): GameState {
   if (!items.length) return state;
@@ -46,6 +49,9 @@ export function newsReferenceLabel(state: GameState, reference: NewsReference): 
     }
     case 'nation': return state.nations[reference.id]?.name;
     case 'region': return state.territorialEconomy?.regions[reference.id]?.name;
+    case 'city': return SPAIN_PROVINCIAL_CAPITALS.find(([, id]) => id === reference.id)?.[2] ?? MAP_CITIES.find(city => city.id === reference.id)?.name;
+    case 'transport': return transportNetwork(state.construction?.transport).find(asset => asset.id === reference.id)?.name;
+    case 'project': return state.construction?.projects.find(project => project.id === reference.id)?.name;
     case 'law': return Object.hasOwn(LAW_BY_ID, reference.id) ? LAW_BY_ID[reference.id].title : undefined;
     case 'issue': return ISSUES[reference.id];
     case 'facility':

@@ -47,8 +47,8 @@ interface DirectoryEntry {
 const number = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
 const formatNumber = (value: number) => number.format(value);
 
-function ReferenceDirectory({ entries, searchLabel }: { entries: DirectoryEntry[]; searchLabel: string }) {
-  const [query, setQuery] = useState('');
+function ReferenceDirectory({ entries, searchLabel, initialQuery = '' }: { entries: DirectoryEntry[]; searchLabel: string; initialQuery?: string }) {
+  const [query, setQuery] = useState(initialQuery);
   const term = normalizeSearchText(query);
   const results = entries.filter(entry => normalizeSearchText(`${entry.name} ${entry.detail}`).includes(term));
 
@@ -206,7 +206,7 @@ function Territory({ id, state, atlas, focusId, onShowRegion, onShowCity, physic
     detail: atlas.regionsById[city.regionId].name,
     onLocate: () => onShowCity(city),
   })).sort((a, b) => a.name.localeCompare(b.name, 'es'));
-  return <ReferenceDirectory entries={entries} searchLabel="Buscar ciudad" />;
+  return <ReferenceDirectory entries={entries} searchLabel="Buscar ciudad" initialQuery={entries.find(entry => entry.id === focusId)?.name} />;
 }
 
 function International({ id, state, focusId, onMeet }: Pick<ReferenceWindowProps, 'state' | 'focusId' | 'onMeet'> & {

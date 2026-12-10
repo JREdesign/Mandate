@@ -57,7 +57,9 @@ La capa **Ciudades** incluye las capitales provinciales españolas bajo control 
 
 ## Recursos, energía y medio ambiente
 
-Industria y Transporte incluyen proyectos y actuaciones en **Construcción** y **Operaciones**. El mapa permite elegir puntos y abrir las fichas de obras y de transporte. La botonera controla sus capas. [Construcción](construccion-infraestructuras.md)
+Industria y Transporte incluyen proyectos y actuaciones en **Construcción** y **Operaciones**. Para una vía se abre una barra de edición sobre el mapa con longitud, coste, duración, nodos y validez. Se puede deshacer, cancelar y volver a revisar la obra en la cartera. La aprobación ocurre desde la evaluación final. La botonera controla las capas de obras y de transporte. [Construcción](construccion-infraestructuras.md)
+
+Las recomendaciones aparecen en **Mensajes privados** y conservan su propio expediente en **Iniciativas**. Una comunicación puede abrir un balance, una ficha, una obra o una evaluación con el borrador precargado. La bandeja muestra remitente, cargo al emitir, fecha, hechos y seguimiento. Las noticias y la agenda siguen siendo los canales para futuras intervenciones públicas y reuniones vinculadas a expedientes. [Iniciativas](iniciativa-y-demandas.md)
 
 | Ruta | Contenido |
 | --- | --- |

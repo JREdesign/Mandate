@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addMonths } from './calendar.ts';
-import { advanceConstructionMonth, constructionOrders, proposeConstruction, setConstructionStatus, setFacilityOperation, setTransportOperation } from './construction.ts';
-import { advanceTerritorialDay } from './economy/model.ts';
-import { resolveResourceProfile } from './resources/model.ts';
+import { advanceConstructionMonth, advanceEconomyAndConstruction, evaluateConstruction, proposeConstruction, setConstructionStatus, setFacilityOperation, setTransportOperation } from './construction.ts';
+import { resolveResourceProfile, simulateResourceMonth } from './resources/model.ts';
 import { latestResources } from './resources/history.ts';
-import { SPAIN_TRANSPORT, routeKm, transportAccess, transportNetwork } from './transportInfrastructure.ts';
+import { SPAIN_TRANSPORT, routeKm, transportNetwork } from './transportInfrastructure.ts';
+import { transportAccess } from './transportNetwork.ts';
+import { routeOptions } from './transportGeography.ts';
+import { testTransportGeography } from './transportTestAtlas.ts';
 import { createInitialGameState } from './worldData.ts';
 import type { GameState } from './types.ts';
 
@@ -14,7 +16,7 @@ const solar = { kind: 'fotovoltaica', capacity: 50, regionId: 'ES-ANDALUCIA', lo
 const physical = (state: GameState) => state.territorialEconomy!.resources!;
 function month(state: GameState) {
   const dated = { ...state, currentDate: addMonths(state.currentDate.slice(0, 7) + '-01', 1) };
-  return advanceConstructionMonth(advanceTerritorialDay(dated, constructionOrders(dated)));
+  return advanceEconomyAndConstruction(dated);
 }
 
 test('construction pays progressively, persists and commissions a compatible generator once', t => {
@@ -29,6 +31,8 @@ test('construction pays progressively, persists and commissions a compatible gen
   assert.ok(initial.spent > 0);
   assert.ok(Math.abs(initialFunds - first.nations['724'].treasury - initial.spent) < 1e-8);
   assert.equal(advanceConstructionMonth(first), first);
+  assert.ok(initial.settlement?.used.inputs.aridos);
+  assert.equal(initial.settlement?.used.inputs.aridos, initial.spent * 340_000);
   state = JSON.parse(JSON.stringify(first)) as GameState;
   for (let count = 0; count < 60 && state.construction!.projects[0].status !== 'finalizado'; count++) state = month(state);
   const completed = state.construction!.projects[0];
@@ -44,6 +48,25 @@ test('construction pays progressively, persists and commissions a compatible gen
   t.diagnostic(JSON.stringify({ date: completed.due, usdMillions: completed.spent * 1000, generationMWh: physical(state).current.facilities[id].output }));
 });
 
+test('scarce copper is assigned at most once and other inputs are consumed in the executable ratio', () => {
+  const state = start();
+  const resources = physical(state);
+  const economy = state.territorialEconomy!;
+  const profile = resolveResourceProfile(resources)!;
+  const request = { regionId: solar.regionId, sector: 'construccion', use: 'industry',
+    electricity: 100, inputs: { aridos: 2_500, cobre: 100_000_000 } } as const;
+  const period = { from: state.currentDate, to: addMonths(state.currentDate, 1), seed: state.civic.seed, technology: state.nations['724'].technology };
+  const one = simulateResourceMonth(profile, resources, economy.regions, { ...period, constructionOrders: [{ ...request, projectId: 'primera' }] });
+  const both = simulateResourceMonth(profile, resources, economy.regions, { ...period, constructionOrders: [
+    { ...request, projectId: 'primera' }, { ...request, projectId: 'segunda' },
+  ] });
+  const delivered = both.current.constructionSupply;
+  assert.ok(delivered.primera > 0 && delivered.primera < 1);
+  assert.ok(delivered.segunda < 1e-12);
+  assert.equal(delivered.primera, one.current.constructionSupply.primera);
+  assert.ok(Math.abs((both.current.constructionMaterials[request.regionId] ?? 0) - 2_500 * delivered.primera) < 1e-8);
+});
+
 test('zero funding and suspensions preserve progress and never create debt', () => {
   const initial = proposeConstruction(start(), solar);
   const state = { ...initial, nations: { ...initial.nations, '724': { ...initial.nations['724'], treasury: 0 } } };
@@ -52,6 +75,8 @@ test('zero funding and suspensions preserve progress and never create debt', () 
   assert.equal(project.status, 'ralentizado');
   assert.equal(project.progress, 0);
   assert.equal(project.spent, 0);
+  assert.equal(project.due, undefined);
+  assert.equal(project.settlement?.used.electricity, 0);
   assert.equal(slowed.nations['724'].debtRatio, state.nations['724'].debtRatio);
   const suspended = setConstructionStatus(initial, project.id, 'suspendido');
   assert.equal(month(suspended).construction!.projects[0].progress, 0);
@@ -85,15 +110,25 @@ test('transport routes measure distance and shutdown changes access without dele
   const closed = setTransportOperation(state, 'a5', 'inactiva');
   assert.ok(transportAccess(transportNetwork(closed.construction!.transport), 'ES-EXTREMADURA') < startAccess);
   assert.equal(transportNetwork(closed.construction!.transport).find(asset => asset.id === 'a5')!.status, 'inactiva');
-  const points = [{ ...roads[0].points[0] }, { ...roads[0].points[0], lon: roads[0].points[0].lon + .19 }];
+  const geography = testTransportGeography();
+  const options = routeOptions(state, geography, 'autovia');
+  const points = ['zaragoza', 'huesca'].map(id => options.anchors.find(item => item.point.node?.id === id)!.point);
   const proposal = { transportKind: 'autovia', capacity: 0, points } as const;
-  assert.equal(proposeConstruction(state, { ...proposal, points: points.slice(0, 1) }), state);
-  let current = proposeConstruction(state, proposal);
+  assert.equal(proposeConstruction(state, { ...proposal, points: points.slice(0, 1) }, geography), state);
+  assert.equal(proposeConstruction(state, { ...proposal, points: [points[0], { ...points[1], node: undefined }] }, geography), state);
+  const assessment = evaluateConstruction(state, proposal, geography);
+  assert.ok(assessment.project && assessment.demand?.passenger);
+  let current = proposeConstruction(state, proposal, geography);
+  assert.equal(proposeConstruction(current, proposal, geography), current);
+  assert.equal(transportAccess(transportNetwork(current.construction?.transport), points[0].regionId),
+    transportAccess(SPAIN_TRANSPORT, points[0].regionId));
   for (let i = 0; i < 70 && current.construction!.projects[0].status !== 'finalizado'; i++) current = month(current);
   assert.equal(current.construction!.projects[0].status, 'finalizado');
   assert.ok(transportAccess(transportNetwork(current.construction!.transport), points[0].regionId) >
     transportAccess(SPAIN_TRANSPORT, points[0].regionId));
   assert.ok(latestResources(physical(current)).power.production > 0);
+  assert.deepEqual(JSON.parse(JSON.stringify(current)).construction.transport, current.construction!.transport,
+    'el guardado conserva kilómetros, zonas y nodos de la obra');
   t.diagnostic(JSON.stringify({ roadsKm: roads.reduce((sum, asset) => sum + routeKm(asset.points), 0),
     railKm: rail.reduce((sum, asset) => sum + routeKm(asset.points), 0), ports: 5, airports: 5, builtKm: routeKm(points) }));
 });

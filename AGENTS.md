@@ -13,9 +13,9 @@
 - Mantén módulos pequeños con responsabilidades claras. Justifica las refactorizaciones y las dependencias externas por una necesidad de la tarea. Prefiere soluciones sencillas que admitan ampliaciones.
 - Separa los datos de cada país de las reglas compartidas. Usa identificadores estables, deriva los datos de su fuente principal y da a los valores, modificadores y efectos una función verificable en la simulación.
 - Las instalaciones usan el empleo y el VAB de su actividad existente. Distingue reservas, capacidades y flujos, y conserva la unidad y el periodo de los datos físicos y monetarios.
-- Las instalaciones usan el empleo y el VAB de su actividad existente. Distingue reservas, capacidades y flujos, y conserva la unidad y el periodo de los datos físicos y monetarios.
 - Integra cada proceso con el reloj de juego y sus distintos modos de avance. Las partidas actuales son de prueba. Reserva las migraciones extensas de partidas para solicitudes expresas.
 - Comparte el motor de proyectos entre ministerios. Aplica las mismas reglas a infraestructuras iniciales y nuevas, conserva sus coordenadas geográficas y representa en el mapa los elementos de escala estratégica.
+- Al ampliar una mecánica, identifica situaciones que puedan generar iniciativas de los actores. Reutiliza el registro y las evaluaciones comunes, fundamenta los avisos en la simulación y limita las comunicaciones repetidas. [Iniciativa y demandas](docs/iniciativa-y-demandas.md)
 - Limita los cambios al alcance solicitado. Realiza commits, publicaciones en GitHub u operaciones destructivas solo con autorización.
 
 ## Comprobaciones

@@ -194,6 +194,11 @@ export interface ResourceEconomy {
   /** Reference monetary yield by region and activity, calibrated against the first physical cut. */
   valuation: Record<string, Record<string, number>>;
   conditions: SupplyConditions;
-  current: { facilities: Record<string, FacilityMonth>; regions: Record<string, RegionalResources> };
+  current: {
+    facilities: Record<string, FacilityMonth>;
+    regions: Record<string, RegionalResources>;
+    constructionSupply?: Record<string, number>;
+    constructionMaterials?: Record<string, number>;
+  };
   history: { initial: ResourceRecord; monthly: ResourceRecord[]; annual: ResourceRecord[]; year?: ResourceRecord };
 }

@@ -35,6 +35,7 @@ export function resolveResourceProfile(economy: ResourceEconomy): ResourceProfil
 type Stocks = Pick<ResourceEconomy, 'facilities' | 'reserves' | 'renewableStocks' | 'conditions'>;
 type MonthContext = { from: string; to: string; technology: number; seed: number; constructionOrders?: Demand[] };
 type Requirements = Partial<Record<ResourceId, number>>;
+const CONSTRUCTION_SCARCE_SHARE = .12;
 
 function accumulate<T extends string>(target: Partial<Record<T, number>>, key: T, amount: number) {
   target[key] = (target[key] ?? 0) + amount;
@@ -106,7 +107,7 @@ function runPass(profile: ResourceProfile, stocks: Stocks, regions: Record<strin
   const renewable = renewableSupply(profile, stocks, regions, offtakes, ref, fraction);
   extractResources(plans, offtakes, reserves, ref, water, gridReadiness);
   const household = entries.filter(entry => entry.use === 'residential');
-  const business = entries.filter(entry => entry.use !== 'residential');
+  const business = entries.filter(entry => entry.use !== 'residential' && !entry.projectId);
   refineFuel(plans, ref, water, gridReadiness, (requests.derivados ?? 0) + (fuels.derivados ?? 0) * .35);
   const householdMaterials = allocateMaterials(household, ref, water);
   // Secure a first tranche of process heat before flexible electricity generation bids for gas.
@@ -229,7 +230,7 @@ export function simulateResourceMonth(profile: ResourceProfile, stocks: Stocks, 
   grid.take(plan.siteDraw);
   const coverageByRegion: Record<string, Record<string, number>> = {};
   let finalEnergy = 0;
-  for (const [kind, consumers] of [['residential', plan.household], ['business', plan.business]] as const) {
+  const serveConsumers = (kind: 'residential' | 'business', consumers: Demand[]) => {
     const requested = count(consumers.map(entry => entry.electricity));
     const supplied = grid.take(requested, true);
     const portion = balancedShare(supplied, requested);
@@ -247,7 +248,54 @@ export function simulateResourceMonth(profile: ResourceProfile, stocks: Stocks, 
       finalEnergy += impact.finalMWh;
       addEnvironmentalImpact(region.environment, entry.sector, impact.co2, 0, impact.water, impact.pressure);
     }
+  };
+  serveConsumers('residential', plan.household);
+  const constructionSupply: Record<string, number> = {};
+  const constructionMaterials: Record<string, number> = {};
+  const workOrders = new Map<string, Demand[]>();
+  const ordersForMonth = (context.constructionOrders ?? []).filter(order => !!order.projectId);
+  for (const order of ordersForMonth) {
+    const id = order.projectId!;
+    const orders = workOrders.get(id) ?? [];
+    orders.push(order);
+    workOrders.set(id, orders);
   }
+  const reserveQuota = (available: number, ordinary: number, requested: number) => {
+    if (!requested) return 0;
+    const surplus = Math.max(0, available - ordinary);
+    // Works compete for a bounded share of scarce supply; unused quota returns to regular consumers.
+    const contestedShare = Math.min(CONSTRUCTION_SCARCE_SHARE, requested / Math.max(1, requested + ordinary));
+    return Math.min(requested, surplus + (available - surplus) * contestedShare);
+  };
+  const ordinaryRequirements = workOrders.size ? totalRequirements(plan.business) : {};
+  const buildingRequirements = totalRequirements(ordersForMonth);
+  const quota = Object.fromEntries((Object.entries(buildingRequirements) as [ResourceId, number][]).map(([id, requested]) => [
+    id, reserveQuota(ref[id].available, ordinaryRequirements[id] ?? 0, requested),
+  ])) as Requirements;
+  let electricalQuota = workOrders.size ? reserveQuota(grid.available, count(plan.business.map(entry => entry.electricity)),
+    count(ordersForMonth.map(order => order.electricity))) : 0;
+  for (const [id, orders] of workOrders) {
+    const electricity = count(orders.map(order => order.electricity));
+    const inputs = Object.entries(totalRequirements(orders)) as [ResourceId, number][];
+    const share = Math.min(electricity > 0 ? Math.min(1, electricalQuota / electricity) : 1,
+      ...inputs.map(([resource, quantity]) => quantity > 0 ? Math.min(1, (quota[resource] ?? 0) / quantity) : 1));
+    constructionSupply[id] = share;
+    electricalQuota = Math.max(0, electricalQuota - grid.take(electricity, true, electricity * share));
+    for (const [resource, quantity] of inputs) quota[resource] = Math.max(0,
+      (quota[resource] ?? 0) - ref[resource].take(quantity, true, quantity * share));
+    for (const order of orders) {
+      const region = regional[order.regionId];
+      region.power.uses[order.use].demand += order.electricity;
+      region.power.uses[order.use].served += order.electricity * share;
+      finalEnergy += order.electricity * share;
+      const fulfilled = Object.fromEntries(Object.keys(order.inputs).map(resource => [resource, share]));
+      const impact = endUseImpacts(order, fulfilled, share);
+      finalEnergy += impact.finalMWh;
+      addEnvironmentalImpact(region.environment, order.sector, impact.co2, 0, impact.water, impact.pressure);
+      accumulate(constructionMaterials, order.regionId, (order.inputs.aridos ?? 0) * share);
+    }
+  }
+  serveConsumers('business', plan.business);
   for (const [id, region] of Object.entries(regional)) {
     const power = region.power;
     power.demand = count(Object.values(power.uses).map(use => use.demand));
@@ -279,7 +327,8 @@ export function simulateResourceMonth(profile: ResourceProfile, stocks: Stocks, 
       water: region.environment.water, pressure: region.environment.pressure,
     }])),
   };
-  return { record, current: { facilities: sites, regions: regional }, reserves, renewableStocks: renewable.nextStocks, output, coverageByRegion };
+  return { record, current: { facilities: sites, regions: regional, constructionSupply, constructionMaterials },
+    reserves, renewableStocks: renewable.nextStocks, output, coverageByRegion };
 }
 
 function settlementWeight(site: Facility): number {

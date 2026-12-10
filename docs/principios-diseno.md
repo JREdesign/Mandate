@@ -6,9 +6,13 @@ Estos principios orientan el desarrollo de los sistemas descritos en el [modelo 
 
 Las personalidades, organizaciones, empresas, instituciones y países actúan de acuerdo con sus intereses y con el grado de detalle que les corresponda. Los acontecimientos deben surgir de la situación de la partida siempre que pueda representarse esa relación.
 
+Una situación admite varias iniciativas con intereses y tonos distintos. Las recomendaciones citan datos de la simulación y reutilizan sus evaluaciones. El jugador elige qué actuaciones estudiar o rechazar. Las comunicaciones se agrupan y dosifican, y la resolución se comprueba mediante resultados materiales. [Iniciativa y demandas](iniciativa-y-demandas.md)
+
 Una política educativa puede cambiar la cualificación, la productividad, el empleo y la recaudación. Una crisis energética puede trasladarse de los costes de producción a la inflación, el empleo y el descontento. Una inversión territorial puede atraer población y elevar la demanda de vivienda y servicios públicos. Cada consecuencia debe llegar a la opinión pública, las personalidades, las organizaciones y las comunicaciones cuando exista una conexión justificada.
 
 ## Capacidad material e institucional
+
+La obra estratégica se planifica con un trazado continuo y una confirmación final. Los beneficios de una red dependen de sus enlaces funcionales, demanda, capacidad y accesibilidad previa. El plazo depende del volumen de trabajo y de los recursos que pueden movilizarse. [Construcción e infraestructuras](construccion-infraestructuras.md)
 
 Los ministerios comparten la ejecución de proyectos. Las instalaciones nuevas y las de partida admiten actuaciones bajo las mismas reglas operativas. El mapa representa infraestructuras de escala estratégica y la infraestructura ordinaria se refleja en agregados territoriales. [Construcción](construccion-infraestructuras.md)
 

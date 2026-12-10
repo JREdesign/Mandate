@@ -9,6 +9,7 @@ import type { EnergyUse, Environment } from './types';
 type Requirements = Partial<Record<ResourceId, number>>;
 export interface Demand {
   regionId: string;
+  projectId?: string;
   activity?: string;
   sector: keyof Environment['bySector'];
   use: EnergyUse;

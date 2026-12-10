@@ -1,18 +1,33 @@
-import { geoDistance } from 'd3-geo';
+import { geoDistance, geoInterpolate } from 'd3-geo';
+import { SPAIN_PROVINCIAL_CAPITALS } from './spainCities';
 import type { Location } from './resources/types';
 
 export type TransportKind = 'autovia' | 'alta-velocidad' | 'puerto' | 'aeropuerto';
-export type TransportPoint = Location & { regionId: string; coastal?: boolean };
+export type CorridorKind = 'autovia' | 'alta-velocidad';
+export type TransportNode =
+  | { kind: 'city' | 'terminal' | 'facility' | 'junction'; id: string }
+  | { kind: 'link'; id: string; segment: number; fraction: number };
+export type TransportPoint = Location & { regionId: string; coastal?: boolean; node?: TransportNode };
+export interface RouteTerritory {
+  regionId: string;
+  provinceId?: string;
+  km: number;
+}
 export interface TransportAsset {
   id: string;
   name: string;
   kind: TransportKind;
   points: TransportPoint[];
+  territory?: RouteTerritory[];
   capacity: number;
   level: number;
   condition: number;
   status: 'operativa' | 'inactiva' | 'cerrada';
 }
+
+export const isCorridor = (kind: TransportKind): kind is CorridorKind => kind === 'autovia' || kind === 'alta-velocidad';
+export const coordinates = ({ lon, lat }: Location): [number, number] => [lon, lat];
+export const distanceKm = (a: Location, b: Location) => 6371 * geoDistance(coordinates(a), coordinates(b));
 
 export const TRANSPORT_CATALOG: Record<TransportKind, { name: string; unit: string; cost: number; months: number; jobs: number; line: boolean; sizes: number[] }> = {
   autovia: { name: 'Autovía', unit: 'km', cost: 8, months: 32, jobs: 430, line: true, sizes: [] },
@@ -21,7 +36,12 @@ export const TRANSPORT_CATALOG: Record<TransportKind, { name: string; unit: stri
   aeropuerto: { name: 'Aeropuerto', unit: 'pasajeros/año', cost: .00016, months: 48, jobs: 470, line: false, sizes: [1e6, 3e6, 8e6] },
 };
 
-const point = (regionId: string, lon: number, lat: number): TransportPoint => ({ regionId: 'ES-' + regionId, lon, lat });
+const point = (regionId: string, lon: number, lat: number): TransportPoint => {
+  // Preserve the schematic geometry and attach its named access points to existing city IDs.
+  const city = SPAIN_PROVINCIAL_CAPITALS.find(([, , , , x, y]) => Math.hypot(lon - x, lat - y) < .021);
+  return { regionId: 'ES-' + regionId, lon, lat, node: city ? { kind: 'city', id: city[1] } : undefined,
+    provinceId: city && `ES-P-${city[0]}` };
+};
 const madrid = point('COMUNIDAD_DE_MADRI', -3.70, 40.41);
 const burgos = point('CASTILLA_Y_LEON', -3.69, 42.34);
 const valladolid = point('CASTILLA_Y_LEON', -4.72, 41.65);
@@ -37,7 +57,7 @@ const malaga = point('ANDALUCIA', -4.42, 36.72);
 const caceres = point('EXTREMADURA', -6.37, 39.47);
 const badajoz = point('EXTREMADURA', -6.97, 38.88);
 const aCoruna = point('GALICIA', -8.40, 43.36);
-const benavente = point('CASTILLA_Y_LEON', -5.68, 42.00);
+const benavente: TransportPoint = { ...point('CASTILLA_Y_LEON', -5.68, 42.00), node: { kind: 'junction', id: 'benavente' } };
 const leon = point('CASTILLA_Y_LEON', -5.57, 42.60);
 const ourense = point('GALICIA', -7.86, 42.34);
 const bilbao = point('PAIS_VASCO', -2.93, 43.26);
@@ -47,14 +67,16 @@ const murcia = point('REGION_DE_MURCIA', -1.13, 37.99);
 const alicante = point('COMUNIDAD_VALENCIA', -.48, 38.35);
 
 export function routeKm(points: readonly TransportPoint[]) {
-  return points.slice(1).reduce((sum, current, index) => {
-    const previous = points[index];
-    return sum + 6371 * geoDistance([previous.lon, previous.lat], [current.lon, current.lat]);
-  }, 0);
+  return points.slice(1).reduce((sum, current, index) => sum + distanceKm(points[index], current), 0);
+}
+
+export function corridorPosition(asset: TransportAsset, segment: number, fraction: number) {
+  return geoInterpolate(coordinates(asset.points[segment]), coordinates(asset.points[segment + 1]))(fraction);
 }
 
 function seed(id: string, name: string, kind: TransportKind, points: TransportPoint[], capacity = routeKm(points)): TransportAsset {
-  return { id, name, kind, points, capacity, level: 3, condition: .86, status: 'operativa' };
+  return { id, name, kind, points: isCorridor(kind) ? points : points.map(point => ({ ...point, node: { kind: 'terminal', id } })),
+    capacity, level: 3, condition: .86, status: 'operativa' };
 }
 
 export const SPAIN_TRANSPORT: readonly TransportAsset[] = [
@@ -87,30 +109,15 @@ export const SPAIN_TRANSPORT: readonly TransportAsset[] = [
 ];
 
 export function transportNetwork(changes?: Record<string, TransportAsset | null>) {
+  if (!changes) return SPAIN_TRANSPORT;
   const initial = Object.fromEntries(SPAIN_TRANSPORT.map(asset => [asset.id, asset]));
-  return Object.values({ ...initial, ...changes }).filter((asset): asset is TransportAsset => !!asset);
-}
-
-export function transportAccess(network: readonly TransportAsset[], regionId: string) {
-  const connected = new Set([regionId]);
-  const routes = network.filter(asset => asset.status === 'operativa' && TRANSPORT_CATALOG[asset.kind].line);
-  let expanded = true;
-  while (expanded) {
-    const previousSize = connected.size;
-    for (const route of routes) {
-      if (route.points.some(point => connected.has(point.regionId))) {
-        for (const point of route.points) connected.add(point.regionId);
-      }
-    }
-    expanded = connected.size > previousSize;
-  }
-  const score = network.reduce((sum, asset) => {
-    if (asset.status !== 'operativa' || !asset.points.some(point => point.regionId === regionId)) return sum;
-    const divisor = asset.kind === 'puerto' ? 35e6 : asset.kind === 'aeropuerto' ? 18e6 : 300;
-    const coverage = asset.capacity / divisor;
-    return sum + Math.log1p(coverage) * asset.condition * (.7 + asset.level * .1);
-  }, 0);
-  return 1 - Math.exp(-(score + .09 * (connected.size - 1)) / 5);
+  return Object.values({ ...initial, ...changes }).filter((asset): asset is TransportAsset => !!asset).map(asset => {
+    const seed = initial[asset.id];
+    if (!seed || asset.points.some(point => point.node) || asset.points.length !== seed.points.length) return asset;
+    return { ...asset, points: asset.points.map((point, index) => ({
+      ...point, node: seed.points[index].node, provinceId: point.provinceId ?? seed.points[index].provinceId,
+    })) };
+  });
 }
 
 export function terminalUse(asset: TransportAsset, regionalPopulation: number, regionalOutput: number) {

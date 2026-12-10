@@ -1,6 +1,6 @@
 # Arquitectura técnica
 
-La descripción técnica corresponde a la copia local revisada el 10 de diciembre de 2026 e incluye la economía territorial de Fase 2 y los balances físicos de Fase 3. El [roadmap](roadmap.md) recoge el estado de desarrollo y el [modelo de simulación](simulacion.md) recoge el diseño de destino.
+La descripción técnica corresponde a la copia local revisada el 10 de diciembre de 2026. Incluye la economía territorial, los balances físicos, el motor de obras y las iniciativas ministeriales de Fase 4.1. El [roadmap](roadmap.md) recoge el estado de desarrollo y el [modelo de simulación](simulacion.md) describe el diseño de destino.
 
 ## Tecnologías y estructura
 
@@ -37,6 +37,9 @@ El mapa usa D3 Geo y TopoJSON sobre Canvas 2D con capas SVG y controles HTML. Lu
 | Repercusiones | `repercussions.ts` agenda efectos por fecha y minuto, evita duplicarlos por identificador y actualiza las relaciones, la opinión, la popularidad o la crónica al resolverlos. |
 | Economía territorial | `economy/` simula población, empleo y actividades de las grandes regiones españolas. El cierre mensual agrega el PIB y la población en `Nation`. Los acontecimientos y las leyes alimentan demanda, precios o parámetros productivos. `worldData.ts` activa el perfil del país y los demás países conservan el modelo agregado. |
 | Recursos e instalaciones | `resources/catalog.ts` y `technologies.ts` definen unidades y reglas. `spain.ts` y `spainPower.ts` aportan datos del país. `workforce.ts` comparte el personal de las actividades, `demand.ts` proyecta insumos y `operations.ts` calcula producción con los límites de `market.ts`. `model.ts` liquida los flujos y `history.ts` conserva los cortes. |
+| Construcción | `construction.ts` valida y evalúa propuestas, registra obras y comisiona su resultado. `constructionWork.ts` reserva tesorería y cuadrillas por región y cualificación. El balance físico devuelve la proporción entregada a cada obra. |
+| Conectividad | `transportInfrastructure.ts` aporta el catálogo y las referencias. `transportGeography.ts` reutiliza el atlas existente para validar el trazado completo y derivar kilómetros por unidad territorial. `transportNetwork.ts` compone grafos a partir de nodos, vértices y enlaces de campaña. |
+| Iniciativas | `initiativeTypes.ts` define situación, actor, objetivo, referencias y expediente. `industryInitiatives.ts` y `transportInitiatives.ts` leen balances y reutilizan la evaluación de proyectos. `initiatives.ts` aplica elegibilidad, prioridad, seguimiento, resolución y límites temporales. |
 | Interfaz física | `resources/queries.ts` y `mapLayers.ts` consultan entidades por identificador. `ResourcePanels`, `PhysicalDetailWindow` y `PhysicalMapLayers` comparten las fichas y los balances. La botonera controla las capas que proyecta `WorldMap`. Los enlaces a un yacimiento usan el marcador de su explotación localizada cuando existe. |
 | Economía pública | `legislation.ts` aplica el saldo mensual de medidas y su efecto sobre la tesorería y la deuda. `ministryData.ts` consulta el PIB nacional y las medidas para proyectar gasto ministerial. `civic.performance` recibe la lectura de la economía para la simulación social. |
 | Territorio y mapa | `regions.ts` carga e indexa topologías, provincias, regiones y capitales, y resuelve el control. `spainCities.ts` aporta las capitales provinciales españolas, su población de referencia y los umbrales visuales. `WorldMap`, `CityMarkers`, `RegionDetails` y `ReferenceWindow` consultan el mismo atlas. |
@@ -48,7 +51,7 @@ El mapa usa D3 Geo y TopoJSON sobre Canvas 2D con capas SVG y controles HTML. Lu
 
 ## Tiempo y reproducibilidad
 
-El cierre mensual incorpora las órdenes de obra al balance físico y liquida el avance de los proyectos tras la actualización territorial. Las adiciones de campaña se combinan con el perfil inicial por identificador. El catálogo de transporte y sus cambios también se componen al consultar la red. [Construcción e infraestructuras](construccion-infraestructuras.md)
+El cierre mensual incorpora las órdenes de obra al balance físico y liquida el avance con las cantidades efectivamente entregadas tras la actualización territorial. Las adiciones de campaña se combinan con el perfil inicial por identificador. El grafo se deriva de las geometrías y referencias operativas. La fase final del cierre revisa las iniciativas y añade comunicaciones a la bandeja privada. El reloj recibe la geografía ya cargada como contexto para evaluar trazados. El guardado serializa proyectos e iniciativas y el atlas y los grafos se reconstruyen al consultar. [Construcción e infraestructuras](construccion-infraestructuras.md) · [Iniciativas](iniciativa-y-demandas.md)
 
 El reloj representa la fecha ISO `YYYY-MM-DD`, el minuto del día y los días transcurridos. La ejecución continua y el avance rápido comparten el paso diario y la resolución de minutos. El paso diario trata los acontecimientos, la evolución política, el bloque cívico, la crónica, la retención y los mensajes. `reachMinute` procesa las repercusiones vencidas hasta el instante alcanzado y detiene el reloj cuando corresponde una cita. Los plenos y las elecciones también bloquean el avance según sus reglas. [Calendario](../src/game/calendar.ts) · [Simulación](../src/game/simulation.ts)
 
