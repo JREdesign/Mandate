@@ -10,7 +10,6 @@ import {
   PlayerPoliticalRole,
   PoliticalParty,
   PoliticalSystemState,
-  ScenarioDefinition,
   ScheduledEvent,
 } from './types';
 
@@ -745,11 +744,9 @@ function getInitialPollingOverrides(selectedPartyId: string): Record<string, num
 
 export function buildLeaderFromParty(
   party: PoliticalParty,
-  scenario: ScenarioDefinition,
   role: PlayerPoliticalRole = 'gobierno'
 ): LeaderProfile {
-  const basePopularity =
-    Math.round(38 + party.pollingShare * 0.48) + (scenario.initialModifiers.stabilityOffset ?? 0);
+  const basePopularity = Math.round(38 + party.pollingShare * 0.48);
 
   return {
     name: party.leaderName,
@@ -772,8 +769,7 @@ export function buildLeaderFromParty(
 export function createInitialPoliticalState(
   startDate: string,
   selectedPartyId = INCUMBENT_RULING_PARTY_ID,
-  role: PlayerPoliticalRole = 'gobierno',
-  _scenario?: ScenarioDefinition
+  role: PlayerPoliticalRole = 'gobierno'
 ): PoliticalSystemState {
   // Opposition mode is reserved for a separate future game mode; currently only Government mode is playable
   const safeRole: PlayerPoliticalRole = role === 'oposicion' ? 'gobierno' : role;

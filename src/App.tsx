@@ -5,7 +5,6 @@ import {
   MapCity,
   MapRegionMeta,
   NewsReference,
-  PlayerPoliticalRole,
   ScheduledEvent,
   SimulatedNewsEvent,
   SimulationSpeed,
@@ -26,11 +25,8 @@ import { changeGovernmentPact, dissolveParliament } from './game/governance';
 import { acceptCounterOffer, acceptMessageInvitation, activeAppointment, beginAppointment, cancelAppointment, finishAppointment, nextAppointment, requestAppointment } from './game/appointments';
 import { dismissContact } from './game/personnel';
 import { MINISTRIES } from './game/ministries';
-import { readPrivateMessage } from './game/privateMessages';
+import { deletePrivateMessage, inboxMessages, readPrivateMessage } from './game/privateMessages';
 import { PactWarning, PlenarySession } from './components/ParliamentDialogs';
-import {
-  INCUMBENT_RULING_PARTY_ID,
-} from './game/politics';
 import { newsReferenceDestination, type GameMenuId, type GameWindowTarget } from './game/navigation';
 import {
   advanceFastForwardTick,
@@ -38,11 +34,7 @@ import {
   computeFastForwardTarget,
   formatClockTime,
 } from './game/simulation';
-import {
-  createInitialGameState,
-  LOCKED_PLAYABLE_NATION_ID,
-  SCENARIOS,
-} from './game/worldData';
+import { createInitialGameState, LOCKED_PLAYABLE_NATION_ID } from './game/worldData';
 import { clearCampaign, loadCampaign, saveCampaign } from './utils/storage';
 import { soundEngine } from './utils/sound';
 import { MapFocusTarget, WorldMap, WorldMapHandle } from './components/WorldMap';
@@ -95,12 +87,7 @@ export default function App() {
   const initialAutostart = useMemo(() => getAutostartFromUrl(), []);
 
   const [savedCampaign, setSavedCampaign] = useState<GameState | null>(() => loadCampaign());
-  const [gameState, setGameState] = useState<GameState>(() => {
-    if (initialAutostart) {
-      return createInitialGameState('multipolar-2026', LOCKED_PLAYABLE_NATION_ID, 'playing');
-    }
-    return createInitialGameState('multipolar-2026', LOCKED_PLAYABLE_NATION_ID, 'title');
-  });
+  const [gameState, setGameState] = useState<GameState>(() => createInitialGameState(initialAutostart ? 'playing' : 'title'));
 
   const [atlas, setAtlas] = useState<LoadedWorldAtlas | null>(null);
   const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
@@ -191,7 +178,7 @@ export default function App() {
       saveCampaign(latestGameStateRef.current);
       setSavedCampaign(latestGameStateRef.current);
     }
-  }, [persistSignature, gameState.civic, gameState.agenda, gameState.dueEventsToday]);
+  }, [persistSignature, gameState.civic, gameState.agenda, gameState.dueEventsToday, gameState.territorialEconomy]);
 
   // Surface newest simulated news event cleanly as a live breaking-news strip
   const prevTopNewsIdRef = useRef<string | null>(gameState.newsFeed[0]?.id ?? null);
@@ -282,15 +269,7 @@ export default function App() {
 
   const handleStartGame = useCallback(() => {
     soundEngine.playTurnResolved();
-    setGameState((prev) =>
-      createInitialGameState(
-        prev.scenarioId,
-        LOCKED_PLAYABLE_NATION_ID,
-        'playing',
-        INCUMBENT_RULING_PARTY_ID,
-        'gobierno'
-      )
-    );
+    setGameState(createInitialGameState('playing'));
     setSelectedRegionId(null);
     setSelectedCityId(null);
     setFocusTarget(null);
@@ -329,7 +308,7 @@ export default function App() {
     soundEngine.playSelect();
     setFastForward(null);
     setSimSpeed(0);
-    setGameState((prev) => ({ ...prev, phase: 'title' }));
+    setGameState(createInitialGameState());
     setInboxOpen(false);
     setPersonSelection(undefined);
     setAudienceId(null);
@@ -443,6 +422,11 @@ export default function App() {
   const handleOpenMessage = (id: string) => {
     setMessageId(id);
     setGameState(prev => readPrivateMessage(prev, id));
+  };
+
+  const handleDeleteMessage = (id: string) => {
+    setMessageId(selected => selected === id ? undefined : selected);
+    setGameState(prev => deletePrivateMessage(prev, id));
   };
 
   const handleNewsReference = (reference: NewsReference) => {
@@ -640,45 +624,9 @@ export default function App() {
     handleToggleNews,
   ]);
 
-  const handleSelectScenario = (scenarioId: string) => {
+  const handleSelectStartOption = () => {
     soundEngine.playSelect();
-    setGameState((prev) =>
-      createInitialGameState(
-        scenarioId,
-        LOCKED_PLAYABLE_NATION_ID,
-        'title',
-        INCUMBENT_RULING_PARTY_ID,
-        'gobierno'
-      )
-    );
-  };
-
-  const handleSelectParty = (partyId: string) => {
-    if (partyId !== INCUMBENT_RULING_PARTY_ID) return;
-    soundEngine.playSelect();
-    setGameState((prev) =>
-      createInitialGameState(
-        prev.scenarioId,
-        LOCKED_PLAYABLE_NATION_ID,
-        'title',
-        INCUMBENT_RULING_PARTY_ID,
-        'gobierno'
-      )
-    );
-  };
-
-  const handleSelectRole = (role: PlayerPoliticalRole) => {
-    if (role !== 'gobierno') return;
-    soundEngine.playSelect();
-    setGameState((prev) =>
-      createInitialGameState(
-        prev.scenarioId,
-        LOCKED_PLAYABLE_NATION_ID,
-        'title',
-        INCUMBENT_RULING_PARTY_ID,
-        role
-      )
-    );
+    setGameState(createInitialGameState());
   };
 
   const handleSelectRegionOnMap = useCallback(
@@ -718,6 +666,8 @@ export default function App() {
     setOpenWindow(null);
   };
 
+  const handleOpenRegionEconomy = (id: string) => handleSelectWindow({ menu: 'territorio', id: 'regiones' }, id);
+
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-mandate-canvas text-mandate-text">
       <main className="relative h-full w-full overflow-hidden">
@@ -749,6 +699,7 @@ export default function App() {
               atlas={atlas}
               state={gameState}
               onOpenCountry={id => handleSelectWindow({ menu: 'internacional', id: 'paises' }, id)}
+              onOpenEconomy={handleOpenRegionEconomy}
               onClose={() => setSelectedRegionId(null)}
             />)
         )}
@@ -808,13 +759,14 @@ export default function App() {
         {gameState.phase === 'playing' && !inPlenary && <PrivateMessageNotice state={gameState} onOpen={() => {
           setInboxOpen(!inboxOpen);
           if (!inboxOpen) {
-            const newest = gameState.civic.messages.find(message => !message.read) ?? gameState.civic.messages[0];
+            const messages = inboxMessages(gameState);
+            const newest = messages.find(message => !message.read) ?? messages[0];
             if (newest) handleOpenMessage(newest.id);
           }
         }} />}
 
         {gameState.phase === 'playing' && inboxOpen && !inPlenary && <PrivateInbox state={gameState} selectedId={messageId}
-          onClose={() => setInboxOpen(false)} onSelect={handleOpenMessage} onReference={handleNewsReference}
+          onClose={() => setInboxOpen(false)} onSelect={handleOpenMessage} onDelete={handleDeleteMessage} onReference={handleNewsReference}
           onRequestMeeting={id => openAppointmentAgenda(id)}
           onAccept={id => setGameState(prev => acceptMessageInvitation(prev, id))} />}
 
@@ -869,6 +821,7 @@ export default function App() {
               onWithdraw={handleWithdrawBill}
               onMeet={handleMeet}
               onPickCandidate={handlePickCandidate}
+              onOpenRegionEconomy={handleOpenRegionEconomy}
               onAdvance={handleAdvanceToVote}
               onClose={() => setOpenWindow(null)}
             />
@@ -903,6 +856,7 @@ export default function App() {
               onMeet={handleMeet}
               onShowRegion={handleShowRegion}
               onShowCity={handleShowCity}
+              onOpenRegionEconomy={handleOpenRegionEconomy}
               onClose={() => setOpenWindow(null)}
             />
           )}
@@ -970,8 +924,6 @@ export default function App() {
       {/* Title Screen Overlay over Live World Map */}
       {gameState.phase === 'title' && (
         <TitleOverlay
-          scenarios={SCENARIOS}
-          selectedScenarioId={gameState.scenarioId}
           selectedNationId={gameState.playerNationId}
           selectedRole={gameState.politics.playerRole}
           selectedPartyId={gameState.politics.playerPartyId}
@@ -983,22 +935,9 @@ export default function App() {
               ? `${savedCampaign.leader.partyAcronym ?? 'España'} · ${formatCalendarDateShort(savedCampaign.currentDate)}`
               : undefined
           }
-          onSelectScenario={handleSelectScenario}
-          onSelectNation={(id) => {
-            if (id !== LOCKED_PLAYABLE_NATION_ID) return;
-            soundEngine.playSelect();
-            setGameState((prev) =>
-              createInitialGameState(
-                prev.scenarioId,
-                LOCKED_PLAYABLE_NATION_ID,
-                'title',
-                INCUMBENT_RULING_PARTY_ID,
-                'gobierno'
-              )
-            );
-          }}
-          onSelectRole={handleSelectRole}
-          onSelectParty={handleSelectParty}
+          onSelectNation={handleSelectStartOption}
+          onSelectRole={handleSelectStartOption}
+          onSelectParty={handleSelectStartOption}
           onStartGame={handleStartGame}
           onContinueSaved={handleContinueSaved}
           onDeleteSaved={handleDeleteSaved}

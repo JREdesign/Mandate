@@ -1,0 +1,58 @@
+# Interfaz y navegación
+
+## Identidad visual actual
+
+La interfaz superpone paneles y controles sobre el mapa. El tema compartido está en `src/index.css` y las vistas de gestión, Presidencia, ministerios y ciudades tienen hojas específicas. Conserva la jerarquía, los estados de interacción y los patrones de las fichas al ampliar el juego. [Estilos globales](../src/index.css) · [Estilos de gestión](../src/components/civic.css) · [Estilos de Presidencia](../src/components/presidency.css)
+
+| Elemento | Convención actual |
+| --- | --- |
+| Fondo y superficies | Fondo azul oscuro `#111820`, panel `#151d25` y superficie elevada `#1d2730`, con bordes `#3a454e`. |
+| Texto y acento | Texto principal claro `#f1eee8`, secundario `#a7afb9` y acento dorado apagado `#b6a486`. El foco de teclado y los controles seleccionados reutilizan el acento. |
+| Tipografía | DM Sans para la interfaz, Cinzel para la tipografía de presentación con clase `font-display` y Georgia en el estilo serif del proyecto. Las cifras alineadas usan IBM Plex Mono con números tabulares en `font-mono-num`. |
+| Iconografía | Lucide en controles y menús. Parlamento tiene un símbolo de hemiciclo en el menú y un gráfico por escaños en su vista. Las capitales tienen un símbolo de ciudad distintivo. |
+| Retratos y logotipos | `ContactPortrait` y `ContactCard` muestran retratos o una silueta. `AffiliationLogo` y `NationFlag` reutilizan los distintivos y sus datos básicos al pasar el ratón o enfocar el icono. |
+| Barras y tendencias | Barra de popularidad con factores y repercusiones en puntos porcentuales, preocupación con tendencia y satisfacción por asunto, distribución ideológica por tramos y desgloses de gasto en las carteras. |
+| Teletipo y crónica | La franja bajo la barra superior anuncia las últimas noticias. La crónica permite filtrar el ámbito y ampliar el despacho, que enlaza a fichas relacionadas. |
+
+[Composición de la interfaz](../src/App.tsx) · [Barra superior y teletipo](../src/components/TopHudBar.tsx) · [Crónica](../src/components/NewsChroniclePanel.tsx)
+
+## Inicio de partida
+
+La pantalla de inicio muestra el 1 de enero de 2027 como fecha fija para las partidas nuevas. **Continuar** muestra y recupera la fecha de la partida guardada. [Pantalla de inicio](../src/components/TitleOverlay.tsx)
+
+## Ventanas y acceso a los detalles
+
+Las ventanas de gestión reutilizan `useDraggableWindow` para moverse desde el encabezado con puntero o con las flechas cuando el encabezado tiene el foco. Los controles del mapa, botones de cierre y filtros deben seguir accesibles. `Explain` permite desplegar factores e información al consultar un indicador o una entidad. Las fichas de ministerios combinan titular, secciones y pestañas. Presidencia conserva el presidente arriba, el gabinete en rejilla y la familia y el círculo cercano más abajo.
+
+Presenta primero el resumen y las acciones relevantes. Las tablas, gráficos, explicaciones y fichas amplían detalles cuando sean necesarios. Las referencias a personas, organizaciones, partidos, leyes y países abren sus fichas mediante identificadores. Las futuras empresas y entidades territoriales deben seguir el mismo criterio. Usa Personalidades para elegir interlocutores y candidatos, incluso cuando se llegue desde una vacante o un turno de agenda.
+
+Los avisos de mensajes privados están a la izquierda. La papelera se sitúa junto a cada mensaje. El aviso que pausa una partida por una reunión queda centrado y destaca la cita, la hora y la acción para iniciarla. [Presidencia y comunicaciones](presidencia-y-sociedad.md) · [Ventanas movibles](../src/components/useDraggableWindow.ts)
+
+## Navegación principal
+
+Los seis menús se definen en `navigation.ts`. Las secciones de Estado y las carteras se identifican en `ministries.ts`. Amplía las vistas existentes cuando cubran la misma entidad o acción. Los nuevos menús principales requieren una decisión expresa.
+
+| Menú | Secciones actuales |
+| --- | --- |
+| Estado | Constitución, Legislatura, Parlamento, Leyes, Presidencia, Partidos, Elecciones y Agenda. Los rótulos Legislatura y Parlamento conservan internamente `gobierno` y `parlamento`. |
+| Ministerios | 17 carteras con subsecciones y pestañas de Legislación, Presupuesto, Construcción y Operaciones. |
+| Sociedad | Personalidades, Asociaciones, Sindicatos, Religiones y Sectas. |
+| Territorio | Regiones, Ciudades y Recursos naturales. |
+| Internacional | Países, Organizaciones internacionales y Conflictos. |
+| Indicadores | Economía, Demografía, Empleo, Desarrollo, Corrupción y Opinión pública. |
+
+El desarrollo económico se integra principalmente en las carteras, las fichas territoriales y los indicadores nacionales correspondientes. Las secciones visibles pueden estar en distintos estados de desarrollo. [Navegación](../src/game/navigation.ts) · [Definición de menús](../src/game/ministries.ts) · [Inventario de funcionalidades](roadmap.md)
+
+## Mapa
+
+El mapa ocupa el fondo de la campaña. El buscador, el zoom y el control de divisiones regionales permiten ajustar el contexto al consultar fichas. El clic cambia de país controlador a región de primer nivel según la escala. Las provincias se consultan en la ficha regional y aportan divisiones de control. [Comportamiento del atlas](mapa.md)
+
+En España, la ficha del mapa muestra población, PIB y desempleo del corte vigente. **Ver economía y empleo** abre el detalle regional de **Territorio → Regiones**, que organiza la información en General, Economía, Empleo y Evolución. Las actividades se despliegan por sector y admiten búsqueda. [Economía territorial](economia-territorial.md)
+
+Al evolucionar la simulación, el mapa deberá mostrar cambios de ciudades, desarrollo regional, actividad económica, recursos, infraestructuras y control territorial. La representación debe permitir leer cómo se ha transformado un territorio. [Visión](vision.md) · [Modelo de simulación](simulacion.md)
+
+## Indicadores y unidades
+
+La barra superior muestra población y PIB nominal a partir de las cuentas territoriales. Con ancho suficiente incluye tecnología, estabilidad e inflación, junto a los controles de mapa, fecha, velocidad, agenda y noticias. La composición definitiva de las métricas sigue en debate. Las fichas de Economía, Demografía, Empleo y Desarrollo consultan los mismos cortes que los seis ministerios con datos productivos o laborales. [Barra superior](../src/components/TopHudBar.tsx) · [Fichas de indicadores](../src/components/ReferenceWindow.tsx)
+
+Usa los miles de millones USD del modelo donde corresponda y explicita la unidad y el periodo. La barra abrevia el PIB en `B` y la población en `M`. Las fichas pueden explicitar millones de habitantes, millones de dólares o USD por habitante. Algunas medidas usan euros, porcentajes o unidades propias. Distingue porcentajes, cambios en puntos porcentuales, índices sobre 100, stocks y producción por periodo. La estabilidad se imprime hoy con `%` en la barra y su tipo la define como índice de 0 a 100. La moneda y la presentación final de magnitudes siguen abiertas. [Tipos del modelo](../src/game/types.ts) · [Decisiones pendientes](decisiones.md)

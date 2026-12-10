@@ -4,19 +4,18 @@ import {
   Nation,
   PlayerPoliticalRole,
   PoliticalSystemState,
-  ScenarioDefinition,
 } from '../game/types';
 import { formatCalendarDateShort } from '../game/calendar';
 import {
   CONGRESS_TOTAL_SEATS,
   getPlayableStartParties,
 } from '../game/politics';
-import { LOCKED_PLAYABLE_NATION_ID } from '../game/worldData';
+import { CAMPAIGN_START_DATE, LOCKED_PLAYABLE_NATION_ID } from '../game/worldData';
 import { NationFlag } from './NationFlag';
 
+const FEATURED_NATION_IDS = [LOCKED_PLAYABLE_NATION_ID, '840', '156', '076', '276', '484', '356', '392'];
+
 interface TitleOverlayProps {
-  scenarios: ScenarioDefinition[];
-  selectedScenarioId: string;
   selectedNationId: string;
   selectedRole: PlayerPoliticalRole;
   selectedPartyId: string;
@@ -24,7 +23,6 @@ interface TitleOverlayProps {
   nations: Record<string, Nation>;
   hasSavedCampaign: boolean;
   savedCampaignLabel?: string;
-  onSelectScenario: (id: string) => void;
   onSelectNation: (id: string) => void;
   onSelectRole: (role: PlayerPoliticalRole) => void;
   onSelectParty: (partyId: string) => void;
@@ -34,8 +32,6 @@ interface TitleOverlayProps {
 }
 
 export const TitleOverlay: React.FC<TitleOverlayProps> = ({
-  scenarios,
-  selectedScenarioId,
   selectedNationId,
   selectedRole,
   selectedPartyId,
@@ -43,7 +39,6 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
   nations,
   hasSavedCampaign,
   savedCampaignLabel,
-  onSelectScenario,
   onSelectNation,
   onSelectRole,
   onSelectParty,
@@ -55,8 +50,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
   const [showOtherCountries, setShowOtherCountries] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
-  const currentScenario = scenarios.find((s) => s.id === selectedScenarioId) ?? scenarios[0];
-  const selectedNation = nations[selectedNationId] ?? nations['724'];
+  const selectedNation = nations[selectedNationId] ?? nations[LOCKED_PLAYABLE_NATION_ID];
   const playableParties = useMemo(() => getPlayableStartParties(), []);
   const selectedParty =
     politicsPreview.parties.find((p) => p.id === selectedPartyId) ??
@@ -66,7 +60,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
     const q = search.trim().toLowerCase();
     const all = Object.values(nations).sort((a, b) => b.gdp - a.gdp);
     if (!q) {
-      return currentScenario.featuredNationIds
+      return FEATURED_NATION_IDS
         .map((id) => nations[id])
         .filter((n): n is Nation => Boolean(n));
     }
@@ -78,7 +72,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
           n.bloc.toLowerCase().includes(q)
       )
       .slice(0, 10);
-  }, [nations, search, currentScenario]);
+  }, [nations, search]);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-center px-[clamp(2rem,4vw,4.5rem)] py-5">
@@ -96,33 +90,11 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
 
       <aside aria-label="Configurar campaña" className="pointer-events-auto relative flex min-h-0 w-[25rem] flex-col">
         <div className="atlas-scroll min-h-0 space-y-2.5 overflow-y-auto px-1 pb-1">
-          <section aria-label="Seleccionar escenario">
-            <h2 className="text-[11px] font-semibold tracking-[0.13em] text-mandate-accent uppercase">Escenario inicial</h2>
-            <div className="mt-1 grid">
-              {scenarios.map((sc) => {
-                const active = sc.id === selectedScenarioId;
-                return (
-                  <button
-                    key={sc.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => onSelectScenario(sc.id)}
-                    className={`w-full border-l-2 px-2.5 py-1.5 text-left transition-colors ${
-                      active
-                        ? 'border-mandate-accent text-mandate-light'
-                        : 'border-transparent text-mandate-muted hover:bg-mandate-raised/60 hover:text-mandate-text'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold">{sc.name}</span>
-                      <span className="font-mono-num text-[11px] text-mandate-muted shrink-0">
-                        {formatCalendarDateShort(sc.startDate)}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+          <section className="flex items-center justify-between gap-2" aria-labelledby="campaign-start-heading">
+            <h2 id="campaign-start-heading" className="text-[11px] font-semibold tracking-[0.13em] text-mandate-accent uppercase">Inicio de partida</h2>
+            <time dateTime={CAMPAIGN_START_DATE} className="font-mono-num text-xs text-mandate-light">
+              {formatCalendarDateShort(CAMPAIGN_START_DATE)}
+            </time>
           </section>
 
           <section aria-label="Nación jugable" className="border-t border-mandate-border/60 pt-2.5">

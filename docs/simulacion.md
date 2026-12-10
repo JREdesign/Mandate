@@ -1,0 +1,126 @@
+# Modelo de simulación
+
+## Comportamiento actual
+
+La campaña jugable se desarrolla en España desde el Gobierno. Los módulos políticos y cívicos conectan elecciones, pactos, leyes, opinión, personalidades, agenda y comunicaciones. El PIB, la población, el empleo y el desarrollo de España se calculan a partir de las 19 grandes regiones. Cada mes cambian sus cohortes, su empleo y la capacidad y producción de sus actividades. La simulación mundial conserva sus agregados y los acontecimientos pueden repercutir en la demanda y los precios de España. La cuenta fiscal de las medidas y la proyección del gasto ministerial utilizan los mecanismos actuales. [Arquitectura](arquitectura.md) · [Economía territorial](economia-territorial.md) · [Roadmap](roadmap.md)
+
+## Diseño de destino
+
+Las orientaciones aprobadas, los parámetros abiertos y las ampliaciones reservadas tienen su estado en el [registro de decisiones](decisiones.md) y el [roadmap](roadmap.md).
+
+### Escenario único
+
+Todas las partidas nuevas empiezan el **1 de enero de 2027**. España es el primer país jugable. La campaña reutiliza las referencias contrastadas de la Fase 2 con sus fechas de origen y distingue los datos estimados y los parámetros de simulación. Después del inicio, los acontecimientos y las decisiones producen una historia propia. [Datos de partida](economia-territorial.md#datos-de-partida-y-conciliación)
+
+### Profundidad e incorporación de territorios
+
+El país jugable y los territorios incorporados dispondrán de economía regional, población, empleo y cualificación, actividades productivas, recursos, energía, empresas destacadas, presupuestos, ciudades y, en el futuro, infraestructuras. La profundidad incluye representantes, instituciones, personalidades, organizaciones y opinión pública.
+
+El resto del mundo evolucionará con agregados. Puede incluir PIB y crecimiento, población, inflación, deuda, tecnología, estabilidad, capacidad militar, producción, recursos estratégicos, comercio, gobernantes, relaciones y acontecimientos. Se actualiza a ese nivel mientras el detalle regional de un territorio extranjero puede permanecer almacenado.
+
+Al incorporar un territorio, su estado detallado debe reflejar la evolución económica, demográfica y política desde el inicio. La activación utilizará las referencias iniciales y las tendencias transcurridas. Las reglas específicas para control, ocupación, soberanía, anexión e integración económica y administrativa quedan abiertas. Un cambio de control cartográfico es una transición del mapa. La incorporación efectiva requiere resolver esas otras dimensiones.
+
+### Territorio y agregación nacional
+
+La unidad principal será la gran región, principalmente la comunidad autónoma o una división equivalente en España. Las provincias y otras subdivisiones sirven para el control, la geografía y la localización de actividades, recursos, ciudades e instalaciones.
+
+Cada gran región puede evolucionar en población, población activa, empleo, paro, cualificación, PIB, PIB por habitante, crecimiento, desarrollo y producción monetaria, incluida la de las actividades energéticas. Está previsto añadir recursos, energía física, empresas, infraestructuras, estabilidad, opinión y valoración del Gobierno nacional, y representantes territoriales.
+
+| Indicador nacional | Base territorial |
+| --- | --- |
+| Población y producción | Sumas de poblaciones y producciones en unidades comparables. |
+| PIB y PIB por habitante | Suma de valor añadido regional e impuestos netos sobre los productos. El PIB por habitante divide ese total por la población. |
+| Desempleo | Total de personas desempleadas dividido por el total de población activa. |
+| Reservas de un recurso | Suma de existencias territoriales del mismo recurso. |
+| Otros índices y tasas | Ponderación o denominador según lo que represente cada indicador. |
+
+La agregación utiliza un nivel territorial por cálculo. La actividad urbana y provincial contribuye dentro de su región para evitar duplicidades. Las decisiones podrán cambiar la especialización de cada territorio.
+
+### Representación territorial
+
+Cada gran región tendrá un representante acorde con sus instituciones, como un presidente regional, gobernador o delegado. Usará el sistema de personalidades y podrá tener cargo, partido, ideología, intereses territoriales, influencia, relación con el gobernante y capacidad de iniciativa. Puede solicitar citas e inversiones, apoyar decisiones, manifestar descontento o generar noticias. Sus competencias dependen de la organización territorial y constitucional.
+
+La primera versión se centra en esas figuras. Los gobiernos municipales, las alcaldías, los parlamentos regionales completos y los gabinetes territoriales quedan fuera de ese primer alcance.
+
+### Producción y especialización
+
+El catálogo productivo tendrá un detalle intermedio. La referencia de alrededor de un centenar de actividades y productos es orientativa. Estas familias sirven para organizar el diseño y sus competencias ministeriales.
+
+| Familia | Actividades orientativas | Ámbito ministerial |
+| --- | --- | --- |
+| Agricultura, ganadería y pesca | Cultivos, ganadería, alimentos primarios, pesca, acuicultura y explotación forestal. | Agricultura. |
+| Industria convencional | Minería, siderurgia, metalurgia, automoción, maquinaria, química, alimentación, materiales de construcción y manufacturas. | Industria. |
+| Comercio y servicios | Comercio, turismo, hostelería, banca, seguros, servicios profesionales, transporte, logística y entretenimiento. | Economía como visión de conjunto y la cartera competente en cada actividad. |
+| Energía | Combustibles, generación eléctrica y otras actividades energéticas. | Industria es una propuesta para la gestión principal. El nombre Industria y Energía sigue en debate. |
+| Alta tecnología | Inteligencia artificial, robótica, sector aeroespacial, aeronáutica avanzada, semiconductores, computación cuántica, biotecnología, tecnología médica, telecomunicaciones, ciberseguridad, software, baterías, automatización, materiales avanzados y tecnología militar avanzada. | Ciencia como cartera principal. |
+| Construcción | Edificación residencial, comercial, industrial e infraestructuras. | Vivienda, Transporte y las carteras responsables de las instalaciones. |
+
+Las actividades comparten un modelo general. Según su naturaleza, pueden registrar capacidad, producción, demanda, puestos y necesidades por cualificación, productividad, competitividad, materias primas, energía, tecnología, valor añadido, comercio, propiedad, fiscalidad, subvenciones e impacto ambiental. Cada actividad puede surgir, crecer, reducirse o desaparecer. Su presencia en varios menús referencia la misma actividad.
+
+La alta tecnología debe poder crear industrias y empresas, cambiar la estructura productiva, generar empleo cualificado y aumentar la productividad. La capacidad del sector de la construcción condicionará la transformación territorial y los proyectos ubicados en el mapa.
+
+### Empresas, intervención y propiedad
+
+El tejido empresarial se modelará de forma agregada y contará con empresas destacadas. Cada una tendrá una identidad única, aunque opere en varios territorios. Sus datos podrán incluir nombre, logotipo, actividad, origen, presencia territorial, propiedad, empleados, facturación, situación económica, influencia y dirección. El representante se integra como personalidad para negociar, solicitar reuniones o aparecer en acontecimientos. La facturación se registra separada del valor añadido. La producción de las empresas destacadas forma parte del agregado de su actividad.
+
+El jugador podrá intervenir sobre sectores y empresas concretas según sus competencias. Los instrumentos acordados incluyen subvenciones, exenciones fiscales, nacionalizaciones y privatizaciones. También se contemplan como líneas por definir los impuestos especiales, las participaciones, los préstamos, los rescates, la regulación y liberalización, las restricciones, los aranceles, los incentivos a la exportación, el apoyo a la investigación y la atracción de inversión extranjera. Las actuaciones que requieran una ley pasarán por el Parlamento. Las demás dependerán de las competencias del Ejecutivo. Se reutilizarán mecanismos entre actividades.
+
+La propiedad puede ser pública, privada o mixta. Las nacionalizaciones y privatizaciones cambian la estructura de propiedad y pueden alterar el tesoro, los ingresos recurrentes, las responsabilidades del Estado y el grado de control. La gestión, la competencia, la regulación, la corrupción, la inversión y el contexto condicionan los resultados. El método de valoración, la adquisición y las participaciones quedan por definir.
+
+### Recursos y abastecimiento
+
+Los recursos naturales tendrán efectos económicos, industriales, territoriales y geoestratégicos. Este catálogo es orientativo.
+
+| Familia | Ejemplos |
+| --- | --- |
+| Energéticos | Petróleo, gas natural, carbón y uranio. |
+| Minerales industriales | Hierro, cobre, bauxita, zinc, níquel, estaño, plomo y manganeso. |
+| Minerales estratégicos | Litio, cobalto, tierras raras, grafito y wolframio. |
+| Metales preciosos | Oro, plata y platino. |
+| Minerales no metálicos | Caliza, yeso, fosfatos, potasa, sal y arena industrial. |
+| Renovables y naturales | Agua dulce, bosques, suelo agrícola y recursos pesqueros. |
+| Potencial energético | Solar, eólico, hidroeléctrico y geotérmico. |
+
+El petróleo y el gas tienen especial importancia para la seguridad energética. La disponibilidad de recursos puede afectar a dependencia exterior, competitividad, comercio, diplomacia, sanciones, embargos e interés geoestratégico. Los recursos no renovables pueden tener reservas, capacidad de extracción, producción, demanda, comercio y precios de referencia. La extracción reduce las reservas y una futura prospección podría ampliar las conocidas. La explotación de los recursos renovables incorporará su disponibilidad y regeneración.
+
+La producción depende de insumos adecuados. El hierro abastece a la siderurgia, el petróleo al refino y la petroquímica, el gas a generación e industria, el litio a las baterías, el cobre a la actividad eléctrica y electrónica, los fosfatos a los fertilizantes, la madera a las industrias forestales y el uranio a la generación nuclear. Son relaciones ilustrativas, con cadenas que se representarán a un nivel agregado.
+
+El abastecimiento se gestionará automáticamente cuando sea posible. Las importaciones pueden cubrir carencias según la disponibilidad comercial y la capacidad económica, y los excedentes pueden exportarse. La autosuficiencia es una opción estratégica. La gestión ordinaria usa flujos agregados y deja el detalle de almacenes, rutas o envíos para una futura decisión específica.
+
+### Trabajo, cualificación y migraciones
+
+La población activa es un recurso dinámico y limitado. Las regiones registrarán población activa, empleo, paro, puestos, demanda laboral y trabajadores disponibles. Existirán tres niveles de cualificación.
+
+1. Sin cualificación.
+2. Cualificación media.
+3. Cualificación alta.
+
+Las necesidades se definen por actividad. Agricultura y construcción pueden combinar niveles, la industria usa perfiles técnicos y la alta tecnología y la investigación necesitan más cualificación alta. Los coeficientes concretos siguen abiertos. Puede haber paro agregado y escasez de ciertos perfiles al mismo tiempo. La contratación, la movilidad y la asignación serán automáticas, con modelos agregados. La ocupación de un trabajador se computa una sola vez.
+
+La cualificación evoluciona con la educación, la formación profesional y universitaria, la investigación, la capacitación, los movimientos migratorios, las jubilaciones, las nuevas generaciones, los salarios y las oportunidades. El cambio gradual de competencias puede favorecer o limitar el desarrollo de actividades.
+
+La política migratoria conecta demografía, cualificación, empleo, producción, vivienda, servicios, integración e inquietudes. La entrada de población y la incorporación efectiva al empleo son pasos distintos. La inmigración puede atender vacantes según volumen, perfiles disponibles y circunstancias. Los salarios, las oportunidades y la situación institucional también influyen en la salida o retención de talento y en los efectos de una política.
+
+### Ciudades y obras sobre el mapa
+
+Las ciudades ganarán o perderán población y podrán cambiar entre categorías. Influirán empleo, actividad, vivienda, desarrollo, infraestructuras, servicios, energía, agua y movimientos demográficos. Los símbolos de capitales y sedes especiales podrán conservarse por su función. Los umbrales de ciudad pequeña, mediana y grande siguen abiertos. Los movimientos internos redistribuyen población y las ciudades forman parte de la demografía regional.
+
+La fundación de localidades es una ampliación futura. Una localidad fundada empezará como un núcleo pequeño y su evolución dependerá de las mismas condiciones territoriales y demográficas.
+
+La construcción directa sobre el mapa también se reserva para más adelante. Las obras se vincularán a su ubicación e incluirán instalaciones de energía, carreteras, ferrocarril y alta velocidad, aeropuertos, puertos, cuarteles, hospitales, universidades, centros de investigación, industria y explotaciones de recursos. Pueden tener coste, plazo, mantenimiento, capacidad, consumo de materiales, trabajadores y efectos económicos, sociales, territoriales, ambientales o estratégicos.
+
+La ejecución dependerá de financiación, materiales, mano de obra, cualificación, capacidad constructora, tecnología y efectividad de la cartera. Las obras simultáneas pueden competir por los mismos recursos y provocar retrasos o sobrecostes. La mano de obra de una obra queda comprometida mientras dure. Al concluir, se liberan los trabajadores temporales y permanecen asignados los necesarios para operar la instalación. Las fórmulas siguen pendientes.
+
+### Economía pública
+
+Los ingresos y gastos públicos se conectarán con la actividad, el empleo, la fiscalidad, las leyes y las decisiones del Gobierno. Las ayudas, exenciones, nacionalizaciones, privatizaciones e inversiones deben tener efectos presupuestarios. Una empresa pública podrá producir beneficios o pérdidas. El modelo de ingresos, gastos, asignaciones ministeriales, financiación, déficit, deuda y tesorería sigue pendiente de debate. La interfaz permitirá gobernar ese conjunto con información agregada.
+
+### Constitución y organización del Estado
+
+La Constitución permitirá modificar las reglas fundamentales del Estado en perfiles nacionales diferentes. Abarcará derechos fundamentales y políticos, libertades civiles, sistema electoral, poderes del gobernante, organización institucional, separación de poderes, organización y competencias territoriales y garantías judiciales.
+
+Las reformas constitucionales seguirán un procedimiento propio. Se ha acordado una **mayoría de dos tercios del Parlamento** en el modelo inicial. Los artículos, variantes, reglas institucionales y consecuencias concretas siguen pendientes de definición.
+
+### Integración política y social
+
+Los cambios de la economía y el territorio repercuten cuando corresponda en la efectividad ministerial, las inquietudes, la satisfacción, la ideología, la popularidad, la intención de voto, las organizaciones, las personalidades, los partidos y las relaciones parlamentarias. El gabinete, la crónica y los acontecimientos nacionales e internacionales pueden comunicar esos efectos. Cada cambio material se registra una sola vez y puede generar varias lecturas o reacciones.

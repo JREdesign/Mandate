@@ -10,13 +10,21 @@ import {
   MINUTES_PER_DAY,
   START_MINUTES_OF_DAY,
 } from '../game/simulation';
-import { LOCKED_PLAYABLE_NATION_ID, SCENARIOS } from '../game/worldData';
+import { initialTerritorialEconomy, LOCKED_PLAYABLE_NATION_ID, TERRITORIAL_ECONOMY_PROFILES } from '../game/worldData';
 import { migrateCivicState } from '../game/civicMigration';
-import { withForeignLeaders } from '../game/foreignLeaders';
+import { FOREIGN_LEADERS_REFERENCE_DATE, withForeignLeaders } from '../game/foreignLeaders';
 import { getNationContinentId } from '../game/geography';
+import { latestEconomy, projectEconomy, unemploymentRate } from '../game/economy/accounts';
+import { hasMaterialPolicy, validTerritorialEconomy } from '../game/economy/model';
+import { policyMagnitude } from '../game/policies';
 
 const STORAGE_KEY = 'mandate_campaign_v1';
 const LEGACY_SAVE_SUFFIXES = ['_save_v5', '_save_v3', '_campaign_v2', '_campaign_v1'];
+const LEGACY_CAMPAIGN_DATES: Partial<Record<string, string>> = {
+  'multipolar-2026': '2026-01-01',
+  'energy-shock-2026': '2026-07-01',
+  'quantum-2030': '2030-01-01',
+};
 
 function readCampaign(storage: Storage, key: string): GameState | null {
   const raw = storage.getItem(key);
@@ -43,7 +51,7 @@ function legacyCampaigns(storage: Storage) {
     const versionOrder = LEGACY_SAVE_SUFFIXES.findIndex(suffix => key.endsWith(suffix));
     if (versionOrder === -1) continue;
     const state = readCampaign(storage, key);
-    if (state && SCENARIOS.some(scenario => scenario.id === state.scenarioId)) {
+    if (state && Object.hasOwn(LEGACY_CAMPAIGN_DATES, state.scenarioId)) {
       saves.push({ key, state, versionOrder });
     }
   }
@@ -90,14 +98,8 @@ export function loadCampaign(): GameState | null {
     ) {
       parsed.minutesOfDay = START_MINUTES_OF_DAY;
     }
-    const sc = SCENARIOS.find((s) => s.id === parsed.scenarioId) ?? SCENARIOS[0];
     if (!parsed.politics || !Array.isArray(parsed.politics.parties) || parsed.politics.parties.length === 0) {
-      parsed.politics = createInitialPoliticalState(
-        parsed.currentDate,
-        INCUMBENT_RULING_PARTY_ID,
-        'gobierno',
-        sc
-      );
+      parsed.politics = createInitialPoliticalState(parsed.currentDate);
     } else {
       parsed.politics.brokenPactIds ??= [];
       parsed.politics.censure ??= null;
@@ -107,18 +109,42 @@ export function loadCampaign(): GameState | null {
       }));
     }
     parsed.civic = migrateCivicState(parsed);
+    const nation = parsed.nations[parsed.playerNationId];
+    if (parsed.territorialEconomy !== undefined) {
+      const profile = TERRITORIAL_ECONOMY_PROFILES[nation.id];
+      if (!profile || !validTerritorialEconomy(parsed.territorialEconomy, nation.id, parsed.currentDate, profile.seeds.map(seed => seed.id))) {
+        console.warn('La partida guardada contiene datos económicos incompatibles.');
+        return null;
+      }
+    } else {
+      const economy = initialTerritorialEconomy(nation, parsed.currentDate);
+      if (economy) {
+        for (const [id, text] of Object.entries(parsed.civic.enacted)) {
+          if (hasMaterialPolicy(id)) economy.appliedPolicies[id] =
+            policyMagnitude(text) * (parsed.civic.policyExecution[id]?.progress ?? 1);
+        }
+        parsed.territorialEconomy = economy;
+      }
+    }
+    if (parsed.territorialEconomy) {
+      const projected = projectEconomy(nation, parsed.territorialEconomy);
+      parsed.nations[nation.id] = projected;
+      parsed.civic.performance.gdpGrowth = projected.gdpGrowth;
+      parsed.civic.performance.unemployment = unemploymentRate(latestEconomy(parsed.territorialEconomy).national);
+    }
     if (!parsed.civic.contacts.some(person => person.foreignOffice)) {
+      const snapshotDate = LEGACY_CAMPAIGN_DATES[parsed.scenarioId] ?? FOREIGN_LEADERS_REFERENCE_DATE;
       parsed.civic = withForeignLeaders({
         ...parsed.civic,
         contacts: parsed.civic.contacts.map(person => person.postId === 'personalidad-jefatura-francia'
           ? { ...person, postId: null, retiredOn: parsed.currentDate, role: 'Ficha de escenario anterior' } : person),
-      }, sc.startDate, parsed.nations);
+      }, snapshotDate, parsed.nations);
     }
     if (!parsed.leader || typeof parsed.leader.popularity !== 'number' || !parsed.leader.partyAcronym) {
       const rulingParty =
         parsed.politics.parties.find((p) => p.id === parsed.politics.rulingPartyId) ??
         parsed.politics.parties[0];
-      parsed.leader = buildLeaderFromParty(rulingParty, sc, parsed.politics.playerRole);
+      parsed.leader = buildLeaderFromParty(rulingParty, parsed.politics.playerRole);
     }
     if (!Array.isArray(parsed.newsFeed) || parsed.newsFeed.length === 0) {
       parsed.newsFeed = createOpeningNewsEvents(

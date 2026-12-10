@@ -1,0 +1,31 @@
+# Visión de Mandate
+
+Mandate es un simulador político, económico, social y geopolítico en el que el jugador dirige un país. La legitimidad democrática, las elecciones y el ejercicio del poder conviven con la economía, las instituciones y las relaciones internacionales. El país y su entorno evolucionan por las decisiones del jugador, la iniciativa de otros actores y los acontecimientos nacionales y mundiales.
+
+## El mapa debe reflejar la historia de nuestra gestión
+
+> Al comenzar una partida y regresar al mismo territorio veinte años después, el jugador debe poder apreciar que han crecido o disminuido las ciudades, han surgido o desaparecido industrias, se han construido infraestructuras y ha cambiado la composición económica, demográfica, política y social de la población.
+>
+> El mapa debe reflejar realmente la historia de nuestra gestión.
+
+La transformación también debe hacerse visible en los indicadores, las instituciones, las empresas y las personalidades. Los cambios acumulados deben permitir reconocer qué ha sucedido en cada territorio y qué condiciones ha heredado el país.
+
+## Complejidad en la simulación, sencillez en la gestión
+
+El jugador gobierna mediante leyes, presupuestos, inversiones públicas, regulación, nombramientos, destituciones, negociación, relaciones con personalidades, diplomacia y decisiones estratégicas. La simulación se encarga del funcionamiento cotidiano de las empresas, los trabajadores, las explotaciones, las infraestructuras y los servicios. El tiempo del jugador se dedica a fijar prioridades y decidir cómo intervenir.
+
+## Libertad para transformar el país
+
+La partida admite distintos grados de libertades civiles, derechos políticos, autoridad del Gobierno, intervención económica, propiedad pública o privada, protección social, autonomía territorial, desarrollo tecnológico y capacidad militar. Los resultados dependen de la medida concreta, la población, las instituciones, las circunstancias y los recursos disponibles.
+
+La prosperidad, la libertad política, la estabilidad, la legitimidad democrática, la popularidad y la eficacia gubernamental son dimensiones diferenciadas. Pueden evolucionar en sentidos distintos. Un régimen autoritario puede registrar crecimiento y un régimen con amplias libertades puede atravesar una crisis económica. Distintos modelos pueden mejorar el bienestar bajo condiciones diferentes. El juego admite esa diversidad de resultados sin asignar el éxito o el fracaso de antemano a una ideología.
+
+## Todos los sistemas deben estar interconectados
+
+El jugador intenta desarrollar su proyecto mientras atiende elecciones, pactos, conflictos parlamentarios, ministros, organizaciones, preocupaciones ciudadanas, restricciones presupuestarias, crisis, cambios tecnológicos y problemas territoriales. A la vez, otros países actúan y la situación internacional cambia. Una decisión puede beneficiar a un sistema y generar costes en otro, de modo que gobernar exige elegir prioridades.
+
+## Cada partida debe generar su propia historia
+
+A lo largo de los años, las decisiones y los acontecimientos deben producir trayectorias reconocibles incluso cuando se parte del mismo escenario. El éxito se valora a través de indicadores económicos, sociales, demográficos, políticos, tecnológicos, ambientales, territoriales y militares. El jugador puede ver cómo ha cambiado el país y comparar ese resultado con sus objetivos y su situación inicial.
+
+[Principios de diseño](principios-diseno.md) · [Modelo de simulación](simulacion.md) · [Registro de decisiones](decisiones.md)

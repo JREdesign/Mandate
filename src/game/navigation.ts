@@ -75,6 +75,7 @@ export function newsReferenceDestination(
       return;
     }
     case 'nation': return { window: { menu: 'internacional', id: 'paises' }, focusId: id };
+    case 'region': return { window: { menu: 'territorio', id: 'regiones' }, focusId: id };
     case 'law': return { window: { menu: 'ministerios', id: LAW_BY_ID[id].ministry }, focusId: id };
     case 'issue': return { window: { menu: 'indicadores', id: 'opinion-publica' }, focusId: id };
   }

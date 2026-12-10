@@ -4,7 +4,7 @@ import { acceptCounterOffer, acceptMessageInvitation, beginAppointment, cancelAp
 import { organizationMemberships, partyMembership } from './affiliations.ts';
 import { addDays, daysBetween } from './calendar.ts';
 import { GROUP_BY_ID, LAW_BY_ID } from './civicData.ts';
-import { countryLeaders, transferForeignOffice } from './foreignLeaders.ts';
+import { countryLeaders, transferForeignOffice, withForeignLeaders } from './foreignLeaders.ts';
 import { ideologyMean } from './ideology.ts';
 import { addNews, linkEntityText, nationalNews } from './news.ts';
 import { newsReferenceDestination } from './navigation.ts';
@@ -14,14 +14,14 @@ import { getMinistryTitle } from './ministries.ts';
 import { appointMinister, canDismiss, dismissContact } from './personnel.ts';
 import { advancePolicyExecution, ministryManagement, queuePolicyExecution } from './policyExecution.ts';
 import { evolvePollingOverDays } from './politics.ts';
-import { advancePrivateMessages, readPrivateMessage } from './privateMessages.ts';
+import { advancePrivateMessages, deletePrivateMessage, inboxMessages, readPrivateMessage } from './privateMessages.ts';
 import { resolveRepercussions, scheduleRepercussion } from './repercussions.ts';
 import { expireTemporaryRecords } from './retention.ts';
 import { advanceFastForwardTick, advanceRealTimeMinutes, simulateSingleDayStep } from './simulation.ts';
 import type { GameState, MeetingSlot, NewsReference, ScheduledEvent, TimeAdvanceStep } from './types.ts';
 import { createInitialGameState } from './worldData.ts';
 
-const start = (seed = 42, scenario = 'multipolar-2026') => createInitialGameState(scenario, '724', 'playing', 'psoe', 'gobierno', seed);
+const start = (seed = 42) => createInitialGameState('playing', seed);
 const contact = (state: GameState, id: string) => state.civic.contacts.find(person => person.id === id)!;
 const consult = (date: string, slot: MeetingSlot, visibility: 'discreta' | 'publica' = 'discreta') =>
   ({ date, slot, visibility });
@@ -205,12 +205,13 @@ test('policy execution accrues at the management rate and replaces only the unim
     withMinister = advancePolicyExecution(withMinister).state;
     without = advancePolicyExecution(without).state;
   }
-  assert.ok(withMinister.nations['724'].gdpGrowth > without.nations['724'].gdpGrowth);
+  assert.ok(withMinister.territorialEconomy!.demandImpulse > without.territorialEconomy!.demandImpulse);
+  assert.equal(withMinister.nations['724'].gdpGrowth, startState.nations['724'].gdpGrowth);
   assert.ok(Math.abs(without.civic.policyExecution.fiscal.progress - .25) < 1e-8);
   without = { ...without, civic: queuePolicyExecution(without.civic, 'fiscal', 'hacienda', { ...impact, gdpGrowth: -.4 }) };
   for (let n = 0; n < 56; n++) without = advancePolicyExecution(without).state;
   assert.ok(!without.civic.policyExecution.fiscal);
-  assert.ok(Math.abs(without.nations['724'].gdpGrowth - (startState.nations['724'].gdpGrowth + .6)) < 1e-8);
+  assert.ok(Math.abs(without.territorialEconomy!.demandImpulse - .6) < 1e-8);
 });
 
 test('ideology evolves gradually, admits signed pressures and influences electoral preferences', () => {
@@ -249,31 +250,39 @@ test('the chief of staff reports real concerns privately and accepts a social in
   assert.ok(invite);
   const opened = readPrivateMessage(next, chief.id);
   assert.equal(opened.civic.messages.find(message => message.id === chief.id)?.read, true);
-  const confirmed = acceptMessageInvitation(opened, invite.id);
+  const deletedReport = deletePrivateMessage(opened, chief.id);
+  assert.deepEqual(inboxMessages(deletedReport), [invite]);
+  assert.equal(advancePrivateMessages(deletedReport), deletedReport);
+  const deletedInvitation = deletePrivateMessage(deletedReport, invite.id);
+  assert.deepEqual(inboxMessages(deletedInvitation), []);
+  assert.equal(acceptMessageInvitation(deletedInvitation, invite.id), deletedInvitation);
+  const confirmed = acceptMessageInvitation(deletedReport, invite.id);
   assert.ok(confirmed.agenda.some(event => event.meeting?.personId === invite.senderId));
   assert.equal(acceptMessageInvitation(confirmed, invite.id), confirmed);
+  assert.equal(deletePrivateMessage(confirmed, invite.id).agenda, confirmed.agenda);
 });
 
-test('foreign office snapshots follow scenario dates, support dual offices and keep one identity per leader', () => {
-  const january = start();
-  const july = start(42, 'energy-shock-2026');
-  const names = (state: GameState, id: string) => countryLeaders(state.civic, id).map(item => item.person.name);
-  assert.equal(Object.values(january.nations).filter(nation => names(january, nation.id).length).length, 200);
-  assert.equal(Object.values(july.nations).filter(nation => names(july, nation.id).length).length, 200);
+test('foreign leaders keep their source date, support dual offices and retain one identity per leader', () => {
+  const { civic, currentDate, nations } = start();
+  const domestic = { ...civic, contacts: civic.contacts.filter(person => !person.foreignOffice) };
+  const january = withForeignLeaders(domestic, '2026-01-01', nations);
+  const names = (people: GameState['civic'], id: string) => countryLeaders(people, id).map(item => item.person.name);
+  assert.equal(Object.values(nations).filter(nation => names(january, nation.id).length).length, 200);
+  assert.equal(Object.values(nations).filter(nation => names(civic, nation.id).length).length, 200);
   assert.deepEqual(names(january, '250'), ['Emmanuel Macron', 'Sébastien Lecornu']);
-  assert.deepEqual(names(july, '250'), ['Emmanuel Macron', 'Sébastien Lecornu']);
+  assert.deepEqual(names(civic, '250'), ['Emmanuel Macron', 'Sébastien Lecornu']);
   assert.deepEqual(names(january, '862'), ['Nicolás Maduro']);
-  assert.deepEqual(names(july, '862'), ['Delcy Rodríguez']);
-  assert.deepEqual(names(july, '795'), ['Serdar Berdimuhamedow']);
-  assert.deepEqual(names(july, '903'), ['Albulena Haxhiu', 'Albin Kurti']);
+  assert.deepEqual(names(civic, '862'), ['Delcy Rodríguez']);
+  assert.deepEqual(names(civic, '795'), ['Serdar Berdimuhamedow']);
+  assert.deepEqual(names(civic, '903'), ['Albulena Haxhiu', 'Albin Kurti']);
   assert.ok(names(january, '674').includes('Matteo Rossi'));
-  const commonKing = countryLeaders(january.civic, '826').find(item => item.office.headOfState)!.person;
-  assert.equal(countryLeaders(january.civic, '124').find(item => item.office.headOfState)!.person.id, commonKing.id);
-  assert.equal(new Set(january.civic.contacts.map(person => person.id)).size, january.civic.contacts.length);
-  const future = start(42, 'quantum-2030');
-  assert.deepEqual(names(future, '250'), []);
-  const [president, primeMinister] = countryLeaders(january.civic, '250').map(item => item.person);
-  const succeeded = transferForeignOffice(january.civic, '250', 'headOfState', president.id, primeMinister.id, addDays(january.currentDate, 1));
+  const commonKing = countryLeaders(civic, '826').find(item => item.office.headOfState)!.person;
+  assert.equal(countryLeaders(civic, '124').find(item => item.office.headOfState)!.person.id, commonKing.id);
+  assert.equal(commonKing.foreignOffice?.asOf, '2026-07-01');
+  assert.equal(new Set(civic.contacts.map(person => person.id)).size, civic.contacts.length);
+  assert.equal(withForeignLeaders(domestic, '2030-01-01', nations), domestic);
+  const [president, primeMinister] = countryLeaders(civic, '250').map(item => item.person);
+  const succeeded = transferForeignOffice(civic, '250', 'headOfState', president.id, primeMinister.id, addDays(currentDate, 1));
   assert.equal(countryLeaders(succeeded, '250').length, 1);
   assert.equal(countryLeaders(succeeded, '250')[0].person.id, primeMinister.id);
   assert.ok(succeeded.contacts.some(person => person.id === president.id));
@@ -311,31 +320,34 @@ test('inline names, acronyms and entities point to internal destinations and une
 });
 
 test('rolling retention prunes each expired item and keeps historical and pending references', () => {
-  const initial = { ...start(), currentDate: '2026-04-29', dayCount: 119 };
+  const base = start();
+  const initial = { ...base, currentDate: addDays(base.currentDate, 118), dayCount: 119 };
+  const atLimit = addDays(initial.currentDate, -90);
+  const expired = addDays(atLimit, -1);
   const retired = 'personalidad-direccion-cine';
   const makeStory = (id: string, date: string, historical = false) => nationalNews(
     { ...initial, currentDate: date }, { id, headline: id, summary: id, category: 'politica', historical });
   const state = addNews({
     ...initial,
-    agenda: [{ id: 'done-old', kind: 'evento', status: 'completed', pauseOnReach: true, date: '2026-01-28', title: 'Evento antiguo' }],
+    agenda: [{ id: 'done-old', kind: 'evento', status: 'completed', pauseOnReach: true, date: expired, title: 'Evento antiguo' }],
     civic: { ...initial.civic,
-      contacts: initial.civic.contacts.map(person => person.id === retired ? { ...person, retiredOn: '2026-01-10', postId: null } : person),
+      contacts: initial.civic.contacts.map(person => person.id === retired ? { ...person, retiredOn: addDays(base.currentDate, 9), postId: null } : person),
       messages: [
-        { id: 'old', topic: 'old', title: 'Old', body: 'Old', senderId: retired, date: '2026-01-28' },
-        { id: 'limit', topic: 'limit', title: 'Recent', body: 'Recent', senderId: retired, date: '2026-01-29' },
+        { id: 'old', topic: 'old', title: 'Old', body: 'Old', senderId: retired, date: expired },
+        { id: 'limit', topic: 'limit', title: 'Recent', body: 'Recent', senderId: retired, date: atLimit },
       ],
       ideologyModifiers: [{ id: 'expired', label: 'Expirado', value: 5, axis: 'social', expiresOn: initial.currentDate }],
     },
-  }, [makeStory('dated', '2026-01-29'), makeStory('older', '2026-01-28'), makeStory('historic', '2026-01-01', true)]);
+  }, [makeStory('dated', atLimit), makeStory('older', expired), makeStory('historic', base.currentDate, true)]);
   const pending = scheduleRepercussion(state, { id: 'pending', kind: 'reunion', title: 'Pendiente', references: [{ kind: 'person', id: retired }] });
-  const future = { ...pending, civic: { ...pending.civic, pendingRepercussions: pending.civic.pendingRepercussions.map(item => ({ ...item, date: '2026-05-04' })) } };
+  const future = { ...pending, civic: { ...pending.civic, pendingRepercussions: pending.civic.pendingRepercussions.map(item => ({ ...item, date: addDays(initial.currentDate, 5) })) } };
   const first = expireTemporaryRecords(future);
   assert.ok(first.newsFeed.some(item => item.id === 'dated'));
   assert.ok(!first.newsFeed.some(item => item.id === 'older'));
   assert.equal(first.agenda.length, 0);
   assert.equal(first.civic.ideologyModifiers.length, 0);
   assert.equal(first.civic.messages.length, 1);
-  const next = advanceFastForwardTick(first, '2026-05-05', 'week').nextState;
+  const next = advanceFastForwardTick(first, addDays(initial.currentDate, 6), 'week').nextState;
   assert.ok(!next.newsFeed.some(item => item.id === 'dated'));
   assert.ok(next.newsFeed.some(item => item.id === 'historic'));
   assert.ok(next.civic.pendingRepercussions.some(item => item.id === 'pending'));

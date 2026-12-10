@@ -24,6 +24,7 @@ import {
   SimulationSpeed,
   TimeAdvanceStep,
 } from '../game/types';
+import { MEETING_SLOTS } from '../game/appointments';
 import {
   agendaKindLabel,
   formatCalendarDateCompact,
@@ -78,6 +79,78 @@ interface TopHudBarProps {
   onBeginAppointment: (id: string) => void;
 }
 
+function DueAgendaNotice({ events, dateLabel, meeting, stoppedEarlyForEvent, onDismiss, onOpenCalendar, onBeginAppointment }: {
+  events: ScheduledEvent[];
+  dateLabel: string;
+  meeting?: ScheduledEvent;
+  stoppedEarlyForEvent: boolean;
+  onDismiss: () => void;
+  onOpenCalendar: () => void;
+  onBeginAppointment: (id: string) => void;
+}) {
+  const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
+  const orderedEvents = meeting ? [meeting, ...events.filter(event => event.id !== meeting.id)] : events;
+  const meetingTime = meeting?.meeting && formatClockTime(MEETING_SLOTS[meeting.meeting.slot].minute);
+  const date = meeting ? formatCalendarDateLong(meeting.date) : dateLabel;
+
+  return (
+    <section
+      ref={windowRef}
+      role="status"
+      aria-label={meeting ? 'Partida pausada por una reunión' : 'Citas de la agenda alcanzadas hoy'}
+      data-map-ui="true"
+      data-testid="due-events-banner"
+      onPointerDown={(event) => event.stopPropagation()}
+      onWheel={(event) => event.stopPropagation()}
+      className={meeting
+        ? 'atlas-scroll fixed inset-0 z-[46] m-auto h-fit max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-2xl overflow-auto border border-mandate-border border-t-2 border-t-mandate-accent bg-mandate-panel p-5 text-center shadow-2xl sm:p-8'
+        : 'fixed top-[var(--hud-panel-top)] right-5 z-20 w-[min(380px,calc(100vw-2.5rem))] border-t border-mandate-accent/70 bg-mandate-canvas/97 p-3.5 shadow-lg'}
+    >
+      <header {...dragHandle}>
+        <h2 className={meeting
+          ? 'flex items-center justify-center gap-2 text-base font-semibold text-mandate-accent'
+          : 'text-[11px] font-medium text-mandate-accent'}>
+          {meeting && <Pause className="size-5" aria-hidden="true" />}
+          {meeting ? 'Partida pausada' : stoppedEarlyForEvent ? 'Simulación detenida por cita en agenda' : 'Agenda del día'}
+        </h2>
+        <p className={meeting ? 'mt-2 font-mono-num text-sm text-mandate-muted' : 'mt-0.5 font-mono-num text-xs font-semibold text-mandate-text'}>
+          {date}{meetingTime && ` · ${meetingTime}`}
+        </p>
+      </header>
+
+      <ul className={meeting ? 'mt-5 space-y-4 border-t border-mandate-border pt-5' : 'mt-2.5 space-y-2 border-t border-mandate-border pt-2.5'}>
+        {orderedEvents.map(event => (
+          <li key={event.id} className="text-xs">
+            {event.id === meeting?.id ? (
+              <p className="text-3xl leading-tight font-semibold wrap-break-word text-mandate-text sm:text-4xl">{event.title}</p>
+            ) : (
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate font-semibold text-mandate-text">{event.title}</span>
+                <span className="shrink-0 text-[11px] text-mandate-muted">{agendaKindLabel(event)}</span>
+              </div>
+            )}
+            {event.notes && <p className={event.id === meeting?.id ? 'mt-2 text-sm text-mandate-muted' : 'mt-0.5 text-[11px] leading-snug text-mandate-muted'}>{event.notes}</p>}
+            {event.meeting && <button type="button"
+              className="mt-5 min-h-11 cursor-pointer bg-mandate-light px-5 py-2 text-base font-semibold text-mandate-canvas hover:bg-mandate-accent"
+              onClick={() => onBeginAppointment(event.id)}>Iniciar reunión</button>}
+          </li>
+        ))}
+      </ul>
+
+      <footer className={meeting ? 'mt-5 flex flex-wrap items-center justify-center gap-3' : 'mt-2.5 flex flex-wrap items-center justify-end gap-3 border-t border-mandate-border pt-2'}>
+        {events.some(event => !event.meeting) && <button type="button" onClick={onDismiss}
+          className="map-control flex shrink-0 items-center gap-1 px-2.5 py-1 text-[11px] font-medium">
+          <Check className="size-3" aria-hidden="true" /> Entendido
+        </button>}
+        <button type="button" onClick={onOpenCalendar}
+          className={meeting ? 'map-control px-2.5 py-1 text-sm font-medium' : 'map-control px-2.5 py-1 text-[11px] font-medium'}>
+          Ver calendario completo
+        </button>
+      </footer>
+    </section>
+  );
+}
+
 export const TopHudBar: React.FC<TopHudBarProps> = ({
   player,
   atlas,
@@ -118,8 +191,10 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
 }) => {
   const [regionSearchOpen, setRegionSearchOpen] = useState(false);
   const [regionSearchQuery, setRegionSearchQuery] = useState('');
+  const [calendarMeetingId, setCalendarMeetingId] = useState<string>();
   const searchWindow = useDraggableWindow<HTMLDivElement>(regionSearchOpen);
-  const agendaNotice = useDraggableWindow<HTMLElement>(dueEventsToday.length > 0 && !calendarOpen);
+  const dueMeeting = dueEventsToday.find(event => event.meeting || (event.kind === 'reunion' && event.pauseOnReach));
+  const showAgendaNotice = dueEventsToday.length > 0 && (!calendarOpen || (dueMeeting && dueMeeting.id !== calendarMeetingId));
 
   const compactDate = formatCalendarDateCompact(currentDate);
   const fullDate = formatCalendarDateLong(currentDate);
@@ -562,67 +637,12 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
         </div>
       </header>
 
-      {/* Due Scheduled Event Notification Card directly under top bar */}
-      {dueEventsToday.length > 0 && !calendarOpen && (
-        <section
-          ref={agendaNotice.windowRef}
-          role="status"
-          aria-label="Citas de la agenda alcanzadas hoy"
-          data-map-ui="true"
-          data-testid="due-events-banner"
-          onPointerDown={(e) => e.stopPropagation()}
-          className="fixed top-[var(--hud-panel-top)] right-5 z-20 w-[380px] border-t border-mandate-accent/70 bg-mandate-canvas/97 p-3.5 shadow-lg"
-        >
-          <div className="flex items-start justify-between gap-3" {...agendaNotice.dragHandle}>
-            <div className="min-w-0">
-              <div className="text-[11px] font-medium text-mandate-accent">
-                {stoppedEarlyForEvent
-                  ? 'Simulación detenida por cita en agenda'
-                  : 'Agenda del día'}
-              </div>
-              <div className="mt-0.5 font-mono-num text-xs font-semibold text-mandate-text">
-                {fullDate}
-              </div>
-            </div>
-            {dueEventsToday.some(event => !event.meeting) && <button
-              type="button"
-              onClick={onDismissDueEvents}
-              className="map-control flex shrink-0 items-center gap-1 px-2.5 py-1 text-[11px] font-medium whitespace-nowrap"
-            >
-              <Check className="h-3 w-3" />
-              <span>Entendido</span>
-            </button>}
-          </div>
-
-          <ul className="mt-2.5 space-y-2 border-t border-[#1e2f42] pt-2.5">
-            {dueEventsToday.map((ev) => (
-              <li key={ev.id} className="text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-mandate-text truncate">{ev.title}</span>
-                  <span className="text-[11px] text-mandate-muted shrink-0">
-                    {agendaKindLabel(ev)}
-                  </span>
-                </div>
-                {ev.notes && (
-                  <p className="mt-0.5 text-[11px] text-mandate-muted leading-snug">{ev.notes}</p>
-                )}
-                {ev.meeting && <button type="button" className="mt-1 text-[11px] font-semibold text-mandate-accent hover:underline"
-                  onClick={() => onBeginAppointment(ev.id)}>Iniciar reunión</button>}
-              </li>
-            ))}
-          </ul>
-
-          <div className="mt-2.5 flex items-center justify-end border-t border-[#1e2f42] pt-2">
-            <button
-              type="button"
-              onClick={onOpenCalendarToToday}
-              className="text-[11px] font-medium text-mandate-accent hover:text-[#e0b86c] transition-colors"
-            >
-              Ver calendario completo
-            </button>
-          </div>
-        </section>
-      )}
+      {showAgendaNotice && <DueAgendaNotice key={dueMeeting?.id ?? 'agenda'} events={dueEventsToday}
+        dateLabel={fullDate} meeting={dueMeeting} stoppedEarlyForEvent={stoppedEarlyForEvent}
+        onDismiss={onDismissDueEvents} onBeginAppointment={onBeginAppointment} onOpenCalendar={() => {
+          setCalendarMeetingId(dueMeeting?.id);
+          onOpenCalendarToToday();
+        }} />}
 
       {/* Full-width breaking-news ticker */}
       {latestBreakingEvent && !calendarOpen && !newsOpen && dueEventsToday.length === 0 && (

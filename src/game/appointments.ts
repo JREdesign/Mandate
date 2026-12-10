@@ -99,7 +99,7 @@ export function acceptCounterOffer(state: GameState, id: string): GameState {
 export function acceptMessageInvitation(state: GameState, messageId: string): GameState {
   const message = state.civic.messages.find(item => item.id === messageId);
   const invite = message?.invitation;
-  if (!message || !invite || invite.appointmentId || !isMeetingSlotOpen(state, invite.date, invite.slot)
+  if (!message || message.deleted || !invite || invite.appointmentId || !isMeetingSlotOpen(state, invite.date, invite.slot)
     || state.agenda.some(event => event.status === 'pending' && event.meeting?.personId === message.senderId)) return state;
   const person = state.civic.contacts.find(contact => contact.id === message.senderId);
   if (!isAvailablePerson(person)) return state;

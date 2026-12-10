@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { SPAIN_REGION_DATA_SOURCE, SPAIN_REGION_PROFILES } from '../game/regionProfiles';
 import { formatRegionArea, getRegionControllerId, isCityVisibleOnMap, type LoadedWorldAtlas } from '../game/regions';
+import { latestEconomy, unemploymentRate } from '../game/economy/accounts';
 import type { GameState, MapRegionMeta, Nation } from '../game/types';
 import { NationFlag } from './NationFlag';
 import { useDraggableWindow } from './useDraggableWindow';
@@ -9,8 +10,9 @@ import { useDraggableWindow } from './useDraggableWindow';
 interface RegionDetailsProps {
   region: MapRegionMeta;
   atlas: LoadedWorldAtlas;
-  state: Pick<GameState, 'nations' | 'playerNationId' | 'regionControllers'>;
+  state: Pick<GameState, 'nations' | 'playerNationId' | 'regionControllers' | 'territorialEconomy'>;
   onOpenCountry: (id: string) => void;
+  onOpenEconomy?: (id: string) => void;
   onClose: () => void;
 }
 
@@ -61,11 +63,13 @@ export function CountryDetails({ country, onOpenCountry, onClose }: {
   </TerritoryWindow>;
 }
 
-export function RegionDetails({ region, atlas, state, onOpenCountry, onClose }: RegionDetailsProps) {
+export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenEconomy, onClose }: RegionDetailsProps) {
   const { nations, regionControllers } = state;
   const country = nations[region.nationId];
   const children = atlas.provincesByRegionId[region.id] ?? [];
   const profile = SPAIN_REGION_PROFILES[region.id];
+  const economy = state.territorialEconomy;
+  const figures = economy ? latestEconomy(economy).regions[region.id] : undefined;
   const cities = atlas.cities.filter(city => city.regionId === region.id && isCityVisibleOnMap(city, atlas, state));
   const controllers = new Map<string, number>();
   for (const unit of children.length ? children : [region]) {
@@ -86,7 +90,12 @@ export function RegionDetails({ region, atlas, state, onOpenCountry, onClose }: 
           <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Superficie</dt><dd className="font-mono-num text-right">{formatRegionArea(region.areaKm2)}</dd></div>
           {profile && <>
             <div className="flex justify-between gap-3"><dt className="shrink-0 text-mandate-muted">Capital o sede</dt><dd className="text-right">{profile.seat}</dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Población de referencia</dt><dd className="font-mono-num">{populationFormat.format(profile.population)}</dd></div>
+            {!figures && <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Población de referencia</dt><dd className="font-mono-num">{populationFormat.format(profile.population)}</dd></div>}
+          </>}
+          {figures && <>
+            <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Población</dt><dd className="font-mono-num">{populationFormat.format(figures.population)}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-mandate-muted">PIB regional</dt><dd className="font-mono-num">{figures.nominalGdp.toLocaleString('es-ES', { maximumFractionDigits: 2 })} mil M USD</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Desempleo</dt><dd className="font-mono-num">{unemploymentRate(figures).toLocaleString('es-ES', { maximumFractionDigits: 1 })} %</dd></div>
           </>}
           {control && <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Control territorial</dt><dd className="text-right">{control}</dd></div>}
         </dl>
@@ -94,8 +103,9 @@ export function RegionDetails({ region, atlas, state, onOpenCountry, onClose }: 
           <p className="mt-3 text-mandate-muted">{children.length === 1 ? '1 provincia' : `${children.length} provincias`}</p>
         ) : <p className="mt-3 text-mandate-muted">Unidad territorial mínima</p>}
         {cities.length > 0 && <p className="mt-2 text-mandate-muted">Ciudades del mapa · {cities.map(city => city.name).join(', ')}</p>}
+        {figures && onOpenEconomy && <button className="entity-link mt-3 block" type="button" onClick={() => onOpenEconomy(region.id)}>Ver economía y empleo</button>}
         {profile ? (
-          <a className="mt-3 inline-block text-[10px] text-mandate-muted hover:underline" href={SPAIN_REGION_DATA_SOURCE} target="_blank" rel="noreferrer">INE · 1 ene 2025</a>
+          <a className="mt-3 inline-block text-[10px] text-mandate-muted hover:underline" href={SPAIN_REGION_DATA_SOURCE} target="_blank" rel="noreferrer">{figures ? 'Fuente de superficie · IGN' : 'INE · 1 ene 2025'}</a>
         ) : (
           <a className="mt-3 inline-block text-[10px] text-mandate-muted hover:underline" href="/province-atlas-sources.json" target="_blank" rel="noreferrer">Fuentes cartográficas</a>
         )}

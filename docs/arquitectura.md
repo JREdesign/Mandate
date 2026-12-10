@@ -1,0 +1,82 @@
+# Arquitectura técnica
+
+La descripción técnica corresponde a la copia local revisada el 9 de diciembre de 2026 e incluye la Fase 2 de economía territorial. El [roadmap](roadmap.md) recoge el estado de desarrollo y el [modelo de simulación](simulacion.md) recoge el diseño de destino.
+
+## Tecnologías y estructura
+
+El juego es una aplicación web de TypeScript con React 19 y Tailwind CSS 4. Vite compila el cliente y sirve la aplicación en desarrollo. Node.js ejecuta el servidor Express 4, que usa Vite como middleware en desarrollo y sirve `dist/` en producción. La ruta `/api/health` comprueba que el servidor responde. El motor y el guardado se ejecutan en el navegador. [Dependencias y comandos](../package.json) · [Servidor](../server.ts) · [Configuración de Vite](../vite.config.ts)
+
+El mapa usa D3 Geo y TopoJSON sobre Canvas 2D con capas SVG y controles HTML. Lucide React proporciona iconos de interfaz. Los recursos cartográficos y las banderas del proyecto se cargan localmente. [Mapa](mapa.md) · [Interfaz](interfaz.md)
+
+| Ubicación | Responsabilidad |
+| --- | --- |
+| `src/main.tsx` y `src/index.css` | Montaje de React, tema y estilos comunes. |
+| `src/App.tsx` | Estado de campaña en React, reloj de ejecución, navegación, coordinación de acciones, paneles y guardado. |
+| `src/game/` | Tipos, catálogos, reglas de campaña, simulación y pruebas de lógica. |
+| `src/components/` | Mapa, HUD, menús, fichas, ventanas y estilos específicos. |
+| `src/utils/` | Persistencia local y audio. |
+| `public/` y `scripts/` | Logotipos, banderas, topologías, metadatos de fuentes y regeneración del atlas provincial. |
+| `docs/` | Visión, reglas de desarrollo, decisiones, estado y documentación especializada. |
+
+## Estado de partida y flujo de datos
+
+`GameState` reúne fecha, minuto del día, escenario y país jugable. Contiene `nations` para las magnitudes nacionales, `regionControllers` para el control territorial, `politics` para el estado institucional y electoral, `civic` para administración, opinión y personalidades, y la agenda y la crónica. `territorialEconomy` guarda las cuentas territoriales, la población, la producción y el empleo del país que tiene un perfil detallado. El atlas aporta la geometría y los catálogos geográficos. Las ventanas abiertas, el zoom, los borradores de interfaz y los filtros se gestionan como estado de presentación. [Tipos](../src/game/types.ts) · [App](../src/App.tsx)
+
+`createInitialGameState` combina los catálogos y el perfil económico de España para iniciar cada campaña el 1 de enero de 2027. El guardado mantiene la fecha y el identificador de las partidas anteriores para conservar su trayectoria y su secuencia de acontecimientos. Las acciones de interfaz llaman a funciones de `src/game/` que consultan el estado y devuelven un estado actualizado. `App` publica el resultado en React y guarda los hitos de campaña. Los indicadores y vistas de detalle consultan esos datos o derivan los suyos. [Inicialización](../src/game/worldData.ts) · [Persistencia](../src/utils/storage.ts)
+
+## Módulos del juego
+
+| Sistema | Módulos y relación con el resto de la campaña |
+| --- | --- |
+| Reloj y calendario | `calendar.ts` resuelve el calendario gregoriano, los intervalos y los eventos diarios. `simulation.ts` avanza por minutos o por pasos rápidos de día, semana y mes. `App` ejecuta los intervalos y detiene el reloj según el resultado. |
+| Política y elecciones | `politics.ts` reúne partidos, circunscripciones, reparto D’Hondt, intención de voto y legislaturas. `governance.ts` tramita pactos, rupturas, censura y disolución. Los resultados cambian los escaños y abren la investidura. |
+| Parlamento y legislación | `measures.ts` define las medidas. `policies.ts` calcula valores y efectos. `legislation.ts` consulta apoyos y reacciones, agenda plenos y registra la votación, el texto vigente y el historial. `meetings.ts` comparte la negociación parlamentaria con las relaciones personales. |
+| Ministerios y ejecución | `ministries.ts` y `ministrySections.ts` definen las 17 carteras y sus secciones. `ministryData.ts` proyecta el gasto y obtiene la actividad para cada ficha. `policyExecution.ts` calcula la efectividad del titular y aplica los impactos materiales pendientes. |
+| Personalidades y afiliaciones | `characters.ts` y `personalities.ts` inicializan y clasifican los contactos. `affiliations.ts` mantiene afiliaciones independientes. `personnel.ts` aplica nombramientos, ceses, vacantes y relevos. `foreignLeaders.ts` vincula los cortes de `foreignLeaderData.ts` con países y cargos. |
+| Organizaciones, inquietudes y popularidad | `organizations.ts` e `issues.ts` aportan catálogos. `opinions.ts` conecta valoración, atención y satisfacción con los factores nacionales y el comportamiento de organizaciones. `integrity.ts` aporta corrupción e incidentes. `ideology.ts` actualiza las distribuciones ideológicas que usa la política. |
+| Repercusiones | `repercussions.ts` agenda efectos por fecha y minuto, evita duplicarlos por identificador y actualiza las relaciones, la opinión, la popularidad o la crónica al resolverlos. |
+| Economía territorial | `economy/` simula población, empleo y actividades de las grandes regiones españolas. El cierre mensual agrega el PIB y la población en `Nation`. Los acontecimientos y las leyes alimentan demanda, precios o parámetros productivos. `worldData.ts` activa el perfil del país y los demás países conservan el modelo agregado. |
+| Economía pública | `legislation.ts` aplica el saldo mensual de medidas y su efecto sobre la tesorería y la deuda. `ministryData.ts` consulta el PIB nacional y las medidas para proyectar gasto ministerial. `civic.performance` recibe la lectura de la economía para la simulación social. |
+| Territorio y mapa | `regions.ts` carga e indexa topologías, provincias, regiones y capitales, y resuelve el control. `geography.ts`, `capitalLocations.ts` y `regionProfiles.ts` aportan metadatos. `WorldMap`, `CityMarkers`, `RegionDetails` y `ReferenceWindow` consultan el mismo atlas. |
+| Agenda, reuniones y mensajes | `appointments.ts` gestiona turnos, contrapropuestas, motivos opcionales en el modelo e invitaciones. `meetings.ts` resuelve acciones con el interlocutor. `privateMessages.ts` produce informes y consultas a partir del estado. La bandeja filtra los mensajes retirados por el jugador. |
+| Noticias y retención | `news.ts` publica y vincula entidades. `navigation.ts` traduce una referencia en una ficha válida. `retention.ts` limpia registros ordinarios y vence modificadores, conservando hitos y referencias vigentes. |
+| Persistencia | `src/utils/storage.ts` serializa la campaña en `localStorage` por origen del navegador, con la clave `mandate_campaign_v1`. La carga valida los datos básicos y usa `civicMigration.ts` para adaptar estructuras anteriores. |
+
+[Mapa del repositorio](../src/game/) · [Atlas territorial](mapa.md) · [Presidencia y simulación social](presidencia-y-sociedad.md) · [Economía territorial](economia-territorial.md)
+
+## Tiempo y reproducibilidad
+
+El reloj representa la fecha ISO `YYYY-MM-DD`, el minuto del día y los días transcurridos. La ejecución continua y el avance rápido comparten el paso diario y la resolución de minutos. El paso diario trata los acontecimientos, la evolución política, el bloque cívico, la crónica, la retención y los mensajes. `reachMinute` procesa las repercusiones vencidas hasta el instante alcanzado y detiene el reloj cuando corresponde una cita. Los plenos y las elecciones también bloquean el avance según sus reglas. [Calendario](../src/game/calendar.ts) · [Simulación](../src/game/simulation.ts)
+
+La semilla de la campaña se guarda en `civic.seed`. Los sorteos simulados reutilizan esa semilla con claves de fecha o entidad para reproducir su secuencia. Los efectos pendientes mantienen su identidad y su instante de ejecución. Al ampliar el motor, verifica la ejecución una sola vez en el avance continuo, diario, semanal y mensual, así como al cargar una campaña cuando proceda. [Repercusiones](../src/game/repercussions.ts) · [Pruebas de campañas](../src/game/longCampaign.test.ts)
+
+El paso cívico utiliza el mismo cambio de día para registrar impulsos y precios. Al entrar en un nuevo mes, actualiza población, empleo y producción y publica sus cuentas para la interfaz y la opinión pública. El guardado conserva la última fecha procesada, el corte inicial, los últimos 24 cortes mensuales y los cortes anuales. [Modelo económico](economia-territorial.md#reloj-histórico-y-guardado)
+
+## Separación de responsabilidades
+
+- Mantén los datos iniciales y catálogos en módulos de datos. Separa las reglas de país, partidos, instituciones, Constitución, divisiones, economía y demografía de los procesos compartidos. España es el primer perfil completo previsto.
+- Sitúa las acciones y cálculos de simulación en funciones de lógica. Conserva la coordinación temporal, la presentación y la persistencia como responsabilidades distintas.
+- Usa identificadores estables y una fuente principal para cada entidad. Una persona conserva su identidad al cambiar de cargo, una organización al aparecer en varios menús y una empresa al operar en varios territorios. Los datos nacionales que admitan agregación se derivarán de los territorios. Las noticias referencian las entidades existentes.
+- Reutiliza módulos y componentes donde compartan comportamiento. Mantén las dependencias dirigidas y evita la lógica circular y las abstracciones para necesidades aún indefinidas.
+
+[Principios de diseño](principios-diseno.md) · [Decisiones vigentes](decisiones.md)
+
+## Limitaciones observadas
+
+- **Núcleo nacional específico.** `LOCKED_PLAYABLE_NATION_ID` limita la campaña a España. El catálogo electoral, el Congreso, los eventos y varias reglas de Gobierno tienen supuestos españoles. El motor adaptable requiere separar esas reglas de los perfiles de país.
+- **Control e incorporación económica.** Las 19 regiones españolas comparten identificadores con el atlas. Las unidades provinciales y las ciudades mantienen sus funciones cartográficas. La integración económica de territorios incorporados y la evolución individual de ciudades siguen pendientes.
+- **Alcance legislativo y presupuestario.** Cada proyecto contiene un valor o índice de variante y una marca de enmienda. Los artículos configurables, la revisión constitucional y las reglas generales de dependencia entre leyes quedan por definir. El presupuesto ministerial es una proyección sobre el PIB y las leyes vigentes. Los plazos de ejecución actuales usan un ritmo común de referencia. [Medidas](../src/game/measures.ts) · [Presupuestos](../src/game/ministryData.ts) · [Aplicación](../src/game/policyExecution.ts)
+- **Coordinación concentrada.** `App.tsx` reúne reloj, navegación, guardado y transiciones. `simulateCalendarDay` y `advanceCivicDay` concentran cálculos y efectos de varios sistemas. Al ampliar territorio, producción o instituciones, conviene identificar el paso dueño de cada efecto y reutilizar las etapas existentes.
+- **Persistencia e históricos.** Se guarda una campaña en JSON por origen del navegador. La inmersión de territorios, empresas e infraestructuras detalladas aumentará el volumen de datos. La limpieza distingue temporal de histórico, y el historial electoral actual conserva hasta ocho convocatorias. Las partidas de prueba permiten ajustar el esquema con un coste proporcionado.
+
+## Pruebas y compilación
+
+El repositorio usa `node:test` con `tsx` para los archivos `*.test.ts` de `src/game/`. Las pruebas cubren calendario, atlas, ministerios, elecciones, legislaturas, votaciones, varias velocidades del reloj, personas, opinión, repercusiones, retención y campañas largas. La suite económica verifica agregación territorial, restricciones laborales, continuidad al guardar y una campaña de veinte años. `npm run lint` ejecuta el comprobador de tipos sin emitir código. `npm run build` ejecuta Vite.
+
+~~~shell
+node --import tsx --test "src/game/*.test.ts"
+npm run lint
+npm run build
+~~~
+
+[Pruebas del reloj](../src/game/simulation.test.ts) · [Pruebas de Presidencia](../src/game/presidency.test.ts) · [Pruebas de campañas largas](../src/game/longCampaign.test.ts) · [Pruebas económicas](../src/game/economy.test.ts)

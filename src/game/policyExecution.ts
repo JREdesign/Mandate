@@ -1,5 +1,6 @@
 import { getMinistryTitle, MINISTRIES } from './ministries';
-import { clamp } from './policies';
+import { clamp, policyMagnitude } from './policies';
+import { addDemandImpulse, applyMaterialPolicy, hasMaterialPolicy } from './economy/model';
 import type { CivicState, GameState, PolicyImpact } from './types';
 
 const IMPACT_METRICS = ['inflation', 'gdpGrowth', 'stability', 'technology'] as const;
@@ -26,6 +27,7 @@ export function queuePolicyExecution(civic: CivicState, policyId: string, minist
 
 export function advancePolicyExecution(state: GameState) {
   const nation = { ...state.nations[state.playerNationId] };
+  let economy = state.territorialEconomy;
   const policyExecution = { ...state.civic.policyExecution };
   const completed: { policyId: string; ministryId: string; label: string; effectiveness: number }[] = [];
   const impacts: PolicyImpact = { inflation: 0, gdpGrowth: 0, stability: 0, technology: 0 };
@@ -34,9 +36,12 @@ export function advancePolicyExecution(state: GameState) {
     const progress = Math.min(1, program.progress + increment + 1e-12);
     const remaining = { ...program.remaining };
     const ratio = (progress - program.progress) / (1 - program.progress);
+    const text = state.civic.enacted[id];
+    const material = economy && text && hasMaterialPolicy(id);
+    if (economy && text && material) economy = applyMaterialPolicy(economy, id, policyMagnitude(text), ratio);
     for (const metric of IMPACT_METRICS) {
       const amount = remaining[metric] * ratio;
-      impacts[metric] += amount;
+      if (metric !== 'gdpGrowth' || !material) impacts[metric] += amount;
       remaining[metric] -= amount;
     }
     if (progress === 1) {
@@ -48,11 +53,16 @@ export function advancePolicyExecution(state: GameState) {
       policyExecution[id] = { ...program, remaining, progress };
     }
   }
+  if (economy) {
+    economy = addDemandImpulse(economy, impacts.gdpGrowth);
+    impacts.gdpGrowth = 0;
+  }
   for (const metric of IMPACT_METRICS) {
     if (impacts[metric]) nation[metric] = clamp(nation[metric] + impacts[metric], ...LIMITS[metric]);
   }
   return {
-    state: { ...state, civic: { ...state.civic, policyExecution }, nations: { ...state.nations, [nation.id]: nation } },
+    state: { ...state, civic: { ...state.civic, policyExecution }, territorialEconomy: economy,
+      nations: { ...state.nations, [nation.id]: nation } },
     completed,
   };
 }

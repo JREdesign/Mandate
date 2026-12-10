@@ -167,8 +167,12 @@
 .inbox-columns { display: grid; grid-template-columns: 2fr 3fr; }
 .inbox-list, .inbox-body { max-height: min(52dvh, 30rem); overflow: auto; }
 .inbox-list { border-right: 1px solid var(--line); }
-.inbox-list button { width: 100%; padding: .6rem .65rem; text-align: left; border-bottom: 1px solid var(--line); }
-.inbox-list button[aria-pressed=true], .inbox-list button:hover { background: #162e46; }
+.inbox-list li { display: grid; grid-template-columns: minmax(0, 1fr) 2.75rem; border-bottom: 1px solid var(--line); }
+.inbox-open-message { padding: .6rem .65rem; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.inbox-open-message[aria-pressed=true], .inbox-open-message:hover { background: #162e46; }
+.inbox-delete-message { display: grid; place-items: center; color: var(--muted); cursor: pointer; }
+.inbox-delete-message:is(:hover, :focus-visible) { background: #39232b; color: #ffb6b3; }
+.inbox-list button:focus-visible { outline-offset: -2px; }
 .inbox-list span, .inbox-body .agenda-person small { display: block; color: var(--muted); font-size: .7rem; }
 .inbox-body { padding: .85rem; }
 .inbox-body h3 { font-weight: 650; margin: .75rem 0 .4rem; }

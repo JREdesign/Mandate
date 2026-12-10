@@ -1,8 +1,10 @@
-import { Mail, X } from 'lucide-react';
+import { useRef } from 'react';
+import { Mail, Trash2, X } from 'lucide-react';
 import { isMeetingSlotOpen, MEETING_SLOTS } from '../game/appointments';
 import { formatCalendarDateShort } from '../game/calendar';
 import { contactRole } from '../game/characters';
 import { newsReferenceLabel } from '../game/news';
+import { inboxMessages } from '../game/privateMessages';
 import type { GameState, NewsReference } from '../game/types';
 import { ContactPortrait } from './ContactPortrait';
 import { EntityLinkedText } from './EntityLinkedText';
@@ -10,7 +12,7 @@ import { useDraggableWindow } from './useDraggableWindow';
 import './presidency.css';
 
 export function PrivateMessageNotice({ state, onOpen }: { state: GameState; onOpen: () => void }) {
-  const unread = state.civic.messages.filter(message => !message.read);
+  const unread = inboxMessages(state).filter(message => !message.read);
   const person = state.civic.contacts.find(contact => contact.id === unread[0]?.senderId);
   return <button type="button" className={'private-message-notice' + (person ? ' has-message' : '')} onClick={onOpen} data-map-ui="true"
     aria-label={unread.length ? 'Mensajes privados. ' + unread.length + ' pendientes' : 'Mensajes privados'}>
@@ -21,12 +23,13 @@ export function PrivateMessageNotice({ state, onOpen }: { state: GameState; onOp
   </button>;
 }
 
-export function PrivateInbox({ state, selectedId, onSelect, onReference, onAccept, onRequestMeeting, onClose }: {
-  state: GameState; selectedId?: string; onSelect: (id: string) => void;
+export function PrivateInbox({ state, selectedId, onSelect, onDelete, onReference, onAccept, onRequestMeeting, onClose }: {
+  state: GameState; selectedId?: string; onSelect: (id: string) => void; onDelete: (id: string) => void;
   onReference: (reference: NewsReference) => void; onAccept: (id: string) => void; onRequestMeeting: (id: string) => void; onClose: () => void;
 }) {
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
-  const messages = state.civic.messages;
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const messages = inboxMessages(state);
   const message = messages.find(item => item.id === selectedId);
   const person = state.civic.contacts.find(contact => contact.id === message?.senderId);
   const invitation = message?.invitation;
@@ -34,16 +37,29 @@ export function PrivateInbox({ state, selectedId, onSelect, onReference, onAccep
   const alreadyBooked = state.agenda.some(event => event.status === 'pending' && event.meeting?.personId === person?.id);
   return <section ref={windowRef} className="civic private-inbox" role="dialog" aria-labelledby="private-inbox-title" data-map-ui="true" onWheel={event => event.stopPropagation()}>
     <header className="agenda-header" {...dragHandle}><h2 id="private-inbox-title"><Mail size={17} aria-hidden="true" /> Mensajes privados</h2>
-      <button className="map-control" type="button" aria-label="Cerrar mensajes" onClick={onClose}><X size={18} /></button></header>
+      <button ref={closeRef} className="map-control" type="button" aria-label="Cerrar mensajes" onClick={onClose}><X size={18} /></button></header>
     {!messages.length ? <p className="civic-muted inbox-empty">La bandeja está vacía.</p> : <div className="inbox-columns">
       <ul className="inbox-list atlas-scroll" aria-label="Mensajes recibidos">
         {messages.map(item => {
           const sender = state.civic.contacts.find(contact => contact.id === item.senderId);
-          return <li key={item.id}><button type="button" aria-pressed={item.id === selectedId} onClick={() => onSelect(item.id)}>
-            <strong>{item.read ? '' : '● '}{item.title}</strong><span>{sender?.name} · {formatCalendarDateShort(item.date)}</span>
-          </button></li>;
+          return <li key={item.id}>
+            <button type="button" className="inbox-open-message" aria-pressed={item.id === selectedId} onClick={() => onSelect(item.id)}>
+              <strong>{item.read ? '' : '● '}{item.title}</strong><span>{sender?.name} · {formatCalendarDateShort(item.date)}</span>
+            </button>
+            <button type="button" className="inbox-delete-message" aria-label={`Borrar mensaje «${item.title}»`} title="Borrar mensaje"
+              onClick={event => {
+                const row = event.currentTarget.parentElement;
+                const adjacent = row?.nextElementSibling ?? row?.previousElementSibling;
+                const nextFocus = adjacent?.querySelector<HTMLButtonElement>('.inbox-delete-message') ?? closeRef.current;
+                nextFocus?.focus();
+                onDelete(item.id);
+              }}>
+              <Trash2 size={16} aria-hidden="true" />
+            </button>
+          </li>;
         })}
       </ul>
+      {!message && <p className="civic-muted inbox-empty">Selecciona un mensaje.</p>}
       {message && person && <article className="inbox-body atlas-scroll">
         <button type="button" className="agenda-person" onClick={() => onReference({ kind: 'person', id: person.id })}>
           <span className="agenda-avatar"><ContactPortrait person={person} state={state} /></span>

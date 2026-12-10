@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { MINUTES_PER_DAY, addDays, daysBetween, formatClockTime } from './calendar.ts';
 import { CIVIC_ISSUES, ISSUES, LAW_BY_ID, lawIssueWeights } from './civicData.ts';
-import { acknowledgeVote, advanceCivicDay, castPlenaryVote, proposeBill } from './legislation.ts';
+import { acknowledgeVote, advanceCivicDay, castPlenaryVote, createCivicState, proposeBill } from './legislation.ts';
 import { holdMeeting } from './meetingTestSupport.ts';
 import { newsReferenceDestination } from './navigation.ts';
 import { addNews, eventReferences, nationalNews, newsReferenceLabel } from './news.ts';
@@ -15,7 +15,7 @@ import { advanceFastForwardTick, advanceRealTimeMinutes, computeFastForwardTarge
 import type { CivicIssue, GameState, PendingRepercussion, RepercussionKind } from './types.ts';
 import { createInitialGameState } from './worldData.ts';
 
-const start = (seed = 42) => createInitialGameState('multipolar-2026', '724', 'playing', 'psoe', 'gobierno', seed);
+const start = (seed = 42) => createInitialGameState('playing', seed);
 const minutesUntil = (state: GameState, item: PendingRepercussion) =>
   daysBetween(state.currentDate, item.date) * MINUTES_PER_DAY + item.minute - state.minutesOfDay;
 
@@ -46,14 +46,15 @@ test('every personality category has contacts and political and ministerial memb
 
 test('83 concerns start with differentiated values and react to existing economic indicators', () => {
   const good = start();
-  const shock = createInitialGameState('energy-shock-2026', '724', 'playing', 'psoe', 'gobierno', 42);
+  const nation = good.nations[good.playerNationId];
+  const shock = createCivicState(good.politics, { ...nation, inflation: nation.inflation + 2.4 }, good.civic.seed);
   assert.equal(CIVIC_ISSUES.length, 83);
   assert.equal(new Set(Object.values(ISSUES)).size, 83);
   assert.equal(ISSUES.fiscalidad, 'Impuestos');
   assert.equal(ISSUES.sanidad, 'Salud');
   assert.ok(good.civic.attention.vivienda > good.civic.attention.tenis);
-  assert.ok(shock.civic.attention.energia > good.civic.attention.energia);
-  assert.ok(shock.civic.satisfaction['poder-adquisitivo'] < good.civic.satisfaction['poder-adquisitivo']);
+  assert.ok(shock.attention.energia > good.civic.attention.energia);
+  assert.ok(shock.satisfaction['poder-adquisitivo'] < good.civic.satisfaction['poder-adquisitivo']);
   const withEconomy = (inflation: number, gdpGrowth: number) => ({
     ...good,
     nations: { ...good.nations, '724': { ...good.nations['724'], inflation, gdpGrowth } },
@@ -96,7 +97,7 @@ test('pending effects use simulated minutes, are clamped, and are only applied o
   const state = start();
   const initial = { ...state, leader: { ...state.leader, popularity: 99.8 } };
   const windows: Record<RepercussionKind, [number, number]> = {
-    declaracion: [1, 3], entrevista: [2, 6], reunion: [2, 12], escandalo: [1, 12], ley: [6, 48], presupuesto: [24, 72],
+    declaracion: [1, 3], entrevista: [2, 6], reunion: [2, 12], escandalo: [1, 12], ley: [6, 48], presupuesto: [24, 72], economia: [6, 30],
   };
   for (const [kind, [min, max]] of Object.entries(windows)) {
     const queued = scheduleRepercussion(initial, { id: kind, title: kind, kind: kind as RepercussionKind });

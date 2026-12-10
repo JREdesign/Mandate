@@ -1,0 +1,27 @@
+# Directrices de desarrollo de Mandate
+
+## Contexto antes de trabajar
+
+- Trabaja sobre la versión local más reciente. Revisa el estado de Git, incluidos los cambios pendientes de publicar, y lee el código afectado.
+- Consulta la [visión](docs/vision.md), los [principios de diseño](docs/principios-diseno.md), la [arquitectura](docs/arquitectura.md) y el [registro de decisiones](docs/decisiones.md).
+- Revisa los documentos de los sistemas afectados. El [README](README.md) enlaza el modelo de simulación, la interfaz y las guías especializadas.
+- Respeta las decisiones aprobadas hasta que el usuario indique expresamente un cambio. En ese caso, aplica la nueva instrucción y actualiza la decisión y sus referencias. El [roadmap](docs/roadmap.md) distingue lo implementado, el diseño aprobado pendiente, lo que sigue en debate y las ampliaciones futuras. Implementa únicamente lo autorizado en la tarea.
+
+## Desarrollo
+
+- Conserva la filosofía del proyecto y la coherencia visual y funcional de la interfaz. Reutiliza sistemas, modelos y componentes existentes para resolver cada necesidad una sola vez.
+- Mantén módulos pequeños con responsabilidades claras. Justifica las refactorizaciones y las dependencias externas por una necesidad de la tarea. Prefiere soluciones sencillas que admitan ampliaciones.
+- Separa los datos de cada país de las reglas compartidas. Usa identificadores estables, deriva los datos de su fuente principal y da a los valores, modificadores y efectos una función verificable en la simulación.
+- Integra cada proceso con el reloj de juego y sus distintos modos de avance. Las partidas actuales son de prueba. Reserva las migraciones extensas de partidas para solicitudes expresas.
+- Limita los cambios al alcance solicitado. Realiza commits, publicaciones en GitHub u operaciones destructivas solo con autorización.
+
+## Comprobaciones
+
+Al modificar la lógica, añade o actualiza las pruebas pertinentes. Comprueba los recorridos afectados y las funcionalidades previas relacionadas. Ejecuta las comprobaciones de tipos y compilación disponibles y verifica el avance normal y acelerado cuando corresponda. Busca duplicidades, referencias inválidas y estados incoherentes. Informa únicamente de las comprobaciones realizadas y de su resultado.
+
+## Mantenimiento y cierre
+
+- Al implementar una funcionalidad, actualiza su estado en el [roadmap](docs/roadmap.md). Al aprobar o modificar un diseño, actualiza el [registro de decisiones](docs/decisiones.md) y conserva el vínculo entre la decisión sustituida y la vigente.
+- Documenta los cambios de estructura técnica y sus limitaciones en [Arquitectura](docs/arquitectura.md). Actualiza el documento especializado de cada mecánica afectada y la guía de [Interfaz](docs/interfaz.md) cuando cambien las convenciones visuales.
+- Actualiza las secciones afectadas y corrige las descripciones que hayan quedado obsoletas. Conserva la visión y los principios permanentes salvo instrucción expresa.
+- Al cerrar una tarea, indica los cambios, los archivos creados o modificados, las decisiones técnicas relevantes, las pruebas y resultados, las limitaciones, los pendientes y la documentación actualizada.

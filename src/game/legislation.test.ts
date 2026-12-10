@@ -9,12 +9,13 @@ import { holdMeeting } from './meetingTestSupport.ts';
 import { meetingAssessment, meetingUnavailable } from './meetings.ts';
 import { popularityExplanation, policyPreference, relationshipExplanation } from './opinions.ts';
 import { billValue, policyEffects, round1, validValue } from './policies.ts';
+import { createInitialPoliticalState } from './politics.ts';
 import { advanceRealTimeMinutes, simulateSingleDayStep } from './simulation.ts';
 import { createInitialGameState } from './worldData.ts';
 import { loadCampaign, saveCampaign } from '../utils/storage.ts';
 import type { GameState, MeetingAction } from './types.ts';
 
-const campaign = (seed = 42) => createInitialGameState('multipolar-2026', '724', 'playing', 'psoe', 'gobierno', seed);
+const campaign = (seed = 42) => createInitialGameState('playing', seed);
 const contact = (s: GameState, id: string) => s.civic.contacts.find(c => c.id === id)!;
 const waitDays = (state: GameState, days: number) => {
   for (let i = 0; i < days; i++) state = simulateSingleDayStep(state).nextState;
@@ -178,7 +179,7 @@ test('discontent can start a strike, change the economy and end on the recorded 
   const action = result.state.civic.organizations[id];
   assert.equal(action.mobilization, 'huelga');
   assert.ok(result.news.some(n => n.headline.includes('convoca paros')));
-  assert.ok(result.state.nations['724'].gdpGrowth < s.nations['724'].gdpGrowth);
+  assert.ok(result.state.territorialEconomy!.demandImpulse < s.territorialEconomy!.demandImpulse);
   assert.equal(advanceCivicDay({ ...result.state, currentDate: action.until! }, []).state.civic.organizations[id].mobilization, 'calma');
 });
 
@@ -219,7 +220,7 @@ test('new amounts replace the same measure while independent taxes keep their bu
   let s = campaign();
   s.civic.enacted = { iva: { lawId: 'iva', value: 22, amended: false }, irpf: { lawId: 'irpf', value: 47, amended: false } };
   assert.equal(monthlyPolicyBalance(s.civic), policyEffects(s.civic.enacted.iva).budget + policyEffects(s.civic.enacted.irpf).budget);
-  s = { ...s, currentDate: '2026-02-01' };
+  s = { ...s, currentDate: '2027-02-01' };
   const result = advanceCivicDay(s, []);
   assert.equal(result.state.nations['724'].treasury, s.nations['724'].treasury + monthlyPolicyBalance(s.civic));
   assert.equal(proposalUnavailable(s, 'iva', 22), 'Coincide con el valor vigente.');
@@ -237,7 +238,9 @@ test('legacy names, statutes and an unfinished bill migrate and a new network sa
     removeItem: (key: string) => values.delete(key),
   } } });
   t.after(() => { if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow); else Reflect.deleteProperty(globalThis, 'window'); });
-  const s = campaign();
+  const date = '2026-01-01';
+  const s = { ...campaign(), scenarioId: 'multipolar-2026', currentDate: date,
+    politics: createInitialPoliticalState(date), territorialEconomy: undefined };
   const old = { seed: 42, contacts: [{ id: 'social-trabajo', name: 'Nombre guardado', trust: 71 }], pending: {
     id: 'ley-4', lawId: 'conciertos', amended: true, introduced: s.currentDate, voteDate: addDays(s.currentDate, 7), pledges: [],
   }, attention: { vivienda: 88 }, billNumber: 4, history: [], enacted: { vivienda: { lawId: 'alquiler-publico', amended: false } } };
@@ -247,6 +250,8 @@ test('legacy names, statutes and an unfinished bill migrate and a new network sa
   assert.ok(values.has('mandate_campaign_v1'));
   assert.ok(!values.has('legacy_save_v5'));
   assert.ok(values.has('unrelated_save_v5'));
+  assert.equal(migrated.currentDate, date);
+  assert.equal(migrated.scenarioId, s.scenarioId);
   assert.equal(migrated.civic.version, 5);
   assert.equal(contact(migrated, 'social-trabajo').name, 'Nombre guardado');
   assert.equal(migrated.civic.bills[0].id, 'ley-4');

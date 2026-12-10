@@ -1,0 +1,35 @@
+# Principios permanentes de diseño
+
+Estos principios orientan el desarrollo de los sistemas descritos en el [modelo de simulación](simulacion.md). Los estados de desarrollo y las decisiones vigentes se registran en el [roadmap](roadmap.md) y el [registro de decisiones](decisiones.md).
+
+## Iniciativa y vínculos entre sistemas
+
+Las personalidades, organizaciones, empresas, instituciones y países actúan de acuerdo con sus intereses y con el grado de detalle que les corresponda. Los acontecimientos deben surgir de la situación de la partida siempre que pueda representarse esa relación.
+
+Una política educativa puede cambiar la cualificación, la productividad, el empleo y la recaudación. Una crisis energética puede trasladarse de los costes de producción a la inflación, el empleo y el descontento. Una inversión territorial puede atraer población y elevar la demanda de vivienda y servicios públicos. Cada consecuencia debe llegar a la opinión pública, las personalidades, las organizaciones y las comunicaciones cuando exista una conexión justificada.
+
+## Capacidad material e institucional
+
+El desarrollo combina financiación, trabajadores disponibles, cualificación, recursos, materias primas, energía, infraestructuras, tecnología, demanda y capacidad institucional. La simulación debe representar qué factor limita cada actividad o proyecto y cómo se resuelve con el tiempo. Estas condiciones explican por qué medidas semejantes pueden producir resultados distintos en varios países.
+
+## Resultados comprensibles
+
+El jugador debe poder entender las variaciones de los indicadores principales a través de factores, tendencias, desgloses, avisos y referencias a los acontecimientos relevantes. La interfaz muestra primero el resultado y permite consultar sus causas. Los valores ficticios y los coeficientes de equilibrio se identifican como datos de simulación configurables.
+
+## Tiempos y efectos de las decisiones
+
+Distingue la decisión de proponer una medida, su aprobación legal, su entrada en vigor, la reacción política y social y sus efectos materiales. Las leyes ordinarias entran en vigor al aprobarse en el modelo acordado. La aplicación efectiva puede avanzar después según la medida, el presupuesto, las instituciones y la capacidad administrativa. La reacción pública puede tardar horas o días y los cambios estructurales pueden necesitar meses o años.
+
+La duración se define según el tipo de medida. La popularidad, la eficacia y el grado de aplicación se evalúan por separado. Las afinidades se explican con dimensiones políticas, intereses y circunstancias, con el nivel de detalle previsto para cada sistema.
+
+## Identidad de las entidades
+
+Personas, partidos, organizaciones, empresas, instituciones, países y territorios conservan su identidad al aparecer en varias fichas o cambiar de rol. Sus acciones dependen de competencias, responsabilidades, afiliaciones y circunstancias. Comparte las referencias y la lógica común entre pantallas y ministerios. [Arquitectura técnica](arquitectura.md)
+
+## Noticias y comunicaciones
+
+La crónica refleja hechos y consecuencias de la campaña. Sus referencias llevan por identificador a las fichas correspondientes. Los mensajes privados tienen su propio canal. Las reuniones discretas pueden dar lugar a filtraciones identificadas como rumores. La cobertura confirmada se rige por los hechos públicos de la partida. [Presidencia y simulación social](presidencia-y-sociedad.md)
+
+## Rendimiento en partidas prolongadas
+
+Usa agregados cuando representen con suficiente precisión la realidad económica, social o territorial. Aplica la retención de registros ordinarios según las reglas vigentes y conserva las consecuencias permanentes, las relaciones, los hitos históricos y las referencias necesarias. La duración de una campaña se debe poder ampliar sin que la acumulación de mensajes, noticias y registros temporales domine el coste de la simulación. [Arquitectura técnica](arquitectura.md) · [Presidencia y simulación social](presidencia-y-sociedad.md)

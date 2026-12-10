@@ -7,7 +7,7 @@ import { clamp, round1 } from './policies';
 import type { GameState, PendingRepercussion, RepercussionKind, SimulatedNewsEvent } from './types';
 
 const DELAY_HOURS: Record<RepercussionKind, readonly [min: number, max: number]> = {
-  declaracion: [1, 3], entrevista: [2, 6], reunion: [2, 12], escandalo: [1, 12], ley: [6, 48], presupuesto: [24, 72],
+  declaracion: [1, 3], entrevista: [2, 6], reunion: [2, 12], escandalo: [1, 12], ley: [6, 48], presupuesto: [24, 72], economia: [6, 30],
 };
 
 export function scheduleRepercussion(

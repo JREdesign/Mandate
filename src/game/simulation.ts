@@ -20,6 +20,10 @@ import { resolveRepercussions, scheduleRepercussion } from './repercussions';
 import { advancePrivateMessages } from './privateMessages';
 import { expireTemporaryRecords } from './retention';
 import { countryLeaders } from './foreignLeaders';
+import { addDemandImpulse } from './economy/model';
+import { reportEconomy } from './economy/reporting';
+import type { EconomicSector } from './economy/types';
+import { signedPoints } from './policies';
 import {
   CivicIssue,
   CivicState,
@@ -536,13 +540,23 @@ function simulateCalendarDay(state: GameState): DaySimulationResult {
   let nextNations = state.nations;
   const spainBase = state.nations[state.playerNationId];
   let nextSpain = spainBase;
+  let territorialEconomy = state.territorialEconomy;
+  const applyPlayerDeltas = (nation: Nation, deltas: Parameters<typeof applyNationDeltas>[1], sector?: EconomicSector) => {
+    if (!territorialEconomy) return applyNationDeltas(nation, deltas);
+    territorialEconomy = addDemandImpulse(territorialEconomy, deltas.gdpGrowth ?? 0, sector);
+    const updated = applyNationDeltas(nation, { ...deltas, gdpGrowth: undefined });
+    if (updated.inflation !== nation.inflation) territorialEconomy = { ...territorialEconomy,
+      priceImpulse: territorialEconomy.priceImpulse + updated.inflation - nation.inflation };
+    return updated;
+  };
+  const activityImpact = (points = 0) => territorialEconomy && points ? [`Impulso sobre la actividad ${signedPoints(points)} pp`] : [];
   let nextPolitics = state.politics;
   const generatedEvents: SimulatedNewsEvent[] = [];
   const topicNotices: Array<{ event: SimulatedNewsEvent; issue: CivicIssue; attention: number }> = [];
   let oppositionStatement: { event: SimulatedNewsEvent; strength: number } | undefined;
 
-  // Subtle daily compounding of Spain's GDP based on annualized gdpGrowth
-  if (nextSpain) {
+  // Keep the aggregate model available in campaigns without a territorial profile.
+  if (nextSpain && !territorialEconomy) {
     const dailyFactor = 1 + nextSpain.gdpGrowth / 100 / 365;
     nextSpain = {
       ...nextSpain,
@@ -574,15 +588,16 @@ function simulateCalendarDay(state: GameState): DaySimulationResult {
     const local = domesticStory(state.civic, newDate);
     if (draw('actualidad-social', 100) < 50 && !recentIds.has(local.headline)) tpl = local;
     const before = nextSpain;
-    nextSpain = applyNationDeltas(nextSpain, {
+    const sector = tpl.issue === 'industria' || tpl.issue === 'agricultura' || tpl.issue === 'energia' ? tpl.issue : undefined;
+    nextSpain = applyPlayerDeltas(nextSpain, {
       stability: tpl.stabilityDelta,
       inflation: tpl.inflationDelta,
       gdpGrowth: tpl.gdpGrowthDelta,
       prestige: tpl.prestigeDelta,
       technology: tpl.technologyDelta,
-    });
+    }, sector);
 
-    const impacts = newsNationImpacts(before, nextSpain);
+    const impacts = [...newsNationImpacts(before, nextSpain), ...activityImpact(tpl.gdpGrowthDelta)];
     if (tpl.rulingPollDelta) {
       const adjusted = nextPolitics.parties.map((p) => {
         if (p.id === nextPolitics.rulingPartyId) {
@@ -644,34 +659,39 @@ function simulateCalendarDay(state: GameState): DaySimulationResult {
 
     const world = internationalStory(state.civic.seed, state.nations, newDate);
     if (draw('actualidad-internacional', 100) < 60 && !recentIds.has(world.headline)) tpl = world;
-    const targetNation = state.nations[tpl.nationId];
+    const playerTarget = tpl.nationId === state.playerNationId;
+    const targetNation = playerTarget ? nextSpain : state.nations[tpl.nationId];
     if (targetNation) {
-      const updatedTarget = applyNationDeltas(targetNation, {
+      const applyTargetDeltas = playerTarget ? applyPlayerDeltas : applyNationDeltas;
+      const updatedTarget = applyTargetDeltas(targetNation, {
         stability: tpl.targetStabilityDelta,
         inflation: tpl.targetInflationDelta,
         gdpGrowth: tpl.targetGdpGrowthDelta,
         prestige: tpl.targetPrestigeDelta,
       });
 
-      if (nextNations === state.nations) {
-        nextNations = { ...state.nations };
+      if (playerTarget) {
+        nextSpain = updatedTarget;
+      } else {
+        if (nextNations === state.nations) nextNations = { ...state.nations };
+        nextNations[updatedTarget.id] = updatedTarget;
       }
-      nextNations[updatedTarget.id] = updatedTarget;
 
       const impacts = newsNationImpacts(targetNation, updatedTarget, `${updatedTarget.name} · `);
+      if (playerTarget) impacts.push(...activityImpact(tpl.targetGdpGrowthDelta));
       let spillover: { issue: CivicIssue; attention: number } | undefined;
       if (nextSpain && (tpl.spainInflationDelta || tpl.spainGdpGrowthDelta || tpl.spainPrestigeDelta)) {
         const before = nextSpain;
-        nextSpain = applyNationDeltas(nextSpain, {
+        nextSpain = applyPlayerDeltas(nextSpain, {
           inflation: tpl.spainInflationDelta,
           gdpGrowth: tpl.spainGdpGrowthDelta,
           prestige: tpl.spainPrestigeDelta,
         });
-        impacts.push(...newsNationImpacts(before, nextSpain, `${nextSpain.name} · `));
+        impacts.push(...newsNationImpacts(before, nextSpain, `${nextSpain.name} · `), ...activityImpact(tpl.spainGdpGrowthDelta));
         if (nextSpain.inflation !== before.inflation) {
           spillover = { issue: 'poder-adquisitivo', attention: clamp((nextSpain.inflation - before.inflation) * 16, -5, 5) };
-        } else if (nextSpain.gdpGrowth !== before.gdpGrowth) {
-          spillover = { issue: 'empleo', attention: clamp((before.gdpGrowth - nextSpain.gdpGrowth) * 16, -5, 5) };
+        } else if (tpl.spainGdpGrowthDelta) {
+          spillover = { issue: 'empleo', attention: clamp(-tpl.spainGdpGrowthDelta * 16, -5, 5) };
         }
       }
 
@@ -743,6 +763,7 @@ function simulateCalendarDay(state: GameState): DaySimulationResult {
     dayCount: nextDayCount,
     politics: nextPolitics,
     nations: nextNations,
+    territorialEconomy,
     agenda: cleanedAgenda,
     dueEventsToday: nonElectionTriggered.length > 0 ? nonElectionTriggered : state.dueEventsToday,
     stoppedEarlyForEvent: hitBlockingEvent && nonElectionTriggered.length > 0,
@@ -769,6 +790,11 @@ function simulateCalendarDay(state: GameState): DaySimulationResult {
   }
   // Keep the election result at the head of the bulletin when a personnel change falls on polling day.
   generatedEvents.splice(hitElection ? 1 : 0, 0, ...confidence.news, ...day.news);
+  const economicReport = reportEconomy(state, next);
+  if (economicReport) {
+    next = economicReport.state;
+    generatedEvents.push(economicReport.news);
+  }
   return {
     nextState: advancePrivateMessages(expireTemporaryRecords(addNews(next, generatedEvents))),
     hitBlockingEvent: hitBlockingEvent || plenaryOpen(day.state),

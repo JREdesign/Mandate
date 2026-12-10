@@ -1,0 +1,109 @@
+# Economía territorial, demografía y empleo
+
+La Fase 2 simula la economía española en las 17 comunidades autónomas, Ceuta y Melilla. Cada gran región tiene población, mercado laboral y actividades productivas propias. El PIB, la población y el desempleo nacionales se derivan de esos territorios. La campaña del 1 de enero de 2027 adopta esta calibración a partir de las referencias fechadas de la tabla de fuentes. [Escenario único](simulacion.md#escenario-único)
+
+## Arquitectura
+
+| Módulo de [`src/game/economy/`](../src/game/economy/) | Responsabilidad |
+| --- | --- |
+| `spain.ts` | Series de referencia, conciliación y perfil productivo de España por identificador del atlas. |
+| `activities.ts` y `types.ts` | Catálogo de actividades, sectores, requisitos y estado serializable. |
+| `demography.ts` y `labor.ts` | Cohortes, movimientos de personas, formación y asignación del trabajo. |
+| `production.ts` | Demanda, capacidad, productividad, empleo requerido y apertura o cese de actividad. |
+| `model.ts` y `accounts.ts` | Paso diario, cálculo mensual, agregación nacional, históricos y validación. |
+| `reporting.ts` y `queries.ts` | Noticias respaldadas por los cortes de la partida y consultas compartidas por la interfaz. |
+
+`createTerritorialEconomy` recibe el perfil del país y el coeficiente de impuestos netos sobre los productos. `worldData.ts` activa el perfil español cuando es el país jugable. `GameState.territorialEconomy` guarda la economía regional y los datos necesarios para continuarla. `Nation` recibe el PIB nominal anualizado, el crecimiento real interanual o anualizado y la población en millones para el HUD, los presupuestos y las demás consultas existentes. El resto del mundo conserva sus magnitudes nacionales. Cambiar el controlador de una unidad del atlas afecta al control cartográfico y deja la integración económica para su propia fase. [Inicialización](../src/game/worldData.ts) · [Control territorial](mapa.md)
+
+## Datos de partida y conciliación
+
+| Procedencia | Fecha y unidad | Uso |
+| --- | --- | --- |
+| INE, Censo Anual de Población | 1 de enero de 2026, personas | Totales nacionales de 49.618.622 habitantes, 6.768.886 menores de 16 años y 10.438.474 personas de 65 años o más. [Censo](https://www.ine.es/dyngs/Prensa/es/Censo22026.htm) |
+| INE, *España en cifras* y Estadística Continua de Población | 1 de enero de 2025 y 1 de octubre de 2026, personas | Poblaciones regionales iniciales para estimar la distribución censal de 2026. La ECP aporta la escala nacional contemporánea a la EPA del tercer trimestre. [Población por territorio](https://www.ine.es/prodyser/espa_cifras/EEC_2026_PUBLICACION_COMPLETA.pdf#page=54) · [ECP del 3T de 2026](https://www.ine.es/dyngs/Prensa/ECP3T26.htm) |
+| INE, Encuesta de Población Activa | 3T de 2026, personas | Población de 16 años o más, ocupados y parados por territorio. Los recuentos en miles se convierten a personas. [EPA del 3T de 2026](https://www.ine.es/dyngs/Prensa/EPA3T26.htm) · [Tablas 6 y 8](https://www.ine.es/prensa/anexo_tablas/es/EPA3T26.zip) |
+| INE, Movimiento Natural de la Población | 2025 definitivo, personas por año | Nacimientos y defunciones por residencia, tablas 11 y 14. [Resultados](https://www.ine.es/dyngs/Prensa/MNP2025.htm) · [Tablas](https://www.ine.es/prensa/anexo_tablas/es/MNP2025.xlsx) |
+| INE, Estadística de Migraciones y Cambios de Residencia | 2025, personas por año | Saldos regionales interno y exterior. El total de 705.816 salidas y 1.318.586 entradas exteriores sirve de referencia a los flujos. [EMCR](https://www.ine.es/dyngs/Prensa/EMCR2025.htm) |
+| INE, Contabilidad Regional y Nacional de España | Avance 2025, millones de EUR a precios corrientes | Peso de cada región en el PIB e impuestos netos nacionales sobre productos. [CRE](https://www.ine.es/dyngs/Prensa/avCRE2025.htm) · [CNA](https://www.ine.es/dyngs/Prensa/CNA2025.htm) |
+| Eurostat, `nama_10r_3gva` | 2024, millones de EUR a precios corrientes, NUTS 2 | VAB total y ramas NACE A, B–E, C, F, J y M–N para estimar la composición productiva. [Serie regional](https://ec.europa.eu/eurostat/databrowser/view/nama_10r_3gva/default/table?lang=es) |
+
+Las series publicadas figuran en `REFERENCES`, junto con el código NUTS 2 de cada territorio. La transformación de esas series está en el mismo módulo y usa repartos enteros que conservan las sumas. [Perfil español](../src/game/economy/spain.ts)
+
+1. **Población estimada por región.** A las cifras regionales de enero de 2025 se añaden el saldo natural y los saldos migratorios de 2025. Se reescala la distribución para sumar el total censal de enero de 2026. La EPA y la mortalidad regional ayudan a estimar cómo se reparte cada grupo de edad, conciliando con los tres totales censales nacionales. Son estimaciones regionales para el juego.
+2. **Empleo derivado.** Se escala el número de activos y ocupados de la EPA según el cociente entre la población estimada de 16 años o más y la observada en esa encuesta. Los trabajadores se distribuyen entre actividades en función del VAB y los coeficientes laborales. La mezcla de cualificaciones por actividad y la de los desempleados iniciales son parámetros del juego.
+3. **Flujos migratorios estimados.** Las salidas exteriores publicadas para España se prorratean por población regional. Las entradas territoriales resultan de sumar esas salidas al saldo exterior publicado. El saldo interno observado ayuda a estimar las poblaciones iniciales. Los movimientos internos durante la campaña responden al atractivo de cada región.
+4. **Reconciliación monetaria.** Las 19 regiones suman 1.688.498 millones EUR en el avance CRE 2025. La partida distribuye su PIB inicial de 1.750 mil millones USD según esos pesos regionales, prorrateando la parte extrarregional. Así se conserva la escala monetaria del juego. El reparto por participaciones evita introducir un tipo de cambio implícito. Los impuestos sobre productos, netos de subvenciones, se estiman con `158.331 / (1.690.012 − 158.331)`, aproximadamente el 10,34 % del VAB.
+5. **Composición sectorial derivada.** Agricultura y construcción conservan el peso de sus ramas. Energía toma el 72 % de `B–E menos C`. Alta tecnología toma el 5,5 % de la manufactura, el 54 % de información y comunicaciones y el 6 % de actividades profesionales y administrativas. Industria y servicios toman sus respectivos residuos. Las seis participaciones suman el VAB regional mediante asignaciones exclusivas. Los coeficientes, la selección de actividades concretas y el potencial local constituyen calibración provisional.
+
+## Catálogo y producción
+
+| Sector del juego | Actividades | Ejemplos de especialización |
+| --- | ---: | --- |
+| Agricultura, ganadería y pesca | 21 | Olivar andaluz, ganadería lechera y pesca gallegas, secano castellano y cítricos valencianos. Incluye la explotación forestal. |
+| Industria convencional | 27 | Metalurgia y maquinaria vascas, automoción navarra, cerámica valenciana, industria química catalana y construcción naval gallega. |
+| Alta tecnología | 16 | Servicios digitales e investigación en Madrid y Cataluña. Los requisitos de cualificación son más altos en investigación, diseño y desarrollo. |
+| Comercio y servicios | 27 | Turismo en Baleares y Canarias, finanzas en Madrid y actividades sanitarias, educativas y administrativas en todo el país. |
+| Energía | 14 | Actividades económicas de generación, combustibles y redes. |
+| Construcción | 7 | Edificación residencial, redes y obras civiles como actividades que emplean personas y aportan VAB. |
+
+Cada actividad pertenece a un sector y registra el ministerio relacionado, los requisitos de empleo y tecnología y su etiqueta de potencial cuando procede. El reparto inicial usa el peso sectorial, la escala del mercado y el potencial. Los coeficientes del catálogo pueden calibrarse en `activities.ts`. Por ejemplo, fruta no cítrica y cítricos tienen asignaciones distintas. La cría de vacuno para carne y el ganado lechero se separan. Los alojamientos, la intermediación turística y la restauración aportan cada uno su propio VAB. El comercio electrónico corresponde al canal especializado, los equipos de telecomunicaciones a fabricación y las redes a servicios. La fabricación aeroespacial convencional y las actividades satelitales avanzadas se clasifican por su actividad principal. El catálogo distingue robotización de equipos de automatización industrial convencional. [Catálogo](../src/game/economy/activities.ts)
+
+- **Valor añadido real de una actividad** = `mínimo(capacidad, demanda) × productividad × proporción de empleo cubierto`. Los puestos básicos, medios y altos ponderan respectivamente 1, 1,15 y 1,35 en esa proporción. La capacidad a productividad actual se obtiene multiplicando la capacidad del estado por la productividad.
+- **Producción bruta estimada** = `VAB real / proporción de valor añadido del sector`. Incluye una estimación de consumos intermedios. El PIB utiliza solo VAB e impuestos sobre productos, por lo que las ventas intermedias no se suman de nuevo.
+- **Ajuste mensual.** La demanda combina tendencia, población, potencial, ayudas, costes y perturbaciones. La capacidad se acerca un 13 % a su objetivo en cada corte, con límites mensuales y menor inversión si faltan trabajadores. La tecnología, la investigación y la escasez influyen sobre la productividad. Los puestos resultan de la utilización prevista, la intensidad laboral y factores de jornada y productividad.
+- **Cambios de estructura.** Cada cuatro meses, como máximo una actividad nueva por región supera los umbrales de demanda, tecnología, potencial y trabajadores disponibles. Las actividades con bajo VAB y menos del 31 % de dotación durante 18 cortes consecutivos pueden cesar. El modelo puede aumentar la producción o reducir sus distintas ramas a ritmos diferentes.
+
+Las magnitudes monetarias usan miles de millones USD por año. La productividad se expresa como índice con base de referencia 100. El uso de capacidad divide el VAB real efectivo por la capacidad a productividad actual. El PIB regional real resulta de `Σ VAB real × (1 + coeficiente de impuestos netos)`. El PIB nominal aplica el índice de precios común al resultado real. El PIB por habitante convierte miles de millones a USD y divide por habitantes. El crecimiento compara el PIB real con el de doce meses antes, usando el periodo desde el inicio anualizado hasta disponer de esa comparación. El desarrollo de 0 a 100 converge gradualmente según tecnología, PIB real por habitante, producción por ocupado, desempleo, cualificación y diversidad sectorial. El índice nacional de desarrollo se pondera por población. [Producción](../src/game/economy/production.ts) · [Cuentas](../src/game/economy/accounts.ts)
+
+## Población y trabajo
+
+Las cohortes son menores de 16 años, personas de 16 a 64, y personas de 65 o más. Nacimientos y defunciones se calibran con el Movimiento Natural de 2025. El paso de edad aplica transiciones mensuales de cohorte. La inmigración exterior tiene una composición por edades propia. La emigración, las defunciones y la jubilación retiran participantes del conjunto activo. La inmigración y las cohortes que alcanzan la edad laboral incorporan participantes. La tendencia de la participación y la jubilación también dependen de la atracción económica y de la medida vigente que se haya ejecutado.
+
+La movilidad interna responde al paro, el PIB real por habitante, las vacantes y el desarrollo en comparación con el país. Cada traslado aplica el mismo número de personas y participantes por cualificación en el origen y en el destino. Un movimiento interno conserva la población española y la composición laboral de quienes se desplazan. La formación cambia la cualificación de los trabajadores existentes. Por ejemplo, las tasas base de promoción anual aproximadas son 2 % de básica a media y 1,6 % de media a alta, antes del efecto educativo. El modelo contempla también pérdida de cualificación. [Demografía](../src/game/economy/demography.ts)
+
+- **Población en edad laboral** incluye residentes de 16 años o más, con participación reducida de la cohorte de 65 o más. **Activos** son los ocupados y los desempleados disponibles. **Inactivos** resultan de restar los activos a la población de 16 años o más.
+- **Ocupados** son quienes cubren un puesto. **Puestos** suman ocupados y vacantes. **Tasa de actividad** divide activos por población de 16 años o más. **Tasa de paro** divide desempleados por activos.
+- El motor distingue puestos por cualificación requerida y trabajadores por cualificación real. Una persona puede ocupar puestos del mismo nivel o inferiores. Se conservan las asignaciones viables y se liberan excesos antes de contratar. Las vacantes especializadas se cubren primero según la presión de demanda y la productividad de la actividad. El paso puede ofertar cerca del 48 % de las plazas abiertas de una categoría. Los trabajadores que se separan de un puesto por rotación, alrededor del 1,2 % de la plantilla por corte, permanecen en la población activa y pueden encontrar puesto en el corte siguiente.
+- La escasez de cualificación contrasta plazas abiertas y personas disponibles con la preparación suficiente dentro de cada región. Se atribuye a los sectores en proporción a sus vacantes de ese nivel. Trabajo e Indicadores agregan las necesidades territoriales de forma que la disponibilidad de otra región no oculte una escasez local. [Asignación laboral](../src/game/economy/labor.ts) · [Consultas](../src/game/economy/queries.ts)
+
+## Gobierno, acontecimientos e interfaz
+
+La aprobación conserva las reglas parlamentarias existentes. `advancePolicyExecution` aplica el cambio material por tramos. Cada día progresa según la efectividad del titular ministerial y la base de 28 días de ejecución. La magnitud aplicada parte de la diferencia respecto al valor base dividida por la unidad de efecto de cada medida. El corte mensual incorpora el cambio alcanzado.
+
+| Medidas de la partida | Efecto territorial |
+| --- | --- |
+| Subvenciones agrarias y ayudas industriales | Demanda, capacidad y condiciones de apertura en su sector. |
+| Investigación pública | Productividad, especialmente en alta tecnología, oportunidad de apertura tecnológica y un efecto menor sobre cualificación. |
+| Becas y tasas universitarias | Ritmo de adquisición de cualificación. |
+| Salario mínimo y cotización patronal | Costes laborales en función de la composición del empleo. |
+| Jornada laboral | Horas disponibles por trabajador para una demanda y capacidad dadas. |
+| Edad de jubilación | Salidas de la actividad y participación laboral. |
+| Prestación por desempleo | Impulso a la demanda. |
+
+Las medidas conectadas canalizan el cambio de crecimiento por la vía productiva. La ejecución conserva los efectos fiscales y las otras métricas del catálogo. Las medidas con un efecto genérico de crecimiento y las huelgas y noticias existentes se aplican como impulsos de demanda nacionales o sectoriales. Cada mes queda el 60 % del impulso anterior. La inflación se acumula por día con `(1 + tasa anual / 100) ^ (días / 365,2425)`. Los cambios de inflación asociados a sucesos pierden un 40 % de su efecto pendiente al mes. El cambio de precios acumulado se incorpora al PIB nominal del corte. Los cambios de inflación de las políticas siguen su ejecución habitual. [Ejecución](../src/game/policyExecution.ts) · [Simulación](../src/game/simulation.ts)
+
+Las inquietudes de empleo y economía leen la tasa de desempleo y el crecimiento de las cuentas. Los cortes pueden producir noticias por cambios de paro, escasez, actividad industrial, deterioro o aparición de tecnología. Se selecciona un titular por corte y se espacian durante 90 días las noticias del mismo tema y territorio. Las reacciones que lo requieren se tramitan mediante repercusiones ya existentes. El jefe de gabinete puede informar del hallazgo por la bandeja privada. [Noticias económicas](../src/game/economy/reporting.ts) · [Inquietudes](../src/game/issues.ts)
+
+**Territorio → Regiones** ofrece las pestañas General, Economía, Empleo y Evolución. La ficha del mapa muestra las cifras principales y enlaza al detalle. **Indicadores** reutiliza los cortes para Economía, Demografía, Empleo y Desarrollo. Los ministerios de Agricultura, Industria, Ciencia, Economía, Trabajo y Educación consultan el mismo estado. El catálogo se agrupa por sectores desplegables y se puede buscar por actividad. [Interfaz](interfaz.md) · [Paneles](../src/components/EconomyPanels.tsx)
+
+## Reloj, histórico y guardado
+
+El cambio de día registra los impulsos, el progreso de las leyes y los precios. El primer día de cada mes aplica demografía, cualificación, movilidad, producción y agregación. El reloj continuo y los avances rápidos llegan al mismo paso diario. El motor guarda la última fecha procesada y usa el calendario simulado para aplicar una vez cada corte.
+
+Se conserva el estado inicial, un máximo de 24 cortes mensuales recientes y un corte cada 1 de enero. El histórico contiene agregados por país, región y sector. Los nacimientos, defunciones e inmigración que muestra un corte anual corresponden al mes que termina ese día. Los niveles corrientes de capacidad y empleo de cada actividad se guardan en la partida. El autoguardado local conserva también los efectos pendientes y el estado temporal. Las partidas de prueba anteriores a la fase obtienen un perfil territorial inicial desde su fecha y su PIB guardados. Las estructuras económicas incoherentes se rechazan con un aviso en consola. [Paso económico](../src/game/economy/model.ts) · [Guardado](../src/utils/storage.ts)
+
+## Verificación y alcance pendiente
+
+Las [pruebas de economía](../src/game/economy.test.ts) concilian los agregados, validan el empleo y los traslados, ejercitan el ciclo de una ley aprobada, comparan velocidades del reloj y guardado y ejecutan campañas de 3 y 20 años con semilla fija. Los resultados son trayectorias simuladas. El ahorro de información histórica evita conservar todas las actividades de cada región en cada mes.
+
+| Indicador | Inicio, enero de 2027 | Campaña de 20 años, enero de 2047 |
+| --- | ---: | ---: |
+| Población | 49.618.622 | 62.108.661 |
+| PIB real, miles de millones USD | 1.750,00 | 2.944,65 |
+| PIB nominal, miles de millones USD | 1.750,00 | 6.239,47 |
+| Ocupados | 22.905.427 | 30.814.963 |
+| Paro | 10,18 % | 1,20 % |
+
+El guardado de esa campaña ocupa 1.578.685 bytes en JSON codificado en UTF-8. En la comparación a tres años, el PIB real fue de 1.922,00 mil millones USD en la campaña base y 1.940,51 con dos reformas aprobadas, becas y ayudas industriales. La población activa de cualificación alta pasó de 6.135.983 en la campaña base a 6.648.657 en la campaña con reformas. Los resultados se obtienen ejecutando `node --import tsx --test src/game/economy.test.ts`.
+
+La simulación utiliza un deflactor común y una representación agregada de envejecimiento, formación, demanda, inversión y rotación. Los coeficientes y los datos de las ramas productivas podrán recalibrarse conforme se amplíen las fuentes y los sistemas. Energía representa actividad monetaria. Los balances físicos de materiales y energía, el comercio y los precios sectoriales, las empresas y su propiedad, el sistema presupuestario futuro, la incorporación económica territorial y la evolución de ciudades e infraestructuras quedan para las fases indicadas en el [roadmap](roadmap.md). Las medidas futuras de inmigración pueden reutilizar los flujos del modelo. Los ministerios y la interfaz consultan el estado compartido mediante las vistas y consultas actuales.

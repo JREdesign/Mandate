@@ -10,6 +10,8 @@ import { addNews, nationalNews, opinionNews } from './news';
 import { scheduleRepercussion } from './repercussions';
 import { advancePolicyExecution, queuePolicyExecution } from './policyExecution';
 import { evolveElectorateIdeology } from './ideology';
+import { latestEconomy, unemploymentRate } from './economy/accounts';
+import { addDemandImpulse, advanceTerritorialDay } from './economy/model';
 import type { BillRecord, BillText, CivicState, CivicIssue, GameState, NewsReference, OpinionModifier, PendingBill, PoliticalContact, ScheduledEvent, SimulatedNewsEvent, VoteResult } from './types';
 
 export { createCivicState, contactOrganization } from './characters';
@@ -297,7 +299,7 @@ export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[]) 
   civic.plenary = { ...civic.plenary, queue: [...new Set([...civic.plenary.queue, ...due])] };
   civic.corruption = ageCorruption(civic, state.currentDate);
   const nation = next.nations[next.playerNationId];
-  civic.performance = { inflation: nation.inflation, gdpGrowth: nation.gdpGrowth, stability: nation.stability, debtRatio: nation.debtRatio };
+  civic.performance = { ...civic.performance, inflation: nation.inflation, gdpGrowth: nation.gdpGrowth, stability: nation.stability, debtRatio: nation.debtRatio };
   civic.contacts = civic.contacts.map(c => {
     const modifiers = c.modifiers.filter(m => (!m.expiresOn || m.expiresOn > state.currentDate) && m.id !== 'ausencia-familiar');
     if (c.familyRole) {
@@ -350,12 +352,16 @@ export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[]) 
     const funds = nation.treasury + balance;
     next.nations = { ...next.nations, [nation.id]: { ...next.nations[nation.id],
       treasury: round3(Math.max(0, funds)), debtRatio: nation.debtRatio + (funds < 0 ? -funds / nation.gdp * 100 : 0),
-      gdpGrowth: round3(clamp(next.nations[nation.id].gdpGrowth - strikes * .015, -6, 10)),
+      gdpGrowth: next.territorialEconomy ? nation.gdpGrowth : round3(clamp(nation.gdpGrowth - strikes * .015, -6, 10)),
       stability: clamp(next.nations[nation.id].stability - strikes * .1, 15, 98),
     } };
+    if (strikes && next.territorialEconomy) next.territorialEconomy = addDemandImpulse(next.territorialEconomy, -strikes * .015);
   }
+  next = advanceTerritorialDay(next);
   const performance = next.nations[next.playerNationId];
-  civic.performance = { inflation: performance.inflation, gdpGrowth: performance.gdpGrowth, stability: performance.stability, debtRatio: performance.debtRatio };
+  const economy = next.territorialEconomy;
+  civic.performance = { inflation: performance.inflation, gdpGrowth: performance.gdpGrowth, stability: performance.stability, debtRatio: performance.debtRatio,
+    unemployment: economy ? unemploymentRate(latestEconomy(economy).national) : undefined };
   civic.ideology = evolveElectorateIdeology(next);
   const weekly = (state.dayCount - 1) % 7 === 0;
   const opinion = evolvePublicOpinion(next, opinions);

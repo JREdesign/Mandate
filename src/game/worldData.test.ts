@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { geoContains } from 'd3-geo';
 import { feature } from 'topojson-client';
-import { createInitialGameState, LOCKED_PLAYABLE_NATION_ID, SCENARIOS } from './worldData.ts';
+import { CAMPAIGN_ID, createInitialGameState, LOCKED_PLAYABLE_NATION_ID } from './worldData.ts';
 import { formatCalendarDateShort } from './calendar.ts';
 import { CONTINENTS, MAP_CITIES } from './geography.ts';
 import {
@@ -26,12 +26,12 @@ import {
   sanitizeSvgMarkup,
 } from './flags.ts';
 
-test('createInitialGameState locks playable nation to Spain and initializes leader', () => {
-  const state = createInitialGameState('multipolar-2026', '840', 'title');
+test('createInitialGameState locks the playable nation to Spain and initializes the leader', () => {
+  const state = createInitialGameState();
   assert.equal(state.phase, 'title');
   assert.equal(state.playerNationId, LOCKED_PLAYABLE_NATION_ID);
   assert.equal(state.playerNationId, '724');
-  assert.equal(state.currentDate, '2026-01-01');
+  assert.equal(state.currentDate, '2027-01-01');
   assert.equal(state.dayCount, 1);
   assert.deepEqual(state.agenda, []);
   assert.ok(state.leader.name.length > 0);
@@ -41,14 +41,19 @@ test('createInitialGameState locks playable nation to Spain and initializes lead
   assert.deepEqual(state.regionControllers, {});
 });
 
-test('scenario modifiers adjust initial nation stats and leader popularity cleanly', () => {
-  const base = createInitialGameState('multipolar-2026', '724', 'playing');
-  const shock = createInitialGameState('energy-shock-2026', '724', 'playing');
-  assert.equal(SCENARIOS.length, 3);
-  assert.ok(shock.nations['724'].stability < base.nations['724'].stability);
-  assert.ok(shock.nations['724'].inflation > base.nations['724'].inflation);
-  assert.ok(shock.leader.popularity < base.leader.popularity);
-  assert.equal(formatCalendarDateShort(shock.currentDate), '1 jul 2026');
+test('the preview and a new campaign initialize all systems on the single January 2027 start', () => {
+  for (const phase of ['title', 'playing'] as const) {
+    const state = createInitialGameState(phase, 42);
+    assert.equal(state.phase, phase);
+    assert.equal(state.scenarioId, CAMPAIGN_ID);
+    assert.equal(formatCalendarDateShort(state.currentDate), '1 ene 2027');
+    assert.equal(state.politics.legislatureStartDate, state.currentDate);
+    assert.ok(state.politics.nextScheduledElectionDate.startsWith('2031-01-'));
+    assert.equal(state.territorialEconomy?.history.initial.date, state.currentDate);
+    assert.equal(state.territorialEconomy?.lastProcessedDate, state.currentDate);
+    assert.equal(state.civic.ideology.history[0].date, state.currentDate);
+    assert.ok(state.newsFeed.every(news => news.date === state.currentDate));
+  }
 });
 
 test('map selection switches from the controlling country to the region at regional zoom', () => {
@@ -60,7 +65,7 @@ test('map selection switches from the controlling country to the region at regio
 });
 
 test('regional helpers resolve controllers, search normalization, and deep enclave zoom', () => {
-  const state = createInitialGameState('multipolar-2026', '724', 'playing');
+  const state = createInitialGameState('playing');
   const ceuta = { id: 'ES-CE', nationId: '724' };
 
   assert.equal(getRegionControllerId(ceuta, {}, state.nations), '724');
@@ -132,7 +137,7 @@ test('the province atlas preserves regions and defines the smallest territories'
   assert.equal(provinceOf('ceuta'), undefined);
   assert.equal(provinceOf('melilla'), undefined);
 
-  const state = createInitialGameState('multipolar-2026', '724', 'playing');
+  const state = createInitialGameState('playing');
   const legacyState = { ...state, regionControllers: { 'ES-ANDALUCIA': '250' } };
   const [first, second] = atlas.provincesByRegionId['ES-ANDALUCIA'];
   assert.equal(getRegionControllerId(first, legacyState.regionControllers, state.nations), '250');
@@ -148,7 +153,7 @@ test('the map shows capitals worldwide and other cities only under player contro
   const provinces: ProvinceCatalog = JSON.parse(readFileSync(new URL('../../public/world-provinces-10m.json', import.meta.url), 'utf8'));
   const spain: ProvinceTopology = JSON.parse(readFileSync(new URL('../../public/provinces/724.topo.json', import.meta.url), 'utf8'));
   const atlas = buildWorldRegionsAtlas(topology, provinces, spain);
-  const state = createInitialGameState('multipolar-2026', '724', 'playing');
+  const state = createInitialGameState('playing');
   const capitals = atlas.cities.filter(city => city.capitalOfNationId);
   const represented = new Set(capitals.map(city => city.capitalOfNationId));
 

@@ -128,7 +128,7 @@ test('coalition compatibility and toggling update majority status cleanly', () =
 });
 
 test('snap election call, resolution, polling projection, and 350-seat hemicycle work end-to-end', () => {
-  const game = createInitialGameState('multipolar-2026', '724', 'playing', 'psoe');
+  const game = createInitialGameState('playing');
   assert.equal(game.politics.rulingPartyId, 'psoe');
   assert.equal(game.leader.partyAcronym, 'PSOE');
 
@@ -144,13 +144,13 @@ test('snap election call, resolution, polling projection, and 350-seat hemicycle
     calledPol,
     game.nations['724'],
     30,
-    '2026-01-31'
+    '2027-01-31'
   );
   const pollSum = evolved.parties.reduce((acc, p) => acc + p.pollingShare, 0);
   assert.ok(pollSum >= 99.5 && pollSum <= 100.5, `Expected normalized polls ~100%, got ${pollSum}`);
 
   // Live projection sums to 350
-  const projection = projectCurrentPolls(evolved, '2026-01-31');
+  const projection = projectCurrentPolls(evolved, '2027-01-31');
   const projSeats = Object.values(projection.seatsByParty).reduce((a, b) => a + b, 0);
   assert.equal(projSeats, 350);
 

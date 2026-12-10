@@ -1,4 +1,5 @@
 import type { CivicIssue } from './issues';
+import type { TerritorialEconomy } from './economy/types';
 import type { PersonalityCategory } from './personalities';
 
 export type { CivicIssue } from './issues';
@@ -149,7 +150,7 @@ export interface SimulatedNewsEvent {
 }
 
 export type NewsReference =
-  | { kind: 'person' | 'organization' | 'party' | 'ministry' | 'nation' | 'law'; id: string }
+  | { kind: 'person' | 'organization' | 'party' | 'ministry' | 'nation' | 'law' | 'region'; id: string }
   | { kind: 'issue'; id: CivicIssue };
 
 export interface IssueChange {
@@ -158,7 +159,7 @@ export interface IssueChange {
   satisfaction: number;
 }
 
-export type RepercussionKind = 'declaracion' | 'entrevista' | 'reunion' | 'escandalo' | 'ley' | 'presupuesto';
+export type RepercussionKind = 'declaracion' | 'entrevista' | 'reunion' | 'escandalo' | 'ley' | 'presupuesto' | 'economia';
 
 export interface PendingRepercussion {
   id: string;
@@ -222,25 +223,10 @@ export interface PrivateMessage {
   body: string;
   references?: NewsReference[];
   read?: boolean;
+  deleted?: boolean;
   approval?: number;
   polling?: number;
   invitation?: { date: string; slot: MeetingSlot; visibility: MeetingVisibility; appointmentId?: string };
-}
-
-export interface ScenarioDefinition {
-  id: string;
-  name: string;
-  /** Real Gregorian start date YYYY-MM-DD */
-  startDate: string;
-  subtitle: string;
-  briefing: string;
-  globalTension: number;
-  featuredNationIds: string[];
-  initialModifiers: {
-    inflationOffset?: number;
-    stabilityOffset?: number;
-    techOffset?: number;
-  };
 }
 
 export type PlayerPoliticalRole = 'gobierno' | 'oposicion';
@@ -504,7 +490,7 @@ export interface CivicState {
   ideology: ElectorateIdeology;
   /** Signed influence for future education, culture and media measures. Units are ideology points. */
   ideologyModifiers: (OpinionModifier & { axis: 'economic' | 'social' })[];
-  performance: Pick<Nation, 'inflation' | 'gdpGrowth' | 'stability' | 'debtRatio'>;
+  performance: Pick<Nation, 'inflation' | 'gdpGrowth' | 'stability' | 'debtRatio'> & { unemployment?: number };
   cabinet: Record<string, string>;
   organizations: Record<string, {
     mobilization: 'calma' | 'protesta' | 'huelga';
@@ -525,6 +511,7 @@ export interface CivicState {
 
 export interface GameState {
   phase: GamePhase;
+  /** Preserves the random sequence of campaigns saved under older starts. */
   scenarioId: string;
   /** Current real Gregorian calendar date YYYY-MM-DD */
   currentDate: string;
@@ -537,6 +524,7 @@ export interface GameState {
   politics: PoliticalSystemState;
   civic: CivicState;
   nations: Record<string, Nation>;
+  territorialEconomy?: TerritorialEconomy;
   /** Sovereignty overrides keyed by the smallest territorial unit. Legacy parent keys are inherited. */
   regionControllers: Record<string, string>;
   /** National agenda of scheduled meetings, law votes, elections, summits, and dates */

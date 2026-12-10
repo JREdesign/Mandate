@@ -1,6 +1,6 @@
 import type { Nation } from './types';
 
-type Performance = Pick<Nation, 'inflation' | 'gdpGrowth' | 'stability' | 'debtRatio'>;
+type Performance = Pick<Nation, 'inflation' | 'gdpGrowth' | 'stability' | 'debtRatio'> & { unemployment?: number };
 type Metric = keyof Performance;
 type IssueProfile = readonly [name: string, concern: number, signals?: Partial<Record<Metric, number>>];
 
@@ -29,7 +29,7 @@ const PROFILES = {
   digital: ['Digital', 30],
   discapacidad: ['Discapacitados', 27],
   educacion: ['Educación', 43],
-  empleo: ['Empleo', 57, { gdpGrowth: -6 }],
+  empleo: ['Empleo', 57, { gdpGrowth: -6, unemployment: 1.9 }],
   empresas: ['Empresas', 35, { gdpGrowth: -3 }],
   energia: ['Energía (política)', 43, { inflation: 4.5 }],
   eutanasia: ['Eutanasia', 20],
@@ -95,12 +95,12 @@ export type CivicIssue = keyof typeof PROFILES;
 export const CIVIC_ISSUES = Object.keys(PROFILES) as CivicIssue[];
 export const ISSUES = Object.fromEntries(CIVIC_ISSUES.map(issue => [issue, PROFILES[issue][0]])) as Record<CivicIssue, string>;
 
-const REFERENCE: Performance = { inflation: 2.5, gdpGrowth: 2.6, stability: 75, debtRatio: 90 };
+const REFERENCE = { inflation: 2.5, gdpGrowth: 2.6, stability: 75, debtRatio: 90, unemployment: 10 } satisfies Required<Performance>;
 
 export function issueContextPressure(issue: CivicIssue, performance: Performance): number {
   const [, , signals] = PROFILES[issue] as IssueProfile;
   return Object.entries(signals ?? {}).reduce((total, [metric, sensitivity]) =>
-    total + (performance[metric as Metric] - REFERENCE[metric as Metric]) * sensitivity, 0);
+    total + ((performance[metric as Metric] ?? REFERENCE[metric as Metric]) - REFERENCE[metric as Metric]) * sensitivity, 0);
 }
 
 export function issueBaseline(issue: CivicIssue, performance: Performance): number {

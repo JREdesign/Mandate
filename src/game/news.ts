@@ -43,6 +43,7 @@ export function newsReferenceLabel(state: GameState, reference: NewsReference): 
       return ministry ? getMinistryTitle(ministry.id) : undefined;
     }
     case 'nation': return state.nations[reference.id]?.name;
+    case 'region': return state.territorialEconomy?.regions[reference.id]?.name;
     case 'law': return Object.hasOwn(LAW_BY_ID, reference.id) ? LAW_BY_ID[reference.id].title : undefined;
     case 'issue': return ISSUES[reference.id];
   }

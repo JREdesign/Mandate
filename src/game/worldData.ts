@@ -2,15 +2,11 @@ import {
   DiplomaticBloc,
   GameState,
   GeopoliticalRegion,
-  LeaderProfile,
   Nation,
-  PlayerPoliticalRole,
-  ScenarioDefinition,
 } from './types';
 import {
   buildLeaderFromParty,
   createInitialPoliticalState,
-  INCUMBENT_RULING_PARTY_ID,
 } from './politics';
 import {
   createOpeningNewsEvents,
@@ -18,51 +14,25 @@ import {
 } from './simulation';
 import { createCivicState } from './legislation';
 import { getNationContinentId } from './geography';
-import { withForeignLeaders } from './foreignLeaders';
+import { FOREIGN_LEADERS_REFERENCE_DATE, withForeignLeaders } from './foreignLeaders';
+import { createTerritorialEconomy } from './economy/model';
+import { projectEconomy, unemploymentRate } from './economy/accounts';
+import { SPAIN_ECONOMY_SEEDS, SPAIN_PRODUCT_TAX_RATE } from './economy/spain';
+import type { RegionEconomySeed } from './economy/types';
 
 /** While core systems are being built, gameplay is focused exclusively on Spain ("724") */
 export const LOCKED_PLAYABLE_NATION_ID = '724';
+export const CAMPAIGN_START_DATE = '2027-01-01';
+export const CAMPAIGN_ID = 'espana-2027';
 
-export const SCENARIOS: ScenarioDefinition[] = [
-  {
-    id: 'multipolar-2026',
-    name: '2026: Orden Multipolar',
-    startDate: '2026-01-01',
-    subtitle: 'Reequilibrio de bloques, rutas comerciales y soberanía tecnológica',
-    briefing:
-      'Las cadenas globales se reconfiguran entre bloques rivales mientras las potencias medias ganan peso decisivo en energía, semiconductores y diplomacia regional.',
-    globalTension: 46,
-    featuredNationIds: ['724', '840', '156', '076', '276', '484', '356', '392'],
-    initialModifiers: {},
-  },
-  {
-    id: 'energy-shock-2026',
-    name: '2026: Crisis Energética Global',
-    startDate: '2026-07-01',
-    subtitle: 'Escasez de suministros, inflación alta y disputa por corredores marítimos',
-    briefing:
-      'Un bloqueo simultáneo en rutas estratégicas dispara el coste de la energía y presiona la estabilidad social. Solo las naciones con diplomacia ágil y reforma industrial prosperarán.',
-    globalTension: 68,
-    featuredNationIds: ['724', '250', '682', '032', '840', '156', '792', '504'],
-    initialModifiers: {
-      inflationOffset: 2.4,
-      stabilityOffset: -8,
-    },
-  },
-  {
-    id: 'quantum-2030',
-    name: '2030: Frontera Cuántica',
-    startDate: '2030-01-01',
-    subtitle: 'Carrera por la IA soberana, órbita baja y federaciones continentales',
-    briefing:
-      'La automatización industrial y los recursos orbitales redibujan el poder nacional. Nuevas alianzas federales compiten por liderar la segunda mitad del siglo XXI.',
-    globalTension: 54,
-    featuredNationIds: ['724', '410', '840', '156', '356', '276', '076', '826'],
-    initialModifiers: {
-      techOffset: 8,
-    },
-  },
-];
+export const TERRITORIAL_ECONOMY_PROFILES: Partial<Record<string, { seeds: readonly RegionEconomySeed[]; productTaxRate: number }>> = {
+  '724': { seeds: SPAIN_ECONOMY_SEEDS, productTaxRate: SPAIN_PRODUCT_TAX_RATE },
+};
+
+export function initialTerritorialEconomy(nation: Nation, date: string) {
+  const profile = TERRITORIAL_ECONOMY_PROFILES[nation.id];
+  return profile && createTerritorialEconomy(nation, date, profile.seeds, profile.productTaxRate);
+}
 
 interface RawNationSeed {
   id: string;
@@ -368,11 +338,8 @@ function deterministicHash(str: string): number {
   return Math.abs(h);
 }
 
-export function buildInitialNations(scenario: ScenarioDefinition): Record<string, Nation> {
+function buildInitialNations(): Record<string, Nation> {
   const nations: Record<string, Nation> = {};
-  const inflOff = scenario.initialModifiers.inflationOffset ?? 0;
-  const stabOff = scenario.initialModifiers.stabilityOffset ?? 0;
-  const techOff = scenario.initialModifiers.techOffset ?? 0;
 
   for (const seed of DETAILED_NATIONS) {
     const palette = REGION_PALETTE[seed.region];
@@ -392,11 +359,11 @@ export function buildInitialNations(scenario: ScenarioDefinition): Record<string
       gdpGrowth: Number((1.8 + (deterministicHash(seed.id + 'g') % 26) / 10).toFixed(1)),
       treasury: Math.round(seed.gdp * 0.14),
       debtRatio: 45 + (deterministicHash(seed.id + 'd') % 55),
-      inflation: Number((2.4 + (deterministicHash(seed.id + 'i') % 32) / 10 + inflOff).toFixed(1)),
+      inflation: Number((2.4 + (deterministicHash(seed.id + 'i') % 32) / 10).toFixed(1)),
       population: seed.population,
-      stability: Math.max(25, Math.min(96, seed.stability + stabOff)),
+      stability: Math.max(25, Math.min(96, seed.stability)),
       military: seed.military,
-      technology: Math.min(99, seed.technology + techOff),
+      technology: Math.min(99, seed.technology),
       prestige: seed.prestige,
       traits: seed.traits,
     };
@@ -427,11 +394,11 @@ export function buildInitialNations(scenario: ScenarioDefinition): Record<string
       gdpGrowth: Number((1.6 + (h % 32) / 10).toFixed(1)),
       treasury: Math.max(2, Math.round(gdp * 0.12)),
       debtRatio: 38 + (h % 48),
-      inflation: Number((2.8 + (h % 40) / 10 + inflOff).toFixed(1)),
+      inflation: Number((2.8 + (h % 40) / 10).toFixed(1)),
       population,
-      stability: Math.max(25, Math.min(95, stabBase + stabOff)),
+      stability: stabBase,
       military: milBase,
-      technology: Math.min(96, techBase + techOff),
+      technology: techBase,
       prestige: prestigeBase,
       traits: ['Economía Regional', 'Comercio Exterior'],
     };
@@ -440,52 +407,36 @@ export function buildInitialNations(scenario: ScenarioDefinition): Record<string
   return nations;
 }
 
-export function createInitialLeader(
-  scenario: ScenarioDefinition,
-  partyId = INCUMBENT_RULING_PARTY_ID
-): LeaderProfile {
-  const politics = createInitialPoliticalState(scenario.startDate, partyId, 'gobierno', scenario);
-  const rulingParty =
-    politics.parties.find((p) => p.id === politics.rulingPartyId) ?? politics.parties[0];
-  return buildLeaderFromParty(rulingParty, scenario, 'gobierno');
-}
-
 export function createInitialGameState(
-  scenarioId = 'multipolar-2026',
-  _playerNationId = LOCKED_PLAYABLE_NATION_ID,
   phase: GameState['phase'] = 'title',
-  selectedPartyId = INCUMBENT_RULING_PARTY_ID,
-  playerRole: PlayerPoliticalRole = 'gobierno',
   campaignSeed?: number
 ): GameState {
-  const scenario = SCENARIOS.find((s) => s.id === scenarioId) ?? SCENARIOS[0];
-  const nations = buildInitialNations(scenario);
-  const safePlayerId = LOCKED_PLAYABLE_NATION_ID;
-  const politics = createInitialPoliticalState(
-    scenario.startDate,
-    selectedPartyId,
-    playerRole,
-    scenario
-  );
+  const nations = buildInitialNations();
+  const playerNationId = LOCKED_PLAYABLE_NATION_ID;
+  const territorialEconomy = initialTerritorialEconomy(nations[playerNationId], CAMPAIGN_START_DATE);
+  if (territorialEconomy) nations[playerNationId] = projectEconomy(nations[playerNationId], territorialEconomy);
+  const politics = createInitialPoliticalState(CAMPAIGN_START_DATE);
   const rulingParty =
     politics.parties.find((p) => p.id === politics.rulingPartyId) ?? politics.parties[0];
-  const leader = buildLeaderFromParty(rulingParty, scenario, politics.playerRole);
-  const civic = withForeignLeaders(createCivicState(politics, nations[safePlayerId], campaignSeed), scenario.startDate, nations);
+  const leader = buildLeaderFromParty(rulingParty, politics.playerRole);
+  const civic = withForeignLeaders(createCivicState(politics, nations[playerNationId], campaignSeed), FOREIGN_LEADERS_REFERENCE_DATE, nations);
+  if (territorialEconomy) civic.performance.unemployment = unemploymentRate(territorialEconomy.history.initial.national);
   const ideology = civic.ideology.history[0];
-  if (ideology) ideology.date = scenario.startDate;
-  const openingNews = createOpeningNewsEvents(scenario.startDate, civic, nations);
+  if (ideology) ideology.date = CAMPAIGN_START_DATE;
+  const openingNews = createOpeningNewsEvents(CAMPAIGN_START_DATE, civic, nations);
 
   return {
     phase,
-    scenarioId: scenario.id,
-    currentDate: scenario.startDate,
+    scenarioId: CAMPAIGN_ID,
+    currentDate: CAMPAIGN_START_DATE,
     minutesOfDay: START_MINUTES_OF_DAY,
     dayCount: 1,
-    playerNationId: safePlayerId,
+    playerNationId,
     leader,
     politics,
     civic,
     nations,
+    territorialEconomy,
     regionControllers: {},
     agenda: [],
     dueEventsToday: [],

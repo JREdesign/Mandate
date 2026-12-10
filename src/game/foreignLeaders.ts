@@ -2,7 +2,8 @@ import { characterFactory } from './characters';
 import { JANUARY_2026, JULY_2026 } from './foreignLeaderData';
 import type { CivicState, ForeignOffice, Nation, PoliticalContact } from './types';
 
-const SNAPSHOTS = { '2026-01-01': JANUARY_2026, '2026-07-01': JULY_2026 };
+export const FOREIGN_LEADERS_REFERENCE_DATE = '2026-07-01';
+const SNAPSHOTS = { '2026-01-01': JANUARY_2026, [FOREIGN_LEADERS_REFERENCE_DATE]: JULY_2026 };
 const SHARED_OFFICES: Record<string, string> = { 'Charles III': '826', 'Emmanuel Macron': '250' };
 const SCENARIO_AVATAR_COLOR = '#90a4b9';
 

@@ -20,27 +20,27 @@ test('formatClockTime formats 24h HH:MM cleanly across midnight boundaries', () 
 });
 
 test('advanceRealTimeMinutes progresses smoothly within a day and rolls over across midnight', () => {
-  const initial = createInitialGameState('multipolar-2026', '724', 'playing');
-  assert.equal(initial.currentDate, '2026-01-01');
+  const initial = createInitialGameState('playing');
+  assert.equal(initial.currentDate, '2027-01-01');
   assert.equal(initial.minutesOfDay, 480);
 
   // Intraday tick (+45 min -> 08:45, same day)
   const r1 = advanceRealTimeMinutes(initial, 45);
   assert.equal(r1.daysCrossed, 0);
-  assert.equal(r1.nextState.currentDate, '2026-01-01');
+  assert.equal(r1.nextState.currentDate, '2027-01-01');
   assert.equal(r1.nextState.minutesOfDay, 525);
   assert.equal(formatClockTime(r1.nextState.minutesOfDay), '08:45');
 
-  // Roll over midnight (+16h -> 00:45 on 2026-01-02)
+  // Roll over midnight (+16h -> 00:45 on January 2)
   const r2 = advanceRealTimeMinutes(r1.nextState, 16 * 60);
   assert.equal(r2.daysCrossed, 1);
-  assert.equal(r2.nextState.currentDate, '2026-01-02');
+  assert.equal(r2.nextState.currentDate, '2027-01-02');
   assert.equal(r2.nextState.dayCount, 2);
   assert.equal(formatClockTime(r2.nextState.minutesOfDay), '00:45');
 });
 
 test('multi-day simulation generates both national and world events with bounded metrics', () => {
-  let state = createInitialGameState('multipolar-2026', '724', 'playing', 'psoe', 'gobierno', 42);
+  let state = createInitialGameState('playing', 42);
   let nationalCount = 0;
   let worldCount = 0;
 
@@ -72,14 +72,13 @@ test('multi-day simulation generates both national and world events with bounded
 });
 
 test('animated fast-forward halts cleanly on blocking scheduled meetings and election day', () => {
-  // In this campaign a retirement and the election result share the same day.
-  let state = createInitialGameState('multipolar-2026', '724', 'playing', 'psoe', 'gobierno', 3);
+  let state = createInitialGameState('playing', 3);
   state = {
     ...state,
     agenda: [
       {
         id: 'meet-1',
-        date: '2026-01-05',
+        date: '2027-01-05',
         title: 'Consejo de Política Fiscal',
         kind: 'reunion',
         pauseOnReach: true,
@@ -101,7 +100,7 @@ test('animated fast-forward halts cleanly on blocking scheduled meetings and ele
     ticks += 1;
   }
 
-  assert.equal(state.currentDate, '2026-01-05');
+  assert.equal(state.currentDate, '2027-01-05');
   assert.equal(paused, true);
   assert.equal(state.stoppedEarlyForEvent, true);
   assert.equal(state.dueEventsToday.length, 1);
@@ -119,7 +118,7 @@ test('animated fast-forward halts cleanly on blocking scheduled meetings and ele
 
   let hitElec = false;
   for (let i = 0; i < 70 && !hitElec; i++) {
-    const tick = advanceFastForwardTick(state, '2026-06-01', 'month');
+    const tick = advanceFastForwardTick(state, '2027-06-01', 'month');
     state = tick.nextState;
     hitElec = tick.hitElection;
   }

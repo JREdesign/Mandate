@@ -7,6 +7,7 @@ import { corruptionFactors, corruptionIndex } from '../game/integrity';
 import { GAME_MENUS, SOCIETY_SECTIONS, type ReferenceWindowTarget } from '../game/navigation';
 import { explainTotal } from '../game/opinions';
 import { currentValue, valueLabel } from '../game/policies';
+import { SPAIN_REGION_PROFILES } from '../game/regionProfiles';
 import { formatRegionArea, getCityControllerId, normalizeSearchText, type LoadedWorldAtlas } from '../game/regions';
 import type { GameState, MapCity, MapRegionMeta, Nation } from '../game/types';
 import { PublicOpinion } from './CivicWorkspace';
@@ -16,6 +17,7 @@ import { NationFlag } from './NationFlag';
 import { PersonalityDirectory, type PersonalitySelectionMode } from './PersonalityDirectory';
 import { ContactCard } from './ContactCard';
 import { useDraggableWindow } from './useDraggableWindow';
+import { MetricGrid as Metrics, NationalEconomyPanel, RegionEconomyPanel, persons } from './EconomyPanels';
 
 interface ReferenceWindowProps {
   target: ReferenceWindowTarget;
@@ -26,6 +28,7 @@ interface ReferenceWindowProps {
   onMeet: (contactId: string) => void;
   onShowRegion: (region: MapRegionMeta) => void;
   onShowCity: (city: MapCity) => void;
+  onOpenRegionEconomy?: (id: string) => void;
   onClose: () => void;
 }
 
@@ -77,13 +80,16 @@ function ReferenceDirectory({ entries, searchLabel }: { entries: DirectoryEntry[
   );
 }
 
-function RegionDirectory({ state, atlas, onShowRegion }: {
+function RegionDirectory({ state, atlas, focusId, onShowRegion }: {
   state: GameState;
   atlas: LoadedWorldAtlas;
+  focusId?: string;
   onShowRegion: (region: MapRegionMeta) => void;
 }) {
   const [nationId, setNationId] = useState(state.playerNationId);
   const [query, setQuery] = useState('');
+  const [detailId, setDetailId] = useState(focusId);
+  const economy = state.territorialEconomy;
   const countries = useMemo(() => Object.keys(atlas.regionsByOriginalNation)
     .map(id => state.nations[id])
     .filter(Boolean)
@@ -95,6 +101,25 @@ function RegionDirectory({ state, atlas, onShowRegion }: {
     const matches = matchesRegion ? provinces : provinces.filter(province => normalizeSearchText(province.name).includes(term));
     return matchesRegion || matches.length ? [{ region, provinces: matches, total: provinces.length }] : [];
   });
+
+  const detail = detailId ? atlas.regionsById[detailId] : undefined;
+  if (economy && detail && economy.regions[detail.id]) {
+    const profile = SPAIN_REGION_PROFILES[detail.id];
+    const geography = [{ label: 'Superficie', value: formatRegionArea(detail.areaKm2) }];
+    if (profile) geography.push({ label: 'Capital o sede', value: profile.seat });
+    const provinces = atlas.provincesByRegionId[detail.id] ?? [];
+    if (provinces.length) geography.push({ label: 'Provincias', value: persons(provinces.length) });
+    return <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" className="civic-link" onClick={() => setDetailId(undefined)}>Volver a regiones</button>
+        <button type="button" className="civic-link" onClick={() => onShowRegion(detail)}>
+          <MapPin className="size-3.5" aria-hidden="true" /> Ver en el mapa
+        </button>
+      </div>
+      <h3 className="font-display text-lg">{detail.name}</h3>
+      <RegionEconomyPanel key={detail.id} economy={economy} regionId={detail.id} geography={geography} />
+    </div>;
+  }
 
   return (
     <>
@@ -122,9 +147,13 @@ function RegionDirectory({ state, atlas, onShowRegion }: {
                 <strong className="block text-sm font-medium">{region.name}</strong>
                 <span className="font-mono-num text-xs text-mandate-muted">{formatRegionArea(region.areaKm2)}</span>
               </div>
-              <button type="button" className="civic-link shrink-0" aria-label={`Ver ${region.name} en el mapa`} onClick={() => onShowRegion(region)}>
-                <MapPin className="size-3.5" aria-hidden="true" /> Ver en el mapa
-              </button>
+              <div className="flex flex-wrap justify-end gap-x-3 gap-y-1">
+                {economy?.regions[region.id] && <button type="button" className="civic-link"
+                  aria-label={`Consultar economía de ${region.name}`} onClick={() => setDetailId(region.id)}>Economía y empleo</button>}
+                <button type="button" className="civic-link shrink-0" aria-label={`Ver ${region.name} en el mapa`} onClick={() => onShowRegion(region)}>
+                  <MapPin className="size-3.5" aria-hidden="true" /> Ver en el mapa
+                </button>
+              </div>
             </div>
             {provinces.length > 0 && (
               <details key={term} open={term ? true : undefined} className="mt-2 pl-3">
@@ -146,7 +175,7 @@ function RegionDirectory({ state, atlas, onShowRegion }: {
   );
 }
 
-function Territory({ id, state, atlas, onShowRegion, onShowCity }: Pick<ReferenceWindowProps, 'state' | 'atlas' | 'onShowRegion' | 'onShowCity'> & {
+function Territory({ id, state, atlas, focusId, onShowRegion, onShowCity }: Pick<ReferenceWindowProps, 'state' | 'atlas' | 'focusId' | 'onShowRegion' | 'onShowCity'> & {
   id: Extract<ReferenceWindowTarget, { menu: 'territorio' }>['id'];
 }) {
   if (id === 'recursos-naturales') {
@@ -155,7 +184,7 @@ function Territory({ id, state, atlas, onShowRegion, onShowCity }: Pick<Referenc
   if (!atlas) return <p className="civic-muted">El atlas aún no está disponible.</p>;
 
   if (id === 'regiones') {
-    return <RegionDirectory state={state} atlas={atlas} onShowRegion={onShowRegion} />;
+    return <RegionDirectory state={state} atlas={atlas} focusId={focusId} onShowRegion={onShowRegion} />;
   }
 
   const entries = atlas.cities.filter(city =>
@@ -242,23 +271,22 @@ function International({ id, state, focusId, onMeet }: Pick<ReferenceWindowProps
   );
 }
 
-function Metrics({ values }: { values: { label: string; value: string }[] }) {
-  return (
-    <dl className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-      {values.map(({ label, value }) => (
-        <div key={label} className="rounded border border-mandate-border bg-mandate-raised/60 px-3 py-2.5">
-          <dt className="text-xs text-mandate-muted">{label}</dt>
-          <dd className="font-mono-num mt-1 text-base text-mandate-light">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function Indicators({ id, state, onMeet, focusId }: Pick<ReferenceWindowProps, 'state' | 'onMeet' | 'focusId'> & {
+function Indicators({ id, state, onMeet, focusId, onOpenRegionEconomy }: Pick<ReferenceWindowProps, 'state' | 'onMeet' | 'focusId' | 'onOpenRegionEconomy'> & {
   id: Extract<ReferenceWindowTarget, { menu: 'indicadores' }>['id'];
 }) {
   const nation = state.nations[state.playerNationId];
+  const laborLaws = [
+    { label: 'Atención pública al empleo', value: `${formatNumber(state.civic.attention.empleo)}/100` },
+    ...['smi', 'jornada', 'prestacion-paro'].map(lawId => ({
+      label: LAW_BY_ID[lawId].title, value: valueLabel(lawId, currentValue(state.civic, lawId)),
+    })),
+  ];
+  if (state.territorialEconomy && (id === 'economia' || id === 'demografia' || id === 'empleo' || id === 'desarrollo')) {
+    return <div className="space-y-4">
+      <NationalEconomyPanel id={id} economy={state.territorialEconomy} nation={nation} onOpenRegion={onOpenRegionEconomy} />
+      {id === 'empleo' && <section className="civic-panel"><h3>Políticas laborales vigentes</h3><Metrics values={laborLaws} /></section>}
+    </div>;
+  }
 
   switch (id) {
     case 'economia':
@@ -272,13 +300,7 @@ function Indicators({ id, state, onMeet, focusId }: Pick<ReferenceWindowProps, '
     case 'demografia':
       return <Metrics values={[{ label: 'Población total', value: `${formatNumber(nation.population)} millones` }]} />;
     case 'empleo':
-      return <Metrics values={[
-        { label: 'Atención pública al empleo', value: `${formatNumber(state.civic.attention.empleo)}/100` },
-        ...['smi', 'jornada', 'prestacion-paro'].map(lawId => ({
-          label: LAW_BY_ID[lawId].title,
-          value: valueLabel(lawId, currentValue(state.civic, lawId)),
-        })),
-      ]} />;
+      return <Metrics values={laborLaws} />;
     case 'desarrollo':
       return <Metrics values={[
         { label: 'Tecnología', value: `${formatNumber(nation.technology)}/100` },
@@ -299,7 +321,7 @@ function Indicators({ id, state, onMeet, focusId }: Pick<ReferenceWindowProps, '
   }
 }
 
-export function ReferenceWindow({ target, focusId, state, atlas, selection, onMeet, onShowRegion, onShowCity, onClose }: ReferenceWindowProps) {
+export function ReferenceWindow({ target, focusId, state, atlas, selection, onMeet, onShowRegion, onShowCity, onOpenRegionEconomy, onClose }: ReferenceWindowProps) {
   const headingId = useId();
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const menu = GAME_MENUS.find(menu => menu.id === target.menu)!;
@@ -342,9 +364,9 @@ export function ReferenceWindow({ target, focusId, state, atlas, selection, onMe
             onMeet={onMeet}
             selection={selection}
           />}
-          {target.menu === 'territorio' && <Territory id={target.id} state={state} atlas={atlas} onShowRegion={onShowRegion} onShowCity={onShowCity} />}
+          {target.menu === 'territorio' && <Territory id={target.id} state={state} atlas={atlas} focusId={focusId} onShowRegion={onShowRegion} onShowCity={onShowCity} />}
           {target.menu === 'internacional' && <International id={target.id} state={state} focusId={focusId} onMeet={onMeet} />}
-          {target.menu === 'indicadores' && <Indicators id={target.id} state={state} onMeet={onMeet} focusId={focusId} />}
+          {target.menu === 'indicadores' && <Indicators id={target.id} state={state} onMeet={onMeet} focusId={focusId} onOpenRegionEconomy={onOpenRegionEconomy} />}
         </div>
       </section>
     </div>

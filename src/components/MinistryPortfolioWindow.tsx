@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, ChevronDown, ClipboardList, FileText, HardHat, PieChart, X } from 'lucide-react';
+import { ArrowUpRight, ChartColumn, ChevronDown, ClipboardList, FileText, HardHat, PieChart, X } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { LAWS, LAW_BY_ID, TRAITS } from '../game/civicData';
 import { getMinistryTitle, type MinistryId } from '../game/ministries';
@@ -13,6 +13,7 @@ import { Explain } from './Explain';
 import { renderMinistryIcon } from './MinistryDock';
 import { VacantPortrait } from './VacantPortrait';
 import { useDraggableWindow } from './useDraggableWindow';
+import { MinistryEconomyPanel, ministryEconomyLabel } from './EconomyPanels';
 import './ministryPortfolio.css';
 
 const TABS = [
@@ -21,7 +22,7 @@ const TABS = [
   { id: 'construccion', label: 'Construcción', Icon: HardHat },
   { id: 'operaciones', label: 'Operaciones', Icon: ClipboardList },
 ] as const;
-type PortfolioTab = (typeof TABS)[number]['id'];
+type PortfolioTab = (typeof TABS)[number]['id'] | 'economia';
 
 const BILL_STATUS: Record<BillRecord['status'], string> = {
   aprobada: 'Aprobada',
@@ -81,13 +82,16 @@ interface MinistryPortfolioProps extends LegislationActions {
   focusLawId?: string;
   onPickCandidate: (target: AppointmentTarget) => void;
   onClose: () => void;
+  onOpenRegionEconomy?: (id: string) => void;
 }
 
-export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidate, onClose, ...actions }: MinistryPortfolioProps) {
+export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidate, onOpenRegionEconomy, onClose, ...actions }: MinistryPortfolioProps) {
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const { state, onMeet } = actions;
   const [sectionId, setSectionId] = useState<string | undefined>(() => focusLawId ? sectionForLaw(ministryId, focusLawId)?.id : undefined);
   const [tab, setTab] = useState<PortfolioTab>('legislacion');
+  const economyLabel = state.territorialEconomy && ministryEconomyLabel(ministryId);
+  const tabs = economyLabel ? [...TABS, { id: 'economia' as const, label: economyLabel, Icon: ChartColumn }] : TABS;
   const [openLawId, setOpenLawId] = useState(focusLawId);
   const titleId = useId();
   const sectionsId = useId();
@@ -202,7 +206,7 @@ export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidat
         </section>
 
         <nav className="portfolio-tabs" aria-label="Contenido del ministerio">
-          {TABS.map(({ id, label, Icon }) => <button key={id} type="button" aria-pressed={id === tab} onClick={() => setTab(id)}>
+          {tabs.map(({ id, label, Icon }) => <button key={id} type="button" aria-pressed={id === tab} onClick={() => setTab(id)}>
             <Icon size={16} aria-hidden="true" /> {label}
           </button>)}
         </nav>
@@ -218,7 +222,7 @@ export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidat
             </ul> : <p className="portfolio-note">{currentSection ? 'Esta sección aún no tiene historial.' : 'Aún no hay registros.'}</p>}
           </aside>
 
-          <div className="portfolio-content" ref={content} role="region" tabIndex={0} aria-label={TABS.find(item => item.id === tab)?.label}>
+          <div className="portfolio-content" ref={content} role="region" tabIndex={0} aria-label={tabs.find(item => item.id === tab)?.label}>
             {tab === 'legislacion' && <>
               <h3>Leyes disponibles</h3>
               {laws.length ? <ul className="portfolio-laws">
@@ -244,6 +248,8 @@ export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidat
               </ul> : <p className="portfolio-note">{currentSection ? 'Esta sección aún no tiene leyes disponibles.' : 'Este ministerio aún no tiene leyes disponibles.'}</p>}
             </>}
             {tab === 'presupuesto' && <PortfolioBudget state={state} ministryId={ministryId} sectionId={sectionId} />}
+            {tab === 'economia' && state.territorialEconomy && <MinistryEconomyPanel economy={state.territorialEconomy}
+              ministryId={ministryId} onOpenRegion={onOpenRegionEconomy} />}
             {(tab === 'construccion' || tab === 'operaciones') && <>
               <h3>{tab === 'construccion' ? 'Obras registradas' : 'Operaciones registradas'}</h3>
               {activityRows.length ? <ul className="portfolio-activity">

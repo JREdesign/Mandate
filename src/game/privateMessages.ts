@@ -9,10 +9,21 @@ import { getGovernmentMajorityStatus } from './politics';
 import { round1, signedPoints } from './policies';
 import type { GameState, NewsReference, PoliticalContact, PrivateMessage } from './types';
 
+export function inboxMessages(state: GameState): PrivateMessage[] {
+  return state.civic.messages.filter(message => !message.deleted);
+}
+
 export function readPrivateMessage(state: GameState, id: string): GameState {
-  if (!state.civic.messages.some(message => message.id === id && !message.read)) return state;
+  if (!state.civic.messages.some(message => message.id === id && !message.deleted && !message.read)) return state;
   return { ...state, civic: { ...state.civic, messages: state.civic.messages.map(message =>
     message.id === id ? { ...message, read: true } : message) } };
+}
+
+export function deletePrivateMessage(state: GameState, id: string): GameState {
+  if (!state.civic.messages.some(message => message.id === id && !message.deleted)) return state;
+  // Keep the record until it expires so removing it from the inbox cannot trigger a duplicate report.
+  return { ...state, civic: { ...state.civic, messages: state.civic.messages.map(message =>
+    message.id === id ? { ...message, deleted: true } : message) } };
 }
 
 export function advancePrivateMessages(state: GameState): GameState {
@@ -52,8 +63,9 @@ export function advancePrivateMessages(state: GameState): GameState {
   const agenda = state.agenda.filter(event => event.status === 'pending' && event.date <= addDays(currentDate, 7))
     .sort((a, b) => a.date.localeCompare(b.date))[0];
   const major = state.newsFeed.find(item => item.date > since && (item.id.startsWith('news-aplicacion-') || item.historical || Math.abs(item.popularityChange ?? 0) >= 1));
+  const economicUpdate = state.newsFeed.find(item => item.date > since && item.id.startsWith('news-economia-'));
   if (chief && !recent('gabinete', 7) && (latestVote || vacant.length || popularityDrop <= -1.5 || Math.abs(pollDrop) >= 1.5
-    || state.politics.censure || major || agenda || !recent('gabinete', 14))) {
+    || state.politics.censure || major || economicUpdate || agenda || !recent('gabinete', 14))) {
     const references: NewsReference[] = [{ kind: 'issue', id: top }];
     const lines = [
       `La prioridad ciudadana es «${ISSUES[top]}» (preocupación ${round1(civic.attention[top])}/100, satisfacción ${round1(civic.satisfaction[top])}/100).`,
@@ -83,13 +95,17 @@ export function advancePrivateMessages(state: GameState): GameState {
       references.push(...state.politics.brokenPactIds.map(id => ({ kind: 'party' as const, id })));
     }
     if (agenda) lines.push(`Próximo compromiso: ${agenda.title}, el ${agenda.date}.`);
+    if (economicUpdate) {
+      lines.push(economicUpdate.summary);
+      references.push(...(economicUpdate.references ?? []));
+    }
     if (major && !latestVote) {
       lines.push(`En la crónica destaca «${major.headline}».`);
       references.push(...(major.references ?? []));
     }
     const body = lines.join('\n');
     const samePriorities = previous?.body.split('\n')[0].split(' (')[0] === lines[0].split(' (')[0]
-      && !latestVote && !major && !agenda && !state.politics.censure && popularityDrop > -1.5 && Math.abs(pollDrop) < 1.5
+      && !latestVote && !major && !economicUpdate && !agenda && !state.politics.censure && popularityDrop > -1.5 && Math.abs(pollDrop) < 1.5
       && previous?.body.split('\n').slice(2).join('\n') === lines.slice(2).join('\n');
     if (!samePriorities || !recent('gabinete', 21)) {
       send(chief, 'gabinete', 'Informe de Jefatura de Gabinete', body, references);

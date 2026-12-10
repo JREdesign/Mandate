@@ -14,7 +14,7 @@ import { simulateSingleDayStep } from './simulation.ts';
 import { createInitialGameState } from './worldData.ts';
 import type { GameState } from './types.ts';
 
-const start = (seed = 42) => createInitialGameState('multipolar-2026', '724', 'playing', 'psoe', 'gobierno', seed);
+const start = (seed = 42) => createInitialGameState('playing', seed);
 
 function consistentOffices(s: GameState) {
   const people = s.civic.contacts;
