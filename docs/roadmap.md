@@ -6,6 +6,10 @@ Estado de la copia local revisada el 11 de diciembre de 2026. El [registro de de
 
 La Fase 4.2 queda completada como consolidación documental. Reúne la visión, los nueve principios permanentes y los criterios de aceptación de las próximas fases. Las decisiones D-072 a D-076 recogen la repercusión pública, la memoria política, la comprensibilidad y la revisión electoral. [Visión](vision.md) · [Principios](principios-diseno.md) · [Decisiones](decisiones.md#aprobada) · [Directrices](../AGENTS.md)
 
+## Fase 5 · Constitución y fundamentos del Estado
+
+La Constitución española ya se puede consultar y reformar durante la campaña. Comparte las audiencias y los plenos del Parlamento, actualiza el marco de autoridad y las elecciones, y guarda el historial de las reformas y las jefaturas. El catálogo es común y España tiene el único perfil jugable. La guía de la fase indica para cada artículo sus efectos actuales y las dependencias futuras. [Constitución](constitucion.md) · [Decisiones](decisiones.md#aprobada)
+
 ## Funcionalidades implementadas
 
 | Sistema | Disponible en la versión local | Alcance actual |
@@ -14,7 +18,8 @@ La Fase 4.2 queda completada como consolidación documental. Reúne la visión, 
 | Mapa y división territorial | Mapa mundial, búsqueda, fichas y atlas provincial. Capitales mundiales, las 50 capitales provinciales españolas y otras ciudades bajo control del jugador. Selector de capas con leyenda en color y marcadores de generación eléctrica, gran industria y yacimientos. | Las 19 regiones españolas muestran economía, población y balances. Los núcleos urbanos actuales proceden de catálogos. [Atlas](mapa.md) |
 | Control territorial | Unidades mínimas, controladores por identificador, herencia de control regional anterior y visualización del reparto. | La transferencia existe como operación interna probada. Quedan por desarrollar sus mecanismos jugables y la incorporación económica. [Atlas](mapa.md) |
 | Política, partidos y elecciones | Partidos y encuestas, circunscripciones y D’Hondt, elecciones ordinarias y anticipadas, escaños, legislaturas, pactos, moción de censura e investidura. | Reglas provisionales del prototipo español con Congreso de 350 escaños. [Futuro sistema electoral](simulacion.md#futuro-sistema-electoral) |
-| Parlamento y leyes | Hemiciclo, debate y plenos, catálogo de valores y variantes, reacción de grupos, negociación y votación ordinaria por mayoría simple. Historial de proyectos y texto vigente con ejecución gradual. | Una medida admite un valor o índice de variante. Constitución ofrece un acceso informativo para el sistema futuro. [Arquitectura](arquitectura.md) |
+| Parlamento y leyes | Hemiciclo, debate y plenos, catálogo de valores y variantes, reacción de grupos, negociación y votación ordinaria por mayoría simple cuando procede. Historial de proyectos y texto vigente con ejecución gradual. | Cada medida admite un valor o índice de variante. La vía de aprobación y la compatibilidad con los derechos ya declarados se consultan en el marco constitucional. [Arquitectura](arquitectura.md) |
+| Constitución | 34 artículos con alternativas, perfil inicial de España, reformas conjuntas, tres procedimientos, jefaturas y transiciones, adaptación electoral, reconocimiento jurídico, crónica y registro persistente. | Compatibilidad ordinaria inicial, cambios de calendario y autoridad efectivos. Los mecanismos definitivos de designación, justicia y competencias territoriales dependen de sus fases. [Constitución](constitucion.md) |
 | Ministerios y cargos | 17 carteras con secciones, leyes asociadas, gasto estimado, efectividad del titular, vacantes, nombramientos, destituciones y relevo de cargos. | Industria y Transporte gestionan proyectos propios en Construcción y Operaciones. [Presidencia](presidencia-y-sociedad.md) · [Interfaz](interfaz.md) |
 | Personalidades y organizaciones | Directorios, cargos y afiliaciones, relaciones, portavoces, organizaciones con intereses y estados básicos de movilización, y jefaturas extranjeras de los cortes de 2026. | Los cargos extranjeros usan catálogos fechados. La simulación institucional detallada se concentra en España. [Presidencia](presidencia-y-sociedad.md) |
 | Inquietudes, popularidad e ideología | Preocupación y satisfacción por tema, factores de aprobación, relación con las encuestas, dos ejes ideológicos y repercusiones diferidas. | Los índices y coeficientes representan la calibración del modelo vigente. [Presidencia](presidencia-y-sociedad.md) |
@@ -34,7 +39,7 @@ La Fase 4.2 queda completada como consolidación documental. Reúne la visión, 
 - **Regiones y ciudades.** Representantes territoriales, ciudades dinámicas y visualización gradual de la transformación económica y demográfica en el mapa.
 - **Producción y empresas.** Empresas destacadas y representantes, intervención sobre sectores y empresas, subvenciones y exenciones específicas, nacionalizaciones y privatizaciones, y propiedad pública, privada y mixta.
 - **Trabajo y migración.** Política migratoria y restricciones laborales ligadas a la ejecución de obras e infraestructuras.
-- **Estado.** Constitución adaptable con reformas por mayoría de dos tercios en el modelo inicial. Los artículos y las reglas concretas se diseñarán en una fase propia.
+- **Estado.** Desarrollar los procedimientos definitivos de sucesión y designación de jefaturas, competencias territoriales, Justicia, garantías y emergencias según la Constitución vigente. Ampliar el catálogo de perfiles nacionales al habilitar cada país. [Constitución](constitucion.md#alcance-pendiente)
 - **Actores autónomos.** Demandas sindicales y asociativas, iniciativa de empresarios, representantes territoriales, oposición, dirigentes extranjeros y organizaciones internacionales. Las manifestaciones, huelgas y otras movilizaciones tendrán un desarrollo específico. [Iniciativas](iniciativa-y-demandas.md)
 - **Repercusión pública.** Evaluar su relevancia, alcance y visibilidad en todos los sistemas y extender la cobertura y las reacciones por colectivos donde corresponda. [Repercusiones públicas](presidencia-y-sociedad.md#repercusión-pública-y-mediática)
 - **Memoria política.** Conservar valoraciones colectivas de hechos y resultados relevantes con persistencia propia. Quedan por definir la selección, intensidad, duración y actualización de los recuerdos, así como su influencia sobre voto y participación. [Memoria](presidencia-y-sociedad.md#memoria-política-pendiente)
@@ -48,7 +53,7 @@ La Fase 4.2 queda completada como consolidación documental. Reúne la visión, 
 - **Empresas e intervención.** Valoración y funcionamiento de las empresas destacadas y mecanismos de nacionalización, privatización y participación pública.
 - **Energía y comercio.** Comercio interior y exterior detallado, formación de precios, contratos, redes, almacenamiento y cadenas de transformación ampliadas.
 - **Economía pública.** Ingresos, gastos, presupuestos estatales y asignaciones ministeriales, financiación, déficit, deuda, tesorería, moneda y presentación de magnitudes.
-- **Constitución y legislación.** Catálogo de artículos, variantes, reglas institucionales, competencias territoriales y autonomía, compatibilidad constitucional, dependencias entre leyes y duraciones de ejecución específicas.
+- **Constitución y legislación.** Concretar competencias regionales, autonomía y cumplimiento efectivo. Ampliar las comprobaciones de compatibilidad a futuras medidas y definir disposiciones ordinarias, dependencias entre leyes y duraciones de ejecución específicas.
 - **Demografía, obras e interfaz.** Umbrales urbanos, ritmos de crecimiento, parámetros de coste y plazo base de obra e indicadores definitivos de la barra superior.
 
 [Cuestiones abiertas](decisiones.md#pendiente-de-debate)
@@ -63,9 +68,15 @@ Revisar la cuota actual del 23 % del empleo regional de construcción para que l
 
 Conservar la propuesta original y el historial de recomendaciones en el expediente. Actualizar la evaluación y la actuación recomendada según la situación real, con mensajes coherentes con el expediente y acciones adecuadas a la evaluación vigente. [Actualización de recomendaciones](iniciativa-y-demandas.md#actualización-pendiente-de-las-recomendaciones)
 
-## Siguiente fase propuesta
+## Orden de desarrollo
 
-**Empresas, propiedad e intervención económica** es la siguiente fase propuesta. Parte del diseño de empresas destacadas, formas de propiedad y herramientas de intervención. La valoración y los mecanismos concretos deberán definirse como parte de su alcance. El orden de las ampliaciones posteriores sigue abierto. [Modelo de empresas](simulacion.md#empresas-intervención-y-propiedad)
+- **Fases 1 a 4.2.** Base jugable, economía, recursos, construcción y consolidación de la visión.
+- **Fase 5.** Constitución y fundamentos del Estado.
+- **Fase 6.** Empresas, propiedad e intervención económica. Es la siguiente fase acordada. La valoración y los instrumentos concretos se acotarán en su diseño. [Modelo de empresas](simulacion.md#empresas-intervención-y-propiedad)
+- **Fase 7 propuesta.** Comercio interior y exterior.
+- **Fase 8 propuesta.** Presupuestos, fiscalidad y deuda pública.
+
+El orden desde la Fase 7 es provisional. La deuda técnica B y C y los demás pendientes siguen su planificación.
 
 ## Futuras ampliaciones
 
@@ -73,7 +84,7 @@ Conservar la propuesta original y el historial de recomendaciones en el expedien
 - Desarrollar el mantenimiento, el deterioro periódico y la integración presupuestaria de los costes de conservación. [Construcción](construccion-infraestructuras.md#interfaz-y-límites)
 - Desarrollar la exploración y ampliar el alcance de las actuaciones sobre instalaciones. Concretar el árbol científico y las vías de acceso a tecnología.
 - Desarrollar presupuesto, representantes territoriales, evolución de ciudades e indicadores nacionales definitivos.
-- Definir las características propias de los medios de comunicación y desarrollar la libertad de prensa, la censura y el control gubernamental. [Repercusiones públicas](presidencia-y-sociedad.md#repercusión-pública-y-mediática)
+- Definir las características propias de los medios de comunicación y ampliar el control de las publicaciones, la censura y la propiedad mediática sobre la base de las disposiciones vigentes. [Repercusiones públicas](presidencia-y-sociedad.md#repercusión-pública-y-mediática)
 - Desarrollar otros países jugables y profundizar en el control, la ocupación, la soberanía y la integración territorial.
 - Ampliar la diplomacia, las organizaciones internacionales y transnacionales, los acuerdos comerciales, las sanciones y los embargos.
 - Desarrollar las mecánicas militares y territoriales previstas cuando se apruebe su alcance.

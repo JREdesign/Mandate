@@ -7,6 +7,8 @@ import type { GameState, PoliticalContact } from '../game/types';
 import { ContactPortrait } from './ContactPortrait';
 import { AffiliationLogo } from './AffiliationLogo';
 import { Explain, ModifierRows } from './Explain';
+import { institutionalOfficeTitle } from '../game/constitution/transitions';
+import { ORGANIZATION_STATUS_LABELS, organizationStatus } from '../game/constitution/rules';
 
 export function ContactCard({ state, contact, note, onMeet, organizationFirst, selecting }: {
   state: GameState; contact: PoliticalContact; note?: ReactNode; onMeet: (id: string) => void; organizationFirst?: boolean; selecting?: boolean;
@@ -15,7 +17,8 @@ export function ContactCard({ state, contact, note, onMeet, organizationFirst, s
   const organization = contact.kind === 'social' ? GROUP_BY_ID[contact.affiliationId] : undefined;
   const groupOpinion = organization && groupExplanation(state, organization.id);
   const affiliation = contactOrganization(contact, state.politics);
-  const role = contactRole(state.civic, contact);
+  const role = institutionalOfficeTitle(state, contact) ?? contactRole(state.civic, contact);
+  const legalStatus = organization && organizationStatus(state.constitution.provisions, organization.category);
   const info = <>
     <span className="tooltip-copy">{role}{contact.foreignOffice ? ` · ${state.nations[contact.nationId ?? '']?.name ?? ''}`
       : <> · {contact.age} años<br />{axisLabel(contact.axis)} · {contact.faith}<br />Carisma {contact.charisma} · Influencia {contact.influence}</>}</span>
@@ -35,7 +38,8 @@ export function ContactCard({ state, contact, note, onMeet, organizationFirst, s
     <Explain title={`Relación de ${contact.name} contigo`} content={<ModifierRows modifiers={opinion.modifiers} />}>
       <span className={`relation-value ${opinion.value >= 60 ? 'opinion-good' : opinion.value < 40 ? 'opinion-bad' : ''}`}>{Math.round(opinion.value)}</span>
     </Explain>
-    {note && <small className="contact-note">{note}</small>}
+    {(note || legalStatus && legalStatus !== 'libre') && <small className="contact-note">{note}{note && legalStatus && legalStatus !== 'libre' && ' · '}
+      {legalStatus && legalStatus !== 'libre' && ORGANIZATION_STATUS_LABELS[legalStatus]}</small>}
     {organization && groupOpinion && <Explain title={organization.name} content={<>
       <span className="tooltip-copy">{organization.description}<br />Implantación o audiencia de escenario {organization.members.toLocaleString('es-ES')} M · Alcance {organization.reach}/100</span>
       <span className="tooltip-subtitle">Opinión de la organización · {groupOpinion.value}/100</span>

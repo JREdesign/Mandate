@@ -53,7 +53,7 @@ export function transferInternalResidents(origin: RegionEconomy, destination: Re
   ];
 }
 
-export function evolvePopulation(region: RegionEconomy, attraction: number, retirementShift: number): RegionEconomy {
+export function evolvePopulation(region: RegionEconomy, attraction: number, retirementShift: number, externalMobility = 1): RegionEconomy {
   const { population, active } = region;
   const survival: PopulationStock = {
     children: population.children - Math.round(population.children * .00035 * region.mortalityScale / 12),
@@ -64,8 +64,8 @@ export function evolvePopulation(region: RegionEconomy, attraction: number, reti
   const ofAge = Math.round(survival.children / (16 * 12));
   const older = Math.round(survival.adults / (49 * 12));
   const aged = { children: survival.children + births - ofAge, adults: survival.adults + ofAge - older, seniors: survival.seniors + older };
-  const immigration = Math.round(populationSize(population) * region.immigrationRate * clamp(1 + attraction * .28, .55, 1.38) / 12);
-  const emigration = Math.round(populationSize(population) * region.emigrationRate * clamp(1 - attraction * .24, .65, 1.45) / 12);
+  const immigration = Math.round(populationSize(population) * region.immigrationRate * clamp(1 + attraction * .28, .55, 1.38) * externalMobility / 12);
+  const emigration = Math.round(populationSize(population) * region.emigrationRate * clamp(1 - attraction * .24, .65, 1.45) * externalMobility / 12);
   const departed = takePopulation(aged, emigration);
   const [children, adults, seniors] = allocateGrades(immigration, [.14, .80, .06]);
   const nextPopulation = addPopulation(addPopulation(aged, departed, -1), { children, adults, seniors });
@@ -104,7 +104,7 @@ export function trainWorkers(active: Counts, education: number): Counts {
   return [active[0] - toMedium + toBasic, active[1] + toMedium - toHigh - toBasic + loseHigh, active[2] + toHigh - loseHigh];
 }
 
-export function migrateInternally(regions: Record<string, RegionEconomy>, attractions: Record<string, number>): Record<string, RegionEconomy> {
+export function migrateInternally(regions: Record<string, RegionEconomy>, attractions: Record<string, number>, mobility = 1): Record<string, RegionEconomy> {
   const result = { ...regions };
   const all = Object.values(regions);
   if (all.length < 2) return result;
@@ -116,7 +116,7 @@ export function migrateInternally(regions: Record<string, RegionEconomy>, attrac
   for (const origin of all) {
     const gap = average - attractions[origin.id];
     if (gap <= .02) continue;
-    const departures = Math.round(populationSize(origin.population) * clamp(gap * .013, 0, .012) / 12);
+    const departures = Math.round(populationSize(origin.population) * clamp(gap * .013, 0, .012) * mobility / 12);
     const moves = allocatePeople(departures, weights);
     receivers.forEach((destination, i) => {
       if (!moves[i]) return;

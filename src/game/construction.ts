@@ -10,6 +10,7 @@ import { accessScore, corridorDemand, transportAccessibility } from './transport
 import { routeOptions, validateCorridor, type TransportGeography } from './transportGeography';
 import { constructionControl, estimateConstructionWork, isOpenProject, planConstructionMonth, projectInputs, workDue } from './constructionWork';
 import { advanceTerritorialDay } from './economy/model';
+import { canExerciseExecutive } from './constitution/rules';
 import { announceConstruction } from './constructionPublicity';
 
 type Action = 'construir' | 'ampliar' | 'modernizar' | 'rehabilitar' | 'desmantelar';
@@ -234,6 +235,7 @@ export function evaluateConstruction(state: GameState, proposal: ConstructionPro
 }
 
 export function proposeConstruction(state: GameState, proposal: ConstructionProposal, geography?: TransportGeography): GameState {
+  if (!canExerciseExecutive(state)) return state;
   const { project } = prepareConstruction(state, proposal, geography);
   if (!project) return state;
   project.due = workDue(state.currentDate, 1, estimateConstructionWork(state, project).rate);
@@ -244,6 +246,7 @@ export function proposeConstruction(state: GameState, proposal: ConstructionProp
 }
 
 export function setFacilityOperation(state: GameState, id: string, operation: 'inactiva' | 'operativa' | 'cerrada'): GameState {
+  if (!canExerciseExecutive(state)) return state;
   const economy = state.territorialEconomy;
   const resources = economy?.resources;
   const site = resources?.facilities[id];
@@ -258,6 +261,7 @@ export function setFacilityOperation(state: GameState, id: string, operation: 'i
 }
 
 export function setTransportOperation(state: GameState, id: string, status: TransportAsset['status']): GameState {
+  if (!canExerciseExecutive(state)) return state;
   const asset = transportNetwork(state.construction?.transport).find(item => item.id === id);
   if (!asset || asset.status === status || asset.status === 'cerrada'
     || !(asset.territory ?? asset.points).every(unit => constructionControl(state, unit))) return state;
@@ -266,6 +270,7 @@ export function setTransportOperation(state: GameState, id: string, status: Tran
     operations: [...(construction.operations ?? []), { id, date: state.currentDate, status }].slice(-200) } };
 }
 export function setConstructionStatus(state: GameState, id: string, status: 'planificado' | 'suspendido' | 'cancelado'): GameState {
+  if (!canExerciseExecutive(state)) return state;
   const construction = state.construction;
   const project = construction?.projects.find(item => item.id === id);
   if (!construction || !project || !isOpen(project) || project.status === status || status === 'planificado' && project.status !== 'suspendido') return state;

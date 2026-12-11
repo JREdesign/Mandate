@@ -2,6 +2,7 @@ import { getMinistryTitle, MINISTRIES } from './ministries';
 import { clamp, policyMagnitude } from './policies';
 import { addDemandImpulse, applyMaterialPolicy, hasMaterialPolicy } from './economy/model';
 import type { CivicState, GameState, PolicyImpact } from './types';
+import { constitutionalLawConflict } from './constitution/ordinaryLaw';
 
 const IMPACT_METRICS = ['inflation', 'gdpGrowth', 'stability', 'technology'] as const;
 const LIMITS = { inflation: [.2, 24], gdpGrowth: [-6, 10], stability: [15, 98], technology: [20, 99] } as const;
@@ -32,11 +33,12 @@ export function advancePolicyExecution(state: GameState) {
   const completed: { policyId: string; ministryId: string; label: string; effectiveness: number }[] = [];
   const impacts: PolicyImpact = { inflation: 0, gdpGrowth: 0, stability: 0, technology: 0 };
   for (const [id, program] of Object.entries(policyExecution)) {
+    const text = state.civic.enacted[id];
+    if (text && constitutionalLawConflict(state, text)) continue;
     const increment = ministryManagement(state.civic, program.ministryId).effectiveness / 100 / 28;
     const progress = Math.min(1, program.progress + increment + 1e-12);
     const remaining = { ...program.remaining };
     const ratio = (progress - program.progress) / (1 - program.progress);
-    const text = state.civic.enacted[id];
     const material = economy && text && hasMaterialPolicy(id);
     if (economy && text && material) economy = applyMaterialPolicy(economy, id, policyMagnitude(text), ratio);
     for (const metric of IMPACT_METRICS) {

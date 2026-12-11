@@ -15,6 +15,8 @@ import { buildTransportGraph, corridorConnection, nodeKey } from './transportNet
 import { projectProblem } from './constructionWork';
 import { terminalMetrics, transportInitiatives } from './transportInitiatives';
 import type { GameState, PoliticalContact, PrivateMessage } from './types';
+import { constitutionArticle } from './constitution/model';
+import { governmentTermEnd } from './constitution/rules';
 
 export const INITIATIVE_RULES = {
   minPriority: 49, minChannelDays: 26, globalPerReview: 2, activePerActorScope: 4,
@@ -36,7 +38,31 @@ const ministry = (scope: MinistryId, observe: Detector['observe']): Detector => 
     } }] : [];
   },
 });
-const DETECTORS = [ministry('industria', industryInitiatives), ministry('transporte', transportInitiatives)];
+function officeNeedsReview(state: GameState, office: 'state' | 'government') {
+  if (office === 'state') return !state.constitution.headOfState;
+  const expiry = governmentTermEnd(state);
+  return !!expiry && expiry <= state.currentDate;
+}
+
+const institutional: Detector = {
+  observe: state => (['state', 'government'] as const).filter(office => officeNeedsReview(state, office)).map(office => {
+    const reference = constitutionArticle(office === 'state' ? 'designacion-estado' : 'mandato-gobernante');
+    return {
+      situationId: `constitucion:${office}`, objective: { kind: 'constitutional-office', office },
+      kind: 'advertencia', priority: 76, persistence: 1, facts: [], references: [reference], action: { kind: 'reference', reference },
+      title: office === 'state' ? 'Jefatura del Estado vacante' : 'Revisión del mandato del Gobierno',
+      summary: office === 'state' ? 'La jefatura del Estado sigue vacante. La ficha constitucional recoge el cauce de designación y las opciones de continuidad.'
+        : 'El mandato ha alcanzado su fecha de término. La Constitución y el historial de mandatos determinan las opciones de relevo.',
+    };
+  }),
+  issuers: state => {
+    if (state.politics.playerRole !== 'gobierno') return [];
+    const person = state.civic.contacts.find(contact => contact.postId === 'asesor-gabinete' && isAvailablePerson(contact));
+    return person ? [{ scopeId: 'presidencia', person, actor: { personId: person.id, name: person.name, post: contactRole(state.civic, person) } }] : [];
+  },
+};
+
+const DETECTORS = [ministry('industria', industryInitiatives), ministry('transporte', transportInitiatives), institutional];
 const empty = (): InitiativeState => ({ entries: [], signals: {}, recent: {}, lastChannel: {} });
 export const activeInitiative = (entry: Initiative) => !entry.closedOn;
 
@@ -71,6 +97,9 @@ function review(state: GameState, entry: Initiative, geography?: TransportGeogra
   const record = resources && latestResources(resources);
   const ongoing = relatedWork(state, entry);
   switch (objective.kind) {
+    case 'constitutional-office':
+      if (!officeNeedsReview(state, objective.office)) return resolved('El puesto ha sido cubierto o el mandato vigente vuelve a estar dentro de su plazo.');
+      break;
     case 'power':
       if (!record) return withdrawn('El balance de energía ha dejado de estar disponible.');
       if (powerMetric(record, objective.measure) <= objective.limit && uncovered(record.power) < .018) {

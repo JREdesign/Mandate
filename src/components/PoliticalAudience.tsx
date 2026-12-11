@@ -9,7 +9,8 @@ import { activeAppointment, isAvailablePerson, isMeetingSlotOpen, MEETING_SLOTS,
 import { organizationMemberships, partyMembership } from '../game/affiliations';
 import { appointmentIncompatibility, canDismiss } from '../game/personnel';
 import { relationshipExplanation } from '../game/opinions';
-import { lawTitle } from '../game/policies';
+import { matterTitle, parliamentaryMatters, isReformMatter } from '../game/parliament';
+import { institutionalOfficeTitle } from '../game/constitution/transitions';
 import { corruptionFactors, corruptionIndex } from '../game/integrity';
 import { explainTotal } from '../game/opinions';
 import type { CivicIssue, GameState, MeetingAction, PoliticalContact, ScheduledEvent } from '../game/types';
@@ -42,7 +43,8 @@ export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegi
   const [confirmDismissal, setConfirmDismissal] = useState(false);
   const [confirmReplacement, setConfirmReplacement] = useState(false);
   const [topic, setTopic] = useState<Topic>(target && active ? 'government' : 'conversation');
-  const [billId, setBillId] = useState(state.civic.bills[0]?.id ?? '');
+  const matters = parliamentaryMatters(state);
+  const [billId, setBillId] = useState(matters[0]?.id ?? '');
   const [assignment, setAssignment] = useState(target?.postId ?? target?.portfolioId ?? 'hacienda');
   useEffect(() => {
     const node = dialog.current;
@@ -53,8 +55,9 @@ export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegi
   const opinion = relationshipExplanation(state, contact);
   const today = contact.interactions.filter(i => i.date === state.currentDate);
   const ministry = MINISTRIES.find(item => item.id === assignment);
+  const selectedMatter = matters.find(matter => matter.id === billId) ?? matters[0];
   const subject = {
-    billId: state.civic.bills.some(b => b.id === billId) ? billId : state.civic.bills[0]?.id,
+    billId: selectedMatter?.id,
     portfolioId: ministry?.id,
     postId: ministry ? undefined : assignment,
   };
@@ -78,7 +81,7 @@ export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegi
     <div className="audience-body">
       <div className="audience-identity"><Explain title={contact.name} content={<><span className="tooltip-copy">{contact.foreignOffice ? 'Atributos de simulación' : `${contact.age} años · ${contact.faith}`} · Influencia {contact.influence}/100</span><ModifierRows modifiers={opinion.modifiers} /></>}>
         <span className="audience-portrait"><ContactPortrait person={contact} state={state} /></span></Explain>
-        <div><div className="civic-kicker">{contactRole(state.civic, contact)}</div><h2 id="audience-name">{contact.name}</h2>
+        <div><div className="civic-kicker">{institutionalOfficeTitle(state, contact) ?? contactRole(state.civic, contact)}</div><h2 id="audience-name">{contact.name}</h2>
           {org && <strong>{contactOrganization(contact, state.politics)}</strong>}<p>{contact.foreignOffice ? state.nations[contact.nationId ?? '']?.name : TRAITS[contact.trait]}</p></div>
         <Explain title="Relación contigo" content={<ModifierRows modifiers={opinion.modifiers} />}><span className="audience-relation"><b className={opinion.value >= 60 ? 'opinion-good' : opinion.value < 40 ? 'opinion-bad' : ''}>{Math.round(opinion.value)}</b><small>/100 contigo</small></span></Explain>
       </div>
@@ -125,7 +128,7 @@ export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegi
       <nav className="audience-topics" aria-label="Asunto de la conversación">{([['conversation', 'Conversación'], ['legislation', 'Política'], ['reserved', 'Reservado'], ['government', 'Gobierno']] as const).filter(([id]) => actions[id].length).map(([id, label]) =>
         <button type="button" key={id} aria-pressed={currentTopic === id} onClick={() => setTopic(id)}>{label}</button>)}</nav>
       {(currentTopic === 'legislation' || currentTopic === 'reserved' && actions.reserved.includes('sobornar')) && <label className="measure-field">Proyecto que deseas tratar<select className="civic-select" aria-label="Proyecto para negociar" value={subject.billId ?? ''} onChange={e => setBillId(e.target.value)}>
-        {!state.civic.bills.length && <option value="">Sin proyectos en tramitación</option>}{state.civic.bills.map(b => <option key={b.id} value={b.id}>{lawTitle(b)}</option>)}</select></label>}
+        {!matters.length && <option value="">Sin proyectos en tramitación</option>}{matters.map(matter => <option key={matter.id} value={matter.id}>{matterTitle(matter)}</option>)}</select></label>}
       {currentTopic === 'government' && <label className="measure-field">Puesto que deseas ofrecer<select aria-label="Puesto gubernamental" className="civic-select" value={assignment} onChange={e => { setAssignment(e.target.value); setConfirmReplacement(false); }}>
         <optgroup label="Ministerios">{MINISTRIES.map(m => <option key={m.id} value={m.id}>{m.name}{!state.civic.cabinet[m.id] ? ' · Vacante' : ''}</option>)}</optgroup>
         <optgroup label="Personal vacante">{Object.values(state.civic.vacantPosts).filter(post => post.kind !== 'ministro' && !appointmentIncompatibility(state, contact, post.postId))
@@ -137,7 +140,8 @@ export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegi
         Si acepta, nombrar a alguien de tu círculo personal puede elevar la corrupción percibida hasta {contact.familyRole ? 18 : 12} puntos.
       </p>}
       <div className="audience-actions">{actions[currentTopic].map(action => {
-        const item = MEETING_ACTIONS[action];
+        const item = action === 'negociar' && selectedMatter && isReformMatter(selectedMatter)
+          ? { title: 'Negociar el respaldo', description: 'Dialogar sobre los artículos presentados y pedir el respaldo al texto completo.' } : MEETING_ACTIONS[action];
         const unavailable = meetingUnavailable(state, contact, action, subject);
         const assessment = meetingAssessment(state, contact, action, subject);
         return <Explain key={action} title={item.title} content={<><span className="tooltip-copy">{unavailable ?? item.description}</span>{!unavailable && <><span className="tooltip-subtitle">Probabilidad de aceptación {assessment.value} %</span><ModifierRows modifiers={assessment.modifiers} /></>}</>}>

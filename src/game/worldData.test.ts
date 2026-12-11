@@ -48,7 +48,7 @@ test('the preview and a new campaign initialize all systems on the single Januar
     assert.equal(state.scenarioId, CAMPAIGN_ID);
     assert.equal(formatCalendarDateShort(state.currentDate), '1 ene 2027');
     assert.equal(state.politics.legislatureStartDate, state.currentDate);
-    assert.ok(state.politics.nextScheduledElectionDate.startsWith('2031-01-'));
+    assert.ok(state.politics.nextScheduledElectionDate?.startsWith('2031-01-'));
     assert.equal(state.territorialEconomy?.history.initial.date, state.currentDate);
     assert.equal(state.territorialEconomy?.lastProcessedDate, state.currentDate);
     assert.equal(state.civic.ideology.history[0].date, state.currentDate);

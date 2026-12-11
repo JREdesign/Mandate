@@ -143,6 +143,7 @@ export interface SimulatedNewsEvent {
   /** Concise parameter impact labels (e.g. "Estabilidad +1", "Inflación -0.2%") */
   impacts: string[];
   sourceOrganizationId?: string;
+  editorialTone?: 'favorable' | 'critica' | 'informativa';
   references?: NewsReference[];
   issueChanges?: IssueChange[];
   popularityChange?: number;
@@ -154,7 +155,7 @@ export interface SimulatedNewsEvent {
 }
 
 export type NewsReference =
-  | { kind: 'person' | 'organization' | 'party' | 'ministry' | 'nation' | 'law' | 'region' | 'facility' | 'deposit' | 'resource' | 'city' | 'transport' | 'project'; id: string }
+  | { kind: 'person' | 'organization' | 'party' | 'ministry' | 'nation' | 'law' | 'region' | 'facility' | 'deposit' | 'resource' | 'city' | 'transport' | 'project' | 'constitutional-article' | 'constitutional-reform'; id: string }
   | { kind: 'issue'; id: CivicIssue };
 
 export interface IssueChange {
@@ -169,7 +170,7 @@ export interface OrganizationReaction {
   reason: string;
 }
 
-export type RepercussionKind = 'declaracion' | 'entrevista' | 'reunion' | 'escandalo' | 'ley' | 'presupuesto' | 'economia' | 'obra';
+export type RepercussionKind = 'declaracion' | 'entrevista' | 'reunion' | 'escandalo' | 'ley' | 'presupuesto' | 'economia' | 'obra' | 'reforma';
 
 export interface PendingRepercussion {
   id: string;
@@ -200,6 +201,7 @@ export interface PopularityRepercussion {
 export type ScheduledEventKind =
   | 'reunion'
   | 'votacion_ley'
+  | 'votacion_constitucional'
   | 'cumbre'
   | 'elecciones'
   | 'evento';
@@ -313,11 +315,11 @@ export interface PoliticalSystemState {
   totalSeats: number;
   absoluteMajority: number;
   electoralThresholdPct: number;
-  mandateYears: number;
+  mandateYears: number | null;
   legislatureNumber: number;
   legislatureStartDate: string;
-  /** Ordinary 4-year election Sunday YYYY-MM-DD */
-  nextScheduledElectionDate: string;
+  /** Ordinary election date when the Constitution provides for one. */
+  nextScheduledElectionDate: string | null;
   /** Active election day when early elections are called or campaign is underway */
   calledElectionDate: string | null;
   playerRole: PlayerPoliticalRole;
@@ -472,6 +474,7 @@ export interface BillRecord extends BillText {
   date: string;
   status: 'aprobada' | 'rechazada' | 'retirada';
   result?: VoteResult;
+  authority?: 'ejecutiva';
 }
 
 export interface CivicState {
@@ -479,7 +482,7 @@ export interface CivicState {
   seed: number;
   nextPersonNumber: number;
   corruption: { base: number; incidents: OpinionModifier[] };
-  plenary: { queue: string[]; result: BillRecord | null };
+  plenary: { queue: string[]; result: BillRecord | import('./constitution/model').ReformRecord | null };
   president: {
     axis: number;
     socialAxis: number;
@@ -538,6 +541,7 @@ export interface GameState {
   playerNationId: string;
   leader: LeaderProfile;
   politics: PoliticalSystemState;
+  constitution: import('./constitution/model').ConstitutionState;
   civic: CivicState;
   nations: Record<string, Nation>;
   territorialEconomy?: TerritorialEconomy;

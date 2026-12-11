@@ -3,6 +3,10 @@ import { Landmark } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { computeHemicycleLayout, getGovernmentMajorityStatus } from '../game/politics';
 import { lawTitle } from '../game/policies';
+import { parliamentaryMatters } from '../game/parliament';
+import { reformTitle, requiredReformVotes } from '../game/constitution/model';
+import { institutionalRules } from '../game/constitution/rules';
+import { ConstitutionalChanges } from './ConstitutionReforms';
 import type { GameState, PoliticalParty, VoteResult } from '../game/types';
 import { useDraggableWindow } from './useDraggableWindow';
 
@@ -26,18 +30,19 @@ export function PactWarning({ state, party, onCancel, onConfirm }: { state: Game
   const before = getGovernmentMajorityStatus(state.politics).coalitionSeats;
   const seats = before - party.seats;
   const minority = seats < state.politics.absoluteMajority;
+  const censure = institutionalRules(state.constitution.provisions).censure;
   return <ParliamentaryDialog labelledBy="pact-warning-title" heading="Gobierno e investidura" cancel={onCancel}>
     <div className="session-body"><h2 id="pact-warning-title">Romper el pacto con {party.acronym}</h2>
       <p>El bloque de Gobierno pasará de <strong>{before} a {seats} escaños</strong>. La mayoría absoluta está en {state.politics.absoluteMajority}.</p>
       <p>{party.acronym} votará en contra de tus leyes durante el resto de esta legislatura.</p>
-      <p>{minority ? 'El Gobierno quedará en minoría. La oposición bloqueará sus proyectos mientras no reúnas otra mayoría y tus antiguos socios podrán presentar una moción de censura para convocar elecciones.' : 'Conservarás la mayoría parlamentaria con tus apoyos actuales.'}</p>
+      <p>{minority ? `El Gobierno quedará en minoría. La oposición bloqueará sus proyectos mientras no reúnas otra mayoría.${censure ? ' Tus antiguos socios podrán presentar una moción de censura.' : ''}` : 'Conservarás la mayoría parlamentaria con tus apoyos actuales.'}</p>
       <footer><button className="civic-link" autoFocus onClick={onCancel}>Mantener el pacto</button><button className="civic-primary" onClick={onConfirm}>Confirmar ruptura</button></footer>
     </div>
   </ParliamentaryDialog>;
 }
 
 const colors = { yes: '#68bc90', no: '#e17979', abstain: '#d8ba78', waiting: '#344859' };
-function ChamberCount({ state, vote, onContinue }: { state: GameState; vote?: VoteResult; onContinue: () => void }) {
+function ChamberCount({ state, vote, outcome, onContinue }: { state: GameState; vote?: VoteResult; outcome?: string; onContinue: () => void }) {
   const seats = useMemo(() => {
     const counted: Record<string, number> = {};
     return computeHemicycleLayout(state.politics.parties, state.politics.totalSeats).map(point => {
@@ -69,7 +74,7 @@ function ChamberCount({ state, vote, onContinue }: { state: GameState; vote?: Vo
       <text x="210" y="181" textAnchor="middle">{revealed} / {seats.length}</text>
     </svg>
     <div className="roll-totals"><span><i style={{ background: colors.yes }} />{totals.yes} sí</span><span><i style={{ background: colors.no }} />{totals.no} no</span><span><i style={{ background: colors.abstain }} />{totals.abstain} abst.</span></div>
-    {vote && <div className="session-outcome" aria-live="polite">{complete ? (vote.yes > vote.no ? 'Ley aprobada' : 'Ley rechazada') : 'Votación en curso…'}</div>}
+    {vote && <div className="session-outcome" aria-live="polite">{complete ? outcome : 'Votación en curso…'}</div>}
     <footer>{vote && !complete ? <button className="civic-link" onClick={() => setRevealed(seats.length)}>Ver resultado</button>
       : <button className="civic-primary" onClick={onContinue} autoFocus>{!vote ? 'Comenzar la votación' : state.civic.plenary.queue.length ? 'Siguiente votación' : 'Volver al despacho'}</button>}</footer>
   </>;
@@ -77,12 +82,19 @@ function ChamberCount({ state, vote, onContinue }: { state: GameState; vote?: Vo
 
 export function PlenarySession({ state, cast, acknowledge }: { state: GameState; cast: (id: string) => void; acknowledge: (id: string) => void }) {
   const { queue, result } = state.civic.plenary;
-  const text = result ?? state.civic.bills.find(b => b.id === queue[0]);
+  const text = result ?? parliamentaryMatters(state).find(item => item.id === queue[0]);
   if (!text) return null;
+  const reform = 'changes' in text ? text : undefined;
+  const title = 'changes' in text ? reformTitle(text) : lawTitle(text);
+  const required = reform && ('requiredVotes' in reform ? reform.requiredVotes
+    : reform.procedure !== 'ejecutiva' ? requiredReformVotes(reform.procedure, state.politics.totalSeats) : undefined);
+  const outcome = result ? `${reform ? 'Reforma constitucional' : 'Ley'} ${result.status}` : undefined;
   return <ParliamentaryDialog labelledBy="plenary-title"
-    heading={<>Congreso de los Diputados <span>{formatCalendarDateShort(state.currentDate)}</span></>}>
-    <div className="session-body"><h2 id="plenary-title">{result ? lawTitle(text) : `La ley «${lawTitle(text)}» está a punto de votarse`}</h2>
-      <ChamberCount key={text.id + (result ? '-recuento' : '-aviso')} state={state} vote={result?.result}
+    heading={<>{state.politics.chamberName} <span>{formatCalendarDateShort(state.currentDate)}</span></>}>
+    <div className="session-body"><h2 id="plenary-title">{result || reform ? title : `La ley «${title}» está a punto de votarse`}</h2>
+      {reform && <details className="civic-details"><summary>Artículos de la reforma</summary><ConstitutionalChanges state={state} reform={reform} /></details>}
+      {required !== undefined && <p className="civic-muted">Umbral constitucional · <strong>{required} votos favorables</strong> de {state.politics.totalSeats} escaños.</p>}
+      <ChamberCount key={text.id + (result ? '-recuento' : '-aviso')} state={state} vote={result?.result} outcome={outcome}
         onContinue={() => result ? acknowledge(result.id) : cast(text.id)} />
     </div>
   </ParliamentaryDialog>;

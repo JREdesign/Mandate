@@ -14,6 +14,8 @@ import { advanceCivicDay, plenaryOpen } from './legislation';
 import { randomDraw } from './characters';
 import { ISSUES, GROUP_BY_ID } from './civicData';
 import { advanceConfidence } from './governance';
+import { canActPublicly, eligibleElectionParties, institutionalRules, partyRecognized } from './constitution/rules';
+import type { Provisions } from './constitution/catalog';
 import { addNews, newsNationImpacts } from './news';
 import { applyIssueChanges } from './opinions';
 import { resolveRepercussions, scheduleRepercussion } from './repercussions';
@@ -139,8 +141,11 @@ interface WorldEventTemplate {
   spainPrestigeDelta?: number;
 }
 
-function domesticStory(civic: CivicState, date: string): NationalEventTemplate {
-  const voices = civic.contacts.filter(c => c.kind === 'social' || c.kind === 'personalidad' && c.postId && !c.nationId && c.publicProfile?.interests.length);
+function domesticStory(civic: CivicState, date: string, provisions?: Provisions): NationalEventTemplate {
+  const voices = civic.contacts.filter(c => c.kind === 'social'
+    ? !provisions || (GROUP_BY_ID[c.affiliationId] && canActPublicly(provisions, GROUP_BY_ID[c.affiliationId].category))
+    : c.kind === 'personalidad' && c.postId && !c.nationId && c.publicProfile?.interests.length);
+  if (!voices.length) return NATIONAL_EVENT_TEMPLATES[0];
   const person = voices[randomDraw(civic.seed, 'actor/' + date, voices.length)];
   const group = person.kind === 'social' ? GROUP_BY_ID[person.affiliationId] : undefined;
   const topics = group ? Object.keys(group.interests) as CivicIssue[] : person.publicProfile!.interests;
@@ -515,15 +520,23 @@ export interface DaySimulationResult {
  * - Evolves Spanish polling and leader popularity smoothly
  */
 function simulateCalendarDay(state: GameState, geography?: TransportGeography): DaySimulationResult {
-  const effectiveAgenda = [...state.agenda];
-  const scheduledElectionDate =
-    state.politics.calledElectionDate ?? state.politics.nextScheduledElectionDate;
+  const eligible = eligibleElectionParties(state);
+  const electoralRules = institutionalRules(state.constitution.provisions);
+  const scheduledElectionDate = eligible.length > 0 && state.politics.totalSeats > 0
+    ? state.politics.calledElectionDate ?? state.politics.nextScheduledElectionDate : null;
+  let electionPending = false;
+  const effectiveAgenda = state.agenda.filter(event => {
+    if (event.kind !== 'elecciones' || event.status !== 'pending') return true;
+    if (electionPending || event.date !== scheduledElectionDate) return false;
+    electionPending = true;
+    return true;
+  });
 
   const alreadyHasElectionEvent = effectiveAgenda.some(
     (ev) => ev.status === 'pending' && ev.kind === 'elecciones' && ev.date === scheduledElectionDate
   );
 
-  if (!alreadyHasElectionEvent && daysBetween(state.currentDate, scheduledElectionDate) > 0) {
+  if (scheduledElectionDate && !alreadyHasElectionEvent && daysBetween(state.currentDate, scheduledElectionDate) > 0) {
     effectiveAgenda.push({
       id: `elec-ord-${scheduledElectionDate}`,
       date: scheduledElectionDate,
@@ -575,9 +588,13 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
 
   // 1) National (Spain) simulated event
   if (nextSpain && natRoll < 26) {
-    const active = NATIONAL_EVENT_TEMPLATES.filter(template =>
-      template.id !== 'es-huelga-transporte' || state.civic.organizations.transporte.mobilization === 'huelga'
-        && (state.civic.organizations.transporte.until ?? newDate) > newDate);
+    const active = NATIONAL_EVENT_TEMPLATES.filter(template => {
+      if (template.id === 'es-debate-congreso') return state.constitution.provisions.expresion !== 'controlada'
+        && state.constitution.provisions['control-parlamentario'] !== 'independiente';
+      if (template.id === 'es-huelga-transporte') return state.civic.organizations.transporte.mobilization === 'huelga'
+        && (state.civic.organizations.transporte.until ?? newDate) > newDate;
+      return true;
+    });
     const startIdx = draw('noticia-nacional', active.length);
     let tpl = active[startIdx];
     for (let offset = 0; offset < active.length; offset++) {
@@ -588,7 +605,7 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
       }
     }
 
-    const local = domesticStory(state.civic, newDate);
+    const local = domesticStory(state.civic, newDate, state.constitution.provisions);
     if (draw('actualidad-social', 100) < 50 && !recentIds.has(local.headline)) tpl = local;
     const before = nextSpain;
     const sector = tpl.issue === 'industria' || tpl.issue === 'agricultura' || tpl.issue === 'energia' ? tpl.issue : undefined;
@@ -634,7 +651,8 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
       references,
     };
     if (tpl.id === 'es-debate-congreso') {
-      const opposition = nextPolitics.parties.filter(party => party.seats > 0 && !nextPolitics.coalitionPartyIds.includes(party.id))
+      const opposition = nextPolitics.parties.filter(party => party.seats > 0 && !nextPolitics.coalitionPartyIds.includes(party.id)
+        && partyRecognized(state.constitution, party.id) && (state.constitution.provisions.expresion === 'garantizada' || party.pollingShare >= 8))
         .sort((a, b) => b.seats - a.seats)[0];
       const spokesperson = opposition && state.civic.contacts.find(contact => contact.postId === `parlamentario-${opposition.id}`);
       if (opposition && spokesperson) {
@@ -730,7 +748,8 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
   const hitElection = cal.triggeredEvents.some((ev) => ev.kind === 'elecciones');
   if (hitElection) {
     const wasEarly = state.politics.calledElectionDate === newDate;
-    nextPolitics = resolveGeneralElection(nextPolitics, newDate, wasEarly);
+    nextPolitics = resolveGeneralElection(nextPolitics, newDate, wasEarly, { eligiblePartyIds: eligible, investiture: electoralRules.investiture });
+    if (state.politics.playerRole !== 'gobierno') nextPolitics.pendingInvestiture = false;
     const winner = nextPolitics.parties.find((p) => p.id === nextPolitics.lastElection.winningPartyId);
     generatedEvents.unshift({
       id: `news-election-${newDate}-${nextPolitics.legislatureNumber}`,
@@ -742,7 +761,7 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
       summary: `Con una participación del ${nextPolitics.lastElection.turnoutPct.toFixed(1)}%, queda constituida la ${nextPolitics.legislatureNumber}.ª Legislatura del Congreso de los Diputados.`,
       nationId: '724',
       nationName: 'España',
-      impacts: [`Participación ${nextPolitics.lastElection.turnoutPct.toFixed(1)}%`, 'Nueva investidura'],
+      impacts: [`Participación ${nextPolitics.lastElection.turnoutPct.toFixed(1)}%`, ...(electoralRules.investiture ? ['Nueva investidura'] : [])],
       references: winner ? [{ kind: 'party', id: winner.id }] : [],
       historical: true,
     });
@@ -805,7 +824,7 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
   }
   return {
     nextState: advancePrivateMessages(advanceInitiatives(expireTemporaryRecords(addNews(next, generatedEvents)), geography)),
-    hitBlockingEvent: hitBlockingEvent || plenaryOpen(day.state),
+    hitBlockingEvent: hitBlockingEvent || plenaryOpen(day.state) || day.state.politics.pendingInvestiture,
     hitElection,
     generatedEvents,
   };

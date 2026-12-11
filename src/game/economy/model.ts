@@ -11,6 +11,7 @@ import type { GameState, Nation } from '../types';
 import { latestEconomy, perCapita, projectEconomy, summarizeRegion, takeSnapshot, unemploymentRate } from './accounts';
 import { ACTIVITY_BY_ID } from './activities';
 import { EMPTY_FLOWS, evolvePopulation, migrateInternally, mortalityExposure, populationSize, trainWorkers } from './demography';
+import { MOBILITY_FACTORS } from '../constitution/rules';
 import { allocateGrades, count, employment } from './labor';
 import { evolveProduction, prepareActivities, realValueAdded } from './production';
 import { ECONOMIC_SECTORS, GRADES, type Counts, type EconomicSector, type EconomyFigures, type EconomySnapshot,
@@ -119,7 +120,7 @@ function recordEconomyMonth(history: TerritorialEconomy['history'], snapshot: Ec
 }
 
 function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, seed: number,
-  transport: NonNullable<GameState['construction']>['transport'], orders: Demand[]): TerritorialEconomy {
+  transport: NonNullable<GameState['construction']>['transport'], orders: Demand[], mobility: { external: number; internal: number }): TerritorialEconomy {
   const previous = latestEconomy(economy);
   const month = monthNumber(date);
   const from = economy.history.monthly.find(snapshot => monthNumber(snapshot.date) === month - 12) ?? economy.history.initial;
@@ -146,10 +147,10 @@ function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, 
   const policy = (id: string) => economy.appliedPolicies[id] ?? 0;
   const education = clamp(policy('becas') * .55 - policy('tasas-universidad') * .48 + policy('investigacion') * .10, -3, 5);
   const demographics = Object.fromEntries(Object.values(economy.regions).map(region => {
-    const evolved = evolvePopulation(region, attractions[region.id], clamp(policy('jubilacion'), -5, 5));
+    const evolved = evolvePopulation(region, attractions[region.id], clamp(policy('jubilacion'), -5, 5), mobility.external);
     return [region.id, { ...evolved, active: trainWorkers(evolved.active, education) }];
   }));
-  const moved = migrateInternally(demographics, attractions);
+  const moved = migrateInternally(demographics, attractions, mobility.internal);
 
   const priceIndex = economy.priceIndex * economy.accruedPrices;
   const regions = Object.fromEntries(Object.values(moved).map(region => {
@@ -209,7 +210,8 @@ export function advanceTerritorialDay(state: GameState, orders: Demand[] = []): 
   // Event-driven inflation dissipates. The policy changes applied to the underlying rate remain.
   const inflation = daily.priceImpulse ? clamp(nation.inflation - daily.priceImpulse * .40, .2, 24) : nation.inflation;
   const priceImpulse = daily.priceImpulse + inflation - nation.inflation;
-  let monthly = evolveMonth({ ...daily, priceImpulse }, nation, currentDate, state.civic.seed, state.construction?.transport, orders);
+  let monthly = evolveMonth({ ...daily, priceImpulse }, nation, currentDate, state.civic.seed, state.construction?.transport, orders,
+    MOBILITY_FACTORS[state.constitution.provisions.circulacion]);
   // Wholesale scarcity reaches prices gradually. The trade bill remains outside the public accounts.
   const relativeScarcity = monthly.resources ? materialStress(latestResources(monthly.resources)) : 0;
   const scarcityInflation = clamp((relativeScarcity - .035) * .33, 0, .45);

@@ -10,6 +10,11 @@ import { corruptionIndex, recordCorruption } from './integrity';
 import { explainTotal, policyPreference, relationshipExplanation, socialPosition } from './opinions';
 import { billValue, clamp, currentValue, lawTitle, round1, round2, round3 } from './policies';
 import { scheduleRepercussion } from './repercussions';
+import { isReformMatter, parliamentaryMatters } from './parliament';
+import { reformPersonalPreference } from './constitution/reformOpinions';
+import { pendingReformUnavailable, registerReformPledge } from './constitution/reforms';
+import { constitutionalLawConflict } from './constitution/ordinaryLaw';
+import { canExerciseExecutive } from './constitution/rules';
 import type { GameState, MeetingAction, NewsReference, OpinionModifier, PoliticalContact } from './types';
 
 export interface MeetingSubject {
@@ -37,13 +42,19 @@ export const MEETING_ACTIONS: Record<MeetingAction, { title: string; description
 
 const BILL_ACTIONS: MeetingAction[] = ['pedir', 'negociar', 'chantajear', 'sobornar'];
 
+function selectedMatter(state: GameState, subject: MeetingSubject) {
+  return parliamentaryMatters(state).find(item => !subject.billId || item.id === subject.billId);
+}
+
 export function meetingActionOffered(state: GameState, contact: PoliticalContact, action: MeetingAction): boolean {
   if (contact.deceased || contact.retiredOn) return false;
   if (isForeignContact(state, contact)) return ['escuchar', 'cafe', 'adular'].includes(action);
   if (action === 'afiliar') return !recruitmentUnavailable(state, contact);
   if (action === 'nombrar') return !appointmentIncompatibility(state, contact);
   if (action === 'familia') return !!contact.familyRole;
-  if (action === 'entrevista') return contact.kind === 'social' && GROUP_BY_ID[contact.affiliationId]?.category === 'medio';
+  if (action === 'entrevista') return canExerciseExecutive(state) && contact.kind === 'social'
+    && GROUP_BY_ID[contact.affiliationId]?.category === 'medio'
+    && (state.constitution.provisions.prensa !== 'estatal' || contact.affiliationId === 'publica');
   if (action === 'calmar') return contact.kind === 'social';
   const votes = contact.kind === 'parlamentario' && !!state.politics.parties.find(party => party.id === contact.affiliationId && party.seats > 0);
   if (action === 'chantajear' || action === 'sobornar') return votes;
@@ -70,19 +81,27 @@ export function meetingUnavailable(state: GameState, contact: PoliticalContact, 
   if (!meetingActionOffered(state, contact, action)) return 'La acción es incompatible con su cargo o situación.';
   if (state.civic.plenary.queue.length || state.civic.plenary.result) return 'El Presidente está en el pleno.';
   const today = contact.interactions.filter(i => i.date === state.currentDate);
-  const bill = BILL_ACTIONS.includes(action) ? state.civic.bills.find(b => !subject.billId || b.id === subject.billId) : undefined;
+  const matter = BILL_ACTIONS.includes(action) ? selectedMatter(state, subject) : undefined;
   if (today.length >= 6) return 'Ha concluido el tiempo disponible para hoy. Podréis hablar mañana.';
-  if (today.some(i => i.action === action && (!BILL_ACTIONS.includes(action) || i.billId === bill?.id))) return 'Ya habéis tratado este asunto hoy.';
+  if (today.some(i => i.action === action && (!BILL_ACTIONS.includes(action) || i.billId === matter?.id))) return 'Ya habéis tratado este asunto hoy.';
   if (BILL_ACTIONS.includes(action)) {
-    if (!bill) return 'Selecciona un proyecto en tramitación.';
+    if (!canExerciseExecutive(state)) return 'La negociación del expediente corresponde al Gobierno en ejercicio.';
+    if (!matter) return 'Selecciona un proyecto en tramitación.';
+    if (matter.pledges.includes(contact.id)) return 'Ya ha comprometido su apoyo al expediente.';
+    if (isReformMatter(matter)) {
+      if (contact.kind !== 'parlamentario') return 'La reforma se vota con los representantes del Parlamento.';
+      return pendingReformUnavailable(state, matter);
+    }
+    const bill = matter;
     if (contact.kind !== 'parlamentario' && contact.kind !== 'ministro' && contact.kind !== 'social') return 'Este interlocutor carece de representación pública sobre la ley.';
     if (contact.kind === 'parlamentario' && state.politics.brokenPactIds.includes(contact.affiliationId)) return 'Su grupo votará en contra tras la ruptura del pacto.';
     if (contact.kind === 'ministro' && state.civic.cabinet[LAW_BY_ID[bill.lawId].ministry] !== contact.id) return 'Este proyecto corresponde al titular de otra cartera.';
-    if (bill.pledges.includes(contact.id)) return 'Ya ha comprometido su apoyo a esta ley.';
     if (action === 'negociar' && bill.amended) return 'El texto ya incorpora una negociación de alcance.';
     if (action === 'negociar') {
       const intermediate = compromiseValue(state, bill.id);
       if (intermediate === billValue(bill) || intermediate === bill.originalValue) return 'Para esta variante se necesita proponer otro texto desde el ministerio.';
+      const conflict = constitutionalLawConflict(state, { ...bill, value: intermediate });
+      if (conflict) return conflict.message;
     }
   }
   if (action === 'entrevista' && org?.category !== 'medio') return 'Esta opción corresponde a responsables de medios.';
@@ -117,7 +136,7 @@ export function meetingAssessment(state: GameState, contact: PoliticalContact, a
         - (contact.kind === 'social' ? 7 : 0) - (contact.trait === 'conviccion' && fit > 35 ? 16 : 0)) },
     ], 2, 96);
   }
-  const bill = state.civic.bills.find(b => subject.billId ? b.id === subject.billId : true);
+  const matter = BILL_ACTIONS.includes(action) ? selectedMatter(state, subject) : undefined;
   const rows: OpinionModifier[] = [
     { id: 'base', label: 'Disposición a conversar', value: 35 },
     { id: 'relacion', label: 'Relación con el Presidente', value: round1((relation - 40) * .7) },
@@ -127,9 +146,13 @@ export function meetingAssessment(state: GameState, contact: PoliticalContact, a
   if (action === 'escuchar' || action === 'familia' || action === 'investigar') return explainTotal([{ id: 'directa', label: 'Acción disponible', value: 100 }]);
   if (action === 'cafe') rows.push({ id: 'cortesia', label: 'Gesto de cortesía', value: 40 });
   if (action === 'adular') rows.push({ id: 'caracter', label: 'Receptividad a los cumplidos', value: contact.trait === 'orgullo' ? 38 : contact.trait === 'conviccion' ? -6 : 19 });
-  if (bill && BILL_ACTIONS.includes(action)) {
-    rows.push({ id: 'texto', label: 'Opinión sobre el texto', value: round1(policyPreference(contact, bill, state.civic, currentValue(state.civic, bill.lawId)).value * .65) });
-    if (action === 'negociar') rows.push({ id: 'concesion', label: 'Concesión de alcance', value: contact.trait === 'pragmatismo' ? 26 : 16 });
+  if (matter) {
+    const reform = isReformMatter(matter);
+    const position = reform ? reformPersonalPreference(state, contact.id, matter)
+      : policyPreference(contact, matter, state.civic, currentValue(state.civic, matter.lawId)).value;
+    rows.push({ id: 'texto', label: 'Opinión sobre el texto', value: round1(position * .65) });
+    if (action === 'negociar') rows.push({ id: 'concesion', label: reform ? 'Disposición al diálogo constitucional' : 'Concesión de alcance',
+      value: contact.trait === 'pragmatismo' ? 26 : 16 });
   }
   if (action === 'sobornar') rows.push(
     { id: 'honradez', label: 'Resistencia a la corrupción', value: round1(35 - contact.integrity * .85) },
@@ -147,8 +170,10 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
   const contact = state.civic.contacts.find(c => c.id === contactId);
   const appointment = activeAppointment(state, contactId);
   if (!appointment || !contact || state.phase !== 'playing' || !MEETING_ACTIONS[action] || meetingUnavailable(state, contact, action, subject)) return state;
-  const bill = BILL_ACTIONS.includes(action) ? state.civic.bills.find(b => !subject.billId || b.id === subject.billId) : undefined;
-  const roll = randomDraw(state.civic.seed, `audiencia/${contact.id}/${state.currentDate}/${action}/${bill?.id ?? ''}`);
+  const matter = BILL_ACTIONS.includes(action) ? selectedMatter(state, subject) : undefined;
+  const reform = matter && isReformMatter(matter) ? matter : undefined;
+  const bill = matter && !isReformMatter(matter) ? matter : undefined;
+  const roll = randomDraw(state.civic.seed, `audiencia/${contact.id}/${state.currentDate}/${action}/${matter?.id ?? ''}`);
   const success = roll < meetingAssessment(state, contact, action, subject).value;
   let civic = { ...state.civic, president: { ...state.civic.president }, organizations: { ...state.civic.organizations }, dossiers: { ...state.civic.dossiers } };
   let reply = '';
@@ -176,7 +201,8 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
       relationship = success ? 2 : -1;
       break;
     case 'negociar':
-      reply = success ? 'Acepto una reforma gradual. Apoyaré el texto con ese cambio.' : 'La concesión no resuelve nuestras diferencias.';
+      reply = reform ? (success ? 'Defenderé el texto acordado. Cada grupo decidirá su voto en el pleno.' : 'Mi grupo mantiene sus reservas sobre los artículos propuestos.')
+        : success ? 'Acepto una reforma gradual. Apoyaré el texto con ese cambio.' : 'La concesión no resuelve nuestras diferencias.';
       relationship = success ? 5 : -1;
       if (success && bill) {
         const value = compromiseValue(state, bill.id);
@@ -267,7 +293,7 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
   const modifierId = action === 'condecorar' ? 'medalla' : `audiencia-${action}`;
   civic.contacts = civic.contacts.map(c => c.id === contactId ? {
     ...c, modifiers: [...c.modifiers.filter(m => m.id !== modifierId), { id: modifierId, label, value: relationship, expiresOn: addDays(state.currentDate, duration) }],
-    interactions: [...c.interactions, { date: state.currentDate, action, reply, success, billId: bill?.id, meetingId: appointment.id }],
+    interactions: [...c.interactions, { date: state.currentDate, action, reply, success, billId: matter?.id, meetingId: appointment.id }],
     lastMeeting: { date: state.currentDate, reply },
   } : c);
   let next: GameState = { ...state, civic, nations: { ...state.nations, [nextNation.id]: nextNation },
@@ -275,17 +301,21 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
       const amended = civic.bills.find(b => b.id === e.linkedEntityId);
       return amended && e.kind === 'votacion_ley' ? { ...e, title: lawTitle(amended) } : e;
     }) };
+  if (success && reform) next = registerReformPledge(next, reform.id, contactId);
   if (contact.kind === 'parlamentario') {
+    const newRelation = relationshipExplanation(next, civic.contacts.find(c => c.id === contactId)!).value;
+    const ownChange = newRelation - relationshipExplanation(state, contact).value;
     next.politics = { ...next.politics, parties: next.politics.parties.map(p => p.id === contact.affiliationId ? {
-      ...p, relationWithPlayer: Math.round(relationshipExplanation(next, civic.contacts.find(c => c.id === contactId)!).value),
+      ...p, relationWithPlayer: Math.round(reform ? clamp(p.relationWithPlayer + ownChange) : newRelation),
     } : p) };
   }
-  const id = `audiencia-${contactId}-${action}-${bill?.id ?? 'general'}-${state.currentDate}`;
+  const id = `audiencia-${contactId}-${action}-${matter?.id ?? 'general'}-${state.currentDate}`;
   const references: NewsReference[] = contactReferences(contact);
   const organization = contact.kind === 'social' ? GROUP_BY_ID[contact.affiliationId] : undefined;
   if (organization) references.push({ kind: 'organization', id: organization.id });
   if (contact.kind === 'parlamentario') references.push({ kind: 'party', id: contact.affiliationId });
   if (bill) references.push({ kind: 'law', id: bill.lawId });
+  if (reform) references.push({ kind: 'constitutional-reform', id: reform.id });
   if (scandal) {
     const severity = round1(13 + contact.integrity * .09 + (action === 'sobornar' ? 3 : 0));
     const headline = `${contact.name} denuncia ${action === 'sobornar' ? 'un intento de soborno' : 'presiones del Gobierno'}`;

@@ -65,7 +65,9 @@ La alta tecnología debe poder crear industrias y empresas, cambiar la estructur
 
 El tejido empresarial se modelará de forma agregada y contará con empresas destacadas. Cada una tendrá una identidad única, aunque opere en varios territorios. Sus datos podrán incluir nombre, logotipo, actividad, origen, presencia territorial, propiedad, empleados, facturación, situación económica, influencia y dirección. El representante se integra como personalidad para negociar, solicitar reuniones o aparecer en acontecimientos. La facturación se registra separada del valor añadido. La producción de las empresas destacadas forma parte del agregado de su actividad.
 
-El jugador podrá intervenir sobre sectores y empresas concretas según sus competencias. Los instrumentos acordados incluyen subvenciones, exenciones fiscales, nacionalizaciones y privatizaciones. También se contemplan como líneas por definir los impuestos especiales, las participaciones, los préstamos, los rescates, la regulación y liberalización, las restricciones, los aranceles, los incentivos a la exportación, el apoyo a la investigación y la atracción de inversión extranjera. Las actuaciones que requieran una ley pasarán por el Parlamento. Las demás dependerán de las competencias del Ejecutivo. Se reutilizarán mecanismos entre actividades.
+Las actividades podrán expandirse o contraerse por iniciativa de las empresas según sus condiciones productivas. La siguiente fase toma como referencia provisional una empresa destacada por actividad económica nacional, una vez que su relevancia lo justifique. La dirección podrá proponer inversiones, solicitar apoyo y expresar posiciones públicas. La formación de sindicatos y organizaciones sectoriales dependerá de la actividad y el marco jurídico. El empleo y el valor añadido pertenecen al agregado territorial existente.
+
+El jugador podrá intervenir sobre sectores y empresas concretas según sus competencias. Los instrumentos acordados incluyen subvenciones, exenciones fiscales, nacionalizaciones y privatizaciones. También se contemplan como líneas por definir los impuestos especiales, las participaciones, los préstamos, los rescates, la regulación y liberalización, las restricciones, los aranceles, los incentivos a la exportación, el apoyo a la investigación y la atracción de inversión extranjera. Las actuaciones que requieran aprobación legislativa seguirán la vía del artículo 7 vigente. Las demás dependerán de las competencias del Ejecutivo. Se reutilizarán mecanismos entre actividades. [Marco económico constitucional](constitucion.md#marco-económico-y-fase-de-empresas)
 
 La propiedad puede ser pública, privada o mixta. Las nacionalizaciones y privatizaciones cambian la estructura de propiedad y pueden alterar el tesoro, los ingresos recurrentes, las responsabilidades del Estado y el grado de control. La gestión, la competencia, la regulación, la corrupción, la inversión y el contexto condicionan los resultados. El método de valoración, la adquisición y las participaciones quedan por definir.
 
@@ -121,9 +123,9 @@ Los ingresos y gastos públicos se conectarán con la actividad, el empleo, la f
 
 ### Constitución y organización del Estado
 
-La Constitución permitirá modificar las reglas fundamentales del Estado en perfiles nacionales diferentes. Abarcará derechos fundamentales y políticos, libertades civiles, sistema electoral, poderes del gobernante, organización institucional, separación de poderes, organización y competencias territoriales y garantías judiciales.
+La Fase 5 organiza la Constitución en 34 artículos con alternativas excluyentes y un perfil inicial por país. España tiene como regla inicial la aprobación por dos tercios de la cámara. Las reformas pueden cambiar esa regla y los demás artículos mediante el procedimiento en vigor antes de la reforma. Las potestades para aprobar leyes, constituir un Gobierno y reformar la Constitución se consultan por separado.
 
-Las reformas constitucionales seguirán un procedimiento propio. Se ha acordado una **mayoría de dos tercios del Parlamento** en el modelo inicial. Los artículos, variantes, reglas institucionales y consecuencias concretas siguen pendientes de definición.
+El Gobierno, la agenda, el Parlamento y las elecciones actuales consultan los artículos aplicables. Formas de designación, legislatura y mandato tienen efectos diferenciados. Las libertades afectan al reconocimiento jurídico de actores, sus actuaciones públicas, la difusión mediática y la movilidad agregada. La entrada en vigor cambia las competencias y las disposiciones. La ejecución material, la propiedad, el cumplimiento de los derechos y su impacto social evolucionan a través de sus propios sistemas. [Constitución](constitucion.md)
 
 ### Integración política y social
 
@@ -148,6 +150,8 @@ Los resultados de una decisión, los cambios del país y los problemas persisten
 ### Futuro sistema electoral
 
 El sistema electoral tendrá una fase propia para revisar y desarrollar los siguientes aspectos del prototipo.
+
+El prototipo actual consulta el reconocimiento de partidos, el régimen electoral y el sufragio para determinar si puede renovar la cámara. El cambio de duración conserva la fecha de inicio de la legislatura. Las convocatorias se suspenden o se recuperan según las disposiciones vigentes y la elegibilidad disponible. [Gobierno y calendario](constitucion.md#gobierno-jefaturas-y-calendario)
 
 - Presentación de candidaturas y requisitos para concurrir.
 - Campañas, programas, promesas y encuestas.

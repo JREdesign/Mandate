@@ -16,6 +16,7 @@ Con Node.js instalado, ejecuta `npm install` y `npm run dev`. El juego estará d
 - [Visión de Mandate](docs/vision.md) y [principios de diseño](docs/principios-diseno.md)
 - [Arquitectura técnica](docs/arquitectura.md) y [modelo de simulación](docs/simulacion.md)
 - [Interfaz y navegación](docs/interfaz.md)
+- [Constitución y fundamentos del Estado](docs/constitucion.md)
 - [Registro de decisiones](docs/decisiones.md) y [roadmap](docs/roadmap.md)
 - [Atlas y control territorial](docs/mapa.md) y [Presidencia y simulación social](docs/presidencia-y-sociedad.md)
 - [Economía territorial, demografía y empleo](docs/economia-territorial.md)

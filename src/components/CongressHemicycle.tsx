@@ -1,9 +1,12 @@
 import React, { useMemo } from 'react';
 import { PoliticalParty } from '../game/types';
-import { ABSOLUTE_MAJORITY_SEATS, computeHemicycleLayout, CONGRESS_TOTAL_SEATS } from '../game/politics';
+import { computeHemicycleLayout } from '../game/politics';
+import { requiredReformVotes } from '../game/constitution/model';
 
 interface CongressHemicycleProps {
   parties: PoliticalParty[];
+  totalSeats: number;
+  chamberName: string;
   coalitionPartyIds: string[];
   highlightedPartyId: string | null;
   onHighlightParty: (partyId: string | null) => void;
@@ -11,11 +14,13 @@ interface CongressHemicycleProps {
 
 export const CongressHemicycle: React.FC<CongressHemicycleProps> = ({
   parties,
+  totalSeats,
+  chamberName,
   coalitionPartyIds,
   highlightedPartyId,
   onHighlightParty,
 }) => {
-  const seatPoints = useMemo(() => computeHemicycleLayout(parties, CONGRESS_TOTAL_SEATS), [parties]);
+  const seatPoints = useMemo(() => computeHemicycleLayout(parties, totalSeats), [parties, totalSeats]);
   const coalitionSet = useMemo(() => new Set(coalitionPartyIds), [coalitionPartyIds]);
 
   const representedParties = useMemo(
@@ -36,7 +41,7 @@ export const CongressHemicycle: React.FC<CongressHemicycleProps> = ({
         <svg
           viewBox="0 0 420 218"
           role="img"
-          aria-label="Hemiciclo del Congreso de los Diputados con 350 escaños"
+          aria-label={`Hemiciclo · ${chamberName} · ${totalSeats} escaños`}
           className="h-auto w-full block select-none"
         >
           {/* Subtle architectural concentric guides */}
@@ -54,7 +59,7 @@ export const CongressHemicycle: React.FC<CongressHemicycleProps> = ({
             strokeWidth="1"
           />
 
-          {/* Center majority reference line (176th seat axis) */}
+          {/* Center majority reference line */}
           <line
             x1="210"
             y1="14"
@@ -66,7 +71,7 @@ export const CongressHemicycle: React.FC<CongressHemicycleProps> = ({
             strokeDasharray="3 3"
           />
 
-          {/* 350 Individual Seat Dots */}
+          {/* Individual seat dots */}
           {seatPoints.map((pt) => {
             const isDimmed = highlightedPartyId !== null && pt.partyId !== highlightedPartyId;
             const isGov = coalitionSet.has(pt.partyId);
@@ -103,7 +108,7 @@ export const CongressHemicycle: React.FC<CongressHemicycleProps> = ({
             fontWeight="700"
             fontFamily="JetBrains Mono, monospace"
           >
-            {highlightedParty ? highlightedParty.seats : CONGRESS_TOTAL_SEATS}
+            {highlightedParty ? highlightedParty.seats : totalSeats}
           </text>
           <text
             x="210"
@@ -114,7 +119,7 @@ export const CongressHemicycle: React.FC<CongressHemicycleProps> = ({
             fontWeight="600"
             fontFamily="DM Sans, sans-serif"
           >
-            {highlightedParty ? highlightedParty.acronym : 'Escaños · Congreso'}
+            {highlightedParty ? highlightedParty.acronym : 'Escaños'}
           </text>
           <text
             x="210"
@@ -125,8 +130,8 @@ export const CongressHemicycle: React.FC<CongressHemicycleProps> = ({
             fontFamily="JetBrains Mono, monospace"
           >
             {highlightedParty
-              ? `${((highlightedParty.seats / CONGRESS_TOTAL_SEATS) * 100).toFixed(1)}% de la cámara`
-              : `Mayoría absoluta: ${ABSOLUTE_MAJORITY_SEATS}`}
+              ? `${((highlightedParty.seats / Math.max(1, totalSeats)) * 100).toFixed(1)}% de la cámara`
+              : totalSeats > 0 ? `Mayoría absoluta: ${requiredReformVotes('absoluta', totalSeats)}` : 'Sin escaños'}
           </text>
         </svg>
       </div>

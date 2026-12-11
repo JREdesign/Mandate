@@ -11,6 +11,11 @@ export function expireTemporaryRecords(state: GameState): GameState {
   const news = state.newsFeed.filter(event => event.historical || event.date >= cutoff);
   const newsIds = new Set(news.map(event => event.id));
   const historyReferences = new Set<string>();
+  historyReferences.add(state.constitution.playerPersonId);
+  if (state.constitution.headOfState) historyReferences.add(state.constitution.headOfState.personId);
+  for (const term of state.constitution.pastHeadsOfState) historyReferences.add(term.personId);
+  for (const term of state.constitution.governmentTerms) historyReferences.add(term.personId);
+  for (const record of state.constitution.history) historyReferences.add(record.authorId);
   const savedAgenda = new Map(state.agenda.map(event => [event.id, event]));
   const agenda: ScheduledEvent[] = [];
   for (const event of state.agenda) {
@@ -45,6 +50,10 @@ export function expireTemporaryRecords(state: GameState): GameState {
   }
   for (const item of civic.pendingRepercussions) for (const response of item.relationships ?? []) historyReferences.add(response.personId);
   for (const bill of civic.bills) for (const id of bill.pledges) historyReferences.add(id);
+  for (const reform of state.constitution.pending) {
+    historyReferences.add(reform.authorId);
+    for (const id of reform.pledges) historyReferences.add(id);
+  }
   for (const id of Object.keys(civic.dossiers)) historyReferences.add(id);
   const contacts = civic.contacts.filter(person => !person.retiredOn || person.retiredOn >= cutoff
     || historyReferences.has(person.id) || !!person.familyRole || !!person.foreignOffice).map(person => ({

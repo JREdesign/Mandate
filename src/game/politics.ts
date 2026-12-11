@@ -507,10 +507,9 @@ export function findNextSundayOnOrAfter(isoDate: string): string {
   return addDays(isoDate, 7 - dow);
 }
 
-/** Standard 4-year mandate election date falling on a Sunday */
-export function computeScheduledElectionDate(legislatureStartDate: string): string {
-  const fourYearsLater = addMonths(legislatureStartDate, LEGISLATURE_YEARS * 12);
-  return findNextSundayOnOrAfter(fourYearsLater);
+/** End of the current legislature, projected onto the first available Sunday. */
+export function computeScheduledElectionDate(legislatureStartDate: string, years = LEGISLATURE_YEARS): string {
+  return findNextSundayOnOrAfter(addMonths(legislatureStartDate, years * 12));
 }
 
 /** Art. 42 LOREG: Snap election held on the first Sunday at least 54 days after decree */
@@ -941,14 +940,15 @@ export function toggleCoalitionPartner(
 /** Live D'Hondt seat projection from current polling shares */
 export function projectCurrentPolls(
   politics: PoliticalSystemState,
-  referenceDate: string
+  referenceDate: string,
+  eligiblePartyIds?: readonly string[],
 ): ElectionRecord {
   const currentSeats: Record<string, number> = {};
   for (const p of politics.parties) {
     currentSeats[p.id] = p.seats;
   }
   return simulateSpanishElection(
-    politics.parties,
+    eligiblePartyIds ? politics.parties.filter(p => eligiblePartyIds.includes(p.id)) : politics.parties,
     referenceDate,
     politics.legislatureNumber,
     currentSeats,
@@ -988,12 +988,13 @@ export function callSnapElections(
 
 /**
  * Resolves a General Election on election day, updates Congress seats,
- * records history, schedules the next 4-year cycle, and opens investiture review.
+ * records history and schedules renewal and investiture under the current framework.
  */
 export function resolveGeneralElection(
   politics: PoliticalSystemState,
   electionDate: string,
-  calledEarly: boolean
+  calledEarly: boolean,
+  options: { eligiblePartyIds?: readonly string[]; investiture?: boolean } = {},
 ): PoliticalSystemState {
   const prevSeats: Record<string, number> = {};
   for (const p of politics.parties) {
@@ -1002,7 +1003,7 @@ export function resolveGeneralElection(
 
   const nextLegislature = politics.legislatureNumber + 1;
   const record = simulateSpanishElection(
-    politics.parties,
+    options.eligiblePartyIds ? politics.parties.filter(p => options.eligiblePartyIds!.includes(p.id)) : politics.parties,
     electionDate,
     nextLegislature,
     prevSeats,
@@ -1015,19 +1016,22 @@ export function resolveGeneralElection(
     seats: record.seatsByParty[p.id] ?? 0,
   }));
 
-  const nextCoalition = buildDefaultCoalitionIds(updatedParties, politics.playerPartyId);
+  const investiture = options.investiture ?? true;
+  const nextCoalition = investiture
+    ? buildDefaultCoalitionIds(updatedParties, politics.rulingPartyId).filter(id => updatedParties.some(p => p.id === id && p.seats > 0))
+    : politics.coalitionPartyIds;
 
   return {
     ...politics,
     legislatureNumber: nextLegislature,
     legislatureStartDate: electionDate,
-    nextScheduledElectionDate: computeScheduledElectionDate(electionDate),
+    nextScheduledElectionDate: politics.mandateYears === null ? null : computeScheduledElectionDate(electionDate, politics.mandateYears),
     calledElectionDate: null,
     coalitionPartyIds: nextCoalition,
     brokenPactIds: [],
     censure: null,
     lastCensureDate: undefined,
-    pendingInvestiture: true,
+    pendingInvestiture: investiture,
     parties: updatedParties,
     lastElection: record,
     electionHistory: [record, ...politics.electionHistory].slice(0, 8),

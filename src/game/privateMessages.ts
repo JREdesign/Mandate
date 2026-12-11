@@ -73,6 +73,15 @@ export function advancePrivateMessages(state: GameState): GameState {
     const minister = contacts.find(person => person.id === civic.cabinet.industria) ?? chief;
     if (minister) send(minister, 'abastecimiento', supplyUpdate.headline, supplyUpdate.summary, supplyUpdate.references ?? []);
   }
+  const reform = state.constitution.pending.find(item => !civic.messages.some(message =>
+    message.topic === 'constitucion' && message.references?.some(reference => reference.kind === 'constitutional-reform' && reference.id === item.id)));
+  if (chief && reform && !recent('constitucion', 5)) {
+    const required = requiredReformVotes(reform.procedure, state.politics.totalSeats);
+    const estimate = reformOutlook(state, reform).result.yes;
+    send(chief, 'constitucion', 'Apoyos para la reforma constitucional',
+      `${reformTitle(reform)} requiere ${required} votos de ${state.politics.totalSeats}. La previsión actual es de ${estimate} votos a favor. El pleno registrará los votos efectivos.`,
+      [{ kind: 'constitutional-reform', id: reform.id }]);
+  }
   if (chief && !recent('gabinete', 7) && (latestVote || vacant.length || popularityDrop <= -1.5 || Math.abs(pollDrop) >= 1.5
     || state.politics.censure || major || economicUpdate || agenda || !recent('gabinete', 14))) {
     const references: NewsReference[] = [{ kind: 'issue', id: top }];
@@ -150,3 +159,5 @@ export function advancePrivateMessages(state: GameState): GameState {
   }
   return sent.length ? { ...state, civic: { ...civic, messages: [...sent, ...received] } } : state;
 }
+import { reformTitle, requiredReformVotes } from './constitution/model';
+import { reformOutlook } from './constitution/reformOpinions';

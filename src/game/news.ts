@@ -8,12 +8,19 @@ import { resolveResourceProfile } from './resources/model';
 import { SPAIN_PROVINCIAL_CAPITALS } from './spainCities';
 import { MAP_CITIES } from './geography';
 import { transportNetwork } from './transportInfrastructure';
+import { articleLabel, isArticle } from './constitution/catalog';
+import { findReform, reformTitle } from './constitution/model';
 
 export function addNews(state: GameState, items: SimulatedNewsEvent[]): GameState {
   if (!items.length) return state;
   const existing = new Set(state.newsFeed.map(item => item.id));
   const added = items.filter(item => {
     if (existing.has(item.id)) return false;
+    if (item.nationId === state.playerNationId && item.sourceOrganizationId && GROUP_BY_ID[item.sourceOrganizationId]?.category === 'medio') {
+      const { prensa } = state.constitution.provisions;
+      if (prensa === 'estatal' && item.sourceOrganizationId !== 'publica') return false;
+      if (prensa !== 'garantizada' && item.editorialTone === 'critica') return false;
+    }
     existing.add(item.id);
     return true;
   });
@@ -30,7 +37,7 @@ export function nationalNews(
   state: Pick<GameState, 'nations' | 'playerNationId' | 'currentDate' | 'minutesOfDay'>,
   story: Pick<SimulatedNewsEvent, 'id' | 'category' | 'headline' | 'summary'> &
     Partial<Pick<SimulatedNewsEvent, 'impacts' | 'sourceOrganizationId' | 'references' | 'issueChanges' | 'organizationReactions' |
-      'popularityChange' | 'relatedNewsId' | 'certainty' | 'historical'>>,
+      'popularityChange' | 'relatedNewsId' | 'certainty' | 'historical' | 'editorialTone'>>,
 ): SimulatedNewsEvent {
   const nation = state.nations[state.playerNationId];
   return {
@@ -54,6 +61,11 @@ export function newsReferenceLabel(state: GameState, reference: NewsReference): 
     case 'transport': return transportNetwork(state.construction?.transport).find(asset => asset.id === reference.id)?.name;
     case 'project': return state.construction?.projects.find(project => project.id === reference.id)?.name;
     case 'law': return Object.hasOwn(LAW_BY_ID, reference.id) ? LAW_BY_ID[reference.id].title : undefined;
+    case 'constitutional-article': return isArticle(reference.id) ? articleLabel(reference.id) : undefined;
+    case 'constitutional-reform': {
+      const reform = findReform(state.constitution, reference.id);
+      return reform ? reformTitle(reform) : undefined;
+    }
     case 'issue': return ISSUES[reference.id];
     case 'facility':
     case 'deposit': {

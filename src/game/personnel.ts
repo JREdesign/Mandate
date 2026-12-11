@@ -7,6 +7,7 @@ import { corruptionIndex } from './integrity';
 import { relationshipExplanation } from './opinions';
 import { clamp, round1 } from './policies';
 import { scheduleRepercussion } from './repercussions';
+import { canExerciseExecutive, currentGovernment } from './constitution/rules';
 import type { CivicState, ContactPost, GameState, NewsReference, PoliticalContact, PoliticalSystemState } from './types';
 
 function postOf(person: PoliticalContact): ContactPost | undefined {
@@ -15,13 +16,13 @@ function postOf(person: PoliticalContact): ContactPost | undefined {
 }
 
 export function canDismiss(state: GameState, person: PoliticalContact): boolean {
-  return state.phase === 'playing' && state.politics.playerRole === 'gobierno'
-    && !state.politics.pendingInvestiture && !person.deceased && !person.retiredOn && !isForeignContact(state, person)
+  return canExerciseExecutive(state) && !person.deceased && !person.retiredOn && !isForeignContact(state, person)
     && (Object.values(state.civic.cabinet).includes(person.id) || !!person.postId && ['asesor', 'director'].includes(person.kind));
 }
 
 export function appointmentIncompatibility(state: GameState, person: PoliticalContact, postId?: string): string | undefined {
-  if (state.politics.playerRole !== 'gobierno' || state.politics.pendingInvestiture) return 'El nombramiento corresponde al Gobierno en ejercicio.';
+  if (!canExerciseExecutive(state)) return 'El nombramiento corresponde al Gobierno en ejercicio.';
+  if (person.id === state.constitution.headOfState?.personId || person.id === currentGovernment(state)?.personId) return 'Su jefatura institucional es incompatible con el nombramiento.';
   if (person.deceased || person.retiredOn || isForeignContact(state, person) || hasIndependentOffice(person)) return 'Su situación es incompatible con un cargo del Ejecutivo.';
   if (postId) {
     const vacancy = state.civic.vacantPosts[postId];
@@ -208,8 +209,10 @@ export function advancePersonnel(state: GameState): { civic: CivicState; reports
   const month = Number(state.currentDate.slice(5, 7));
   let civic = { ...state.civic, contacts: state.civic.contacts.map(c => randomDraw(state.civic.seed, c.id + '/cumple', 12) + 1 === month ? { ...c, age: c.age + 1 } : c) };
   const reports: PersonnelReport[] = [];
+  const constitutionalHolders = new Set([state.constitution.playerPersonId, state.constitution.headOfState?.personId, currentGovernment(state)?.personId]);
   for (const person of civic.contacts) {
     if (person.deceased || person.retiredOn || person.foreignOffice) continue;
+    if (constitutionalHolders.has(person.id)) continue;
     const roll = randomDraw(civic.seed, `salida/${person.id}/${state.currentDate}`, 10000);
     const mortality = person.age >= 90 ? 460 : person.age >= 78 ? 90 : person.age >= 65 ? 26 : 3;
     const retirement = person.age >= 65 && person.postId && person.kind !== 'familia' ? 135 : 0;

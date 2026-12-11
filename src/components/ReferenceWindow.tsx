@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import { MapPin, Search, X } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { countryLeaders } from '../game/foreignLeaders';
+import { currentGovernment, governmentFormLabel } from '../game/constitution/rules';
 import { LAW_BY_ID } from '../game/civicData';
 import { corruptionFactors, corruptionIndex } from '../game/integrity';
 import { GAME_MENUS, SOCIETY_SECTIONS, type ReferenceWindowTarget } from '../game/navigation';
@@ -225,19 +226,25 @@ function International({ id, state, focusId, onMeet }: Pick<ReferenceWindowProps
   if (id === 'paises') {
     const selected = selectedNationId ? state.nations[selectedNationId] : undefined;
     if (selected) {
-      const offices = countryLeaders(state.civic, selected.id);
+      const domestic = selected.id === state.playerNationId;
+      const offices = domestic ? [] : countryLeaders(state.civic, selected.id);
+      const domesticIds = new Set([state.constitution.headOfState?.personId, currentGovernment(state)?.personId]);
+      const holders = domestic ? state.civic.contacts.filter(person => domesticIds.has(person.id)) : [];
       return <>
         <button className="civic-link mb-3" type="button" onClick={() => setSelectedNationId(undefined)}>Ver todos los países</button>
         <section className="civic-panel">
           <div className="flex items-center gap-2"><NationFlag nation={selected} focusable /><h3>{selected.name}</h3></div>
-          <p className="civic-muted">{selected.capital} · {selected.region} · {selected.bloc}</p>
+          <p className="civic-muted">{selected.capital} · {selected.region} · {selected.bloc}{domestic && ` · ${governmentFormLabel(state.constitution.provisions)}`}</p>
         </section>
         <section className="civic-panel mt-3">
           <h3>Jefaturas del Estado y del Gobierno</h3>
-          {offices.length ? <div className="directory-grid">
+          {domestic ? <>
+            <div className="directory-grid">{holders.map(person => <ContactCard key={person.id} state={state} contact={person} onMeet={onMeet} />)}</div>
+            {!state.constitution.headOfState && <p className="civic-muted">Jefatura del Estado vacante.</p>}
+          </> : offices.length ? <div className="directory-grid">
             {offices.map(({ person, office }) => <ContactCard key={person.id} state={state} contact={person} onMeet={onMeet}
               note={office.headOfState && office.headOfGovernment ? 'Jefatura del Estado y del Gobierno' : office.headOfState ?? office.headOfGovernment} />)}
-          </div> : <p className="civic-muted">{selected.id === state.playerNationId ? state.leader.name + ' · ' + state.leader.title : 'Titulares sin registrar para este escenario.'}</p>}
+          </div> : <p className="civic-muted">Titulares sin registrar para este escenario.</p>}
         </section>
       </>;
     }

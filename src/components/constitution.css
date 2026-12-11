@@ -1,0 +1,52 @@
+.constitution-workspace { display: grid; gap: 14px; }
+.constitution-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; color: var(--gold); }
+.constitution-heading h3 { font-family: var(--font-display); color: var(--paper); font-size: 19px; line-height: 1.25; }
+.constitution-heading p { color: var(--muted); font-size: 12px; margin-top: 5px; }
+.constitution-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; border: 1px solid var(--line); background: var(--line); }
+.constitution-facts > div { background: #152431; padding: 9px 11px; }
+.constitution-facts dt, .constitution-facts small { color: var(--muted); font-size: 11px; }
+.constitution-facts dd { color: var(--paper); font-size: 12px; line-height: 1.45; }
+.constitution-facts small { display: block; }
+.constitution-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); gap: 3px 12px; }
+.constitution-tabs button { display: flex; gap: 6px; align-items: center; padding: 7px 4px; font-size: 12px; color: var(--muted); border-bottom: 2px solid transparent; }
+.constitution-tabs button[aria-pressed="true"], .constitution-tabs button:hover { color: var(--gold); border-bottom-color: var(--gold); }
+.constitution-title, .constitution-file, .constitution-transition { border: 1px solid var(--line); border-radius: 4px; background: #14212c; min-width: 0; }
+.constitution-title > summary, details.constitution-file > summary { cursor: pointer; color: var(--paper); padding: 10px 12px; font-size: 13px; }
+.constitution-title > summary { display: flex; gap: 7px; align-items: center; list-style: none; }
+.constitution-title > summary svg { color: var(--gold); transform: rotate(-90deg); }
+.constitution-title[open] > summary svg { transform: none; }
+.constitution-article, .constitution-archive-body { border-top: 1px solid var(--line); padding: 10px 12px; }
+.constitution-article.is-focused { box-shadow: inset 3px 0 var(--gold); }
+.constitution-article h4, .constitution-file h4 { font-size: 13px; font-weight: 650; color: var(--paper); }
+.constitution-article p { color: #b7c8d4; font-size: 12px; }
+.constitution-article small { color: var(--muted); font-size: 10px; }
+.constitution-article .constitution-provision { display: block; font-size: 12px; margin: 4px 0; color: var(--gold); }
+.constitution-editor { display: grid; gap: 9px; }
+.constitution-pick { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.constitution-pick label { flex: 1 1 250px; margin: 0; }
+.constitution-pick button { margin-bottom: 1px; }
+article.constitution-file, section.constitution-file, .constitution-transition { padding: 10px 12px; margin: 7px 0; }
+.constitution-transition { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.constitution-transition > div { flex: 1 1 240px; }
+.constitution-transition .measure-field { margin: 0; min-width: min(100%, 190px); }
+.constitution-changes { display: grid; gap: 5px; margin: 7px 0; padding: 0; list-style: none; }
+.constitution-changes li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 3px 10px; padding: 5px 0; border-top: 1px solid var(--line); font-size: 12px; }
+.constitution-changes button { text-align: left; }
+.constitution-changes li span { color: #b7c8d4; }
+.constitution-changes li b { color: var(--paper); }
+.constitution-impacts { display: grid; gap: 6px; margin: 8px 0; padding-left: 1rem; color: #c1ced7; font-size: 12px; }
+.constitution-impacts li { list-style: disc; }
+.constitution-conflicts, .constitution-confirmation { padding: 9px; border: 1px solid #9c655f; border-radius: 4px; background: #32252a; font-size: 12px; }
+.constitution-conflicts h4 { font-weight: 700; }
+.constitution-conflicts p { margin: 5px 0; }
+.constitution-parties { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.constitution-parties label { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+.constitution-history-heading { margin-top: 16px; }
+details.constitution-file { margin: 7px 0; }
+details.constitution-file summary span { margin-left: 6px; }
+@media (max-width: 760px) {
+  .constitution-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .constitution-changes li { grid-template-columns: 1fr; }
+}

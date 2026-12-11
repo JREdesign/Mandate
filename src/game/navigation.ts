@@ -88,6 +88,8 @@ export function newsReferenceDestination(
       return;
     }
     case 'law': return { window: { menu: 'ministerios', id: LAW_BY_ID[id].ministry }, focusId: id };
+    case 'constitutional-article':
+    case 'constitutional-reform': return { window: { menu: 'estado', id: 'constitucion' }, focusId: id };
     case 'issue': return { window: { menu: 'indicadores', id: 'opinion-publica' }, focusId: id };
     case 'resource': return { window: { menu: 'territorio', id: 'recursos-naturales' }, focusId: id };
     case 'facility':

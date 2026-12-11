@@ -21,7 +21,8 @@ export type InitiativeObjective =
   | { kind: 'reserve'; id: string }
   | { kind: 'facility' | 'transport'; id: string; measure: 'condition' | 'level' | 'saturation' | 'underuse' | 'unlinked'; limit: number }
   | { kind: 'connection'; mode: CorridorKind; from: TransportPoint; to: TransportPoint; savings: number }
-  | { kind: 'project'; id: string };
+  | { kind: 'project'; id: string }
+  | { kind: 'constitutional-office'; office: 'state' | 'government' };
 
 export type InitiativeAction =
   | { kind: 'evaluate'; proposal: ConstructionProposal }

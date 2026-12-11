@@ -9,6 +9,9 @@ import { renderGameSectionIcon } from './MinistryDock';
 import { PoliticsWorkspace } from './PoliticsWorkspace';
 import { CivicWorkspace } from './CivicWorkspace';
 import { useDraggableWindow } from './useDraggableWindow';
+import { ConstitutionWorkspace } from './ConstitutionWorkspace';
+import type { ReformDraft } from '../game/constitution/model';
+import type { ArticleId } from '../game/constitution/catalog';
 
 interface StateFloatingWindowProps {
   sectionId: StateSectionId;
@@ -21,6 +24,11 @@ interface StateFloatingWindowProps {
   onToggleCoalitionPartner: (partyId: string) => void;
   onCallSnapElections: () => void;
   onConfirmInvestiture: () => void;
+  onContinueCaretaker: () => void;
+  onSubmitReform: (draft: ReformDraft) => boolean;
+  onInterimState: (id: string) => void;
+  onInterimGovernment: (id: string) => void;
+  onOpenConstitution: (id?: ArticleId) => void;
   onOpenCalendar: () => void;
   onClose: () => void;
 }
@@ -36,10 +44,15 @@ export const StateFloatingWindow: React.FC<StateFloatingWindowProps> = ({
   onToggleCoalitionPartner,
   onCallSnapElections,
   onConfirmInvestiture,
+  onContinueCaretaker,
+  onSubmitReform,
+  onInterimState,
+  onInterimGovernment,
+  onOpenConstitution,
   onOpenCalendar,
   onClose,
 }) => {
-  const { leader, politics, currentDate } = state;
+  const { leader, politics } = state;
   const player = state.nations[state.playerNationId];
   const section = getStateSection(sectionId);
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
@@ -52,7 +65,7 @@ export const StateFloatingWindow: React.FC<StateFloatingWindowProps> = ({
       { label: 'Legislatura', value: `${politics.legislatureNumber}ª (Unicameral)` },
       { label: 'Partido en poder', value: leader.partyAcronym },
       { label: 'Bloque Gobierno', value: `${majority.coalitionSeats} / ${politics.totalSeats}` },
-      { label: 'Próximas elecciones', value: formatCalendarDateShort(nextDate) },
+      { label: 'Próximas elecciones', value: nextDate ? formatCalendarDateShort(nextDate) : 'Sin convocatoria' },
     ];
   }, [politics, leader.partyAcronym]);
 
@@ -170,19 +183,19 @@ export const StateFloatingWindow: React.FC<StateFloatingWindowProps> = ({
               <PoliticsWorkspace
                 subFunctionId={sectionId}
                 focusPartyId={focusPartyId}
-                politics={politics}
-                leader={leader}
-                currentDate={currentDate}
+                state={state}
                 onToggleCoalitionPartner={onToggleCoalitionPartner}
                 onCallSnapElections={onCallSnapElections}
                 onConfirmInvestiture={onConfirmInvestiture}
-                onMeet={post => {
-                  const person = state.civic.contacts.find(c => c.postId === post);
-                  if (person) onMeet(person.id);
-                }}
+                onContinueCaretaker={onContinueCaretaker}
+                onOpenConstitution={onOpenConstitution}
+                onMeet={onMeet}
+                onAdvance={onAdvanceToVote}
+                onWithdraw={onWithdraw}
               />
             ) : sectionId === 'constitucion' ? (
-              <p className="text-sm text-mandate-muted">La Constitución se incorporará en una próxima fase del juego.</p>
+              <ConstitutionWorkspace state={state} focusId={focusPartyId} onSubmit={onSubmitReform} onMeet={onMeet}
+                onAdvance={onAdvanceToVote} onWithdraw={onWithdraw} onInterimState={onInterimState} onInterimGovernment={onInterimGovernment} />
             ) : (
               <button type="button" className="civic-link" onClick={onOpenCalendar}><CalendarDays size={16} /> Abrir agenda semanal</button>
             )}

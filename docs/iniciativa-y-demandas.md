@@ -28,6 +28,12 @@ La autoría original se conserva al sustituir al titular. Los nuevos avisos usan
 
 Las pruebas obtuvieron una recomendación de alta velocidad Guadalajara–Madrid, una propuesta de modernización de El Perdón y un aviso de retraso de un parque solar. El caso de estrés eléctrico introdujo un déficit del 12 % y verificó que el expediente se resolvía al recuperar el suministro. En el ensayo de 240 cierres con obras se emitieron 50 avisos, con un máximo de dos por cierre. Al terminar quedaban 9 expedientes activos y 11 en total. [Pruebas](../src/game/initiatives.test.ts) · [Ensayo de obra](construccion-infraestructuras.md#comprobaciones)
 
+## Constitución
+
+Jefatura de Gabinete puede emitir avisos por una vacante en la jefatura del Estado o por el vencimiento del mandato del Gobierno. El detector consulta los cargos y plazos vigentes en el cierre mensual. Cada aviso entra en el registro compartido, enlaza el artículo correspondiente y se resuelve al cubrir el puesto o recuperar un mandato vigente.
+
+La bandeja puede recibir un informe aparte al acercarse un pleno constitucional, con el umbral y la previsión de apoyos del expediente. Las audiencias con parlamentarios usan la evaluación de la reforma y sus compromisos. Los futuros avisos de dirigentes, portavoces y otras personalidades deberán consultar las mismas causas y limitar sus comunicaciones por situación y actor. [Constitución](constitucion.md#organizaciones-libertades-y-repercusiones)
+
 ## Actualización pendiente de las recomendaciones
 
 La revisión actual comprueba periódicamente la situación y el estado del expediente. Un mensaje de seguimiento puede resumir una observación nueva mientras el expediente conserva los hechos y la actuación de la propuesta inicial. Al abrir el expediente desde ese mensaje, la acción disponible sigue vinculada a la propuesta original. [Revisión y comunicaciones](../src/game/initiatives.ts) · [Ficha de iniciativa](../src/components/InitiativeDetails.tsx)

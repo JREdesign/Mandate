@@ -22,7 +22,10 @@ import {
   daysBetween,
   formatCalendarDateShort,
 } from './game/calendar';
-import { acknowledgeVote, castPlenaryVote, holdMeeting, plenaryOpen, proposeBill, withdrawBill } from './game/legislation';
+import { acknowledgeVote, castPlenaryVote, holdMeeting, plenaryOpen, proposeBill, proposeConstitutionalReform, withdrawParliamentaryMatter } from './game/legislation';
+import { parliamentaryMatters } from './game/parliament';
+import type { ReformDraft } from './game/constitution/model';
+import { appointInterimStateHolder, confirmInterimGovernment, confirmInvestiture, continueCaretaker } from './game/constitution/transitions';
 import { changeGovernmentPact, dissolveParliament } from './game/governance';
 import { acceptCounterOffer, acceptMessageInvitation, activeAppointment, beginAppointment, cancelAppointment, finishAppointment, nextAppointment, requestAppointment } from './game/appointments';
 import { dismissContact } from './game/personnel';
@@ -218,7 +221,7 @@ export default function App() {
       saveCampaign(latestGameStateRef.current);
       setSavedCampaign(latestGameStateRef.current);
     }
-  }, [persistSignature, gameState.civic, gameState.agenda, gameState.dueEventsToday, gameState.territorialEconomy, gameState.construction, gameState.initiatives]);
+  }, [persistSignature, gameState.civic, gameState.constitution, gameState.agenda, gameState.dueEventsToday, gameState.territorialEconomy, gameState.construction, gameState.initiatives]);
 
   // Surface newest simulated news event cleanly as a live breaking-news strip
   const prevTopNewsIdRef = useRef<string | null>(gameState.newsFeed[0]?.id ?? null);
@@ -442,7 +445,19 @@ export default function App() {
 
   const handleWithdrawBill = (billId: string) => {
     soundEngine.playSelect();
-    setGameState(prev => withdrawBill(prev, billId));
+    setGameState(prev => withdrawParliamentaryMatter(prev, billId));
+  };
+
+  const handleOpenConstitution = (id?: string) => handleSelectWindow({ menu: 'estado', id: 'constitucion' }, id);
+
+  const handleProposeReform = (draft: ReformDraft) => {
+    const current = latestGameStateRef.current;
+    const next = proposeConstitutionalReform(current, draft);
+    if (next === current) return false;
+    soundEngine.playOrderAdd();
+    latestGameStateRef.current = next;
+    setGameState(next);
+    return true;
   };
 
   const handleMeet = (id: string) => {
@@ -540,7 +555,7 @@ export default function App() {
   };
 
   const handleAdvanceToVote = (billId: string) => {
-    const bill = latestGameStateRef.current.civic.bills.find(b => b.id === billId);
+    const bill = parliamentaryMatters(latestGameStateRef.current).find(b => b.id === billId);
     if (!bill) return;
     soundEngine.playSelect();
     setFastForward({ targetDate: bill.voteDate, step: 'week' });
@@ -561,14 +576,12 @@ export default function App() {
   }, []);
 
   const handleConfirmInvestiture = useCallback(() => {
+    const current = latestGameStateRef.current;
+    const next = confirmInvestiture(current);
+    if (next === current) return;
     soundEngine.playTurnResolved();
-    setGameState((prev) => ({
-      ...prev,
-      politics: {
-        ...prev.politics,
-        pendingInvestiture: false,
-      },
-    }));
+    latestGameStateRef.current = next;
+    setGameState(next);
     setSimSpeed(1);
   }, []);
 
@@ -596,16 +609,11 @@ export default function App() {
       const removed = prev.agenda.find((ev) => ev.id === eventId);
       if (removed?.meeting) return cancelAppointment(prev, eventId);
       if (!removed || !canCancelAgendaEvent(removed)) return prev;
-      if (removed?.kind === 'votacion_ley' && prev.civic.bills.some(b => b.id === removed.linkedEntityId)) {
-        return withdrawBill(prev, removed.linkedEntityId);
+      if (removed.linkedEntityId && (removed.kind === 'votacion_ley' || removed.kind === 'votacion_constitucional')) {
+        return withdrawParliamentaryMatter(prev, removed.linkedEntityId);
       }
-      const clearCalledElection =
-        removed?.kind === 'elecciones' && removed.date === prev.politics.calledElectionDate;
       return {
         ...prev,
-        politics: clearCalledElection
-          ? { ...prev.politics, calledElectionDate: null }
-          : prev.politics,
         agenda: prev.agenda.filter((ev) => ev.id !== eventId),
         dueEventsToday: prev.dueEventsToday.filter((ev) => ev.id !== eventId),
       };
@@ -983,6 +991,7 @@ export default function App() {
             onScheduleEvent={handleScheduleEvent}
             onRemoveEvent={handleRemoveEvent}
             onOpenLegislation={() => handleSelectWindow({ menu: 'estado', id: 'legislacion' })}
+            onOpenConstitution={handleOpenConstitution}
             onClose={closeCalendar}
           />
         )}
@@ -1007,6 +1016,7 @@ export default function App() {
               constructionFocus={constructionFocus}
               state={gameState}
               onPropose={handleProposeBill}
+              onArticle={handleOpenConstitution}
               onWithdraw={handleWithdrawBill}
               onMeet={handleMeet}
               onPickCandidate={handlePickCandidate}
@@ -1031,6 +1041,11 @@ export default function App() {
               onToggleCoalitionPartner={handleToggleCoalitionPartner}
               onCallSnapElections={handleCallSnapElections}
               onConfirmInvestiture={handleConfirmInvestiture}
+              onContinueCaretaker={() => { setGameState(previous => continueCaretaker(previous)); setSimSpeed(1); }}
+              onSubmitReform={handleProposeReform}
+              onInterimState={id => setGameState(previous => appointInterimStateHolder(previous, id))}
+              onInterimGovernment={id => setGameState(previous => confirmInterimGovernment(previous, id))}
+              onOpenConstitution={handleOpenConstitution}
               onOpenCalendar={() => {
                 setNewsOpen(false);
                 setCalendarOpen(true);

@@ -97,7 +97,7 @@ test('pending effects use simulated minutes, are clamped, and are only applied o
   const state = start();
   const initial = { ...state, leader: { ...state.leader, popularity: 99.8 } };
   const windows: Record<RepercussionKind, [number, number]> = {
-    declaracion: [1, 3], entrevista: [2, 6], reunion: [2, 12], escandalo: [1, 12], ley: [6, 48], presupuesto: [24, 72], economia: [6, 30], obra: [24, 72],
+    declaracion: [1, 3], entrevista: [2, 6], reunion: [2, 12], escandalo: [1, 12], ley: [6, 48], presupuesto: [24, 72], economia: [6, 30], obra: [24, 72], reforma: [18, 54],
   };
   for (const [kind, [min, max]] of Object.entries(windows)) {
     const queued = scheduleRepercussion(initial, { id: kind, title: kind, kind: kind as RepercussionKind });

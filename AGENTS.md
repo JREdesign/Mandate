@@ -12,6 +12,7 @@
 - Conserva la filosofía del proyecto y la coherencia visual y funcional de la interfaz. Reutiliza sistemas, modelos y componentes existentes para resolver cada necesidad una sola vez.
 - Mantén módulos pequeños con responsabilidades claras. Justifica las refactorizaciones y las dependencias externas por una necesidad de la tarea. Prefiere soluciones sencillas que admitan ampliaciones.
 - Separa los datos de cada país de las reglas compartidas. Usa identificadores estables, deriva los datos de su fuente principal y da a los valores, modificadores y efectos una función verificable en la simulación.
+- Las actuaciones ordinarias deben reutilizar las consultas constitucionales compartidas y respetar las disposiciones vigentes. Distingue legalidad, funcionamiento institucional y cumplimiento efectivo. Los resultados dependen de la simulación y del contexto. [Constitución](docs/constitucion.md)
 - Las instalaciones usan el empleo y el VAB de su actividad existente. Distingue reservas, capacidades y flujos, y conserva la unidad y el periodo de los datos físicos y monetarios.
 - Integra cada proceso con el reloj de juego y sus distintos modos de avance. Las partidas actuales son de prueba. Reserva las migraciones extensas de partidas para solicitudes expresas.
 - Comparte el motor de proyectos entre ministerios. Aplica las mismas reglas a infraestructuras iniciales y nuevas, conserva sus coordenadas geográficas y representa en el mapa los elementos de escala estratégica.

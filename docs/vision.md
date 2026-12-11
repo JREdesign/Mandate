@@ -24,6 +24,8 @@ El jugador gobierna mediante leyes, presupuestos, inversiones públicas, regulac
 
 La partida admite distintos grados de libertades civiles, derechos políticos, autoridad del Gobierno, intervención económica, propiedad pública o privada, protección social, autonomía territorial, desarrollo tecnológico y capacidad militar. Los resultados dependen de la medida concreta, la población, las instituciones, las circunstancias y los recursos disponibles.
 
+La Constitución permite transformar las reglas que sostienen la partida. El jugador puede impulsar cambios en la forma del Estado, las potestades del Gobierno, la representación política y las libertades. Las transiciones conservan la historia del país y la identidad de sus actores. Su alcance material depende de cómo puedan llevarse a cabo. [Constitución](constitucion.md)
+
 La prosperidad, la libertad política, la estabilidad, la legitimidad democrática, la popularidad y la eficacia gubernamental son dimensiones diferenciadas. Pueden evolucionar en sentidos distintos. Un régimen autoritario puede registrar crecimiento y un régimen con amplias libertades puede atravesar una crisis económica. Distintos modelos pueden mejorar el bienestar bajo condiciones diferentes. El juego admite esa diversidad de resultados sin asignar el éxito o el fracaso de antemano a una ideología.
 
 ## Todos los sistemas deben estar interconectados

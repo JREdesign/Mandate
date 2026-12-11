@@ -4,10 +4,12 @@ import { recordCorruption } from './integrity';
 import { addNews, nationalNews } from './news';
 import { applyIssueChanges, popularityExplanation } from './opinions';
 import { clamp, round1 } from './policies';
+import { GROUP_BY_ID } from './organizations';
+import { canActPublicly } from './constitution/rules';
 import type { GameState, PendingRepercussion, RepercussionKind, SimulatedNewsEvent } from './types';
 
 const DELAY_HOURS: Record<RepercussionKind, readonly [min: number, max: number]> = {
-  declaracion: [1, 3], entrevista: [2, 6], reunion: [2, 12], escandalo: [1, 12], ley: [6, 48], presupuesto: [24, 72], economia: [6, 30], obra: [24, 72],
+  declaracion: [1, 3], entrevista: [2, 6], reunion: [2, 12], escandalo: [1, 12], ley: [6, 48], presupuesto: [24, 72], economia: [6, 30], obra: [24, 72], reforma: [18, 54],
 };
 
 export function scheduleRepercussion(
@@ -83,7 +85,14 @@ export function resolveRepercussions(state: GameState): { state: GameState; news
       Math.abs(change.attention) >= 4 || Math.abs(change.satisfaction) >= 2.5);
     const coverage = item.coverage;
     const publish = coverage && (coverage.always || significant);
-    const newsId = publish ? `news-repercusion-${item.id}` : item.relatedNewsId;
+    const newsId = publish ? `news-repercusion-${item.id}` : next.newsFeed.some(event => event.id === item.relatedNewsId) ? item.relatedNewsId : undefined;
+    const publicReactions = reactions?.entries.filter(({ organizationId }) => {
+      const group = GROUP_BY_ID[organizationId];
+      return group && canActPublicly(next.constitution.provisions, group.category);
+    });
+    const publicReferences = item.references?.filter(reference => reference.kind !== 'organization'
+      || !reactions?.entries.some(entry => entry.organizationId === reference.id)
+      || publicReactions?.some(entry => entry.organizationId === reference.id));
     const then = { ...next, currentDate: item.date, minutesOfDay: item.minute };
 
     civic.recentRepercussions = [{
@@ -94,17 +103,17 @@ export function resolveRepercussions(state: GameState): { state: GameState; news
     if (publish && coverage) {
       news.push(nationalNews(then, {
         id: newsId!, headline: coverage.headline, summary: coverage.summary, category: coverage.category,
-        references: item.references, relatedNewsId: item.relatedNewsId, issueChanges: effects.changes,
-        popularityChange: delta, certainty: coverage.certainty, organizationReactions: reactions?.entries,
+        references: publicReferences, relatedNewsId: item.relatedNewsId, issueChanges: effects.changes,
+        popularityChange: delta, certainty: coverage.certainty, organizationReactions: publicReactions,
       }));
     } else if (item.relatedNewsId) {
       next = {
         ...next,
         newsFeed: next.newsFeed.map(event => event.id === item.relatedNewsId ? {
           ...event,
-          references: [...(event.references ?? []), ...(item.references ?? [])],
+          references: [...(event.references ?? []), ...(publicReferences ?? [])],
           reaction: { date: item.date, time: formatClockTime(item.minute), issueChanges: effects.changes, popularityChange: delta,
-            organizationReactions: reactions?.entries },
+            organizationReactions: publicReactions },
         } : event),
       };
     }

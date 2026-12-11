@@ -12,6 +12,8 @@ import {
 } from '../game/simulation';
 import { initialTerritorialEconomy, LOCKED_PLAYABLE_NATION_ID, TERRITORIAL_ECONOMY_PROFILES } from '../game/worldData';
 import { migrateCivicState } from '../game/civicMigration';
+import { initializeConstitution } from '../game/constitution/profiles';
+import { validProvisions } from '../game/constitution/model';
 import { FOREIGN_LEADERS_REFERENCE_DATE, withForeignLeaders } from '../game/foreignLeaders';
 import { getNationContinentId } from '../game/geography';
 import { latestEconomy, projectEconomy, unemploymentRate } from '../game/economy/accounts';
@@ -162,6 +164,15 @@ export function loadCampaign(): GameState | null {
         parsed.politics.parties.find((p) => p.id === parsed.politics.rulingPartyId) ??
         parsed.politics.parties[0];
       parsed.leader = buildLeaderFromParty(rulingParty, parsed.politics.playerRole);
+    }
+    if (!parsed.constitution) {
+      Object.assign(parsed, initializeConstitution(parsed));
+    } else if (!validProvisions(parsed.constitution.provisions)
+      || !Array.isArray(parsed.constitution.pending) || !Array.isArray(parsed.constitution.history)
+      || !Array.isArray(parsed.constitution.governmentTerms) || !Array.isArray(parsed.constitution.pastHeadsOfState)
+      || !isValidIsoDate(parsed.constitution.changedOn)) {
+      console.warn('La partida guardada contiene datos constitucionales incompatibles.');
+      return null;
     }
     if (!Array.isArray(parsed.newsFeed) || parsed.newsFeed.length === 0) {
       parsed.newsFeed = createOpeningNewsEvents(

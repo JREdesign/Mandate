@@ -6,6 +6,14 @@ Cada personalidad mantiene su identificador al cambiar de cargo, partido u organ
 
 La crónica conserva el texto, el teletipo y las referencias internas de cada noticia. Al ampliar un despacho, los nombres y siglas de las entidades referenciadas se convierten en enlaces a las fichas del juego. Las fichas históricas siguen disponibles mientras haya referencias. Los rumores se identifican en la crónica.
 
+## Instituciones y organizaciones
+
+Las jefaturas del Estado y del Gobierno referencian personalidades del mismo directorio. La ficha muestra el cargo vigente, la interinidad cuando procede y la condición de anterior titular. Un cambio constitucional puede abrir una vacante o requerir una transición y conserva a la persona, su afiliación y la fecha de los mandatos. Los partidos valoran las reformas según sus posiciones institucionales, económicas, sociales y territoriales, con margen para compromisos personales.
+
+La situación jurídica de partidos, asociaciones, patronales, sindicatos, religiones y sectas se consulta en el marco constitucional. Las personas, las afiliaciones, las creencias y los intereses se conservan al restringir la actuación pública. Las fichas explican su estatus y el prototipo adapta los avisos públicos correspondientes. Los partidos conservan sus escaños hasta una renovación válida de la cámara.
+
+El desarrollo futuro podrá representar disolución, pérdida de afiliación, apoyo social persistente, resistencia pacífica, clandestinidad, radicalización y conflictos internos. Ilegalización, existencia clandestina, orientación radical, recurso a la violencia y designación jurídica vinculada al terrorismo son condiciones distintas. Cualquier evolución dependerá de las circunstancias. Los sucesos futuros se tratarán a escala abstracta, con efectos humanos, sociales, políticos, económicos y de seguridad. [Constitución](constitucion.md#organizaciones-libertades-y-repercusiones)
+
 ## Agenda y comunicaciones
 
 La agenda comparte el estado y el reloj de las elecciones y los plenos. Reserva dos turnos presidenciales diarios, a las 09:00 y a las 16:00. Las fichas abren la agenda semanal para elegir turno y visibilidad, con el motivo opcional en el modelo. El mismo directorio de Personalidades selecciona interlocutores y candidatos para las vacantes. Los acontecimientos del mundo y los recordatorios se muestran junto a la semana. Una contrapropuesta se reserva cuando el jugador la acepta. Si se reprograma una cita, el turno anterior queda libre tras confirmar el nuevo.
@@ -30,7 +38,9 @@ La crónica comunica los hechos públicos y enlaza las fichas y expedientes que 
 
 Las obras públicas ya ofrecen un caso de aplicación. Los medios del escenario cubren las obras aprobadas y sus hitos relevantes. Tras un intervalo de juego, los colectivos interesados pueden respaldar o criticar la obra por motivos distintos. Sus posiciones afectan temporalmente a su valoración del Gobierno y el despacho recoge los cambios en las inquietudes, la satisfacción y la popularidad. Los avisos ministeriales de retraso siguen su expediente de iniciativa y usan el mismo criterio de obra ralentizada. [Crónica y reacción social](construccion-infraestructuras.md#crónica-y-reacción-social)
 
-El desarrollo futuro de los medios podrá incorporar línea editorial, alcance, credibilidad, independencia e intereses propios. La libertad de prensa, la censura y el control gubernamental de los medios tendrán su desarrollo correspondiente. [Roadmap](roadmap.md)
+Las reformas pueden generar anuncios, cobertura del resultado y una reacción diferida de los colectivos. El expediente aporta el contexto y sus artículos, e identifica el momento de entrada en vigor. Las restricciones constitucionales de prensa y expresión afectan a las publicaciones y valoraciones identificadas como públicas. Los problemas materiales, los indicadores y la información institucional y privada siguen sus procesos.
+
+El futuro desarrollo mediático podrá ampliar la línea editorial, el alcance, la credibilidad, la independencia, los intereses y la propiedad de cada medio, así como los procedimientos de censura. [Constitución](constitucion.md#organizaciones-libertades-y-repercusiones) · [Roadmap](roadmap.md)
 
 ## Memoria política pendiente
 

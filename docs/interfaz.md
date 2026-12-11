@@ -53,6 +53,14 @@ Los seis menús se definen en `navigation.ts`. Las secciones de Estado y las car
 
 El desarrollo económico se integra principalmente en las carteras, las fichas territoriales y los indicadores nacionales correspondientes. Las secciones visibles pueden estar en distintos estados de desarrollo. [Navegación](../src/game/navigation.ts) · [Definición de menús](../src/game/ministries.ts) · [Inventario de funcionalidades](roadmap.md)
 
+## Constitución
+
+**Estado → Constitución** abre una ventana móvil con el resumen institucional, las jefaturas enlazadas, las fechas de mandato y renovación, el marco económico, la potestad ordinaria y el procedimiento de reforma. **Texto vigente** ordena los 34 artículos en seis títulos plegables. Cada disposición explica su alcance e indica si su efecto es jurídico, requiere una transición o depende de un sistema pendiente.
+
+**Preparar reforma** permite añadir o quitar varios artículos, comparar sus alternativas y elegir los datos asociados cuando lo exige una opción. Los conflictos llevan a los artículos que permiten corregir el conjunto. Antes de presentar se consultan el procedimiento vigente, el umbral, los apoyos estimados por grupo y la posible reacción social. La vía ejecutiva pide confirmación expresa.
+
+**Tramitación e historial** muestra el expediente y sus fechas, el paso al pleno cuando corresponde y el resultado final. **Parlamento** reúne los expedientes en trámite junto a las leyes ordinarias. La negociación usa las citas con diputados, el pleno muestra votos y umbral y la crónica enlaza con la reforma o un artículo. Una competencia restringida deshabilita su trámite y la interfaz conserva accesibles los antecedentes. Las transiciones provisionales que requieren una decisión del jugador aparecen junto al resumen. [Constitución](constitucion.md#tramitación-mayorías-y-negociación)
+
 ## Mapa
 
 El mapa ocupa el fondo de la campaña. El buscador, el zoom y el control de divisiones regionales permiten ajustar el contexto al consultar fichas. El clic cambia de país controlador a región de primer nivel según la escala. Las provincias se consultan en la ficha regional y aportan divisiones de control. [Comportamiento del atlas](mapa.md)

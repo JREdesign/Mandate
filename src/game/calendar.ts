@@ -71,6 +71,7 @@ export const WEEKDAYS_SHORT_MON_FIRST_ES = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] a
 export const EVENT_KIND_LABELS: Record<ScheduledEventKind, string> = {
   reunion: 'Reunión',
   votacion_ley: 'Votación de ley',
+  votacion_constitucional: 'Votación constitucional',
   cumbre: 'Cumbre',
   elecciones: 'Elecciones Generales',
   evento: 'Compromiso',
@@ -82,7 +83,7 @@ export function agendaKindLabel(event: Pick<ScheduledEvent, 'kind' | 'linkedEnti
 }
 
 export function canCancelAgendaEvent(event: ScheduledEvent): boolean {
-  return event.status === 'pending' && event.linkedEntityId !== 'mocion-censura' && event.linkedEntityId !== 'elecciones-por-censura';
+  return event.status === 'pending' && event.kind !== 'elecciones' && event.linkedEntityId !== 'mocion-censura';
 }
 
 export function isLeapYear(year: number): boolean {

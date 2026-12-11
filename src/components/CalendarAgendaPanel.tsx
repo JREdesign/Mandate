@@ -37,6 +37,7 @@ interface Props {
   onScheduleEvent: (input: NewScheduledEventInput) => void;
   onRemoveEvent: (eventId: string) => void;
   onOpenLegislation: () => void;
+  onOpenConstitution: (id: string) => void;
   onClose: () => void;
 }
 
@@ -44,7 +45,7 @@ const meetingStatus = {
   proposed: 'Alternativa propuesta', pending: 'Confirmada', active: 'En curso', completed: 'Celebrada', cancelled: 'Cancelada',
 } satisfies Record<ScheduledEvent['status'], string>;
 
-export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptProposal, onFinishDraft, onMeeting, onScheduleEvent, onRemoveEvent, onOpenLegislation, onClose }: Props) {
+export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptProposal, onFinishDraft, onMeeting, onScheduleEvent, onRemoveEvent, onOpenLegislation, onOpenConstitution, onClose }: Props) {
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const { currentDate, agenda } = state;
   const monday = addDays(currentDate, -((getWeekdayIndex(currentDate) + 6) % 7));
@@ -74,7 +75,7 @@ export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptP
     if (preferredDate) setOffset(Math.floor(daysBetween(monday, preferredDate) / 7));
   }, [monday, preferredDate]);
   const electionDate = state.politics.calledElectionDate ?? state.politics.nextScheduledElectionDate;
-  const events = agenda.some(event => event.kind === 'elecciones' && event.date === electionDate) ? agenda : [
+  const events: ScheduledEvent[] = !electionDate || agenda.some(event => event.kind === 'elecciones' && event.date === electionDate) ? agenda : [
     ...agenda, { id: 'preview-election', date: electionDate, kind: 'elecciones' as const,
       title: 'Elecciones generales', status: 'pending' as const, pauseOnReach: true },
   ];
@@ -179,6 +180,7 @@ export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptP
                 <li key={event.id}>
                   <strong>{event.title}</strong><small>{agendaKindLabel(event)}</small>
                   {event.kind === 'votacion_ley' && event.linkedEntityId && <button className="civic-link" type="button" onClick={onOpenLegislation}>Ver leyes</button>}
+                  {event.kind === 'votacion_constitucional' && event.linkedEntityId && <button className="civic-link" type="button" onClick={() => onOpenConstitution(event.linkedEntityId!)}>Ver reforma</button>}
                   {event.id !== 'preview-election' && canCancelAgendaEvent(event) && <button className="civic-link" type="button" onClick={() => onRemoveEvent(event.id)}>Quitar</button>}
                 </li>
               ))}
