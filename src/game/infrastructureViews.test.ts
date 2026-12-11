@@ -44,3 +44,15 @@ test('a clustered airport keeps its real anchor and reserves room for the visibl
   assert.ok(Math.hypot(airport.display.x - 200, airport.display.y - 200) >= 34);
   assert.ok(Math.hypot(port.display.x - airport.display.x, port.display.y - airport.display.y) >= 27);
 });
+
+test('company markers sharing a headquarters keep their square hit areas separate', () => {
+  const headquarters = { x: 320, y: 240 };
+  const companies = Array.from({ length: 17 }, (_, index) => ({ ...headquarters, id: 'empresa-' + index }));
+  const markers = placeInfrastructureMarkers(companies, [{ ...headquarters, radius: 19 }], { w: 640, h: 480 }, 16, [35, 48, 65, 87, 108, 132]);
+  assert.equal(markers.length, companies.length);
+  for (const [index, marker] of markers.entries()) {
+    assert.deepEqual({ x: marker.x, y: marker.y }, headquarters);
+    assert.ok(markers.slice(index + 1).every(other =>
+      Math.abs(other.display.x - marker.display.x) >= 23 || Math.abs(other.display.y - marker.display.y) >= 23));
+  }
+});

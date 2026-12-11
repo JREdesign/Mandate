@@ -34,6 +34,7 @@ El resultado electoral determina el relevo o la continuidad del Gobierno cuando 
 | Fase 4 · Construcción e infraestructuras | Construcción y actuaciones desde Industria y Transporte. Proyectos persistentes, tesorería, materiales y trabajo, catálogo estratégico de transporte y capas de obras. | Evaluación física y operación agregadas. [Construcción](construccion-infraestructuras.md) |
 | Fase 4.1 · Trazado, conectividad y obras | Trazado continuo con ajuste a nodos, revisión geográfica del recorrido, redes independientes, evaluación de demanda y accesibilidad, cuadrillas multirregionales y entrega física por obra. | Atlas estratégico, demanda indicativa, transporte ordinario agregado y financiación provisional. [Construcción](construccion-infraestructuras.md) |
 | Fase 4.1 · Iniciativas | Detectores y recomendaciones de Industria y Transporte, mensajes con navegación a la evaluación, seguimiento mensual y resolución por resultados. | Registro común, formato privado y reglas iniciales de frecuencia. [Iniciativas](iniciativa-y-demandas.md) |
+| Fase 6 · Empresas, propiedad e intervención | Tejido agregado, 15 empresas iniciales, aparición y declive, inversión privada y pública, propiedad, crédito, exenciones, sindicatos sectoriales y fichas conectadas al mapa. | Fiscalidad, valoración, instrumentos y licencias provisionales, con un perfil nacional detallado. [Empresas](empresas.md) |
 | Obras públicas · Consulta y repercusión | Registro nacional en Indicadores, inventarios regionales, fichas de terminales y corredores seleccionables, cobertura enlazada y reacciones diferidas por colectivo. | Escala estratégica, tráfico anual estimado y repercusiones con coeficientes de simulación. [Construcción](construccion-infraestructuras.md) |
 | Persistencia, limpieza y pruebas | Autoguardado local y series iniciales, mensuales y anuales de los sistemas económicos y físicos. Pruebas de reloj, leyes, guardado y campañas. | Simulación integrada de veinte años y prueba con treinta años de cierres físicos. [Arquitectura](arquitectura.md) |
 
@@ -41,7 +42,7 @@ El resultado electoral determina el relevo o la continuidad del Gobierno cuando 
 
 - **Alcance mundial.** Ampliar el perfil español y preparar perfiles nacionales adicionales. Activar el detalle tras incorporar territorios.
 - **Regiones y ciudades.** Representantes territoriales, ciudades dinámicas y visualización gradual de la transformación económica y demográfica en el mapa.
-- **Producción y empresas.** Empresas destacadas y representantes, intervención sobre sectores y empresas, subvenciones y exenciones específicas, nacionalizaciones y privatizaciones, y propiedad pública, privada y mixta.
+- **Empresas e instalaciones.** Extender la titularidad al inventario completo, la negociación colectiva, la gestión sectorial avanzada y los mercados de financiación de las fases correspondientes. [Empresas](empresas.md)
 - **Trabajo y migración.** Política migratoria y restricciones laborales ligadas a la ejecución de obras e infraestructuras.
 - **Estado.** Desarrollar los procedimientos definitivos de sucesión y designación de jefaturas, competencias territoriales, Justicia, garantías y emergencias según la Constitución vigente. Ampliar el catálogo de perfiles nacionales al habilitar cada país. [Constitución](constitucion.md#alcance-pendiente)
 - **Actores autónomos.** Demandas sindicales y asociativas, iniciativa de empresarios, representantes territoriales, oposición, dirigentes extranjeros y organizaciones internacionales. Las manifestaciones, huelgas y otras movilizaciones tendrán un desarrollo específico. [Iniciativas](iniciativa-y-demandas.md)
@@ -54,7 +55,7 @@ El resultado electoral determina el relevo o la continuidad del Gobierno cuando 
 ## Pendiente de debate y definición
 
 - **Producción y dotación territorial.** Catálogo definitivo de productos, actividades y recursos. Ajuste de las estimaciones iniciales y conexión del motor económico con insumos y restricciones de materiales.
-- **Empresas e intervención.** Valoración y funcionamiento de las empresas destacadas y mecanismos de nacionalización, privatización y participación pública.
+- **Empresas e intervención.** Calibración de la valoración y la financiación, autorizaciones sectoriales, adquisiciones privadas y tratamiento jurídico de futuras expropiaciones.
 - **Energía y comercio.** Comercio interior y exterior detallado, formación de precios, contratos, redes, almacenamiento y cadenas de transformación ampliadas.
 - **Economía pública.** Ingresos, gastos, presupuestos estatales y asignaciones ministeriales, financiación, déficit, deuda, tesorería, moneda y presentación de magnitudes.
 - **Constitución y legislación.** Concretar competencias regionales, autonomía y cumplimiento efectivo. Ampliar las comprobaciones de compatibilidad a futuras medidas y definir disposiciones ordinarias, dependencias entre leyes y duraciones de ejecución específicas.
@@ -77,7 +78,7 @@ Conservar la propuesta original y el historial de recomendaciones en el expedien
 - **Fases 1 a 4.2.** Base jugable, economía, recursos, construcción y consolidación de la visión.
 - **Fase 5.** Constitución y fundamentos del Estado.
 - **Fase 5.1.** Ajustes constitucionales y consecuencias de las derrotas políticas.
-- **Fase 6.** Empresas, propiedad e intervención económica. Es la siguiente fase acordada. La valoración y los instrumentos concretos se acotarán en su diseño. [Modelo de empresas](simulacion.md#empresas-intervención-y-propiedad)
+- **Fase 6.** Empresas, propiedad e intervención económica. Implementada con reglas y cuentas provisionales. [Empresas](empresas.md)
 - **Fase 7 propuesta.** Comercio interior y exterior.
 - **Fase 8 propuesta.** Presupuestos, fiscalidad y deuda pública.
 

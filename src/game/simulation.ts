@@ -12,7 +12,8 @@ import {
 } from './politics';
 import { advanceCivicDay, closeParliamentaryBusiness, plenaryOpen } from './legislation';
 import { randomDraw } from './characters';
-import { ISSUES, GROUP_BY_ID } from './civicData';
+import { ISSUES } from './civicData';
+import { organizationById } from './organizations';
 import { advanceConfidence } from './governance';
 import { canActPublicly, currentGovernment, eligibleElectionParties, partyRecognized } from './constitution/rules';
 import { applyElectionGovernment } from './constitution/transitions';
@@ -144,11 +145,11 @@ interface WorldEventTemplate {
 
 function domesticStory(civic: CivicState, date: string, provisions?: Provisions): NationalEventTemplate {
   const voices = civic.contacts.filter(c => c.kind === 'social'
-    ? !provisions || (GROUP_BY_ID[c.affiliationId] && canActPublicly(provisions, GROUP_BY_ID[c.affiliationId].category))
+    ? !provisions || canActPublicly(provisions, organizationById(civic, c.affiliationId)?.category ?? 'asociacion')
     : c.kind === 'personalidad' && c.postId && !c.nationId && c.publicProfile?.interests.length);
   if (!voices.length) return NATIONAL_EVENT_TEMPLATES[0];
   const person = voices[randomDraw(civic.seed, 'actor/' + date, voices.length)];
-  const group = person.kind === 'social' ? GROUP_BY_ID[person.affiliationId] : undefined;
+  const group = person.kind === 'social' ? organizationById(civic, person.affiliationId) : undefined;
   const topics = group ? Object.keys(group.interests) as CivicIssue[] : person.publicProfile!.interests;
   const issue = topics[randomDraw(civic.seed, 'asunto/' + date, topics.length)];
   const topic = ISSUES[issue].toLocaleLowerCase('es');

@@ -1,13 +1,14 @@
 import { addDays } from './calendar';
 import { contactReferences, hasIndependentOffice, isForeignContact, organizationMemberships, partyMembership } from './affiliations';
 import { assignMinisterialPost, characterFactory, randomDraw } from './characters';
-import { GROUP_BY_ID } from './civicData';
+import { organizationById } from './organizations';
+import { companyDirector, companyIdFromPost, underPublicControl } from './enterprises/queries';
 import { MINISTRIES } from './ministries';
 import { corruptionIndex } from './integrity';
 import { relationshipExplanation } from './opinions';
 import { clamp, round1 } from './policies';
 import { scheduleRepercussion } from './repercussions';
-import { canExerciseExecutive, currentGovernment } from './constitution/rules';
+import { canExerciseExecutive, canTakeDirectExecutiveDecision, currentGovernment } from './constitution/rules';
 import type { CivicState, ContactPost, GameState, NewsReference, PoliticalContact, PoliticalSystemState } from './types';
 
 function postOf(person: PoliticalContact): ContactPost | undefined {
@@ -16,16 +17,31 @@ function postOf(person: PoliticalContact): ContactPost | undefined {
 }
 
 export function canDismiss(state: GameState, person: PoliticalContact): boolean {
+  const companyId = companyIdFromPost(person.postId);
+  if (companyId) {
+    const company = state.enterprises?.companies[companyId];
+    return !!company && company.status !== 'cerrada' && !person.deceased && !person.retiredOn
+      && underPublicControl(company) && canTakeDirectExecutiveDecision(state);
+  }
   return canExerciseExecutive(state) && !person.deceased && !person.retiredOn && !isForeignContact(state, person)
     && (Object.values(state.civic.cabinet).includes(person.id) || !!person.postId && ['asesor', 'director'].includes(person.kind));
+}
+
+export function appointmentPost(state: GameState, postId: string): ContactPost | undefined {
+  const companyId = companyIdFromPost(postId);
+  if (!companyId) return state.civic.vacantPosts[postId];
+  const company = state.enterprises?.companies[companyId];
+  if (company && company.status !== 'cerrada' && underPublicControl(company) && !companyDirector(state, company) && canTakeDirectExecutiveDecision(state))
+    return { postId, kind: 'personalidad', affiliationId: companyId, role: 'Dirección general de ' + company.name };
 }
 
 export function appointmentIncompatibility(state: GameState, person: PoliticalContact, postId?: string): string | undefined {
   if (!canExerciseExecutive(state)) return 'El nombramiento corresponde al Gobierno en ejercicio.';
   if (person.id === state.constitution.headOfState?.personId || person.id === currentGovernment(state)?.personId) return 'Su jefatura institucional es incompatible con el nombramiento.';
   if (person.deceased || person.retiredOn || isForeignContact(state, person) || hasIndependentOffice(person)) return 'Su situación es incompatible con un cargo del Ejecutivo.';
+  if (companyIdFromPost(person.postId)) return 'Esta persona ya ejerce una dirección empresarial.';
   if (postId) {
-    const vacancy = state.civic.vacantPosts[postId];
+    const vacancy = appointmentPost(state, postId);
     if (!vacancy || vacancy.kind === 'ministro') return 'El puesto de personal debe estar vacante.';
     if (person.competence < 42) return 'Su preparación es insuficiente para este puesto.';
     const previous = person.previousPost?.postId === postId || person.id === postId;
@@ -37,7 +53,7 @@ export function appointmentIncompatibility(state: GameState, person: PoliticalCo
 }
 
 function successor(civic: CivicState, politics: PoliticalSystemState, post: PoliticalContact): PoliticalContact {
-  const group = post.kind === 'social' ? GROUP_BY_ID[post.affiliationId] : undefined;
+  const group = post.kind === 'social' ? organizationById(civic, post.affiliationId) : undefined;
   const party = politics.parties.find(p => p.id === (post.kind === 'parlamentario' ? post.affiliationId : politics.rulingPartyId));
   const axis = group?.axis ?? party?.axis ?? 0;
   const create = characterFactory(civic.seed, new Set(civic.contacts.map(c => c.name)));
@@ -50,7 +66,7 @@ function successor(civic: CivicState, politics: PoliticalSystemState, post: Poli
 }
 
 function fillVacancy(civic: CivicState, politics: PoliticalSystemState, post: PoliticalContact): CivicState {
-  if (!post.postId || post.kind === 'familia' || post.kind === 'reserva') return civic;
+  if (!post.postId || post.kind === 'familia' || post.kind === 'reserva' || companyIdFromPost(post.postId)) return civic;
   const person = successor(civic, politics, post);
   return { ...civic, nextPersonNumber: civic.nextPersonNumber + 1, contacts: [...civic.contacts, person],
     cabinet: person.portfolioId ? { ...civic.cabinet, [person.portfolioId]: person.id } : civic.cabinet };
@@ -92,10 +108,21 @@ export function appointStaff(civic: CivicState, politics: PoliticalSystemState, 
     ? { ...item, ...vacancy, previousPost: postOf(item) ?? item.previousPost, dismissal: undefined } : item) };
 }
 
+export function appointToVacancy(state: GameState, personId: string, postId: string): CivicState {
+  const vacancy = appointmentPost(state, postId);
+  const person = state.civic.contacts.find(item => item.id === personId);
+  if (!vacancy || !person || appointmentIncompatibility(state, person, postId)) return state.civic;
+  if (!companyIdFromPost(postId)) return appointStaff(state.civic, state.politics, personId, postId);
+  const form = person.gender === 'f' ? 'Directora general' : 'Director general';
+  return appointStaff({ ...state.civic, vacantPosts: { ...state.civic.vacantPosts,
+    [postId]: { ...vacancy, role: vacancy.role.replace('Dirección general', form) } } }, state.politics, personId, postId);
+}
+
 export function dismissContact(state: GameState, personId: string): GameState {
   const person = state.civic.contacts.find(item => item.id === personId);
   const post = person && postOf(person);
   if (!person || !post || !canDismiss(state, person)) return state;
+  const companyId = companyIdFromPost(post.postId);
   const relation = relationshipExplanation(state, person).value;
   const response = relation > 67 && person.trait === 'dialogo' ? 'Agradezco la confianza que depositó en mí. Facilitaré el relevo.'
     : person.trait === 'orgullo' || relation < 40 ? 'Considero injusta esta decisión. Defenderé públicamente mi trabajo.'
@@ -110,6 +137,7 @@ export function dismissContact(state: GameState, personId: string): GameState {
   const retiring = !canReturn && person.age >= 65 && person.ambition < 45;
   const vacancy = { ...state.civic.vacantPosts, [post.postId]: post };
   if (canReturn) delete vacancy[prior.postId];
+  if (companyId) delete vacancy[post.postId];
   const desk = releasePledges(state.civic, personId);
   const civic = {
     ...desk, vacantPosts: vacancy,
@@ -125,9 +153,9 @@ export function dismissContact(state: GameState, personId: string): GameState {
     }),
   };
   const next = { ...state, civic };
-  if (!post.portfolioId && person.influence < 70) return next;
+  if (!companyId && !post.portfolioId && person.influence < 70) return next;
   const ministry = MINISTRIES.find(item => item.id === post.portfolioId);
-  const issue = ministry?.id === 'trabajo' ? 'empleo' : ministry?.id === 'sanidad' ? 'sanidad' : 'sector-publico';
+  const issue = companyId ? 'empresas' : ministry?.id === 'trabajo' ? 'empleo' : ministry?.id === 'sanidad' ? 'sanidad' : 'sector-publico';
   const publicTone = round1(clamp((61 - person.competence) * .075 + (55 - person.integrity) * .034
     - organizationMemberships(person).length * .24 + (leavingParty ? -.45 : 0), -3, 3));
   const headline = `El Gobierno destituye a ${person.name}`;
@@ -137,7 +165,7 @@ export function dismissContact(state: GameState, personId: string): GameState {
   const party = state.politics.parties.find(item => item.id === membership);
   const representative = civic.contacts.find(item => item.id !== person.id && item.postId === `parlamentario-${membership}`);
   const organizationId = organizationMemberships(person)[0];
-  const organization = organizationId ? GROUP_BY_ID[organizationId] : undefined;
+  const organization = organizationId ? organizationById(civic, organizationId) : undefined;
   const spokesperson = civic.contacts.find(item => item.id !== person.id && item.kind === 'social' && item.affiliationId === organizationId);
   const responses = [];
   const statements: string[] = [];

@@ -1,4 +1,6 @@
-import type { CivicIssue } from './types';
+import type { CivicIssue, CivicState } from './types';
+import { canActPublicly } from './constitution/rules';
+import type { Provisions } from './constitution/catalog';
 
 export type OrganizationCategory = 'sindicato' | 'patronal' | 'asociacion' | 'medio' | 'religion' | 'secta';
 
@@ -76,3 +78,22 @@ export const SOCIAL_GROUPS: SocialGroup[] = [
 ];
 
 export const GROUP_BY_ID: Record<string, SocialGroup> = Object.fromEntries(SOCIAL_GROUPS.map(g => [g.id, g]));
+
+export interface SectorUnion extends SocialGroup {
+  activityId: string;
+  createdOn: string;
+  category: 'sindicato';
+  history: { date: string; label: string }[];
+}
+
+export function organizationById(civic: Pick<CivicState, 'sectorUnions'>, id: string): SocialGroup | undefined {
+  return civic.sectorUnions?.[id] ?? GROUP_BY_ID[id];
+}
+
+export function organizationsFor(civic: Pick<CivicState, 'sectorUnions'>): SocialGroup[] {
+  return civic.sectorUnions ? [...SOCIAL_GROUPS, ...Object.values(civic.sectorUnions)] : SOCIAL_GROUPS;
+}
+
+export function organizationsWithVoice(civic: Pick<CivicState, 'sectorUnions'>, provisions?: Provisions): SocialGroup[] {
+  return provisions && !canActPublicly(provisions, 'sindicato') ? SOCIAL_GROUPS : organizationsFor(civic);
+}

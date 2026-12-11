@@ -18,6 +18,8 @@ El catálogo español incluye las **50 capitales provinciales**, además de Ceut
 
 ## Capas temáticas y de instalaciones
 
+La capa **Empresas destacadas** usa un maletín blanco sobre fondo morado por sede. Cada marcador abre la ficha empresarial compartida. Los marcadores se separan en pantalla con la misma función que coloca terminales y obras, conservando el acceso al catálogo físico y a las ciudades cercanas. [Empresas](empresas.md#interfaz-guardado-y-límites)
+
 El botón **Capas** está en la botonera inferior. Su desplegable permite seleccionar o deseleccionar todas las capas disponibles y ofrece casillas por grupo y por tipo. Cada entrada de la leyenda muestra un símbolo en el color de su familia cartográfica. Las capas que reúnen varios tipos de marcador muestran un símbolo representativo. **Política y territorio** controla divisiones, capitales y ciudades. El botón de divisiones de la barra superior comparte ese ajuste. Las capitales con tamaño registrado usan el icono del tamaño de su ciudad, como Madrid, Barcelona y Valencia en la categoría grande.
 
 Las ciudades se dibujan por delante de los marcadores de instalaciones y yacimientos. En las zonas de solapamiento, el clic selecciona la ciudad.

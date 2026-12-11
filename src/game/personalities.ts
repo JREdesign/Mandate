@@ -1,4 +1,5 @@
-import { GROUP_BY_ID } from './organizations';
+import { organizationById } from './organizations';
+import { companyIdFromPost } from './enterprises/queries';
 import { organizationMemberships, partyMembership } from './affiliations';
 import type { CivicIssue, CivicState, PoliticalContact, PoliticalSystemState } from './types';
 
@@ -32,7 +33,7 @@ const ORGANIZATION_TYPES: Partial<Record<string, PersonalityCategory>> = {
 
 export function personalityCategories(
   contact: PoliticalContact,
-  civic: Pick<CivicState, 'cabinet'>,
+  civic: Pick<CivicState, 'cabinet' | 'sectorUnions'>,
   politics: Pick<PoliticalSystemState, 'rulingPartyId' | 'parties'>,
 ): PersonalityCategory[] {
   if (contact.deceased || contact.retiredOn) return [];
@@ -46,9 +47,10 @@ export function personalityCategories(
   if (partyId && politics.parties.some(party => party.id === partyId)) {
     categories.add(partyId === politics.rulingPartyId ? 'partido-gobierno' : 'otros-partidos');
   }
-  for (const id of organizationMemberships(contact)) {
+  if (companyIdFromPost(contact.postId)) categories.add('directores-generales');
+  for (const id of organizationMemberships(contact, civic)) {
     categories.add('organizaciones');
-    const category = ORGANIZATION_TYPES[GROUP_BY_ID[id].category];
+    const category = ORGANIZATION_TYPES[organizationById(civic, id)!.category];
     if (category) categories.add(category);
   }
   for (const category of contact.publicProfile?.categories ?? []) {

@@ -37,6 +37,8 @@ Las series publicadas figuran en `REFERENCES`, junto con el código NUTS 2 de ca
 
 ## Catálogo y producción
 
+La Fase 6 imputa a las empresas destacadas una parte del empleo y el VAB de la actividad. Las cifras nacionales se calculan sobre las celdas territoriales de origen. Se incluyeron ramas representativas en el reparto interno de los sectores iniciales de Andalucía, Cataluña y Madrid para cubrir el catálogo empresarial. Los totales de partida de empleo y VAB se conservan. [Empresas](empresas.md#tejido-empresarial-y-cuentas-territoriales)
+
 | Sector del juego | Actividades | Ejemplos de especialización |
 | --- | ---: | --- |
 | Agricultura, ganadería y pesca | 21 | Olivar andaluz, ganadería lechera y pesca gallegas, secano castellano y cítricos valencianos. Incluye la explotación forestal. |
@@ -89,6 +91,8 @@ Las inquietudes de empleo y economía leen la tasa de desempleo y el crecimiento
 **Territorio → Regiones** ofrece las pestañas General, Economía, Empleo y Evolución. La ficha del mapa muestra las cifras principales y enlaza al detalle. **Indicadores** reutiliza los cortes para Economía, Demografía, Empleo y Desarrollo. Los ministerios de Agricultura, Industria, Ciencia, Economía, Trabajo y Educación consultan el mismo estado. El catálogo se agrupa por sectores desplegables y se puede buscar por actividad. [Interfaz](interfaz.md) · [Paneles](../src/components/EconomyPanels.tsx)
 
 ## Reloj, histórico y guardado
+
+La inversión empresarial financiada usa el reparto de insumos y cuadrillas de la campaña. Sus ampliaciones y mejoras de productividad se incorporan al cierre territorial siguiente con los límites de demanda, tecnología y personal. Los balances empresariales conservan sus propios cortes mensuales y anuales.
 
 El cambio de día registra los impulsos, el progreso de las leyes y los precios. El primer día de cada mes aplica demografía, cualificación, movilidad, producción y agregación. El reloj continuo y los avances rápidos llegan al mismo paso diario. El motor guarda la última fecha procesada y usa el calendario simulado para aplicar una vez cada corte.
 

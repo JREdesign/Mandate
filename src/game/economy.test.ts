@@ -6,7 +6,7 @@ import { proposeBill, castPlenaryVote, acknowledgeVote } from './legislation.ts'
 import { advanceFastForwardTick, advanceRealTimeMinutes, simulateSingleDayStep } from './simulation.ts';
 import { buildWorldRegionsAtlas, setTerritorialController } from './regions.ts';
 import { createInitialGameState } from './worldData.ts';
-import { loadCampaign, saveCampaign } from '../utils/storage.ts';
+import { deserializeCampaign, loadCampaign, saveCampaign, serializeCampaign } from '../utils/storage.ts';
 import { proposeConstruction } from './construction.ts';
 import { latestEconomy, perCapita, unemploymentRate } from './economy/accounts.ts';
 import { ACTIVITIES } from './economy/activities.ts';
@@ -176,6 +176,7 @@ test('all clock modes share the territorial monthly path and cross the turn of t
   for (const method of ['day', 'week', 'month'] as const) {
     const accelerated = advanceTo(dated, end, method);
     assert.deepEqual(accelerated.territorialEconomy, normal.territorialEconomy, method);
+    assert.deepEqual(accelerated.enterprises, normal.enterprises, method);
   }
   const datedHistory = normal.territorialEconomy!.history;
   assert.equal(datedHistory.annual.filter(cut => cut.date === '2028-01-01').length, 1);
@@ -314,7 +315,11 @@ test('a twenty-year campaign remains finite and diversified with compact retaine
   assert.equal(history.monthly.length, 24);
   assert.equal(history.annual.length, 20);
   assert.equal(history.initial.date, original.currentDate);
-  const bytes = Buffer.byteLength(JSON.stringify(state));
+  const payload = serializeCampaign(state);
+  const bytes = Buffer.byteLength(payload);
   assert.ok(bytes < 2_500_000, `La partida ocupa ${bytes} bytes`);
+  const restored = deserializeCampaign(payload);
+  assert.deepEqual(restored.enterprises, JSON.parse(JSON.stringify(state.enterprises)));
+  assert.equal(state.enterprises?.history.annual.length, 20);
   t.diagnostic(JSON.stringify({ inicio: summarizeRun(original), final: summarizeRun(state), bytes, segundos: Number(((performance.now() - beginning) / 1000).toFixed(2)) }));
 });

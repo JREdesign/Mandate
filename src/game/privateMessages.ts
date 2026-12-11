@@ -1,7 +1,8 @@
 import { addDays, daysBetween } from './calendar';
 import { firstMeetingSlot, isAvailablePerson } from './appointments';
 import { contactReferences } from './affiliations';
-import { CIVIC_ISSUES, GROUP_BY_ID, ISSUES, LAW_BY_ID } from './civicData';
+import { CIVIC_ISSUES, ISSUES, LAW_BY_ID } from './civicData';
+import { organizationById } from './organizations';
 import { MINISTRIES, getMinistryTitle } from './ministries';
 import { countryLeaders } from './foreignLeaders';
 import { ministryManagement } from './policyExecution';
@@ -131,14 +132,14 @@ export function advancePrivateMessages(state: GameState): GameState {
       sent.at(-1)!.polling = governing?.pollingShare;
     }
   }
-  const group = contacts.find(person => person.kind === 'social' && ['sindicato', 'asociacion'].includes(GROUP_BY_ID[person.affiliationId]?.category)
+  const group = contacts.find(person => person.kind === 'social' && ['sindicato', 'asociacion'].includes(organizationById(civic, person.affiliationId)?.category ?? '')
     && civic.organizations[person.affiliationId].mobilization !== 'calma' && !recent(`movilizacion-${person.affiliationId}`, 24));
   if (group) {
-    const org = GROUP_BY_ID[group.affiliationId];
+    const org = organizationById(civic, group.affiliationId)!;
     send(group, `movilizacion-${org.id}`, `Petición de ${org.name}`, `Nuestra organización mantiene una movilización. Quisiéramos exponerle nuestras peticiones en una reunión.`,
       [{ kind: 'organization', id: org.id }], true);
   } else if (latestVote && [ 'fiscalidad', 'empleo', 'industria' ].includes(LAW_BY_ID[latestVote.lawId].issue)) {
-    const employer = contacts.find(person => person.kind === 'social' && GROUP_BY_ID[person.affiliationId]?.category === 'patronal');
+    const employer = contacts.find(person => person.kind === 'social' && organizationById(civic, person.affiliationId)?.category === 'patronal');
     if (employer && !recent(`economia-${latestVote.id}`, 90)) send(employer, `economia-${latestVote.id}`, 'Consulta sobre la reforma',
       `Tras la votación de «${LAW_BY_ID[latestVote.lawId].title}», queremos conocer los efectos previstos para las empresas.`, [{ kind: 'law', id: latestVote.lawId }], true);
   } else if (state.politics.brokenPactIds.length && !recent('pacto', 30)) {

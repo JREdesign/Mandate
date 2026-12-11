@@ -106,19 +106,19 @@ export const ARTICLES = {
   'pena-muerte': article(28, 'IV', 'Pena de muerte', 'pendiente', 'Establece si la legislación penal puede contemplar la pena capital. Los delitos y procedimientos requieren su propia legislación.', {
     abolida: 'Abolida', excepcional: 'Permitida excepcionalmente', permitida: 'Permitida',
   }),
-  'modelo-economico': article(29, 'V', 'Modelo económico', 'pendiente', 'Determina el marco de desarrollo productivo. La propiedad, la productividad y el crecimiento efectivos dependen de decisiones, leyes y circunstancias.', {
+  'modelo-economico': article(29, 'V', 'Modelo económico', 'jurídico', 'Determina el marco de desarrollo productivo y la predisposición a invertir. La propiedad, la productividad y el crecimiento efectivos dependen de las decisiones, la financiación y la capacidad del tejido existente.', {
     libre: 'Economía libre', mixta: 'Economía mixta', dirigida: 'Economía dirigida',
     socialista_mercado: 'Economía socialista de mercado', planificada: 'Economía planificada',
   }),
-  'propiedad-privada': article(30, 'V', 'Derecho a la propiedad privada', 'pendiente', 'Delimita los derechos de propiedad, con un tratamiento específico de los medios de producción. La titularidad de cada instalación persiste hasta una actuación que la modifique.', {
+  'propiedad-privada': article(30, 'V', 'Derecho a la propiedad privada', 'jurídico', 'Delimita la participación privada en actividades y las transmisiones de participaciones. La titularidad persiste hasta una actuación que la modifique.', {
     garantizada: 'Propiedad privada garantizada', subordinada: 'Propiedad privada subordinada a los intereses del Estado',
     limitada: 'Propiedad privada limitada a determinadas actividades', colectiva: 'Propiedad de los medios de producción exclusivamente pública o colectiva',
   }),
-  'libertad-empresa': article(31, 'V', 'Libertad de empresa', 'pendiente', 'Será la referencia legal para crear empresas privadas, invertir y operar. La actividad efectiva dependerá de las condiciones productivas.', {
+  'libertad-empresa': article(31, 'V', 'Libertad de empresa', 'jurídico', 'Determina en qué condiciones puede abrirse nueva actividad privada o financiar una ampliación. La actividad efectiva depende de las condiciones productivas.', {
     garantizada: 'Libertad de empresa garantizada', autorizada: 'Libertad de empresa sujeta a autorización estatal',
     limitada: 'Iniciativa privada limitada a actividades autorizadas', prohibida: 'Prohibición de la iniciativa empresarial privada',
   }),
-  'sectores-estrategicos': article(32, 'V', 'Titularidad de sectores estratégicos', 'pendiente', 'Determina las formas de titularidad previstas para los sectores que defina la legislación. El Gobierno puede seguir impulsando proyectos públicos en todos los modelos.', {
+  'sectores-estrategicos': article(32, 'V', 'Titularidad de sectores estratégicos', 'jurídico', 'Determina la participación privada en las actividades estratégicas identificadas en el escenario. El Gobierno puede impulsar proyectos públicos en todos los modelos.', {
     abierta: 'Libre participación pública y privada', mixta: 'Titularidad mixta y posibilidad de reserva pública', estatal: 'Sectores estratégicos reservados al Estado',
   }),
   'derechos-sociales': article(33, 'V', 'Derechos sociales', 'pendiente', 'Fija las responsabilidades de protección social y prestación de servicios. Los sistemas sectoriales deberán concretar sus programas y financiación.', {

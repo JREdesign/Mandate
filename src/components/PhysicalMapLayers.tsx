@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { ChevronUp, Grid2X2, Layers3, X, type LucideIcon } from 'lucide-react';
+import { Briefcase, ChevronUp, Grid2X2, Layers3, X, type LucideIcon } from 'lucide-react';
 import { MAP_LAYER_GROUPS, type MapLayer, type MapLayers, type PhysicalCluster } from '../game/resources/mapLayers';
 import type { PhysicalTarget } from '../game/resources/types';
 import { CityLayerSymbol } from './CityMarkers';
@@ -19,6 +19,7 @@ function PhysicalGlyph({ icon: Icon, deposit }: { icon: LucideIcon; deposit: boo
 function MapLayerSymbol({ layer, group }: { layer: MapLayer; group: (typeof MAP_LAYER_GROUPS)[number]['id'] }) {
   switch (layer) {
     case 'borders': return <Grid2X2 size={16} className="text-mandate-light" />;
+    case 'companies': return <span className="map-legend-physical business-marker"><Briefcase size={14} /></span>;
     case 'capitals':
     case 'cities': return <CityLayerSymbol capital={layer === 'capitals'} />;
     case 'autovia':
@@ -126,5 +127,19 @@ export function PhysicalMapMarkers({ clusters, selected, viewport, onSelect }: {
       {cluster.points.map(point => <button key={point.target.kind + point.target.id} type="button" className="civic-link block py-1 text-left"
         onClick={() => { setOpened(undefined); onSelect(point.target); }}>{point.name}</button>)}
     </div>}
+  </div>;
+}
+
+export function CompanyMapMarkers({ points, onSelect }: {
+  points: { id: string; name: string; locality: string; display: { x: number; y: number } }[];
+  onSelect: (id: string) => void;
+}) {
+  return <div className="company-map-markers" aria-label="Sedes de empresas destacadas en el mapa">
+    {points.map(point => <button key={point.id} type="button" className="physical-map-marker business-marker" data-map-ui="true" data-testid="company-marker"
+      aria-label={point.name + ' · sede en ' + point.locality} title={point.name + ' · ' + point.locality}
+      style={{ left: point.display.x, top: point.display.y }} onPointerDown={event => event.stopPropagation()}
+      onClick={event => { event.stopPropagation(); onSelect(point.id); }}>
+      <Briefcase size={14} aria-hidden="true" />
+    </button>)}
   </div>;
 }

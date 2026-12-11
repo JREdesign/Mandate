@@ -1,4 +1,5 @@
 import { CIVIC_ISSUES, GROUP_BY_ID, SOCIAL_GROUPS } from './civicData';
+import { organizationById } from './organizations';
 import { issueBaseline, issueContextPressure } from './issues';
 import { PERSONALITY_POSTS } from './personalities';
 import { getMinistryTitle, MINISTRIES } from './ministries';
@@ -197,8 +198,8 @@ export function createCivicState(
   return { ...complete, contacts: complete.contacts.map(person => ({ ...person, nationId: person.nationId ?? nation.id })) };
 }
 
-export function contactOrganization(contact: PoliticalContact, politics: PoliticalSystemState): string {
-  if (contact.kind === 'social') return GROUP_BY_ID[contact.affiliationId]?.name ?? contact.affiliationId;
+export function contactOrganization(contact: PoliticalContact, politics: PoliticalSystemState, civic?: CivicState): string {
+  if (contact.kind === 'social') return organizationById(civic ?? {}, contact.affiliationId)?.name ?? contact.affiliationId;
   if (contact.kind === 'parlamentario') return politics.parties.find(p => p.id === contact.affiliationId)?.acronym ?? contact.affiliationId;
   if (contact.kind === 'familia') return 'Familia y círculo cercano';
   if (contact.kind === 'director') {
@@ -216,7 +217,7 @@ export function contactRole(civic: CivicState, contact: PoliticalContact): strin
 
 /** A private priority can distinguish people in the same profession or parliamentary group. */
 export function personalPriority(civic: CivicState, contact: PoliticalContact): CivicIssue {
-  const interests = contact.kind === 'social' ? GROUP_BY_ID[contact.affiliationId]?.interests : undefined;
+  const interests = contact.kind === 'social' ? organizationById(civic, contact.affiliationId)?.interests : undefined;
   const priorities = contact.publicProfile?.interests
     ?? (interests ? CIVIC_ISSUES.filter(issue => Math.abs(interests[issue] ?? 0) >= .5) : CIVIC_ISSUES);
   const pool = priorities.length ? priorities : CIVIC_ISSUES;

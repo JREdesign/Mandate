@@ -58,12 +58,12 @@ El catálogo universal reúne 34 artículos en seis títulos. Cada artículo tie
 
 ### V. Orden económico y social
 
-| Artículo | Alternativas | Alcance de la Fase 5 |
+| Artículo | Alternativas | Alcance actual |
 | --- | --- | --- |
-| 29. Modelo económico | Economía libre, **mixta**, dirigida, socialista de mercado, planificada | Identifica el marco productivo y comprueba su coherencia con la iniciativa empresarial. |
-| 30. Derecho a la propiedad privada | **Garantizada**, subordinada a los intereses del Estado, limitada a determinadas actividades, medios de producción exclusivamente públicos o colectivos | Delimita el marco de las futuras actuaciones sobre la propiedad. |
-| 31. Libertad de empresa | **Garantizada**, sujeta a autorización, iniciativa privada limitada a actividades autorizadas, prohibición de la iniciativa empresarial privada | Delimita el marco de la futura creación e inversión empresarial. |
-| 32. Titularidad de sectores estratégicos | Libre participación pública y privada, **titularidad mixta y posible reserva pública**, sectores estratégicos reservados al Estado | Marco para los sectores que concrete la futura legislación. |
+| 29. Modelo económico | Economía libre, **mixta**, dirigida, socialista de mercado, planificada | Condiciona la predisposición a invertir y la iniciativa admitida. |
+| 30. Derecho a la propiedad privada | **Garantizada**, subordinada a los intereses del Estado, limitada a determinadas actividades, medios de producción exclusivamente públicos o colectivos | Condiciona la adquisición privada y la conservación de la titularidad efectiva. |
+| 31. Libertad de empresa | **Garantizada**, sujeta a autorización, iniciativa privada limitada a actividades autorizadas, prohibición de la iniciativa empresarial privada | Condiciona altas, nueva inversión privada y privatizaciones. |
+| 32. Titularidad de sectores estratégicos | Libre participación pública y privada, **titularidad mixta y posible reserva pública**, sectores estratégicos reservados al Estado | Condiciona la participación y la financiación privada en las actividades estratégicas del escenario. |
 | 33. Derechos sociales | Protección limitada, **garantía de servicios públicos y protección social**, garantía universal y amplia | Define la orientación de programas y servicios futuros. |
 
 ### VI. Reforma constitucional
@@ -126,9 +126,9 @@ Cada derrota modifica la relación de los personajes según su implicación y su
 
 ## Marco económico y fase de empresas
 
-La libertad económica y las libertades políticas se pueden combinar independientemente mientras las disposiciones sean compatibles. El marco orienta la futura titularidad, la iniciativa y la intervención. Las condiciones territoriales, el trabajo, la cualificación, la demanda, los recursos, la energía, la financiación, la seguridad jurídica y la estabilidad determinan la evolución efectiva. Un cambio de modelo conserva la propiedad de las instalaciones, los balances y las obras. La iniciativa pública para construir infraestructuras y prestar servicios sigue disponible cuando el Gobierno tiene autoridad.
+La libertad económica y las libertades políticas se pueden combinar independientemente mientras las disposiciones sean compatibles. El marco condiciona la iniciativa privada y la intervención. Las condiciones territoriales, la cualificación, la demanda, el abastecimiento, la financiación y la estabilidad determinan la evolución efectiva. Un cambio de modelo conserva la propiedad, los balances y las obras. La iniciativa pública sigue disponible para el Gobierno en ejercicio.
 
-La Fase 6 desarrollará **Empresas, propiedad e intervención económica**. El tejido ordinario será estadístico y territorial, con actividad autónoma. Se podrá destacar una empresa por actividad económica nacional como criterio inicial pendiente de concretar. Sus instalaciones, trabajadores y producción deberán corresponder a la actividad que ya existe en las cuentas. Tendrá identidad, ficha, localización y representantes en Personalidades, con capacidad de solicitar apoyo, proponer inversiones, negociar y expresar posiciones públicas. La formación de organizaciones sectoriales dependerá de la actividad y el marco jurídico. [Modelo de empresas](simulacion.md#empresas-intervención-y-propiedad)
+La Fase 6 incorpora operaciones compensadas sobre la propiedad, inversión, instrumentos de financiación y dirección pública por mayoría. Las exenciones requieren un marco ordinario aprobado por la vía prevista en el artículo 7 y aplicado por Hacienda. La libertad sindical determina la formación y el alcance de la actuación pública de los sindicatos sectoriales. [Empresas](empresas.md)
 
 ## Historial, guardado y pruebas
 
@@ -145,7 +145,7 @@ La Fase 5.1 añade comprobaciones de victoria en minoría, reelección, relevo, 
 - **Instituciones y territorio.** Competencias regionales, sucesiones y elecciones presidenciales, desarrollo judicial, garantías efectivas y poderes de emergencia. La cámara actual se conserva a través de los cambios en sus potestades.
 - **Elecciones y representación.** Determinar candidaturas, censo del sufragio restringido, campañas, encuestas, designación definitiva de cargos y continuidad jugable desde la oposición. El resultado directo de la Fase 5.1, los relevos y el calendario son provisionales.
 - **Derechos y sociedad.** Aplicación material de los derechos, permisos, cobertura y propiedad mediática completas, memoria política, organización sindical y conflictos internos. La identidad histórica permite distinguir ilegalización, clandestinidad, radicalización, uso de violencia y designación jurídica mediante procesos futuros independientes.
-- **Economía.** Empresas, titularidad e intervención, comercio, presupuestos y desarrollo sectorial de servicios y derechos. Se usan todavía los balances y la aplicación de medidas existentes.
+- **Economía.** Comercio, presupuestos y financiación estatal definitivos, autorizaciones sectoriales detalladas, expropiación y desarrollo material de servicios y derechos.
 
 [Roadmap](roadmap.md) · [Decisiones](decisiones.md#aprobada)
 

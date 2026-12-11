@@ -2,7 +2,8 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, ArrowUp, FileText, Landmark, Minus, Search } from 'lucide-react';
 import { corruptionFactors, corruptionIndex } from '../game/integrity';
 import { formatCalendarDateShort } from '../game/calendar';
-import { axisLabel, CIVIC_ISSUES, GROUP_BY_ID, ISSUES, LAW_BY_ID, SOCIAL_GROUPS, stanceLabel } from '../game/civicData';
+import { axisLabel, CIVIC_ISSUES, ISSUES, LAW_BY_ID, stanceLabel } from '../game/civicData';
+import { organizationById, organizationsWithVoice } from '../game/organizations';
 import { billOutlook, hasSimpleMajority, monthlyPolicyBalance, proposalUnavailable } from '../game/legislation';
 import { MINISTRIES } from '../game/ministries';
 import { IDEOLOGY_BANDS, ideologyMean } from '../game/ideology';
@@ -113,7 +114,7 @@ export function MeasureEditor({ state, lawId, onPropose, onWithdraw, onAdvance, 
         <thead><tr><th>Organización</th><th>Postura</th></tr></thead>
         <tbody>
           {sorted.map(group => {
-            const name = GROUP_BY_ID[group.contact.affiliationId].name;
+            const name = organizationById(state.civic, group.contact.affiliationId)?.name ?? group.contact.name;
             return (
               <tr key={group.contact.id}>
                 <th scope="row"><button className="civic-link" onClick={() => onMeet(group.contact.id)}>{name}</button></th>
@@ -185,7 +186,7 @@ export function PublicOpinion({ state, onMeet, focusId }: Pick<LegislationAction
   useEffect(() => {
     if (focusId) activeRow.current?.scrollIntoView?.({ block: 'nearest' });
   }, [focusId]);
-  const groups = issue ? SOCIAL_GROUPS.filter(g => Math.abs(g.interests[issue] ?? 0) > .2).sort((a, b) => b.reach - a.reach) : [];
+  const groups = issue ? organizationsWithVoice(state.civic, state.constitution.provisions).filter(g => Math.abs(g.interests[issue] ?? 0) > .2).sort((a, b) => b.reach - a.reach) : [];
   return <div className="gps-opinion">
     <ElectoratePanel state={state} />
     <section className="civic-panel">

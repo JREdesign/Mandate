@@ -22,6 +22,7 @@ import { MetricGrid as Metrics, NationalEconomyPanel, RegionEconomyPanel, person
 import { RegionalResourcesPanel, ResourceInventory, type PhysicalNavigation } from './ResourcePanels';
 import { PublicWorksPanel, type InfrastructureNavigation } from './PublicWorksPanel';
 import { RegionInfrastructure } from './RegionInfrastructure';
+import { BusinessOverview, CompanyDirectory, type BusinessNavigation } from './EnterprisePanels';
 
 interface ReferenceWindowProps {
   target: ReferenceWindowTarget;
@@ -35,6 +36,7 @@ interface ReferenceWindowProps {
   onOpenRegionEconomy?: (id: string) => void;
   physicalNavigation?: PhysicalNavigation;
   infrastructureNavigation?: InfrastructureNavigation;
+  businessNavigation?: BusinessNavigation;
   initialRegionSection?: 'physical' | 'infrastructure';
   onClose: () => void;
 }
@@ -87,13 +89,14 @@ function ReferenceDirectory({ entries, searchLabel, initialQuery = '' }: { entri
   );
 }
 
-function RegionDirectory({ state, atlas, focusId, onShowRegion, physicalNavigation, infrastructureNavigation, initialRegionSection }: {
+function RegionDirectory({ state, atlas, focusId, onShowRegion, physicalNavigation, infrastructureNavigation, businessNavigation, initialRegionSection }: {
   state: GameState;
   atlas: LoadedWorldAtlas;
   focusId?: string;
   onShowRegion: (region: MapRegionMeta) => void;
   physicalNavigation?: PhysicalNavigation;
   infrastructureNavigation?: InfrastructureNavigation;
+  businessNavigation?: BusinessNavigation;
   initialRegionSection?: ReferenceWindowProps['initialRegionSection'];
 }) {
   const [nationId, setNationId] = useState(state.playerNationId);
@@ -128,6 +131,7 @@ function RegionDirectory({ state, atlas, focusId, onShowRegion, physicalNavigati
       </div>
       <h3 className="font-display text-lg">{detail.name}</h3>
       <RegionEconomyPanel key={detail.id} economy={economy} regionId={detail.id} geography={geography}
+        businesses={businessNavigation && <BusinessOverview state={state} regionId={detail.id} navigation={businessNavigation} />}
         initialSection={initialRegionSection} physical={physicalNavigation && economy.resources
           ? <RegionalResourcesPanel regionId={detail.id} territorial={economy} navigation={physicalNavigation} /> : undefined}
         infrastructure={infrastructureNavigation && <RegionInfrastructure state={state} regionId={detail.id} navigation={infrastructureNavigation}
@@ -189,9 +193,9 @@ function RegionDirectory({ state, atlas, focusId, onShowRegion, physicalNavigati
   );
 }
 
-function Territory({ id, state, atlas, focusId, onShowRegion, onShowCity, physicalNavigation, infrastructureNavigation, initialRegionSection }:
+function Territory({ id, state, atlas, focusId, onShowRegion, onShowCity, physicalNavigation, infrastructureNavigation, businessNavigation, initialRegionSection }:
   Pick<ReferenceWindowProps, 'state' | 'atlas' | 'focusId' | 'onShowRegion' | 'onShowCity' | 'physicalNavigation' |
-    'infrastructureNavigation' | 'initialRegionSection'> & {
+    'infrastructureNavigation' | 'businessNavigation' | 'initialRegionSection'> & {
   id: Extract<ReferenceWindowTarget, { menu: 'territorio' }>['id'];
 }) {
   if (id === 'recursos-naturales') {
@@ -203,7 +207,7 @@ function Territory({ id, state, atlas, focusId, onShowRegion, onShowCity, physic
 
   if (id === 'regiones') {
     return <RegionDirectory state={state} atlas={atlas} focusId={focusId} onShowRegion={onShowRegion}
-      physicalNavigation={physicalNavigation} infrastructureNavigation={infrastructureNavigation} initialRegionSection={initialRegionSection} />;
+      physicalNavigation={physicalNavigation} infrastructureNavigation={infrastructureNavigation} businessNavigation={businessNavigation} initialRegionSection={initialRegionSection} />;
   }
 
   const entries = atlas.cities.filter(city =>
@@ -296,8 +300,8 @@ function International({ id, state, focusId, onMeet }: Pick<ReferenceWindowProps
   );
 }
 
-function Indicators({ id, state, onMeet, focusId, onOpenRegionEconomy, infrastructureNavigation }:
-  Pick<ReferenceWindowProps, 'state' | 'onMeet' | 'focusId' | 'onOpenRegionEconomy' | 'infrastructureNavigation'> & {
+function Indicators({ id, state, onMeet, focusId, onOpenRegionEconomy, infrastructureNavigation, businessNavigation }:
+  Pick<ReferenceWindowProps, 'state' | 'onMeet' | 'focusId' | 'onOpenRegionEconomy' | 'infrastructureNavigation' | 'businessNavigation'> & {
   id: Extract<ReferenceWindowTarget, { menu: 'indicadores' }>['id'];
 }) {
   const nation = state.nations[state.playerNationId];
@@ -310,6 +314,7 @@ function Indicators({ id, state, onMeet, focusId, onOpenRegionEconomy, infrastru
   if (state.territorialEconomy && (id === 'economia' || id === 'demografia' || id === 'empleo' || id === 'desarrollo')) {
     return <div className="space-y-4">
       <NationalEconomyPanel id={id} economy={state.territorialEconomy} nation={nation} onOpenRegion={onOpenRegionEconomy} />
+      {id === 'economia' && businessNavigation && <BusinessOverview state={state} navigation={businessNavigation} />}
       {id === 'empleo' && <section className="civic-panel"><h3>Políticas laborales vigentes</h3><Metrics values={laborLaws} /></section>}
     </div>;
   }
@@ -350,7 +355,7 @@ function Indicators({ id, state, onMeet, focusId, onOpenRegionEconomy, infrastru
 }
 
 export function ReferenceWindow({ target, focusId, state, atlas, selection, onMeet, onShowRegion, onShowCity, onOpenRegionEconomy,
-  physicalNavigation, infrastructureNavigation, initialRegionSection, onClose }: ReferenceWindowProps) {
+  physicalNavigation, infrastructureNavigation, businessNavigation, initialRegionSection, onClose }: ReferenceWindowProps) {
   const headingId = useId();
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const menu = GAME_MENUS.find(menu => menu.id === target.menu)!;
@@ -386,18 +391,20 @@ export function ReferenceWindow({ target, focusId, state, atlas, selection, onMe
           </button>
         </header>
         <div className="civic atlas-scroll min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
-          {target.menu === 'sociedad' && <PersonalityDirectory
+          {target.menu === 'sociedad' && target.id === 'empresas' && businessNavigation && <CompanyDirectory state={state} focusId={focusId} navigation={businessNavigation} />}
+          {target.menu === 'sociedad' && target.id !== 'empresas' && <PersonalityDirectory
             state={state}
             organizationCategory={SOCIETY_SECTIONS.find(section => section.id === target.id)?.category}
             organizationId={focusId}
             onMeet={onMeet}
+            onReference={businessNavigation?.reference}
             selection={selection}
           />}
           {target.menu === 'territorio' && <Territory id={target.id} state={state} atlas={atlas} focusId={focusId} onShowRegion={onShowRegion}
-            onShowCity={onShowCity} physicalNavigation={physicalNavigation} infrastructureNavigation={infrastructureNavigation} initialRegionSection={initialRegionSection} />}
+            onShowCity={onShowCity} physicalNavigation={physicalNavigation} infrastructureNavigation={infrastructureNavigation} businessNavigation={businessNavigation} initialRegionSection={initialRegionSection} />}
           {target.menu === 'internacional' && <International id={target.id} state={state} focusId={focusId} onMeet={onMeet} />}
           {target.menu === 'indicadores' && <Indicators id={target.id} state={state} onMeet={onMeet} focusId={focusId}
-            onOpenRegionEconomy={onOpenRegionEconomy} infrastructureNavigation={infrastructureNavigation} />}
+            onOpenRegionEconomy={onOpenRegionEconomy} infrastructureNavigation={infrastructureNavigation} businessNavigation={businessNavigation} />}
         </div>
       </section>
     </div>

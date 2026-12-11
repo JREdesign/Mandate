@@ -1,5 +1,8 @@
 import { daysBetween, formatClockTime } from './calendar';
-import { CIVIC_ISSUES, GROUP_BY_ID, ISSUES, LAW_BY_ID } from './civicData';
+import { CIVIC_ISSUES, ISSUES, LAW_BY_ID } from './civicData';
+import { organizationById, SOCIAL_GROUPS, type SocialGroup } from './organizations';
+import { randomDraw } from './characters';
+import { ACTIVITY_BY_ID } from './economy/activities';
 import { MINISTRIES, getMinistryTitle } from './ministries';
 import { round1, signedPoints } from './policies';
 import type { CivicState, GameState, Nation, NewsReference, SimulatedNewsEvent } from './types';
@@ -42,10 +45,23 @@ export function nationalNews(
   };
 }
 
+export function newsOutlet(civic: Pick<CivicState, 'seed'>, eventId: string, relevance: (group: SocialGroup) => number) {
+  const outlets = SOCIAL_GROUPS.filter(group => group.category === 'medio');
+  return outlets.map(group => ({ id: group.id, interest: group.reach * .15 + Math.log1p(group.members) * 3 +
+    relevance(group) * 14 + randomDraw(civic.seed, eventId + '/' + group.id, 21) })).sort((a, b) => b.interest - a.interest)[0]?.id;
+}
+
 export function newsReferenceLabel(state: GameState, reference: NewsReference): string | undefined {
   switch (reference.kind) {
     case 'person': return state.civic.contacts.find(contact => contact.id === reference.id)?.name;
-    case 'organization': return Object.hasOwn(GROUP_BY_ID, reference.id) ? GROUP_BY_ID[reference.id].name : undefined;
+    case 'organization': return organizationById(state.civic, reference.id)?.name;
+    case 'company': return state.enterprises?.companies[reference.id]?.name;
+    case 'economic-activity': {
+      const [regionId, activityId] = reference.id.split('/');
+      const activity = ACTIVITY_BY_ID[activityId ?? regionId];
+      const region = activityId ? state.territorialEconomy?.regions[regionId] : undefined;
+      return activity && (region ? activity.name + ' · ' + region.name : activity.name);
+    }
     case 'party': return state.politics.parties.find(party => party.id === reference.id)?.name;
     case 'ministry': {
       const ministry = MINISTRIES.find(item => item.id === reference.id);

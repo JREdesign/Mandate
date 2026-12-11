@@ -24,6 +24,7 @@ export interface ConstructionFocus {
   projectId?: string;
   proposal?: ConstructionProposal;
   assetId?: string;
+  companyId?: string;
   planning?: { technology: SiteKind; regionId: string; capacity: number };
 }
 
@@ -50,16 +51,16 @@ export function ConstructionPanel({ state, controls, operations, focus }: { stat
   const deposit = deposits.find(item => item.id === depositId);
   const placement = extractive ? deposit?.location && { regionId: deposit.regionId, location: deposit.location } : point;
   const proposal = placement && { ...placement, kind, capacity: definition.sizes[size], depositId };
-  const preview = proposal ? evaluateConstruction(state, proposal) : undefined;
+  const preview = proposal ? evaluateConstruction(state, proposal, undefined, focus?.companyId) : undefined;
   const project = preview?.project;
   const sites = Object.values(profile.facilities).filter(site => site.location).sort((a, b) => a.name.localeCompare(b.name, 'es'));
   const operating = physical.facilities[targetId];
   const request = (proposal: ConstructionProposal) => {
-    if (!evaluateConstruction(state, proposal).project) {
+    if (!evaluateConstruction(state, proposal, undefined, focus?.companyId).project) {
       setStatus('El emplazamiento o la actuación no cumplen los requisitos.');
       return;
     }
-    update(previous => proposeConstruction(previous, proposal));
+    update(previous => proposeConstruction(previous, proposal, undefined, focus?.companyId));
     setPoint(null);
     setStatus('Proyecto aprobado.');
   };
@@ -73,7 +74,7 @@ export function ConstructionPanel({ state, controls, operations, focus }: { stat
       </label>
       {operating && <div className="flex flex-wrap gap-2">
         {(['ampliar', 'modernizar', 'rehabilitar', 'desmantelar'] as const).map(action => <button key={action} type="button" className={button}
-          disabled={!evaluateConstruction(state, { action, targetId }).project} onClick={() => request({ action, targetId })}>{action}</button>)}
+          disabled={!evaluateConstruction(state, { action, targetId }, undefined, focus?.companyId).project} onClick={() => request({ action, targetId })}>{action}</button>)}
         {operating.status !== 'cerrada' && operating.status !== 'agotada' && <>
           <button type="button" className={button} onClick={() => update(current => setFacilityOperation(current, targetId, operating.status === 'inactiva' ? 'operativa' : 'inactiva'))}>
             {operating.status === 'inactiva' ? 'Reactivar' : 'Suspender actividad'}</button>

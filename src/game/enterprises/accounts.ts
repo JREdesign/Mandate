@@ -1,0 +1,74 @@
+import { ACTIVITY_BY_ID } from '../economy/activities';
+import { count, employment, staffingRatio } from '../economy/labor';
+import { realValueAdded } from '../economy/production';
+import type { ActivityState } from '../economy/types';
+import { clamp } from '../policies';
+import type { BusinessBalance, BusinessFigures, BusinessFiscal, BusinessHistory, BusinessRecord } from './types';
+
+export const openingBalance = (assets = 0, cash = 0, debt = 0): BusinessBalance =>
+  ({ assets, cash, debt, revenue: 0, profit: 0, investment: 0 });
+export const openingFiscal = (): BusinessFiscal =>
+  ({ tax: 0, relief: 0, dividends: 0, loanPrincipal: 0, interest: 0, sales: 0, spending: 0 });
+export const emptyHistory = (): BusinessHistory => ({ monthly: [], annual: [] });
+export const emptyFigures = (balance = openingBalance()): BusinessFigures => ({ ...balance, valueAdded: 0, annualSales: 0,
+  employment: 0, capacity: 0, productivity: 0, availableInputs: 0, staffing: 0, facilities: 0 });
+
+export function activityFigures(row: ActivityState | undefined, id: string, prices: number, share = 1): BusinessFigures {
+  const figures = emptyFigures();
+  if (!row || share <= 0) return figures;
+  const valueAdded = realValueAdded(row) * share;
+  return { ...figures, valueAdded, annualSales: valueAdded / ACTIVITY_BY_ID[id].valueAddedShare * prices,
+    employment: Math.floor(count(employment(row)) * share), capacity: row.capacity * share,
+    productivity: row.productivity, availableInputs: row.supplyFactor ?? 1, staffing: staffingRatio(row) };
+}
+
+export function addFigures(total: BusinessFigures, detail: BusinessFigures) {
+  const capacity = total.capacity + detail.capacity;
+  for (const key of ['productivity', 'availableInputs', 'staffing'] as const) {
+    if (capacity > 0) total[key] = (total[key] * total.capacity + detail[key] * detail.capacity) / capacity;
+  }
+  for (const key of ['assets', 'cash', 'debt', 'revenue', 'profit', 'investment', 'valueAdded', 'annualSales', 'employment', 'capacity', 'facilities'] as const) total[key] += detail[key];
+  return total;
+}
+
+export function seedBalance(figures: BusinessFigures, prices: number) {
+  const assets = Math.max(figures.valueAdded, figures.capacity) * prices * 1.28;
+  return openingBalance(assets, figures.annualSales * .075, assets * .24);
+}
+
+export function companyValue(balance: BusinessBalance, annualSales: number) {
+  const normalizedProfit = clamp(balance.profit * 12, -annualSales * .08, annualSales * .15);
+  return Math.max(0, balance.assets + balance.cash - balance.debt + normalizedProfit * 3);
+}
+
+/** Close the income statement. Transfers, financing and capital expenditure are booked separately. */
+export function earn(balance: BusinessBalance, figures: BusinessFigures, prices: number, wages: number, taxRate: number,
+  reliefRate: number, commercialDebt = balance.debt, direction: { payroll: number; service: number } = { payroll: 1, service: 1 }) {
+  const revenue = figures.annualSales / 12;
+  const valueAdded = figures.valueAdded * prices / 12;
+  const payroll = figures.employment * .000000041 * wages * direction.payroll;
+  // Calibrated sector income after intermediates. Labour cost measures the burden relative to the branch's margins.
+  const compensation = valueAdded * .55 + Math.min(payroll, valueAdded * .5) * .32;
+  const overhead = (valueAdded * .22 + balance.assets * .0032) * direction.service;
+  const operatingCash = valueAdded - compensation - overhead - commercialDebt * .003;
+  const depreciation = balance.assets * .002;
+  const taxable = Math.max(0, operatingCash - depreciation);
+  const relief = taxable * Math.min(taxRate, reliefRate);
+  const tax = taxable * taxRate - relief;
+  const netCash = balance.cash + operatingCash - tax;
+  return { balance: { ...balance, assets: balance.assets - depreciation, cash: Math.max(0, netCash),
+    debt: balance.debt + Math.max(0, -netCash), revenue, profit: operatingCash - depreciation - tax, investment: 0 }, tax, relief };
+}
+
+export function recordBusiness(history: BusinessHistory, record: BusinessRecord, opening = false): BusinessHistory {
+  if (opening) return { monthly: [record], annual: [] };
+  const monthly = [...history.monthly.slice(-23), record];
+  const fiscal = { ...record.fiscal };
+  const previous = history.year;
+  if (previous) for (const key of Object.keys(fiscal) as (keyof BusinessFiscal)[]) fiscal[key] += previous.fiscal[key];
+  const year = { ...record, fiscal, months: (previous?.months ?? 0) + 1,
+    births: (previous?.births ?? 0) + record.births, closures: (previous?.closures ?? 0) + record.closures,
+    revenue: (previous?.revenue ?? 0) + record.revenue, profit: (previous?.profit ?? 0) + record.profit,
+    investment: (previous?.investment ?? 0) + record.investment };
+  return record.date.endsWith('-01-01') ? { monthly, annual: [...history.annual, year] } : { monthly, annual: history.annual, year };
+}

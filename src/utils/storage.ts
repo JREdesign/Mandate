@@ -1,4 +1,5 @@
 import { GameState } from '../game/types';
+import { gzipSync, gunzipSync, strFromU8, strToU8 } from 'fflate';
 import { isValidIsoDate } from '../game/calendar';
 import {
   buildLeaderFromParty,
@@ -13,6 +14,7 @@ import {
 import { initialTerritorialEconomy, LOCKED_PLAYABLE_NATION_ID, TERRITORIAL_ECONOMY_PROFILES } from '../game/worldData';
 import { migrateCivicState } from '../game/civicMigration';
 import { initializeConstitution } from '../game/constitution/profiles';
+import { initializeEnterprises } from '../game/enterprises/initialize';
 import { validProvisions } from '../game/constitution/model';
 import { applyElectionGovernment, endGovernmentTerm, reconcileElectionCalendar } from '../game/constitution/transitions';
 import { FOREIGN_LEADERS_REFERENCE_DATE, withForeignLeaders } from '../game/foreignLeaders';
@@ -23,6 +25,8 @@ import { policyMagnitude } from '../game/policies';
 import { createResourceEconomy, reconcileResourceFacilities, resolveResourceProfile, resourceOpinionSignals, resourceProfileForNation } from '../game/resources/model';
 
 const STORAGE_KEY = 'mandate_campaign_v1';
+const GZIP_PREFIX = 'mandate-gzip-1:';
+const COMPRESSION_THRESHOLD = 1_900_000;
 const LEGACY_SAVE_SUFFIXES = ['_save_v5', '_save_v3', '_campaign_v2', '_campaign_v1'];
 const LEGACY_CAMPAIGN_DATES: Partial<Record<string, string>> = {
   'multipolar-2026': '2026-01-01',
@@ -30,11 +34,28 @@ const LEGACY_CAMPAIGN_DATES: Partial<Record<string, string>> = {
   'quantum-2030': '2030-01-01',
 };
 
+export function serializeCampaign(state: GameState) {
+  const json = JSON.stringify(state);
+  if (json.length < COMPRESSION_THRESHOLD) return json;
+  const compressed = gzipSync(strToU8(json), { level: 1, mtime: 0 });
+  const chunks: string[] = [];
+  for (let offset = 0; offset < compressed.length; offset += 8192) {
+    chunks.push(String.fromCharCode(...compressed.subarray(offset, offset + 8192)));
+  }
+  return GZIP_PREFIX + btoa(chunks.join(''));
+}
+
+export function deserializeCampaign(raw: string): GameState {
+  if (!raw.startsWith(GZIP_PREFIX)) return JSON.parse(raw) as GameState;
+  const binary = atob(raw.slice(GZIP_PREFIX.length));
+  return JSON.parse(strFromU8(gunzipSync(Uint8Array.from(binary, byte => byte.charCodeAt(0))))) as GameState;
+}
+
 function readCampaign(storage: Storage, key: string): GameState | null {
   const raw = storage.getItem(key);
   if (!raw) return null;
   try {
-    const state = JSON.parse(raw) as GameState;
+    const state = deserializeCampaign(raw);
     if (
       state?.playerNationId === LOCKED_PLAYABLE_NATION_ID &&
       state.nations?.[LOCKED_PLAYABLE_NATION_ID] &&
@@ -65,7 +86,7 @@ function legacyCampaigns(storage: Storage) {
 export function saveCampaign(state: GameState): void {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return;
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    window.localStorage.setItem(STORAGE_KEY, serializeCampaign(state));
   } catch {
     // Ignore storage quota errors gracefully
   }
@@ -199,13 +220,13 @@ export function loadCampaign(): GameState | null {
     parsed.stoppedEarlyForEvent = Boolean(parsed.stoppedEarlyForEvent);
     if (legacy) {
       try {
-        storage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+        storage.setItem(STORAGE_KEY, serializeCampaign(parsed));
         storage.removeItem(legacy.key);
       } catch {
         // A full or restricted store leaves the original campaign available.
       }
     }
-    return parsed;
+    return initializeEnterprises(parsed);
   } catch {
     return null;
   }

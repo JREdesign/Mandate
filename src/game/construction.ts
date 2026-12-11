@@ -10,8 +10,14 @@ import { accessScore, corridorDemand, transportAccessibility } from './transport
 import { routeOptions, validateCorridor, type TransportGeography } from './transportGeography';
 import { constructionControl, estimateConstructionWork, isOpenProject, planConstructionMonth, projectInputs, workDue } from './constructionWork';
 import { advanceTerritorialDay } from './economy/model';
-import { canExerciseExecutive } from './constitution/rules';
+import { canExerciseExecutive, canTakeDirectExecutiveDecision } from './constitution/rules';
 import { announceConstruction } from './constructionPublicity';
+import { planBusinessMonth } from './enterprises/investment';
+import { closeBusinessMonth } from './enterprises/model';
+import { companyFigures, underPublicControl } from './enterprises/queries';
+import { privateFramework } from './enterprises/rules';
+import { addNews, nationalNews } from './news';
+import { activityForSite } from './resources/technologies';
 
 type Action = 'construir' | 'ampliar' | 'modernizar' | 'rehabilitar' | 'desmantelar';
 export type SiteKind = 'eolica' | 'fotovoltaica' | 'ciclo' | 'hidraulica' | 'mina' | 'cantera';
@@ -36,6 +42,8 @@ interface ProjectBase {
   baselineDue?: string;
   cost: number;
   spent: number;
+  sponsorCompanyId?: string;
+  beneficiaryCompanyId?: string;
   workers: Counts;
   workVolume?: number;
   progress: number;
@@ -206,14 +214,21 @@ function draftIndustryProject(state: GameState, proposal: Extract<ConstructionPr
   return draftProject(state, { name: site.name, action, ministry: 'industria', regionId: site.regionId, location: site.location!, site }, cost, months, crew);
 }
 
-function prepareConstruction(state: GameState, proposal: ConstructionProposal, geography?: TransportGeography) {
+function prepareConstruction(state: GameState, proposal: ConstructionProposal, geography?: TransportGeography, companyId?: string) {
   if ('transportKind' in proposal || 'transportId' in proposal) return draftTransportProject(state, proposal, geography);
   const project = draftIndustryProject(state, proposal);
+  if (project?.ministry === 'industria' && companyId) {
+    const company = state.enterprises?.companies[companyId];
+    if (!canTakeDirectExecutiveDecision(state) || !company || company.status === 'cerrada' || !underPublicControl(company) || company.activityId !== activityForSite(project.site) ||
+      (project.action !== 'construir' && !company.facilityIds.includes(project.site.id)))
+      return { project: undefined, error: 'La actuación requiere control público y una instalación de la actividad de la empresa.' };
+    project.beneficiaryCompanyId = companyId;
+  }
   return { project, error: project ? undefined : 'El emplazamiento o la actuación no cumplen los requisitos.' };
 }
 
-export function evaluateConstruction(state: GameState, proposal: ConstructionProposal, geography?: TransportGeography) {
-  const draft = prepareConstruction(state, proposal, geography);
+export function evaluateConstruction(state: GameState, proposal: ConstructionProposal, geography?: TransportGeography, companyId?: string) {
+  const draft = prepareConstruction(state, proposal, geography, companyId);
   if (!draft.project) return { error: draft.error, project: undefined };
   const project = draft.project;
   const work = estimateConstructionWork(state, project);
@@ -234,15 +249,46 @@ export function evaluateConstruction(state: GameState, proposal: ConstructionPro
   return { project, work, demand, accessDelta, inputs: projectInputs(project), upkeep, error: undefined };
 }
 
-export function proposeConstruction(state: GameState, proposal: ConstructionProposal, geography?: TransportGeography): GameState {
+export function proposeConstruction(state: GameState, proposal: ConstructionProposal, geography?: TransportGeography, companyId?: string): GameState {
   if (!canExerciseExecutive(state)) return state;
-  const { project } = prepareConstruction(state, proposal, geography);
+  const { project } = prepareConstruction(state, proposal, geography, companyId);
   if (!project) return state;
   project.due = workDue(state.currentDate, 1, estimateConstructionWork(state, project).rate);
   const construction = state.construction ?? { sequence: 0, projects: [] };
   return announceConstruction({
     ...state, construction: { ...construction, sequence: construction.sequence + 1, projects: [...construction.projects, project] },
   }, project, geography);
+}
+
+function planPrivateSiteWork(state: GameState): GameState {
+  const resources = state.territorialEconomy?.resources;
+  if (!resources || !state.enterprises || !state.currentDate.endsWith('-01')) return state;
+  const profile = resolveResourceProfile(resources);
+  const source = state.construction ?? { sequence: 0, projects: [] };
+  for (const company of Object.values(state.enterprises.companies)) {
+    if (company.status !== 'activa' || underPublicControl(company) || !company.facilityIds.length || company.balance.profit <= 0 ||
+      !privateFramework(state, company.activityId).lawful || source.projects.some(project => project.sponsorCompanyId === company.id
+        && (isOpen(project) || addMonths(project.approved, 18) > state.currentDate))) continue;
+    const finances = companyFigures(state, company);
+    const candidates = company.facilityIds.flatMap(id => {
+      const active = resources.facilities[id];
+      if (!profile?.facilities[id] || !active || active.status !== 'operativa') return [];
+      const action = active.condition < .78 ? 'rehabilitar' : active.level < 4 ? 'modernizar' : undefined;
+      return action ? [{ id, action, score: active.condition + active.level / 10 } as const] : [];
+    }).sort((a, b) => a.score - b.score);
+    const affordable = company.balance.cash - finances.annualSales * .05;
+    const found = candidates.map(choice => ({ choice, project: prepareConstruction(state, { action: choice.action, targetId: choice.id }).project }))
+      .find(({ project }) => project && affordable >= project.cost * 1.15);
+    if (!found?.project) continue;
+    const { choice, project } = found;
+    const attributed = { ...project, sponsorCompanyId: company.id, beneficiaryCompanyId: company.id };
+    const construction = { ...source, sequence: source.sequence + 1, projects: [...source.projects, attributed] };
+    return addNews({ ...state, construction }, [nationalNews(state, { id: 'news-inversion-' + project.id,
+      headline: company.name + ' inicia una inversión en sus instalaciones', category: 'economia',
+      summary: 'La empresa compromete su propia financiación para ejecutar una actuación de mejora con el motor de obras.',
+      references: [{ kind: 'company', id: company.id }, { kind: 'project', id: project.id }, { kind: 'facility', id: choice.id }] })]);
+  }
+  return state;
 }
 
 export function setFacilityOperation(state: GameState, id: string, operation: 'inactiva' | 'operativa' | 'cerrada'): GameState {
@@ -290,6 +336,7 @@ export function advanceConstructionMonth(state: GameState, plan = planConstructi
   const capacities = { ...resources.campaignCapacities };
   const removed = { ...resources.removedFacilities };
   const transport = { ...construction.transport };
+  const companies = { ...state.enterprises?.companies };
   let funds = nation.treasury;
   const projects = construction.projects.map((project): ConstructionProject => {
     if (!isOpen(project) || project.status === 'suspendido' || project.approved >= date) return project;
@@ -306,8 +353,10 @@ export function advanceConstructionMonth(state: GameState, plan = planConstructi
     const delays = [allocation.labor < .95 && 'Personal cualificado', allocation.funding < .95 && 'Tesorería',
       supply < .95 && 'Abastecimiento', allocation.administration < .65 && 'Capacidad de gestión'].filter((item): item is string => !!item);
     const status = finished ? 'finalizado' : delays.length ? 'ralentizado' : 'en construcción';
-    const spent = Math.min(funds, work * project.cost);
-    funds -= spent;
+    const sponsor = project.sponsorCompanyId ? companies[project.sponsorCompanyId] : undefined;
+    const spent = Math.min(sponsor?.balance.cash ?? (project.sponsorCompanyId ? 0 : funds), work * project.cost);
+    if (sponsor) companies[sponsor.id] = { ...sponsor, balance: { ...sponsor.balance, cash: sponsor.balance.cash - spent } };
+    else if (!project.sponsorCompanyId) funds -= spent;
     if (finished && project.ministry === 'industria') {
       const { site, action } = project;
       const operating = facilities[site.id];
@@ -350,13 +399,17 @@ export function advanceConstructionMonth(state: GameState, plan = planConstructi
     });
   }
   return { ...state, construction: { ...construction, transport, lastMonth: month, projects, annual },
+    enterprises: state.enterprises ? { ...state.enterprises, companies } : undefined,
     nations: { ...state.nations, [nation.id]: { ...nation, treasury: funds } },
     territorialEconomy: { ...economy, resources: profile ? reconcileResourceFacilities(next, profile) : next } };
 }
 
 export function advanceEconomyAndConstruction(state: GameState) {
-  if (!state.construction || !state.currentDate.endsWith('-01') ||
+  if ((!state.construction && !state.enterprises) || !state.currentDate.endsWith('-01') ||
     !state.territorialEconomy || state.territorialEconomy.lastProcessedDate >= state.currentDate) return advanceTerritorialDay(state);
-  const plan = planConstructionMonth(state);
-  return advanceConstructionMonth(advanceTerritorialDay(state, plan.orders), plan);
+  const prepared = planPrivateSiteWork(state);
+  const plan = planConstructionMonth(prepared);
+  const businesses = planBusinessMonth(prepared, plan.pools);
+  const economy = advanceTerritorialDay(prepared, [...plan.orders, ...businesses.orders]);
+  return closeBusinessMonth(advanceConstructionMonth(economy, plan), prepared, businesses);
 }

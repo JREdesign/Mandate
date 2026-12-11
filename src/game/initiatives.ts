@@ -17,6 +17,7 @@ import { terminalMetrics, transportInitiatives } from './transportInitiatives';
 import type { GameState, PoliticalContact, PrivateMessage } from './types';
 import { constitutionArticle } from './constitution/model';
 import { governmentTermEnd } from './constitution/rules';
+import { businessInitiativeIssuers, businessInitiatives, reviewBusinessInitiative } from './enterprises/initiatives';
 
 export const INITIATIVE_RULES = {
   minPriority: 49, minChannelDays: 26, globalPerReview: 2, activePerActorScope: 4,
@@ -62,7 +63,8 @@ const institutional: Detector = {
   },
 };
 
-const DETECTORS = [ministry('industria', industryInitiatives), ministry('transporte', transportInitiatives), institutional];
+const DETECTORS = [ministry('industria', industryInitiatives), ministry('transporte', transportInitiatives), institutional,
+  { observe: businessInitiatives, issuers: businessInitiativeIssuers } satisfies Detector];
 const empty = (): InitiativeState => ({ entries: [], signals: {}, recent: {}, lastChannel: {} });
 export const activeInitiative = (entry: Initiative) => !entry.closedOn;
 
@@ -93,6 +95,7 @@ const withdrawn = (reason: string): ReviewResult => ({ status: 'retirada', reaso
 
 function review(state: GameState, entry: Initiative, geography?: TransportGeography): ReviewResult {
   const { objective } = entry;
+  if (objective.kind === 'company' || objective.kind === 'sector-business') return reviewBusinessInitiative(state, entry, objective);
   const resources = state.territorialEconomy?.resources;
   const record = resources && latestResources(resources);
   const ongoing = relatedWork(state, entry);

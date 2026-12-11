@@ -8,6 +8,8 @@ import type { Demand } from './resources/demand';
 import { latestResources } from './resources/history';
 import { isCorridor, type RouteTerritory } from './transportInfrastructure';
 import type { GameState } from './types';
+import { companyDirector, underPublicControl } from './enterprises/queries';
+import { privateFramework } from './enterprises/rules';
 
 const GRADES = [0, 1, 2] as const;
 const CREW_SHARE = .23;
@@ -39,6 +41,10 @@ export const constructionControl = (state: GameState, point: { regionId: string;
 export function projectInputs(project: ConstructionProject, progress = 1) {
   const money = project.cost * progress; // Billion USD at reference prices. The ratios are scenario calibration.
   const civil = project.ministry === 'transporte' && isCorridor(project.asset.kind);
+  return workInputs(money, civil);
+}
+
+export function workInputs(money: number, civil = false) {
   return {
     electricity: money * (civil ? 27_000 : 52_000),
     inputs: { aridos: money * (civil ? 1_050_000 : 340_000), derivados: money * 16_000,
@@ -57,7 +63,7 @@ export interface WorkAllocation {
   territorialBlock: boolean;
 }
 
-function crewPool(state: GameState, id: string): Counts {
+export function crewPool(state: GameState, id: string): Counts {
   return Object.entries(state.territorialEconomy?.regions[id]?.activities ?? {}).reduce<Counts>((pool, [activity, row]) => {
     if (ACTIVITY_BY_ID[activity]?.sector === 'construccion') for (const grade of GRADES) pool[grade] += employment(row)[grade];
     return pool;
@@ -68,12 +74,17 @@ function crewPool(state: GameState, id: string): Counts {
 export function planConstructionMonth(state: GameState, additional?: ConstructionProject) {
   let funds = Math.max(0, state.nations[state.playerNationId]?.treasury ?? 0);
   const pools = new Map<string, Counts>();
+  const sponsors = new Map<string, number>();
   const allocations: WorkAllocation[] = [];
   const orders: Demand[] = [];
   const projects = (state.construction?.projects ?? []).filter(project => isOpenProject(project)
     && project.status !== 'suspendido' && (additional || project.approved < state.currentDate));
   if (additional) projects.push(additional);
   for (const project of projects) {
+    const company = project.sponsorCompanyId ? state.enterprises?.companies[project.sponsorCompanyId] : undefined;
+    const privateFunds = project.sponsorCompanyId ? sponsors.get(project.sponsorCompanyId) ??
+      (company && company.status !== 'cerrada' && (underPublicControl(company) || privateFramework(state, company.activityId).lawful) ? company.balance.cash : 0) : undefined;
+    const availableFunds = privateFunds ?? funds;
     const territorialBlock = !projectTerritory(project).every(unit => constructionControl(state, unit));
     const shares = projectRegionShares(project);
     const available: Counts = [0, 0, 0];
@@ -89,12 +100,14 @@ export function planConstructionMonth(state: GameState, additional?: Constructio
         }
       }
     }
-    const administration = ministryManagement(state.civic, project.ministry).effectiveness / 100;
-    const funding = Math.min(1, funds / (project.cost / project.months));
-    const work = territorialBlock ? 0 : Math.min(1 - project.progress, labor * administration / project.months, funds / project.cost);
+    const administration = company ? .58 + (companyDirector(state, company)?.competence ?? 50) * .004
+      : ministryManagement(state.civic, project.ministry).effectiveness / 100;
+    const funding = Math.min(1, availableFunds / (project.cost / project.months));
+    const work = territorialBlock ? 0 : Math.min(1 - project.progress, labor * administration / project.months, availableFunds / project.cost);
     const staffing = [];
     if (work > 0) {
-      funds = Math.max(0, funds - work * project.cost);
+      if (project.sponsorCompanyId) sponsors.set(project.sponsorCompanyId, Math.max(0, availableFunds - work * project.cost));
+      else funds = Math.max(0, funds - work * project.cost);
       for (const { regionId, share } of shares) {
         const pool = pools.get(regionId)!;
         const workers = project.workers.map((count, grade) => {
@@ -108,7 +121,7 @@ export function planConstructionMonth(state: GameState, additional?: Constructio
     }
     allocations.push({ id: project.id, work, labor, funding, administration, staffing, territorialBlock, workersAvailable: available });
   }
-  return { allocations, orders };
+  return { allocations, orders, pools };
 }
 
 export function estimateConstructionWork(state: GameState, project: ConstructionProject) {

@@ -1,6 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { axisLabel, GROUP_BY_ID } from '../game/civicData';
+import { axisLabel } from '../game/civicData';
+import { organizationById } from '../game/organizations';
 import { contactOrganization, contactRole } from '../game/characters';
 import { groupExplanation, relationshipExplanation } from '../game/opinions';
 import type { GameState, PoliticalContact } from '../game/types';
@@ -14,9 +15,9 @@ export function ContactCard({ state, contact, note, onMeet, organizationFirst, s
   state: GameState; contact: PoliticalContact; note?: ReactNode; onMeet: (id: string) => void; organizationFirst?: boolean; selecting?: boolean;
 }) {
   const opinion = relationshipExplanation(state, contact);
-  const organization = contact.kind === 'social' ? GROUP_BY_ID[contact.affiliationId] : undefined;
+  const organization = contact.kind === 'social' ? organizationById(state.civic, contact.affiliationId) : undefined;
   const groupOpinion = organization && groupExplanation(state, organization.id);
-  const affiliation = contactOrganization(contact, state.politics);
+  const affiliation = contactOrganization(contact, state.politics, state.civic);
   const role = institutionalOfficeTitle(state, contact) ?? contactRole(state.civic, contact);
   const legalStatus = organization && organizationStatus(state.constitution.provisions, organization.category);
   const info = <>

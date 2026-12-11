@@ -26,7 +26,7 @@ test('the game menu exposes the requested sections in order', () => {
   assert.deepEqual(GAME_MENUS.map(({ label, sections }) => [label, sections.map(section => section.label)]), [
     ['Estado', ['Constitución', 'Legislatura', 'Parlamento', 'Leyes', 'Presidencia', 'Partidos', 'Elecciones', 'Agenda']],
     ['Ministerios', MINISTRIES.map(ministry => ministry.name)],
-    ['Sociedad', ['Personalidades', 'Asociaciones', 'Sindicatos', 'Religiones', 'Sectas']],
+    ['Sociedad', ['Personalidades', 'Empresas', 'Asociaciones', 'Sindicatos', 'Religiones', 'Sectas']],
     ['Territorio', ['Regiones', 'Ciudades', 'Recursos naturales']],
     ['Internacional', ['Países', 'Organizaciones internacionales', 'Conflictos']],
     ['Indicadores', ['Economía', 'Demografía', 'Empleo', 'Desarrollo', 'Corrupción', 'Opinión pública', 'Obras públicas']],

@@ -9,6 +9,7 @@ import {
   createInitialPoliticalState,
 } from './politics';
 import { initializeConstitution } from './constitution/profiles';
+import { initializeEnterprises } from './enterprises/initialize';
 import {
   createOpeningNewsEvents,
   START_MINUTES_OF_DAY,
@@ -427,7 +428,7 @@ export function createInitialGameState(
   if (ideology) ideology.date = CAMPAIGN_START_DATE;
   const openingNews = createOpeningNewsEvents(CAMPAIGN_START_DATE, civic, nations);
 
-  return initializeConstitution({
+  const state = initializeConstitution({
     phase,
     scenarioId: CAMPAIGN_ID,
     currentDate: CAMPAIGN_START_DATE,
@@ -446,4 +447,5 @@ export function createInitialGameState(
     newsFeed: openingNews,
     unreadNewsCount: 0,
   });
+  return phase === 'playing' ? initializeEnterprises(state) : state;
 }

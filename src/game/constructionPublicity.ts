@@ -1,11 +1,10 @@
-import { randomDraw } from './characters';
 import type { ConstructionProject, ConstructionState } from './construction';
 import { projectProblem } from './constructionWork';
 import { latestEconomy } from './economy/accounts';
 import { publicWorkRegions } from './infrastructureQueries';
 import { getMinistryTitle } from './ministries';
-import { addNews, nationalNews } from './news';
-import { SOCIAL_GROUPS, type SocialGroup } from './organizations';
+import { addNews, nationalNews, newsOutlet } from './news';
+import { organizationsWithVoice, type SocialGroup } from './organizations';
 import { clamp, round1 } from './policies';
 import { scheduleRepercussion } from './repercussions';
 import { latestResources } from './resources/history';
@@ -88,7 +87,8 @@ function reactionTo(state: GameState, project: ConstructionProject, phase: React
     { value: -pressure * .75, weight: (group: SocialGroup) => Math.max(Math.abs(group.interests.fiscalidad ?? 0), Math.abs(group.interests['sector-publico'] ?? 0)),
       for: '', against: delayed ? 'Cuestiona el compromiso de gasto ante el retraso.' : 'Cuestiona el coste y la presión sobre la tesorería.' },
   ];
-  const reactions = SOCIAL_GROUPS.filter(group => ['sindicato', 'patronal', 'asociacion'].includes(group.category)).flatMap(group => {
+  const reactions = organizationsWithVoice(state.civic, state.constitution.provisions)
+    .filter(group => ['sindicato', 'patronal', 'asociacion'].includes(group.category)).flatMap(group => {
     const contributions = factors.map(factor => ({ ...factor, contribution: factor.value * factor.weight(group) }));
     const total = contributions.reduce((sum, factor) => sum + factor.contribution, 0);
     const value = round1(clamp(total * scale * 4.5, -12, 12));
@@ -128,10 +128,7 @@ function prepareBulletin(state: GameState, project: ConstructionProject, phase: 
   const headline = headlines[phase] + ' «' + project.name + '»';
   const id = 'news-obra-' + phase + '-' + project.id + (phase === 'retraso' ? '-' + state.currentDate : '');
   const topic = projectTopic(project);
-  const outlet = SOCIAL_GROUPS.filter(group => group.category === 'medio').map(group => ({
-    id: group.id, score: group.reach * .15 + Math.log1p(group.members) * 3 +
-      topicInterest(group, topic.issue, project) * 14 + randomDraw(state.civic.seed, id + '/' + group.id, 21),
-  })).sort((a, b) => b.score - a.score)[0];
+  const outlet = newsOutlet(state.civic, id, group => topicInterest(group, topic.issue, project));
   const regions = publicWorkRegions(project, geography).map(regionId => ({
     id: regionId, label: state.territorialEconomy?.regions[regionId]?.name,
   })).filter(region => region.label);
@@ -146,6 +143,8 @@ function prepareBulletin(state: GameState, project: ConstructionProject, phase: 
     { kind: 'issue', id: topic.issue },
     ...regions.map(({ id }) => ({ kind: 'region' as const, id })),
   ];
+  const companyId = project.beneficiaryCompanyId;
+  if (companyId) references.push({ kind: 'company', id: companyId });
   const territory = regions.length ? ' Territorio afectado · ' + regions.map(({ label }) => label).join(', ') + '.' : '';
   const ministry = getMinistryTitle(project.ministry);
   const summaries: Record<Milestone, string> = {
@@ -156,10 +155,12 @@ function prepareBulletin(state: GameState, project: ConstructionProject, phase: 
       (!project.due ? ' La fecha de finalización sigue sin confirmarse.' : ''),
     finalizacion: `El ${ministry} confirma que ha concluido ${actions[project.action]}. Se han desembolsado ${monetary(project.spent)}.`,
   };
+  const sponsor = project.sponsorCompanyId && state.enterprises?.companies[project.sponsorCompanyId];
+  const report = sponsor ? sponsor.name + ' informa de la evolución de la actuación, financiada con su tesorería empresarial.' : summaries[phase];
   const news = nationalNews(state, {
-    id, headline, summary: summaries[phase] + territory, category: 'economia', sourceOrganizationId: outlet?.id, references,
+    id, headline, summary: report + territory, category: 'economia', sourceOrganizationId: outlet, references,
   });
-  if (phase === 'inicio') return { state, news };
+  if (phase === 'inicio' || sponsor) return { state, news };
   const { entries, changes } = reactionTo(state, project, phase, topic);
   const reaction = scheduleRepercussion(state, {
     id: 'reaccion-' + id, title: headline, kind: 'obra', relatedNewsId: id,

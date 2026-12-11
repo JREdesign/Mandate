@@ -5,6 +5,7 @@ import { addDays, agendaKindLabel, canCancelAgendaEvent, daysBetween, formatCale
 import { MINISTRIES } from '../game/ministries';
 import type { AppointmentTarget, GameState, MeetingVisibility, ScheduledEvent, ScheduledEventKind } from '../game/types';
 import { ContactPortrait } from './ContactPortrait';
+import { appointmentPost as availablePost } from '../game/personnel';
 import { useDraggableWindow } from './useDraggableWindow';
 import './presidency.css';
 
@@ -61,7 +62,7 @@ export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptP
   const due = nextAppointment(state);
   const requester = draft && state.civic.contacts.find(contact => contact.id === draft.personId);
   const appointmentPost = draft?.target && (MINISTRIES.find(item => item.id === draft.target?.portfolioId)?.name
-    ?? state.civic.vacantPosts[draft.target.postId ?? '']?.role);
+    ?? availablePost(state, draft.target.postId ?? '')?.role);
   const proposal = agenda.find(event => event.id === reply?.proposalId && event.status === 'proposed');
   const slotValid = chosenSlot && isMeetingSlotOpen(state, chosenSlot.date, chosenSlot.slot, draft?.replacesId);
   useEffect(() => {

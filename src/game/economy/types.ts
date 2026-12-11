@@ -51,6 +51,8 @@ export interface RegionEconomySeed {
   gdpWeight: number;
   sectorWeights: Record<EconomicSector, number>;
   potentials: Record<string, number>;
+  /** Representative activities included in the opening distribution of this region's existing sector totals. */
+  referenceActivities?: readonly string[];
   births: number;
   deaths: number;
   immigration: number;

@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, ChartColumn, ChevronDown, ClipboardList, FileText, HardHat, Leaf, PieChart, X, Zap, Cpu } from 'lucide-react';
+import { ArrowUpRight, Briefcase, ChartColumn, ChevronDown, ClipboardList, FileText, HardHat, Leaf, PieChart, X, Zap, Cpu } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { LAWS, LAW_BY_ID, TRAITS } from '../game/civicData';
 import { getMinistryTitle, type MinistryId } from '../game/ministries';
@@ -17,6 +17,8 @@ import { MinistryEconomyPanel, ministryEconomyLabel } from './EconomyPanels';
 import { EnvironmentalIndicators, IndustryResources, TechnologyIndicators, type PhysicalNavigation } from './ResourcePanels';
 import './ministryPortfolio.css';
 import { ConstructionPanel, type ConstructionControls, type ConstructionFocus } from './ConstructionPanel';
+import { MinistryBusinesses, type BusinessNavigation } from './EnterprisePanels';
+import { ACTIVITIES, ACTIVITY_BY_ID } from '../game/economy/activities';
 import { TransportConstruction } from './TransportConstruction';
 
 const TABS = [
@@ -25,7 +27,7 @@ const TABS = [
   { id: 'construccion', label: 'Construcción', Icon: HardHat },
   { id: 'operaciones', label: 'Operaciones', Icon: ClipboardList },
 ] as const;
-type PortfolioTab = (typeof TABS)[number]['id'] | 'economia' | 'physical';
+type PortfolioTab = (typeof TABS)[number]['id'] | 'economia' | 'physical' | 'empresas';
 const PHYSICAL_TABS = {
   industria: { label: 'Energía y extracción', Icon: Zap, Panel: IndustryResources },
   'medio-ambiente': { label: 'Indicadores ambientales', Icon: Leaf, Panel: EnvironmentalIndicators },
@@ -94,18 +96,22 @@ interface MinistryPortfolioProps extends LegislationActions {
   physicalNavigation?: PhysicalNavigation;
   constructionControls?: ConstructionControls;
   constructionFocus?: ConstructionFocus;
+  businessNavigation?: BusinessNavigation;
 }
 
-export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidate, onOpenRegionEconomy, physicalNavigation, constructionControls, constructionFocus, onClose, ...actions }: MinistryPortfolioProps) {
+export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidate, onOpenRegionEconomy, physicalNavigation, constructionControls, constructionFocus, businessNavigation, onClose, ...actions }: MinistryPortfolioProps) {
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const { state, onMeet } = actions;
   const [sectionId, setSectionId] = useState<string | undefined>(() => focusLawId ? sectionForLaw(ministryId, focusLawId)?.id : undefined);
-  const [tab, setTab] = useState<PortfolioTab>(constructionFocus?.tab ?? 'legislacion');
+  const businessFocus = focusLawId && ACTIVITY_BY_ID[focusLawId.split('/').at(-1)!]?.ministry === ministryId ? focusLawId : undefined;
+  const hasBusinesses = state.enterprises && businessNavigation && ACTIVITIES.some(activity => activity.ministry === ministryId);
+  const [tab, setTab] = useState<PortfolioTab>(constructionFocus?.tab ?? (businessFocus && hasBusinesses ? 'empresas' : 'legislacion'));
   const economyLabel = state.territorialEconomy && ministryEconomyLabel(ministryId);
   const physical = state.territorialEconomy?.resources && physicalNavigation
     ? PHYSICAL_TABS[ministryId as keyof typeof PHYSICAL_TABS] : undefined;
   const tabs = [...TABS,
     ...(economyLabel ? [{ id: 'economia' as const, label: economyLabel, Icon: ChartColumn }] : []),
+    ...(hasBusinesses ? [{ id: 'empresas' as const, label: 'Empresas', Icon: Briefcase }] : []),
     ...(physical ? [{ id: 'physical' as const, label: physical.label, Icon: physical.Icon }] : []),
   ];
   const [openLawId, setOpenLawId] = useState(focusLawId);
@@ -270,6 +276,7 @@ export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidat
               </ul> : <p className="portfolio-note">{currentSection ? 'Esta sección aún no tiene leyes disponibles.' : 'Este ministerio aún no tiene leyes disponibles.'}</p>}
             </>}
             {tab === 'presupuesto' && <PortfolioBudget state={state} ministryId={ministryId} sectionId={sectionId} />}
+            {tab === 'empresas' && businessNavigation && <MinistryBusinesses state={state} ministry={ministryId} focus={businessFocus} navigation={businessNavigation} />}
             {tab === 'economia' && state.territorialEconomy && <MinistryEconomyPanel economy={state.territorialEconomy}
               ministryId={ministryId} onOpenRegion={onOpenRegionEconomy} />}
             {tab === 'physical' && physical && state.territorialEconomy && physicalNavigation &&

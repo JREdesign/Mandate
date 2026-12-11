@@ -120,7 +120,8 @@ function recordEconomyMonth(history: TerritorialEconomy['history'], snapshot: Ec
 }
 
 function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, seed: number,
-  transport: NonNullable<GameState['construction']>['transport'], orders: Demand[], mobility: { external: number; internal: number }): TerritorialEconomy {
+  transport: NonNullable<GameState['construction']>['transport'], orders: Demand[], mobility: { external: number; internal: number },
+  investment?: NonNullable<GameState['enterprises']>['investment']): TerritorialEconomy {
   const previous = latestEconomy(economy);
   const month = monthNumber(date);
   const from = economy.history.monthly.find(snapshot => monthNumber(snapshot.date) === month - 12) ?? economy.history.initial;
@@ -168,7 +169,7 @@ function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, 
       sectorImpulses: economy.sectorImpulses, support, research: clamp(policy('investigacion'), -3, 6),
       laborCost: clamp(policy('smi') * .25 + policy('cotizacion-patronal') * .13, -2.6, 3.8),
       workingHours: policy('jornada'), populationChange,
-    }, month, siteGroups ? planSiteLabor(siteGroups[region.id]) : undefined);
+    }, month, siteGroups ? planSiteLabor(siteGroups[region.id]) : undefined, investment && (investment[region.id] ?? {}));
     return [region.id, { ...region, activities }];
   }));
   const fromDate = addMonths(date, -1);
@@ -211,7 +212,7 @@ export function advanceTerritorialDay(state: GameState, orders: Demand[] = []): 
   const inflation = daily.priceImpulse ? clamp(nation.inflation - daily.priceImpulse * .40, .2, 24) : nation.inflation;
   const priceImpulse = daily.priceImpulse + inflation - nation.inflation;
   let monthly = evolveMonth({ ...daily, priceImpulse }, nation, currentDate, state.civic.seed, state.construction?.transport, orders,
-    MOBILITY_FACTORS[state.constitution.provisions.circulacion]);
+    MOBILITY_FACTORS[state.constitution.provisions.circulacion], state.enterprises?.investment);
   // Wholesale scarcity reaches prices gradually. The trade bill remains outside the public accounts.
   const relativeScarcity = monthly.resources ? materialStress(latestResources(monthly.resources)) : 0;
   const scarcityInflation = clamp((relativeScarcity - .035) * .33, 0, .45);

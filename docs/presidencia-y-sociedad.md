@@ -8,6 +8,8 @@ La crónica conserva el texto, el teletipo y las referencias internas de cada no
 
 ## Instituciones y organizaciones
 
+La dirección de una empresa destacada usa la identidad, el retrato y la agenda de las personalidades. Su distintivo enlaza con la empresa y las vacantes públicas usan el selector común. Los sindicatos sectoriales se incorporan al directorio y a las consultas de organizaciones con un representante, sus intereses y su propio historial. [Empresas](empresas.md#sindicatos-iniciativa-y-repercusión)
+
 Las jefaturas del Estado y del Gobierno referencian personalidades del mismo directorio. La ficha muestra el cargo vigente, la interinidad cuando procede y la condición de anterior titular. Un cambio constitucional puede abrir una vacante o requerir una transición y conserva a la persona, su afiliación y la fecha de los mandatos. Los partidos valoran las reformas según sus posiciones institucionales, económicas, sociales y territoriales, con margen para compromisos personales.
 
 La situación jurídica de partidos, asociaciones, patronales, sindicatos, religiones y sectas se consulta en el marco constitucional. Las personas, las afiliaciones, las creencias y los intereses se conservan al restringir la actuación pública. Los partidos prohibidos conservan sus siglas, logotipos, posiciones, relaciones, simpatizantes, personalidades e historial. El distintivo de prohibición se muestra en el partido y en los retratos afiliados, y desaparece al recuperar el reconocimiento. Los representantes conservan sus escaños hasta una renovación válida de la cámara. Un afiliado retirado conserva su ficha y su trayectoria.
@@ -31,6 +33,8 @@ Una destitución confirmada deja el puesto vacante hasta que se cubra mediante u
 La población se reparte en cinco tramos por eje económico y social. Las distribuciones se inicializan según el escenario y evolucionan semanalmente. La implementación de leyes, la situación económica y social, la influencia mediática y los modificadores de comunicación aportan presiones acotadas. Sus cambios influyen en las preferencias legislativas, la posición de las organizaciones y la intención de voto. El panel de Opinión pública conserva cortes mensuales.
 
 ## Repercusión pública y mediática
+
+Las intervenciones empresariales y los cambios relevantes de una firma generan noticias enlazadas. Las repercusiones de una medida sobre grupos, inquietudes y relaciones usan su identificador y la cola común de efectos diferidos.
 
 El diseño de cada actuación gubernamental evalúa su posible conocimiento público y las consecuencias políticas y sociales. Una decisión puede recibir cobertura favorable, desfavorable o informativa. Los colectivos pueden apoyar, criticar o pasar por alto el mismo hecho según sus intereses, el territorio afectado y las circunstancias. La cobertura, su alcance y su frecuencia dependen de la relevancia y de la información disponible. Un despacho puede informar sin que cambie la popularidad.
 

@@ -4,7 +4,7 @@ import { recordCorruption } from './integrity';
 import { addNews, nationalNews } from './news';
 import { applyIssueChanges, popularityExplanation } from './opinions';
 import { clamp, round1 } from './policies';
-import { GROUP_BY_ID } from './organizations';
+import { organizationById } from './organizations';
 import { canActPublicly } from './constitution/rules';
 import type { GameState, PendingRepercussion, RepercussionKind, SimulatedNewsEvent } from './types';
 
@@ -65,7 +65,8 @@ export function resolveRepercussions(state: GameState): { state: GameState; news
       civic.organizations = { ...civic.organizations };
       for (const { organizationId, value, reason } of reactions.entries) {
         const organization = civic.organizations[organizationId];
-        if (!organization) continue;
+        const group = organizationById(civic, organizationId);
+        if (!organization || !group || !canActPublicly(next.constitution.provisions, group.category)) continue;
         civic.organizations[organizationId] = { ...organization, modifiers: [
           ...(organization.modifiers ?? []).filter(modifier => modifier.id !== reactions.id),
           { id: reactions.id, label: item.title, value, detail: reason, expiresOn: addDays(item.date, reactions.days) },
@@ -88,7 +89,7 @@ export function resolveRepercussions(state: GameState): { state: GameState; news
     const publish = coverage && (coverage.always || significant);
     const newsId = publish ? `news-repercusion-${item.id}` : next.newsFeed.some(event => event.id === item.relatedNewsId) ? item.relatedNewsId : undefined;
     const publicReactions = reactions?.entries.filter(({ organizationId }) => {
-      const group = GROUP_BY_ID[organizationId];
+      const group = organizationById(civic, organizationId);
       return group && canActPublicly(next.constitution.provisions, group.category);
     });
     const publicReferences = item.references?.filter(reference => reference.kind !== 'organization'

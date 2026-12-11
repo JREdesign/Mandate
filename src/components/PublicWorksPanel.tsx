@@ -25,7 +25,7 @@ export function PublicWorksPanel({ state, navigation }: { state: GameState; navi
   const [query, setQuery] = useState('');
   const [ministry, setMinistry] = useState('');
   const [status, setStatus] = useState('');
-  const projects = state.construction?.projects ?? EMPTY_PROJECTS;
+  const projects = useMemo(() => (state.construction?.projects ?? EMPTY_PROJECTS).filter(project => !project.sponsorCompanyId), [state.construction?.projects]);
   const regionalNames = state.territorialEconomy?.regions;
   const rows = useMemo(() => projects.map(project => ({
     project,

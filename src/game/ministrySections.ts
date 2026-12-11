@@ -21,7 +21,7 @@ export const MINISTRY_PROFILES: Record<MinistryId, MinistryProfile> = {
     { id: 'consulados', name: 'Asuntos consulares', spendingShare: 15 },
   ] },
   hacienda: { spendingShare: 6.5, sections: [
-    { id: 'tributos', name: 'Tributos', spendingShare: 20, laws: ['iva', 'irpf', 'sociedades', 'patrimonio', 'cotizacion-patronal', 'rentas-altas', 'rebaja-sociedades'] },
+    { id: 'tributos', name: 'Tributos', spendingShare: 20, laws: ['iva', 'irpf', 'sociedades', 'incentivos-fiscales-empresariales', 'patrimonio', 'cotizacion-patronal', 'rentas-altas', 'rebaja-sociedades'] },
     { id: 'presupuestos', name: 'Presupuestos', spendingShare: 35 },
     { id: 'funcion-publica', name: 'Función pública', spendingShare: 30, laws: ['salario-publico'] },
     { id: 'tesoro', name: 'Tesoro', spendingShare: 15 },

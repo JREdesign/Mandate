@@ -234,9 +234,9 @@ function RegionalRanking({ economy, title, metric, select }: {
   </section>;
 }
 
-export function RegionEconomyPanel({ economy, regionId, geography, physical, infrastructure, initialSection }: {
+export function RegionEconomyPanel({ economy, regionId, geography, physical, infrastructure, businesses, initialSection }: {
   economy: TerritorialEconomy; regionId: string; geography: Metric[]; physical?: React.ReactNode;
-  infrastructure?: React.ReactNode; initialSection?: 'physical' | 'infrastructure';
+  infrastructure?: React.ReactNode; businesses?: React.ReactNode; initialSection?: 'physical' | 'infrastructure';
 }) {
   const [tab, setTab] = useState<'general' | 'economia' | 'empleo' | 'evolucion' | 'physical' | 'infrastructure'>(() => {
     if (initialSection === 'physical' && physical) return 'physical';
@@ -265,6 +265,7 @@ export function RegionEconomyPanel({ economy, regionId, geography, physical, inf
     {tab === 'economia' && <>
       <SectorTable figures={figures} priceIndex={economy.priceIndex} />
       <ActivityExplorer activities={activities} priceIndex={economy.priceIndex} />
+      {businesses}
     </>}
     {tab === 'empleo' && <LaborTable figures={figures} />}
     {tab === 'evolucion' && <EconomyHistory economy={economy} regionId={regionId} />}

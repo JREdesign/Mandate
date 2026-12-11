@@ -22,6 +22,8 @@ Cada magnitud tiene una fuente principal. Personas, partidos, organizaciones, em
 
 ## Libertad política y resultados abiertos
 
+En economía, las disposiciones constitucionales delimitan las actuaciones admisibles. La propiedad efectiva y los resultados siguen de las decisiones, el trabajo, el abastecimiento, la financiación y los costes de cada actividad. La gestión empresarial cotidiana se simula de forma autónoma. [Empresas](empresas.md)
+
 El jugador puede transformar el país según sus prioridades, convicciones y estrategia. La prosperidad, la libertad, la estabilidad, la legitimidad y el bienestar se evalúan en dimensiones distintas. Democracias y regímenes autoritarios, así como economías liberales e intervencionistas, pueden prosperar o atravesar crisis según sus decisiones, instituciones, recursos y circunstancias. La afinidad con una medida depende de varias dimensiones políticas y de los intereses y circunstancias de cada actor. [Visión](vision.md#libertad-para-transformar-el-país)
 
 La Constitución fija las competencias, los derechos y los procedimientos que rigen las actuaciones ordinarias. Distingue la legalidad, el funcionamiento de las instituciones y el cumplimiento efectivo. Modela las libertades económicas y políticas como dimensiones independientes de los resultados materiales. Al transformar un régimen, conserva las identidades y el historial, y establece una transición coherente para los cargos, las decisiones pendientes y el calendario. [Constitución](constitucion.md)

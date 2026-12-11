@@ -29,7 +29,8 @@ test('construction pays progressively, persists and commissions a compatible gen
   const initial = first.construction!.projects[0];
   assert.ok(initial.progress > 0 && initial.progress < 1);
   assert.ok(initial.spent > 0);
-  assert.ok(Math.abs(initialFunds - first.nations['724'].treasury - initial.spent) < 1e-8);
+  const fiscal = first.enterprises!.history.monthly.at(-1)!.fiscal;
+  assert.ok(Math.abs(initialFunds + fiscal.tax + fiscal.dividends - first.nations['724'].treasury - initial.spent) < 1e-8);
   assert.equal(advanceConstructionMonth(first), first);
   assert.ok(initial.settlement?.used.inputs.aridos);
   assert.equal(initial.settlement?.used.inputs.aridos, initial.spent * 340_000);

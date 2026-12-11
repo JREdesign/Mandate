@@ -2,10 +2,12 @@ import { addDays } from './calendar';
 import { activeAppointment } from './appointments';
 import { contactReferences, isForeignContact, partyMembership, recruitmentUnavailable } from './affiliations';
 import { personalPriority, randomDraw } from './characters';
-import { GROUP_BY_ID, ISSUES, LAW_BY_ID } from './civicData';
+import { ISSUES, LAW_BY_ID } from './civicData';
+import { organizationById } from './organizations';
+import { companyIdFromPost } from './enterprises/queries';
 import { addNews, nationalNews } from './news';
 import { getMinistryTitle, MINISTRIES } from './ministries';
-import { appointmentIncompatibility, appointMinister, appointStaff, dismissContact } from './personnel';
+import { appointmentIncompatibility, appointMinister, appointToVacancy, dismissContact } from './personnel';
 import { corruptionIndex, recordCorruption } from './integrity';
 import { explainTotal, policyPreference, relationshipExplanation, socialPosition } from './opinions';
 import { billValue, clamp, currentValue, lawTitle, round1, round2, round3 } from './policies';
@@ -53,7 +55,7 @@ export function meetingActionOffered(state: GameState, contact: PoliticalContact
   if (action === 'nombrar') return !appointmentIncompatibility(state, contact);
   if (action === 'familia') return !!contact.familyRole;
   if (action === 'entrevista') return canExerciseExecutive(state) && contact.kind === 'social'
-    && GROUP_BY_ID[contact.affiliationId]?.category === 'medio';
+    && organizationById(state.civic, contact.affiliationId)?.category === 'medio';
   if (action === 'calmar') return contact.kind === 'social';
   const votes = contact.kind === 'parlamentario' && !!state.politics.parties.find(party => party.id === contact.affiliationId && party.seats > 0);
   if (action === 'chantajear' || action === 'sobornar') return votes;
@@ -70,7 +72,7 @@ function compromiseValue(state: GameState, billId: string): number {
 }
 
 export function meetingUnavailable(state: GameState, contact: PoliticalContact, action: MeetingAction, subject: MeetingSubject = {}): string | undefined {
-  const org = contact.kind === 'social' ? GROUP_BY_ID[contact.affiliationId] : undefined;
+  const org = contact.kind === 'social' ? organizationById(state.civic, contact.affiliationId) : undefined;
   if (contact.deceased) return 'Ficha histórica de una persona fallecida.';
   if (contact.retiredOn) return 'La persona se ha retirado.';
   if (action === 'afiliar') {
@@ -254,7 +256,7 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
       relationship = success ? 12 : -1;
       if (subject.postId) {
         reply = success ? 'Acepto el puesto. Prepararé el traspaso de mis funciones.' : 'Prefiero continuar con mi actividad actual.';
-        if (success) civic = appointStaff(civic, state.politics, contact.id, subject.postId);
+        if (success) civic = appointToVacancy({ ...state, civic }, contact.id, subject.postId);
         break;
       }
       if (success && subject.portfolioId) {
@@ -310,7 +312,7 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
   }
   const id = `audiencia-${contactId}-${action}-${matter?.id ?? 'general'}-${state.currentDate}`;
   const references: NewsReference[] = contactReferences(contact);
-  const organization = contact.kind === 'social' ? GROUP_BY_ID[contact.affiliationId] : undefined;
+  const organization = contact.kind === 'social' ? organizationById(state.civic, contact.affiliationId) : undefined;
   if (organization) references.push({ kind: 'organization', id: organization.id });
   if (contact.kind === 'parlamentario') references.push({ kind: 'party', id: contact.affiliationId });
   if (bill) references.push({ kind: 'law', id: bill.lawId });
@@ -356,6 +358,15 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
     });
   }
   if (action === 'nombrar' && success) {
+    const companyId = companyIdFromPost(subject.postId);
+    const company = companyId ? next.enterprises?.companies[companyId] : undefined;
+    if (company && next.civic.contacts.some(person => person.id === contactId && person.postId === subject.postId)) {
+      const title = 'Nombramiento en la dirección de ' + company.name;
+      const nextCompany = { ...company, events: [...company.events, { date: state.currentDate, label: title + ' · ' + contact.name }] };
+      return scheduleRepercussion({ ...next, enterprises: { ...next.enterprises!, companies: { ...next.enterprises!.companies, [company.id]: nextCompany } } },
+        { id, kind: 'reunion', title, references: [...references, { kind: 'company', id: company.id }],
+          coverage: { headline: title, summary: contact.name + ' acepta la dirección general de la empresa.', category: 'economia', always: true } });
+    }
     const ministry = MINISTRIES.find(item => item.id === subject.portfolioId);
     if (ministry && next.civic.cabinet[ministry.id] === contactId) {
       const title = `Nombramiento de ${contact.name}`;

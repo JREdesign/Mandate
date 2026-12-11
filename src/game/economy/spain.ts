@@ -36,7 +36,7 @@ const REFERENCES: ReferenceRow[] = [
 
 // Potenciales relativos calibrados para la simulación. No son reservas ni estadísticas de producción.
 const SPECIALIZATION: Record<string, Record<string, number>> = {
-  'ES-ANDALUCIA': { regadio: 1.55, olivar: 1.8, secano: 1.1, frutas: 1.3, ganaderia: .7, mar: .9, turismo: 1.45, logistica: 1.2, aeroespacial: 1.25, quimica: .95, mineria: 1.28, metal: .6, refino: 1.25, solar: 1.6, eolica: 1.12, termica: .95, laboratorio: .7, digital: .86, defensa: .85, naval: 1.1, hidraulica: .8 },
+  'ES-ANDALUCIA': { regadio: 1.55, olivar: 1.8, secano: 1.1, frutas: 1.3, ganaderia: .7, mar: .9, turismo: 1.45, logistica: 1.2, aeroespacial: 1.25, quimica: .95, ceramica: .70, mineria: 1.28, metal: .6, refino: 1.25, solar: 1.6, eolica: 1.12, termica: .95, laboratorio: .7, digital: .86, defensa: .85, naval: 1.1, hidraulica: .8 },
   'ES-ARAGON': { secano: 1.38, regadio: 1.16, ganaderia: .9, porcino: 1.7, motor: 1.6, metal: 1.08, maquinaria: 1.17, logistica: 1.35, digital: .95, solar: 1.28, eolica: 1.65, hidraulica: 1.2, quimica: .77, investigacion: .70, turismo: .65 },
   'ES-PRINCIPADO_DE_ASTU': { ganaderia: 1.12, leche: 1.65, bosque: 1.12, mar: .93, mineria: 1.3, carbon: 1.3, metal: 1.82, naval: .93, maquinaria: 1.24, quimica: .83, termica: 1.06, eolica: .85, hidraulica: 1.02, logistica: .75, turismo: .85 },
   'ES-ISLAS_BALEARES': { turismo: 2.45, isla: 1.6, mar: .65, logistica: .85, regadio: .50, ganaderia: .58, vinedo: .55, digital: .65, finanzas: .66, solar: 1.05, termica: 1.11 },
@@ -85,6 +85,11 @@ const seniors = allocatePeople(CENSUS_2026_SENIORS, REFERENCES.map((row, i) => {
 }));
 const emigration = allocatePeople(EXTERNAL_EMIGRATION_2025, estimatedPopulation);
 
+const REFERENCE_ACTIVITIES: Partial<Record<string, readonly string[]>> = {
+  'ES-ANDALUCIA': ['ceramica'], 'ES-CATALUNA': ['operadores-telecom'],
+  'ES-COMUNIDAD_DE_MADRI': ['operadores-telecom', 'tecnologia-defensa'],
+};
+
 export const SPAIN_ECONOMY_SEEDS: readonly RegionEconomySeed[] = REFERENCES.map((reference, i) => {
   const [id, name, , population16Plus, employed, unemployed, gdpWeight, births, deaths, externalNet] = reference;
   const census16Plus = estimatedPopulation[i] - children[i];
@@ -92,7 +97,7 @@ export const SPAIN_ECONOMY_SEEDS: readonly RegionEconomySeed[] = REFERENCES.map(
   return {
     id, name, population: { children: children[i], adults: census16Plus - seniors[i], seniors: seniors[i] },
     active: Math.round((employed + unemployed) * coverage), employed: Math.round(employed * coverage), gdpWeight,
-    sectorWeights: sectorWeights(reference), potentials: SPECIALIZATION[id], births, deaths,
+    sectorWeights: sectorWeights(reference), potentials: SPECIALIZATION[id], referenceActivities: REFERENCE_ACTIVITIES[id], births, deaths,
     immigration: emigration[i] + externalNet, emigration: emigration[i],
   };
 });

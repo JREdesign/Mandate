@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { formatCalendarDateShort, formatClockTime } from '../game/calendar';
 import { contactOrganization, contactRole, personalPriority } from '../game/characters';
-import { axisLabel, GROUP_BY_ID, ISSUES, TRAITS } from '../game/civicData';
+import { axisLabel, ISSUES, TRAITS } from '../game/civicData';
+import { organizationById } from '../game/organizations';
+import { companyIdFromPost } from '../game/enterprises/queries';
 import { MEETING_ACTIONS, meetingActionOffered, meetingAssessment, meetingUnavailable, type MeetingSubject } from '../game/meetings';
 import { MINISTRIES } from '../game/ministries';
 import { activeAppointment, isAvailablePerson, isMeetingSlotOpen, MEETING_SLOTS, nextAppointment } from '../game/appointments';
 import { organizationMemberships, partyMembership } from '../game/affiliations';
-import { appointmentIncompatibility, canDismiss } from '../game/personnel';
+import { appointmentIncompatibility, appointmentPost, canDismiss } from '../game/personnel';
 import { relationshipExplanation } from '../game/opinions';
 import { matterTitle, parliamentaryMatters, isReformMatter } from '../game/parliament';
 import { institutionalOfficeTitle } from '../game/constitution/transitions';
@@ -52,7 +54,9 @@ export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegi
     node?.showModal();
     return () => node?.close();
   }, [dialog]);
-  const org = contact.kind === 'social' ? GROUP_BY_ID[contact.affiliationId] : undefined;
+  const org = contact.kind === 'social' ? organizationById(state.civic, contact.affiliationId) : undefined;
+  const companyId = companyIdFromPost(contact.postId);
+  const company = companyId ? state.enterprises?.companies[companyId] : undefined;
   const opinion = relationshipExplanation(state, contact);
   const today = contact.interactions.filter(i => i.date === state.currentDate);
   const ministry = MINISTRIES.find(item => item.id === assignment);
@@ -73,7 +77,8 @@ export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegi
   const actions = Object.fromEntries(Object.entries(allActions).map(([id, entries]) =>
     [id, entries.filter(action => meetingActionOffered(state, contact, action))])) as Record<Topic, MeetingAction[]>;
   const currentTopic = actions[topic].length ? topic : 'conversation';
-  const affiliations = organizationMemberships(contact).map(id => GROUP_BY_ID[id].name);
+  const affiliations = organizationMemberships(contact, state.civic).map(id => organizationById(state.civic, id)?.name);
+  const companyVacancy = target?.postId && companyIdFromPost(target.postId) ? appointmentPost(state, target.postId) : undefined;
   const party = state.politics.parties.find(item => item.id === partyMembership(contact));
   const country = state.nations[contact.nationId ?? ''];
   const priorities = org && Object.entries(org.interests).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3).map(([id]) => ISSUES[id as CivicIssue]).join(' · ');
@@ -83,7 +88,9 @@ export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegi
       <div className="audience-identity"><Explain title={contact.name} content={<><span className="tooltip-copy">{contact.foreignOffice ? 'Atributos de simulación' : `${contact.age} años · ${contact.faith}`} · Influencia {contact.influence}/100</span><ModifierRows modifiers={opinion.modifiers} /></>}>
         <span className="audience-portrait"><ContactPortrait person={contact} state={state} /></span></Explain>
         <div><div className="civic-kicker">{institutionalOfficeTitle(state, contact) ?? contactRole(state.civic, contact)}</div><h2 id="audience-name">{contact.name}</h2>
-          {org && <strong>{contactOrganization(contact, state.politics)}</strong>}<p>{contact.foreignOffice ? state.nations[contact.nationId ?? '']?.name : TRAITS[contact.trait]}</p></div>
+          {org && <strong>{contactOrganization(contact, state.politics, state.civic)}</strong>}
+          {company && !active && <button className="civic-link" type="button" onClick={() => onReference({ kind: 'company', id: company.id })}>{company.name}</button>}
+          <p>{contact.foreignOffice ? state.nations[contact.nationId ?? '']?.name : TRAITS[contact.trait]}</p></div>
         <Explain title="Relación contigo" content={<ModifierRows modifiers={opinion.modifiers} onReference={active ? undefined : onReference} />}><span className="audience-relation"><b className={opinion.value >= 60 ? 'opinion-good' : opinion.value < 40 ? 'opinion-bad' : ''}>{Math.round(opinion.value)}</b><small>/100 contigo</small></span></Explain>
       </div>
       {contact.foreignOffice ? <section className="appointment-form">
@@ -132,7 +139,7 @@ export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegi
         {!matters.length && <option value="">Sin proyectos en tramitación</option>}{matters.map(matter => <option key={matter.id} value={matter.id}>{matterTitle(matter)}</option>)}</select></label>}
       {currentTopic === 'government' && <label className="measure-field">Puesto que deseas ofrecer<select aria-label="Puesto gubernamental" className="civic-select" value={assignment} onChange={e => { setAssignment(e.target.value); setConfirmReplacement(false); }}>
         <optgroup label="Ministerios">{MINISTRIES.map(m => <option key={m.id} value={m.id}>{m.name}{!state.civic.cabinet[m.id] ? ' · Vacante' : ''}</option>)}</optgroup>
-        <optgroup label="Personal vacante">{Object.values(state.civic.vacantPosts).filter(post => post.kind !== 'ministro' && !appointmentIncompatibility(state, contact, post.postId))
+        <optgroup label="Personal vacante">{[...Object.values(state.civic.vacantPosts), ...(companyVacancy ? [companyVacancy] : [])].filter(post => post.kind !== 'ministro' && !appointmentIncompatibility(state, contact, post.postId))
           .map(post => <option key={post.postId} value={post.postId}>{post.role}</option>)}</optgroup>
       </select></label>}
       {currentTopic === 'reserved' && <div className="dossier-summary"><h4>Expediente de inteligencia</h4>{dossier ? <><p>{dossier.status === 'pendiente' ? `Entrega prevista el ${formatCalendarDateShort(dossier.dueDate)}.` : dossier.finding}</p>

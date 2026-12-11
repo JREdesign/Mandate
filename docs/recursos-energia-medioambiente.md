@@ -55,6 +55,8 @@ Los años de apertura se muestran donde se usa una referencia. Las plantillas, e
 
 ## Orden mensual e integración
 
+Las empresas derivan el uso y la producción física de sus actividades existentes. Los proyectos industriales y las inversiones ordinarias comparten el reparto de insumos de obra. Las empresas pueden financiar actuaciones sobre instalaciones vinculadas y sus fichas enlazan al inventario físico. [Empresas](empresas.md#inversión-financiación-e-instrumentos)
+
 1. El paso territorial actualiza demografía y demanda, define puestos y asigna trabajadores con las tres cualificaciones del mercado laboral regional. Las instalaciones reciben una partición de las matrices de esa misma actividad. Una persona queda asignada a un solo puesto.
 2. Se prevén las necesidades de electricidad, combustibles, agua y materiales desde la población y el VAB antes de las limitaciones materiales. La capacidad, la conservación, la meteorología determinista, la tecnología y el personal delimitan el potencial de las instalaciones.
 3. La extracción se ajusta al potencial, a las reservas, al agua, a la previsión de compra y a la energía disponible. Los recursos regenerables se recargan hasta su límite y se descuentan las capturas o aprovechamientos. El refino transforma crudo en derivados con rendimiento inferior a la unidad.
@@ -79,6 +81,8 @@ Los cinco niveles son **1 Obsoleta**, **2 Antigua**, **3 Convencional**, **4 Mod
 La tecnología nacional facilita operar equipos modernos con personal y conocimientos suficientes. La presencia de trabajadores cualificados en instalaciones modernizadas y activas puede aportar una difusión limitada de experiencia mientras el indicador nacional esté por debajo de 80. Los niveles instalados se guardan por entidad y cada uno conserva su propio estado.
 
 ## Interfaz, históricos y persistencia
+
+El maletín de empresa indica su sede. Las instalaciones vinculadas conservan el marcador físico por tecnología o explotación. [Mapa](mapa.md#capas-temáticas-y-de-instalaciones)
 
 - **Industria → Energía y extracción** ofrece el balance eléctrico, combustibles, directorios de Generación eléctrica y Gran industria y acceso a materias primas. Gran industria incluye refinerías y explotaciones extractivas. Se pueden consultar el último mes, el acumulado disponible, los últimos doce meses si están completos y los ejercicios cerrados.
 - **Territorio → Recursos naturales** conecta los recursos con sus regiones, reservas y explotaciones. **Regiones → Energía y recursos** combina energía, recursos, medio ambiente e instalaciones y mantiene las pestañas económicas anteriores.

@@ -1,16 +1,17 @@
 import { personalPriority } from './characters';
-import { CIVIC_ISSUES, GROUP_BY_ID, ISSUES, LAW_BY_ID, SOCIAL_GROUPS, lawIssueWeights } from './civicData';
+import { CIVIC_ISSUES, ISSUES, LAW_BY_ID, lawIssueWeights } from './civicData';
+import { organizationById, organizationsWithVoice } from './organizations';
 import { corruptionIndex } from './integrity';
 import { ideologyMean } from './ideology';
 import { issueBaseline, issueContextPressure } from './issues';
 import { billValue, clamp, currentValue, lawTitle, policyIntensity, round1, sum } from './policies';
-import type { BillText, CivicIssue, CivicState, IssueChange, OpinionModifier, PoliticalContact, PoliticalSystemState } from './types';
+import type { BillText, CivicIssue, CivicState, GameState, IssueChange, OpinionModifier, PoliticalContact, PoliticalSystemState } from './types';
 
 export interface Explanation {
   value: number;
   modifiers: OpinionModifier[];
 }
-export type CivicContext = { civic: CivicState; politics: PoliticalSystemState; currentDate?: string };
+export type CivicContext = { civic: CivicState; politics: PoliticalSystemState; currentDate?: string; constitution?: GameState['constitution'] };
 
 export function explainTotal(modifiers: OpinionModifier[], min = 0, max = 100): Explanation {
   const result = modifiers.map(m => ({ ...m, value: round1(m.value) })).filter(m => m.value !== 0);
@@ -22,7 +23,7 @@ export function explainTotal(modifiers: OpinionModifier[], min = 0, max = 100): 
 
 export function policyPreference(contact: PoliticalContact, text: BillText, civic: CivicState, fromValue?: number): Explanation {
   const law = LAW_BY_ID[text.lawId];
-  const org = contact.kind === 'social' ? GROUP_BY_ID[contact.affiliationId] : undefined;
+  const org = contact.kind === 'social' ? organizationById(civic, contact.affiliationId) : undefined;
   const direction = Math.sign(billValue(text) - (fromValue ?? law.control?.baseline ?? 0));
   const axis = law.axis * direction;
   const characterAxis = law.dimension === 'social' ? contact.socialAxis : contact.axis;
@@ -64,8 +65,9 @@ export function relationshipExplanation(context: Pick<CivicContext, 'civic' | 'c
 }
 
 export function groupExplanation(context: CivicContext, groupId: string): Explanation {
-  const org = GROUP_BY_ID[groupId];
-  const leader = context.civic.contacts.find(c => c.kind === 'social' && c.affiliationId === groupId)!;
+  const org = organizationById(context.civic, groupId);
+  const leader = context.civic.contacts.find(c => c.kind === 'social' && c.affiliationId === groupId && !c.deceased && !c.retiredOn);
+  if (!leader || !org) return explainTotal([{ id: 'base', label: 'Representación vacante', value: 50 }]);
   const personal = relationshipExplanation(context, leader).value;
   const publicAffinity = 1 - (Math.abs(leader.axis - ideologyMean(context.civic.ideology.economic))
     + Math.abs(leader.socialAxis - ideologyMean(context.civic.ideology.social))) / 200;
@@ -108,17 +110,17 @@ export function socialPosition(contact: PoliticalContact, text: BillText, civic:
 }
 
 export function organizationOpinions(context: CivicContext): Record<string, number> {
-  return Object.fromEntries(SOCIAL_GROUPS.map(g => [g.id, groupExplanation(context, g.id).value]));
+  return Object.fromEntries(organizationsWithVoice(context.civic, context.constitution?.provisions).map(g => [g.id, groupExplanation(context, g.id).value]));
 }
 
 export function concernDrivers(context: CivicContext, issue: CivicIssue, opinions: Record<string, number>): OpinionModifier[] {
   const baseline = issueBaseline(issue, context.civic.performance);
   const debate = context.civic.bills.reduce((total, bill) => total +
     9 * (lawIssueWeights(LAW_BY_ID[bill.lawId]).find(([id]) => id === issue)?.[1] ?? 0), 0);
-  const unrest = SOCIAL_GROUPS.reduce((total, group) => {
+  const unrest = organizationsWithVoice(context.civic, context.constitution?.provisions).reduce((total, group) => {
     const mobilisation = context.civic.organizations[group.id]?.mobilization;
     const pressure = mobilisation === 'huelga' ? 3 : mobilisation === 'protesta' ? 2 : 0;
-    return total + Math.abs(group.interests[issue] ?? 0) * (Math.max(0, 40 - opinions[group.id]) * .1 + pressure);
+    return total + Math.abs(group.interests[issue] ?? 0) * (Math.max(0, 40 - (opinions[group.id] ?? 50)) * .1 + pressure);
   }, 0);
   return [
     { id: 'situacion', label: 'Situación social y económica', value: round1(baseline) },
@@ -229,7 +231,7 @@ export function popularityExplanation(context: CivicContext): Explanation {
   const citizen = clamp(51 + (performance.stability - 70) * .4 + (performance.gdpGrowth - 2) * 2.4 + (3.5 - performance.inflation) * 2.2);
   let total = 0;
   let weights = 0;
-  for (const g of SOCIAL_GROUPS) {
+  for (const g of organizationsWithVoice(context.civic, context.constitution?.provisions)) {
     const weight = g.reach * (.6 + Math.sqrt(g.members) * .2);
     total += groupExplanation(context, g.id).value * weight;
     weights += weight;

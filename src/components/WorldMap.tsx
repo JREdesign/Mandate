@@ -14,7 +14,8 @@ import { Compass, Minus, Plus } from 'lucide-react';
 import { GameState, MapCity, MapRegionMeta, Nation } from '../game/types';
 import { NationFlag } from './NationFlag';
 import { CityMarkers, placeCityMarkers } from './CityMarkers';
-import { PhysicalMapMarkers } from './PhysicalMapLayers';
+import { CompanyMapMarkers, PhysicalMapMarkers } from './PhysicalMapLayers';
+import type { Company } from '../game/enterprises/types';
 import type { ConstructionState } from '../game/construction';
 import { coordinates, distanceKm, isCorridor, transportNetwork, type TransportPoint } from '../game/transportInfrastructure';
 import { groundPoint, type RouteOptions, type TransportGeography } from '../game/transportGeography';
@@ -64,6 +65,8 @@ interface WorldMapProps {
   showRegionBorders: boolean;
   layers: MapLayers;
   resourceProfile?: ResourceProfile;
+  companies?: readonly Company[];
+  onSelectCompany?: (id: string) => void;
   selectedPhysical?: PhysicalTarget;
   selectedTransportId?: string;
   isTitleMode: boolean;
@@ -126,6 +129,8 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
     showRegionBorders,
     layers,
     resourceProfile,
+    companies,
+    onSelectCompany,
     selectedPhysical,
     selectedTransportId,
     isTitleMode,
@@ -586,6 +591,19 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
     ...cityMarkers.map(({ x, y, diameter }) => ({ x, y, radius: diameter / 2 })),
     ...physicalMarkers.map(({ x, y, points }) => ({ x, y, radius: points[0].target.kind === 'deposit' ? 16 : 12 })),
   ], viewportSize), [transportMap.points, cityMarkers, physicalMarkers, scale, offsetX, offsetY, viewportSize]);
+  const companyMarkers = useMemo(() => {
+    if (!layers.companies || !companies || isTitleMode || zoom < 3.8) return [];
+    const points = companies.flatMap(company => {
+      const { lon, lat, locality } = company.headquarters;
+      const xy = projection([lon, lat]);
+      return xy ? [{ id: company.id, name: company.name, locality, x: xy[0] * scale + offsetX, y: xy[1] * scale + offsetY }] : [];
+    });
+    return placeInfrastructureMarkers(points, [
+      ...cityMarkers.map(({ x, y, diameter }) => ({ x, y, radius: diameter / 2 })),
+      ...physicalMarkers.map(({ x, y, points }) => ({ x, y, radius: points[0].target.kind === 'deposit' ? 16 : 12 })),
+      ...visibleTerminalMarkers.map(({ display }) => ({ ...display, radius: 12 })),
+    ], viewportSize, 16, [35, 48, 65, 87, 108, 132]);
+  }, [layers.companies, companies, isTitleMode, zoom, projection, scale, offsetX, offsetY, cityMarkers, physicalMarkers, visibleTerminalMarkers, viewportSize]);
   const selectedTransport = selectedTransportId ? { kind: 'transport' as const, id: selectedTransportId } : undefined;
   const selectInfrastructure = (target: MapInfrastructureTarget) => {
     setRouteChoices(undefined);
@@ -1145,6 +1163,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
       )}
       {!placing && visibleTerminalMarkers.length > 0 &&
         <TransportMarkers markers={visibleTerminalMarkers} selected={selectedTransport} onSelect={selectInfrastructure} />}
+      {!placing && companyMarkers.length > 0 && onSelectCompany && <CompanyMapMarkers points={companyMarkers} onSelect={onSelectCompany} />}
       {!placing && routeChoices && choiceRoutes.length > 0 &&
         <TransportRouteChoices routes={choiceRoutes} x={routeChoices.x} y={routeChoices.y} viewport={viewportSize}
           onSelect={selectInfrastructure} onClose={() => setRouteChoices(undefined)} />}

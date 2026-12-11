@@ -28,7 +28,11 @@ import type { ReformDraft } from './game/constitution/model';
 import { appointInterimStateHolder, confirmInterimGovernment } from './game/constitution/transitions';
 import { changeGovernmentPact, dissolveParliament } from './game/governance';
 import { acceptCounterOffer, acceptMessageInvitation, activeAppointment, beginAppointment, cancelAppointment, finishAppointment, nextAppointment, requestAppointment } from './game/appointments';
-import { dismissContact } from './game/personnel';
+import { appointmentPost, dismissContact } from './game/personnel';
+import { enactBusinessIntervention } from './game/enterprises/interventions';
+import { featuredCompanies } from './game/enterprises/queries';
+import { CONSTRUCTION_CATALOG, type SiteKind } from './game/construction';
+import type { BusinessNavigation } from './components/EnterprisePanels';
 import { MINISTRIES } from './game/ministries';
 import { deletePrivateMessage, inboxMessages, readPrivateMessage } from './game/privateMessages';
 import { PactWarning, PlenarySession } from './components/ParliamentDialogs';
@@ -149,7 +153,7 @@ export default function App() {
   const audience = audienceId ? gameState.civic.contacts.find(c => c.id === audienceId) : null;
   const selectionTarget = personSelection?.target;
   const selectionPost = MINISTRIES.find(ministry => ministry.id === selectionTarget?.portfolioId)?.name
-    ?? gameState.civic.vacantPosts[selectionTarget?.postId ?? '']?.role;
+    ?? appointmentPost(gameState, selectionTarget?.postId ?? '')?.role;
 
   // Geopolitical Simulator-style continuous real-time clock & animated D/S/M fast-forward state
   const [simSpeed, setSimSpeed] = useState<SimulationSpeed>(() => (initialAutostart ? 1 : 0));
@@ -221,7 +225,7 @@ export default function App() {
       saveCampaign(latestGameStateRef.current);
       setSavedCampaign(latestGameStateRef.current);
     }
-  }, [persistSignature, gameState.civic, gameState.constitution, gameState.agenda, gameState.dueEventsToday, gameState.territorialEconomy, gameState.construction, gameState.initiatives]);
+  }, [persistSignature, gameState.civic, gameState.constitution, gameState.agenda, gameState.dueEventsToday, gameState.territorialEconomy, gameState.construction, gameState.initiatives, gameState.enterprises]);
 
   // Surface newest simulated news event cleanly as a live breaking-news strip
   const prevTopNewsIdRef = useRef<string | null>(gameState.newsFeed[0]?.id ?? null);
@@ -809,6 +813,34 @@ export default function App() {
     region: handleOpenRegionResources,
     resource: id => handleSelectWindow({ menu: 'territorio', id: 'recursos-naturales' }, id),
   };
+  const businessNavigation: BusinessNavigation = {
+    reference: handleNewsReference,
+    meet: handleMeet,
+    candidate: handlePickCandidate,
+    update: setGameState,
+    intervene: (request, ministry) => {
+      const current = latestGameStateRef.current;
+      const next = enactBusinessIntervention(current, request, ministry);
+      if (next === current) return false;
+      latestGameStateRef.current = next;
+      setGameState(next);
+      soundEngine.playOrderAdd();
+      return true;
+    },
+    locate: company => {
+      setMapLayers(previous => previous.companies ? previous : { ...previous, companies: true });
+      setOpenWindow(null);
+      setSelectedCityId(null);
+      setSelectedRegionId(null);
+      setFocusTarget({ lon: company.headquarters.lon, lat: company.headquarters.lat, zoom: Math.max(mapZoom, 18), seq: ++focusSequence.current });
+    },
+    works: (assetId, activityId, regionId, companyId) => {
+      if (assetId) { openConstruction('industria', { tab: 'operaciones', assetId, companyId }); return; }
+      const technology = ({ eolica: 'eolica', solar: 'fotovoltaica', 'termica-gas': 'ciclo', hidroelectrica: 'hidraulica' } as Record<string, SiteKind>)[activityId ?? ''];
+      openConstruction('industria', { tab: technology ? 'construccion' : 'operaciones', companyId,
+        planning: technology && regionId ? { technology, regionId, capacity: CONSTRUCTION_CATALOG[technology].sizes[0] } : undefined });
+    },
+  };
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-mandate-canvas text-mandate-text">
@@ -828,6 +860,8 @@ export default function App() {
           selectedPhysical={selectedPhysical}
           selectedTransportId={selectedTransportId}
           resourceProfile={resourceProfile}
+          companies={featuredCompanies(gameState)}
+          onSelectCompany={id => handleNewsReference({ kind: 'company', id })}
           construction={gameState.construction}
           constructionDraft={constructionDraft}
           routeEditing={routeEditor && transportGeography && mapRouteOptions
@@ -994,6 +1028,7 @@ export default function App() {
               constructionControls={{ update: setGameState, selectPoint: selectConstructionPoint, showDraft: setConstructionDraft,
                 editRoute: setRouteEditor, geography: transportGeography, openTransport: handleOpenTransport }}
               physicalNavigation={physicalNavigation}
+              businessNavigation={businessNavigation}
               onAdvance={handleAdvanceToVote}
               onClose={() => setOpenWindow(null)}
             /></div>
@@ -1035,6 +1070,7 @@ export default function App() {
               onOpenRegionEconomy={handleOpenRegionEconomy}
               physicalNavigation={physicalNavigation}
               infrastructureNavigation={infrastructureNavigation}
+              businessNavigation={businessNavigation}
               initialRegionSection={initialRegionSection}
               onClose={() => setOpenWindow(null)}
             />

@@ -24,7 +24,7 @@ La pantalla de inicio muestra el 1 de enero de 2027 como fecha fija para las par
 
 Las ventanas de gestión reutilizan `useDraggableWindow` para moverse desde el encabezado con puntero o con las flechas cuando el encabezado tiene el foco. Los controles del mapa, botones de cierre y filtros deben seguir accesibles. `Explain` permite desplegar factores e información al consultar un indicador o una entidad. Las fichas de ministerios combinan titular, secciones y pestañas. Presidencia conserva el presidente arriba, el gabinete en rejilla y la familia y el círculo cercano más abajo.
 
-Las referencias a personas, organizaciones, partidos, leyes y países abren sus fichas mediante identificadores. Las futuras empresas y entidades territoriales deben seguir el mismo criterio. Usa Personalidades para elegir interlocutores y candidatos, incluso cuando se llegue desde una vacante o un turno de agenda.
+Las referencias a personas, organizaciones, empresas, actividades, partidos, leyes y países abren su ficha mediante identificadores. Usa Personalidades para elegir interlocutores y candidatos, incluso desde una vacante empresarial o un turno de agenda.
 
 Los avisos de mensajes privados están a la izquierda. La papelera se sitúa junto a cada mensaje. El aviso que pausa una partida por una reunión queda centrado y destaca la cita, la hora y la acción para iniciarla. [Presidencia y comunicaciones](presidencia-y-sociedad.md) · [Ventanas movibles](../src/components/useDraggableWindow.ts)
 
@@ -46,7 +46,7 @@ Los seis menús se definen en `navigation.ts`. Las secciones de Estado y las car
 | --- | --- |
 | Estado | Constitución, Legislatura, Parlamento, Leyes, Presidencia, Partidos, Elecciones y Agenda. Los rótulos Legislatura y Parlamento conservan internamente `gobierno` y `parlamento`. |
 | Ministerios | 17 carteras con subsecciones y pestañas de Legislación, Presupuesto, Construcción y Operaciones. |
-| Sociedad | Personalidades, Asociaciones, Sindicatos, Religiones y Sectas. |
+| Sociedad | Personalidades, Empresas, Asociaciones, Sindicatos, Religiones y Sectas. |
 | Territorio | Regiones, Ciudades y Recursos naturales. |
 | Internacional | Países, Organizaciones internacionales y Conflictos. |
 | Indicadores | Economía, Demografía, Empleo, Desarrollo, Corrupción, Opinión pública y Obras públicas. |
@@ -98,6 +98,8 @@ Las recomendaciones aparecen en **Mensajes privados** y conservan su propio expe
 Las fichas indican la unidad, si el corte es una proyección o un periodo cerrado, y cuándo una ubicación o reserva es estimada. [Modelo físico y fuentes](recursos-energia-medioambiente.md)
 
 ## Indicadores y unidades
+
+**Indicadores → Economía** incluye tejido empresarial y cuentas públicas del último cierre. La ficha regional distingue las sedes de la presencia productiva. Sociedad ofrece una ficha compartida de empresa con General, Intervenciones y Evolución e historial. Las carteras con actividades asociadas incorporan la pestaña Empresas. [Empresas](empresas.md#interfaz-guardado-y-límites)
 
 La barra superior muestra población y PIB nominal a partir de las cuentas territoriales. Con ancho suficiente incluye tecnología, estabilidad e inflación, junto a los controles de mapa, fecha, velocidad, agenda y noticias. La composición definitiva de las métricas sigue en debate. Las fichas de Economía, Demografía, Empleo y Desarrollo consultan los mismos cortes que los seis ministerios con datos productivos o laborales. [Barra superior](../src/components/TopHudBar.tsx) · [Fichas de indicadores](../src/components/ReferenceWindow.tsx)
 

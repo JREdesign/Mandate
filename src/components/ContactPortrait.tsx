@@ -1,7 +1,9 @@
 import { ArrowDown } from 'lucide-react';
 import { organizationMemberships, partyMembership } from '../game/affiliations';
 import { partyRecognized } from '../game/constitution/rules';
-import { GROUP_BY_ID } from '../game/organizations';
+import { organizationById } from '../game/organizations';
+import { companyIdFromPost, ownershipLabel } from '../game/enterprises/queries';
+import { ACTIVITY_BY_ID } from '../game/economy/activities';
 import { activeDefeatModifiers } from '../game/parliamentaryDefeats';
 import type { GameState, PoliticalContact } from '../game/types';
 import { AffiliationLogo } from './AffiliationLogo';
@@ -10,7 +12,9 @@ import { CharacterPortrait } from './LeaderBadgeCard';
 
 export function ContactPortrait({ person, state }: { person: PoliticalContact; state: GameState }) {
   const party = state.politics.parties.find(item => item.id === partyMembership(person));
-  const groups = organizationMemberships(person).slice(0, party ? 1 : 2);
+  const companyId = companyIdFromPost(person.postId);
+  const company = companyId ? state.enterprises?.companies[companyId] : undefined;
+  const groups = organizationMemberships(person, state.civic).slice(0, party || company ? 1 : 2);
   const setbacks = activeDefeatModifiers(person, state.currentDate).filter(modifier => modifier.value < 0);
   return <span className="contact-portrait">
     <CharacterPortrait person={person} />
@@ -18,9 +22,11 @@ export function ContactPortrait({ person, state }: { person: PoliticalContact; s
       content={<ModifierRows modifiers={setbacks} />}>
       <span className="portrait-setback-icon" role="img" aria-label="Pérdida de confianza por derrota parlamentaria"><ArrowDown size={12} aria-hidden="true" /></span>
     </Explain></span>}
-    {(party || groups.length > 0) && <span className="portrait-affiliations">
+    {(party || company || groups.length > 0) && <span className="portrait-affiliations">
       {party && <AffiliationLogo {...party} initials={party.acronym} prohibited={!partyRecognized(state.constitution, party.id)} />}
-      {groups.map(id => <AffiliationLogo key={id} {...GROUP_BY_ID[id]} />)}
+      {company && <AffiliationLogo name={company.name} initials={company.mark} color="#9b6bd3" kind={ACTIVITY_BY_ID[company.activityId].name}
+        description={ownershipLabel(company) + ' · ' + company.headquarters.locality} />}
+      {groups.map(id => <AffiliationLogo key={id} {...organizationById(state.civic, id)!} />)}
     </span>}
   </span>;
 }

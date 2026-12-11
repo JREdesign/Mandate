@@ -6,6 +6,7 @@ export const MAP_LAYER_GROUPS = [
   { id: 'territory', title: 'Política y territorio', kind: 'territorial', entries: [
     { id: 'borders', label: 'Divisiones territoriales' }, { id: 'capitals', label: 'Capitales' }, { id: 'cities', label: 'Ciudades' },
   ] },
+  { id: 'business', title: 'Empresas', kind: 'business', entries: [{ id: 'companies', label: 'Empresas destacadas' }] },
   { id: 'energy', title: 'Generación eléctrica', kind: 'physical', entries: [
     { id: 'nuclear', label: 'Centrales nucleares' }, { id: 'thermal', label: 'Centrales térmicas' }, { id: 'wind', label: 'Parques eólicos' },
     { id: 'solar', label: 'Parques solares' }, { id: 'hydro', label: 'Hidroeléctricas' }, { id: 'otherPower', label: 'Otras centrales' },

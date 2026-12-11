@@ -10,6 +10,8 @@ Las partidas nuevas empiezan en España el **1 de enero de 2027**.
 
 Con Node.js instalado, ejecuta `npm install` y `npm run dev`. El juego estará disponible en [localhost:3000](http://localhost:3000/).
 
+Si npm encuentra un conflicto entre las versiones de Vite y su dependencia opcional de esbuild, el repositorio conserva un [archivo de bloqueo de Bun](bun.lock) para instalar con `bun install --frozen-lockfile`.
+
 ## Documentación
 
 - [Directrices de desarrollo](AGENTS.md)
@@ -20,6 +22,7 @@ Con Node.js instalado, ejecuta `npm install` y `npm run dev`. El juego estará d
 - [Registro de decisiones](docs/decisiones.md) y [roadmap](docs/roadmap.md)
 - [Atlas y control territorial](docs/mapa.md) y [Presidencia y simulación social](docs/presidencia-y-sociedad.md)
 - [Economía territorial, demografía y empleo](docs/economia-territorial.md)
+- [Empresas, propiedad e intervención económica](docs/empresas.md)
 - [Recursos naturales, energía, instalaciones y medio ambiente](docs/recursos-energia-medioambiente.md)
 - [Construcción e infraestructuras](docs/construccion-infraestructuras.md)
 - [Iniciativa de los actores y demandas](docs/iniciativa-y-demandas.md)

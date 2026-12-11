@@ -99,6 +99,7 @@ const sectionIcons: Record<Exclude<GameWindowTarget, { menu: 'ministerios' }>['i
   elecciones: Vote,
   agenda: CalendarClock,
   personalidades: Users,
+  empresas: Briefcase,
   asociaciones: Network,
   sindicatos: Handshake,
   religiones: Church,

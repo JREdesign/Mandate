@@ -12,6 +12,8 @@ A lo largo de años o décadas, el jugador gobierna un país vivo. Las decisione
 
 La transformación también debe hacerse visible en los indicadores, las instituciones, las empresas y las personalidades. Los cambios acumulados deben permitir reconocer qué ha sucedido en cada territorio y qué condiciones ha heredado el país.
 
+El tejido empresarial forma parte de esa transformación. Las empresas pueden crecer, perder relevancia y cambiar de propietario según la actividad, la financiación y la gestión. Las fichas de las empresas destacadas, la evolución regional y las iniciativas de sus representantes permiten seguir esos cambios. [Empresas](empresas.md)
+
 La geografía productiva da continuidad a esa historia. Los emplazamientos energéticos y extractivos, su modernización, la evolución de las reservas, la industrialización y la presión ambiental permiten seguir la transformación de un lugar a lo largo de la partida. [Recursos, energía y medio ambiente](recursos-energia-medioambiente.md)
 
 La construcción estratégica conecta las decisiones públicas con obras, nuevas instalaciones y cambios de acceso entre territorios. [Construcción e infraestructuras](construccion-infraestructuras.md)

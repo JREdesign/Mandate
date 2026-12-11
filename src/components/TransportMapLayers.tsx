@@ -2,7 +2,7 @@ import { Anchor, HardHat, Plane, Route, TrainFront, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { TRANSPORT_CATALOG } from '../game/transportInfrastructure';
 import type { MapInfrastructureTarget, ProjectedRoute } from './transportMapGeometry';
-import type { placeInfrastructureMarkers } from './transportMapGeometry';
+import type { placeInfrastructureMarkers, ProjectedInfrastructureMarker } from './transportMapGeometry';
 
 export const TRANSPORT_ICONS = { autovia: Route, 'alta-velocidad': TrainFront, aeropuerto: Plane, puerto: Anchor } as const;
 const modeName = (mode: ProjectedRoute['mode']) => mode === 'works' ? 'Obra pública' : TRANSPORT_CATALOG[mode].name;
@@ -63,7 +63,7 @@ export function TransportRoutes({ routes, selected, placing, onSelect }: {
 }
 
 export function TransportMarkers({ markers, selected, onSelect }: {
-  markers: ReturnType<typeof placeInfrastructureMarkers>;
+  markers: ReturnType<typeof placeInfrastructureMarkers<ProjectedInfrastructureMarker>>;
   selected?: MapInfrastructureTarget;
   onSelect: (target: MapInfrastructureTarget) => void;
 }) {

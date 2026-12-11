@@ -22,7 +22,9 @@ export type InitiativeObjective =
   | { kind: 'facility' | 'transport'; id: string; measure: 'condition' | 'level' | 'saturation' | 'underuse' | 'unlinked'; limit: number }
   | { kind: 'connection'; mode: CorridorKind; from: TransportPoint; to: TransportPoint; savings: number }
   | { kind: 'project'; id: string }
-  | { kind: 'constitutional-office'; office: 'state' | 'government' };
+  | { kind: 'constitutional-office'; office: 'state' | 'government' }
+  | { kind: 'company'; id: string; signal: 'liquidity' | 'growth' | 'supply' }
+  | { kind: 'sector-business'; activityId: string; regionId?: string; signal: 'employment' | 'investment' };
 
 export type InitiativeAction =
   | { kind: 'evaluate'; proposal: ConstructionProposal }

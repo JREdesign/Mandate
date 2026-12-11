@@ -1,11 +1,12 @@
 import { daysBetween } from './calendar';
-import { GROUP_BY_ID } from './organizations';
+import { organizationById } from './organizations';
 import { partyRecognized } from './constitution/rules';
-import type { GameState, NewsReference, PoliticalContact } from './types';
+import { companyIdFromPost } from './enterprises/queries';
+import type { CivicState, GameState, NewsReference, PoliticalContact } from './types';
 
-export function organizationMemberships(person: PoliticalContact): string[] {
+export function organizationMemberships(person: PoliticalContact, civic?: Pick<CivicState, 'sectorUnions'>): string[] {
   return [...new Set([...(person.organizationIds ?? []), ...(person.kind === 'social' ? [person.affiliationId] : [])])]
-    .filter(id => Object.hasOwn(GROUP_BY_ID, id));
+    .filter(id => !!organizationById(civic ?? {}, id) || (!civic && id.startsWith('sindicato-sector-')));
 }
 
 export function partyMembership(person: PoliticalContact): string | undefined {
@@ -17,6 +18,8 @@ export function contactReferences(person: PoliticalContact): NewsReference[] {
   const partyId = partyMembership(person);
   if (partyId) refs.push({ kind: 'party', id: partyId });
   if (person.nationId) refs.push({ kind: 'nation', id: person.nationId });
+  const companyId = companyIdFromPost(person.postId);
+  if (companyId) refs.push({ kind: 'company', id: companyId });
   return [...refs, ...organizationMemberships(person).map(id => ({ kind: 'organization' as const, id }))];
 }
 

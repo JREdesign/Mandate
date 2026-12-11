@@ -222,7 +222,8 @@ test('new amounts replace the same measure while independent taxes keep their bu
   assert.equal(monthlyPolicyBalance(s.civic), policyEffects(s.civic.enacted.iva).budget + policyEffects(s.civic.enacted.irpf).budget);
   s = { ...s, currentDate: '2027-02-01' };
   const result = advanceCivicDay(s, []);
-  assert.equal(result.state.nations['724'].treasury, s.nations['724'].treasury + monthlyPolicyBalance(s.civic));
+  const fiscal = result.state.enterprises!.history.monthly.at(-1)!.fiscal;
+  assert.equal(result.state.nations['724'].treasury, s.nations['724'].treasury + monthlyPolicyBalance(s.civic) + fiscal.tax + fiscal.dividends);
   assert.equal(proposalUnavailable(s, 'iva', 22), 'Coincide con el valor vigente.');
   assert.equal(proposeBill(s, 'iva', 22), s);
 });

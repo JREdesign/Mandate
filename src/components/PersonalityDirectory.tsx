@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen, BriefcaseBusiness, Building2, Church, Compass, Crown, Flag, Gem, Handshake, House, Landmark, Network, Palette, Search, Shield, Trophy, Users, Vote, Wallet } from 'lucide-react';
 import { contactOrganization, contactRole } from '../game/characters';
-import { GROUP_BY_ID, ORGANIZATION_CATEGORIES as names, SOCIAL_GROUPS } from '../game/civicData';
+import { ACTIVITY_BY_ID } from '../game/economy/activities';
+import { formatCalendarDateShort } from '../game/calendar';
+import { ORGANIZATION_CATEGORIES as names, organizationById, organizationsFor } from '../game/organizations';
 import { relationshipExplanation } from '../game/opinions';
 import type { OrganizationCategory } from '../game/organizations';
 import { PERSONALITY_CATEGORIES, PERSONALITY_CATEGORY_IDS, personalityCategories, type PersonalityCategory } from '../game/personalities';
 import { normalizeSearchText } from '../game/regions';
-import type { GameState } from '../game/types';
+import type { GameState, NewsReference } from '../game/types';
 import { ContactCard } from './ContactCard';
 import { AffiliationLogo } from './AffiliationLogo';
 import { organizationMemberships } from '../game/affiliations';
@@ -34,10 +36,11 @@ interface PersonalityDirectoryProps {
   organizationCategory?: OrganizationCategory;
   organizationId?: string;
   onMeet: (id: string) => void;
+  onReference?: (reference: NewsReference) => void;
   selection?: PersonalitySelectionMode;
 }
 
-export function PersonalityDirectory({ state, organizationCategory, organizationId, onMeet, selection }: PersonalityDirectoryProps) {
+export function PersonalityDirectory({ state, organizationCategory, organizationId, onMeet, onReference, selection }: PersonalityDirectoryProps) {
   const [category, setCategory] = useState<PersonalityCategory>();
   const [focusedOrganization, setFocusedOrganization] = useState(organizationId);
   const [query, setQuery] = useState('');
@@ -49,24 +52,25 @@ export function PersonalityDirectory({ state, organizationCategory, organization
     && (!target || (!appointmentIncompatibility(state, contact, target.postId)
       && (!target.portfolioId || contact.portfolioId !== target.portfolioId)))).map(contact => ({
     contact, categories: personalityCategories(contact, state.civic, state.politics),
-  })), [state.civic, state.politics, target]);
-  const organization = focusedOrganization ? GROUP_BY_ID[focusedOrganization] : undefined;
+  })), [state, target]);
+  const organization = focusedOrganization ? organizationById(state.civic, focusedOrganization) : undefined;
+  const sectorUnion = focusedOrganization ? state.civic.sectorUnions?.[focusedOrganization] : undefined;
   const activeOrganizationType = organizationCategory ?? (category ? ORGANIZATION_TYPES[category] : undefined);
   const browsingOrganizations = !organization && (!!activeOrganizationType || category === 'organizaciones');
   const browsingPeople = !!(showAll || category || organizationCategory || organization || normalizedQuery);
-  const organizations = browsingOrganizations ? SOCIAL_GROUPS.filter(group => {
+  const organizations = browsingOrganizations ? organizationsFor(state.civic).filter(group => {
     if (activeOrganizationType && activeOrganizationType !== group.category) return false;
     const chair = directory.find(({ contact }) => contact.kind === 'social' && contact.affiliationId === group.id)?.contact;
     return normalizeSearchText(group.name + ' ' + group.description + ' ' + (chair?.name ?? '')).includes(normalizedQuery);
   }).sort((a, b) => b.reach - a.reach) : [];
   const contacts = browsingPeople ? directory.filter(({ contact, categories }) => {
-    const memberships = organizationMemberships(contact);
+    const memberships = organizationMemberships(contact, state.civic);
     if (organization && !memberships.includes(organization.id)) return false;
-    if (organizationCategory && !memberships.some(id => GROUP_BY_ID[id].category === organizationCategory)) return false;
+    if (organizationCategory && !memberships.some(id => organizationById(state.civic, id)?.category === organizationCategory)) return false;
     if (category && !categories.includes(category)) return false;
     const countries = contact.foreignOffice?.offices.map(office => state.nations[office.nationId]?.name).join(' ')
       ?? state.nations[contact.nationId ?? '']?.name ?? '';
-    const text = `${contact.name} ${contactRole(state.civic, contact)} ${contactOrganization(contact, state.politics)} ${countries} ${memberships.map(id => GROUP_BY_ID[id].name).join(' ')}`;
+    const text = `${contact.name} ${contactRole(state.civic, contact)} ${contactOrganization(contact, state.politics, state.civic)} ${countries} ${memberships.map(id => organizationById(state.civic, id)?.name).join(' ')}`;
     return normalizeSearchText(text).includes(normalizedQuery);
   }).map(({ contact }) => ({
     contact, rank: sort === 'competencia' ? contact.competence
@@ -101,6 +105,13 @@ export function PersonalityDirectory({ state, organizationCategory, organization
       {organization && <div className="organization-directory-entry">
         <AffiliationLogo {...organization} /><span><strong>{organization.name}</strong><small>{organization.description}</small></span>
       </div>}
+      {sectorUnion && <section className="civic-panel my-2"><h3>Actividad representada</h3>
+        <button type="button" className="civic-link" onClick={() => onReference?.({ kind: 'economic-activity', id: sectorUnion.activityId })}>{ACTIVITY_BY_ID[sectorUnion.activityId].name}</button>
+        <p className="civic-muted">Afiliación estimada {Math.round(sectorUnion.members * 1_000_000).toLocaleString('es-ES')} · Alcance {Math.round(sectorUnion.reach)}/100</p>
+        <details><summary className="cursor-pointer text-sm">Historial sindical</summary><ul className="divide-y divide-mandate-border/60">
+          {[...sectorUnion.history].reverse().map((entry, index) => <li key={entry.date + '-' + index} className="py-1 text-sm">
+            {formatCalendarDateShort(entry.date)} · {entry.label}</li>)}</ul></details>
+      </section>}
       <div className="directory-caption"><span>{caption} · {contacts.length}</span><span>Relación con el Presidente</span></div>
       <div className="directory-grid">{contacts.map(({ contact }) => <ContactCard key={contact.id} state={state} contact={contact} onMeet={onMeet}
         selecting={!!selection} note={target ? `Competencia ${contact.competence}/100 · Integridad ${contact.integrity}/100` : undefined} />)}</div>

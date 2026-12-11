@@ -156,7 +156,7 @@ export interface SimulatedNewsEvent {
 }
 
 export type NewsReference =
-  | { kind: 'person' | 'organization' | 'party' | 'ministry' | 'nation' | 'law' | 'region' | 'facility' | 'deposit' | 'resource' | 'city' | 'transport' | 'project' | 'constitutional-article' | 'constitutional-reform'; id: string }
+  | { kind: 'person' | 'organization' | 'party' | 'ministry' | 'nation' | 'law' | 'region' | 'facility' | 'deposit' | 'resource' | 'city' | 'transport' | 'project' | 'constitutional-article' | 'constitutional-reform' | 'company' | 'economic-activity'; id: string }
   | { kind: 'issue'; id: CivicIssue };
 
 export interface IssueChange {
@@ -518,6 +518,7 @@ export interface CivicState {
     lastActionDate?: string;
     modifiers?: OpinionModifier[];
   }>;
+  sectorUnions?: Record<string, import('./organizations').SectorUnion>;
   dossiers: Record<string, {
     dueDate: string;
     status: 'pendiente' | 'completo';
@@ -550,6 +551,7 @@ export interface GameState {
   /** Sovereignty overrides keyed by the smallest territorial unit. Legacy parent keys are inherited. */
   regionControllers: Record<string, string>;
   construction?: import('./construction').ConstructionState;
+  enterprises?: import('./enterprises/types').EnterpriseState;
   initiatives?: import('./initiativeTypes').InitiativeState;
   /** National agenda of scheduled meetings, law votes, elections, summits, and dates */
   agenda: ScheduledEvent[];

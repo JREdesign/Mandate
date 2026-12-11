@@ -20,6 +20,7 @@
   .map-layer-trigger { margin-inline-start: 0; grid-column: -2 / -1; }
 }
 .physical-map-markers { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+.company-map-markers { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
 .physical-map-marker, .map-legend-physical {
   display: grid; place-items: center; border: 1px solid currentColor; border-radius: 4px; background: #101f2ef5; color: #f5ddaa;
 }
@@ -31,6 +32,7 @@
   position: relative; width: 17px; height: 17px; border-radius: 3px; --physical-icon-size: 11px;
 }
 :is(.physical-map-marker, .map-legend-physical)[data-marker-category='power'] { color: #ffda57; }
+:is(.physical-map-marker, .map-legend-physical).business-marker { color: #fff; background: #663b99; border-color: #b78de8; }
 :is(.physical-map-marker, .map-legend-physical)[data-marker-category='industry'] { color: #ff9f56; }
 :is(.physical-map-marker, .map-legend-physical)[data-marker-category='deposit'] { border: 0; background: transparent; color: #d7ad82; }
 .physical-map-marker[data-marker-category='deposit'] {
