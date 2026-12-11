@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Check,
   Handshake,
   Lock,
   Users,
@@ -25,7 +24,6 @@ import { CongressHemicycle } from './CongressHemicycle';
 import { canCallSnapElection, canChangeGovernmentPacts } from '../game/governance';
 import { alternativeLabel, type ArticleId } from '../game/constitution/catalog';
 import { currentGovernment, eligibleElectionParties, institutionalRules, partyRecognized } from '../game/constitution/rules';
-import { investitureUnavailable } from '../game/constitution/transitions';
 import { PendingReformFile } from './ConstitutionReforms';
 
 interface PoliticsWorkspaceProps {
@@ -34,8 +32,6 @@ interface PoliticsWorkspaceProps {
   state: GameState;
   onToggleCoalitionPartner: (partyId: string) => void;
   onCallSnapElections: () => void;
-  onConfirmInvestiture: () => void;
-  onContinueCaretaker: () => void;
   onOpenConstitution: (id?: ArticleId) => void;
   onAdvance: (id: string) => void;
   onWithdraw: (id: string) => void;
@@ -52,17 +48,15 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
   state,
   onToggleCoalitionPartner,
   onCallSnapElections,
-  onConfirmInvestiture,
-  onContinueCaretaker,
   onOpenConstitution,
   onAdvance,
   onWithdraw,
   onMeet,
 }) => {
-  const { politics, currentDate, leader, constitution } = state;
+  const { politics, currentDate, constitution } = state;
   const rules = institutionalRules(constitution.provisions);
+  const holder = currentGovernment(state);
   const pactsAvailable = canChangeGovernmentPacts(state);
-  const investitureBlocked = investitureUnavailable(state);
   const [highlightedPartyId, setHighlightedPartyId] = useState<string | null>(null);
   const [partyFilter, setPartyFilter] = useState<'todos' | 'nacional' | 'autonomico'>('todos');
   const [selectedConstituencyId, setSelectedConstituencyId] = useState<string>('madrid');
@@ -103,57 +97,28 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
     return base.filter((p) => p.scope === partyFilter);
   }, [politics.parties, partyFilter]);
 
-  const selectedConstituencyResult = useMemo(() => {
-    return (
-      pollProjection.constituencyResults.find((c) => c.constituencyId === selectedConstituencyId) ??
-      pollProjection.constituencyResults[0]
-    );
-  }, [pollProjection, selectedConstituencyId]);
+  const selectedConstituencyResult = pollProjection?.constituencyResults.find(c => c.constituencyId === selectedConstituencyId);
 
   const renderPartyLabel = (party: PoliticalParty) => (
     <span className="flex min-w-0 items-center gap-2">
-      <AffiliationLogo {...party} initials={party.acronym} focusable />
+      <AffiliationLogo {...party} initials={party.acronym} prohibited={!partyRecognized(constitution, party.id)} focusable />
       <span className="font-semibold text-mandate-text">{party.acronym}</span>
     </span>
   );
 
   // =========================================================================
-  // 1. GOBIERNO (Presidencia, Coalición de investidura, Disolución de Cortes)
+  // 1. GOBIERNO (Presidencia, pactos parlamentarios, disolución)
   // =========================================================================
   if (subFunctionId === 'gobierno') {
+    const officeHolder = state.civic.contacts.find(person => person.id === holder?.personId);
     const compatiblePartners = sortedBySeats.filter(p => p.id !== rulingParty.id && p.seats > 0 && (coalitionSet.has(p.id) || partyRecognized(constitution, p.id)));
     const coalitionBarPct = Math.min(100, (majority.coalitionSeats / Math.max(1, politics.totalSeats)) * 100);
     const majorityLinePct = politics.absoluteMajority / Math.max(1, politics.totalSeats) * 100;
 
     return (
       <div className="space-y-4" data-testid="politics-gobierno-view">
-        {politics.censure && <div role="status" className="coalition-status"><strong>Moción de censura en tramitación</strong><p>El Congreso votará el {formatCalendarDateShort(politics.censure.date)}. Si la moción alcanza {politics.absoluteMajority} votos, {eligible.length ? 'se convocarán elecciones' : 'se abrirá una investidura parlamentaria'}.</p></div>}
+        {politics.censure && <div role="status" className="coalition-status"><strong>Moción de censura en tramitación</strong><p>El Congreso votará el {formatCalendarDateShort(politics.censure.date)}. Si la moción alcanza {politics.absoluteMajority} votos, cesará el Gobierno{eligible.length ? ' y se convocarán elecciones' : ''}.</p></div>}
         {politics.brokenPactIds.length > 0 && majority.coalitionSeats < politics.absoluteMajority && <p className="coalition-status">Gobierno en minoría. La oposición bloqueará los proyectos hasta que reúnas {politics.absoluteMajority} apoyos.</p>}
-        {/* Post-Election Investiture Banner */}
-        {rules.investiture && (politics.pendingInvestiture || currentGovernment(state)?.interim) && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-mandate-accent/75 bg-mandate-hover/90 px-3.5 py-2.5">
-            <div className="min-w-0">
-              <div className="text-xs font-semibold text-[#f3d48c]">
-                Sesión de Investidura · {politics.legislatureNumber}ª Legislatura
-              </div>
-              <p className="mt-0.5 text-[11px] text-[#c7d6e6]">
-                {investitureBlocked ?? `El bloque reúne ${majority.coalitionSeats} de los ${politics.absoluteMajority} apoyos exigidos.`}
-              </p>
-            </div>
-            <button
-              type="button"
-              data-testid="confirm-investiture-btn"
-              disabled={!!investitureBlocked}
-              onClick={onConfirmInvestiture}
-              className="flex items-center gap-1.5 rounded bg-mandate-accent px-3 py-1.5 text-xs font-semibold text-mandate-canvas hover:bg-[#dab060] transition-colors whitespace-nowrap shrink-0"
-            >
-              <Check className="h-3.5 w-3.5" />
-              <span>Confirmar Gobierno</span>
-            </button>
-            {politics.pendingInvestiture && <button className="civic-link" type="button" onClick={onContinueCaretaker}>Continuar en funciones</button>}
-          </div>
-        )}
-
         {/* Executive Header Summary */}
         <div className="flex items-start justify-between gap-4 border-b border-mandate-hover/80 pb-3.5">
           <div className="min-w-0 flex-1">
@@ -164,11 +129,11 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
                 aria-hidden="true"
               />
               <h3 className="text-sm font-semibold text-mandate-text truncate">
-                {leader.name} · {rulingParty.acronym}
+                {officeHolder ? `${officeHolder.name} · ${rulingParty.acronym}` : 'Jefatura del Gobierno vacante'}
               </h3>
             </div>
             <p className="mt-1 text-xs text-[#9eb4c9] truncate">
-              {rulingParty.name} · {politics.legislatureNumber}ª Legislatura (Congreso unicameral)
+              {officeHolder && `${rulingParty.name} · `}{politics.legislatureNumber}ª Legislatura (Congreso unicameral)
             </p>
           </div>
           <div className="shrink-0 text-right text-xs">
@@ -212,11 +177,11 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
           </div>
         </div>
 
-        {/* Coalition & Investiture Pact Builder */}
+        {/* Parliamentary support */}
         {pactsAvailable ? <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <h4 className="text-xs font-semibold text-mandate-accent">
-              Pactos de Gobierno e Investidura
+              Pactos parlamentarios
             </h4>
             <span className="text-[11px] text-mandate-muted">
               {rulingParty.acronym}: {rulingParty.seats} escaños propios
@@ -263,7 +228,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
                       onClick={() => onToggleCoalitionPartner(party.id)}
                       className="rounded border border-mandate-border bg-[#0e2033] px-2.5 py-1 text-[11px] font-medium text-[#d7e4f0] hover:border-mandate-accent hover:text-white transition-colors whitespace-nowrap shrink-0"
                     >
-                      {compat.supportType === 'coalicion' ? 'Pactar coalición' : 'Acuerdo investidura'}
+                      {compat.supportType === 'coalicion' ? 'Pactar coalición' : 'Pactar apoyo'}
                     </button>
                   ) : (
                     <span className="flex items-center gap-1 text-[11px] text-[#6d8398] whitespace-nowrap shrink-0">
@@ -275,7 +240,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
               );
             })}
           </ul>
-        </div> : <p className="civic-muted">{alternativeLabel('control-parlamentario', constitution.provisions['control-parlamentario'])}. Los pactos de investidura requieren designación parlamentaria y un Gobierno con autoridad.</p>}
+        </div> : <p className="civic-muted">{alternativeLabel('control-parlamentario', constitution.provisions['control-parlamentario'])}. La negociación de pactos de Gobierno depende del cargo y del marco vigente.</p>}
 
         {/* Constitutional Snap Election Power (Art. 115 CE) */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-mandate-hover/80 pt-3">
@@ -390,7 +355,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
             {sortedBySeats
               .filter((p) => p.seats > 0)
               .map((party) => {
-                const isRuling = party.id === politics.rulingPartyId;
+                const isRuling = !!holder && party.id === politics.rulingPartyId;
                 const isPartner = !isRuling && coalitionSet.has(party.id);
                 const isHighlighted = highlightedPartyId === party.id;
                 const share = ((party.seats / Math.max(1, politics.totalSeats)) * 100).toFixed(1);
@@ -404,7 +369,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-2">
-                      <AffiliationLogo {...party} initials={party.acronym} focusable />
+                      <AffiliationLogo {...party} initials={party.acronym} prohibited={!partyRecognized(constitution, party.id)} focusable />
                       <span className="font-semibold text-mandate-text shrink-0">
                         {party.acronym}
                       </span>
@@ -488,7 +453,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
 
         <ul className="divide-y divide-mandate-raised/80 border-t border-b border-mandate-raised/80">
           {filteredParties.map((party) => {
-            const isRuling = party.id === politics.rulingPartyId;
+            const isRuling = !!holder && party.id === politics.rulingPartyId;
             const isPartner = !isRuling && coalitionSet.has(party.id);
             const compat = canFormPact(rulingParty, party);
             const posPct = getIdeologyPositionPct(party.axis);
@@ -506,8 +471,8 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
                     <span className="text-[11px] text-[#7c94ab]">
                       · {party.scope === 'nacional' ? 'Estatal' : 'Autonómico'}
                     </span>
-                    <span className={recognized ? 'text-mandate-muted' : 'opinion-bad'}>
-                      {recognized ? eligible.includes(party.id) ? 'Reconocido · elegible' : 'Reconocido · sin elegibilidad actual' : 'Sin reconocimiento legal'}
+                    <span className={`text-[11px] ${recognized ? 'text-mandate-muted' : 'opinion-bad'}`}>
+                      {recognized ? eligible.includes(party.id) ? 'Legalizado · elegible' : 'Legalizado · sin elegibilidad actual' : 'Prohibido'}
                     </span>
                   </div>
 
@@ -538,7 +503,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
                       {!recognized ? 'Afiliaciones e historial conservados' : isRuling
                         ? 'En el Gobierno'
                         : isPartner
-                        ? 'Socio de investidura'
+                        ? 'Socio parlamentario'
                         : `Afinidad ${party.relationWithPlayer}/100`}
                     </div>
                   </div>
@@ -584,7 +549,8 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
   // =========================================================================
   const lastElection = politics.lastElection;
   const lastWinner = politics.parties.find((p) => p.id === lastElection.winningPartyId);
-  const electoralView = eligible.length ? electionsView : 'ultimo';
+  const electoralView = pollProjection ? electionsView : 'ultimo';
+  const noCandidacies = rules.popularElections && !pollProjection;
 
   return (
     <div className="space-y-4" data-testid="politics-elecciones-view">
@@ -595,7 +561,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
             Sistema Electoral · Ley D’Hondt ({ELECTORAL_THRESHOLD_PCT}% barrera)
           </h3>
           <p className="mt-0.5 text-[11px] text-[#95acc2] truncate">
-            {politics.calledElectionDate ? (
+            {noCandidacies ? 'No existen candidaturas habilitadas. El calendario se recuperará cuando vuelva a haberlas.' : politics.calledElectionDate ? (
               <>
                 Campaña activa · Jornada electoral:{' '}
                 <strong className="font-mono-num text-[#f0d084]">
@@ -611,7 +577,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
                 </strong>{' '}
                 · {SPANISH_CONSTITUENCIES.length} circunscripciones · {politics.totalSeats} escaños
               </>
-            ) : <>{rules.popularElections ? eligible.length ? 'Sin renovación ordinaria programada.' : 'El prototipo carece de candidaturas habilitadas bajo el marco vigente.' : 'La Constitución vigente carece de procesos electorales populares.'}</>}
+            ) : <>{rules.popularElections ? 'Sin renovación ordinaria programada.' : 'La Constitución vigente carece de procesos electorales populares.'}</>}
           </p>
         </div>
 
@@ -666,7 +632,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
             ['circunscripciones', `${SPANISH_CONSTITUENCIES.length} Circunscripciones`],
             ['ultimo', `Últimas Elecciones (${politics.electionHistory.length})`],
           ] as const
-        ).filter(([id]) => eligible.length > 0 || id === 'ultimo').map(([id, label]) => (
+        ).filter(([id]) => pollProjection || id === 'ultimo').map(([id, label]) => (
           <button
             key={id}
             type="button"
@@ -685,7 +651,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
       </div>
 
       {/* View A: Live Poll & D'Hondt Seat Projection */}
-      {electoralView === 'sondeo' && (
+      {electoralView === 'sondeo' && pollProjection && (
         <div className="space-y-2">
           <div className="grid grid-cols-[1.2fr_0.55fr_0.6fr_0.6fr_0.55fr] gap-2 text-[10px] font-semibold text-[#859db4]">
             <span>Partido</span>
@@ -695,7 +661,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
             <span className="text-right">Dif.</span>
           </div>
           <ul className="divide-y divide-mandate-raised/75 border-t border-b border-mandate-raised/75">
-            {[...politics.parties]
+            {politics.parties.filter(party => eligible.includes(party.id))
               .sort(
                 (a, b) =>
                   (pollProjection.seatsByParty[b.id] ?? 0) -
@@ -705,7 +671,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
               .map((party) => {
                 const projSeats = pollProjection.seatsByParty[party.id] ?? 0;
                 const delta = projSeats - party.seats;
-                const estVote = pollProjection.voteShareByParty[party.id] ?? party.pollingShare;
+                const estVote = pollProjection.voteShareByParty[party.id] ?? 0;
                 return (
                   <li
                     key={party.id}

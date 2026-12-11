@@ -33,7 +33,7 @@ export function validateConstitution(setup: ConstitutionSetup, chamber: Pick<Pol
   }
   if (chamber.totalSeats <= 0) {
     if (rules.reformProcedure !== 'ejecutiva') add(['reforma'], 'El procedimiento exige un órgano constituyente con miembros.');
-    if (rules.investiture || p['designacion-estado'] === 'parlamentaria') {
+    if (rules.parliamentaryDesignation || p['designacion-estado'] === 'parlamentaria') {
       add(['designacion-gobierno', 'designacion-estado'], 'La designación parlamentaria exige un órgano con miembros para realizarla.');
     }
     if (rules.ordinaryPower === 'pleno' || rules.ordinaryPower === 'compartido') add(['poder-legislativo'], 'La potestad legislativa parlamentaria exige un órgano con miembros.');

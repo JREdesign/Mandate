@@ -135,7 +135,7 @@ test('snap election call, resolution, polling projection, and 350-seat hemicycle
   // Schedule snap elections
   const { politics: calledPol, event } = callSnapElections(game.politics, game.currentDate);
   assert.equal(event.kind, 'elecciones');
-  assert.equal(event.pauseOnReach, true);
+  assert.equal(event.pauseOnReach, false);
   assert.equal(calledPol.calledElectionDate, event.date);
   assert.equal(getWeekdayIndex(event.date), 0);
 
@@ -151,6 +151,7 @@ test('snap election call, resolution, polling projection, and 350-seat hemicycle
 
   // Live projection sums to 350
   const projection = projectCurrentPolls(evolved, '2027-01-31');
+  assert.ok(projection);
   const projSeats = Object.values(projection.seatsByParty).reduce((a, b) => a + b, 0);
   assert.equal(projSeats, 350);
 
@@ -158,7 +159,6 @@ test('snap election call, resolution, polling projection, and 350-seat hemicycle
   const resolved = resolveGeneralElection(evolved, event.date, true);
   assert.equal(resolved.legislatureNumber, 17);
   assert.equal(resolved.calledElectionDate, null);
-  assert.equal(resolved.pendingInvestiture, true);
   assert.equal(resolved.electionHistory.length, 2);
   const newSeats = resolved.parties.reduce((acc, p) => acc + p.seats, 0);
   assert.equal(newSeats, 350);

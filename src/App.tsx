@@ -25,7 +25,7 @@ import {
 import { acknowledgeVote, castPlenaryVote, holdMeeting, plenaryOpen, proposeBill, proposeConstitutionalReform, withdrawParliamentaryMatter } from './game/legislation';
 import { parliamentaryMatters } from './game/parliament';
 import type { ReformDraft } from './game/constitution/model';
-import { appointInterimStateHolder, confirmInterimGovernment, confirmInvestiture, continueCaretaker } from './game/constitution/transitions';
+import { appointInterimStateHolder, confirmInterimGovernment } from './game/constitution/transitions';
 import { changeGovernmentPact, dissolveParliament } from './game/governance';
 import { acceptCounterOffer, acceptMessageInvitation, activeAppointment, beginAppointment, cancelAppointment, finishAppointment, nextAppointment, requestAppointment } from './game/appointments';
 import { dismissContact } from './game/personnel';
@@ -212,7 +212,7 @@ export default function App() {
   }, [gameState.phase, gameState.currentDate, gameState.minutesOfDay, simSpeed, fastForward]);
 
   // Persist active campaign cleanly on meaningful day/agenda/political changes (never on intraday minute ticks)
-  const persistSignature = `${gameState.phase}|${gameState.currentDate}|${gameState.dayCount}|${gameState.agenda.length}|${gameState.politics.legislatureNumber}|${gameState.politics.coalitionPartyIds.join(',')}|${gameState.politics.calledElectionDate ?? ''}|${gameState.politics.pendingInvestiture}`;
+  const persistSignature = `${gameState.phase}|${gameState.currentDate}|${gameState.dayCount}|${gameState.agenda.length}|${gameState.politics.legislatureNumber}|${gameState.politics.coalitionPartyIds.join(',')}|${gameState.politics.calledElectionDate ?? ''}`;
   const latestGameStateRef = useRef(gameState);
   latestGameStateRef.current = gameState;
 
@@ -238,29 +238,10 @@ export default function App() {
     prevTopNewsIdRef.current = newest?.id ?? null;
   }, [gameState.phase, gameState.newsFeed]);
 
-  // Auto-open Government investiture view & pause clock when a General Election completes
-  const prevPendingInvestitureRef = useRef(gameState.politics.pendingInvestiture);
-  useEffect(() => {
-    const isNowPending = gameState.politics.pendingInvestiture;
-    if (
-      gameState.phase === 'playing' &&
-      isNowPending &&
-      !prevPendingInvestitureRef.current
-    ) {
-      setFastForward(null);
-      setSimSpeed(0);
-      closeCalendar();
-      setNewsOpen(false);
-      setActiveMenu(null);
-      setOpenWindow({ menu: 'estado', id: 'gobierno' });
-    }
-    prevPendingInvestitureRef.current = isNowPending;
-  }, [gameState.phase, gameState.politics.pendingInvestiture, closeCalendar]);
-
   // Continuous Real-Time Clock & Animated Fast-Forward Loop
   const inPlenary = plenaryOpen(gameState);
   const simPausedByModal =
-    gameState.phase !== 'playing' || gameState.politics.pendingInvestiture || !!audience || !!personSelection || (calendarOpen && !!agendaDraft) || !!breakParty || inPlenary;
+    gameState.phase !== 'playing' || !!audience || !!personSelection || (calendarOpen && !!agendaDraft) || !!breakParty || inPlenary;
 
   useEffect(() => {
     if (simPausedByModal) return;
@@ -270,7 +251,7 @@ export default function App() {
       const intervalMs = fastForward.step === 'day' ? 70 : 100;
       const timer = window.setInterval(() => {
         const current = latestGameStateRef.current;
-        if (current.phase !== 'playing' || current.politics.pendingInvestiture) {
+        if (current.phase !== 'playing') {
           setFastForward(null);
           return;
         }
@@ -297,7 +278,7 @@ export default function App() {
     const cfg = SPEED_CONFIG[simSpeed];
     const timer = window.setInterval(() => {
       const current = latestGameStateRef.current;
-      if (current.phase !== 'playing' || current.politics.pendingInvestiture) return;
+      if (current.phase !== 'playing') return;
       const res = advanceRealTimeMinutes(current, cfg.deltaMinutes, transportGeography);
       latestGameStateRef.current = res.nextState;
       setGameState(res.nextState);
@@ -340,7 +321,7 @@ export default function App() {
     setNewsOpen(false);
     setLatestBreakingEvent(null);
     setFastForward(null);
-    setSimSpeed(plenaryOpen(savedCampaign) || savedCampaign.politics.pendingInvestiture ? 0 : 1);
+    setSimSpeed(plenaryOpen(savedCampaign) ? 0 : 1);
     setActiveMenu(null);
     setOpenWindow(null);
   }, [savedCampaign, closeCalendar]);
@@ -377,7 +358,6 @@ export default function App() {
   }, []);
 
   const handleStartFastForward = useCallback((step: TimeAdvanceStep) => {
-    if (latestGameStateRef.current.politics.pendingInvestiture) return;
     soundEngine.playSelect();
     const targetDate = computeFastForwardTarget(latestGameStateRef.current.currentDate, step);
     setFastForward({ targetDate, step });
@@ -573,16 +553,6 @@ export default function App() {
   const handleCallSnapElections = useCallback(() => {
     soundEngine.playAlert();
     setGameState(prev => dissolveParliament(prev));
-  }, []);
-
-  const handleConfirmInvestiture = useCallback(() => {
-    const current = latestGameStateRef.current;
-    const next = confirmInvestiture(current);
-    if (next === current) return;
-    soundEngine.playTurnResolved();
-    latestGameStateRef.current = next;
-    setGameState(next);
-    setSimSpeed(1);
   }, []);
 
   const handleScheduleEvent = useCallback((input: NewScheduledEventInput) => {
@@ -1040,12 +1010,11 @@ export default function App() {
               onAdvanceToVote={handleAdvanceToVote}
               onToggleCoalitionPartner={handleToggleCoalitionPartner}
               onCallSnapElections={handleCallSnapElections}
-              onConfirmInvestiture={handleConfirmInvestiture}
-              onContinueCaretaker={() => { setGameState(previous => continueCaretaker(previous)); setSimSpeed(1); }}
               onSubmitReform={handleProposeReform}
               onInterimState={id => setGameState(previous => appointInterimStateHolder(previous, id))}
               onInterimGovernment={id => setGameState(previous => confirmInterimGovernment(previous, id))}
               onOpenConstitution={handleOpenConstitution}
+              onReference={handleNewsReference}
               onOpenCalendar={() => {
                 setNewsOpen(false);
                 setCalendarOpen(true);
@@ -1103,6 +1072,7 @@ export default function App() {
         </Suspense>}
 
         {gameState.phase === 'playing' && audience && <Suspense fallback={null}><PoliticalAudience key={audience.id} state={gameState} contact={audience}
+          onReference={reference => { setAudienceId(null); handleNewsReference(reference); }}
           onAction={(action, subject) => { soundEngine.playSelect(); setGameState(prev => holdMeeting(prev, audience.id, action, subject)); }}
           onSchedule={appointment => openAppointmentAgenda(audience.id, appointment)}
           onBegin={id => setGameState(prev => beginAppointment(prev, id))}

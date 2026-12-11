@@ -53,8 +53,7 @@ export function meetingActionOffered(state: GameState, contact: PoliticalContact
   if (action === 'nombrar') return !appointmentIncompatibility(state, contact);
   if (action === 'familia') return !!contact.familyRole;
   if (action === 'entrevista') return canExerciseExecutive(state) && contact.kind === 'social'
-    && GROUP_BY_ID[contact.affiliationId]?.category === 'medio'
-    && (state.constitution.provisions.prensa !== 'estatal' || contact.affiliationId === 'publica');
+    && GROUP_BY_ID[contact.affiliationId]?.category === 'medio';
   if (action === 'calmar') return contact.kind === 'social';
   const votes = contact.kind === 'parlamentario' && !!state.politics.parties.find(party => party.id === contact.affiliationId && party.seats > 0);
   if (action === 'chantajear' || action === 'sobornar') return votes;

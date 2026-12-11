@@ -84,6 +84,7 @@ export function ArchivedReform({ state, entry, onArticle, onMeet }: {
       <p>{alternativeLabel('reforma', entry.procedure)}{entry.requiredVotes !== undefined && ` · ${entry.requiredVotes} votos favorables exigidos`}</p>
       <ConstitutionalChanges state={state} reform={entry} onArticle={onArticle} />
       {entry.reason && <p className="civic-muted">{entry.reason}</p>}
+      {entry.popularityChange !== undefined && <p className="parliament-risk">Popularidad presidencial · {entry.popularityChange.toLocaleString('es-ES')} pp</p>}
       {entry.result && <><VoteStrip vote={entry.result} /><PartyDivision state={state} result={entry.result} /></>}
     </div>
   </details>;

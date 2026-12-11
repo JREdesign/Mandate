@@ -49,6 +49,7 @@ export interface ReformRecord extends ReformFile {
   inForceOn?: string;
   requiredVotes?: number;
   result?: VoteResult;
+  popularityChange?: number;
   reason?: string;
 }
 

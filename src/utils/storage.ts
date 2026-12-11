@@ -14,6 +14,7 @@ import { initialTerritorialEconomy, LOCKED_PLAYABLE_NATION_ID, TERRITORIAL_ECONO
 import { migrateCivicState } from '../game/civicMigration';
 import { initializeConstitution } from '../game/constitution/profiles';
 import { validProvisions } from '../game/constitution/model';
+import { applyElectionGovernment, endGovernmentTerm, reconcileElectionCalendar } from '../game/constitution/transitions';
 import { FOREIGN_LEADERS_REFERENCE_DATE, withForeignLeaders } from '../game/foreignLeaders';
 import { getNationContinentId } from '../game/geography';
 import { latestEconomy, projectEconomy, unemploymentRate } from '../game/economy/accounts';
@@ -173,6 +174,17 @@ export function loadCampaign(): GameState | null {
       || !isValidIsoDate(parsed.constitution.changedOn)) {
       console.warn('La partida guardada contiene datos constitucionales incompatibles.');
       return null;
+    }
+    const oldPolitics = parsed.politics as GameState['politics'] & { pendingInvestiture?: boolean };
+    if (Object.hasOwn(oldPolitics, 'pendingInvestiture')) {
+      const { pendingInvestiture, ...politics } = oldPolitics;
+      parsed.politics = politics;
+      if (pendingInvestiture && politics.lastCensureDate === parsed.currentDate) {
+        Object.assign(parsed, endGovernmentTerm(parsed));
+      } else if (pendingInvestiture && politics.lastElection.date === parsed.currentDate) {
+        Object.assign(parsed, applyElectionGovernment(parsed));
+      }
+      Object.assign(parsed, reconcileElectionCalendar(parsed, true));
     }
     if (!Array.isArray(parsed.newsFeed) || parsed.newsFeed.length === 0) {
       parsed.newsFeed = createOpeningNewsEvents(

@@ -71,7 +71,7 @@ test('multi-day simulation generates both national and world events with bounded
   assert.ok(pollSum >= 99.5 && pollSum <= 100.5, `Expected polls ~100%, got ${pollSum}`);
 });
 
-test('animated fast-forward halts cleanly on blocking scheduled meetings and election day', () => {
+test('animated fast-forward halts for meetings and continues after resolving an election', () => {
   let state = createInitialGameState('playing', 3);
   state = {
     ...state,
@@ -121,10 +121,12 @@ test('animated fast-forward halts cleanly on blocking scheduled meetings and ele
     const tick = advanceFastForwardTick(state, '2027-06-01', 'month');
     state = tick.nextState;
     hitElec = tick.hitElection;
+    if (hitElec) assert.equal(tick.shouldPause, false);
   }
 
   assert.equal(hitElec, true);
   assert.equal(state.currentDate, elecEvt.date);
-  assert.equal(state.politics.pendingInvestiture, true);
+  assert.equal(state.politics.lastElection.date, elecEvt.date);
+  assert.equal(advanceFastForwardTick(state, '2027-06-01', 'month').shouldPause, false);
   assert.ok(state.newsFeed[0]?.headline.includes('Resultados electorales'));
 });

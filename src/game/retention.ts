@@ -1,5 +1,6 @@
 import { addMonths } from './calendar';
 import { isAvailablePerson, MEETING_SLOTS } from './appointments';
+import { partyMembership } from './affiliations';
 import { newsReferenceLabel } from './news';
 import type { GameState, OpinionModifier, ScheduledEvent } from './types';
 
@@ -56,7 +57,7 @@ export function expireTemporaryRecords(state: GameState): GameState {
   }
   for (const id of Object.keys(civic.dossiers)) historyReferences.add(id);
   const contacts = civic.contacts.filter(person => !person.retiredOn || person.retiredOn >= cutoff
-    || historyReferences.has(person.id) || !!person.familyRole || !!person.foreignOffice).map(person => ({
+    || historyReferences.has(person.id) || !!person.familyRole || !!person.foreignOffice || !!partyMembership(person)).map(person => ({
     ...person, modifiers: person.modifiers.filter(unexpired), interactions: person.interactions
       .filter(entry => entry.date >= cutoff).map(entry => entry.meetingId && !agendaById.has(entry.meetingId) ? { ...entry, meetingId: undefined } : entry),
     lastMeeting: person.lastMeeting && person.lastMeeting.date >= cutoff ? person.lastMeeting : undefined,

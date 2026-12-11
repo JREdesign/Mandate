@@ -1,11 +1,14 @@
 import { GROUP_BY_ID, SOCIAL_GROUPS } from '../organizations';
 import { randomDraw } from '../characters';
 import { explainTotal, relationshipExplanation } from '../opinions';
+import { partyMembership } from '../affiliations';
 import { countPartyVotes, splitPartyVote } from '../parliament';
 import { clamp, round1 } from '../policies';
 import type { CivicIssue, GameState, OpinionModifier, OrganizationReaction } from '../types';
 import { ARTICLES, type ArticleId } from './catalog';
 import type { ReformChanges } from './model';
+import type { PartyProhibitionImpact } from './partyProhibitions';
+import { partyRecognized } from './rules';
 
 type Dimension = 'economic' | 'social' | 'territorial' | 'checks' | 'state';
 type PreferenceScale = { dimension: Dimension; issue: CivicIssue; positions: Record<string, number> };
@@ -69,11 +72,20 @@ export function reformIssue(reform: ReformChanges): CivicIssue {
   return reform.changes.length ? SCALES[reform.changes[0].articleId]?.issue ?? 'justicia' : reform.religion ? 'religion' : 'libertades';
 }
 
+export function reformTopics(reform: ReformChanges): CivicIssue[] {
+  return [...new Set([reformIssue(reform), ...reform.changes.map(change => SCALES[change.articleId]?.issue ?? 'justicia')])];
+}
+
 function partyMandateInterest(state: GameState, reform: ReformChanges, partyId: string) {
-  const plurality = reform.changes.find(change => change.articleId === 'pluralidad-politica')?.after;
-  if (plurality === 'prohibida') return -32;
-  if (reform.parties && !reform.parties.after.includes(partyId) && reform.parties.after.length > 0) return -28;
-  if (plurality === 'unico' && reform.parties?.after.includes(partyId)) return 18;
+  const { constitution } = state;
+  const plurality = (reform.changes.find(change => change.articleId === 'pluralidad-politica')?.after
+    ?? constitution.provisions['pluralidad-politica']) as typeof constitution.provisions['pluralidad-politica'];
+  const recognized = partyRecognized(constitution, partyId);
+  const recognizedAfter = partyRecognized({ provisions: { ...constitution.provisions, 'pluralidad-politica': plurality },
+    recognizedPartyIds: reform.parties?.after ?? constitution.recognizedPartyIds }, partyId);
+  if (recognized && !recognizedAfter) return plurality === 'prohibida' ? -32 : -28;
+  if (!recognized && recognizedAfter) return 18;
+  if (plurality === 'unico' && recognizedAfter && constitution.provisions['pluralidad-politica'] !== 'unico') return 18;
   const grantsDirectReform = reform.changes.some(change => change.articleId === 'reforma' && change.after === 'ejecutiva');
   return grantsDirectReform ? (partyId === state.politics.rulingPartyId ? 13 : -13) : 0;
 }
@@ -81,7 +93,7 @@ function partyMandateInterest(state: GameState, reform: ReformChanges, partyId: 
 export function reformPersonalPreference(state: GameState, personId: string, reform: ReformChanges) {
   const person = state.civic.contacts.find(candidate => candidate.id === personId);
   if (!person) return 0;
-  const party = state.politics.parties.find(item => item.id === person.affiliationId);
+  const party = state.politics.parties.find(item => item.id === partyMembership(person));
   const group = GROUP_BY_ID[person.affiliationId];
   return clamp(affinity(reform, {
     economic: person.axis / 100, social: person.socialAxis / 100,
@@ -125,23 +137,33 @@ export function reformOutlook(state: GameState, reform: ReformChanges & { id?: s
   return { result: countPartyVotes(Object.fromEntries(groups)), explanations };
 }
 
-export function reformReactions(state: GameState, reform: ReformChanges): { entries: OrganizationReaction[]; signal: number } {
-  const priorityIssue = reformIssue(reform);
+export function reformReactions(state: GameState, reform: ReformChanges, prohibition?: PartyProhibitionImpact): { entries: OrganizationReaction[]; signal: number } {
+  const priorityIssue = prohibition ? 'libertades' : reformIssue(reform);
+  const otherChanges = prohibition ? reform.changes.filter(change => change.articleId !== 'pluralidad-politica') : reform.changes;
+  const maximum = prohibition ? 6 : 4;
   const weighted = SOCIAL_GROUPS.flatMap(group => {
     const stake = Math.max(Math.abs(group.interests[priorityIssue] ?? 0), ...reform.changes.map(change =>
       Math.abs(group.interests[SCALES[change.articleId]?.issue ?? priorityIssue] ?? 0)));
     if (stake < .3) return [];
-    const preference = affinity(reform, {
+    const preference = affinity({ ...reform, changes: otherChanges }, {
       economic: group.axis / 100, social: group.socialAxis / 100, territorial: 0, state: 0,
       checks: .4 + (group.interests.libertades ?? 0) * .6,
     });
-    const value = round1(clamp(preference * stake * (1 + state.civic.attention[priorityIssue] / 100), -4, 4));
+    const proximity = prohibition && prohibition.parties.reduce((sum, party) =>
+      sum + (1 - Math.abs(party.axis - group.axis) / 200) * party.pollingShare, 0) / Math.max(1, prohibition.support);
+    const positionOnBan = prohibition && proximity !== undefined
+      ? ((group.interests.libertades ?? 0) * .85 + (.58 - proximity) * 1.25 - prohibition.context)
+        * (2 + 5 * prohibition.reach) * stake : 0;
+    const value = round1(clamp(preference * stake * (1 + state.civic.attention[priorityIssue] / 100) + positionOnBan, -maximum, maximum));
     if (Math.abs(value) < .3) return [];
-    const reason = `Valora el cambio de ${reform.changes.map(change => ARTICLES[change.articleId].name.toLowerCase()).slice(0, 2).join(' y ') || 'la configuración asociada'} según las prioridades que representa.`;
+    const reason = prohibition
+      ? 'Valora la prohibición según su postura sobre las libertades y su cercanía política a los partidos afectados.'
+      : `Valora el cambio de ${reform.changes.map(change => ARTICLES[change.articleId].name.toLowerCase()).slice(0, 2).join(' y ') || 'la configuración asociada'} según las prioridades que representa.`;
     return [{ organizationId: group.id, value, reason, weight: group.reach * stake }];
   });
   const total = weighted.reduce((sum, reaction) => sum + reaction.weight, 0);
-  const signal = total ? weighted.reduce((sum, reaction) => sum + reaction.value * reaction.weight, 0) / total : 0;
+  const groupSignal = total ? weighted.reduce((sum, reaction) => sum + reaction.value * reaction.weight, 0) / total : 0;
+  const signal = prohibition ? groupSignal * (1 - prohibition.reach) - 4 * prohibition.reach : groupSignal;
   const top = (sign: number) => weighted.filter(reaction => Math.sign(reaction.value) === sign)
     .sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 2)
     .map(({ organizationId, value, reason }) => ({ organizationId, value, reason }));

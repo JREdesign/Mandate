@@ -26,7 +26,7 @@ export const ARTICLES = {
   'poderes-estado': article(3, 'I', 'Poderes del jefe del Estado', 'jurídico', 'Fija la posición de la jefatura del Estado en el Ejecutivo. El Parlamento y la justicia conservan las competencias estipuladas en sus propios artículos.', {
     ceremonial: 'Poderes representativos y ceremoniales', compartidos: 'Poder ejecutivo compartido', direccion: 'Dirección del poder ejecutivo', plenos: 'Plenos poderes de gobierno',
   }),
-  'designacion-gobierno': article(4, 'I', 'Designación del jefe del Gobierno', 'transición', 'Determina si la dirección del Gobierno requiere investidura, elección directa, nombramiento o unificación de jefaturas.', {
+  'designacion-gobierno': article(4, 'I', 'Designación del jefe del Gobierno', 'transición', 'Define la vía legal de designación. En el prototipo, el resultado electoral designa al Gobierno cuando corresponde y la nueva legislatura comienza directamente.', {
     parlamento: 'Elección por el Parlamento', popular: 'Elección popular directa', estado: 'Nombramiento por el jefe del Estado', unificada: 'La jefatura del Estado y del Gobierno recaen en la misma persona',
   }),
   'organizacion-territorial': article(5, 'I', 'Organización territorial', 'pendiente', 'Fija el marco de las competencias territoriales. El reparto concreto se desarrollará sobre los territorios de la campaña.', {
@@ -74,7 +74,7 @@ export const ARTICLES = {
   'expresion': article(18, 'IV', 'Libertad de expresión', 'jurídico', 'Define el marco de las críticas y declaraciones políticas públicas. Los problemas y preferencias siguen formando parte de la simulación.', {
     garantizada: 'Libertad de expresión garantizada', restringida: 'Libertad de expresión restringida', controlada: 'Expresión política sometida al control del Estado',
   }),
-  'prensa': article(19, 'IV', 'Libertad de prensa', 'jurídico', 'Regula la publicación por medios independientes. El acontecimiento y sus efectos materiales pueden existir aunque su difusión sea limitada.', {
+  'prensa': article(19, 'IV', 'Libertad de prensa', 'jurídico', 'Define el marco jurídico de los medios. En el prototipo, los acontecimientos públicos siguen llegando a la crónica en todas las variantes.', {
     garantizada: 'Libertad de prensa garantizada', restringida: 'Prensa sometida a restricciones estatales', estatal: 'Medios de comunicación bajo control estatal',
   }),
   'reunion': article(20, 'IV', 'Derecho de reunión y manifestación', 'jurídico', 'Fija la legalidad de las manifestaciones. Las restricciones afectan a las protestas públicas del prototipo y el descontento conserva sus propias causas.', {

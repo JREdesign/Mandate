@@ -31,7 +31,7 @@ export function PactWarning({ state, party, onCancel, onConfirm }: { state: Game
   const seats = before - party.seats;
   const minority = seats < state.politics.absoluteMajority;
   const censure = institutionalRules(state.constitution.provisions).censure;
-  return <ParliamentaryDialog labelledBy="pact-warning-title" heading="Gobierno e investidura" cancel={onCancel}>
+  return <ParliamentaryDialog labelledBy="pact-warning-title" heading="Pactos parlamentarios" cancel={onCancel}>
     <div className="session-body"><h2 id="pact-warning-title">Romper el pacto con {party.acronym}</h2>
       <p>El bloque de Gobierno pasará de <strong>{before} a {seats} escaños</strong>. La mayoría absoluta está en {state.politics.absoluteMajority}.</p>
       <p>{party.acronym} votará en contra de tus leyes durante el resto de esta legislatura.</p>
@@ -42,7 +42,7 @@ export function PactWarning({ state, party, onCancel, onConfirm }: { state: Game
 }
 
 const colors = { yes: '#68bc90', no: '#e17979', abstain: '#d8ba78', waiting: '#344859' };
-function ChamberCount({ state, vote, outcome, onContinue }: { state: GameState; vote?: VoteResult; outcome?: string; onContinue: () => void }) {
+function ChamberCount({ state, vote, outcome, onContinue }: { state: GameState; vote?: VoteResult; outcome?: ReactNode; onContinue: () => void }) {
   const seats = useMemo(() => {
     const counted: Record<string, number> = {};
     return computeHemicycleLayout(state.politics.parties, state.politics.totalSeats).map(point => {
@@ -88,7 +88,10 @@ export function PlenarySession({ state, cast, acknowledge }: { state: GameState;
   const title = 'changes' in text ? reformTitle(text) : lawTitle(text);
   const required = reform && ('requiredVotes' in reform ? reform.requiredVotes
     : reform.procedure !== 'ejecutiva' ? requiredReformVotes(reform.procedure, state.politics.totalSeats) : undefined);
-  const outcome = result ? `${reform ? 'Reforma constitucional' : 'Ley'} ${result.status}` : undefined;
+  const outcome = result ? <>{reform ? 'Reforma constitucional' : 'Ley'} {result.status}
+    {result.popularityChange !== undefined && <div className="parliament-risk">
+      Popularidad presidencial · {result.popularityChange.toLocaleString('es-ES')} pp
+    </div>}</> : undefined;
   return <ParliamentaryDialog labelledBy="plenary-title"
     heading={<>{state.politics.chamberName} <span>{formatCalendarDateShort(state.currentDate)}</span></>}>
     <div className="session-body"><h2 id="plenary-title">{result || reform ? title : `La ley «${title}» está a punto de votarse`}</h2>

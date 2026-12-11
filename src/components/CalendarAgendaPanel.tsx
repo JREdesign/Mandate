@@ -77,7 +77,7 @@ export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptP
   const electionDate = state.politics.calledElectionDate ?? state.politics.nextScheduledElectionDate;
   const events: ScheduledEvent[] = !electionDate || agenda.some(event => event.kind === 'elecciones' && event.date === electionDate) ? agenda : [
     ...agenda, { id: 'preview-election', date: electionDate, kind: 'elecciones' as const,
-      title: 'Elecciones generales', status: 'pending' as const, pauseOnReach: true },
+      title: 'Elecciones generales', status: 'pending' as const, pauseOnReach: false },
   ];
   return <div className="agenda-backdrop" data-map-ui="true" onPointerDown={onClose}>
     <section ref={windowRef} className="civic weekly-agenda" role="dialog" aria-modal="true" aria-labelledby="weekly-agenda-title"

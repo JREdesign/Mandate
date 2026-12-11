@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { formatCalendarDateShort } from '../game/calendar';
-import type { OpinionModifier } from '../game/types';
+import type { NewsReference, OpinionModifier } from '../game/types';
 import './civic.css';
 
 /** Hover, keyboard focus and touch all reveal the same calculation used by the simulation. */
@@ -74,9 +74,11 @@ export function Explain({ title, children, content, focusable = true, compact = 
   </span>;
 }
 
-export function ModifierRows({ modifiers }: { modifiers: OpinionModifier[] }) {
+export function ModifierRows({ modifiers, onReference }: { modifiers: OpinionModifier[]; onReference?: (reference: NewsReference) => void }) {
   return <span className="modifier-rows">{modifiers.filter(m => m.value !== 0).map(m => <span key={m.id} className="modifier-row">
-    <span>{m.detail ? <Explain title={m.label} content={<span className="tooltip-copy">{m.detail}</span>}>{m.label}</Explain> : m.label}
+    <span>{m.reference && onReference ? <button type="button" className="civic-link modifier-reference" title={m.detail}
+      onClick={() => onReference(m.reference!)}>{m.label}</button>
+      : m.detail ? <Explain title={m.label} content={<span className="tooltip-copy">{m.detail}</span>}>{m.label}</Explain> : m.label}
       {m.expiresOn && <small>Hasta el {formatCalendarDateShort(m.expiresOn)}</small>}
     </span>
     <b className={m.value > 0 ? 'opinion-good' : 'opinion-bad'}>{m.value > 0 ? '+' : ''}{Number(m.value.toFixed(1))}</b>

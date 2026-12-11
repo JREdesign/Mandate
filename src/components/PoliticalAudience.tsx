@@ -13,7 +13,7 @@ import { matterTitle, parliamentaryMatters, isReformMatter } from '../game/parli
 import { institutionalOfficeTitle } from '../game/constitution/transitions';
 import { corruptionFactors, corruptionIndex } from '../game/integrity';
 import { explainTotal } from '../game/opinions';
-import type { CivicIssue, GameState, MeetingAction, PoliticalContact, ScheduledEvent } from '../game/types';
+import type { CivicIssue, GameState, MeetingAction, NewsReference, PoliticalContact, ScheduledEvent } from '../game/types';
 import { Explain, ModifierRows } from './Explain';
 import { ContactPortrait } from './ContactPortrait';
 import { useDraggableWindow } from './useDraggableWindow';
@@ -29,10 +29,11 @@ interface Props {
   onCancelMeeting: (id: string) => void;
   onDismiss: () => void;
   onClose: () => void;
+  onReference: (reference: NewsReference) => void;
 }
 type Topic = 'conversation' | 'legislation' | 'reserved' | 'government';
 
-export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegin, onAccept, onCancelMeeting, onDismiss, onClose }: Props) {
+export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegin, onAccept, onCancelMeeting, onDismiss, onClose, onReference }: Props) {
   const { windowRef: dialog, dragHandle } = useDraggableWindow<HTMLDialogElement>();
   const active = activeAppointment(state, contact.id);
   const pending = state.agenda.find(event => event.meeting?.personId === contact.id && event.status === 'pending');
@@ -83,7 +84,7 @@ export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegi
         <span className="audience-portrait"><ContactPortrait person={contact} state={state} /></span></Explain>
         <div><div className="civic-kicker">{institutionalOfficeTitle(state, contact) ?? contactRole(state.civic, contact)}</div><h2 id="audience-name">{contact.name}</h2>
           {org && <strong>{contactOrganization(contact, state.politics)}</strong>}<p>{contact.foreignOffice ? state.nations[contact.nationId ?? '']?.name : TRAITS[contact.trait]}</p></div>
-        <Explain title="Relación contigo" content={<ModifierRows modifiers={opinion.modifiers} />}><span className="audience-relation"><b className={opinion.value >= 60 ? 'opinion-good' : opinion.value < 40 ? 'opinion-bad' : ''}>{Math.round(opinion.value)}</b><small>/100 contigo</small></span></Explain>
+        <Explain title="Relación contigo" content={<ModifierRows modifiers={opinion.modifiers} onReference={active ? undefined : onReference} />}><span className="audience-relation"><b className={opinion.value >= 60 ? 'opinion-good' : opinion.value < 40 ? 'opinion-bad' : ''}>{Math.round(opinion.value)}</b><small>/100 contigo</small></span></Explain>
       </div>
       {contact.foreignOffice ? <section className="appointment-form">
         <h3>Cargos del escenario · {formatCalendarDateShort(contact.foreignOffice.asOf)}</h3>

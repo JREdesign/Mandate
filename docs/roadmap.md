@@ -10,6 +10,10 @@ La Fase 4.2 queda completada como consolidación documental. Reúne la visión, 
 
 La Constitución española ya se puede consultar y reformar durante la campaña. Comparte las audiencias y los plenos del Parlamento, actualiza el marco de autoridad y las elecciones, y guarda el historial de las reformas y las jefaturas. El catálogo es común y España tiene el único perfil jugable. La guía de la fase indica para cada artículo sus efectos actuales y las dependencias futuras. [Constitución](constitucion.md) · [Decisiones](decisiones.md#aprobada)
 
+## Fase 5.1 · Derrotas políticas y ajustes constitucionales
+
+El resultado electoral determina el relevo o la continuidad del Gobierno cuando corresponde y la simulación sigue avanzando. Los partidos prohibidos quedan fuera de las candidaturas y son identificables en sus fichas y en los retratos. La crónica mantiene la cobertura ordinaria y los rechazos parlamentarios tienen un coste inmediato en la popularidad y efectos personales explicables. [Constitución](constitucion.md#derrotas-parlamentarias) · [Interfaz](interfaz.md#constitución)
+
 ## Funcionalidades implementadas
 
 | Sistema | Disponible en la versión local | Alcance actual |
@@ -17,7 +21,7 @@ La Constitución española ya se puede consultar y reformar durante la campaña.
 | Campaña | España desde el Gobierno. Las partidas nuevas empiezan el 1 de enero de 2027. La opción de continuar carga la fecha guardada. | El modo Oposición aparece como opción futura. [Simulación](simulacion.md#escenario-único) |
 | Mapa y división territorial | Mapa mundial, búsqueda, fichas y atlas provincial. Capitales mundiales, las 50 capitales provinciales españolas y otras ciudades bajo control del jugador. Selector de capas con leyenda en color y marcadores de generación eléctrica, gran industria y yacimientos. | Las 19 regiones españolas muestran economía, población y balances. Los núcleos urbanos actuales proceden de catálogos. [Atlas](mapa.md) |
 | Control territorial | Unidades mínimas, controladores por identificador, herencia de control regional anterior y visualización del reparto. | La transferencia existe como operación interna probada. Quedan por desarrollar sus mecanismos jugables y la incorporación económica. [Atlas](mapa.md) |
-| Política, partidos y elecciones | Partidos y encuestas, circunscripciones y D’Hondt, elecciones ordinarias y anticipadas, escaños, legislaturas, pactos, moción de censura e investidura. | Reglas provisionales del prototipo español con Congreso de 350 escaños. [Futuro sistema electoral](simulacion.md#futuro-sistema-electoral) |
+| Política, partidos y elecciones | Partidos y encuestas, circunscripciones y D’Hondt, elecciones ordinarias y anticipadas, escaños, legislaturas, pactos, censura y relevo electoral directo. | Reglas provisionales del prototipo español. Sin candidaturas válidas se suspende la convocatoria. [Futuro sistema electoral](simulacion.md#futuro-sistema-electoral) |
 | Parlamento y leyes | Hemiciclo, debate y plenos, catálogo de valores y variantes, reacción de grupos, negociación y votación ordinaria por mayoría simple cuando procede. Historial de proyectos y texto vigente con ejecución gradual. | Cada medida admite un valor o índice de variante. La vía de aprobación y la compatibilidad con los derechos ya declarados se consultan en el marco constitucional. [Arquitectura](arquitectura.md) |
 | Constitución | 34 artículos con alternativas, perfil inicial de España, reformas conjuntas, tres procedimientos, jefaturas y transiciones, adaptación electoral, reconocimiento jurídico, crónica y registro persistente. | Compatibilidad ordinaria inicial, cambios de calendario y autoridad efectivos. Los mecanismos definitivos de designación, justicia y competencias territoriales dependen de sus fases. [Constitución](constitucion.md) |
 | Ministerios y cargos | 17 carteras con secciones, leyes asociadas, gasto estimado, efectividad del titular, vacantes, nombramientos, destituciones y relevo de cargos. | Industria y Transporte gestionan proyectos propios en Construcción y Operaciones. [Presidencia](presidencia-y-sociedad.md) · [Interfaz](interfaz.md) |
@@ -72,6 +76,7 @@ Conservar la propuesta original y el historial de recomendaciones en el expedien
 
 - **Fases 1 a 4.2.** Base jugable, economía, recursos, construcción y consolidación de la visión.
 - **Fase 5.** Constitución y fundamentos del Estado.
+- **Fase 5.1.** Ajustes constitucionales y consecuencias de las derrotas políticas.
 - **Fase 6.** Empresas, propiedad e intervención económica. Es la siguiente fase acordada. La valoración y los instrumentos concretos se acotarán en su diseño. [Modelo de empresas](simulacion.md#empresas-intervención-y-propiedad)
 - **Fase 7 propuesta.** Comercio interior y exterior.
 - **Fase 8 propuesta.** Presupuestos, fiscalidad y deuda pública.
@@ -80,6 +85,7 @@ El orden desde la Fase 7 es provisional. La deuda técnica B y C y los demás pe
 
 ## Futuras ampliaciones
 
+- **Interfaz, experiencia e identidad artística.** Rediseño integral avanzado con una estética moderna, inmersiva y propia de un videojuego de estrategia. Abarcará navegación, jerarquía visual, interacción y dirección artística. El orden y el alcance concreto quedan por definir.
 - Ampliar progresivamente el inventario inicial de infraestructuras estratégicas y el catálogo de obras construibles. Desarrollar la fundación de núcleos urbanos en su fase correspondiente. [Construcción](construccion-infraestructuras.md#interfaz-y-límites)
 - Desarrollar el mantenimiento, el deterioro periódico y la integración presupuestaria de los costes de conservación. [Construcción](construccion-infraestructuras.md#interfaz-y-límites)
 - Desarrollar la exploración y ampliar el alcance de las actuaciones sobre instalaciones. Concretar el árbol científico y las vías de acceso a tecnología.

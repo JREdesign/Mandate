@@ -150,6 +150,7 @@ export interface SimulatedNewsEvent {
   relatedNewsId?: string;
   certainty?: 'rumor';
   historical?: boolean;
+  priority?: 'alta';
   organizationReactions?: OrganizationReaction[];
   reaction?: { date: string; time: string; issueChanges: IssueChange[]; popularityChange: number; organizationReactions?: OrganizationReaction[] };
 }
@@ -180,7 +181,7 @@ export interface PendingRepercussion {
   policyId?: string;
   changes?: IssueChange[];
   publicity?: { id: string; value: number; days: number };
-  relationships?: { personId: string; value: number; days: number }[];
+  relationships?: { personId: string; value: number; days: number; detail?: string; reference?: NewsReference }[];
   organizationReactions?: { id: string; days: number; entries: OrganizationReaction[] };
   ideologyInfluence?: { axis: 'economic' | 'social'; value: number; days: number };
   scandal?: { label: string; severity: number };
@@ -331,7 +332,6 @@ export interface PoliticalSystemState {
   censure: { sponsorId: string; date: string } | null;
   lastCensureDate?: string;
   /** True right after an election until the player confirms the new legislature's government */
-  pendingInvestiture: boolean;
   parties: PoliticalParty[];
   lastElection: ElectionRecord;
   electionHistory: ElectionRecord[];
@@ -364,6 +364,7 @@ export interface OpinionModifier {
   value: number;
   detail?: string;
   expiresOn?: string;
+  reference?: NewsReference;
 }
 
 export interface MeetingEntry {
@@ -474,6 +475,7 @@ export interface BillRecord extends BillText {
   date: string;
   status: 'aprobada' | 'rechazada' | 'retirada';
   result?: VoteResult;
+  popularityChange?: number;
   authority?: 'ejecutiva';
 }
 

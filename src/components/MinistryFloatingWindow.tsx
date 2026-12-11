@@ -1,6 +1,6 @@
 import React, { useId, useMemo } from 'react';
 import { CalendarDays, X } from 'lucide-react';
-import type { AppointmentTarget, GameState } from '../game/types';
+import type { AppointmentTarget, GameState, NewsReference } from '../game/types';
 import { getStateSection, STATE_TITLE, type StateSectionId } from '../game/ministries';
 import { getGovernmentMajorityStatus } from '../game/politics';
 import { formatCalendarDateShort } from '../game/calendar';
@@ -12,6 +12,7 @@ import { useDraggableWindow } from './useDraggableWindow';
 import { ConstitutionWorkspace } from './ConstitutionWorkspace';
 import type { ReformDraft } from '../game/constitution/model';
 import type { ArticleId } from '../game/constitution/catalog';
+import { currentGovernment } from '../game/constitution/rules';
 
 interface StateFloatingWindowProps {
   sectionId: StateSectionId;
@@ -23,12 +24,11 @@ interface StateFloatingWindowProps {
   onPickCandidate: (target: AppointmentTarget) => void;
   onToggleCoalitionPartner: (partyId: string) => void;
   onCallSnapElections: () => void;
-  onConfirmInvestiture: () => void;
-  onContinueCaretaker: () => void;
   onSubmitReform: (draft: ReformDraft) => boolean;
   onInterimState: (id: string) => void;
   onInterimGovernment: (id: string) => void;
   onOpenConstitution: (id?: ArticleId) => void;
+  onReference: (reference: NewsReference) => void;
   onOpenCalendar: () => void;
   onClose: () => void;
 }
@@ -43,16 +43,16 @@ export const StateFloatingWindow: React.FC<StateFloatingWindowProps> = ({
   onPickCandidate,
   onToggleCoalitionPartner,
   onCallSnapElections,
-  onConfirmInvestiture,
-  onContinueCaretaker,
   onSubmitReform,
   onInterimState,
   onInterimGovernment,
   onOpenConstitution,
+  onReference,
   onOpenCalendar,
   onClose,
 }) => {
-  const { leader, politics } = state;
+  const { politics } = state;
+  const holder = currentGovernment(state);
   const player = state.nations[state.playerNationId];
   const section = getStateSection(sectionId);
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
@@ -63,11 +63,11 @@ export const StateFloatingWindow: React.FC<StateFloatingWindowProps> = ({
     const nextDate = politics.calledElectionDate ?? politics.nextScheduledElectionDate;
     return [
       { label: 'Legislatura', value: `${politics.legislatureNumber}ª (Unicameral)` },
-      { label: 'Partido en poder', value: leader.partyAcronym },
+      { label: 'Partido en poder', value: holder ? politics.parties.find(party => party.id === politics.rulingPartyId)?.acronym ?? 'Sin afiliación' : 'Jefatura vacante' },
       { label: 'Bloque Gobierno', value: `${majority.coalitionSeats} / ${politics.totalSeats}` },
       { label: 'Próximas elecciones', value: nextDate ? formatCalendarDateShort(nextDate) : 'Sin convocatoria' },
     ];
-  }, [politics, leader.partyAcronym]);
+  }, [politics, holder]);
 
   return (
     <div
@@ -175,6 +175,7 @@ export const StateFloatingWindow: React.FC<StateFloatingWindowProps> = ({
                 onMeet={onMeet}
                 onPickCandidate={onPickCandidate}
                 onAdvance={onAdvanceToVote}
+                onReference={onReference}
               />
             ) : (sectionId === 'gobierno' ||
               sectionId === 'parlamento' ||
@@ -186,8 +187,6 @@ export const StateFloatingWindow: React.FC<StateFloatingWindowProps> = ({
                 state={state}
                 onToggleCoalitionPartner={onToggleCoalitionPartner}
                 onCallSnapElections={onCallSnapElections}
-                onConfirmInvestiture={onConfirmInvestiture}
-                onContinueCaretaker={onContinueCaretaker}
                 onOpenConstitution={onOpenConstitution}
                 onMeet={onMeet}
                 onAdvance={onAdvanceToVote}

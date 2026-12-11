@@ -1,11 +1,11 @@
 import { addDays, daysBetween, formatCalendarDateShort } from './calendar';
 import { randomDraw } from './characters';
 import { corruptionIndex } from './integrity';
-import { withdrawBill } from './legislation';
+import { closeParliamentaryBusiness } from './legislation';
 import { addNews, nationalNews } from './news';
 import { callSnapElections, getGovernmentMajorityStatus, toggleCoalitionPartner } from './politics';
 import { canTakeDirectExecutiveDecision, eligibleElectionParties, hasExecutiveOffice, institutionalRules, partyRecognized } from './constitution/rules';
-import { withdrawReform } from './constitution/reforms';
+import { endGovernmentTerm } from './constitution/transitions';
 import type { GameState, NewsReference, PoliticalSystemState, ScheduledEvent, SimulatedNewsEvent } from './types';
 
 function dispatch(state: GameState, id: string, headline: string, summary: string, references: NewsReference[] = []): SimulatedNewsEvent {
@@ -15,17 +15,19 @@ function dispatch(state: GameState, id: string, headline: string, summary: strin
 export function canCallSnapElection(context: GameState | PoliticalSystemState): boolean {
   const state = 'constitution' in context ? context : undefined;
   const politics = state?.politics ?? context as PoliticalSystemState;
-  return !politics.calledElectionDate && !politics.pendingInvestiture && !politics.censure
+  return !politics.calledElectionDate && !politics.censure
     && (!state || canTakeDirectExecutiveDecision(state) && eligibleElectionParties(state).length > 0 && politics.totalSeats > 0);
 }
 
 export function dissolveParliament(state: GameState, afterCensure = false): GameState {
   if (afterCensure) {
     if (!institutionalRules(state.constitution.provisions).censure || !canCallSnapElection(state.politics)) return state;
-    if (!eligibleElectionParties(state).length) return { ...state, politics: { ...state.politics, pendingInvestiture: true } };
   } else if (!canCallSnapElection(state)) return state;
-  const lawsWithdrawn = state.civic.bills.reduce((s, b) => withdrawBill(s, b.id), state);
-  const fresh = state.constitution.pending.reduce((s, reform) => withdrawReform(s, reform.id, 'La disolución cierra la tramitación de la legislatura.'), lawsWithdrawn);
+  const reason = afterCensure ? 'La pérdida de confianza cierra la tramitación del Gobierno saliente.'
+    : 'La disolución cierra la tramitación de la legislatura.';
+  const closed = closeParliamentaryBusiness(state, reason);
+  const fresh = afterCensure ? endGovernmentTerm(closed) : closed;
+  if (!eligibleElectionParties(fresh).length) return fresh;
   const { politics, event } = callSnapElections(fresh.politics, fresh.currentDate);
   if (afterCensure) event.linkedEntityId = 'elecciones-por-censura';
   const agenda = [...fresh.agenda.filter(e => e.kind !== 'elecciones' || e.status !== 'pending'), event].sort((a, b) => a.date.localeCompare(b.date));
@@ -61,7 +63,7 @@ export function advanceConfidence(state: GameState): { state: GameState; news: S
   const pol = state.politics;
   const unchanged = { state, news: [] as SimulatedNewsEvent[] };
   if (!hasExecutiveOffice(state) || !institutionalRules(state.constitution.provisions).censure) return unchanged;
-  if (pol.pendingInvestiture || pol.calledElectionDate || !pol.brokenPactIds.length) return unchanged;
+  if (pol.calledElectionDate || !pol.brokenPactIds.length) return unchanged;
   const { coalitionSeats, oppositionSeats } = getGovernmentMajorityStatus(pol);
   const motion = pol.censure;
   if (motion) {
@@ -91,7 +93,7 @@ export function advanceConfidence(state: GameState): { state: GameState; news: S
   if (!sponsor) return unchanged;
   const date = addDays(state.currentDate, 7);
   const event: ScheduledEvent = { id: `censura-${date}`, date, title: `Moción de censura de ${sponsor.acronym}`, kind: 'evento',
-    notes: `Si reúne ${pol.absoluteMajority} votos, ${eligibleElectionParties(state).length ? 'se convocarán elecciones' : 'se abrirá una investidura parlamentaria'}.`,
+    notes: `Si reúne ${pol.absoluteMajority} votos, cesará el Gobierno${eligibleElectionParties(state).length ? ' y se convocarán elecciones' : ''}.`,
     linkedEntityId: 'mocion-censura', status: 'pending', pauseOnReach: true };
   return { state: { ...state, politics: { ...pol, censure: { sponsorId: sponsor.id, date } }, agenda: [...state.agenda, event].sort((a, b) => a.date.localeCompare(b.date)) },
     news: [dispatch(state, 'news-mocion', `${sponsor.acronym} presenta una moción de censura`, `El Congreso decidirá el ${formatCalendarDateShort(date)} si mantiene su confianza en el Ejecutivo.`,

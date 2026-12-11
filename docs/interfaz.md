@@ -61,6 +61,10 @@ El desarrollo económico se integra principalmente en las carteras, las fichas t
 
 **Tramitación e historial** muestra el expediente y sus fechas, el paso al pleno cuando corresponde y el resultado final. **Parlamento** reúne los expedientes en trámite junto a las leyes ordinarias. La negociación usa las citas con diputados, el pleno muestra votos y umbral y la crónica enlaza con la reforma o un artículo. Una competencia restringida deshabilita su trámite y la interfaz conserva accesibles los antecedentes. Las transiciones provisionales que requieren una decisión del jugador aparecen junto al resumen. [Constitución](constitucion.md#tramitación-mayorías-y-negociación)
 
+**Estado → Partidos** indica qué organizaciones están legalizadas o prohibidas y si pueden concurrir a elecciones. El símbolo de prohibición se superpone al logotipo y ofrece explicación al pasar el cursor sobre él. Se usa el mismo distintivo en afiliaciones de retratos. **Elecciones** avisa si faltan candidaturas habilitadas y permite consultar los resultados anteriores. **Legislatura** muestra la jefatura vigente, los pactos y su fuerza parlamentaria después de la renovación.
+
+Las evaluaciones de leyes y reformas parlamentarias muestran el intervalo de pérdida de popularidad antes de la presentación. El pleno, la crónica y el historial muestran la caída efectiva. La barra de popularidad enlaza con la noticia y la valoración en Presidencia enlaza con la ley o reforma. La flecha roja junto al retrato indica que una derrota ha reducido la confianza de esa personalidad. Su ficha explica el modificador. [Derrotas parlamentarias](constitucion.md#derrotas-parlamentarias)
+
 ## Mapa
 
 El mapa ocupa el fondo de la campaña. El buscador, el zoom y el control de divisiones regionales permiten ajustar el contexto al consultar fichas. El clic cambia de país controlador a región de primer nivel según la escala. Las provincias se consultan en la ficha regional y aportan divisiones de control. [Comportamiento del atlas](mapa.md)

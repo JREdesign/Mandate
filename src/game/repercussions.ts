@@ -56,7 +56,8 @@ export function resolveRepercussions(state: GameState): { state: GameState; news
         if (!response || person.deceased || person.retiredOn) return person;
         const id = `reaccion-${item.id}`;
         return { ...person, modifiers: [...person.modifiers.filter(modifier => modifier.id !== id),
-          { id, label: item.title, value: response.value, expiresOn: addDays(item.date, response.days) }] };
+          { id, label: item.title, value: response.value, expiresOn: addDays(item.date, response.days),
+            detail: response.detail, reference: response.reference }] };
       });
     }
     const reactions = item.organizationReactions;

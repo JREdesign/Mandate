@@ -10,11 +10,12 @@ import {
   normalizePartyShares,
   resolveGeneralElection,
 } from './politics';
-import { advanceCivicDay, plenaryOpen } from './legislation';
+import { advanceCivicDay, closeParliamentaryBusiness, plenaryOpen } from './legislation';
 import { randomDraw } from './characters';
 import { ISSUES, GROUP_BY_ID } from './civicData';
 import { advanceConfidence } from './governance';
-import { canActPublicly, eligibleElectionParties, institutionalRules, partyRecognized } from './constitution/rules';
+import { canActPublicly, currentGovernment, eligibleElectionParties, partyRecognized } from './constitution/rules';
+import { applyElectionGovernment } from './constitution/transitions';
 import type { Provisions } from './constitution/catalog';
 import { addNews, newsNationImpacts } from './news';
 import { applyIssueChanges } from './opinions';
@@ -521,7 +522,6 @@ export interface DaySimulationResult {
  */
 function simulateCalendarDay(state: GameState, geography?: TransportGeography): DaySimulationResult {
   const eligible = eligibleElectionParties(state);
-  const electoralRules = institutionalRules(state.constitution.provisions);
   const scheduledElectionDate = eligible.length > 0 && state.politics.totalSeats > 0
     ? state.politics.calledElectionDate ?? state.politics.nextScheduledElectionDate : null;
   let electionPending = false;
@@ -543,7 +543,7 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
       title: 'Elecciones Generales al Congreso de los Diputados',
       kind: 'elecciones',
       notes: 'Renovación ordinaria de las Cortes (350 escaños · Ley D’Hondt).',
-      pauseOnReach: true,
+      pauseOnReach: false,
       status: 'pending',
       linkedEntityId: 'elecciones-generales',
     });
@@ -745,40 +745,18 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
     nextPolitics = evolvePollingOverDays(nextPolitics, nextSpain, cal.daysAdvanced, newDate, state.civic.ideology);
   }
 
-  const hitElection = cal.triggeredEvents.some((ev) => ev.kind === 'elecciones');
-  if (hitElection) {
+  if (cal.triggeredEvents.some(ev => ev.kind === 'elecciones')) {
     const wasEarly = state.politics.calledElectionDate === newDate;
-    nextPolitics = resolveGeneralElection(nextPolitics, newDate, wasEarly, { eligiblePartyIds: eligible, investiture: electoralRules.investiture });
-    if (state.politics.playerRole !== 'gobierno') nextPolitics.pendingInvestiture = false;
-    const winner = nextPolitics.parties.find((p) => p.id === nextPolitics.lastElection.winningPartyId);
-    generatedEvents.unshift({
-      id: `news-election-${newDate}-${nextPolitics.legislatureNumber}`,
-      date: newDate,
-      time: '09:00',
-      scope: 'nacional',
-      category: 'politica',
-      headline: `Resultados electorales: ${winner?.acronym ?? 'Congreso'} lidera con ${winner?.seats ?? 0} escaños`,
-      summary: `Con una participación del ${nextPolitics.lastElection.turnoutPct.toFixed(1)}%, queda constituida la ${nextPolitics.legislatureNumber}.ª Legislatura del Congreso de los Diputados.`,
-      nationId: '724',
-      nationName: 'España',
-      impacts: [`Participación ${nextPolitics.lastElection.turnoutPct.toFixed(1)}%`, ...(electoralRules.investiture ? ['Nueva investidura'] : [])],
-      references: winner ? [{ kind: 'party', id: winner.id }] : [],
-      historical: true,
-    });
+    nextPolitics = resolveGeneralElection(nextPolitics, newDate, wasEarly, eligible);
   }
+  const hitElection = nextPolitics.lastElection !== state.politics.lastElection;
 
   const cleanedAgenda = cal.updatedAgenda.filter(
     (ev) => !(ev.id.startsWith('elec-ord-') && ev.status === 'pending')
   );
 
-  const nonElectionTriggered = hitElection
-    ? cal.triggeredEvents.filter((ev) => ev.kind !== 'elecciones')
-    : cal.triggeredEvents;
-
-  const hitBlockingEvent =
-    hitElection || cal.triggeredEvents.some((ev) => ev.pauseOnReach);
-
-  const confidence = advanceConfidence({
+  const nonElectionTriggered = cal.triggeredEvents.filter(ev => ev.kind !== 'elecciones');
+  let arrived: GameState = {
     ...state,
     currentDate: newDate,
     minutesOfDay: 0,
@@ -788,9 +766,34 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
     territorialEconomy,
     agenda: cleanedAgenda,
     dueEventsToday: nonElectionTriggered.length > 0 ? nonElectionTriggered : state.dueEventsToday,
-    stoppedEarlyForEvent: hitBlockingEvent && nonElectionTriggered.length > 0,
-  });
-  const day = advanceCivicDay(confidence.state, cal.triggeredEvents, geography);
+    stoppedEarlyForEvent: false,
+  };
+  if (hitElection) {
+    arrived = applyElectionGovernment(closeParliamentaryBusiness(arrived, 'La renovación de la cámara cierra los expedientes de la legislatura anterior.'));
+    const winner = nextPolitics.parties.find(party => party.id === nextPolitics.lastElection.winningPartyId)!;
+    const holder = currentGovernment(arrived);
+    const person = arrived.civic.contacts.find(contact => contact.id === holder?.personId);
+    const mandate = person ? `${person.name} ${currentGovernment(state)?.personId === person.id ? 'continúa al frente' : 'asume la jefatura'} del Gobierno.`
+      : 'La jefatura del Gobierno queda vacante.';
+    generatedEvents.unshift({
+      id: `news-election-${newDate}-${nextPolitics.legislatureNumber}`,
+      date: newDate,
+      time: '00:00',
+      scope: 'nacional',
+      category: 'politica',
+      headline: `Resultados electorales: ${winner.acronym} lidera con ${winner.seats} escaños`,
+      summary: `Se constituye la ${nextPolitics.legislatureNumber}.ª legislatura. ${mandate}`,
+      nationId: nextSpain.id,
+      nationName: nextSpain.name,
+      impacts: [`Participación ${nextPolitics.lastElection.turnoutPct.toFixed(1)} %`],
+      references: [{ kind: 'party', id: winner.id }, ...(person ? [{ kind: 'person' as const, id: person.id }] : [])],
+      historical: true,
+    });
+  }
+  const hitBlockingEvent = nonElectionTriggered.some(event => event.pauseOnReach
+    && arrived.dueEventsToday.some(item => item.id === event.id));
+  const confidence = advanceConfidence({ ...arrived, stoppedEarlyForEvent: hitBlockingEvent });
+  const day = advanceCivicDay(confidence.state, nonElectionTriggered, geography);
   let civic = day.state.civic;
   for (const { event, issue, attention } of topicNotices) {
     const effect = applyIssueChanges(civic, [{ issue, attention, satisfaction: 0 }]);
@@ -824,7 +827,7 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
   }
   return {
     nextState: advancePrivateMessages(advanceInitiatives(expireTemporaryRecords(addNews(next, generatedEvents)), geography)),
-    hitBlockingEvent: hitBlockingEvent || plenaryOpen(day.state) || day.state.politics.pendingInvestiture,
+    hitBlockingEvent: hitBlockingEvent || plenaryOpen(day.state),
     hitElection,
     generatedEvents,
   };
@@ -861,7 +864,7 @@ export interface RealTimeTickResult {
 /**
  * Advances the continuous Geopolitical Simulator-style clock by deltaMinutes.
  * Crosses midnight cleanly day-by-day, simulating national & world events and
- * auto-pausing whenever a blocking agenda appointment or General Election arrives.
+ * auto-pausing at blocking agenda appointments and plenary sessions.
  */
 export function advanceRealTimeMinutes(
   state: GameState,
@@ -881,6 +884,7 @@ export function advanceRealTimeMinutes(
   let current = state;
   let totalMinutes = current.minutesOfDay + deltaMinutes;
   let daysCrossed = 0;
+  let hitElection = false;
   const allGenerated: SimulatedNewsEvent[] = [];
 
   while (totalMinutes >= MINUTES_PER_DAY) {
@@ -888,12 +892,13 @@ export function advanceRealTimeMinutes(
     const oldDate = current.currentDate;
     const dayRes = simulateSingleDayStep(current, 0, geography);
     current = dayRes.nextState;
+    hitElection ||= dayRes.hitElection;
     if (current.currentDate !== oldDate) daysCrossed += 1;
     if (dayRes.generatedEvents.length > 0) {
       allGenerated.push(...dayRes.generatedEvents);
     }
     if (dayRes.hitBlockingEvent) {
-      return { nextState: current, daysCrossed, shouldPause: true, hitElection: dayRes.hitElection, generatedEvents: allGenerated };
+      return { nextState: current, daysCrossed, shouldPause: true, hitElection, generatedEvents: allGenerated };
     }
   }
 
@@ -902,7 +907,7 @@ export function advanceRealTimeMinutes(
     nextState: resolved.state,
     daysCrossed,
     shouldPause: resolved.shouldPause,
-    hitElection: false,
+    hitElection,
     generatedEvents: [...allGenerated, ...resolved.news],
   };
 }
@@ -918,7 +923,7 @@ export interface FastForwardTickResult {
 /**
  * Advances one animated frame of a D (+1 día), S (+1 semana), or M (+1 mes) fast-forward.
  * Never teleports instantaneously; smoothly rolls hours (for 'day') or days (for 'week'/'month')
- * and stops automatically upon reaching targetDate or any blocking agenda/election date.
+ * and stops automatically upon reaching targetDate or a blocking agenda event.
  */
 export function advanceFastForwardTick(
   state: GameState,
@@ -951,7 +956,7 @@ export function advanceFastForwardTick(
         nextState: tick.nextState,
         reachedTarget: tick.shouldPause,
         shouldPause: tick.shouldPause,
-        hitElection: false,
+        hitElection: tick.hitElection,
         generatedEvents: tick.generatedEvents,
       };
     }

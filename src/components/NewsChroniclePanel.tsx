@@ -125,7 +125,7 @@ export function NewsChroniclePanel({ state, articleId, onSelectArticle, onRefere
             const references = eventReferences(item);
             const embedded = selected ? new Set([item.headline, item.summary].flatMap(value =>
               linkEntityText(state, value, references).flatMap(part => part.reference ? [part.reference.kind + ':' + part.reference.id] : []))) : new Set<string>();
-            return <article key={item.id} className={selected ? 'py-4' : 'py-3'}>
+            return <article key={item.id} className={`${selected ? 'py-4' : 'py-3'}${item.priority === 'alta' ? ' border-l-2 border-mandate-accent pl-2' : ''}`}>
               <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-mandate-muted">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {nation && <NationFlag nation={nation} size="xs" />}

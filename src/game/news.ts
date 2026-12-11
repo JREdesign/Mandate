@@ -16,16 +16,12 @@ export function addNews(state: GameState, items: SimulatedNewsEvent[]): GameStat
   const existing = new Set(state.newsFeed.map(item => item.id));
   const added = items.filter(item => {
     if (existing.has(item.id)) return false;
-    if (item.nationId === state.playerNationId && item.sourceOrganizationId && GROUP_BY_ID[item.sourceOrganizationId]?.category === 'medio') {
-      const { prensa } = state.constitution.provisions;
-      if (prensa === 'estatal' && item.sourceOrganizationId !== 'publica') return false;
-      if (prensa !== 'garantizada' && item.editorialTone === 'critica') return false;
-    }
     existing.add(item.id);
     return true;
   });
   if (!added.length) return state;
-  const sorted = [...added, ...state.newsFeed].sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time));
+  const sorted = [...added, ...state.newsFeed].sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time)
+    || Number(b.priority === 'alta') - Number(a.priority === 'alta'));
   return {
     ...state,
     newsFeed: sorted,
@@ -37,7 +33,7 @@ export function nationalNews(
   state: Pick<GameState, 'nations' | 'playerNationId' | 'currentDate' | 'minutesOfDay'>,
   story: Pick<SimulatedNewsEvent, 'id' | 'category' | 'headline' | 'summary'> &
     Partial<Pick<SimulatedNewsEvent, 'impacts' | 'sourceOrganizationId' | 'references' | 'issueChanges' | 'organizationReactions' |
-      'popularityChange' | 'relatedNewsId' | 'certainty' | 'historical' | 'editorialTone'>>,
+      'popularityChange' | 'relatedNewsId' | 'certainty' | 'historical' | 'editorialTone' | 'priority'>>,
 ): SimulatedNewsEvent {
   const nation = state.nations[state.playerNationId];
   return {

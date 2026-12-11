@@ -534,7 +534,7 @@ export function normalizePartyShares(parties: PoliticalParty[]): PoliticalParty[
 
 /**
  * Simulates a full Spanish General Election across all 19 constituencies
- * using the 3% threshold and Ley D'Hondt, producing exact 350-seat Congress results.
+ * using the 3% threshold and D’Hondt. Seats stay vacant where there are no candidates.
  */
 export function simulateSpanishElection(
   parties: PoliticalParty[],
@@ -543,7 +543,8 @@ export function simulateSpanishElection(
   prevSeatsByParty: Record<string, number> = {},
   calledEarly = false,
   jitterStrength = 0
-): ElectionRecord {
+): ElectionRecord | null {
+  if (!parties.length) return null;
   const nationalWeightedVotes: Record<string, number> = {};
   const totalSeatsByParty: Record<string, number> = {};
   for (const p of parties) {
@@ -593,19 +594,20 @@ export function simulateSpanishElection(
 
   const totalNationalWeight = Object.values(nationalWeightedVotes).reduce((a, b) => a + b, 0);
   const voteShareByParty: Record<string, number> = {};
-  const seatDeltaByParty: Record<string, number> = {};
+  const seatDeltaByParty = Object.fromEntries(Object.entries(prevSeatsByParty).map(([id, seats]) => [id, -seats]));
   for (const p of parties) {
     const pct = totalNationalWeight > 0 ? ((nationalWeightedVotes[p.id] ?? 0) / totalNationalWeight) * 100 : 0;
     voteShareByParty[p.id] = Number(pct.toFixed(1));
     seatDeltaByParty[p.id] = (totalSeatsByParty[p.id] ?? 0) - (prevSeatsByParty[p.id] ?? 0);
   }
 
-  const winningPartyId =
+  const winner =
     [...parties].sort(
       (a, b) =>
         (totalSeatsByParty[b.id] ?? 0) - (totalSeatsByParty[a.id] ?? 0) ||
         (voteShareByParty[b.id] ?? 0) - (voteShareByParty[a.id] ?? 0)
-    )[0]?.id ?? DEFAULT_RULING_PARTY_ID;
+    )[0];
+  if (!totalSeatsByParty[winner.id]) return null;
 
   const turnoutSeed = hashSeed(`turnout-${date}-${legislatureNumber}`);
   const turnoutPct = Number((66.4 + (turnoutSeed % 78) / 10).toFixed(1));
@@ -620,7 +622,7 @@ export function simulateSpanishElection(
     seatsByParty: totalSeatsByParty,
     seatDeltaByParty,
     constituencyResults,
-    winningPartyId,
+    winningPartyId: winner.id,
   };
 }
 
@@ -816,7 +818,7 @@ export function createInitialPoliticalState(
     {},
     false,
     0
-  );
+  )!;
 
   const partiesWithSeats = initialParties.map((p) => ({
     ...p,
@@ -842,7 +844,6 @@ export function createInitialPoliticalState(
     coalitionPartyIds,
     brokenPactIds: [],
     censure: null,
-    pendingInvestiture: false,
     parties: partiesWithSeats,
     lastElection: initialElection,
     electionHistory: [initialElection],
@@ -862,7 +863,7 @@ export function getGovernmentMajorityStatus(
 ): MajoritySummary {
   const coalitionSet = new Set(politics.coalitionPartyIds);
   const rulingParty = politics.parties.find((p) => p.id === politics.rulingPartyId);
-  const rulingSeats = rulingParty?.seats ?? 0;
+  const rulingSeats = rulingParty && coalitionSet.has(rulingParty.id) ? rulingParty.seats : 0;
 
   let coalitionSeats = 0;
   for (const p of politics.parties) {
@@ -870,7 +871,7 @@ export function getGovernmentMajorityStatus(
       coalitionSeats += p.seats;
     }
   }
-  const oppositionSeats = Math.max(0, politics.totalSeats - coalitionSeats);
+  const oppositionSeats = Math.max(0, politics.parties.reduce((sum, party) => sum + party.seats, 0) - coalitionSeats);
 
   if (rulingSeats >= politics.absoluteMajority) {
     return {
@@ -942,7 +943,7 @@ export function projectCurrentPolls(
   politics: PoliticalSystemState,
   referenceDate: string,
   eligiblePartyIds?: readonly string[],
-): ElectionRecord {
+): ElectionRecord | null {
   const currentSeats: Record<string, number> = {};
   for (const p of politics.parties) {
     currentSeats[p.id] = p.seats;
@@ -959,7 +960,7 @@ export function projectCurrentPolls(
 
 /**
  * Calls snap general elections (Art. 115 CE / Art. 42 LOREG: +54 days, snapped to Sunday)
- * and creates the blocking real-calendar event.
+ * and records the election in the calendar.
  */
 export function callSnapElections(
   politics: PoliticalSystemState,
@@ -972,7 +973,7 @@ export function callSnapElections(
     title: 'Elecciones Generales al Congreso de los Diputados',
     kind: 'elecciones',
     notes: 'Jornada electoral en las 19 circunscripciones (Ley D’Hondt · 350 escaños).',
-    pauseOnReach: true,
+    pauseOnReach: false,
     status: 'pending',
     linkedEntityId: 'elecciones-generales',
   };
@@ -988,13 +989,13 @@ export function callSnapElections(
 
 /**
  * Resolves a General Election on election day, updates Congress seats,
- * records history and schedules renewal and investiture under the current framework.
+ * records history and schedules the next renewal.
  */
 export function resolveGeneralElection(
   politics: PoliticalSystemState,
   electionDate: string,
   calledEarly: boolean,
-  options: { eligiblePartyIds?: readonly string[]; investiture?: boolean } = {},
+  eligiblePartyIds?: readonly string[],
 ): PoliticalSystemState {
   const prevSeats: Record<string, number> = {};
   for (const p of politics.parties) {
@@ -1003,23 +1004,19 @@ export function resolveGeneralElection(
 
   const nextLegislature = politics.legislatureNumber + 1;
   const record = simulateSpanishElection(
-    options.eligiblePartyIds ? politics.parties.filter(p => options.eligiblePartyIds!.includes(p.id)) : politics.parties,
+    eligiblePartyIds ? politics.parties.filter(p => eligiblePartyIds.includes(p.id)) : politics.parties,
     electionDate,
     nextLegislature,
     prevSeats,
     calledEarly,
     0.04
   );
+  if (!record) return politics;
 
   const updatedParties = politics.parties.map((p) => ({
     ...p,
     seats: record.seatsByParty[p.id] ?? 0,
   }));
-
-  const investiture = options.investiture ?? true;
-  const nextCoalition = investiture
-    ? buildDefaultCoalitionIds(updatedParties, politics.rulingPartyId).filter(id => updatedParties.some(p => p.id === id && p.seats > 0))
-    : politics.coalitionPartyIds;
 
   return {
     ...politics,
@@ -1027,11 +1024,9 @@ export function resolveGeneralElection(
     legislatureStartDate: electionDate,
     nextScheduledElectionDate: politics.mandateYears === null ? null : computeScheduledElectionDate(electionDate, politics.mandateYears),
     calledElectionDate: null,
-    coalitionPartyIds: nextCoalition,
     brokenPactIds: [],
     censure: null,
     lastCensureDate: undefined,
-    pendingInvestiture: investiture,
     parties: updatedParties,
     lastElection: record,
     electionHistory: [record, ...politics.electionHistory].slice(0, 8),

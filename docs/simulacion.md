@@ -4,7 +4,7 @@
 
 La campaña jugable se desarrolla en España desde el Gobierno. Los módulos políticos y cívicos conectan elecciones, pactos, leyes, opinión, personalidades, agenda y comunicaciones. El PIB, la población, el empleo y el desarrollo de España se calculan a partir de las 19 grandes regiones. Cada mes cambian sus cohortes, su empleo y la capacidad y producción de sus actividades. La simulación mundial conserva sus agregados y los acontecimientos pueden repercutir en la demanda y los precios de España. La cuenta fiscal de las medidas y la proyección del gasto ministerial utilizan los mecanismos actuales. [Arquitectura](arquitectura.md) · [Economía territorial](economia-territorial.md)
 
-El prototipo español ya incorpora sondeos, circunscripciones, reparto de escaños, elecciones e investidura. Sus fórmulas electorales son provisionales. Las obras públicas tienen cobertura de sus hitos y repercusiones diferidas por colectivo. Industria y Transporte generan iniciativas a partir de los balances y las obras. [Elecciones](#futuro-sistema-electoral) · [Construcción](construccion-infraestructuras.md#crónica-y-reacción-social) · [Iniciativas](iniciativa-y-demandas.md) · [Roadmap](roadmap.md)
+El prototipo español incorpora sondeos, circunscripciones, reparto de escaños y renovación electoral con relevo inmediato cuando corresponde. Sus fórmulas electorales son provisionales. Las obras públicas tienen cobertura de sus hitos y repercusiones diferidas por colectivo. Industria y Transporte generan iniciativas a partir de los balances y las obras. [Elecciones](#futuro-sistema-electoral) · [Construcción](construccion-infraestructuras.md#crónica-y-reacción-social) · [Iniciativas](iniciativa-y-demandas.md) · [Roadmap](roadmap.md)
 
 ## Diseño de destino
 
@@ -125,7 +125,7 @@ Los ingresos y gastos públicos se conectarán con la actividad, el empleo, la f
 
 La Fase 5 organiza la Constitución en 34 artículos con alternativas excluyentes y un perfil inicial por país. España tiene como regla inicial la aprobación por dos tercios de la cámara. Las reformas pueden cambiar esa regla y los demás artículos mediante el procedimiento en vigor antes de la reforma. Las potestades para aprobar leyes, constituir un Gobierno y reformar la Constitución se consultan por separado.
 
-El Gobierno, la agenda, el Parlamento y las elecciones actuales consultan los artículos aplicables. Formas de designación, legislatura y mandato tienen efectos diferenciados. Las libertades afectan al reconocimiento jurídico de actores, sus actuaciones públicas, la difusión mediática y la movilidad agregada. La entrada en vigor cambia las competencias y las disposiciones. La ejecución material, la propiedad, el cumplimiento de los derechos y su impacto social evolucionan a través de sus propios sistemas. [Constitución](constitucion.md)
+El Gobierno, la agenda, el Parlamento y las elecciones consultan los artículos aplicables. Formas de designación, legislatura y mandato tienen efectos diferenciados. Las libertades afectan al reconocimiento jurídico, a las actuaciones públicas de los actores y a la movilidad agregada. La cobertura ordinaria de hechos públicos sigue disponible bajo cualquier marco de prensa. La entrada en vigor cambia las competencias y las disposiciones. La ejecución material, la propiedad, el cumplimiento de los derechos y su impacto social evolucionan a través de sus propios sistemas. [Constitución](constitucion.md)
 
 ### Integración política y social
 
@@ -141,6 +141,8 @@ Una decisión puede pasar por propuesta, aprobación, entrada en vigor y aplicac
 
 Un mismo hecho puede activar varias de estas dimensiones cuando exista una causa identificable para cada una. La crónica, el gabinete y las organizaciones pueden comunicar el resultado sin volver a aplicar sus efectos. La memoria futura podrá actualizar una valoración cuando cambien los resultados observados. [Presidencia y sociedad](presidencia-y-sociedad.md) · [Integración técnica](arquitectura.md#integración-entre-sistemas)
 
+Las derrotas efectivas aplican al confirmar el resultado una pérdida directa de popularidad de 5 a 10 puntos por ley y de 25 a 30 por reforma constitucional. Los actores implicados valoran el resultado según su posición, compromiso e intereses. La reacción diferida de los colectivos se vincula al asunto y al expediente. [Derrotas parlamentarias](constitucion.md#derrotas-parlamentarias)
+
 ### Iniciativas y respuesta del Gobierno
 
 Al cerrar el mes, los detectores de Industria y Transporte buscan carencias, riesgos y oportunidades coherentes con los balances y las obras. La competencia del emisor ajusta la relevancia y su relación con la Presidencia influye en el tono. Un expediente puede seguir en consideración, entrar en ejecución o cerrarse por resultado, retirada o caducidad. La frecuencia y el enfriamiento dependen del calendario de juego. Las futuras reacciones de otros actores reutilizarán esos expedientes y su relación con las inquietudes. [Iniciativas](iniciativa-y-demandas.md)
@@ -151,7 +153,9 @@ Los resultados de una decisión, los cambios del país y los problemas persisten
 
 El sistema electoral tendrá una fase propia para revisar y desarrollar los siguientes aspectos del prototipo.
 
-El prototipo actual consulta el reconocimiento de partidos, el régimen electoral y el sufragio para determinar si puede renovar la cámara. El cambio de duración conserva la fecha de inicio de la legislatura. Las convocatorias se suspenden o se recuperan según las disposiciones vigentes y la elegibilidad disponible. [Gobierno y calendario](constitucion.md#gobierno-jefaturas-y-calendario)
+El prototipo actual consulta el reconocimiento de partidos, el régimen electoral y el sufragio para determinar si puede renovar la cámara. La duración parte del inicio de la legislatura. La ausencia de candidaturas suspende el calendario hasta que pueda recuperarse con el marco vigente.
+
+En las designaciones electorales, el resultado determina quién gobierna desde la jornada electoral. La victoria del partido del jugador permite la continuidad o la toma de posesión si el mandato lo permite. Una derrota le retira la autoridad ejecutiva y conserva su identidad. El jugador puede seguir avanzando la partida. Los pactos y mayorías siguen rigiendo la aprobación de medidas y la formación detallada de gobiernos queda pendiente. [Gobierno y calendario](constitucion.md#gobierno-jefaturas-y-calendario)
 
 - Presentación de candidaturas y requisitos para concurrir.
 - Campañas, programas, promesas y encuestas.

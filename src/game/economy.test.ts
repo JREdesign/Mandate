@@ -57,7 +57,6 @@ function advanceTo(state: GameState, date: string, method: 'daily' | 'normal' | 
   const maxIterations = daysBetween(state.currentDate, date) * 2 + 20;
   while (state.currentDate < date) {
     if (++iterations > maxIterations) throw new Error('El reloj no llega al objetivo de la prueba');
-    if (state.politics.pendingInvestiture) state = { ...state, politics: { ...state.politics, pendingInvestiture: false } };
     if (state.civic.plenary.queue.length) state = castPlenaryVote(state, state.civic.plenary.queue[0]);
     if (state.civic.plenary.result) state = acknowledgeVote(state, state.civic.plenary.result.id);
     if (method === 'daily') state = simulateSingleDayStep(state, 480).nextState;

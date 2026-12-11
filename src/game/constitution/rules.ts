@@ -14,13 +14,13 @@ export function governmentDesignation(p: Provisions) {
 
 export function institutionalRules(p: Provisions) {
   const designation = governmentDesignation(p);
-  const investiture = designation === 'parlamento';
+  const parliamentaryDesignation = designation === 'parlamento';
   return {
     designation,
     unified: p['designacion-gobierno'] === 'unificada',
-    investiture,
-    confidence: investiture && p['control-parlamentario'] !== 'independiente',
-    censure: investiture && p['control-parlamentario'] === 'pleno',
+    parliamentaryDesignation,
+    confidence: parliamentaryDesignation && p['control-parlamentario'] !== 'independiente',
+    censure: parliamentaryDesignation && p['control-parlamentario'] === 'pleno',
     ordinaryPower: p['poder-legislativo'],
     statePowers: p['poderes-estado'],
     legislatureYears: p['duracion-legislatura'] === 'indefinida' ? null : YEARS[p['duracion-legislatura']],
@@ -61,7 +61,7 @@ export function hasExecutiveOffice(state: GameState): boolean {
 
 export function canExerciseExecutive(state: GameState): boolean {
   const expiry = governmentTermEnd(state);
-  return hasExecutiveOffice(state) && !state.politics.pendingInvestiture && (!expiry || expiry > state.currentDate);
+  return hasExecutiveOffice(state) && (!expiry || expiry > state.currentDate);
 }
 
 export function canExerciseHeadOfStatePowers(state: GameState): boolean {
@@ -111,7 +111,8 @@ export function organizationStatus(p: Provisions, category: OrganizationCategory
 }
 
 export function canActPublicly(p: Provisions, category: OrganizationCategory): boolean {
-  return organizationStatus(p, category) === 'libre';
+  // Press status is juridical in this prototype. Public reporting still operates.
+  return category === 'medio' || organizationStatus(p, category) === 'libre';
 }
 
 export function canHoldPrototypeMobilization(p: Provisions, category: OrganizationCategory): boolean {
@@ -131,7 +132,7 @@ export function stateOfficeLabel(p: Provisions, gender?: 'm' | 'f') {
 
 export function governmentFormLabel(p: Provisions) {
   const rules = institutionalRules(p);
-  if (p['forma-estado'] === 'monarquia' && rules.investiture && p['poderes-estado'] === 'ceremonial') return 'Monarquía parlamentaria';
+  if (p['forma-estado'] === 'monarquia' && rules.parliamentaryDesignation && p['poderes-estado'] === 'ceremonial') return 'Monarquía parlamentaria';
   if (p['forma-estado'] === 'republica' && rules.unified && rules.designation === 'popular') return 'República presidencialista';
   return `${alternativeLabel('forma-estado', p['forma-estado'])} · ${alternativeLabel('designacion-gobierno', p['designacion-gobierno'])}`;
 }

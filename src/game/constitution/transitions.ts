@@ -1,10 +1,11 @@
 import { getGovernmentMajorityStatus, computeScheduledElectionDate, computeSnapElectionDate } from '../politics';
+import { isForeignContact, partyMembership } from '../affiliations';
 import { addNews, nationalNews } from '../news';
 import type { GameState, PoliticalContact, ScheduledEvent } from '../types';
 import type { ConstitutionSetup } from './model';
 import {
   canBeginMandate, canExerciseExecutive, currentGovernment, eligibleElectionParties, governmentTermEnd,
-  hasExecutiveOffice, institutionalRules, stateOfficeLabel,
+  hasExecutiveOffice, institutionalRules, partyRecognized, stateOfficeLabel,
 } from './rules';
 
 export function reconcileElectionCalendar(state: GameState, keepOrdinaryDate = false): GameState {
@@ -38,7 +39,6 @@ export function reconcileElectionCalendar(state: GameState, keepOrdinaryDate = f
     ...state,
     politics: {
       ...politics, mandateYears: rules.legislatureYears, nextScheduledElectionDate, calledElectionDate, censure,
-      pendingInvestiture: rules.investiture && politics.pendingInvestiture,
     },
     agenda: uniqueElectionEvents(state.agenda),
     dueEventsToday: uniqueElectionEvents(state.dueEventsToday),
@@ -57,7 +57,6 @@ export function applyInstitutionalTransition(state: GameState, setup: Constituti
   if (nextRules.unified && nextRules.designation !== 'hereditaria' && headOfGovernment && (!oldRules.unified || headChanged)) {
     headOfState = { personId: headOfGovernment.personId, since: state.currentDate, interim: true };
   }
-  const needsInvestiture = !oldRules.investiture && nextRules.investiture;
   const currentHead = state.constitution.headOfState;
   const pastHeadsOfState = currentHead && currentHead !== headOfState
     ? [{ ...currentHead, endedOn: state.currentDate }, ...state.constitution.pastHeadsOfState] : state.constitution.pastHeadsOfState;
@@ -76,7 +75,6 @@ export function applyInstitutionalTransition(state: GameState, setup: Constituti
     constitution: { ...state.constitution, ...setup, headOfState, pastHeadsOfState, changedOn: state.currentDate },
     politics: {
       ...state.politics,
-      pendingInvestiture: state.politics.pendingInvestiture || needsInvestiture,
       brokenPactIds: nextRules.confidence ? state.politics.brokenPactIds : [],
     },
   }, !newElectionRules);
@@ -99,7 +97,7 @@ export function institutionalOfficeTitle(state: GameState, person: PoliticalCont
 }
 
 function eligibleOfficePerson(state: GameState, person: PoliticalContact) {
-  return person.nationId === state.playerNationId && !person.retiredOn && !person.deceased
+  return !isForeignContact(state, person) && !person.retiredOn && !person.deceased
     && (person.kind === 'personalidad' || person.kind === 'parlamentario');
 }
 
@@ -123,6 +121,26 @@ export function appointInterimStateHolder(state: GameState, personId: string): G
   })]);
 }
 
+function endedGovernmentTerms(state: GameState) {
+  return state.constitution.governmentTerms.map(term => term.endedOn ? term : { ...term, endedOn: state.currentDate });
+}
+
+export function endGovernmentTerm(state: GameState): GameState {
+  const head = state.constitution.headOfState;
+  const unified = state.constitution.provisions['designacion-gobierno'] === 'unificada';
+  return {
+    ...state,
+    leader: { ...state.leader, title: 'Sin cargo ejecutivo' },
+    constitution: {
+      ...state.constitution, governmentTerms: endedGovernmentTerms(state),
+      headOfState: unified ? undefined : head,
+      pastHeadsOfState: unified && head
+        ? [{ ...head, endedOn: state.currentDate }, ...state.constitution.pastHeadsOfState] : state.constitution.pastHeadsOfState,
+    },
+    politics: { ...state.politics, playerRole: 'oposicion', coalitionPartyIds: [] },
+  };
+}
+
 export function startGovernmentTerm(state: GameState, personId: string, interim = false): GameState {
   const p = state.constitution.provisions;
   const head = state.constitution.headOfState;
@@ -133,45 +151,52 @@ export function startGovernmentTerm(state: GameState, personId: string, interim 
   const pastHeadsOfState = head && head !== headOfState
     ? [{ ...head, endedOn: state.currentDate }, ...state.constitution.pastHeadsOfState] : state.constitution.pastHeadsOfState;
   const governmentTerms = [{ personId, since: state.currentDate, interim: interim ? true as const : undefined },
-    ...state.constitution.governmentTerms.map(term => term.endedOn ? term : { ...term, endedOn: state.currentDate })];
+    ...endedGovernmentTerms(state)];
   return {
     ...state,
     leader: { ...state.leader, title: player ? (headOfState?.personId === personId
       ? stateOfficeLabel(p, state.leader.gender) : state.leader.gender === 'f' ? 'Presidenta del Gobierno' : 'Presidente del Gobierno') : 'Sin cargo ejecutivo' },
     constitution: { ...state.constitution, governmentTerms, headOfState, pastHeadsOfState },
-    politics: { ...state.politics, playerRole: player ? 'gobierno' : 'oposicion', pendingInvestiture: false },
+    politics: { ...state.politics, playerRole: player ? 'gobierno' : 'oposicion' },
   };
 }
 
-export function investitureUnavailable(state: GameState): string | undefined {
-  const rules = institutionalRules(state.constitution.provisions);
-  const term = currentGovernment(state);
-  if (!rules.investiture || (!state.politics.pendingInvestiture && !term?.interim) || !hasExecutiveOffice(state)) {
-    return 'No hay una investidura disponible para este cargo.';
+/** Electoral designations follow the effective winner under the provisional rules. */
+export function applyElectionGovernment(state: GameState): GameState {
+  const { constitution, politics } = state;
+  const rules = institutionalRules(constitution.provisions);
+  const stillRepresented = (id: string) => partyRecognized(constitution, id)
+    && politics.parties.some(party => party.id === id && party.seats > 0);
+  const survivingPacts = politics.coalitionPartyIds.filter(stillRepresented);
+  if (!rules.parliamentaryDesignation && rules.designation !== 'popular') {
+    return { ...state, politics: { ...politics, coalitionPartyIds: survivingPacts } };
   }
-  const expiry = governmentTermEnd(state);
-  const newTerm = state.constitution.provisions['mandato-gobernante'] === 'parlamentario' || (expiry && expiry <= state.currentDate);
-  if (newTerm && !canBeginMandate(state, state.constitution.playerPersonId)) return 'La persona ha alcanzado el límite constitucional de mandatos.';
-  const support = getGovernmentMajorityStatus(state.politics).coalitionSeats;
-  if (support < state.politics.absoluteMajority) return `La investidura provisional requiere ${state.politics.absoluteMajority} apoyos. El bloque dispone de ${support}.`;
-}
 
-export function confirmInvestiture(state: GameState): GameState {
-  if (investitureUnavailable(state)) return state;
-  const term = currentGovernment(state)!;
+  const winner = politics.lastElection.winningPartyId;
+  const sameGovernment = winner === politics.rulingPartyId;
   const expiry = governmentTermEnd(state);
-  if (state.constitution.provisions['mandato-gobernante'] === 'parlamentario' || (expiry && expiry <= state.currentDate)) {
-    return startGovernmentTerm(state, term.personId);
-  }
-  const governmentTerms = state.constitution.governmentTerms.map(item => item === term ? { ...item, interim: undefined } : item);
-  return { ...state, constitution: { ...state.constitution, governmentTerms }, politics: { ...state.politics, pendingInvestiture: false } };
-}
-
-export function continueCaretaker(state: GameState): GameState {
-  if (!state.politics.pendingInvestiture || !hasExecutiveOffice(state)) return state;
-  const term = currentGovernment(state);
-  const governmentTerms = state.constitution.governmentTerms.map(item => item === term ? { ...item, interim: true as const } : item);
-  return { ...state, constitution: { ...state.constitution, governmentTerms }, politics: { ...state.politics, pendingInvestiture: false } };
+  const incumbent = currentGovernment(state);
+  const headId = constitution.headOfState?.personId;
+  const eligible = (person: PoliticalContact) => eligibleOfficePerson(state, person)
+    && (rules.unified || person.id !== headId);
+  const candidate = (person: PoliticalContact) => eligible(person) && canBeginMandate(state, person.id);
+  const holder = incumbent && state.civic.contacts.find(person => person.id === incumbent.personId);
+  const continues = sameGovernment && holder && eligible(holder) && constitution.provisions['mandato-gobernante'] !== 'parlamentario'
+    && (!expiry || expiry > state.currentDate);
+  const player = winner === politics.playerPartyId
+    ? state.civic.contacts.find(person => person.id === constitution.playerPersonId && candidate(person)) : undefined;
+  const representatives = state.civic.contacts.filter(person => person.id !== constitution.playerPersonId
+    && partyMembership(person) === winner && candidate(person));
+  const successor = player ?? representatives.find(person => person.postId === `parlamentario-${winner}`) ?? representatives[0];
+  const next = continues ? state : successor ? startGovernmentTerm(state, successor.id) : endGovernmentTerm(state);
+  return {
+    ...next,
+    politics: {
+      ...next.politics, rulingPartyId: winner,
+      coalitionPartyIds: currentGovernment(next)
+        ? [winner, ...(sameGovernment ? survivingPacts.filter(id => id !== winner) : [])] : [],
+    },
+  };
 }
 
 export function interimGovernmentCandidates(state: GameState): PoliticalContact[] {
@@ -182,9 +207,8 @@ export function interimGovernmentCandidates(state: GameState): PoliticalContact[
   const expiry = governmentTermEnd(state);
   const hereditaryHandover = rules.unified && rules.designation === 'hereditaria' && head && head.personId !== term?.personId;
   const termExpired = !!expiry && expiry <= state.currentDate;
-  const termLimitReached = !!term?.interim && !canBeginMandate(state, term.personId);
-  if (!hasExecutiveOffice(state) || (!hereditaryHandover && !termExpired && !termLimitReached)) return [];
-  if (rules.investiture && getGovernmentMajorityStatus(state.politics).coalitionSeats < state.politics.absoluteMajority) return [];
+  if (!hasExecutiveOffice(state) || (!hereditaryHandover && !termExpired)) return [];
+  if (rules.parliamentaryDesignation && getGovernmentMajorityStatus(state.politics).coalitionSeats < state.politics.absoluteMajority) return [];
   if (rules.designation === 'estado' && !head) return [];
   return state.civic.contacts.filter(person => eligibleOfficePerson(state, person) && canBeginMandate(state, person.id)
     && (rules.unified && rules.designation === 'hereditaria' ? person.id === head?.personId : rules.unified || person.id !== head?.personId));

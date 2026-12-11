@@ -12,6 +12,7 @@ import { currentGovernment, governmentFormLabel, governmentTermEnd, institutiona
 import { institutionalOfficeTitle, interimGovernmentCandidates, interimStateCandidates } from '../game/constitution/transitions';
 import { affectedArticles, evaluateConstitutionDraft, hasOfficialReligion, hasRecognizedPartyList } from '../game/constitution/validation';
 import { GROUP_BY_ID, SOCIAL_GROUPS } from '../game/organizations';
+import { parliamentaryDefeatRisk } from '../game/parliamentaryDefeats';
 import type { GameState } from '../game/types';
 import { ArchivedReform, ConstitutionalChanges, PendingReformFile, ReformEstimate, ReformSocialEstimate, type ReformFileActions } from './ConstitutionReforms';
 import './constitution.css';
@@ -201,7 +202,8 @@ export function ConstitutionWorkspace({ state, focusId, onSubmit, onInterimState
         {changedArticles.includes('reforma') && <p className="civic-muted">Las reformas posteriores usarán la disposición propuesta una vez que entre en vigor.</p>}
         <ReformSocialEstimate state={state} reform={review} />
         <p><strong>Procedimiento aplicable</strong> · {alternativeLabel('reforma', p.reforma)}{required !== undefined && ` · ${required} votos de ${state.politics.totalSeats}`}</p>
-        {required !== undefined && <ReformEstimate state={state} reform={review} required={required} />}
+        {required !== undefined && <><ReformEstimate state={state} reform={review} required={required} />
+          <p className="parliament-risk">{parliamentaryDefeatRisk('reforma')}</p></>}
       </section>}
       {confirm && <p className="constitution-confirmation" role="status">La confirmación aplica todos los artículos de inmediato y registra la reforma.</p>}
       <div className="bill-submit">

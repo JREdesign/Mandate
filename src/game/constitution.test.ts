@@ -5,13 +5,16 @@ import { ARTICLE_IDS, ARTICLES, CONSTITUTION_TITLES } from './constitution/catal
 import { passesReformVote, requiredReformVotes, validProvisions, type ReformDraft } from './constitution/model';
 import { reformOutlook, reformReactions } from './constitution/reformOpinions';
 import { evaluateConstitutionDraft, validateConstitution } from './constitution/validation';
-import { canBeginMandate, eligibleElectionParties, governmentTermEnd, institutionalRules, organizationStatus, partyRecognized } from './constitution/rules';
-import { applyInstitutionalTransition, appointInterimStateHolder, confirmInterimGovernment, interimStateCandidates, investitureUnavailable } from './constitution/transitions';
-import { advanceConfidence, dissolveParliament } from './governance';
-import { acknowledgeVote, castPlenaryVote, proposalUnavailable, proposeBill, proposeConstitutionalReform } from './legislation';
+import { canBeginMandate, canExerciseExecutive, currentGovernment, eligibleElectionParties, governmentTermEnd, institutionalRules, organizationStatus, partyRecognized } from './constitution/rules';
+import { applyInstitutionalTransition, appointInterimStateHolder, confirmInterimGovernment, interimStateCandidates } from './constitution/transitions';
+import { advanceConfidence, changeGovernmentPact, dissolveParliament } from './governance';
+import { acknowledgeVote, castPlenaryVote, proposalUnavailable, proposeBill, proposeConstitutionalReform, withdrawParliamentaryMatter } from './legislation';
 import { holdMeeting } from './meetingTestSupport';
 import { newsReferenceDestination } from './navigation';
 import { addNews, nationalNews } from './news';
+import { popularityExplanation } from './opinions';
+import { activeDefeatModifiers } from './parliamentaryDefeats';
+import { getGovernmentMajorityStatus, projectCurrentPolls, resolveGeneralElection } from './politics';
 import { expireTemporaryRecords } from './retention';
 import { advanceFastForwardTick, advanceRealTimeMinutes, simulateSingleDayStep } from './simulation';
 import type { GameState } from './types';
@@ -184,7 +187,6 @@ test('la duración conserva el origen, retira elecciones incompatibles y permite
   assert.equal(advanceConfidence(nonElectoral).state, nonElectoral);
   assert.equal(partyRecognized(nonElectoral.constitution, 'psoe'), false);
   assert.deepEqual(nonElectoral.politics.parties, calendar.politics.parties);
-  assert.equal(nonElectoral.politics.pendingInvestiture, false);
   const future = { ...nonElectoral, currentDate: '2034-01-02' };
   const restored = propose(future, {
     reforma: 'dos_tercios', 'regimen-electoral': 'libre', sufragio: 'universal', 'duracion-legislatura': 'cuatro',
@@ -192,7 +194,8 @@ test('la duración conserva el origen, retira elecciones incompatibles y permite
   });
   assert.ok(restored.politics.nextScheduledElectionDate! > restored.currentDate);
   assert.equal(restored.politics.legislatureStartDate, original.politics.legislatureStartDate);
-  assert.equal(restored.politics.pendingInvestiture, true);
+  assert.equal(canExerciseExecutive(restored), true);
+  assert.equal(advanceFastForwardTick(restored, addDays(restored.currentDate, 1), 'week').shouldPause, false);
   assert.equal(institutionalRules(restored.constitution.provisions).censure, true);
   assert.equal(eligibleElectionParties(restored).length, restored.politics.parties.length);
 });
@@ -217,7 +220,7 @@ test('el límite de mandatos cuenta a cada personalidad y hace explícito el rel
   const expired = { ...initial, currentDate: '2031-02-01' };
   assert.equal(canBeginMandate(expired, initial.constitution.playerPersonId), false);
   assert.equal(propose(expired, { 'modelo-economico': 'planificada' }), expired);
-  assert.ok(investitureUnavailable({ ...expired, politics: { ...expired.politics, pendingInvestiture: true } })?.includes('límite'));
+  assert.equal(canExerciseExecutive(expired), false);
   const successor = expired.civic.contacts.find(person => person.postId === 'parlamentario-psoe')!;
   const transitioned = confirmInterimGovernment(expired, successor.id);
   assert.equal(transitioned.constitution.playerPersonId, initial.constitution.playerPersonId);
@@ -252,11 +255,11 @@ test('las reformas legislativas pendientes se revalidan tras el cambio del proce
   assert.equal(voted.agenda.some(event => event.linkedEntityId === 'reforma-2'), false);
 });
 
-test('las restricciones cambian capacidad pública y cobertura sin borrar organizaciones, resultados ni efectos programados', () => {
+test('las restricciones conservan la cobertura ordinaria, las organizaciones y los efectos programados', () => {
   const state = propose(configure(start(), { reforma: 'ejecutiva' }), { prensa: 'estatal', sindical: 'restringida', asociacion: 'prohibida' });
   const notice = nationalNews(state, { id: 'editorial-prueba', headline: 'Opinión editorial', summary: 'Prueba', category: 'politica',
     sourceOrganizationId: 'diario-nacional', editorialTone: 'critica' });
-  assert.equal(addNews(state, [notice]), state);
+  assert.ok(addNews(state, [notice]).newsFeed.some(item => item.id === notice.id));
   assert.equal(organizationStatus(state.constitution.provisions, 'asociacion'), 'prohibida');
   assert.ok(state.civic.organizations.derechos);
   assert.equal(state.constitution.history[0].status, 'aprobada');
@@ -282,6 +285,183 @@ test('la repercusión constitucional se resuelve una sola vez en ambos modos de 
     assert.equal(next.civic.pendingRepercussions.some(item => item.id === id), false);
     assert.deepEqual(next.civic.recentRepercussions.filter(item => item.id === id).map(item => item.date), [scheduled.date]);
   }
+});
+
+function eveOfElection(state: GameState, winner: 'psoe' | 'pp') {
+  const date = state.politics.nextScheduledElectionDate!;
+  const other = winner === 'psoe' ? 'pp' : 'psoe';
+  return {
+    ...state, currentDate: addDays(date, -1), politics: { ...state.politics,
+      coalitionPartyIds: [state.politics.rulingPartyId],
+      parties: state.politics.parties.map(party => ({ ...party, pollingShare: party.id === winner ? 35 : party.id === other ? 29 : party.pollingShare })),
+    },
+  };
+}
+
+test('la victoria en minoría inicia el mandato sin pausa y una derrota transfiere el Ejecutivo', () => {
+  const eve = eveOfElection(start(), 'psoe');
+  const day = addDays(eve.currentDate, 1);
+  const normal = advanceRealTimeMinutes(eve, 1440);
+  const accelerated = advanceFastForwardTick(eve, addDays(day, 5), 'week');
+  for (const result of [normal, accelerated]) {
+    const won = result.nextState;
+    assert.equal(result.hitElection, true);
+    assert.equal(result.shouldPause, false);
+    assert.equal(won.politics.lastElection.winningPartyId, 'psoe');
+    assert.equal(won.politics.playerRole, 'gobierno');
+    assert.equal(currentGovernment(won)?.since, day);
+    assert.equal(won.constitution.governmentTerms[1].endedOn, day);
+    assert.equal(canExerciseExecutive(won), true);
+    assert.ok(getGovernmentMajorityStatus(won.politics).coalitionSeats < won.politics.absoluteMajority);
+    assert.equal(won.civic.plenary.queue.length, 0);
+  }
+  const won = normal.nextState;
+  const loss = advanceRealTimeMinutes(eveOfElection(won, 'pp'), 1440).nextState;
+  assert.equal(loss.politics.lastElection.winningPartyId, 'pp');
+  assert.equal(loss.constitution.playerPersonId, eve.constitution.playerPersonId);
+  assert.equal(loss.politics.playerRole, 'oposicion');
+  assert.equal(loss.politics.rulingPartyId, 'pp');
+  assert.equal(canExerciseExecutive(loss), false);
+  assert.equal(proposeBill(loss, 'iva', 24), loss);
+  assert.equal(currentGovernment(loss)?.personId, loss.civic.contacts.find(person => person.postId === 'parlamentario-pp')?.id);
+  const returned = advanceRealTimeMinutes(eveOfElection(loss, 'psoe'), 1440).nextState;
+  assert.equal(canExerciseExecutive(returned), true);
+  assert.equal(returned.constitution.governmentTerms.filter(term => term.personId === returned.constitution.playerPersonId).length, 3);
+});
+
+test('la renovación electoral respeta los plazos, los límites y la designación no electoral', () => {
+  const fixed = configure(start(), { 'mandato-gobernante': 'seis', 'limite-mandatos': 'uno' });
+  const renewed = advanceRealTimeMinutes(eveOfElection(fixed, 'psoe'), 1440).nextState;
+  assert.equal(canExerciseExecutive(renewed), true);
+  assert.deepEqual(renewed.constitution.governmentTerms, fixed.constitution.governmentTerms);
+  const afterExpiry = advanceRealTimeMinutes(eveOfElection(renewed, 'psoe'), 1440).nextState;
+  assert.equal(afterExpiry.politics.lastElection.winningPartyId, 'psoe');
+  assert.equal(canExerciseExecutive(afterExpiry), false);
+  assert.notEqual(currentGovernment(afterExpiry)?.personId, fixed.constitution.playerPersonId);
+  const named = configure(start(), { 'designacion-gobierno': 'estado', 'mandato-gobernante': 'indefinido' });
+  const newChamber = advanceRealTimeMinutes(eveOfElection(named, 'pp'), 1440).nextState;
+  assert.equal(newChamber.politics.lastElection.winningPartyId, 'pp');
+  assert.equal(canExerciseExecutive(newChamber), true);
+  assert.deepEqual(newChamber.constitution.governmentTerms, named.constitution.governmentTerms);
+});
+
+test('una partida de la fase 5 pendiente de investidura se recupera con el resultado real y el reloj disponible', t => {
+  attachStorage(t);
+  const original = start();
+  const tomorrow = addDays(original.currentDate, 1);
+  const eve = eveOfElection({ ...original, politics: { ...original.politics, nextScheduledElectionDate: tomorrow } }, 'pp');
+  const arrived = simulateSingleDayStep(eve).nextState;
+  const old = { ...arrived, constitution: original.constitution, leader: original.leader,
+    politics: { ...resolveGeneralElection(eve.politics, tomorrow, false), pendingInvestiture: true } };
+  saveCampaign(old);
+  const loaded = loadCampaign()!;
+  assert.equal('pendingInvestiture' in loaded.politics, false);
+  assert.equal(loaded.politics.playerRole, 'oposicion');
+  assert.equal(canExerciseExecutive(loaded), false);
+  assert.equal(currentGovernment(loaded)?.since, tomorrow);
+  assert.equal(advanceFastForwardTick(loaded, addDays(tomorrow, 1), 'week').shouldPause, false);
+});
+
+test('la prohibición conserva partidos y afiliados y la legalización restaura una sola convocatoria', () => {
+  const state = configure(start(), { reforma: 'ejecutiva' });
+  const called = dissolveParliament(state);
+  const before = called.politics.electionHistory;
+  const banned = propose(called, { 'pluralidad-politica': 'prohibida' });
+  assert.deepEqual(banned.politics.parties, state.politics.parties);
+  assert.deepEqual(banned.civic.contacts, state.civic.contacts);
+  assert.deepEqual(eligibleElectionParties(banned), []);
+  assert.equal(banned.politics.nextScheduledElectionDate, null);
+  assert.equal(banned.politics.calledElectionDate, null);
+  assert.equal(projectCurrentPolls(banned.politics, banned.currentDate, []), null);
+  assert.equal(resolveGeneralElection(banned.politics, banned.currentDate, true, []), banned.politics);
+  assert.equal(banned.newsFeed.filter(item => item.id === 'resultado-reforma-1').length, 1);
+  assert.equal(banned.civic.pendingRepercussions.filter(item => item.id === 'repercusion-reforma-1').length, 1);
+  assert.ok(banned.civic.pendingRepercussions[0].relationships?.some(item => item.value < 0));
+  assert.ok(banned.civic.pendingRepercussions[0].organizationReactions?.entries.some(item => item.value < 0));
+  const days = advanceRealTimeMinutes({ ...banned, currentDate: called.politics.calledElectionDate! }, 1440);
+  assert.equal(days.shouldPause, false);
+  assert.deepEqual(days.nextState.politics.electionHistory, before);
+  const legalized = propose(days.nextState, { 'pluralidad-politica': 'libre' });
+  assert.equal(eligibleElectionParties(legalized).length, state.politics.parties.length);
+  const restored = dissolveParliament(legalized);
+  assert.ok(restored.politics.calledElectionDate);
+  assert.equal(restored.agenda.filter(item => item.kind === 'elecciones' && item.status === 'pending').length, 1);
+});
+
+test('la crónica publica cobertura crítica, favorable e informativa en las tres disposiciones de prensa', () => {
+  for (const prensa of ['garantizada', 'restringida', 'estatal'] as const) {
+    const state = configure(start(), { prensa });
+    const news = (['critica', 'favorable', 'informativa'] as const).map(editorialTone => nationalNews(state, {
+      id: `noticia-publica-${editorialTone}`, category: 'politica', headline: 'Valoración de una actuación pública',
+      summary: 'Cobertura del mismo hecho público', sourceOrganizationId: 'diario-nacional', editorialTone,
+    }));
+    const coverage = addNews(state, news);
+    assert.ok(news.every(item => coverage.newsFeed.some(published => published.id === item.id)));
+    assert.equal(addNews(coverage, news), coverage);
+    assert.equal(!!proposalUnavailable(state, 'vigilancia', 2), true);
+  }
+});
+
+test('la derrota ordinaria y la constitucional aplican puntos directos, mantienen relaciones explicables y se guardan una vez', t => {
+  attachStorage(t);
+  const initial = changeGovernmentPact(start(), 'sumar');
+  const ordinary = proposeBill(initial, 'iva', 24);
+  const bill = ordinary.civic.bills[0];
+  assert.ok(bill);
+  const withdrawn = withdrawParliamentaryMatter(ordinary, bill.id);
+  assert.equal(withdrawn.leader.popularity, initial.leader.popularity);
+  assert.deepEqual(withdrawn.civic.president.modifiers, initial.civic.president.modifiers);
+  assert.equal(castPlenaryVote(ordinary, bill.id), ordinary);
+
+  const reform = propose(start(), { 'forma-estado': 'republica', 'designacion-estado': 'parlamentaria' });
+  const pending = reform.constitution.pending[0];
+  const prepared = (state: GameState, text: { id: string; voteDate: string }, popularity = 60) => {
+    for (let i = 0; i < 10 && state.currentDate < text.voteDate; i++) state = simulateSingleDayStep(state).nextState;
+    assert.equal(state.civic.plenary.queue[0], text.id);
+    return { ...state, leader: { ...state.leader, popularity } };
+  };
+  for (const [vote, matter, minimum, maximum, newsId] of [
+    [ordinary, bill, 5, 10, `news-pleno-${bill.id}`],
+    [reform, pending, 25, 30, `resultado-${pending.id}`],
+  ] as const) {
+    let before = prepared(vote, matter);
+    const supporter = before.civic.contacts.find(person => person.postId === 'parlamentario-psoe')!;
+    if (matter.id === bill.id) before = { ...before, civic: { ...before.civic,
+      bills: before.civic.bills.map(item => ({ ...item, pledges: [supporter.id] })) } };
+    const rejected = castPlenaryVote(before, matter.id);
+    assert.equal(rejected.civic.plenary.result?.status, 'rechazada');
+    const loss = 60 - rejected.leader.popularity;
+    assert.ok(loss >= minimum && loss <= maximum);
+    assert.equal(rejected.civic.plenary.result.popularityChange, -loss);
+    assert.equal(rejected.civic.president.modifiers.at(-1)?.value, -loss);
+    assert.ok(popularityExplanation(rejected).modifiers.some(item => item.value === -loss));
+    assert.equal(rejected.newsFeed.find(item => item.id === newsId)?.popularityChange, -loss);
+    assert.equal(rejected.newsFeed.find(item => item.id === newsId)?.priority, matter.id === bill.id ? undefined : 'alta');
+    const changes = rejected.civic.contacts.flatMap(person => activeDefeatModifiers(person, rejected.currentDate));
+    assert.ok(changes.some(item => item.value <= -3 && item.reference));
+    assert.ok(new Set(changes.map(item => item.value)).size >= 3);
+    assert.ok(rejected.civic.contacts.some(person => person.familyRole && !activeDefeatModifiers(person, rejected.currentDate).length));
+    assert.equal(castPlenaryVote(rejected, matter.id), rejected);
+    const accepted = acknowledgeVote(rejected, matter.id);
+    assert.equal(castPlenaryVote(accepted, matter.id), accepted);
+    saveCampaign(accepted);
+    const loaded = loadCampaign()!;
+    assert.equal(loaded.leader.popularity, rejected.leader.popularity);
+    const advanced = advanceRealTimeMinutes(loaded, 1440).nextState;
+    assert.equal(advanced.civic.president.modifiers.filter(item => item.id === `derrota-parlamentaria-${matter.id}`).length, 1);
+    assert.ok(advanced.leader.popularity <= rejected.leader.popularity + 3);
+    const settled = advanceRealTimeMinutes(loaded, 3 * 1440).nextState;
+    assert.equal(settled.civic.president.modifiers.filter(item => item.id === `derrota-parlamentaria-${matter.id}`).length, 1);
+    assert.equal(settled.newsFeed.filter(item => item.id === newsId).length, 1);
+    assert.ok(settled.newsFeed.find(item => item.id === newsId)?.reaction);
+    assert.equal(settled.newsFeed.some(item => item.relatedNewsId === newsId), false);
+    const bounded = castPlenaryVote(prepared(vote, matter, 3), matter.id);
+    assert.equal(bounded.leader.popularity, 0);
+    assert.equal(bounded.civic.plenary.result?.popularityChange, -3);
+  }
+  const executed = propose(configure(start(), { reforma: 'ejecutiva' }), { prensa: 'restringida' });
+  assert.equal(executed.leader.popularity, initial.leader.popularity);
+  assert.equal(executed.civic.president.modifiers.length, 0);
 });
 
 test('guardado, carga, plenos y repercusiones conservan una trayectoria constitucional de varios años', t => {

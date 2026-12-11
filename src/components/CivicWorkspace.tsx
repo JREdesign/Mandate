@@ -19,6 +19,7 @@ import { Explain, ModifierRows } from './Explain';
 import { articleLabel, type ArticleId } from '../game/constitution/catalog';
 import { constitutionalLawConflict, ordinaryLawRoute } from '../game/constitution/ordinaryLaw';
 import { canExerciseExecutive, currentGovernment, partyRecognized } from '../game/constitution/rules';
+import { parliamentaryDefeatRisk } from '../game/parliamentaryDefeats';
 import './civic.css';
 import './presidency.css';
 
@@ -34,6 +35,7 @@ export interface LegislationActions {
 interface Props extends Omit<LegislationActions, 'onPropose'> {
   view: 'presidencia' | 'legislacion';
   onPickCandidate: (target: AppointmentTarget) => void;
+  onReference?: (reference: import('../game/types').NewsReference) => void;
 }
 const number = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 3 });
 const money = (n: number) => `${n > 0 ? '+' : ''}${number.format(n * 1000)} M$`;
@@ -97,7 +99,8 @@ export function MeasureEditor({ state, lawId, onPropose, onWithdraw, onAdvance, 
           <input aria-label={`Ajustar ${law.title}`} type="range" min={control.min} max={control.max} step={control.step} value={Number.isFinite(edited) ? edited : original} onChange={e => setEdited(Number(e.target.value))} /></div> : null}
     <div className="policy-cost"><Explain title="Consecuencias presupuestarias" content={<PolicyTooltip state={state} text={text} />}><span>Tesoro <b>{money(effects.budget)} / mes</b><small>{money(effects.budget * 12)} en doce meses</small></span></Explain></div>
     {!direct ? <div className="vote-forecast"><div className="civic-line"><h4>Previsión del Congreso</h4><span className={hasSimpleMajority(outlook.result) ? 'opinion-good' : 'opinion-bad'}>{hasSimpleMajority(outlook.result) ? 'Se aprobaría' : 'Se rechazaría'}</span></div>
-      <VoteStrip vote={outlook.result} /><p className="civic-muted">Mayoría simple · un empate rechaza el proyecto.</p></div>
+      <VoteStrip vote={outlook.result} /><p className="civic-muted">Mayoría simple · un empate rechaza el proyecto.</p>
+      <p className="parliament-risk">{parliamentaryDefeatRisk('ley')}</p></div>
       : <p className="civic-muted">Aprobación directa por el Ejecutivo · Art. 7.</p>}
     <div className="bill-submit">{pending ? <><button className="civic-primary" onClick={() => onAdvance(pending.id)}>Ir al pleno <ArrowRight size={14} /></button>
       <button className="civic-link" onClick={() => onWithdraw(pending.id)}>Retirar</button></> : <><button className="civic-primary" disabled={!!reason} onClick={() => onPropose(lawId, edited)}>{direct ? 'Aprobar por el Ejecutivo' : 'Proponer al Congreso'} <ArrowRight size={14} /></button>{reason && <small>{reason}</small>}</>}</div>
@@ -232,7 +235,7 @@ export function PublicOpinion({ state, onMeet, focusId }: Pick<LegislationAction
   </div>;
 }
 
-function Presidency({ state, onMeet, onPickCandidate }: Pick<Props, 'state' | 'onMeet' | 'onPickCandidate'>) {
+function Presidency({ state, onMeet, onPickCandidate, onReference }: Pick<Props, 'state' | 'onMeet' | 'onPickCandidate' | 'onReference'>) {
   const { leader, civic } = state;
   const party = state.politics.parties.find(item => item.id === leader.partyId);
   const { president, cabinet, contacts } = civic;
@@ -252,7 +255,8 @@ function Presidency({ state, onMeet, onPickCandidate }: Pick<Props, 'state' | 'o
       <section className="president-overview" aria-labelledby={`${headingId}-president`}>
         <div className="president-profile">
           <span className="audience-portrait president-portrait"><CharacterPortrait person={leader} />
-            <span className="portrait-affiliations"><AffiliationLogo {...party} name={leader.party} color={leader.partyColor} initials={leader.partyAcronym} focusable /></span>
+            <span className="portrait-affiliations"><AffiliationLogo {...party} name={leader.party} color={leader.partyColor} initials={leader.partyAcronym}
+              prohibited={!!party && !partyRecognized(state.constitution, party.id)} focusable /></span>
           </span>
           <div>
             <p className="president-office">{leader.title}</p>
@@ -264,7 +268,7 @@ function Presidency({ state, onMeet, onPickCandidate }: Pick<Props, 'state' | 'o
           <div>
             <dt>Popularidad</dt>
             <dd><Explain title="Popularidad" content={<>
-              <ModifierRows modifiers={approval.modifiers} />
+              <ModifierRows modifiers={approval.modifiers} onReference={onReference} />
               <span className="tooltip-copy">Objetivo actual {approval.value} %. La valoración pública se acerca a este objetivo cada día.</span>
             </>}>{number.format(leader.popularity)} %</Explain></dd>
           </div>
@@ -313,7 +317,7 @@ function Presidency({ state, onMeet, onPickCandidate }: Pick<Props, 'state' | 'o
           {staff.map(contact => <li key={contact.id}><ContactCard state={state} contact={contact} onMeet={onMeet} /></li>)}
           {vacantStaff.map(post => <li className="contact-row" key={post.postId}>
             <VacantPortrait className="contact-thumb" label={`Buscar candidato · ${post.role}`}
-              onSelect={() => onPickCandidate({ postId: post.postId })} />
+              onSelect={executive ? () => onPickCandidate({ postId: post.postId }) : undefined} />
             <span className="contact-identity"><strong>{post.role}</strong><small>Vacante</small></span>
           </li>)}
         </ul>
@@ -344,6 +348,7 @@ function Files({ state, onWithdraw, onAdvance, onMeet }: Props) {
               <small>{formatCalendarDateShort(record.date)} · {record.status}</small>
               {lawTitle(record)}
             </span></summary>
+            {record.popularityChange !== undefined && <p className="parliament-risk">Popularidad presidencial · {number.format(record.popularityChange)} pp</p>}
             {record.result && <>
               <VoteStrip vote={record.result} />
               <PartyDivision state={state} result={record.result} onMeet={onMeet} />

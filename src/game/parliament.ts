@@ -1,7 +1,7 @@
 import { addDays } from './calendar';
 import { lawTitle, clamp } from './policies';
 import { reformTitle, type PendingReform } from './constitution/model';
-import type { Division, GameState, PendingBill, ScheduledEvent, VoteResult } from './types';
+import type { Division, GameState, PendingBill, PoliticalParty, ScheduledEvent, VoteResult } from './types';
 
 export type ParliamentaryMatter = PendingBill | PendingReform;
 
@@ -19,9 +19,9 @@ export function matterTitle(matter: ParliamentaryMatter) {
 
 export function parliamentUnavailable(state: GameState, voteDate = addDays(state.currentDate, 7)) {
   if (state.politics.totalSeats <= 0) return 'El órgano parlamentario carece de miembros.';
-  if (state.politics.pendingInvestiture || state.politics.calledElectionDate
+  if (state.politics.calledElectionDate
       || (state.politics.nextScheduledElectionDate && voteDate >= state.politics.nextScheduledElectionDate)) {
-    return 'El Congreso debe renovar la legislatura o completar la investidura.';
+    return 'La votación deberá tramitarse en la próxima legislatura.';
   }
 }
 
@@ -53,4 +53,12 @@ export function countPartyVotes(byParty: Record<string, Division>): VoteResult {
     (vote, party) => ({ byParty, yes: vote.yes + party.yes, no: vote.no + party.no, abstain: vote.abstain + party.abstain }),
     { byParty, yes: 0, no: 0, abstain: 0 },
   );
+}
+
+export function leadingPartyVotes(parties: readonly PoliticalParty[], result: VoteResult) {
+  return parties.filter(party => result.byParty[party.id])
+    .sort((a, b) => b.seats - a.seats).slice(0, 3).map(party => {
+      const { yes, no, abstain } = result.byParty[party.id];
+      return { party, text: `${party.acronym} (${yes} sí, ${no} no y ${abstain} abst.)` };
+    });
 }

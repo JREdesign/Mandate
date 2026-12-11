@@ -98,7 +98,10 @@ test('a broken pact overrides pledges, blocks a minority, and a successful motio
   assert.ok(s.politics.calledElectionDate);
   assert.equal(s.agenda.filter(e => e.linkedEntityId === 'elecciones-por-censura').length, 1);
   assert.match(s.agenda.find(e => e.id === motion.id)!.notes!, /diputados respaldan/);
-  while (!s.politics.pendingInvestiture) s = simulateSingleDayStep(s).nextState;
+  assert.equal(s.politics.playerRole, 'oposicion');
+  const electionDate = s.politics.calledElectionDate;
+  while (s.currentDate < electionDate) s = simulateSingleDayStep(s).nextState;
+  assert.equal(s.politics.lastElection.date, electionDate);
   assert.deepEqual(s.politics.brokenPactIds, []);
 });
 
@@ -159,7 +162,6 @@ test('two full terms preserve offices, population turnover, polls and public ser
   let s = start(209);
   for (let i = 0; i < 3100; i++) {
     s = simulateSingleDayStep(s).nextState;
-    if (s.politics.pendingInvestiture) s = { ...s, politics: { ...s.politics, pendingInvestiture: false } };
     if (i % 365 === 0) consistentOffices(s);
     if (i === 1400) s = JSON.parse(JSON.stringify(s));
   }
