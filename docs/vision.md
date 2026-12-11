@@ -1,6 +1,8 @@
 # Visión de Mandate
 
-Mandate es un simulador de nación, política y sociedad, con una dimensión económica, territorial y geopolítica. La legitimidad democrática, las elecciones y el ejercicio del poder conviven con la economía, las instituciones y las relaciones internacionales. El país y su entorno evolucionan por las decisiones del jugador, la iniciativa de otros actores y los acontecimientos nacionales y mundiales.
+Mandate es un simulador de nación, política y sociedad con dimensiones económicas, territoriales, institucionales y geopolíticas. Su identidad surge de cómo se relacionan el ejercicio del poder, la legitimidad democrática, las elecciones, la economía, la diplomacia y los conflictos.
+
+A lo largo de años o décadas, el jugador gobierna un país vivo. Las decisiones del Gobierno transforman la economía y el territorio y afectan a la población y a la sociedad. Sus consecuencias se acumulan y condicionan las siguientes decisiones. Las instituciones, personalidades, organizaciones y países persiguen sus propios intereses. Los acontecimientos nacionales e internacionales también cambian las prioridades y las posibilidades del Gobierno.
 
 ## El mapa debe reflejar la historia de nuestra gestión
 
@@ -34,6 +36,10 @@ A lo largo de los años, las decisiones y los acontecimientos deben producir tra
 
 ## El mundo tiene iniciativa propia
 
-Las personalidades y organizaciones detectan problemas, identifican oportunidades, defienden intereses, presentan propuestas y reaccionan ante las decisiones o la inacción del Gobierno. Gobernar implica escuchar diagnósticos y propuestas, decidir qué prioridades atender y evaluar sus resultados en un país que sigue cambiando. [Iniciativa y demandas](iniciativa-y-demandas.md)
+Las personalidades, organizaciones, instituciones y países deben poder detectar problemas, identificar oportunidades, defender intereses, presentar propuestas y reaccionar ante las decisiones o la inacción del Gobierno. Gobernar implica escuchar diagnósticos y propuestas, decidir qué prioridades atender y evaluar sus resultados en un país que sigue cambiando. [Iniciativa y demandas](iniciativa-y-demandas.md)
+
+## Consecuencias públicas y memoria política
+
+La sociedad interpreta las decisiones del Gobierno según sus intereses y su experiencia. La valoración inicial puede cambiar al conocerse los resultados, y las decisiones relevantes pueden influir años después en la confianza, las demandas o el voto. El jugador debe poder entender esas consecuencias mediante indicadores, informes, prensa y asesoramiento, con el nivel de detalle que necesite para decidir. [Presidencia y sociedad](presidencia-y-sociedad.md) · [Interfaz](interfaz.md#profundidad-informativa)
 
 [Principios de diseño](principios-diseno.md) · [Modelo de simulación](simulacion.md) · [Registro de decisiones](decisiones.md)

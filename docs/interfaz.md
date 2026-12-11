@@ -24,9 +24,19 @@ La pantalla de inicio muestra el 1 de enero de 2027 como fecha fija para las par
 
 Las ventanas de gestión reutilizan `useDraggableWindow` para moverse desde el encabezado con puntero o con las flechas cuando el encabezado tiene el foco. Los controles del mapa, botones de cierre y filtros deben seguir accesibles. `Explain` permite desplegar factores e información al consultar un indicador o una entidad. Las fichas de ministerios combinan titular, secciones y pestañas. Presidencia conserva el presidente arriba, el gabinete en rejilla y la familia y el círculo cercano más abajo.
 
-Presenta primero el resumen y las acciones relevantes. Las tablas, gráficos, explicaciones y fichas amplían detalles cuando sean necesarios. Las referencias a personas, organizaciones, partidos, leyes y países abren sus fichas mediante identificadores. Las futuras empresas y entidades territoriales deben seguir el mismo criterio. Usa Personalidades para elegir interlocutores y candidatos, incluso cuando se llegue desde una vacante o un turno de agenda.
+Las referencias a personas, organizaciones, partidos, leyes y países abren sus fichas mediante identificadores. Las futuras empresas y entidades territoriales deben seguir el mismo criterio. Usa Personalidades para elegir interlocutores y candidatos, incluso cuando se llegue desde una vacante o un turno de agenda.
 
 Los avisos de mensajes privados están a la izquierda. La papelera se sitúa junto a cada mensaje. El aviso que pausa una partida por una reunión queda centrado y destaca la cita, la hora y la acción para iniciarla. [Presidencia y comunicaciones](presidencia-y-sociedad.md) · [Ventanas movibles](../src/components/useDraggableWindow.ts)
+
+## Profundidad informativa
+
+Presenta primero lo que el jugador necesita para situarse y actuar. Ante un cambio importante, debe poder identificar qué ocurre, sus causas principales, los territorios o colectivos afectados y las herramientas disponibles. Cuando haya una evaluación, muestra las consecuencias previsibles y las condiciones que pueden cambiar el resultado.
+
+1. **Información inmediata.** La barra, el mapa, el teletipo y los avisos destacan los principales indicadores, tendencias y hechos que requieren atención.
+2. **Información detallada.** Las fichas, explicaciones desplegables, tablas, informes, históricos, noticias y evaluaciones permiten consultar causas y desgloses. Enlaza las entidades y los datos de origen y muestra las perspectivas de los colectivos cuando aporten información para decidir.
+3. **Simulación interna.** El motor gestiona fórmulas, ponderaciones, probabilidades y restricciones. Las vistas traducen los factores determinantes a un diagnóstico comprensible y ofrecen acceso voluntario al detalle que resulte útil.
+
+Los informes de Jefatura de Gabinete y de los ministros, la prensa y las declaraciones de otros actores pueden explicar una misma situación desde perspectivas distintas. Distingue los hechos, las estimaciones y las valoraciones. La incertidumbre forma parte de decidir y se comunica junto con sus causas cuando sea posible. [Principios](principios-diseno.md#comprensibilidad-y-profundidad-accesible) · [Presidencia y sociedad](presidencia-y-sociedad.md#asesoramiento-y-lectura-electoral)
 
 ## Navegación principal
 

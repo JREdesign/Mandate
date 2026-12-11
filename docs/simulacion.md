@@ -2,7 +2,9 @@
 
 ## Comportamiento actual
 
-La campaña jugable se desarrolla en España desde el Gobierno. Los módulos políticos y cívicos conectan elecciones, pactos, leyes, opinión, personalidades, agenda y comunicaciones. El PIB, la población, el empleo y el desarrollo de España se calculan a partir de las 19 grandes regiones. Cada mes cambian sus cohortes, su empleo y la capacidad y producción de sus actividades. La simulación mundial conserva sus agregados y los acontecimientos pueden repercutir en la demanda y los precios de España. La cuenta fiscal de las medidas y la proyección del gasto ministerial utilizan los mecanismos actuales. [Arquitectura](arquitectura.md) · [Economía territorial](economia-territorial.md) · [Roadmap](roadmap.md)
+La campaña jugable se desarrolla en España desde el Gobierno. Los módulos políticos y cívicos conectan elecciones, pactos, leyes, opinión, personalidades, agenda y comunicaciones. El PIB, la población, el empleo y el desarrollo de España se calculan a partir de las 19 grandes regiones. Cada mes cambian sus cohortes, su empleo y la capacidad y producción de sus actividades. La simulación mundial conserva sus agregados y los acontecimientos pueden repercutir en la demanda y los precios de España. La cuenta fiscal de las medidas y la proyección del gasto ministerial utilizan los mecanismos actuales. [Arquitectura](arquitectura.md) · [Economía territorial](economia-territorial.md)
+
+El prototipo español ya incorpora sondeos, circunscripciones, reparto de escaños, elecciones e investidura. Sus fórmulas electorales son provisionales. Las obras públicas tienen cobertura de sus hitos y repercusiones diferidas por colectivo. Industria y Transporte generan iniciativas a partir de los balances y las obras. [Elecciones](#futuro-sistema-electoral) · [Construcción](construccion-infraestructuras.md#crónica-y-reacción-social) · [Iniciativas](iniciativa-y-demandas.md) · [Roadmap](roadmap.md)
 
 ## Diseño de destino
 
@@ -14,7 +16,7 @@ Todas las partidas nuevas empiezan el **1 de enero de 2027**. España es el prim
 
 ### Profundidad e incorporación de territorios
 
-El país jugable y los territorios incorporados dispondrán de economía regional, población, empleo y cualificación, actividades productivas, recursos, energía, empresas destacadas, presupuestos, ciudades y, en el futuro, infraestructuras. La profundidad incluye representantes, instituciones, personalidades, organizaciones y opinión pública.
+El país jugable y los territorios incorporados dispondrán de economía regional, población, empleo y cualificación, actividades productivas, recursos, energía, empresas destacadas, presupuestos, ciudades e infraestructuras. La profundidad incluye representantes, instituciones, personalidades, organizaciones y opinión pública.
 
 El resto del mundo evolucionará con agregados. Puede incluir PIB y crecimiento, población, inflación, deuda, tecnología, estabilidad, capacidad militar, producción, recursos estratégicos, comercio, gobernantes, relaciones y acontecimientos. Se actualiza a ese nivel mientras el detalle regional de un territorio extranjero puede permanecer almacenado.
 
@@ -24,7 +26,7 @@ Al incorporar un territorio, su estado detallado debe reflejar la evolución eco
 
 La unidad principal será la gran región, principalmente la comunidad autónoma o una división equivalente en España. Las provincias y otras subdivisiones sirven para el control, la geografía y la localización de actividades, recursos, ciudades e instalaciones.
 
-Cada gran región puede evolucionar en población, población activa, empleo, paro, cualificación, PIB, PIB por habitante, crecimiento, desarrollo y producción. Los cortes incluyen generación, consumo, extracción, reservas, emisiones y presión ambiental. Las empresas, las infraestructuras jugables, la opinión territorial detallada y los representantes regionales siguen en el [roadmap](roadmap.md).
+Cada gran región puede evolucionar en población, población activa, empleo, paro, cualificación, PIB, PIB por habitante, crecimiento, desarrollo y producción. Los cortes incluyen generación, consumo, extracción, reservas, emisiones y presión ambiental. Las fichas regionales reúnen obras e infraestructuras estratégicas. Las empresas, la opinión territorial detallada y los representantes regionales siguen en el [roadmap](roadmap.md). [Infraestructuras](construccion-infraestructuras.md#interfaz-y-límites)
 
 | Indicador nacional | Base territorial |
 | --- | --- |
@@ -87,7 +89,7 @@ La producción depende de insumos adecuados. El hierro abastece a la siderurgia,
 
 El suministro se reparte automáticamente. Las importaciones cubren demanda hasta sus techos de disponibilidad, y los excedentes se exportan hasta el límite exterior. El cierre mensual separa electricidad, combustibles, consumo final y dependencia energética. La electricidad puede abastecer a un territorio distinto del que la genera.
 
-Las instalaciones son entidades persistentes con conservación y cinco niveles de modernización. Usan la mano de obra de su propia actividad y su producción física determina el valor añadido que se registra en ella. Emisiones y presión local derivan de la operación. Sus cambios afectan a la atracción territorial, las inquietudes y las noticias. La construcción, el mantenimiento, la propiedad y las decisiones de modernización quedan para fases propias. [Recursos, energía y medio ambiente](recursos-energia-medioambiente.md)
+Las instalaciones son entidades persistentes con conservación y cinco niveles de modernización. Usan la mano de obra de su propia actividad y su producción física determina el valor añadido que se registra en ella. Emisiones y presión local derivan de la operación. Sus cambios afectan a la atracción territorial, las inquietudes y las noticias. Ya se puede construir, modernizar y rehabilitar instalaciones compatibles. La propiedad y la integración presupuestaria del mantenimiento quedan pendientes. [Recursos, energía y medio ambiente](recursos-energia-medioambiente.md) · [Construcción](construccion-infraestructuras.md)
 
 ### Trabajo, cualificación y migraciones
 
@@ -125,9 +127,45 @@ Las reformas constitucionales seguirán un procedimiento propio. Se ha acordado 
 
 ### Integración política y social
 
-Los cambios de la economía y el territorio repercuten cuando corresponda en la efectividad ministerial, las inquietudes, la satisfacción, la ideología, la popularidad, la intención de voto, las organizaciones, las personalidades, los partidos y las relaciones parlamentarias. El gabinete, la crónica y los acontecimientos nacionales e internacionales pueden comunicar esos efectos. Cada cambio material se registra una sola vez y puede generar varias lecturas o reacciones.
+Una decisión puede pasar por propuesta, aprobación, entrada en vigor y aplicación efectiva. En el modelo acordado, la ley ordinaria entra en vigor al aprobarse y su aplicación progresa según sus recursos y las condiciones del país. Una obra puede generar expectativas al aprobarse y cambiar la accesibilidad solo cuando se pone en servicio. Cada cambio material se registra una vez y puede originar distintas lecturas o reacciones.
+
+| Plano | Qué representa |
+| --- | --- |
+| Cobertura mediática | Cómo se conoce e interpreta públicamente un hecho, según su visibilidad, relevancia y alcance. |
+| Reacción inicial | Cambios de atención, apoyo, rechazo o confianza entre los actores afectados. Puede ser inmediata o diferida y responder a expectativas. |
+| Consecuencias materiales | Resultados efectivos en los sistemas que ejecutan o reciben la decisión. Pueden tardar meses o años y cambiar la valoración inicial. |
+| Memoria política futura | Valoraciones de hechos y resultados relevantes que persisten por colectivos, con un plazo propio e independiente de la crónica. |
+| Comportamiento electoral | Preferencias, participación y voto. Su futura revisión incorporará la situación presente y la trayectoria política acumulada. |
+
+Un mismo hecho puede activar varias de estas dimensiones cuando exista una causa identificable para cada una. La crónica, el gabinete y las organizaciones pueden comunicar el resultado sin volver a aplicar sus efectos. La memoria futura podrá actualizar una valoración cuando cambien los resultados observados. [Presidencia y sociedad](presidencia-y-sociedad.md) · [Integración técnica](arquitectura.md#integración-entre-sistemas)
+
+### Iniciativas y respuesta del Gobierno
 
 Al cerrar el mes, los detectores de Industria y Transporte buscan carencias, riesgos y oportunidades coherentes con los balances y las obras. La competencia del emisor ajusta la relevancia y su relación con la Presidencia influye en el tono. Un expediente puede seguir en consideración, entrar en ejecución o cerrarse por resultado, retirada o caducidad. La frecuencia y el enfriamiento dependen del calendario de juego. Las futuras reacciones de otros actores reutilizarán esos expedientes y su relación con las inquietudes. [Iniciativas](iniciativa-y-demandas.md)
+
+Los resultados de una decisión, los cambios del país y los problemas persistentes pueden originar iniciativas contrapuestas. La actuación o la inacción del Gobierno puede cambiar la situación y dar pie a otras demandas, conversaciones o reacciones públicas si los afectados tienen motivos para intervenir. El estado de la situación determina el resultado del expediente, incluida su resolución por una vía distinta de la recomendada. [Iniciativa y demandas](iniciativa-y-demandas.md)
+
+### Futuro sistema electoral
+
+El sistema electoral tendrá una fase propia para revisar y desarrollar los siguientes aspectos del prototipo.
+
+- Presentación de candidaturas y requisitos para concurrir.
+- Campañas, programas, promesas y encuestas.
+- Intención de voto, participación, abstención y comportamiento electoral, incluida la distribución territorial del voto.
+- Sistemas electorales de distintos países, formación de gobiernos y continuidad de la partida desde la oposición.
+
+La situación presente y la trayectoria política acumulada podrán influir en el voto y la participación. El diseño distinguirá estas señales antes de definir cómo se relacionan.
+
+| Concepto | Qué representa |
+| --- | --- |
+| Popularidad presidencial | Valoración del gobernante. |
+| Satisfacción ciudadana | Valoración de la situación o la gestión en un asunto. |
+| Afinidad ideológica | Cercanía a posiciones y propuestas en distintas dimensiones políticas. |
+| Confianza política | Expectativa de fiabilidad de dirigentes, partidos o instituciones. |
+| Memoria política | Valoración acumulada de decisiones y acontecimientos relevantes para un colectivo. |
+| Intención de voto | Preferencia electoral estimada en un momento dado. |
+
+Los sondeos, los ministros, los dirigentes del partido, los medios y el jefe de gabinete podrán ayudar a interpretar el apoyo electoral. El jugador debe poder identificar las causas principales de sus cambios y comprender razonablemente una derrota. Las fórmulas, ponderaciones y formas de comunicar esos factores se definirán en esa fase. [Presidencia y sociedad](presidencia-y-sociedad.md#asesoramiento-y-lectura-electoral) · [Interfaz](interfaz.md#profundidad-informativa)
 
 ### Construcción estratégica
 

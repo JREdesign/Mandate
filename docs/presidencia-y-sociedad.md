@@ -18,15 +18,39 @@ La bandeja privada agrupa avisos de Jefatura de Gabinete y de otros interlocutor
 
 Los titulares de Industria y Transporte asesoran por iniciativa propia a partir de balances y obras. La competencia ajusta el umbral práctico de relevancia y la relación con la Presidencia influye en la comunicación. Se conserva el cargo de emisión y el estado del expediente al sustituir al ministro. Las inquietudes, el apoyo al Gobierno y los mensajes siguen siendo registros distintos.
 
-Los medios del escenario cubren las obras aprobadas y sus hitos relevantes. Tras un intervalo de juego, los colectivos interesados pueden respaldar o criticar la obra por motivos distintos. Sus posiciones afectan temporalmente a su valoración del Gobierno y la cobertura registra los cambios en las inquietudes y la popularidad. Los avisos ministeriales de retraso siguen su expediente de iniciativa y usan el mismo criterio de obra ralentizada. [Crónica y reacción social](construccion-infraestructuras.md#crónica-y-reacción-social)
-
-Los futuros representantes territoriales, organizaciones sociales, empresas, oposición y dirigentes extranjeros compartirán el sistema para peticiones, negociaciones y demandas. Las distintas prioridades podrán generar recomendaciones contrapuestas. La agenda y la crónica admitirán sus futuras reuniones y reacciones públicas. Manifestaciones y huelgas tendrán una fase específica. [Iniciativa y demandas](iniciativa-y-demandas.md)
-
 Una destitución confirmada deja el puesto vacante hasta que se cubra mediante un nombramiento. Los ministerios vacantes aplican una capacidad de gestión del 50 %. La competencia, la integridad y la interlocución fijan la capacidad del titular. Esa capacidad determina el ritmo de ejecución de nuevas medidas. La calibración actual usa 28 días de referencia al 100 % y 56 días al 50 %. El texto vigente y su presupuesto se registran al aprobarse. Los efectos de ejecución se aplican diariamente y una reforma posterior ajusta la parte pendiente.
 
 La población se reparte en cinco tramos por eje económico y social. Las distribuciones se inicializan según el escenario y evolucionan semanalmente. La implementación de leyes, la situación económica y social, la influencia mediática y los modificadores de comunicación aportan presiones acotadas. Sus cambios influyen en las preferencias legislativas, la posición de las organizaciones y la intención de voto. El panel de Opinión pública conserva cortes mensuales.
 
-La limpieza diaria aplica una ventana móvil de tres meses de calendario a noticias, mensajes, avisos, reuniones cerradas y respuestas ordinarias. También retira los modificadores vencidos. Se conservan las citas y repercusiones pendientes, el estado territorial, las relaciones y las reformas. El histórico electoral mantiene hasta ocho convocatorias. Las personalidades retiradas se archivan y se mantienen mientras un registro vigente las referencie.
+## Repercusión pública y mediática
+
+El diseño de cada actuación gubernamental evalúa su posible conocimiento público y las consecuencias políticas y sociales. Una decisión puede recibir cobertura favorable, desfavorable o informativa. Los colectivos pueden apoyar, criticar o pasar por alto el mismo hecho según sus intereses, el territorio afectado y las circunstancias. La cobertura, su alcance y su frecuencia dependen de la relevancia y de la información disponible. Un despacho puede informar sin que cambie la popularidad.
+
+La crónica comunica los hechos públicos y enlaza las fichas y expedientes que los explican. La agenda conserva el turno y la visibilidad de las reuniones. Los asuntos privados se tratan en su canal y adquieren dimensión pública cuando se divulgan. La cobertura distingue los hechos confirmados de los rumores de una filtración. Las actuaciones menores pueden agruparse. [Principios](principios-diseno.md#repercusión-pública-y-mediática-universal)
+
+Las obras públicas ya ofrecen un caso de aplicación. Los medios del escenario cubren las obras aprobadas y sus hitos relevantes. Tras un intervalo de juego, los colectivos interesados pueden respaldar o criticar la obra por motivos distintos. Sus posiciones afectan temporalmente a su valoración del Gobierno y el despacho recoge los cambios en las inquietudes, la satisfacción y la popularidad. Los avisos ministeriales de retraso siguen su expediente de iniciativa y usan el mismo criterio de obra ralentizada. [Crónica y reacción social](construccion-infraestructuras.md#crónica-y-reacción-social)
+
+El desarrollo futuro de los medios podrá incorporar línea editorial, alcance, credibilidad, independencia e intereses propios. La libertad de prensa, la censura y el control gubernamental de los medios tendrán su desarrollo correspondiente. [Roadmap](roadmap.md)
+
+## Memoria política pendiente
+
+La limpieza diaria actual aplica una ventana móvil de tres meses de calendario a noticias, mensajes, avisos, reuniones cerradas y respuestas ordinarias. También retira los modificadores vencidos. Se conservan los hitos históricos, las citas y repercusiones pendientes, el estado territorial, las relaciones y las reformas. El histórico electoral mantiene hasta ocho convocatorias. Las personalidades retiradas se archivan y se mantienen mientras un registro vigente las referencie.
+
+La memoria política futura conservará de forma compacta la valoración que los colectivos hagan de decisiones y acontecimientos relevantes. Tendrá su propia persistencia, independiente de la presencia de la noticia en la crónica y de la duración de la reacción inicial. Puede abarcar meses o años según la importancia del hecho, los intereses de los afectados y los resultados observados. Una decisión inicialmente popular puede perder respaldo si sus resultados son malos, y una decisión impopular puede ganar reconocimiento al demostrar su eficacia.
+
+Esta valoración podrá influir en popularidad, confianza, intención de voto, participación, relaciones con partidos y organizaciones, demandas, movilizaciones y valoración histórica de un Gobierno. Cada efecto conservará su causa y su momento de aplicación. Quedan por definir qué se recuerda, durante cuánto tiempo, cómo se actualiza y cómo influye sobre el comportamiento electoral. [Integración política y social](simulacion.md#integración-política-y-social) · [Futuro sistema electoral](simulacion.md#futuro-sistema-electoral)
+
+## Asesoramiento y lectura electoral
+
+Jefatura de Gabinete ya informa por la bandeja privada de las inquietudes, la satisfacción, la popularidad y los cambios relevantes de intención de voto junto al contexto parlamentario y de agenda. Los ministros de Industria y Transporte aportan recomendaciones basadas en los resultados de su cartera. Sus comunicaciones enlazan la información y las actuaciones disponibles. [Iniciativa y demandas](iniciativa-y-demandas.md)
+
+En la futura fase electoral, los sondeos, ministros, dirigentes del partido, medios, otras personalidades y el jefe de gabinete podrán explicar qué factores pesan en la evolución del apoyo y la participación. La popularidad presidencial, la satisfacción, la afinidad ideológica, la confianza, la memoria y la intención de voto se interpretarán por separado. Sus causas podrán mostrarse mediante los indicadores e informes que resulten útiles. El jugador debe poder interpretar una caída del apoyo o una derrota con información suficiente, incluidas las limitaciones de las estimaciones. [Futuro sistema electoral](simulacion.md#futuro-sistema-electoral) · [Profundidad informativa](interfaz.md#profundidad-informativa)
+
+## Demandas sociales
+
+Sindicatos, asociaciones, empresarios, representantes territoriales, oposición y dirigentes extranjeros compartirán el registro de iniciativas para sus peticiones, negociaciones y demandas. Las distintas prioridades podrán generar propuestas contrapuestas. La agenda y la crónica podrán enlazar las reuniones y las reacciones públicas a sus expedientes, según su visibilidad.
+
+El prototipo ya contempla sucesos y efectos básicos de protestas y huelgas. Las manifestaciones, huelgas y otras movilizaciones tendrán un desarrollo específico que podrá reflejar intereses, demandas persistentes, negociación y reacción a la actuación o inacción del Gobierno. [Iniciativa y demandas](iniciativa-y-demandas.md) · [Roadmap](roadmap.md)
 
 ## Dirigentes extranjeros
 

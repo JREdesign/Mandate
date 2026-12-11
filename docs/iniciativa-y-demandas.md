@@ -28,12 +28,26 @@ La autoría original se conserva al sustituir al titular. Los nuevos avisos usan
 
 Las pruebas obtuvieron una recomendación de alta velocidad Guadalajara–Madrid, una propuesta de modernización de El Perdón y un aviso de retraso de un parque solar. El caso de estrés eléctrico introdujo un déficit del 12 % y verificó que el expediente se resolvía al recuperar el suministro. En el ensayo de 240 cierres con obras se emitieron 50 avisos, con un máximo de dos por cierre. Al terminar quedaban 9 expedientes activos y 11 en total. [Pruebas](../src/game/initiatives.test.ts) · [Ensayo de obra](construccion-infraestructuras.md#comprobaciones)
 
+## Actualización pendiente de las recomendaciones
+
+La revisión actual comprueba periódicamente la situación y el estado del expediente. Un mensaje de seguimiento puede resumir una observación nueva mientras el expediente conserva los hechos y la actuación de la propuesta inicial. Al abrir el expediente desde ese mensaje, la acción disponible sigue vinculada a la propuesta original. [Revisión y comunicaciones](../src/game/initiatives.ts) · [Ficha de iniciativa](../src/components/InitiativeDetails.tsx)
+
+La mejora pendiente distingue cinco elementos del mismo expediente.
+
+- **Situación real.** El problema u oportunidad y su estado en las fuentes de la simulación.
+- **Propuesta original.** La actuación sugerida al abrir el expediente, con su fecha, emisor y justificación.
+- **Historial de recomendaciones.** Cambios de criterio y propuestas comunicadas en el tiempo.
+- **Evaluación vigente.** El análisis de los datos y opciones bajo las condiciones actuales.
+- **Actuación recomendada.** La opción que se aconseja estudiar ahora, si la evaluación respalda alguna.
+
+La propuesta original se conserva como antecedente. La evaluación y la recomendación vigentes deberán poder cambiar cuando cambien los datos, de forma independiente de la frecuencia de los avisos. Los nuevos mensajes enlazarán el mismo expediente y serán coherentes con su recomendación vigente. Los anteriores se podrán interpretar según su fecha. Si una opción pierde validez, el jugador debe poder consultar la evaluación actual, reconsiderar la recomendación o descartarla. Quedan por decidir la frecuencia de actualización y el detalle que se conservará en el historial. [Deuda técnica](roadmap.md#c-actualización-de-iniciativas)
+
 ## Extensiones de diseño aprobadas
 
 - Sindicatos y asociaciones podrán formular reivindicaciones a partir de sus colectivos, intereses e inquietudes. Sus peticiones podrán competir entre sí.
 - Los representantes territoriales podrán reclamar inversiones y servicios, y la oposición podrá plantear alternativas, críticas y reformas según sus prioridades.
 - Empresas, acreedores, científicos y otros colectivos podrán presentar peticiones, condiciones o propuestas de inversión.
 - Líderes extranjeros y organizaciones internacionales podrán usar el mismo registro para ofertas de suministro, acuerdos, negociaciones y exigencias.
-- Las manifestaciones y huelgas tendrán una fase propia. Las futuras movilizaciones podrán vincularse a situaciones e iniciativas persistentes.
+- Las manifestaciones, huelgas y otras movilizaciones tendrán un desarrollo propio. Podrán vincularse a situaciones e iniciativas persistentes, a partir de los sucesos básicos del prototipo.
 
-Al incorporar un sistema, identifica qué situaciones observables pueden generar iniciativas y qué actores pueden interesarse por ellas. Usa el registro común y los canales existentes. Las conductas específicas de estos colectivos, sus reacciones públicas por inacción y las negociaciones avanzadas quedan para sus fases. [Presidencia y sociedad](presidencia-y-sociedad.md) · [Roadmap](roadmap.md)
+En el diseño y la aceptación de cada nuevo sistema, identifica qué problemas, oportunidades y situaciones persistentes pueden generar iniciativas, qué actores tienen motivos y competencias para intervenir y cómo se verificará el resultado. Reutiliza el registro común, las evaluaciones del sistema de origen y los canales existentes según la visibilidad de la iniciativa. Registra como dependencias las conductas y conexiones reservadas para otras fases. [Criterios de aceptación](principios-diseno.md#revisión-de-diseño-y-aceptación) · [Presidencia y sociedad](presidencia-y-sociedad.md) · [Roadmap](roadmap.md)

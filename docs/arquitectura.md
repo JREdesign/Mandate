@@ -1,6 +1,6 @@
 # Arquitectura técnica
 
-La descripción técnica corresponde a la copia local revisada el 10 de diciembre de 2026. Incluye la economía territorial, los balances físicos, el motor de obras y las iniciativas ministeriales de Fase 4.1. El [roadmap](roadmap.md) recoge el estado de desarrollo y el [modelo de simulación](simulacion.md) describe el diseño de destino.
+La descripción técnica corresponde a la copia local revisada el 11 de diciembre de 2026. Incluye la economía territorial, los balances físicos, el motor de obras, las iniciativas ministeriales y la consulta y repercusión de las obras públicas. La sección de integración recoge las orientaciones aprobadas en la Fase 4.2. El [roadmap](roadmap.md) distingue lo disponible del diseño pendiente.
 
 ## Tecnologías y estructura
 
@@ -29,7 +29,7 @@ El mapa usa D3 Geo y TopoJSON sobre Canvas 2D con capas SVG y controles HTML. Lu
 | Sistema | Módulos y relación con el resto de la campaña |
 | --- | --- |
 | Reloj y calendario | `calendar.ts` resuelve el calendario gregoriano, los intervalos y los eventos diarios. `simulation.ts` avanza por minutos o por pasos rápidos de día, semana y mes. `App` ejecuta los intervalos y detiene el reloj según el resultado. |
-| Política y elecciones | `politics.ts` reúne partidos, circunscripciones, reparto D’Hondt, intención de voto y legislaturas. `governance.ts` tramita pactos, rupturas, censura y disolución. Los resultados cambian los escaños y abren la investidura. |
+| Política y elecciones | `politics.ts` reúne partidos, circunscripciones, reparto D’Hondt, intención de voto y legislaturas del prototipo español. `governance.ts` tramita pactos, rupturas, censura y disolución. Los resultados cambian los escaños y abren la investidura. La revisión electoral tendrá una [fase propia](simulacion.md#futuro-sistema-electoral). |
 | Parlamento y legislación | `measures.ts` define las medidas. `policies.ts` calcula valores y efectos. `legislation.ts` consulta apoyos y reacciones, agenda plenos y registra la votación, el texto vigente y el historial. `meetings.ts` comparte la negociación parlamentaria con las relaciones personales. |
 | Ministerios y ejecución | `ministries.ts` y `ministrySections.ts` definen las 17 carteras y sus secciones. `ministryData.ts` proyecta el gasto y obtiene la actividad para cada ficha. `policyExecution.ts` calcula la efectividad del titular y aplica los impactos materiales pendientes. |
 | Personalidades y afiliaciones | `characters.ts` y `personalities.ts` inicializan y clasifican los contactos. `affiliations.ts` mantiene afiliaciones independientes. `personnel.ts` aplica nombramientos, ceses, vacantes y relevos. `foreignLeaders.ts` vincula los cortes de `foreignLeaderData.ts` con países y cargos. |
@@ -72,6 +72,17 @@ La carga de una partida conserva sus reservas y balances. Una instalación añad
 - Reutiliza módulos y componentes donde compartan comportamiento. Mantén las dependencias dirigidas y evita la lógica circular y las abstracciones para necesidades aún indefinidas.
 
 [Principios de diseño](principios-diseno.md) · [Decisiones vigentes](decisiones.md)
+
+## Integración entre sistemas
+
+Cada módulo de simulación calcula sus cambios de estado y publica los resultados que otros sistemas necesitan. Usa fechas del juego e identificadores estables para vincular decisiones, hechos y efectos. Un mismo hito puede aparecer en una ficha, una noticia y un mensaje, con una única fuente para su estado y sus cifras. Por ejemplo, la crónica de un retraso y el aviso ministerial usan el mismo criterio de obra ralentizada. La cobertura se vincula al proyecto y su reacción diferida se resuelve en la cola común. [Construcción](construccion-infraestructuras.md#crónica-y-reacción-social)
+
+- Los detectores de **iniciativas** consultan balances, expedientes y evaluaciones de sus sistemas de origen. El registro compartido gestiona emisores, objetivos y seguimiento. Las ampliaciones reutilizarán esa estructura y la frecuencia adecuada en el reloj de juego. La bandeja ya entrega avisos ministeriales. La agenda y la crónica podrán enlazar las reuniones y los pronunciamientos de otros actores cuando proceda. [Iniciativa y demandas](iniciativa-y-demandas.md)
+- Para extender la **repercusión pública** reutiliza la crónica y las referencias de `news.ts` y la programación de `repercussions.ts`. Un hecho puede tener cobertura y efectos de distinta magnitud o en momentos diferentes. Define su visibilidad y qué actores conocen el hecho. Registra cada consecuencia en el módulo que la aplica y usa la misma referencia si varias vistas la explican. [Repercusiones públicas](presidencia-y-sociedad.md#repercusión-pública-y-mediática)
+- La futura **memoria política** tendrá una persistencia independiente de la crónica y de los modificadores transitorios. Los agregados por colectivos deben conservar el contexto relevante con un coste adecuado para campañas largas. La evolución electoral podrá consultar esas valoraciones junto con la situación presente, con ponderaciones, vigencia y criterios de actualización todavía por diseñar. [Memoria](presidencia-y-sociedad.md#memoria-política-pendiente) · [Elecciones](simulacion.md#futuro-sistema-electoral)
+- La **presentación** toma sus cifras de consultas al mismo estado que usa el motor. Los cálculos conservan su responsabilidad en la simulación. La interfaz resume resultados y expone causas, restricciones o márgenes de incertidumbre cuando ayudan a decidir. Las explicaciones y los informes reutilizan los datos y las referencias de la ficha original. [Profundidad informativa](interfaz.md#profundidad-informativa)
+
+Las conexiones futuras se documentan al revisar cada fase. Conserva los puntos en los que podrán incorporarse y comprueba que las reacciones programadas y los efectos materiales se aplican una sola vez. [Criterios de aceptación](principios-diseno.md#revisión-de-diseño-y-aceptación)
 
 ## Limitaciones observadas
 

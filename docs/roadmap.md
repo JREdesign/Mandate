@@ -1,6 +1,10 @@
 # Roadmap de Mandate
 
-Estado de la copia local revisada el 10 de diciembre de 2026. El [registro de decisiones](decisiones.md) conserva los acuerdos y el [modelo de simulación](simulacion.md) describe su funcionamiento previsto. La planificación orienta las tareas que se autoricen de forma expresa.
+Estado de la copia local revisada el 11 de diciembre de 2026. El [registro de decisiones](decisiones.md) conserva los acuerdos y el [modelo de simulación](simulacion.md) describe su funcionamiento previsto. La planificación orienta las tareas que se autoricen de forma expresa.
+
+## Fase 4.2 · Consolidación documental
+
+La Fase 4.2 queda completada como consolidación documental. Reúne la visión, los nueve principios permanentes y los criterios de aceptación de las próximas fases. Las decisiones D-072 a D-076 recogen la repercusión pública, la memoria política, la comprensibilidad y la revisión electoral. [Visión](vision.md) · [Principios](principios-diseno.md) · [Decisiones](decisiones.md#aprobada) · [Directrices](../AGENTS.md)
 
 ## Funcionalidades implementadas
 
@@ -9,10 +13,10 @@ Estado de la copia local revisada el 10 de diciembre de 2026. El [registro de de
 | Campaña | España desde el Gobierno. Las partidas nuevas empiezan el 1 de enero de 2027. La opción de continuar carga la fecha guardada. | El modo Oposición aparece como opción futura. [Simulación](simulacion.md#escenario-único) |
 | Mapa y división territorial | Mapa mundial, búsqueda, fichas y atlas provincial. Capitales mundiales, las 50 capitales provinciales españolas y otras ciudades bajo control del jugador. Selector de capas con leyenda en color y marcadores de generación eléctrica, gran industria y yacimientos. | Las 19 regiones españolas muestran economía, población y balances. Los núcleos urbanos actuales proceden de catálogos. [Atlas](mapa.md) |
 | Control territorial | Unidades mínimas, controladores por identificador, herencia de control regional anterior y visualización del reparto. | La transferencia existe como operación interna probada. Quedan por desarrollar sus mecanismos jugables y la incorporación económica. [Atlas](mapa.md) |
-| Política, partidos y elecciones | Partidos y encuestas, circunscripciones y D’Hondt, elecciones ordinarias y anticipadas, escaños, legislaturas, pactos, moción de censura e investidura. | Reglas del prototipo español y Congreso de 350 escaños. [Arquitectura](arquitectura.md) |
+| Política, partidos y elecciones | Partidos y encuestas, circunscripciones y D’Hondt, elecciones ordinarias y anticipadas, escaños, legislaturas, pactos, moción de censura e investidura. | Reglas provisionales del prototipo español con Congreso de 350 escaños. [Futuro sistema electoral](simulacion.md#futuro-sistema-electoral) |
 | Parlamento y leyes | Hemiciclo, debate y plenos, catálogo de valores y variantes, reacción de grupos, negociación y votación ordinaria por mayoría simple. Historial de proyectos y texto vigente con ejecución gradual. | Una medida admite un valor o índice de variante. Constitución ofrece un acceso informativo para el sistema futuro. [Arquitectura](arquitectura.md) |
 | Ministerios y cargos | 17 carteras con secciones, leyes asociadas, gasto estimado, efectividad del titular, vacantes, nombramientos, destituciones y relevo de cargos. | Industria y Transporte gestionan proyectos propios en Construcción y Operaciones. [Presidencia](presidencia-y-sociedad.md) · [Interfaz](interfaz.md) |
-| Personalidades y organizaciones | Directorios, cargos y afiliaciones, relaciones, portavoces, organizaciones con intereses y movilización, y jefaturas extranjeras de los cortes de 2026. | Los cargos extranjeros usan catálogos fechados. La simulación institucional detallada se concentra en España. [Presidencia](presidencia-y-sociedad.md) |
+| Personalidades y organizaciones | Directorios, cargos y afiliaciones, relaciones, portavoces, organizaciones con intereses y estados básicos de movilización, y jefaturas extranjeras de los cortes de 2026. | Los cargos extranjeros usan catálogos fechados. La simulación institucional detallada se concentra en España. [Presidencia](presidencia-y-sociedad.md) |
 | Inquietudes, popularidad e ideología | Preocupación y satisfacción por tema, factores de aprobación, relación con las encuestas, dos ejes ideológicos y repercusiones diferidas. | Los índices y coeficientes representan la calibración del modelo vigente. [Presidencia](presidencia-y-sociedad.md) |
 | Agenda, reuniones y mensajes | Calendario gregoriano, reloj continuo y avance rápido, turnos, invitaciones, reuniones públicas o discretas y mensajes privados. La copia local permite borrar mensajes y muestra un aviso central al detenerse por una cita. | Las acciones personales dependen del cargo, las relaciones y el contexto. [Presidencia](presidencia-y-sociedad.md) |
 | Noticias e internacional | Despachos nacionales y mundiales, teletipo, crónica con enlaces internos, noticias de seguridad y directorio de países. | Organizaciones internacionales enumera bloques del escenario y Conflictos muestra noticias de seguridad. Las instituciones internacionales y los conflictos jugables están en fases futuras. [Interfaz](interfaz.md) |
@@ -31,7 +35,10 @@ Estado de la copia local revisada el 10 de diciembre de 2026. El [registro de de
 - **Producción y empresas.** Empresas destacadas y representantes, intervención sobre sectores y empresas, subvenciones y exenciones específicas, nacionalizaciones y privatizaciones, y propiedad pública, privada y mixta.
 - **Trabajo y migración.** Política migratoria y restricciones laborales ligadas a la ejecución de obras e infraestructuras.
 - **Estado.** Constitución adaptable con reformas por mayoría de dos tercios en el modelo inicial. Los artículos y las reglas concretas se diseñarán en una fase propia.
-- **Actores autónomos.** Demandas sindicales y asociativas, iniciativa de representantes territoriales, empresas, oposición, dirigentes extranjeros y organizaciones internacionales. Las manifestaciones y huelgas tendrán un desarrollo específico. [Iniciativas](iniciativa-y-demandas.md)
+- **Actores autónomos.** Demandas sindicales y asociativas, iniciativa de empresarios, representantes territoriales, oposición, dirigentes extranjeros y organizaciones internacionales. Las manifestaciones, huelgas y otras movilizaciones tendrán un desarrollo específico. [Iniciativas](iniciativa-y-demandas.md)
+- **Repercusión pública.** Evaluar su relevancia, alcance y visibilidad en todos los sistemas y extender la cobertura y las reacciones por colectivos donde corresponda. [Repercusiones públicas](presidencia-y-sociedad.md#repercusión-pública-y-mediática)
+- **Memoria política.** Conservar valoraciones colectivas de hechos y resultados relevantes con persistencia propia. Quedan por definir la selección, intensidad, duración y actualización de los recuerdos, así como su influencia sobre voto y participación. [Memoria](presidencia-y-sociedad.md#memoria-política-pendiente)
+- **Elecciones.** Revisar el prototipo en una fase específica que incluya candidaturas, campañas, comportamiento electoral, sistemas nacionales, formación de gobiernos y continuidad desde la oposición. Las fórmulas y los mecanismos de información se concretarán en esa fase. [Futuro sistema electoral](simulacion.md#futuro-sistema-electoral)
 
 [Modelo de simulación](simulacion.md) · [Decisiones aprobadas](decisiones.md#aprobada)
 
@@ -42,15 +49,31 @@ Estado de la copia local revisada el 10 de diciembre de 2026. El [registro de de
 - **Energía y comercio.** Comercio interior y exterior detallado, formación de precios, contratos, redes, almacenamiento y cadenas de transformación ampliadas.
 - **Economía pública.** Ingresos, gastos, presupuestos estatales y asignaciones ministeriales, financiación, déficit, deuda, tesorería, moneda y presentación de magnitudes.
 - **Constitución y legislación.** Catálogo de artículos, variantes, reglas institucionales, competencias territoriales y autonomía, compatibilidad constitucional, dependencias entre leyes y duraciones de ejecución específicas.
-- **Demografía, obras e interfaz.** Umbrales urbanos, parámetros de evolución y de construcción e indicadores definitivos de la barra superior.
+- **Demografía, obras e interfaz.** Umbrales urbanos, ritmos de crecimiento, parámetros de coste y plazo base de obra e indicadores definitivos de la barra superior.
 
 [Cuestiones abiertas](decisiones.md#pendiente-de-debate)
 
+## Deuda técnica
+
+### B. Capacidad constructiva
+
+Revisar la cuota actual del 23 % del empleo regional de construcción para que la capacidad responda a la inversión, a la formación, a la contratación y a la movilidad. Diseñar frentes simultáneos para que los tramos con recursos puedan avanzar ante una escasez localizada, dentro de los límites de personal, materiales y financiación. [Capacidad constructiva](construccion-infraestructuras.md#capacidad-constructiva-pendiente)
+
+### C. Actualización de iniciativas
+
+Conservar la propuesta original y el historial de recomendaciones en el expediente. Actualizar la evaluación y la actuación recomendada según la situación real, con mensajes coherentes con el expediente y acciones adecuadas a la evaluación vigente. [Actualización de recomendaciones](iniciativa-y-demandas.md#actualización-pendiente-de-las-recomendaciones)
+
+## Siguiente fase propuesta
+
+**Empresas, propiedad e intervención económica** es la siguiente fase propuesta. Parte del diseño de empresas destacadas, formas de propiedad y herramientas de intervención. La valoración y los mecanismos concretos deberán definirse como parte de su alcance. El orden de las ampliaciones posteriores sigue abierto. [Modelo de empresas](simulacion.md#empresas-intervención-y-propiedad)
+
 ## Futuras ampliaciones
 
-- Ampliar el catálogo de infraestructuras construibles sobre el mapa y desarrollar la fundación de núcleos urbanos.
-- Desarrollar exploración, mantenimiento, ampliación y modernización de instalaciones. Concretar el árbol científico y las vías de acceso a tecnología.
-- Desarrollar empresas y propiedad, intervención económica, presupuesto, representantes territoriales, evolución de ciudades e indicadores nacionales definitivos.
+- Ampliar progresivamente el inventario inicial de infraestructuras estratégicas y el catálogo de obras construibles. Desarrollar la fundación de núcleos urbanos en su fase correspondiente. [Construcción](construccion-infraestructuras.md#interfaz-y-límites)
+- Desarrollar el mantenimiento, el deterioro periódico y la integración presupuestaria de los costes de conservación. [Construcción](construccion-infraestructuras.md#interfaz-y-límites)
+- Desarrollar la exploración y ampliar el alcance de las actuaciones sobre instalaciones. Concretar el árbol científico y las vías de acceso a tecnología.
+- Desarrollar presupuesto, representantes territoriales, evolución de ciudades e indicadores nacionales definitivos.
+- Definir las características propias de los medios de comunicación y desarrollar la libertad de prensa, la censura y el control gubernamental. [Repercusiones públicas](presidencia-y-sociedad.md#repercusión-pública-y-mediática)
 - Desarrollar otros países jugables y profundizar en el control, la ocupación, la soberanía y la integración territorial.
 - Ampliar la diplomacia, las organizaciones internacionales y transnacionales, los acuerdos comerciales, las sanciones y los embargos.
 - Desarrollar las mecánicas militares y territoriales previstas cuando se apruebe su alcance.

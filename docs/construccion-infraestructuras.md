@@ -32,6 +32,14 @@ Para un corredor de longitud geodésica `L` en kilómetros, la obra base a 80 km
 
 Por cada mil millones USD de trabajo lineal se requieren 1.050.000 t de áridos, 16.000 t de derivados, 1.100 t de cobre y 27.000 MWh. La obra puntual usa otros coeficientes en el mismo módulo. La evaluación previa usa el último balance como indicio de cobertura y presenta plazo base, estimación bajo las condiciones actuales, cuadrilla, reservas necesarias, coste y cobertura conjunta de tesorería con los pagos de obras activas.
 
+## Capacidad constructiva pendiente
+
+El 23 % del empleo regional de construcción por cualificación es la proporción fija del modelo actual. La reserva crece o disminuye con ese empleo. En las obras que atraviesan varias regiones, la menor cobertura laboral entre regiones y cualificaciones determina un ritmo común y una escasez local puede frenar el conjunto. [Asignación mensual](../src/game/constructionWork.ts)
+
+La revisión deberá permitir que la capacidad responda gradualmente al aumento o la caída de la inversión y facilite el crecimiento del sector durante una política sostenida de obra pública. Podrá apoyarse en la formación profesional, la contratación y la movilidad laboral ya representadas en la economía territorial.
+
+Las obras multirregionales deberán admitir frentes simultáneos para que los tramos con recursos puedan avanzar cuando otro tenga una escasez local. El avance por frente conservará los límites de mano de obra, cualificación, materiales y financiación, así como las dependencias necesarias para la puesta en servicio. Quedan por definir el ajuste de capacidad y el detalle del avance por tramos. [Empleo y cualificación](economia-territorial.md#población-y-trabajo) · [Deuda técnica](roadmap.md#b-capacidad-constructiva)
+
 ## Conectividad y utilidad
 
 Se busca el camino estratégico más rápido entre cada par de nodos de acceso, ponderando velocidad y capacidad por nivel y conservación. El ahorro se estima frente al tiempo por la red ordinaria agregada, con una penalización de acceso por modalidad. Cada par aporta una vez por modo. La demanda combina masas de origen y destino, disminuye con distancia, y se pondera por ahorro y capacidad efectiva. Las masas usan las proporciones municipales del padrón sobre el total regional, la actividad atribuida y el peso de visitantes. Las terminales añaden demanda según su uso y las instalaciones industriales según su función; no incorporan población ni PIB propio al balance. Los totales de acceso territorial se limitan con rendimientos decrecientes mediante `1 − exp(−aporte / 2,4)`.
@@ -52,7 +60,7 @@ En edición el jugador sigue desplazando y acercando el mapa. La línea provisio
 
 Se muestrea toda la línea geodésica con celdas de hasta 1,2 km. El atlas provincial permite comprobar el control y estimar el reparto del trabajo. Para la consulta territorial, los trazados anteriores sin un reparto guardado se muestrean al consultar el atlas y conservan sus vértices. El modelo de validación tolera pequeños huecos e introduce un margen portuario en su extremo. Rechaza tramos de menos de un metro, cruces ilícitos detectados en el recorrido, duplicaciones y retrocesos. Los grandes puentes, túneles, relieve, urbanismo y espacios protegidos están pendientes. Los antiguos trazados de campaña conservan geometría y progreso. Los vértices antiguos sin referencia explícita no habilitan acceso por proximidad. Las vías y ferrocarriles ordinarios se representan con la alternativa agregada de cada modo.
 
-La conservación afecta al servicio y la rehabilitación la recupera. Los costes operativos y de conservación son estimaciones, con el presupuesto de mantenimiento y el deterioro periódico reservados para fases siguientes. Los materiales y combustibles de la obra tienen huella en el balance físico. El consumo operativo de transporte forma parte de sus actividades existentes. La ocupación de suelo y la logística detallada siguen pendientes.
+La conservación afecta al servicio y la rehabilitación la recupera. Los costes operativos y de conservación son estimaciones. Quedan pendientes el mantenimiento periódico, el deterioro y la integración presupuestaria de los costes de conservación. También se prevé ampliar progresivamente el inventario inicial de infraestructuras estratégicas. Los materiales y combustibles de la obra tienen huella en el balance físico. El consumo operativo de transporte forma parte de sus actividades existentes. La ocupación de suelo y la logística detallada siguen pendientes. [Futuras ampliaciones](roadmap.md#futuras-ampliaciones)
 
 ## Comprobaciones
 

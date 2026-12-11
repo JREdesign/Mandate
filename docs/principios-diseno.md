@@ -2,42 +2,73 @@
 
 Estos principios orientan el desarrollo de los sistemas descritos en el [modelo de simulación](simulacion.md). Los estados de desarrollo y las decisiones vigentes se registran en el [roadmap](roadmap.md) y el [registro de decisiones](decisiones.md).
 
-## Iniciativa y vínculos entre sistemas
+## Transformación territorial
 
-Las personalidades, organizaciones, empresas, instituciones y países actúan de acuerdo con sus intereses y con el grado de detalle que les corresponda. Los acontecimientos deben surgir de la situación de la partida siempre que pueda representarse esa relación.
+Al volver a un territorio tras años de partida, el jugador debe poder reconocer cómo han cambiado sus ciudades, industrias, infraestructuras, economía, población y sociedad. Representa las transformaciones acumuladas en el mapa y las series históricas con el detalle adecuado a cada entidad. Las obras de escala estratégica tienen una localización y las ordinarias se reflejan en los agregados territoriales. [Visión](vision.md) · [Atlas](mapa.md)
 
-Una situación admite varias iniciativas con intereses y tonos distintos. Las recomendaciones citan datos de la simulación y reutilizan sus evaluaciones. El jugador elige qué actuaciones estudiar o rechazar. Las comunicaciones se agrupan y dosifican, y la resolución se comprueba mediante resultados materiales. [Iniciativa y demandas](iniciativa-y-demandas.md)
+## Profundidad en la simulación, sencillez en la gestión
 
-Una política educativa puede cambiar la cualificación, la productividad, el empleo y la recaudación. Una crisis energética puede trasladarse de los costes de producción a la inflación, el empleo y el descontento. Una inversión territorial puede atraer población y elevar la demanda de vivienda y servicios públicos. Cada consecuencia debe llegar a la opinión pública, las personalidades, las organizaciones y las comunicaciones cuando exista una conexión justificada.
+La dificultad surge de gobernar, tomar decisiones y afrontar sus consecuencias. El jugador fija prioridades e interviene con las herramientas del Gobierno. El motor gestiona los parámetros y la operación cotidiana mediante reglas compartidas y agregados adecuados. Los ministerios comparten la ejecución de proyectos, y las instalaciones iniciales y nuevas se rigen por las mismas reglas operativas. [Construcción e infraestructuras](construccion-infraestructuras.md) · [Interfaz](interfaz.md#profundidad-informativa)
 
-## Capacidad material e institucional
+## Interconexión de sistemas
 
-La obra estratégica se planifica con un trazado continuo y una confirmación final. Los beneficios de una red dependen de sus enlaces funcionales, demanda, capacidad y accesibilidad previa. El plazo depende del volumen de trabajo y de los recursos que pueden movilizarse. [Construcción e infraestructuras](construccion-infraestructuras.md)
+La economía, la política, la sociedad, el territorio, los recursos, la tecnología, las instituciones y las relaciones internacionales se influyen mediante causas identificables. Una crisis energética puede elevar costes y reducir producción y empleo, y esos resultados pueden aumentar la preocupación ciudadana. Al conectar sistemas, justifica qué cambia, por qué y en qué plazo. Evita multiplicadores arbitrarios, efectos duplicados y retroalimentaciones descontroladas. [Modelo de simulación](simulacion.md#integración-política-y-social)
 
-Los ministerios comparten la ejecución de proyectos. Las instalaciones nuevas y las de partida admiten actuaciones bajo las mismas reglas operativas. El mapa representa infraestructuras de escala estratégica y la infraestructura ordinaria se refleja en agregados territoriales. [Construcción](construccion-infraestructuras.md)
+El desarrollo depende de la financiación, los trabajadores y su cualificación, los materiales, la energía, las infraestructuras, la tecnología, la demanda y la capacidad institucional. La simulación identifica qué limita cada actividad y cómo evoluciona con el tiempo. Los beneficios de una red dependen de sus enlaces funcionales y de las alternativas disponibles. La actividad efectiva de las instalaciones determina su aportación productiva y su presión ambiental. La autosuficiencia eléctrica y la independencia energética se evalúan por separado. [Construcción](construccion-infraestructuras.md) · [Recursos y energía](recursos-energia-medioambiente.md)
 
-El desarrollo combina financiación, trabajadores disponibles, cualificación, recursos, materias primas, energía, infraestructuras, tecnología, demanda y capacidad institucional. La simulación debe representar qué factor limita cada actividad o proyecto y cómo se resuelve con el tiempo. Estas condiciones explican por qué medidas semejantes pueden producir resultados distintos en varios países.
+Distingue propuesta, aprobación, entrada en vigor, ejecución material y reacción. En el modelo acordado, las leyes ordinarias entran en vigor al aprobarse y su aplicación avanza según la medida, el presupuesto, las instituciones y la capacidad administrativa. La popularidad, la eficacia y el grado de aplicación se evalúan por separado, con ritmos propios. [Modelo de simulación](simulacion.md#integración-política-y-social)
 
-La presencia de recursos abre posibilidades productivas cuando hay instalaciones, empleo, demanda y abastecimiento. La autosuficiencia eléctrica y la independencia energética se evalúan por separado. Cada tecnología tiene ventajas y costes según el territorio, su fiabilidad, sus insumos y su impacto. Las instalaciones modifican la producción, el empleo y el medio ambiente a través de su actividad efectiva. La modernización mejora capacidades e intensidades concretas, y la carga ambiental total también depende del volumen producido. La gestión conserva el nivel estratégico aunque estos procesos se calculen en detalle. [Recursos, energía y medio ambiente](recursos-energia-medioambiente.md)
+Cada magnitud tiene una fuente principal. Personas, partidos, organizaciones, empresas, instituciones, países y territorios conservan su identidad al aparecer en varias fichas o cambiar de rol. Sus acciones dependen de competencias, responsabilidades, afiliaciones y circunstancias. Comparte las referencias y la lógica entre pantallas y ministerios. [Arquitectura](arquitectura.md)
 
-## Resultados comprensibles
+## Libertad política y resultados abiertos
 
-El jugador debe poder entender las variaciones de los indicadores principales a través de factores, tendencias, desgloses, avisos y referencias a los acontecimientos relevantes. La interfaz muestra primero el resultado y permite consultar sus causas. Los valores ficticios y los coeficientes de equilibrio se identifican como datos de simulación configurables.
+El jugador puede transformar el país según sus prioridades, convicciones y estrategia. La prosperidad, la libertad, la estabilidad, la legitimidad y el bienestar se evalúan en dimensiones distintas. Democracias y regímenes autoritarios, así como economías liberales e intervencionistas, pueden prosperar o atravesar crisis según sus decisiones, instituciones, recursos y circunstancias. La afinidad con una medida depende de varias dimensiones políticas y de los intereses y circunstancias de cada actor. [Visión](vision.md#libertad-para-transformar-el-país)
 
-## Tiempos y efectos de las decisiones
+## Historia emergente
 
-Distingue la decisión de proponer una medida, su aprobación legal, su entrada en vigor, la reacción política y social y sus efectos materiales. Las leyes ordinarias entran en vigor al aprobarse en el modelo acordado. La aplicación efectiva puede avanzar después según la medida, el presupuesto, las instituciones y la capacidad administrativa. La reacción pública puede tardar horas o días y los cambios estructurales pueden necesitar meses o años.
+Cada partida genera su trayectoria a partir de las decisiones del jugador, las actuaciones de otros actores, el estado del país y los acontecimientos internos e internacionales. Las circunstancias de la partida deben dar lugar a nuevas situaciones y permitir que un mismo escenario inicial produzca historias diferentes. Conserva los hitos y las referencias necesarias para reconstruir esa trayectoria, usando agregados que mantengan viable una campaña de décadas. [Visión](vision.md#cada-partida-debe-generar-su-propia-historia) · [Arquitectura](arquitectura.md)
 
-La duración se define según el tipo de medida. La popularidad, la eficacia y el grado de aplicación se evalúan por separado. Las afinidades se explican con dimensiones políticas, intereses y circunstancias, con el nivel de detalle previsto para cada sistema.
+## Iniciativa autónoma
 
-## Identidad de las entidades
+Las personalidades, organizaciones, instituciones y países deben poder detectar problemas y oportunidades, defender intereses, proponer, asesorar, pedir, negociar, discrepar y reaccionar ante decisiones o ante la inacción del Gobierno. Una misma situación puede originar iniciativas contrapuestas, fundamentadas en datos de la partida y en la competencia y los intereses de cada actor. Reutiliza el registro y las evaluaciones comunes, dosifica las comunicaciones y comprueba la resolución mediante resultados. La Presidencia elige qué priorizar, estudiar o rechazar. [Iniciativa y demandas](iniciativa-y-demandas.md)
 
-Personas, partidos, organizaciones, empresas, instituciones, países y territorios conservan su identidad al aparecer en varias fichas o cambiar de rol. Sus acciones dependen de competencias, responsabilidades, afiliaciones y circunstancias. Comparte las referencias y la lógica común entre pantallas y ministerios. [Arquitectura técnica](arquitectura.md)
+## Repercusión pública y mediática universal
 
-## Noticias y comunicaciones
+Evalúa la dimensión mediática, pública, social y política de toda actuación gubernamental. El criterio abarca leyes, presupuestos, obras, nombramientos, reuniones, acuerdos y otras actuaciones de cualquier ámbito. La cobertura puede ser favorable, desfavorable o informativa. Los actores pueden respaldar, criticar o ignorar un mismo hecho según sus intereses, la información disponible y las circunstancias.
 
-La crónica refleja hechos y consecuencias de la campaña. Sus referencias llevan por identificador a las fichas correspondientes. Los mensajes privados tienen su propio canal. Las reuniones discretas pueden dar lugar a filtraciones identificadas como rumores. La cobertura confirmada se rige por los hechos públicos de la partida. [Presidencia y simulación social](presidencia-y-sociedad.md)
+La relevancia, el alcance y la frecuencia dependen del contexto. Las actuaciones menores pueden agruparse. Los hechos confidenciales llegan al público cuando se divulgan por un cauce pertinente, como un comunicado o una filtración. Los rumores se identifican como tales. La cobertura puede dejar la popularidad intacta. Las reacciones pueden ser inmediatas o diferidas, y sus efectos temporales o persistentes. [Presidencia y sociedad](presidencia-y-sociedad.md#repercusión-pública-y-mediática)
 
-## Rendimiento en partidas prolongadas
+## Memoria política de la sociedad
 
-Usa agregados cuando representen con suficiente precisión la realidad económica, social o territorial. Aplica la retención de registros ordinarios según las reglas vigentes y conserva las consecuencias permanentes, las relaciones, los hitos históricos y las referencias necesarias. La duración de una campaña se debe poder ampliar sin que la acumulación de mensajes, noticias y registros temporales domine el coste de la simulación. [Arquitectura técnica](arquitectura.md) · [Presidencia y simulación social](presidencia-y-sociedad.md)
+Distingue cobertura mediática, reacción inicial, consecuencias materiales, memoria política y comportamiento electoral. Una decisión relevante puede seguir influyendo en la confianza, las demandas o el voto mucho después de su reacción inicial. La valoración de los colectivos puede cambiar de signo a medida que se conocen los resultados. El alcance y la duración del recuerdo dependerán de la importancia del hecho, los resultados y los intereses de los afectados.
+
+Las noticias ordinarias conservan su ventana de tres meses de calendario. La futura memoria conservará consecuencias relevantes mediante agregados compactos por colectivos, con persistencia propia. Las fórmulas, los plazos y la influencia sobre las elecciones quedan pendientes de diseño. [Presidencia y sociedad](presidencia-y-sociedad.md#memoria-política-pendiente)
+
+## Comprensibilidad y profundidad accesible
+
+El jugador debe poder entender qué está ocurriendo, cuáles son sus causas principales, a quién afecta, qué herramientas tiene y qué puede esperar al usarlas. La información orienta la decisión y deja espacio a prioridades distintas. Señala la incertidumbre de las estimaciones y distingue los datos de las interpretaciones. Identifica los valores ficticios y los coeficientes de equilibrio como parámetros configurables de simulación.
+
+1. **Información inmediata.** Indicadores principales, acontecimientos importantes, avisos y tendencias relevantes.
+2. **Información detallada.** Causas, informes, históricos, diferencias territoriales y valoraciones por colectivos que el jugador puede consultar cuando las necesite.
+3. **Simulación interna.** Fórmulas, ponderaciones, probabilidades, restricciones, relaciones y parámetros que gestiona el motor.
+
+Los indicadores, las noticias, los históricos, las evaluaciones y el asesoramiento de ministros, Jefatura de Gabinete y otras personalidades explican los resultados con el detalle adecuado a cada decisión. [Interfaz](interfaz.md#profundidad-informativa) · [Presidencia y sociedad](presidencia-y-sociedad.md)
+
+## Revisión de diseño y aceptación
+
+Cada fase de desarrollo debe responder estas preguntas en el diseño y retomarlas al verificar sus criterios de aceptación.
+
+1. ¿Cómo funciona el sistema dentro de la simulación?
+2. ¿Cómo se relaciona con los sistemas existentes?
+3. ¿Qué herramientas ofrece al jugador?
+4. ¿Qué iniciativas autónomas pueden surgir de él?
+5. ¿Qué personalidades y organizaciones pueden tener interés en intervenir?
+6. ¿Qué acontecimientos pueden generar cobertura mediática?
+7. ¿Qué repercusiones sociales, políticas o internacionales pueden producirse?
+8. ¿Qué consecuencias relevantes podrían mantenerse en la memoria política?
+9. ¿Cómo se explicarán las causas y consecuencias al jugador?
+10. ¿Cómo se equilibra la profundidad con la facilidad de gestión?
+11. ¿Cómo se evita duplicar efectos o mantener fuentes paralelas para los mismos datos?
+12. ¿Qué está implementado y qué depende de sistemas futuros?
+
+Registra las dependencias de las conexiones aplazadas y conserva una vía de integración mediante las referencias, el reloj y los sistemas compartidos. [Arquitectura](arquitectura.md#integración-entre-sistemas) · [Roadmap](roadmap.md)

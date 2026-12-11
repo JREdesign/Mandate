@@ -15,7 +15,7 @@
 - Las instalaciones usan el empleo y el VAB de su actividad existente. Distingue reservas, capacidades y flujos, y conserva la unidad y el periodo de los datos físicos y monetarios.
 - Integra cada proceso con el reloj de juego y sus distintos modos de avance. Las partidas actuales son de prueba. Reserva las migraciones extensas de partidas para solicitudes expresas.
 - Comparte el motor de proyectos entre ministerios. Aplica las mismas reglas a infraestructuras iniciales y nuevas, conserva sus coordenadas geográficas y representa en el mapa los elementos de escala estratégica.
-- Al ampliar una mecánica, identifica situaciones que puedan generar iniciativas de los actores. Reutiliza el registro y las evaluaciones comunes, fundamenta los avisos en la simulación y limita las comunicaciones repetidas. [Iniciativa y demandas](docs/iniciativa-y-demandas.md)
+- Evalúa en el diseño y la aceptación de cada fase la iniciativa autónoma, la repercusión pública, la memoria política y la comprensibilidad. Registra las conexiones con los sistemas actuales y las dependencias futuras. Reutiliza las evaluaciones, el registro de iniciativas y los canales existentes. Fundamenta los avisos en datos de la partida y limita las repeticiones. [Criterios de aceptación](docs/principios-diseno.md#revisión-de-diseño-y-aceptación) · [Iniciativas](docs/iniciativa-y-demandas.md) · [Presidencia y sociedad](docs/presidencia-y-sociedad.md)
 - Limita los cambios al alcance solicitado. Realiza commits, publicaciones en GitHub u operaciones destructivas solo con autorización.
 
 ## Comprobaciones
