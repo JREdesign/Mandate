@@ -58,6 +58,8 @@ El recuento desfavorable descuenta de inmediato entre 5 y 10 puntos de popularid
 
 Las personas valoran la derrota según su responsabilidad, representación parlamentaria, afinidad con el texto, compromisos y prioridades. Los ministros, la dirección del partido gobernante, los socios, los diputados y los portavoces implicados pueden perder confianza. Quienes discrepan del texto pueden verse menos afectados o recibir positivamente el resultado. Una flecha junto al retrato indica una pérdida de confianza activa. El detalle de la relación explica su causa. La recepción social posterior recoge el estado de los asuntos defendidos por los colectivos. [Constitución](constitucion.md#derrotas-parlamentarias)
 
+Los [acontecimientos](acontecimientos.md) incorporan llegadas a Personalidades y cambios observables en mercados y territorios. Las propuestas comerciales públicas generan una noticia enlazada y una reacción diferida. El interés privado de una empresa utiliza el expediente de iniciativa y la agenda de Presidencia. Las reacciones por financiación y por apertura dependen de hechos distintos.
+
 ## Memoria política pendiente
 
 La limpieza diaria actual aplica una ventana móvil de tres meses de calendario a noticias, mensajes, avisos, reuniones cerradas y respuestas ordinarias. También retira los modificadores vencidos. Se conservan los hitos históricos, las citas y repercusiones pendientes, el estado territorial, las relaciones y las reformas. El histórico electoral mantiene hasta ocho convocatorias. Las personalidades retiradas con afiliación política o referencias vigentes mantienen su ficha.

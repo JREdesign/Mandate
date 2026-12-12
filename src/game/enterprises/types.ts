@@ -41,6 +41,17 @@ export interface Company {
   name: string;
   mark: string;
   originNationId?: string;
+  establishment?: {
+    stage: 'interés'|'decisión'|'ejecución'|'apertura'|'operativa'|'desistida'|'salida'|'deslocalizada';
+    budget: number;
+    received: number;
+    spent: number;
+    capacity: number;
+    returned: number;
+    delays: number;
+    since: string;
+    opened?: string;
+  };
   legalName?: string;
   activityId: string;
   headquarters: BusinessPlace;
@@ -61,6 +72,7 @@ export interface Company {
 }
 
 export interface BusinessFigures extends BusinessBalance {
+  inputPremium?: number;
   valueAdded: number;
   annualSales: number;
   employment: number;

@@ -10,7 +10,13 @@ export function targetReferences(state: GameState, target: BusinessTarget): News
   if ('companyId' in target) {
     const company = state.enterprises?.companies[target.companyId];
     if (!company) return [];
-    return [{ kind: 'company', id: company.id }, { kind: 'ministry', id: ACTIVITY_BY_ID[company.activityId].ministry }];
+    const refs: NewsReference[] = [{ kind: 'company', id: company.id }, { kind: 'ministry', id: ACTIVITY_BY_ID[company.activityId].ministry }];
+    if(company.establishment && company.originNationId) {
+      refs.push({kind:'nation',id:company.originNationId},{kind:'region',id:company.headquarters.regionId});
+      const director=companyDirector(state,company);
+      if(director) refs.push({kind:'person',id:director.id});
+    }
+    return refs;
   }
   return [{ kind: 'economic-activity', id: target.regionId + '/' + target.activityId }, { kind: 'region', id: target.regionId },
     { kind: 'ministry', id: ACTIVITY_BY_ID[target.activityId].ministry }];
@@ -30,6 +36,10 @@ export function announceBusinessMeasure(state: GameState, measure: BusinessMeasu
     { organizationId: 'trabajo', value: influence * (sale ? -1.1 : employmentAid ? 1.3 : .35), reason: sale ? 'Incertidumbre sobre la continuidad del empleo' : 'Expectativas de estabilidad laboral' },
     { organizationId: 'consumidores', value: influence * (costs ? -.55 : .2), reason: costs ? 'Atención al coste público de la medida' : 'Seguimiento de la continuidad del servicio' },
   ];
+  const foreignAid=company?.establishment && employmentAid;
+  if(foreignAid && Object.values(state.enterprises?.companies??{}).some(c=>!c.establishment && c.status!=='cerrada' && c.activityId===activityId)) {
+    groups[0]={organizationId:'empresas',value:-influence*.75,reason:'La competencia local cuestiona el apoyo selectivo a una empresa extranjera'};
+  }
   const union = Object.values(state.civic.sectorUnions ?? {}).find(item => item.activityId === activityId);
   if (union) groups.push({ organizationId: union.id, value: influence * (sale ? -1.6 : 1.2), reason: 'Efectos previstos para el empleo del sector' });
   const director = company && companyDirector(state, company);

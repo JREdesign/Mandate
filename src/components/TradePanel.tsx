@@ -1,0 +1,119 @@
+import { useState } from 'react';
+import { canTakeDirectExecutiveDecision } from '../game/constitution/rules';
+import { SECTOR_LABELS } from '../game/economy/activities';
+import { ECONOMIC_SECTORS, type EconomicSector } from '../game/economy/types';
+import { activeAgreement, cancelPolicy, evaluatePolicy, policyLabels, productName, proposePolicy } from '../game/exchange/policy';
+import { tradeValue } from '../game/exchange/trade';
+import type { Agreement, PolicyKind, Product } from '../game/exchange/types';
+import type { GameState } from '../game/types';
+import type { BusinessNavigation } from './EnterprisePanels';
+import { Bars, Cards, percent, quantity, usd } from './IndicatorCharts';
+
+export interface View {state:GameState;navigation:BusinessNavigation}
+export const descending=(a:{value:number},b:{value:number})=>b.value-a.value;
+export const rank=(values:Record<string,number>,label:(id:string)=>string,open?:(id:string)=>void)=>
+  Object.entries(values).filter(([,n])=>n>0).map(([id,value])=>({name:label(id),value,open:open?()=>open(id):undefined})).sort(descending);
+export function agreementLabel(state:GameState,a:Agreement) {
+  const phase=a.cancelled?'Cancelado':!a.accepted?'Rechazado':a.end<=state.currentDate?'Expirado':
+    activeAgreement(a,state.currentDate)?'Vigente hasta '+a.end:'Desde '+a.effective;
+  return policyLabels[a.kind]+' · '+productName(a.product)+(a.rate?' '+a.rate+' %':'')+' · '+phase;
+}
+
+export function Agreements({state,navigation,fiscal=false}:View & {fiscal?:boolean}) {
+  const market=state.exchange!;
+  const countries=Object.keys(market.abroad).filter(id=>state.nations[id]?.population>0)
+    .sort((a,b)=>state.nations[a].name.localeCompare(state.nations[b].name,'es'));
+  const [partner,setPartner]=useState(()=>market.products.find(p=>p.id==='gas')?.partners[0]?.partner??countries[0]);
+  const [kind,setKind]=useState<PolicyKind>(fiscal?'arancel':'comercial');
+  const [product,setProduct]=useState('gas');
+  const [rate,setRate]=useState(10);
+  const items=market.products.filter(p=>kind==='suministro'?p.unit:kind!=='arancel'||!p.service).sort((a,b)=>productName(a.id).localeCompare(productName(b.id),'es'));
+  const target=kind==='comercial'?'*':product==='*'&&kind==='embargo'||items.some(p=>p.id===product)?product:items[0]?.id??'*';
+  const proposal={kind,product:target,partner,...(kind==='arancel'&&{rate})};
+  const evaluation=evaluatePolicy(state,proposal);
+  const history=market.agreements.slice().reverse().filter(a=>!fiscal || a.kind==='arancel');
+  return <section className="civic-panel exch-form">
+    <h3>{fiscal?'Política arancelaria':'Acuerdos y restricciones'}</h3>
+    <div className="exch-grid">
+      {!fiscal&&<label>Medida<select className="civic-select" value={kind} onChange={e=>setKind(e.target.value as PolicyKind)}>
+        {Object.entries(policyLabels).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>}
+      <label>País<select className="civic-select" value={partner} onChange={e=>setPartner(e.target.value)}>
+        {countries.map(id=><option key={id} value={id}>{state.nations[id].name}</option>)}</select></label>
+      {kind!=='comercial'&&<label>Producto<select className="civic-select" value={target} onChange={e=>setProduct(e.target.value)}>
+        {kind==='embargo'&&<option value="*">Todos los productos</option>}
+        {items.map(p=><option key={p.id} value={p.id}>{productName(p.id)}</option>)}</select></label>}
+      {kind==='arancel'&&<label>Tipo<select className="civic-select" value={rate} onChange={e=>setRate(+e.target.value)}>
+        {[5,10,15,20].map(v=><option value={v} key={v}>{v} %</option>)}</select></label>}
+    </div>
+    <p className="civic-muted">{evaluation.error??(evaluation.joint?'Requiere decisión europea simulada. Primer efecto posible en el tercer cierre.':
+      'El socio puede rechazar la propuesta. Primer efecto posible en el segundo cierre.')}</p>
+    <button className="map-control px-3 py-1.5" disabled={!!evaluation.error} onClick={()=>navigation.update(g=>proposePolicy(g,proposal))}>Presentar propuesta</button>
+    {history.length===0 && <p className="civic-muted">Sin acuerdos tramitados.</p>}
+    {history.map(a=><div key={a.id} className="exch-row">
+      <button className="civic-link" onClick={()=>navigation.reference({kind:'nation',id:a.partner})}>{state.nations[a.partner].name}</button>
+      <span>{agreementLabel(state,a)}<small>{a.announced} · {a.reason}</small></span>
+      {a.accepted&&!a.cancelled&&a.end>state.currentDate&&<button className="civic-link" disabled={!canTakeDirectExecutiveDecision(state)}
+        onClick={()=>navigation.update(s=>cancelPolicy(s,a.id))}>Cancelar</button>}
+    </div>)}
+    {market.shocks.filter(s=>market.abroad[s.target]).map(s=><p className="civic-muted" key={s.kind+s.target}>
+      {state.nations[s.target].name} · {market.events.find(e=>e.date===s.start)?.title} · hasta {s.end}</p>)}
+  </section>;
+}
+
+export function Partners({state,navigation,products}:{products:Product[]}&View) {
+  const [order,setOrder]=useState<'imports'|'exports'|'sum'>('sum');
+  const byCountry:Record<string,number>={};
+  for(const p of products) for(const f of p.partners) byCountry[f.partner]=(byCountry[f.partner]??0)+(order==='sum'?f.imports+f.exports:f[order]);
+  return <div><div className="exch-controls">
+    {(['sum','imports','exports'] as const).map((id,i)=><button key={id} className="map-control" aria-pressed={order===id}
+      onClick={()=>setOrder(id)}>{['Socios','Proveedores','Compradores'][i]}</button>)}
+  </div><Bars title={order==='sum'?'Intercambio bilateral':order==='imports'?'Compras por origen':'Ventas por destino'}
+    rows={rank(byCountry,id=>state.nations[id].name,id=>navigation.reference({kind:'nation',id}))}/></div>;
+}
+
+export function TradeDetail({state,navigation,initial}:View & {initial?:EconomicSector}) {
+  const [sector,setSector]=useState<string>(initial??'');
+  const [product,setProduct]=useState('');
+  const products=state.exchange!.products.filter(p=>!sector||p.sector===sector).sort((a,b)=>productName(a.id).localeCompare(productName(b.id),'es'));
+  const p=products.find(x=>x.id===product), selected=p?[p]:products;
+  const total=(key:'imports'|'exports')=>selected.reduce((s,x)=>s+tradeValue(x,key),0);
+  return <section className="civic-panel exch-form">
+    <h3>Detalle de los intercambios</h3>
+    <div className="exch-grid">
+      <label>Sector<select className="civic-select" value={sector} onChange={e=>{setSector(e.target.value);setProduct('')}}>
+        <option value="">Todos los sectores</option>{ECONOMIC_SECTORS.map(s=><option key={s} value={s}>{SECTOR_LABELS[s]}</option>)}
+      </select></label>
+      <label>Producto o actividad<select className="civic-select" value={p?.id??''} onChange={e=>setProduct(e.target.value)}>
+        <option value="">Todos los intercambios</option>{products.map(x=><option key={x.id} value={x.id}>{productName(x.id)}</option>)}
+      </select></label>
+    </div>
+    <Cards items={[[ 'Importaciones',usd(total('imports'))],['Exportaciones',usd(total('exports'))],['Saldo',usd(total('exports')-total('imports'))]]}/>
+    {p&&p.id!=='viajes'&&<>
+      <Cards items={[[ 'Dependencia',percent(p.dependence)],['Primer proveedor',percent(p.concentration)],['Alternativas',String(p.alternatives)],
+        ['Déficit',percent(p.shortage)],['Riesgo de interrupción',p.shortage>.1||p.dependence*p.concentration>.45?'Alto':
+          p.backup>0||p.dependence*p.concentration>.15?'Moderado':'Bajo','Según dependencia, concentración y déficit'],['Coste de entrada',quantity(p.landed,4),p.unit?'EUR/'+p.unit:'Índice · base 100'],
+        ['Precio de salida',quantity(p.sale,4),p.unit?'EUR/'+p.unit:'Índice · base 100']]}/>
+      {p.competitiveness!==undefined && <small>Competitividad relativa {quantity(p.competitiveness*100)} · referencia 100. Intervienen productividad, empleo cubierto, insumos, acceso, tecnología y costes.</small>}
+    </>}
+    <Partners state={state} navigation={navigation} products={selected}/>
+    {p&&<details><summary>Movimientos por país · entradas y salidas</summary>
+      {p.partners.map(f=><div className="exch-row" key={f.partner}>
+        <button className="civic-link" onClick={()=>navigation.reference({kind:'nation',id:f.partner})}>{state.nations[f.partner].name}</button>
+        <span>Compra {usd(f.imports)}{p.unit&&' · '+quantity(f.bought??0)+' '+p.unit}</span>
+        <span>Venta {usd(f.exports)}{p.unit&&' · '+quantity(f.sold??0)+' '+p.unit}</span></div>)}
+    </details>}
+  </section>;
+}
+
+export function SectorTrade({state}:Pick<View,'state'>) {
+  const products=state.exchange!.products;
+  const rows=(side:'imports'|'exports')=>ECONOMIC_SECTORS.map(s=>({name:SECTOR_LABELS[s],
+    value:products.filter(p=>p.sector===s).reduce((n,p)=>n+tradeValue(p,side),0)}));
+  return <div className="exch-grid">
+    <Bars title="Exportaciones por sector" rows={rows('exports')}/><Bars title="Importaciones por sector" rows={rows('imports')}/>
+    <Bars title="Dependencia exterior · suministros" format={percent}
+      rows={products.filter(p=>p.unit).map(p=>({name:productName(p.id),value:p.dependence})).sort(descending)}/>
+    <Bars title="Concentración · primer proveedor" format={percent}
+      rows={products.filter(p=>p.unit).map(p=>({name:productName(p.id),value:p.concentration})).sort(descending)}/>
+  </div>;
+}

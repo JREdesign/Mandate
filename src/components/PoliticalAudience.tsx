@@ -101,7 +101,8 @@ export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegi
         <div><dt>Edad y confesión</dt><dd>{contact.age} · {contact.faith}</dd></div><div><dt>Carisma / influencia</dt><dd>{contact.charisma} / {contact.influence}</dd></div>
         <div><dt>Prioridad personal</dt><dd>{ISSUES[personalPriority(state.civic, contact)]}</dd></div>
         <div><dt>Corrupción que percibe</dt><dd><Explain title="Cómo valora la integridad del Gobierno" content={<ModifierRows modifiers={explainTotal(corruptionFactors(state.civic, contact)).modifiers} />}>{corruptionIndex(state.civic, contact)}/100</Explain></dd></div>
-        {country && <div><dt>País</dt><dd>{country.name}</dd></div>}
+        {country && <div><dt>Nacionalidad</dt><dd>{country.name}</dd></div>}
+        {contact.residenceId && <div><dt>Residencia</dt><dd>{state.nations[contact.residenceId]?.name}</dd></div>}
         {contact.profession && contact.profession !== contact.role && <div><dt>Profesión</dt><dd>{contact.profession}</dd></div>}
         {party && <div><dt>Partido</dt><dd>{party.name}</dd></div>}
         {affiliations.length > 0 && <div><dt>Organizaciones</dt><dd>{affiliations.join(' · ')}</dd></div>}

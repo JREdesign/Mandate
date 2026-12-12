@@ -1,0 +1,32 @@
+.exch-panel,.exch-trends,.exch-grid > * { min-width: 0; }
+.exch-panel,.exch-form,.exch-bars,.exch-line,.exch-cards { font-size: .79rem; font-variant-numeric: tabular-nums; }
+.exch-grid,.exch-cards { display:grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap:.8rem; margin:.65rem 0; align-items:start; }
+.exch-wide { grid-column:1/-1; }
+.exch-cards { grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr)); gap:.5rem; align-items:stretch; }
+.exch-cards > div { background:#7ab5ca0c; border:1px solid #93aec42b; border-radius:.5rem; padding:.7rem; }
+.exch-cards dt,.exch-cards small,.exch-row small,.exch-line small,.exch-axis span { display:block; font-size:.73rem; color:#afbfcb; }
+.exch-cards dd { color:#eef6fa; font-weight:600; font-size:.96rem; margin:.18rem 0; }
+.exch-grid h3,.exch-form h3 { margin:0 0 .45rem; }
+.exch-line svg { width:100%; min-height:5rem; max-height:12rem; margin-top:.4rem; overflow:visible; }
+.exch-key,.exch-axis,.exch-controls,.exch-row { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .85rem; }
+.exch-axis,.exch-row { justify-content:space-between; }
+.exch-row { padding:.65rem 0; border-top:1px solid #ffffff20; }
+.exch-row progress { accent-color:#6ed3be; max-width:100%; }
+.exch-key,.exch-axis,.exch-controls { margin:.4rem 0; }
+.exch-key { font-size:.74rem; }
+.exch-controls { gap:.4rem; }
+.exch-controls button { padding:.32rem .55rem; }
+.exch-controls [aria-pressed=true] { border-color:#6ed3be; color:#92edd5; }
+.exch-axis select.civic-select { width:auto; max-width:100%; }
+.exch-bars .exch-bar { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(2rem,1fr) auto; align-items:center; column-gap:.65rem; margin:.45rem 0; font-size:.75rem; }
+.exch-bar button,.exch-bar > span { text-align:left; overflow-wrap:anywhere; }
+.exch-bar b { min-width:6.25rem; text-align:right; font-weight:500; color:#eef6fa; }
+.exch-track { overflow:hidden; background:#ffffff0f; border-radius:3px; height:.5rem; }
+.exch-track i { display:block; height:100%; border-radius:3px; }
+.exch-form select { display:block; width:100%; margin-top:.25rem; }
+.exch-form button:disabled { opacity:.5; cursor:not-allowed; }
+.exch-form > p { margin:.55rem 0; }
+.exch-form summary,.exch-panel summary,.exch-trends summary { cursor:pointer; padding:.42rem 0; color:#89d2da; font-size:.76rem; }
+.exch-scroll { max-height:13rem; overflow:auto; }
+.exch-scroll table { width:100%; }
+.exch-scroll td,.exch-scroll th { text-align:right; padding:.22rem .45rem; font-size:.74rem; }

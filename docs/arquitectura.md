@@ -1,6 +1,6 @@
 # Arquitectura técnica
 
-La descripción técnica corresponde a la copia local revisada el 11 de diciembre de 2026. Incluye la economía territorial, los balances físicos, el motor de obras, las iniciativas ministeriales y la consulta y repercusión de las obras públicas. La sección de integración recoge las orientaciones aprobadas en la Fase 4.2. El [roadmap](roadmap.md) distingue lo disponible del diseño pendiente.
+La descripción técnica corresponde a la copia local revisada el 12 de diciembre de 2026. Incluye la economía territorial, los balances físicos, las obras, las empresas, las iniciativas, los agregados internacionales y el [cierre mensual de la Fase 7](#orden-mensual-desde-la-fase-7). El [roadmap](roadmap.md) distingue lo disponible del diseño pendiente.
 
 ## Tecnologías y estructura
 
@@ -15,7 +15,7 @@ El mapa usa D3 Geo y TopoJSON sobre Canvas 2D con capas SVG y controles HTML. Lu
 | `src/game/` | Tipos, catálogos, reglas de campaña, simulación y pruebas de lógica. |
 | `src/components/` | Mapa, HUD, menús, fichas, ventanas y estilos específicos. |
 | `src/utils/` | Persistencia local y audio. |
-| `public/` y `scripts/` | Logotipos, banderas, topologías, metadatos de fuentes y regeneración del atlas provincial. |
+| `public/` y `scripts/` | Logotipos, banderas, topologías, metadatos de fuentes, regeneración del atlas provincial y comprobación de campañas prolongadas. |
 | `docs/` | Visión, reglas de desarrollo, decisiones, estado y documentación especializada. |
 
 ## Estado de partida y flujo de datos
@@ -48,8 +48,11 @@ El mapa usa D3 Geo y TopoJSON sobre Canvas 2D con capas SVG y controles HTML. Lu
 | Economía pública | `legislation.ts` aplica el saldo mensual de medidas y su efecto sobre la tesorería y la deuda. `ministryData.ts` consulta el PIB nacional y las medidas para proyectar gasto ministerial. `civic.performance` recibe la lectura de la economía para la simulación social. |
 | Territorio y mapa | `regions.ts` carga e indexa topologías, provincias, regiones y capitales, y resuelve el control. `spainCities.ts` aporta las capitales provinciales españolas, su población de referencia y los umbrales visuales. `WorldMap`, `CityMarkers`, `RegionDetails` y `ReferenceWindow` consultan el mismo atlas. |
 | Agenda, reuniones y mensajes | `appointments.ts` gestiona turnos, contrapropuestas, motivos opcionales en el modelo e invitaciones. `meetings.ts` resuelve acciones con el interlocutor. `privateMessages.ts` produce informes y consultas a partir del estado. La bandeja filtra los mensajes retirados por el jugador. |
+| Comercio y mundo | `src/game/exchange/` reúne perfiles de país, agregados, precios, comercio, turismo, propuestas, sucesos, señales e históricos. `GameState.exchange` conserva la última liquidación y los cortes. |
+| Implantaciones | `enterprises/foreign.ts` usa las mismas compañías, libros, cuotas, inversores y directivos que el motor nacional. `shares.ts` reparte la capacidad entre titulares y tejido residual. |
+| Indicadores | `IndicatorCharts.tsx`, `ExchangePanels.tsx` y `TradePanel.tsx` consultan la partida desde las ventanas existentes. Se utilizan React, CSS y SVG. |
 | Noticias y retención | `news.ts` publica y vincula entidades. `navigation.ts` traduce una referencia en una ficha válida. `retention.ts` limpia registros ordinarios y vence modificadores, conservando hitos y referencias vigentes. |
-| Persistencia | `src/utils/storage.ts` guarda la campaña en `localStorage` por origen con la clave `mandate_campaign_v1`. Comprime las campañas grandes con GZIP mediante `fflate` y lee el formato JSON previo. Inicializa los perfiles constitucional y empresarial ausentes en partidas de prueba. |
+| Persistencia | `src/utils/storage.ts` guarda la campaña en `localStorage` por origen con la clave `mandate_campaign_v1`. Comprime las campañas grandes con GZIP mediante `fflate` y lee el formato JSON previo. Inicializa los perfiles constitucional, empresarial y de intercambios ausentes en partidas de prueba. |
 
 [Mapa del repositorio](../src/game/) · [Atlas territorial](mapa.md) · [Presidencia y simulación social](presidencia-y-sociedad.md) · [Economía territorial](economia-territorial.md)
 
@@ -70,6 +73,16 @@ El pase físico vive dentro del cierre mensual, después de la asignación labor
 La carga de una partida conserva sus reservas y balances. Una instalación añadida al mismo perfil se inicializa a partir del catálogo por su identificador y aporta su primera producción al siguiente cierre. [Persistencia de recursos](recursos-energia-medioambiente.md#interfaz-históricos-y-persistencia)
 
 El calendario comparte los plenos y la cola de repercusiones entre leyes y reformas. Una reforma actualiza las disposiciones de forma conjunta. Las transiciones consultan la vigencia de los expedientes, las fechas electorales, la elegibilidad y los cargos. Los rechazos se registran en el historial y en los modificadores de popularidad y relación. El resultado inmediato y la recepción diferida comparten el identificador de origen y el enlace a la misma noticia. [Tramitación constitucional](constitucion.md#tramitación-mayorías-y-negociación) · [Guardado](constitucion.md#historial-guardado-y-pruebas)
+
+### Orden mensual desde la Fase 7
+
+1. `simulation.ts` usa el calendario y las tiradas existentes para hechos nacionales y mundiales. Al cambiar de mes, `advanceEconomyAndConstruction` comprueba la fecha procesada. El resto del mundo evoluciona con el cierre anterior y las perturbaciones todavía activas.
+2. `planExchange` calcula mercados, precios, accesibilidad, costes, demanda de viajes y recursos de estancia. La construcción y las empresas reservan cuadrillas e insumos. Las implantaciones usan la misma bolsa disponible.
+3. `advanceTerritorialDay` resuelve población, contratación, producción, balances físicos y precios con esas condiciones. `settleExchange` concilia ventas y consumos, reparte los flujos físicos ya atendidos entre países y acredita aranceles una vez.
+4. Se liquidan obras y cuentas empresariales. El gasto ejecutado financia capacidad posterior. El libro de inversión clasifica el origen una vez. `recordExchange` registra el periodo y `marketReactions` evalúa presiones observables. Los detectores comunes revisan iniciativas tras el cierre.
+5. Se conserva el último detalle por socio y región, 24 meses de resúmenes, el acumulador anual y los años cerrados. Los cambios se guardan por el mecanismo común con GZIP de nivel 1 para campañas grandes. Las partidas anteriores empiezan a registrar intercambios al cargar, sin reconstrucción retrospectiva.
+
+[Contabilidad y límites](comercio-y-economia-mundial.md) · [Pruebas y rendimiento](fase-7.md)
 
 ## Separación de responsabilidades
 
@@ -101,7 +114,7 @@ Las conexiones futuras se documentan al revisar cada fase. Conserva los puntos e
 - **Alcance legislativo y presupuestario.** Cada proyecto ordinario contiene un valor o índice de variante y una marca de enmienda. Las comprobaciones constitucionales cubren las variantes con un vínculo jurídico explícito. Quedan por definir los artículos configurables de las leyes ordinarias, las dependencias entre ellas y los procedimientos judiciales. El presupuesto ministerial es una proyección sobre el PIB y las leyes vigentes. Los plazos de ejecución usan un ritmo común de referencia. [Medidas](../src/game/measures.ts) · [Presupuestos](../src/game/ministryData.ts) · [Aplicación](../src/game/policyExecution.ts)
 - **Coordinación concentrada.** `App.tsx` reúne reloj, navegación, guardado y transiciones. `simulateCalendarDay` y `advanceCivicDay` concentran cálculos y efectos de varios sistemas. Al ampliar territorio, producción o instituciones, conviene identificar el paso dueño de cada efecto y reutilizar las etapas existentes.
 - **Persistencia e históricos.** Se guarda una campaña en JSON por origen del navegador. La inmersión de territorios, empresas e infraestructuras detalladas aumentará el volumen de datos. La limpieza distingue temporal de histórico, y el historial electoral actual conserva hasta ocho convocatorias. Las partidas de prueba permiten ajustar el esquema con un coste proporcionado.
-- **Resolución física.** Se simula una red nacional agregada con un mercado exterior limitado por mercancía. El almacenamiento, las redes detalladas y la ampliación de las cadenas industriales figuran en el alcance pendiente. [Límites de la Fase 3](recursos-energia-medioambiente.md#alcance-pendiente)
+- **Resolución física.** Se simula una red nacional agregada con un mercado exterior limitado por mercancía, proveedor y acceso. El almacenamiento, las redes detalladas y la ampliación de las cadenas industriales figuran en el alcance pendiente. [Límites de la Fase 3](recursos-energia-medioambiente.md#alcance-pendiente)
 
 ## Pruebas y compilación
 

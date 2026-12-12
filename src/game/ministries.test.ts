@@ -29,6 +29,6 @@ test('the game menu exposes the requested sections in order', () => {
     ['Sociedad', ['Personalidades', 'Empresas', 'Asociaciones', 'Sindicatos', 'Religiones', 'Sectas']],
     ['Territorio', ['Regiones', 'Ciudades', 'Recursos naturales']],
     ['Internacional', ['Países', 'Organizaciones internacionales', 'Conflictos']],
-    ['Indicadores', ['Economía', 'Demografía', 'Empleo', 'Desarrollo', 'Corrupción', 'Opinión pública', 'Obras públicas']],
+    ['Indicadores', ['Economía', 'Comercio', 'Turismo', 'Inversión', 'Demografía', 'Empleo', 'Desarrollo', 'Corrupción', 'Opinión pública', 'Obras públicas']],
   ]);
 });

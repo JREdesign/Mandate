@@ -398,6 +398,7 @@ export interface ForeignOffice {
 export type PolicyImpact = Record<'inflation' | 'gdpGrowth' | 'stability' | 'technology', number>;
 
 export interface PoliticalContact {
+  residenceId?: string;
   id: string;
   kind: 'social' | 'parlamentario' | 'familia' | 'ministro' | 'director' | 'asesor' | 'reserva' | 'personalidad';
   /** A post has successive holders; the person's id follows them between jobs. */
@@ -533,6 +534,7 @@ export interface CivicState {
 }
 
 export interface GameState {
+  exchange?: import('./exchange/types').Exchange;
   phase: GamePhase;
   /** Preserves the random sequence of campaigns saved under older starts. */
   scenarioId: string;

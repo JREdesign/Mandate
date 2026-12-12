@@ -14,6 +14,7 @@ import {
   createOpeningNewsEvents,
   START_MINUTES_OF_DAY,
 } from './simulation';
+import { startExchange } from './exchange/world';
 import { createCivicState } from './legislation';
 import { getNationContinentId } from './geography';
 import { FOREIGN_LEADERS_REFERENCE_DATE, withForeignLeaders } from './foreignLeaders';
@@ -426,7 +427,7 @@ export function createInitialGameState(
   if (territorialEconomy) civic.performance.unemployment = unemploymentRate(territorialEconomy.history.initial.national);
   const ideology = civic.ideology.history[0];
   if (ideology) ideology.date = CAMPAIGN_START_DATE;
-  const openingNews = createOpeningNewsEvents(CAMPAIGN_START_DATE, civic, nations);
+  const openingNews = createOpeningNewsEvents(CAMPAIGN_START_DATE, civic, nations,playerNationId);
 
   const state = initializeConstitution({
     phase,
@@ -447,5 +448,5 @@ export function createInitialGameState(
     newsFeed: openingNews,
     unreadNewsCount: 0,
   });
-  return phase === 'playing' ? initializeEnterprises(state) : state;
+  return phase === 'playing' ? startExchange(initializeEnterprises(state)) : state;
 }

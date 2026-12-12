@@ -76,7 +76,7 @@ export interface ResourceTerritory {
 }
 
 export type Commodity = ResourceId | 'electricidad';
-export interface ExternalMarket { annualImports: number; annualExports: number; price?: number }
+export interface ExternalMarket { annualImports: number; annualExports: number; price?: number; exportPrice?: number }
 
 export interface ResourceProfile {
   id: string;
@@ -183,6 +183,7 @@ export interface ResourceRecord {
 }
 
 export interface ResourceEconomy {
+  campaignDeposits?: Record<string, Deposit>;
   campaignFacilities?: Record<string, Facility>;
   campaignCapacities?: Record<string, number>;
   removedFacilities?: Record<string, true>;

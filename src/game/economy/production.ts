@@ -51,6 +51,7 @@ export function prepareActivities(seed: RegionEconomySeed, valueAdded: number, t
 }
 
 export interface ProductionConditions {
+  signals?: Record<string, import('../exchange/types').ProductionSignal>;
   technology: number;
   trend: number;
   demandImpulse: number;
@@ -80,16 +81,19 @@ function updateActivity(activity: ActivityState, definition: ActivityDefinition,
     + conditions.demandImpulse + (conditions.sectorImpulses[sector] ?? 0) + support * .24
     + conditions.populationChange * (sector === 'servicios' || sector === 'construccion' ? .54 : .17)
     - costPressure - (1 - staffed) * 5.2;
-  const demand = activity.demand * (1 + clamp(demandRate, -15, 11) / 1200) + (financed?.demand ?? 0);
-  const intendedCapacity = demand * clamp((1.075 + support * .026) * (.54 + staffed * .46), .44, 1.34);
+  const signal = conditions.signals?.[definition.id];
+  const baseDemand = (activity.baseDemand ?? activity.demand) * (1-(signal?.remove??0)/Math.max(.00001,activity.capacity)) * (1 + clamp(demandRate, -15, 11) / 1200) + (financed?.demand ?? 0);
+  const demand = baseDemand * (1 + (signal?.demand ?? 0) - (signal?.cost ?? 0) * .32);
+  const intendedCapacity = baseDemand * clamp((1.075 + support * .026) * (.54 + staffed * .46), .44, 1.34);
   const adjustment = clamp((intendedCapacity - activity.capacity) * .13, -activity.capacity * .023, activity.capacity * .022);
-  const capacity = Math.max(.00001, activity.capacity + (financed ? Math.min(0, adjustment) + financed.capacity : adjustment));
+  const capacity = Math.max(.00001, activity.capacity - (signal?.remove ?? 0) + (financed ? Math.min(0, adjustment) + financed.capacity : adjustment));
   const productivityRate = .47 + technicalRoom * .43 + conditions.research * researchExposure * .42 - (1 - staffed) * 1.45;
-  const productivity = clamp(activity.productivity + clamp(productivityRate, -2, 3) / 1200 + (financed?.productivity ?? 0), .60, 2.25);
+  const productivity = clamp(activity.productivity + clamp(productivityRate, -2, 3) / 1200 + (financed?.productivity ?? 0) + (signal?.productivity ?? 0), .60, 2.25);
   const jobs = allocateGrades(Math.max(1, Math.round(Math.min(capacity, demand) * activity.workersPerUnit
     * (1 - inputScarcity * .48) * (1 + clamp(financed?.employment ?? 0, 0, .18)) / (Math.sqrt(productivity) * hours))), workforce);
   const idleMonths = staffed < .31 && realValueAdded(activity) < .035 ? activity.idleMonths + 1 : 0;
-  return { ...activity, capacity, demand, productivity, jobs, idleMonths };
+  return { ...activity, capacity, demand, productivity, jobs, idleMonths,
+    ...(signal && { baseDemand, inputPremium: signal.cost }) };
 }
 
 function potentialEntrant(region: RegionEconomy, conditions: ProductionConditions, monthIndex: number, physical: boolean) {

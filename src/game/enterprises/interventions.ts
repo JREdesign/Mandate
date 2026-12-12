@@ -77,6 +77,11 @@ export function evaluateBusinessIntervention(state: GameState, request: Business
   if ((!row || !cell) && !company && instrument !== 'capacidad') return fail('La actividad todavía no opera en esta región.');
   if (direction && !Object.hasOwn(BUSINESS_DIRECTIONS, direction)) return fail('La directriz seleccionada es inválida.');
   const framework = privateFramework(state, activityId);
+  if(company?.establishment?.stage==='salida' && ['prestamo','rescate'].includes(instrument)) return fail('La empresa ya ha anunciado la salida.');
+  if(company?.establishment && !company.establishment.opened &&
+    (instrument!=='subsidio'||!framework.lawful||quote.amount+e.measures.reduce((s,m)=>s+(m.instrument==='subsidio'&&'companyId' in m.target&&m.target.companyId===company.id?
+      (m.delivered??0)+m.remaining:0),0)>company.establishment.budget*.2))
+    return fail('Antes de la apertura solo se admite una subvención de hasta el 20 % del proyecto con inversión privada permitida.');
   const figures = company ? companyFigures(state, company) : activityFigures(row, activityId, state.territorialEconomy!.priceIndex);
   const balance = company?.balance ?? cell?.balance;
   const previousShare = company?.publicShare ?? cell?.publicShare ?? 0;

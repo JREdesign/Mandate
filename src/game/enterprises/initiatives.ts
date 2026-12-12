@@ -17,6 +17,18 @@ function offer(objective: BusinessObjective, reference: NewsReference, data: Omi
 export function businessInitiatives(state: GameState): InitiativeObservation[] {
   if (!state.enterprises || !canExerciseExecutive(state)) return [];
   const signals: InitiativeObservation[] = [];
+  for(const company of Object.values(state.enterprises.companies)) {
+    const p=company.establishment;
+    if(!p||company.status==='cerrada'||(p.stage!=='interés' && p.delays<2)||p.budget<.15) continue;
+    const entry=!p.opened;
+    const signal=offer({kind:'company',id:company.id,signal:entry?'entry':'retention'},{kind:'company',id:company.id},{
+      kind:'negociación',title:company.name+' solicita una reunión sobre '+(entry?'su implantación':'su continuidad'),priority:78,persistence:1,
+      summary:entry?'La dirección solicita estudiar una ayuda para instalarse en '+company.headquarters.locality+'. La propuesta es privada y todavía no garantiza la apertura.':
+        'Tras varios cierres difíciles, la dirección quiere revisar las condiciones de financiación y empleo antes de reconsiderar su presencia.',
+      facts:[{label:'Proyecto',value:p.budget*1000,unit:'M USD'},{label:'Ejecutado',value:p.spent*1000,unit:'M USD'}]});
+    signal.references.push({kind:'region',id:company.headquarters.regionId},{kind:'nation',id:company.originNationId!});
+    signals.push(signal);
+  }
   for (const company of featuredCompanies(state)) {
     const figures = companyFigures(state, company);
     const history = company.history.monthly;
@@ -90,6 +102,9 @@ export function reviewBusinessInitiative(state: GameState, entry: Initiative, go
     const company = state.enterprises?.companies[goal.id];
     if (!company || company.status === 'cerrada') return { status: 'retirada', reason: 'Ha cesado la actividad de la empresa.' };
     const figures = companyFigures(state, company);
+    if(goal.signal==='entry' && company.establishment?.opened) return {status:'resuelta',reason:'La empresa ha iniciado su actividad.'};
+    if(goal.signal==='retention' && !company.establishment?.delays) return {status:'resuelta',reason:'La empresa ha recuperado su viabilidad.'};
+    if(goal.signal==='entry' && company.establishment?.spent && state.currentDate<addMonths(entry.date,24)) return {status:'en ejecución',reason:'Inversión en curso.'};
     if (goal.signal === 'liquidity' && figures.cash > figures.annualSales * .075 && figures.profit > 0) return { status: 'resuelta', reason: 'El cierre acredita liquidez y beneficio suficientes.' };
     if (goal.signal === 'supply' && figures.availableInputs >= .85) return { status: 'resuelta', reason: 'La disponibilidad de insumos se ha recuperado.' };
     if (goal.signal === 'growth' && state.enterprises?.measures.some(measure => !measure.cancelled && 'companyId' in measure.target

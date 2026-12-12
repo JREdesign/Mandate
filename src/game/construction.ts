@@ -1,3 +1,7 @@
+import { marketReactions } from './exchange/signals';
+import { recordExchange } from './exchange/history';
+import { planExchange, settleExchange } from './exchange/trade';
+import { evolveWorld, startExchange } from './exchange/world';
 import { addMonths } from './calendar';
 import { RESOURCES } from './resources/catalog';
 import type { Counts } from './economy/types';
@@ -407,9 +411,11 @@ export function advanceConstructionMonth(state: GameState, plan = planConstructi
 export function advanceEconomyAndConstruction(state: GameState) {
   if ((!state.construction && !state.enterprises) || !state.currentDate.endsWith('-01') ||
     !state.territorialEconomy || state.territorialEconomy.lastProcessedDate >= state.currentDate) return advanceTerritorialDay(state);
-  const prepared = planPrivateSiteWork(state);
+  const prepared = planPrivateSiteWork(evolveWorld(startExchange(state)));
+  const exchange = planExchange(prepared);
   const plan = planConstructionMonth(prepared);
   const businesses = planBusinessMonth(prepared, plan.pools);
-  const economy = advanceTerritorialDay(prepared, [...plan.orders, ...businesses.orders]);
-  return closeBusinessMonth(advanceConstructionMonth(economy, plan), prepared, businesses);
+  const produced = advanceTerritorialDay(prepared, [...exchange.extra, ...plan.orders, ...businesses.orders], exchange.context);
+  const economy = settleExchange(produced, exchange);
+  return marketReactions(recordExchange(closeBusinessMonth(advanceConstructionMonth(economy, plan), prepared, businesses),prepared));
 }

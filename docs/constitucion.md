@@ -145,7 +145,7 @@ La Fase 5.1 añade comprobaciones de victoria en minoría, reelección, relevo, 
 - **Instituciones y territorio.** Competencias regionales, sucesiones y elecciones presidenciales, desarrollo judicial, garantías efectivas y poderes de emergencia. La cámara actual se conserva a través de los cambios en sus potestades.
 - **Elecciones y representación.** Determinar candidaturas, censo del sufragio restringido, campañas, encuestas, designación definitiva de cargos y continuidad jugable desde la oposición. El resultado directo de la Fase 5.1, los relevos y el calendario son provisionales.
 - **Derechos y sociedad.** Aplicación material de los derechos, permisos, cobertura y propiedad mediática completas, memoria política, organización sindical y conflictos internos. La identidad histórica permite distinguir ilegalización, clandestinidad, radicalización, uso de violencia y designación jurídica mediante procesos futuros independientes.
-- **Economía.** Comercio, presupuestos y financiación estatal definitivos, autorizaciones sectoriales detalladas, expropiación y desarrollo material de servicios y derechos.
+- **Economía.** El [comercio](comercio-y-economia-mundial.md) comprueba autoridad, competencia europea provisional y disposiciones económicas. Quedan la negociación avanzada, presupuestos y financiación estatal definitivos, autorizaciones sectoriales detalladas, expropiación y desarrollo material de servicios y derechos.
 
 [Roadmap](roadmap.md) · [Decisiones](decisiones.md#aprobada)
 

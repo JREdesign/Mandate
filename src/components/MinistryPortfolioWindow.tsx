@@ -1,3 +1,4 @@
+import { economicPortfolios, MinistryMarket } from './ExchangePanels';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Briefcase, ChartColumn, ChevronDown, ClipboardList, FileText, HardHat, Leaf, PieChart, X, Zap, Cpu } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
@@ -27,7 +28,7 @@ const TABS = [
   { id: 'construccion', label: 'Construcción', Icon: HardHat },
   { id: 'operaciones', label: 'Operaciones', Icon: ClipboardList },
 ] as const;
-type PortfolioTab = (typeof TABS)[number]['id'] | 'economia' | 'physical' | 'empresas';
+type PortfolioTab = (typeof TABS)[number]['id'] | 'economia' | 'physical' | 'empresas' | 'mercados';
 const PHYSICAL_TABS = {
   industria: { label: 'Energía y extracción', Icon: Zap, Panel: IndustryResources },
   'medio-ambiente': { label: 'Indicadores ambientales', Icon: Leaf, Panel: EnvironmentalIndicators },
@@ -110,6 +111,7 @@ export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidat
   const physical = state.territorialEconomy?.resources && physicalNavigation
     ? PHYSICAL_TABS[ministryId as keyof typeof PHYSICAL_TABS] : undefined;
   const tabs = [...TABS,
+    ...(businessNavigation&&economicPortfolios.includes(ministryId)?[{id:'mercados' as const,label:'Mercados',Icon:ChartColumn}]:[]),
     ...(economyLabel ? [{ id: 'economia' as const, label: economyLabel, Icon: ChartColumn }] : []),
     ...(hasBusinesses ? [{ id: 'empresas' as const, label: 'Empresas', Icon: Briefcase }] : []),
     ...(physical ? [{ id: 'physical' as const, label: physical.label, Icon: physical.Icon }] : []),
@@ -276,6 +278,7 @@ export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidat
               </ul> : <p className="portfolio-note">{currentSection ? 'Esta sección aún no tiene leyes disponibles.' : 'Este ministerio aún no tiene leyes disponibles.'}</p>}
             </>}
             {tab === 'presupuesto' && <PortfolioBudget state={state} ministryId={ministryId} sectionId={sectionId} />}
+            {tab==='mercados'&&businessNavigation&&<MinistryMarket state={state} navigation={businessNavigation} ministry={ministryId}/>}
             {tab === 'empresas' && businessNavigation && <MinistryBusinesses state={state} ministry={ministryId} focus={businessFocus} navigation={businessNavigation} />}
             {tab === 'economia' && state.territorialEconomy && <MinistryEconomyPanel economy={state.territorialEconomy}
               ministryId={ministryId} onOpenRegion={onOpenRegionEconomy} />}

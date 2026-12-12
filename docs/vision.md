@@ -38,9 +38,13 @@ El jugador intenta desarrollar su proyecto mientras atiende elecciones, pactos, 
 
 A lo largo de los años, las decisiones y los acontecimientos deben producir trayectorias reconocibles incluso cuando se parte del mismo escenario. El éxito se valora a través de indicadores económicos, sociales, demográficos, políticos, tecnológicos, ambientales, territoriales y militares. El jugador puede ver cómo ha cambiado el país y comparar ese resultado con sus objetivos y su situación inicial.
 
+La historia emerge del encuentro entre decisiones, iniciativas autónomas, evolución de los sistemas y acontecimientos imprevisibles dentro y fuera del país. La reacción a una decisión puede llegar en horas. El tejido productivo, las instituciones y el territorio se transforman durante meses o años. La complejidad debe ser interpretable. El jugador necesita ver qué ha cambiado, comprender a quién afecta y evaluar sus opciones.
+
 ## El mundo tiene iniciativa propia
 
 Las personalidades, organizaciones, instituciones y países deben poder detectar problemas, identificar oportunidades, defender intereses, presentar propuestas y reaccionar ante las decisiones o la inacción del Gobierno. Gobernar implica escuchar diagnósticos y propuestas, decidir qué prioridades atender y evaluar sus resultados en un país que sigue cambiando. [Iniciativa y demandas](iniciativa-y-demandas.md)
+
+La simulación mundial es asimétrica. El país jugable recibe el máximo detalle. Los demás evolucionan por sí mismos mediante agregados y mantienen intercambios con consecuencias recíprocas. Una crisis distante puede abrir una oportunidad o agravar una dependencia local. [Economía mundial](comercio-y-economia-mundial.md)
 
 ## Consecuencias públicas y memoria política
 

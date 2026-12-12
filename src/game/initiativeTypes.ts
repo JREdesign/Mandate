@@ -18,12 +18,13 @@ export interface InitiativeActor {
 export type InitiativeObjective =
   | { kind: 'power'; measure: 'deficit' | 'dependence' | 'margin'; limit: number }
   | { kind: 'material'; resource: ResourceId; measure: 'deficit' | 'dependence'; limit: number }
+  | { kind: 'market'; id:string; signal:'tourism'|'supply' }
   | { kind: 'reserve'; id: string }
   | { kind: 'facility' | 'transport'; id: string; measure: 'condition' | 'level' | 'saturation' | 'underuse' | 'unlinked'; limit: number }
   | { kind: 'connection'; mode: CorridorKind; from: TransportPoint; to: TransportPoint; savings: number }
   | { kind: 'project'; id: string }
   | { kind: 'constitutional-office'; office: 'state' | 'government' }
-  | { kind: 'company'; id: string; signal: 'liquidity' | 'growth' | 'supply' }
+  | { kind: 'company'; id: string; signal: 'liquidity' | 'growth' | 'supply' | 'entry' | 'retention' }
   | { kind: 'sector-business'; activityId: string; regionId?: string; signal: 'employment' | 'investment' };
 
 export type InitiativeAction =

@@ -5,7 +5,7 @@ import type { BusinessDirection, BusinessTarget } from './types';
 
 /** Simulation calibration, independent of the corporate reference data. */
 export const BUSINESS_RULES = {
-  shareCeiling: .42, returnOnInvestment: .08, seedFundingShare: .12,
+  activeLimit: 68, perActivity: 5, promotionInterval: 6, shareCeiling: .42, returnOnInvestment: .08, seedFundingShare: .12,
   emergence: { months: 10, minimumEmployment: 900, minimumNationalShare: .018, minimumAssets: .045 },
   downturn: { difficulties: 5, demotion: 14, closure: 26, recovery: 6 },
   union: { employment: 9_000, months: 6, discontent: 46 },

@@ -1,3 +1,4 @@
+import { drawIncident } from './exchange/events';
 import { MEETING_SLOTS, nextAppointment } from './appointments';
 import {
   advanceCalendar,
@@ -80,10 +81,10 @@ function internationalParticipants(civic: CivicState, nation: Nation, story: Pic
 export function createOpeningNewsEvents(
   startDate: string,
   civic: CivicState,
-  nations: Record<string, Nation>
+  nations: Record<string, Nation>, playerNationId: string
 ): SimulatedNewsEvent[] {
   const national = domesticStory(civic, startDate);
-  const world = internationalStory(civic.seed, nations, startDate);
+  const world = internationalStory(civic.seed, nations, startDate,playerNationId);
   return [
     {
       id: `news-init-es-${startDate}`,
@@ -164,8 +165,8 @@ function domesticStory(civic: CivicState, date: string, provisions?: Provisions)
   };
 }
 
-function internationalStory(seed: number, nations: Record<string, Nation>, date: string): WorldEventTemplate {
-  const candidates = Object.values(nations).filter(n => n.id !== '724' && n.population >= 4 && n.gdp >= 40);
+function internationalStory(seed: number, nations: Record<string, Nation>, date: string,playerNationId:string): WorldEventTemplate {
+  const candidates = Object.values(nations).filter(n => n.id !== playerNationId && n.population >= 4 && n.gdp >= 40);
   const nation = candidates[randomDraw(seed, 'pais/' + date, candidates.length)];
   const stories = [
     { headline: `${nation.name} presenta nuevas previsiones de inversión`, summary: `En ${nation.capital}, los analistas revisan al alza las perspectivas de actividad del país.`, targetGdpGrowthDelta: .1 },
@@ -588,7 +589,7 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
   const recentIds = new Set(state.newsFeed.slice(0, 12).map((item) => item.headline));
 
   // 1) National (Spain) simulated event
-  if (nextSpain && natRoll < 26) {
+  if (nextSpain && natRoll >= 2 && natRoll < 26) {
     const active = NATIONAL_EVENT_TEMPLATES.filter(template => {
       if (template.id === 'es-debate-congreso') return state.constitution.provisions.expresion !== 'controlada'
         && state.constitution.provisions['control-parlamentario'] !== 'independiente';
@@ -668,7 +669,7 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
   }
 
   // 2) World (International) simulated event
-  if (worldRoll < 28) {
+  if (worldRoll >= 3 && worldRoll < 28) {
     const startIdx = draw('noticia-mundial', WORLD_EVENT_TEMPLATES.length);
     let tpl = WORLD_EVENT_TEMPLATES[startIdx];
     for (let offset = 0; offset < WORLD_EVENT_TEMPLATES.length; offset++) {
@@ -679,7 +680,7 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
       }
     }
 
-    const world = internationalStory(state.civic.seed, state.nations, newDate);
+    const world = internationalStory(state.civic.seed, state.nations, newDate,state.playerNationId);
     if (draw('actualidad-internacional', 100) < 60 && !recentIds.has(world.headline)) tpl = world;
     const playerTarget = tpl.nationId === state.playerNationId;
     const targetNation = playerTarget ? nextSpain : state.nations[tpl.nationId];
@@ -702,7 +703,8 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
       const impacts = newsNationImpacts(targetNation, updatedTarget, `${updatedTarget.name} · `);
       if (playerTarget) impacts.push(...activityImpact(tpl.targetGdpGrowthDelta));
       let spillover: { issue: CivicIssue; attention: number } | undefined;
-      if (nextSpain && (tpl.spainInflationDelta || tpl.spainGdpGrowthDelta || tpl.spainPrestigeDelta)) {
+      const exposed = state.exchange?.products.some(p=>p.partners.some(f=>f.partner===tpl.nationId && f.imports+f.exports>.2));
+      if (nextSpain && exposed && (tpl.spainInflationDelta || tpl.spainGdpGrowthDelta || tpl.spainPrestigeDelta)) {
         const before = nextSpain;
         nextSpain = applyPlayerDeltas(nextSpain, {
           inflation: tpl.spainInflationDelta,
@@ -769,6 +771,13 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
     dueEventsToday: nonElectionTriggered.length > 0 ? nonElectionTriggered : state.dueEventsToday,
     stoppedEarlyForEvent: false,
   };
+  if(natRoll<2 || worldRoll<3) {
+    const incident=drawIncident(arrived,natRoll>=2);
+    if(incident) {
+      arrived=incident.state;
+      generatedEvents.push(incident.news);
+    }
+  }
   if (hitElection) {
     arrived = applyElectionGovernment(closeParliamentaryBusiness(arrived, 'La renovación de la cámara cierra los expedientes de la legislatura anterior.'));
     const winner = nextPolitics.parties.find(party => party.id === nextPolitics.lastElection.winningPartyId)!;

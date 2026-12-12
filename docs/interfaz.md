@@ -51,7 +51,7 @@ Los seis menús se definen en `navigation.ts`. Las secciones de Estado y las car
 | Sociedad | Personalidades, Empresas, Asociaciones, Sindicatos, Religiones y Sectas. |
 | Territorio | Regiones, Ciudades y Recursos naturales. |
 | Internacional | Países, Organizaciones internacionales y Conflictos. |
-| Indicadores | Economía, Demografía, Empleo, Desarrollo, Corrupción, Opinión pública y Obras públicas. |
+| Indicadores | Economía, Comercio, Turismo, Inversión, Demografía, Empleo, Desarrollo, Corrupción, Opinión pública y Obras públicas. |
 
 El desarrollo económico se integra principalmente en las carteras, las fichas territoriales y los indicadores nacionales correspondientes. Las secciones visibles pueden estar en distintos estados de desarrollo. [Navegación](../src/game/navigation.ts) · [Definición de menús](../src/game/ministries.ts) · [Inventario de funcionalidades](roadmap.md)
 
@@ -100,6 +100,8 @@ Las recomendaciones aparecen en **Mensajes privados** y conservan su propio expe
 Las fichas indican la unidad, si el corte es una proyección o un periodo cerrado, y cuándo una ubicación o reserva es estimada. [Modelo físico y fuentes](recursos-energia-medioambiente.md)
 
 ## Indicadores y unidades
+
+**Comercio**, **Turismo** e **Inversión** muestran los datos cerrados del mes. Los gráficos identifican magnitud, periodo y serie, permiten consultar valores en texto y mantienen el detalle en las fichas. El periodo histórico afecta a la evolución. Las tarjetas y clasificaciones se refieren al último cierre. Las siete carteras económicas relacionadas consultan las mismas cuentas en **Mercados**. [Guía de indicadores](indicadores-y-graficos.md)
 
 **Indicadores → Economía** incluye tejido empresarial y cuentas públicas del último cierre. La ficha regional distingue las sedes de la presencia productiva. Sociedad ofrece una ficha compartida de empresa con General, Intervenciones y Evolución e historial. Las carteras con actividades asociadas incorporan la pestaña Empresas. [Empresas](empresas.md#interfaz-guardado-y-límites)
 

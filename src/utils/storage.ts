@@ -1,3 +1,4 @@
+import { startExchange } from '../game/exchange/world';
 import { GameState } from '../game/types';
 import { gzipSync, gunzipSync, strFromU8, strToU8 } from 'fflate';
 import { isValidIsoDate } from '../game/calendar';
@@ -211,7 +212,7 @@ export function loadCampaign(): GameState | null {
       parsed.newsFeed = createOpeningNewsEvents(
         parsed.currentDate,
         parsed.civic,
-        parsed.nations
+        parsed.nations, parsed.playerNationId
       );
     }
     if (typeof parsed.unreadNewsCount !== 'number' || parsed.unreadNewsCount < 0) {
@@ -226,7 +227,7 @@ export function loadCampaign(): GameState | null {
         // A full or restricted store leaves the original campaign available.
       }
     }
-    return initializeEnterprises(parsed);
+    return startExchange(initializeEnterprises(parsed));
   } catch {
     return null;
   }

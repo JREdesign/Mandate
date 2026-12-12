@@ -1,0 +1,89 @@
+import { clamp } from '../policies';
+import { currentValue } from '../policies';
+import type { GameState } from '../types';
+import type { EconomicSector } from '../economy/types';
+import type { Product, PartnerFlow } from './types';
+import { nearby, shock } from './world';
+import { activeAgreement, suppliers } from './policy';
+import { union, usdPerEuro } from './profiles';
+
+export function rankedMarkets(state: GameState, sector: EconomicSector) {
+  const abroad = state.exchange!.abroad;
+  const values = Object.entries(abroad).map(([id,f])=>{
+    const n = state.nations[id];
+    const value = n.population > .02 ? (f.capacity[sector] + f.logistics*.38) * Math.pow(n.gdp,.31)
+      * (.47 + nearby(state,id)) * (sector === 'tecnologia' ? n.technology/75 : 1) : 0;
+    return {id,value};
+  });
+  return values.sort((a,b)=>b.value-a.value).slice(0,8).map(x=>x.id);
+}
+
+export function quotation(state: GameState, id: string, sector: EconomicSector, pool: string[], freight: number,
+  base: number, last?: Product) {
+  const market = state.exchange!;
+  const preferred = suppliers(state,id);
+  const candidates = preferred ?? pool;
+  const agreements = market.agreements.filter(a => activeAgreement(a,state.currentDate) && (a.product === '*' || a.product === id));
+  const links = [...new Set([...candidates,...agreements.map(a=>a.partner).filter(k=>!preferred || preferred.includes(k))])];
+  const options = links.flatMap((partner,i) => {
+    const n = state.nations[partner];
+    const f = market.abroad[partner];
+    if (!n || !f || !n.population) return [];
+    const deals = agreements.filter(a => a.partner === partner);
+    const embargo = deals.some(a=>a.kind==='embargo');
+    const supply = deals.some(a=>a.kind==='suministro');
+    const free = deals.some(a=>a.kind==='comercial');
+    const duty = (deals.find(a=>a.kind==='arancel')?.rate ?? 0)/100;
+    const distance = 1 - nearby(state,partner);
+    const friction = distance * .075 + (100-f.logistics) * .00055 + (1-freight) * .038
+      + (free || union.has(state.playerNationId) && union.has(partner) ? 0 : .035);
+    const restriction = shock(market,'restriccion',partner);
+    const crisis = shock(market,'crisis',partner);
+    const blocked = shock(market,'interrupcion',partner);
+    const confidence = clamp(.8+f.relation*.004,.8,1.16);
+    const access = embargo ? 0 : confidence * (free ? 1.18 : 1) * (1 - restriction*.9);
+    const resource = preferred ? (.67 + f.resources*.004 + f.energy*.002) : .6 + f.capacity[sector]*.006;
+    const share = id==='gas' && i===0 ? .35 : id==='gas' ? [.26,.14,.10,.08,.07][i-1] ?? .02 : 1/Math.pow(i+1,.78);
+    const weight = share * (preferred ? 1 : Math.pow(n.gdp/1000,.19));
+    const exportable = resource * clamp(n.stability/65,.25,1.05) * (1-blocked) * (1-crisis*.65);
+    const offer = weight * access * exportable * (supply ? 1.28 : 1) / (1 + duty + friction);
+    const want = weight * access * clamp(1 + n.gdpGrowth*.04 + shock(market,'demanda',partner)*.45 - crisis*.8,.05,1.8)
+      * (1 - duty*.6) * Math.min(1.2,Math.sqrt(n.gdp/170)) / (1+friction);
+    const pressure = n.inflation/120 + (sector==='energia' ? shock(market,'energia',partner)*.75 : 0);
+    return [{partner,weight,offer,want,friction,duty,pressure}];
+  });
+  const sum = (key: 'weight'|'offer'|'want')=>options.reduce((n,k)=>n+k[key],0);
+  const total = sum('weight') || 1;
+  const capacity = sum('offer')/total;
+  const demand = sum('want')/total;
+  // Additional suppliers build a limited reserve over successive settlements.
+  const unavailable = new Set(options.filter(o=>o.offer<=0).map(o=>o.partner));
+  const lost = last?.partners.reduce((s,p)=>s+(unavailable.has(p.partner)?p.bought??0:0),0)??0;
+  const backup = capacity < .8 ? Math.min(.38, (last?.backup ?? 0) + .065, capacity*.9) : 0;
+  const available = clamp(capacity + backup,0,1.12);
+  const exposure = options.reduce((n,k)=>n+k.pressure*k.weight/total,0);
+  const target = clamp(1 + (demand - capacity)*.48 + exposure + (last?.shortage ?? 0)*.35,.67,2.4);
+  const prior = (last?.price ?? base)/base;
+  const price = base * (prior + clamp((target-prior)*.21,-.055,.095));
+  const rates = options.map(option=>({...option,inbound:option.offer/(sum('offer')||1), outbound:option.want/(sum('want')||1)}));
+  const surcharge = rates.reduce((n,r)=>n+r.inbound*(1+r.friction)*r.duty,0);
+  const logistics = rates.reduce((n,r)=>n+r.inbound*r.friction,0);
+  const landed = price*(1+logistics+surcharge+(backup ? .12*backup : 0));
+  const sale = price*clamp(.895 + demand*.042 - (1-freight)*.03,.72,1.05);
+  const distribute = (imports: number,exports: number,dependence: number,shortage: number,unit?: string,
+    quantities?: [number,number]): Product => {
+    const partners: PartnerFlow[] = rates.filter(r=>r.offer || r.want).map(r=>({
+      partner:r.partner,imports:imports*r.inbound*(1+r.friction)*(1+r.duty)/(1+logistics+surcharge),
+      exports:exports*r.outbound,...(quantities && {bought:quantities[0]*r.inbound,sold:quantities[1]*r.outbound}) }));
+    return { id,sector,price,landed:quantities?.[0] ? imports*1e9/usdPerEuro/quantities[0] : landed,sale,unit,dependence,shortage,backup,partners,
+      service:sector==='servicios' || sector==='construccion',
+      concentration:imports ? Math.max(0,...partners.map(p=>p.imports/imports)) : 0,
+      alternatives:Math.max(0,rates.filter(r=>r.inbound>.025).length-1),tariff:imports*surcharge/(1+logistics+surcharge) };
+  };
+  return { available, demand, landed, sale, distribute, lost };
+}
+
+export function operatingCosts(state: GameState) {
+  return clamp((currentValue(state.civic,'smi')-1100)/7200 + (currentValue(state.civic,'cotizacion-patronal')-30)/240
+    + (currentValue(state.civic,'sociedades')-25)/330,-.12,.25);
+}

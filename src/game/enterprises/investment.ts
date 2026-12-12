@@ -7,7 +7,10 @@ import { clamp } from '../policies';
 import type { Demand } from '../resources/demand';
 import { SITE_ACTIVITIES } from '../resources/technologies';
 import type { GameState } from '../types';
-import { activityFigures, companyValue } from './accounts';
+import { bookCapital } from '../exchange/history';
+import { canInvest } from './foreign';
+import { expand } from './shares';
+import { companyValue } from './accounts';
 import { companyDirector, companyPresence, underPublicControl } from './queries';
 import { activityTargetKey, BUSINESS_RULES as RULES, DIRECTION_WEIGHTS, isAdministration, privateFramework } from './rules';
 import type { BusinessDirection, BusinessMeasure, EnterpriseState } from './types';
@@ -17,6 +20,7 @@ interface Investment {
   activityId: string;
   budget: number;
   companyId?: string;
+  incoming?: boolean;
   measureId?: string;
   publicShare: number;
   expansion: number;
@@ -85,7 +89,16 @@ export function planBusinessMonth(state: GameState, constructionPools: Map<strin
   }
 
   for (const company of Object.values(enterprises.companies)) {
-    if (company.status === 'cerrada' || company.balance.cash < .004 || company.balance.profit <= 0) continue;
+    const project = company.establishment;
+    if(project && !project.opened) {
+      const fund = state.exchange?.abroad[company.originNationId!]?.capital??0;
+      if((project.stage==='decisión'||project.stage==='ejecución') && canInvest(state,company)) {
+        const tranche = Math.min(project.budget-project.spent,fund+Math.min(company.balance.cash,fund*.25),project.budget/8);
+        reserve({...investment(company.headquarters.regionId,company.activityId,tranche,'produccion',0),companyId:company.id,incoming:true});
+      }
+      continue;
+    }
+    if (project?.stage==='salida'||company.status === 'cerrada' || company.balance.cash < .004 || company.balance.profit <= 0) continue;
     const presence = companyPresence(state, company);
     const sales = presence.reduce((sum, item) => sum + item.annualSales, 0);
     const controlled = underPublicControl(company);
@@ -154,7 +167,10 @@ export function settleBusinessInvestment(state: GameState, enterprises: Enterpri
     const cell = enterprises.cells[regionId]?.[donor ?? activityId];
     const balance = company?.balance ?? cell?.balance;
     const publicLiquidity = cell?.publicLiquidity ?? 0;
-    const available = measure?.instrument === 'incentivo' ? 2 * Math.min(measure.remaining, Math.max(0, (balance?.cash ?? 0) - publicLiquidity))
+    const capital = state.exchange?.investment;
+    const origin = company?.originNationId;
+    const funds = origin ? (state.exchange?.abroad[origin]?.capital??0)-(capital?.origins[origin]??0) : 0;
+    const available = offer.incoming ? funds+(balance?.cash??0) : measure?.instrument === 'incentivo' ? 2 * Math.min(measure.remaining, Math.max(0, (balance?.cash ?? 0) - publicLiquidity))
       : measure ? measure.remaining : !balance ? 0 : company ? balance.cash : offer.publicShare ? publicLiquidity : balance.cash - publicLiquidity;
     const coverage = economy.resources ? economy.resources.current.constructionSupply?.[businessOrderId(regionId)] ?? 0 : 1;
     const spent = Math.min(offer.budget * coverage, available);
@@ -163,6 +179,22 @@ export function settleBusinessInvestment(state: GameState, enterprises: Enterpri
     const row = economy.regions[regionId].activities[activityId];
     const expansion = spent * offer.expansion / (RULES.expansionCost * prices);
     const upgrading = spent * offer.modernization / (RULES.modernizationCost * prices);
+    if(offer.incoming && company?.establishment && origin) {
+      const funding = Math.min(company.balance.cash,spent*.2);
+      const paid = Math.min(spent,funds+funding);
+      if(paid<=0) continue;
+      const project = company.establishment;
+      project.received += paid-funding;
+      project.spent += paid;
+      project.capacity += paid*offer.expansion/(RULES.expansionCost*prices);
+      company.balance.cash -= funding;
+      company.balance.assets += paid;
+      company.balance.investment += paid;
+      bookCapital(capital,regionId,activityId,paid-funding,0,origin);
+      bookCapital(capital,regionId,activityId,funding,1);
+      continue;
+    }
+    bookCapital(capital,regionId,activityId,spent,measure ? (measure.instrument==='incentivo'?.5:1) : offer.publicShare);
     const regionInvestment = enterprises.investment[regionId] ??= {};
     const improvements = regionInvestment[activityId] ??= { capacity: 0, productivity: 0, demand: 0, employment: 0 };
     improvements.capacity += expansion;
@@ -170,18 +202,9 @@ export function settleBusinessInvestment(state: GameState, enterprises: Enterpri
     improvements.employment += offer.employment * Math.min(1, spent / Math.max(.01, (row?.capacity ?? .05) * .02));
     if (!row || offer.strategic) improvements.demand += expansion * (!row ? .87 : .75);
     const target = enterprises.cells[regionId]?.[activityId];
-    if (target && !company) {
-      const before = activityFigures(row, activityId, prices).capacity;
-      target.publicShare = clamp((before * target.publicShare + expansion * offer.publicShare) / Math.max(.000001, before + expansion), 0, 1);
-    }
-    if (company && expansion > .0001 && row) {
-      const priorShare = company.shares[regionId] ?? 0;
-      const share = Math.min(RULES.shareCeiling, (row.capacity * priorShare + expansion) / Math.max(.001, row.capacity + expansion));
-      if (priorShare > 0 || share >= .001) {
-        company.shares = { ...company.shares, [regionId]: share };
-        if (!priorShare) company.events = [...company.events, { date: state.currentDate, label: 'Inicia actividad en ' + economy.regions[regionId].name }];
-      }
-    }
+    if (company && !company.shares[regionId])
+      company.events = [...company.events, {date:state.currentDate,label:'Inicia actividad en '+economy.regions[regionId].name}];
+    expand(enterprises,regionId,activityId,(row?.capacity??0)+improvements.capacity-expansion,expansion,company,offer.publicShare);
     const privateMatch = measure?.instrument === 'incentivo' ? spent / 2 : 0;
     if (measure) {
       const publicCost = spent - privateMatch;

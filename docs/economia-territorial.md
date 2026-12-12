@@ -90,6 +90,10 @@ Las inquietudes de empleo y economía leen la tasa de desempleo y el crecimiento
 
 **Territorio → Regiones** ofrece las pestañas General, Economía, Empleo y Evolución. La ficha del mapa muestra las cifras principales y enlaza al detalle. **Indicadores** reutiliza los cortes para Economía, Demografía, Empleo y Desarrollo. Los ministerios de Agricultura, Industria, Ciencia, Economía, Trabajo y Educación consultan el mismo estado. El catálogo se agrupa por sectores desplegables y se puede buscar por actividad. [Interfaz](interfaz.md) · [Paneles](../src/components/EconomyPanels.tsx)
 
+### Demanda exterior, turismo y capital
+
+El escenario detallado utiliza el mismo valor añadido para las cuentas empresariales, la especialización y el PIB. Los [intercambios](comercio-y-economia-mundial.md) atribuyen ventas y costes a esa producción. La demanda de base se conserva separada de las variaciones transitorias de visitantes y precios. La facturación turística se concilia con las ventas disponibles. Las pernoctaciones afectan al consumo, sin agregar residentes al padrón. La [inversión](inversion-extranjera.md) ejecutada alimenta la producción posterior.
+
 ## Reloj, histórico y guardado
 
 La inversión empresarial financiada usa el reparto de insumos y cuadrillas de la campaña. Sus ampliaciones y mejoras de productividad se incorporan al cierre territorial siguiente con los límites de demanda, tecnología y personal. Los balances empresariales conservan sus propios cortes mensuales y anuales.

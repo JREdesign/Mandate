@@ -225,7 +225,7 @@ export default function App() {
       saveCampaign(latestGameStateRef.current);
       setSavedCampaign(latestGameStateRef.current);
     }
-  }, [persistSignature, gameState.civic, gameState.constitution, gameState.agenda, gameState.dueEventsToday, gameState.territorialEconomy, gameState.construction, gameState.initiatives, gameState.enterprises]);
+  }, [persistSignature, gameState.civic, gameState.constitution, gameState.agenda, gameState.dueEventsToday, gameState.territorialEconomy, gameState.construction, gameState.initiatives, gameState.enterprises, gameState.exchange]);
 
   // Surface newest simulated news event cleanly as a live breaking-news strip
   const prevTopNewsIdRef = useRef<string | null>(gameState.newsFeed[0]?.id ?? null);
@@ -817,7 +817,13 @@ export default function App() {
     reference: handleNewsReference,
     meet: handleMeet,
     candidate: handlePickCandidate,
-    update: setGameState,
+    update: change => {
+      const current = latestGameStateRef.current;
+      const next = change(current);
+      if (next === current) return;
+      latestGameStateRef.current = next;
+      setGameState(next);
+    },
     intervene: (request, ministry) => {
       const current = latestGameStateRef.current;
       const next = enactBusinessIntervention(current, request, ministry);

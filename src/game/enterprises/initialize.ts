@@ -41,7 +41,10 @@ export function initializeEnterprises(state: GameState): GameState {
   let civic = state.civic;
   const make = characterFactory(civic.seed, new Set(civic.contacts.map(person => person.name)), state.playerNationId);
   for (const company of Object.values(companies)) {
-    for (const [regionId, share] of Object.entries(company.shares)) (shares[regionId] ??= {})[company.activityId] = share;
+    for (const [regionId, share] of Object.entries(company.shares)) {
+      const row = shares[regionId] ??= {};
+      row[company.activityId] = (row[company.activityId]??0)+share;
+    }
     const figures = companyFigures(state, company);
     company.balance = seedBalance(figures, economy.priceIndex);
     company.history = recordBusiness(company.history, { ...figures, ...company.balance, date: state.currentDate, firms: 1,

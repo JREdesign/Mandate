@@ -21,7 +21,7 @@ export const resourceProfileById = (id: string) => profiles.find(profile => prof
 
 export function resolveResourceProfile(economy: ResourceEconomy): ResourceProfile | undefined {
   const profile = resourceProfileById(economy.profileId);
-  if (!profile || !economy.campaignFacilities && !economy.campaignCapacities && !economy.removedFacilities) return profile;
+  if (!profile || !economy.campaignDeposits && !economy.campaignFacilities && !economy.campaignCapacities && !economy.removedFacilities) return profile;
   const facilities = { ...profile.facilities, ...economy.campaignFacilities };
   for (const [id, capacity] of Object.entries(economy.campaignCapacities ?? {})) {
     const site = facilities[id];
@@ -29,11 +29,11 @@ export function resolveResourceProfile(economy: ResourceEconomy): ResourceProfil
       jobs: site.jobs === undefined ? undefined : Math.round(site.jobs * capacity / site.capacity) };
   }
   for (const id of Object.keys(economy.removedFacilities ?? {})) delete facilities[id];
-  return { ...profile, facilities };
+  return { ...profile, facilities, deposits: { ...profile.deposits, ...economy.campaignDeposits } };
 }
 
 type Stocks = Pick<ResourceEconomy, 'facilities' | 'reserves' | 'renewableStocks' | 'conditions'>;
-type MonthContext = { from: string; to: string; technology: number; seed: number; constructionOrders?: Demand[] };
+type MonthContext = { from: string; to: string; technology: number; seed: number; drought?: Record<string, number>; constructionOrders?: Demand[] };
 type Requirements = Partial<Record<ResourceId, number>>;
 const CONSTRUCTION_SCARCE_SHARE = .12;
 
@@ -90,7 +90,7 @@ function runPass(profile: ResourceProfile, stocks: Stocks, regions: Record<strin
   const ref = Object.fromEntries(RESOURCE_IDS.map(id => [id, new SupplyPool(id, profile.market[id], stocks.conditions.imports[id] ?? 1, fraction)])) as Record<ResourceId, SupplyPool>;
   const grid = new SupplyPool('electricidad', profile.market.electricidad, stocks.conditions.imports.electricidad ?? 1, fraction);
   const weather = Object.fromEntries(Object.entries(profile.territories).map(([regionId, territory]) => [
-    regionId, naturalConditions(regionId, territory, context.from.slice(0, 7), context.seed, stocks.conditions.hydro),
+    regionId, naturalConditions(regionId, territory, context.from.slice(0, 7), context.seed, stocks.conditions.hydro * (1-(context.drought?.[regionId] ?? 0)*.62)),
   ]));
   const water = Object.fromEntries(Object.entries(weather).map(([id, climate]) => [id, profile.territories[id].waterM3 * climate.water * fraction]));
   const waterAvailable = { ...water };

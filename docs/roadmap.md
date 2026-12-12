@@ -36,6 +36,9 @@ El resultado electoral determina el relevo o la continuidad del Gobierno cuando 
 | Fase 4.1 · Iniciativas | Detectores y recomendaciones de Industria y Transporte, mensajes con navegación a la evaluación, seguimiento mensual y resolución por resultados. | Registro común, formato privado y reglas iniciales de frecuencia. [Iniciativas](iniciativa-y-demandas.md) |
 | Fase 6 · Empresas, propiedad e intervención | Tejido agregado, 15 empresas iniciales, aparición y declive, inversión privada y pública, propiedad, crédito, exenciones, sindicatos sectoriales y fichas conectadas al mapa. | Fiscalidad, valoración, instrumentos y licencias provisionales, con un perfil nacional detallado. [Empresas](empresas.md) |
 | Fase 6.1 · Nombres e identidades | Generación local de personalidades y marcas, herencia familiar, registro de nombres, monogramas y persistencia. | 65 perfiles culturales, 239 entradas del atlas y 58 familias para las 112 actividades. Los perfiles internacionales se usan a petición. España sigue siendo el único país jugable. [Identidades](generacion-de-identidades.md) |
+| Fase 7 · Mundo y comercio | Agregados autónomos, intercambios interiores, bienes y servicios, proveedores, precios, acuerdos y restricciones. | Mercados relevantes, competencias europeas simplificadas y Tesoro provisional. [Comercio](comercio-y-economia-mundial.md) |
+| Fase 7 · Empresas y turismo | Afluencia, gasto, ocupación, saturación, inversión exterior por etapas, varias destacadas por actividad y salidas. | [Turismo](turismo.md) · [Inversión extranjera](inversion-extranjera.md) |
+| Fase 7 · Historia e indicadores | Acontecimientos condicionados, iniciativas, prensa, reacciones y tres consultas nacionales con gráficos compartidos. | [Acontecimientos](acontecimientos.md) · [Indicadores](indicadores-y-graficos.md) · [Resultados](fase-7.md) |
 | Obras públicas · Consulta y repercusión | Registro nacional en Indicadores, inventarios regionales, fichas de terminales y corredores seleccionables, cobertura enlazada y reacciones diferidas por colectivo. | Escala estratégica, tráfico anual estimado y repercusiones con coeficientes de simulación. [Construcción](construccion-infraestructuras.md) |
 | Persistencia, limpieza y pruebas | Autoguardado local y series iniciales, mensuales y anuales de los sistemas económicos y físicos. Pruebas de reloj, leyes, guardado y campañas. | Simulación integrada de veinte años y prueba con treinta años de cierres físicos. [Arquitectura](arquitectura.md) |
 
@@ -57,7 +60,7 @@ El resultado electoral determina el relevo o la continuidad del Gobierno cuando 
 
 - **Producción y dotación territorial.** Catálogo definitivo de productos, actividades y recursos. Ajuste de las estimaciones iniciales y conexión del motor económico con insumos y restricciones de materiales.
 - **Empresas e intervención.** Calibración de la valoración y la financiación, autorizaciones sectoriales, adquisiciones privadas y tratamiento jurídico de futuras expropiaciones.
-- **Energía y comercio.** Comercio interior y exterior detallado, formación de precios, contratos, redes, almacenamiento y cadenas de transformación ampliadas.
+- **Energía y comercio.** Profundizar en la formación de precios, la representación de contratos, las redes, el almacenamiento y las cadenas de transformación. La Fase 7 ya representa flujos automáticos y acuerdos sencillos.
 - **Economía pública.** Ingresos, gastos, presupuestos estatales y asignaciones ministeriales, financiación, déficit, deuda, tesorería, moneda y presentación de magnitudes.
 - **Constitución y legislación.** Concretar competencias regionales, autonomía y cumplimiento efectivo. Ampliar las comprobaciones de compatibilidad a futuras medidas y definir disposiciones ordinarias, dependencias entre leyes y duraciones de ejecución específicas.
 - **Demografía, obras e interfaz.** Umbrales urbanos, ritmos de crecimiento, parámetros de coste y plazo base de obra e indicadores definitivos de la barra superior.
@@ -66,11 +69,11 @@ El resultado electoral determina el relevo o la continuidad del Gobierno cuando 
 
 ### Propuestas empresariales posteriores a la Fase 6
 
-Estas ideas quedan pendientes de diseño y validación. La Fase 6.1 solo amplía la generación de identidades.
+La Fase 7 resuelve una parte de las propuestas de empresa. Las ampliaciones siguientes conservan su estado pendiente.
 
-- **Turismo.** Distinguir turistas nacionales e internacionales, estacionalidad, estancia media, pernoctaciones, gasto, capacidad de alojamiento y ocupación. Evaluar atractivo territorial, seguridad, precios, infraestructuras, sostenibilidad y saturación. Repartir los ingresos entre las actividades existentes e integrar posteriormente el gasto internacional como exportación de servicios.
-- **Inversión extranjera directa.** Las empresas podrían detectar oportunidades según fiscalidad, seguridad jurídica, estabilidad, infraestructuras, energía, trabajadores, tecnología y relaciones internacionales. Evaluar inversión, empleo, exportaciones, transferencia tecnológica, repatriación de beneficios y posible deslocalización. Reservar iniciativas, reuniones y negociaciones con directores o representantes para operaciones de especial relevancia. Las demás podrían avanzar de forma autónoma.
-- **Empresas destacadas por actividad.** Sigue vigente D-096 con una destacada por actividad nacional. Estudiar un límite flexible según dimensión económica, importancia estratégica, cuota productiva, relevancia individual y presencia nacional y extranjera. Antes habría que revisar las estructuras y la contabilidad que dan por supuesta una empresa, y conciliar capacidad, producción, empleo y balances financieros sin duplicarlos.
+- **Turismo.** El modelo ya distingue procedencia, estancia, gasto, capacidad, saturación y exportación de servicios. Quedan la vivienda y la presión residencial detallada.
+- **Inversión extranjera directa.** Ya existen entrada, ejecución, actividad, repatriación y traslado. Quedan la financiación avanzada, la transferencia mediante el futuro árbol tecnológico y los procesos de adquisiciones y fusiones.
+- **Empresas destacadas por actividad.** D-109 sustituye D-096. Se permiten varias con cuotas conciliadas. Queda ajustar los umbrales a futuros perfiles nacionales.
 - **Cierres.** Diferenciar pérdida de relevancia, absorción, reestructuración, cierre definitivo y destrucción efectiva de capacidad y empleo.
 - **Financiación.** Revisar los límites del endeudamiento automático, la solvencia, la disponibilidad de crédito y la insolvencia.
 - **Avisos.** En la validación se comprobó la noticia prioritaria y el mensaje privado con enlace a cada nueva empresa. Queda por evaluar si destacan lo suficiente en partidas con muchos avisos simultáneos. [Recorrido de prueba](generacion-de-identidades.md#comprobación-en-partida)
@@ -92,10 +95,10 @@ Conservar la propuesta original y el historial de recomendaciones en el expedien
 - **Fase 5.1.** Ajustes constitucionales y consecuencias de las derrotas políticas.
 - **Fase 6.** Empresas, propiedad e intervención económica. Implementada con reglas y cuentas provisionales. [Empresas](empresas.md)
 - **Fase 6.1.** Motor de nombres e identidades implementado. [Informe y pruebas](generacion-de-identidades.md)
-- **Fase 7 propuesta.** Comercio interior y exterior.
+- **Fase 7.** Comercio, turismo, inversión extranjera y evolución mundial implementados con calibración provisional. [Informe](fase-7.md)
 - **Fase 8 propuesta.** Presupuestos, fiscalidad y deuda pública.
 
-El orden desde la Fase 7 es provisional. La deuda técnica B y C y los demás pendientes siguen su planificación.
+El orden desde la Fase 8 es provisional. Siguen abiertos B y C, ciencia e investigación y el futuro árbol tecnológico, presupuestos, fiscalidad y deuda, financiación empresarial avanzada, insolvencia, adquisiciones y fusiones, memoria política, intención de voto y comportamiento electoral, legislación ordinaria pendiente, organizaciones internacionales, diplomacia avanzada, conflictos y rediseño artístico integral.
 
 ## Futuras ampliaciones
 

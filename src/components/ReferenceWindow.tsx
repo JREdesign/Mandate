@@ -1,3 +1,5 @@
+import { AreaMarket, CountryMarket, MarketPanel } from './ExchangePanels';
+import { IndicatorTrends } from './IndicatorCharts';
 import { useId, useMemo, useState } from 'react';
 import { MapPin, Search, X } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
@@ -131,6 +133,7 @@ function RegionDirectory({ state, atlas, focusId, onShowRegion, physicalNavigati
       </div>
       <h3 className="font-display text-lg">{detail.name}</h3>
       <RegionEconomyPanel key={detail.id} economy={economy} regionId={detail.id} geography={geography}
+        market={<AreaMarket state={state} id={detail.id}/>}
         businesses={businessNavigation && <BusinessOverview state={state} regionId={detail.id} navigation={businessNavigation} />}
         initialSection={initialRegionSection} physical={physicalNavigation && economy.resources
           ? <RegionalResourcesPanel regionId={detail.id} territorial={economy} navigation={physicalNavigation} /> : undefined}
@@ -240,6 +243,7 @@ function International({ id, state, focusId, onMeet }: Pick<ReferenceWindowProps
           <div className="flex items-center gap-2"><NationFlag nation={selected} focusable /><h3>{selected.name}</h3></div>
           <p className="civic-muted">{selected.capital} · {selected.region} · {selected.bloc}{domestic && ` · ${governmentFormLabel(state.constitution.provisions)}`}</p>
         </section>
+        {!domestic&&<CountryMarket state={state} id={selected.id}/>}
         <section className="civic-panel mt-3">
           <h3>Jefaturas del Estado y del Gobierno</h3>
           {domestic ? <>
@@ -305,6 +309,7 @@ function Indicators({ id, state, onMeet, focusId, onOpenRegionEconomy, infrastru
   id: Extract<ReferenceWindowTarget, { menu: 'indicadores' }>['id'];
 }) {
   const nation = state.nations[state.playerNationId];
+  if(id==='comercio'||id==='turismo'||id==='inversion') return businessNavigation && <MarketPanel key={id} state={state} id={id} navigation={businessNavigation}/>;
   const laborLaws = [
     { label: 'Atención pública al empleo', value: `${formatNumber(state.civic.attention.empleo)}/100` },
     ...['smi', 'jornada', 'prestacion-paro'].map(lawId => ({
@@ -403,6 +408,7 @@ export function ReferenceWindow({ target, focusId, state, atlas, selection, onMe
           {target.menu === 'territorio' && <Territory id={target.id} state={state} atlas={atlas} focusId={focusId} onShowRegion={onShowRegion}
             onShowCity={onShowCity} physicalNavigation={physicalNavigation} infrastructureNavigation={infrastructureNavigation} businessNavigation={businessNavigation} initialRegionSection={initialRegionSection} />}
           {target.menu === 'internacional' && <International id={target.id} state={state} focusId={focusId} onMeet={onMeet} />}
+          {target.menu === 'indicadores' && !['comercio','turismo','inversion'].includes(target.id)&&<IndicatorTrends key={target.id} id={target.id} state={state}/>}
           {target.menu === 'indicadores' && <Indicators id={target.id} state={state} onMeet={onMeet} focusId={focusId}
             onOpenRegionEconomy={onOpenRegionEconomy} infrastructureNavigation={infrastructureNavigation} businessNavigation={businessNavigation} />}
         </div>

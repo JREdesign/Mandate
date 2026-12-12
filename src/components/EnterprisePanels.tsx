@@ -126,8 +126,9 @@ function CompanyDetail({ state, company, navigation, back }: { state: GameState;
     </div>
     <section className="civic-panel flex items-center gap-3">
       <CompanyIdentity company={company} tooltip /><div><h3 className="font-display text-lg">{company.name}</h3>
-        <p className="civic-muted">{activity.name} · {ownershipLabel(company)} · {STATUS[company.status]}</p>
-        <p className="civic-muted">Sede en {company.headquarters.locality}. Cuentas y dirección de la simulación.</p></div>
+        <p className="civic-muted">{activity.name} · {ownershipLabel(company)} · {company.establishment&&!company.establishment.opened?company.establishment.stage:STATUS[company.status]}</p>
+        <p className="civic-muted">{company.establishment&&!company.establishment.opened?'Sede prevista':'Sede'} en {company.headquarters.locality} · Origen {state.nations[company.originNationId??state.playerNationId]?.name}</p>
+        {company.establishment&&<p className="civic-muted">Implantación · {company.establishment.stage} · {millions(company.establishment.spent)} de {millions(company.establishment.budget)} ejecutados · Aportación exterior {millions(company.establishment.received)} · Repatriado {millions(company.establishment.returned)}</p>}</div>
     </section>
     <div role="group" aria-label="Ficha empresarial" className="flex flex-wrap gap-2 border-b border-mandate-border pb-2">
       {([['general', 'General'], ['intervenciones', 'Intervenciones'], ['historial', 'Evolución e historial']] as const).map(([id, name]) =>
@@ -143,6 +144,7 @@ function CompanyDetail({ state, company, navigation, back }: { state: GameState;
         { label: 'Inversión del último cierre', value: millions(figures.investment) }, { label: 'Instalaciones catalogadas activas', value: persons(figures.facilities) },
       ]} />
       <section className="civic-panel"><h3>Dirección general</h3>
+        {director?.nationId&&<p className="civic-muted">Nacionalidad · {state.nations[director.nationId]?.name} · Residencia · {state.nations[director.residenceId??state.playerNationId]?.name}</p>}
         {director ? <ContactCard state={state} contact={director} onMeet={navigation.meet} />
           : <div className="flex items-center gap-3">{company.status !== 'cerrada' && canTakeDirectExecutiveDecision(state) && underPublicControl(company)
             ? <VacantPortrait className="portfolio-portrait portfolio-director-portrait" label="Buscar candidato para la dirección" onSelect={() => navigation.candidate({ postId: companyPost(company.id) })} /> : null}

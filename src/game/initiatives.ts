@@ -1,4 +1,5 @@
-import { addMonths, daysBetween } from './calendar';
+import { marketSignals } from './exchange/signals';
+import { addDays, addMonths, daysBetween } from './calendar';
 import { isAvailablePerson } from './appointments';
 import { contactRole } from './characters';
 import type { ConstructionProject } from './construction';
@@ -63,7 +64,7 @@ const institutional: Detector = {
   },
 };
 
-const DETECTORS = [ministry('industria', industryInitiatives), ministry('transporte', transportInitiatives), institutional,
+const DETECTORS = [ministry('economia', state=>marketSignals(state,true)), ministry('exteriores',state=>marketSignals(state,false)), ministry('industria', industryInitiatives), ministry('transporte', transportInitiatives), institutional,
   { observe: businessInitiatives, issuers: businessInitiativeIssuers } satisfies Detector];
 const empty = (): InitiativeState => ({ entries: [], signals: {}, recent: {}, lastChannel: {} });
 export const activeInitiative = (entry: Initiative) => !entry.closedOn;
@@ -100,6 +101,13 @@ function review(state: GameState, entry: Initiative, geography?: TransportGeogra
   const record = resources && latestResources(resources);
   const ongoing = relatedWork(state, entry);
   switch (objective.kind) {
+    case 'market': {
+      const current = objective.signal==='tourism' ? (state.exchange?.tourism?.regions[objective.id]?.saturation??0)<35 :
+        !state.exchange?.products.some(p=>p.id===objective.id && p.dependence>.42 && (p.concentration>.42 || p.shortage>.025 || p.backup>0));
+      if(current) return resolved('El último cierre ya no registra una presión significativa.');
+      if(state.currentDate>=addMonths(entry.date,12)) return {status:'caducada',reason:'Finaliza el seguimiento anual.'};
+      break;
+    }
     case 'constitutional-office':
       if (!officeNeedsReview(state, objective.office)) return resolved('El puesto ha sido cubierto o el mandato vigente vuelve a estar dentro de su plazo.');
       break;
@@ -179,6 +187,12 @@ export function updateInitiative(state: GameState, id: string, status: 'en consi
   const ledger = state.initiatives;
   const entry = ledger?.entries.find(entry => entry.id === id);
   if (!ledger || !entry || !activeInitiative(entry) || entry.status === status || status === 'en consideración' && entry.status === 'en ejecución') return state;
+  if(status==='rechazada' && entry.objective.kind==='company' && ['entry','retention'].includes(entry.objective.signal)) {
+    const contacts=state.civic.contacts.map(person=>person.id===entry.actor.personId?{...person,modifiers:[...person.modifiers,{
+      id:'respuesta-'+entry.id,label:'Petición empresarial rechazada',value:-2,expiresOn:addDays(state.currentDate,50),
+      detail:entry.title,reference:entry.references[0]}]}:person);
+    state={...state,civic:{...state.civic,contacts}};
+  }
   return { ...state, initiatives: { ...ledger, entries: ledger.entries.map(candidate => candidate.id === id
     ? transition(candidate, state.currentDate, { status, reason: status === 'rechazada' ? 'La Presidencia rechazó esta recomendación.' : undefined }) : candidate) } };
 }

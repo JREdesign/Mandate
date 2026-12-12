@@ -40,6 +40,8 @@ En edición continua se pueden colocar vértices mientras se mueve o acerca el m
 
 Las futuras capas temáticas usarán colores o intensidades en regiones. El diseño prevé combinar una lectura temática de desarrollo, PIB, empleo, demografía, emisiones o presión ambiental con los iconos físicos que estén activos. Las familias pendientes incluyen **Economía**, **Demografía y empleo**, **Medio ambiente**, **Infraestructuras y servicios** y **Defensa**. La comparación del mismo territorio entre fechas queda pendiente junto a esas vistas.
 
+Los depósitos descubiertos en campaña se integran en la capa de yacimientos con ubicación aproximada. La empresa que estudia instalarse conserva una ficha sin marcador. Al abrir y alcanzar relevancia muestra el mismo maletín blanco sobre morado en su sede local. El origen se consulta en la ficha. Las rutas comerciales se consultan desde las regiones y los indicadores. [Implantación](inversion-extranjera.md) · [Acontecimientos](acontecimientos.md)
+
 ## Datos y fuentes
 
 - Las 50 provincias españolas usan límites del IGN e identificadores basados en sus códigos INE. Ceuta y Melilla conservan sus identificadores. [Capa de provincias del IGN](https://services1.arcgis.com/nCKYwcSONQTkPA4K/ArcGIS/rest/services/Prov/FeatureServer) · [Metadatos y licencia](https://www.arcgis.com/home/item.html?id=503ef1cb832f4e8bb4be7fc024ad9aa2)

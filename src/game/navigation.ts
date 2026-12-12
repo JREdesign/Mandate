@@ -46,6 +46,9 @@ export const GAME_MENUS = [
   ]),
   defineMenu('indicadores', 'Indicadores', [
     { id: 'economia', label: 'Economía' },
+    { id: 'comercio', label: 'Comercio' },
+    { id: 'turismo', label: 'Turismo' },
+    { id: 'inversion', label: 'Inversión' },
     { id: 'demografia', label: 'Demografía' },
     { id: 'empleo', label: 'Empleo' },
     { id: 'desarrollo', label: 'Desarrollo' },

@@ -28,11 +28,13 @@ export class SupplyPool {
   readonly exportLimit: number;
   private readonly importLimit: number;
   private readonly referencePrice: number;
+  private readonly exportPrice: number;
   private readonly availability: number;
 
   constructor(id: Commodity, market: ExternalMarket | undefined, availability: number, yearFraction: number) {
     this.availability = clamp(availability, 0, 1);
     this.referencePrice = market?.price ?? marketPrice(id);
+    this.exportPrice = market?.exportPrice ?? this.referencePrice * .91;
     this.importLimit = (market?.annualImports ?? 0) * yearFraction * this.availability;
     this.exportLimit = (market?.annualExports ?? 0) * yearFraction;
   }
@@ -65,7 +67,7 @@ export class SupplyPool {
     const scarcity = 1 - balancedShare(balance.served, balance.demand);
     const price = this.referencePrice * (1 + scarcity * .9 + (1 - this.availability) * .75);
     balance.importCost = balance.imports * price;
-    balance.exportRevenue = balance.exports * this.referencePrice * .91;
+    balance.exportRevenue = balance.exports * this.exportPrice;
     return balance;
   }
 }

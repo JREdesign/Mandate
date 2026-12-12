@@ -1,3 +1,5 @@
+import { commission, settleEntry } from './foreign';
+import { expand } from './shares';
 import { addMonths } from '../calendar';
 import { count, employment } from '../economy/labor';
 import { clamp, currentValue } from '../policies';
@@ -18,10 +20,17 @@ export const RELIEF_LAW = 'incentivos-fiscales-empresariales';
 function businessCells(state: GameState, before: GameState, enterprises: EnterpriseState, wages: number, taxRate: number,
   reliefs: Record<string, number>) {
   const economy = state.territorialEconomy!;
+  const workers: Record<string,number> = {};
   const slices: Record<string, Record<string, number>> = {};
   for (const company of Object.values(enterprises.companies)) {
-    if (company.status === 'cerrada') continue;
-    for (const [regionId, share] of Object.entries(company.shares)) (slices[regionId] ??= {})[company.activityId] = share;
+    if (company.status === 'cerrada' || company.establishment && !company.establishment.opened) continue;
+    for (const [regionId, share] of Object.entries(company.shares)) {
+      const row = slices[regionId] ??= {};
+      row[company.activityId] = (row[company.activityId]??0)+share;
+      const activity = economy.regions[regionId]?.activities[company.activityId];
+      const key = regionId+'/'+company.activityId;
+      if(activity) workers[key] = (workers[key]??0)+Math.floor(count(employment(activity))*share);
+    }
   }
   const fiscal = enterprises.fiscal;
   for (const [regionId, region] of Object.entries(economy.regions)) {
@@ -31,6 +40,7 @@ function businessCells(state: GameState, before: GameState, enterprises: Enterpr
       const direction = enterprises.directions[regionId + '/' + id] ?? 'rentabilidad';
       const share = slices[regionId]?.[id] ?? 0;
       const figures = activityFigures(row, id, economy.priceIndex, 1 - share);
+      figures.employment = count(employment(row))-(workers[regionId+'/'+id]??0);
       const relief = reliefs[regionId + '/' + id] ?? 0;
       const weights = DIRECTION_WEIGHTS[direction];
       const result = earn(cell.balance, figures, economy.priceIndex, wages, isAdministration(id) ? 0 : taxRate, relief, cell.balance.debt, {
@@ -113,7 +123,7 @@ function closeCompanyAccounts(state: GameState, enterprises: EnterpriseState, wa
   const fiscal = enterprises.fiscal;
   const companyTax: Record<string, { tax: number; relief: number; dividends: number }> = {};
   for (const company of Object.values(enterprises.companies)) {
-    if (company.status === 'cerrada') continue;
+    if (company.status === 'cerrada' || company.establishment && !company.establishment.opened) continue;
     const figures = companyFigures(state, company);
     const credits = enterprises.credits.filter(credit => credit.companyId === company.id && credit.balance > 0 && !credit.defaultedOn);
     const outstanding = credits.reduce((sum, credit) => sum + credit.balance, 0);
@@ -151,7 +161,7 @@ function cloneBooks(previous: EnterpriseState): EnterpriseState {
   return { ...previous, fiscal: { ...previous.fiscal }, unionSignals: { ...previous.unionSignals },
     cells: Object.fromEntries(Object.entries(previous.cells).map(([regionId, rows]) => [regionId,
       Object.fromEntries(Object.entries(rows).map(([id, cell]) => [id, { ...cell, balance: { ...cell.balance } } satisfies BusinessCell]))])),
-    companies: Object.fromEntries(Object.entries(previous.companies).map(([id, company]) => [id, { ...company, balance: { ...company.balance } }])),
+    companies: Object.fromEntries(Object.entries(previous.companies).map(([id, company]) => [id, { ...company, establishment:company.establishment && {...company.establishment}, balance: { ...company.balance } }])),
     measures: previous.measures.map(measure => ({ ...measure } satisfies BusinessMeasure)), credits: previous.credits.map(credit => ({ ...credit })) };
 }
 
@@ -180,12 +190,7 @@ function accountForIndustrialWorks(state: GameState, before: GameState, enterpri
     if (project.action === 'construir' || project.action === 'ampliar') {
       const current = state.territorialEconomy?.regions[regionId]?.activities[activityId]?.capacity ?? 0;
       const capacity = figureForInstalledActivity(project.site) * (project.action === 'ampliar' ? .3 : 1);
-      if (company) {
-        const share = company.shares[regionId] ?? 0;
-        company.shares = { ...company.shares, [regionId]: Math.min(RULES.shareCeiling, (current * share + capacity) / Math.max(.001, current + capacity)) };
-      } else {
-        cell.publicShare = (current * cell.publicShare + capacity) / Math.max(.001, current + capacity);
-      }
+      expand(enterprises,regionId,activityId,current,capacity,company,1);
     }
   }
 }
@@ -195,6 +200,7 @@ export function closeBusinessMonth(state: GameState, before: GameState, plan: Re
   const previous = state.enterprises;
   if (!previous || !state.territorialEconomy || previous.closedOn >= state.currentDate) return state;
   const enterprises = cloneBooks(previous);
+  state = commission({...state,enterprises});
   const province = state.nations[state.playerNationId];
   const { reliefs, refunds } = startMeasures(state, enterprises);
   const payroll = 1 + clamp((currentValue(state.civic, 'smi') - 1100) / 3600 + (currentValue(state.civic, 'cotizacion-patronal') - 30) / 155, -.18, .35);
@@ -204,7 +210,9 @@ export function closeBusinessMonth(state: GameState, before: GameState, plan: Re
   let next = { ...state, enterprises };
   settleBusinessInvestment(next, enterprises, plan);
   accountForIndustrialWorks(next, before, enterprises);
+  next = {...settleEntry(next,before),enterprises};
   for (const company of Object.values(enterprises.companies)) {
+    if(company.establishment && !company.establishment.opened) continue;
     const change = updateCompanyStatus(next, company);
     if (change) next = { ...announceCompanyChange(next, company, company.name + ' · ' + change,
       'La evolución de su empleo, actividad y financiación durante varios cierres ha cambiado su situación empresarial.'), enterprises };
@@ -222,6 +230,7 @@ export function closeBusinessMonth(state: GameState, before: GameState, plan: Re
   }
   next = { ...replenishPrivateDirectors(promoteBusinesses(next)), enterprises };
   for (const company of Object.values(enterprises.companies)) {
+    if(company.establishment && !company.establishment.opened) continue;
     if (company.status === 'cerrada' && company.history.monthly.length && company.events.at(-1)?.date !== state.currentDate) continue;
     const figures = companyFigures(next, company);
     company.history = recordBusiness(company.history, { ...figures, date: state.currentDate, firms: company.status === 'cerrada' ? 0 : 1,
@@ -229,7 +238,7 @@ export function closeBusinessMonth(state: GameState, before: GameState, plan: Re
       fiscal: { ...openingFiscal(), ...companyTax[company.id] } });
   }
   enterprises.history = recordBusiness(enterprises.history, { ...businessTerritory(next), date: state.currentDate, fiscal: enterprises.fiscal });
-  enterprises.regionalHistory = Object.fromEntries(Object.keys(state.territorialEconomy.regions).map(regionId => [
+  enterprises.regionalHistory = Object.fromEntries(Object.keys(state.territorialEconomy!.regions).map(regionId => [
     regionId, recordBusiness(enterprises.regionalHistory?.[regionId] ?? emptyHistory(),
       { ...businessTerritory(next, { regionId }), date: state.currentDate, fiscal: openingFiscal() }),
   ]));

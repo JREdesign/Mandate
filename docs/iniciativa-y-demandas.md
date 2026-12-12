@@ -36,6 +36,10 @@ Jefatura de Gabinete puede emitir avisos por una vacante en la jefatura del Esta
 
 La bandeja puede recibir un informe aparte al acercarse un pleno constitucional, con el umbral y la previsión de apoyos del expediente. Las audiencias con parlamentarios usan la evaluación de la reforma y sus compromisos. Los futuros avisos de dirigentes, portavoces y otras personalidades deberán consultar las mismas causas y limitar sus comunicaciones por situación y actor. [Constitución](constitucion.md#organizaciones-libertades-y-repercusiones)
 
+### Comercio, turismo e implantaciones
+
+Economía observa la presión de visitantes y Exteriores la exposición a suministros. Se requieren dos observaciones consecutivas. Una dirección extranjera puede solicitar una reunión sobre el proyecto o sobre su continuidad. El expediente conserva al emisor original, sus cifras, las referencias y la resolución por apertura, recuperación, cese o caducidad. Rechazar una solicitud privada afecta a la relación con quien la presentó y conserva la confidencialidad. [Sucesos](acontecimientos.md) · [Inversión](inversion-extranjera.md)
+
 ## Actualización pendiente de las recomendaciones
 
 La revisión actual comprueba periódicamente la situación y el estado del expediente. Un mensaje de seguimiento puede resumir una observación nueva mientras el expediente conserva los hechos y la actuación de la propuesta inicial. Al abrir el expediente desde ese mensaje, la acción disponible sigue vinculada a la propuesta original. [Revisión y comunicaciones](../src/game/initiatives.ts) · [Ficha de iniciativa](../src/components/InitiativeDetails.tsx)

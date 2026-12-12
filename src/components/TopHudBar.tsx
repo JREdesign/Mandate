@@ -300,7 +300,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           <div className="hidden leading-tight min-[77rem]:block">
             <div className="text-[10px] text-[#8097ad]">Tecnología</div>
             <div className="font-mono-num text-xs font-semibold text-mandate-text whitespace-nowrap">
-              {player.technology}
+              {player.technology.toLocaleString('es-ES', { maximumFractionDigits: 2 })}
             </div>
           </div>
           <div className="hidden leading-tight min-[77rem]:block">

@@ -1,3 +1,5 @@
+import { addMonths } from '../calendar';
+import { capacityForCompanies, remainingShare } from './shares';
 import { canActPublicly } from '../constitution/rules';
 import { characterFactory } from '../characters';
 import { generateCompanyName } from '../naming/companies';
@@ -44,9 +46,10 @@ export function returnCompanyBalance(state: GameState, company: Company) {
   for (const [regionId, share] of regions) {
     const cell = enterprises.cells[regionId][company.activityId];
     const portion = share / sum;
-    for (const key of ['assets', 'cash', 'debt'] as const) cell.balance[key] += company.balance[key] * portion;
+    for (const key of ['assets','cash','debt','profit','revenue','investment'] as const) cell.balance[key] += company.balance[key] * portion;
     cell.publicLiquidity += company.balance.cash * portion * company.publicShare;
-    cell.publicShare = cell.publicShare * (1 - share) + company.publicShare * share;
+    const total = remainingShare(enterprises,regionId,company.activityId,company);
+    cell.publicShare += (company.publicShare-cell.publicShare)*share/Math.max(share,total);
     cell.closures += regionId === company.headquarters.regionId ? 1 : 0;
   }
   company.shares = {};
@@ -57,21 +60,32 @@ export function returnCompanyBalance(state: GameState, company: Company) {
     ? { ...person, postId: null, role: 'Antigua dirección general de ' + company.name } : person) } };
 }
 
+export function reservedNames(state:GameState) {
+  const enterprises = state.enterprises!;
+  const reserved = nameRegistry([
+    ...Object.values(enterprises.companies).flatMap(company => [company.name, company.legalName ?? company.name]),
+    ...(ENTERPRISE_PROFILES[enterprises.nationId] ?? []).map(company => company.name),
+    ...state.civic.contacts.map(person => person.name),
+    ...organizationsFor(state.civic).map(group => group.name),
+    ...state.politics.parties.flatMap(party => [party.name, party.acronym, party.leaderName]),
+  ]);
+  return reserved;
+}
+
 export function promoteBusinesses(state: GameState) {
   const economy = state.territorialEconomy!;
   const enterprises = state.enterprises!;
-  const occupied = new Set(Object.values(enterprises.companies).filter(company => company.status !== 'cerrada').map(company => company.activityId));
-  const national: Record<string, number> = {};
-  for (const region of Object.values(economy.regions)) for (const [id, row] of Object.entries(region.activities)) {
-    national[id] = (national[id] ?? 0) + realValueAdded(row);
-  }
+  if(Object.values(enterprises.companies).some(c=>c.status!=='cerrada' && !c.establishment && c.origin==='simulacion' &&
+    c.events[0] && addMonths(c.events[0].date,RULES.promotionInterval)>state.currentDate)) return state;
+  const {values:national,admits} = capacityForCompanies(state);
   const opportunities: { activityId: string; regionId: string; share: number; score: number }[] = [];
   for (const region of Object.values(economy.regions)) {
     for (const [id, cell] of Object.entries(enterprises.cells[region.id])) {
       const row = region.activities[id];
-      if (!row || occupied.has(id) || cell.growthMonths < RULES.emergence.months || !cell.firms || isAdministration(id)) continue;
+      if (!row || cell.growthMonths < RULES.emergence.months || !admits(id) || !cell.firms || isAdministration(id)) continue;
       if (!privateFramework(state, id).lawful && cell.publicShare <= .5) continue;
-      const share = clamp(.09 + cell.growthMonths * .007 + (cell.publicShare > .5 ? .045 : 0), .12, .29);
+      const residual = remainingShare(enterprises,region.id,id);
+      const share = residual*clamp(.09 + cell.growthMonths * .007 + (cell.publicShare > .5 ? .045 : 0), .12, .29);
       const shareOfMarket = realValueAdded(row) * share / Math.max(.001, national[id]);
       const jobs = count(employment(row)) * share;
       const returnRate = cell.balance.profit * 12 / Math.max(.001, cell.balance.assets);
@@ -96,19 +110,18 @@ export function promoteBusinesses(state: GameState) {
   let id = baseId;
   let number = 1;
   while (Object.hasOwn(enterprises.companies, id)) id = baseId + '-' + ++number;
-  const reserved = nameRegistry([
-    ...Object.values(enterprises.companies).flatMap(company => [company.name, company.legalName ?? company.name]),
-    ...(ENTERPRISE_PROFILES[enterprises.nationId] ?? []).map(company => company.name),
-    ...state.civic.contacts.map(person => person.name),
-    ...organizationsFor(state.civic).map(group => group.name),
-    ...state.politics.parties.flatMap(party => [party.name, party.acronym, party.leaderName]),
-  ]);
+  const reserved = reservedNames(state);
   const identity = generateCompanyName({ id, seed: state.civic.seed, originId: enterprises.nationId, activityId,
     locality: headquarters.locality, stateControlled: underPublicControl(cell) }, reserved);
   if (!identity) return state;
-  const balance = openingBalance(cell.balance.assets * share, cell.balance.cash * share, cell.balance.debt * share);
-  for (const key of ['assets', 'cash', 'debt'] as const) cell.balance[key] -= balance[key];
-  cell.publicLiquidity *= 1 - share;
+  const fraction = share/remainingShare(enterprises,regionId,activityId);
+  const balance = openingBalance();
+  for (const key of ['assets','cash','debt','profit','revenue','investment'] as const) {
+    balance[key] = cell.balance[key]*fraction;
+    cell.balance[key] -= balance[key];
+  }
+  cell.publicLiquidity *= 1 - fraction;
+  cell.growthMonths = 0;
   cell.firms = Math.max(0, cell.firms - 1);
   const company: Company = { id, name: identity.name, mark: identity.mark, originNationId: identity.originId,
     legalName: identity.legalName, headquarters, activityId, shares: { [regionId]: share }, facilityIds: [], sources: [],

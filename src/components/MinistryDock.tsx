@@ -1,5 +1,8 @@
 import { Fragment, useId } from 'react';
 import {
+  ArrowLeftRight,
+  Plane,
+  Wallet,
   Briefcase,
   Building2,
   CalendarClock,
@@ -111,6 +114,9 @@ const sectionIcons: Record<Exclude<GameWindowTarget, { menu: 'ministerios' }>['i
   'organizaciones-internacionales': Network,
   conflictos: Shield,
   economia: Coins,
+  comercio: ArrowLeftRight,
+  turismo: Plane,
+  inversion: Wallet,
   demografia: Users,
   empleo: Briefcase,
   desarrollo: TrendingUp,

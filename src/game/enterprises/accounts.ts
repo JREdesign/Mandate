@@ -19,11 +19,12 @@ export function activityFigures(row: ActivityState | undefined, id: string, pric
   const valueAdded = realValueAdded(row) * share;
   return { ...figures, valueAdded, annualSales: valueAdded / ACTIVITY_BY_ID[id].valueAddedShare * prices,
     employment: Math.floor(count(employment(row)) * share), capacity: row.capacity * share,
-    productivity: row.productivity, availableInputs: row.supplyFactor ?? 1, staffing: staffingRatio(row) };
+    inputPremium: row.inputPremium, productivity: row.productivity, availableInputs: row.supplyFactor ?? 1, staffing: staffingRatio(row) };
 }
 
 export function addFigures(total: BusinessFigures, detail: BusinessFigures) {
   const capacity = total.capacity + detail.capacity;
+  if (capacity > 0) total.inputPremium = ((total.inputPremium ?? 0)*total.capacity + (detail.inputPremium ?? 0)*detail.capacity)/capacity;
   for (const key of ['productivity', 'availableInputs', 'staffing'] as const) {
     if (capacity > 0) total[key] = (total[key] * total.capacity + detail[key] * detail.capacity) / capacity;
   }
@@ -49,7 +50,7 @@ export function earn(balance: BusinessBalance, figures: BusinessFigures, prices:
   const payroll = figures.employment * .000000041 * wages * direction.payroll;
   // Calibrated sector income after intermediates. Labour cost measures the burden relative to the branch's margins.
   const compensation = valueAdded * .55 + Math.min(payroll, valueAdded * .5) * .32;
-  const overhead = (valueAdded * .22 + balance.assets * .0032) * direction.service;
+  const overhead = (valueAdded * (.22 + (figures.inputPremium ?? 0)) + balance.assets * .0032) * direction.service;
   const operatingCash = valueAdded - compensation - overhead - commercialDebt * .003;
   const depreciation = balance.assets * .002;
   const taxable = Math.max(0, operatingCash - depreciation);

@@ -1,0 +1,57 @@
+# Acontecimientos e historia emergente
+
+Las decisiones del Gobierno, la actividad de empresas y ministerios y los sucesos del mundo comparten el reloj y los datos de campaña. Un hallazgo modifica lo que puede hacerse en el territorio. El resultado depende de la respuesta, la demanda y los medios disponibles. [Decisión D-111](decisiones.md) · [Orden mensual](arquitectura.md#orden-mensual-desde-la-fase-7)
+
+## Calendario y selección
+
+[simulation.ts](../src/game/simulation.ts) conserva las tiradas diarias de actualidad nacional e internacional. Dentro de sus 26 y 28 resultados por cada cien, respectivamente, reserva los dos primeros nacionales y los tres primeros internacionales para examinar el [catálogo de sucesos](../src/game/exchange/events.ts). Si coinciden ambas propuestas tiene prioridad la nacional. Se acepta como máximo un suceso de este catálogo al día. La actualidad ordinaria y los anuncios generados por otras mecánicas mantienen sus propios cauces.
+
+La campaña comienza con el registro vacío. La semilla, el escenario, la fecha y la clave de selección determinan la clase, la entidad entre las elegibles y la intensidad. Si faltan condiciones o no ha vencido el plazo de repetición, se descarta la propuesta. No se repite el sorteo hasta obtener un éxito. Las probabilidades y magnitudes son parámetros ficticios de equilibrio. Las ubicaciones, el estado de las instalaciones, las reservas y los socios proceden de la partida.
+
+| Grupo | Mínimo entre repeticiones de la clase | Duración de las perturbaciones temporales |
+| --- | --- | --- |
+| Nuevo yacimiento | 48 meses | La reserva persiste hasta su explotación |
+| Hallazgo arqueológico, llegada de personalidad, corte de suministro, crisis económica | 14 meses | Seis meses cuando corresponda |
+| Demás clases | Cinco meses | Tres meses cuando corresponda |
+
+Las dos primeras filas comparten además un intervalo de tres meses entre sucesos importantes. Las intensidades posibles son 0,36, 0,52, 0,65 y 0,82. La interrupción tiene intensidad 1. Los cambios materiales inmediatos se registran en su sistema propietario. El cierre mensual retira las perturbaciones cuya fecha final ya ha llegado antes de calcular sus efectos.
+
+## Catálogo nacional
+
+| Suceso | Condición y consecuencia |
+| --- | --- |
+| Yacimiento o revisión de reservas | Parte de un depósito conocido, geolocalizado, con reservas cuantificadas y remanente positivo, viabilidad mayor que 0,35 y ajeno a los descubrimientos generados. Añade el remanente multiplicado por 0,36 y por la intensidad, redondeado y con mínimo de una unidad. La revisión modifica la reserva estimada y la disponible. El hallazgo conserva el recurso y la región, desplaza la longitud 0,009 grados y utiliza el 85 % de la viabilidad. La posición es ilustrativa. El jugador debe promover una explotación para extraer. |
+| Hallazgo arqueológico y rodaje internacional | El hallazgo suma seis puntos al patrimonio turístico persistente de la región hasta un máximo de 16. Añade también un estímulo temporal de cinco puntos por intensidad. El rodaje aporta doce por intensidad durante su vigencia. El atractivo se adapta en cierres sucesivos. |
+| Avance científico | Las actividades de alta tecnología de la región reciben una mejora de productividad de 0,002 por intensidad durante el periodo activo. |
+| Llegada de una personalidad | Crea una figura ficticia del deporte o del cine con el motor de [identidades](generacion-de-identidades.md), origen extranjero, residencia en el país y ficha en Sociedad. Su entrada tiene carácter informativo. |
+| Avería | Requiere una instalación operativa. Se multiplica la condición por uno menos el 48 % de la intensidad, con un suelo de 0,15. El funcionamiento posterior depende de la instalación. |
+| Accidente marítimo | Requiere un puerto operativo y afecta a la accesibilidad de mercancías de su región. Se puede consultar el puerto desde la noticia. |
+| Incendio forestal | Reduce temporalmente el atractivo en trece puntos por intensidad antes del ajuste gradual. |
+| Sequía o cosecha excepcional | La sequía afecta al agua y resta demanda agrícola. La cosecha exige actividad cerealista y mejora la demanda de la rama. Los coeficientes de demanda son −0,12 y +0,13 por intensidad. |
+
+El perfil de [recursos](recursos-energia-medioambiente.md) combina el catálogo y los cambios de campaña por identificador, sin modificar los datos para las partidas posteriores. El hallazgo arqueológico permite que crezca la demanda con las plazas disponibles. Una obra de acceso o una ampliación de alojamiento pueden cambiar su aprovechamiento.
+
+## Catálogo internacional
+
+La interrupción selecciona un proveedor con compras observadas. Las demás clases sortean mercados extranjeros con población superior a tres millones en el escenario. Se enlaza el país y se emplean los mismos [agregados económicos](comercio-y-economia-mundial.md) que en un mes ordinario.
+
+- Una **interrupción** suspende entregas, presiona la economía de origen y pone a prueba la oferta alternativa. Una **crisis** modifica perspectivas, empleo, precios y acceso a capital.
+- Un **avance tecnológico**, las **nuevas reservas** o un **auge inversor** modifican tecnología y especialización, recursos o fondos disponibles según el caso.
+- La **tensión energética** se transmite por precios. El **repunte de demanda** y las **restricciones comerciales** cambian las oportunidades de venta y la accesibilidad.
+- El **reconocimiento de un destino** modifica su atractivo en el mercado de viajes.
+
+Un país puede cambiar sin producir un efecto apreciable sobre el jugador. La exposición, los acuerdos, la sustitución física y la importancia del mercado determinan el alcance.
+
+## Información, iniciativa y responsabilidad
+
+Cada noticia registra fecha, ámbito, medio y referencias disponibles. El hecho se conoce al publicarse. El abastecimiento, los ingresos y los puestos afectados se pueden evaluar tras los cierres siguientes. Las iniciativas y las reuniones privadas conservan su visibilidad. El anuncio de una implantación y su apertura son hitos diferentes. [Empresas extranjeras](inversion-extranjera.md) · [Presidencia y sociedad](presidencia-y-sociedad.md)
+
+[signals.ts](../src/game/exchange/signals.ts) presenta observaciones al [registro de iniciativas](iniciativa-y-demandas.md). Economía puede advertir sobre la región con mayor presión turística desde 42 puntos. Exteriores examina suministros físicos distintos de la electricidad con dependencia superior al 47 % y concentración superior al 46 %, déficit superior al 3 % o sustitución en marcha. Ambas requieren dos observaciones y se someten a los límites y prioridades del registro. La dirección de una empresa puede solicitar una audiencia. El jugador puede consultar la causa, tramitar un acuerdo, actuar sobre la actividad o la infraestructura y responder a la dirección.
+
+Las repercusiones públicas por presión turística o escasez tienen un intervalo de ocho meses por tema. Se exige saturación de al menos 58 puntos o escasez de al menos el 5 % en la señal prioritaria. El tamaño del efecto se limita a uno y se obtiene de la saturación dividida por cien o del déficit fraccional multiplicado por tres. La cola común programa atención y satisfacción sobre poder adquisitivo, publicidad temporal de 22 días y reacciones de organizaciones de 50 días. La afluencia puede beneficiar a las empresas a la vez que perjudica a consumidores. El origen, los enlaces y los modificadores permiten revisar el motivo. La publicación del suceso por sí sola no aplica una penalización general al Gobierno.
+
+## Persistencia, verificación y límites
+
+Se conservan los últimos 60 titulares del catálogo para las fichas, las fechas de repetición y las perturbaciones activas. La crónica, el patrimonio, las reservas y el directorio tienen su propia persistencia. El motor evalúa un candidato por tirada elegible y evita copiar un mapa o directorio diario. Las [pruebas](../src/game/exchange/exchange.test.ts) cubren elección reproducible, referencias, localizaciones válidas, persistencia, reservas, visitas, crisis y cortes. El [informe](fase-7.md) recoge las frecuencias observadas y distingue pruebas provocadas de campañas ordinarias.
+
+Quedan para otras fases la geología detallada, la gestión de emergencias, la diplomacia avanzada y la memoria electoral. El catálogo inicial permite ampliar condiciones concretas sobre los sistemas disponibles sin crear calendarios paralelos.

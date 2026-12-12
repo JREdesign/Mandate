@@ -87,7 +87,8 @@ test('Campaña ordinaria, avance mensual, recarga, prensa y dirección empresari
   assert.ok(normal.civic.contacts.some(p => p.id.startsWith('relevo-') && p.nameParts));
   const companies = Object.values(normal.enterprises!.companies);
   assert.equal(new Set(companies.map(item => nameKey(item.name))).size, companies.length);
-  const created = companies.filter(item => item.origin === 'simulacion');
+  // The news alert and the domestic legal form belong to promoted firms, not confidential entry studies.
+  const created = companies.filter(item => item.origin === 'simulacion' && !item.establishment);
   assert.ok(created.length);
   for (const company of created) {
     const director = companyDirector(normal, company)!;

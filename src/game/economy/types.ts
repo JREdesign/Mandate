@@ -25,6 +25,8 @@ export interface PopulationFlows {
 }
 
 export interface ActivityState {
+  baseDemand?: number;
+  inputPremium?: number;
   /** Annual billions of dollars at the campaign's initial prices, before productivity. */
   capacity: number;
   demand: number;

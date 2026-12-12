@@ -121,7 +121,7 @@ function recordEconomyMonth(history: TerritorialEconomy['history'], snapshot: Ec
 
 function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, seed: number,
   transport: NonNullable<GameState['construction']>['transport'], orders: Demand[], mobility: { external: number; internal: number },
-  investment?: NonNullable<GameState['enterprises']>['investment']): TerritorialEconomy {
+  investment?: NonNullable<GameState['enterprises']>['investment'], trade?: import('../exchange/types').EconomicContext): TerritorialEconomy {
   const previous = latestEconomy(economy);
   const month = monthNumber(date);
   const from = economy.history.monthly.find(snapshot => monthNumber(snapshot.date) === month - 12) ?? economy.history.initial;
@@ -132,7 +132,7 @@ function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, 
   const siteGroups = resourceProfile && groupSiteLabor(resourceProfile, physical);
   const previousEnvironment = physical && latestResources(physical).environment.pressure;
   const activeTransport = transport && nation.id === '724' ? transportNetwork(transport) : undefined;
-  const access = activeTransport ? transportAccessibility(activeTransport, previous.regions, physical?.current.facilities) : {};
+  const access = trade?.access ?? (activeTransport ? transportAccessibility(activeTransport, previous.regions, physical?.current.facilities) : {});
   const baseline = activeTransport ? transportAccessibility(SPAIN_TRANSPORT, previous.regions, physical?.current.facilities) : {};
   const attractions = Object.fromEntries(Object.values(economy.regions).map(region => {
     const figures = previous.regions[region.id];
@@ -168,13 +168,14 @@ function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, 
       technology: nation.technology, trend: economy.trend, demandImpulse: economy.demandImpulse + clamp(policy('prestacion-paro') * .13, -.8, .8),
       sectorImpulses: economy.sectorImpulses, support, research: clamp(policy('investigacion'), -3, 6),
       laborCost: clamp(policy('smi') * .25 + policy('cotizacion-patronal') * .13, -2.6, 3.8),
-      workingHours: policy('jornada'), populationChange,
+      signals: trade?.signals[region.id], workingHours: policy('jornada'), populationChange,
     }, month, siteGroups ? planSiteLabor(siteGroups[region.id]) : undefined, investment && (investment[region.id] ?? {}));
     return [region.id, { ...region, activities }];
   }));
   const fromDate = addMonths(date, -1);
   const start = physical?.history.initial.from;
-  const resources = physical && resourceProfile ? closeResourceMonth(physical, resourceProfile, regions, {
+  const resources = physical && resourceProfile ? closeResourceMonth(physical, trade ? { ...resourceProfile, market: trade.markets } : resourceProfile, regions, {
+    drought: trade?.drought,
     from: start && start > fromDate ? start : fromDate, to: date, seed, technology: nation.technology, constructionOrders: orders,
   }, economy.productTaxRate) : undefined;
 
@@ -198,7 +199,7 @@ function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, 
   return { ...next, history: recordEconomyMonth(economy.history, snapshot) };
 }
 
-export function advanceTerritorialDay(state: GameState, orders: Demand[] = []): GameState {
+export function advanceTerritorialDay(state: GameState, orders: Demand[] = [], trade?: import('../exchange/types').EconomicContext): GameState {
   const { territorialEconomy: economy, currentDate } = state;
   if (!economy || economy.lastProcessedDate >= currentDate) return state;
   const nation = state.nations[economy.nationId];
@@ -212,11 +213,11 @@ export function advanceTerritorialDay(state: GameState, orders: Demand[] = []): 
   const inflation = daily.priceImpulse ? clamp(nation.inflation - daily.priceImpulse * .40, .2, 24) : nation.inflation;
   const priceImpulse = daily.priceImpulse + inflation - nation.inflation;
   let monthly = evolveMonth({ ...daily, priceImpulse }, nation, currentDate, state.civic.seed, state.construction?.transport, orders,
-    MOBILITY_FACTORS[state.constitution.provisions.circulacion], state.enterprises?.investment);
+    MOBILITY_FACTORS[state.constitution.provisions.circulacion], state.enterprises?.investment, trade);
   // Wholesale scarcity reaches prices gradually. The trade bill remains outside the public accounts.
   const relativeScarcity = monthly.resources ? materialStress(latestResources(monthly.resources)) : 0;
   const scarcityInflation = clamp((relativeScarcity - .035) * .33, 0, .45);
-  const projectedInflation = clamp(inflation + scarcityInflation, .2, 24);
+  const projectedInflation = clamp(inflation + scarcityInflation + (trade?.priceShift ?? 0), .2, 24);
   monthly = { ...monthly, priceImpulse: monthly.priceImpulse + projectedInflation - inflation };
   const technology = nation.technology + technologyDiffusion(monthly.resources, nation.technology);
   return { ...state, territorialEconomy: monthly,

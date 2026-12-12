@@ -58,6 +58,13 @@ El jugador debe poder entender qué está ocurriendo, cuáles son sus causas pri
 
 Los indicadores, las noticias, los históricos, las evaluaciones y el asesoramiento de ministros, Jefatura de Gabinete y otras personalidades explican los resultados con el detalle adecuado a cada decisión. [Interfaz](interfaz.md#profundidad-informativa) · [Presidencia y sociedad](presidencia-y-sociedad.md)
 
+## Principios de alcance mundial y temporalidad
+
+- **Simulación asimétrica.** El país controlado concentra el detalle. Los demás mantienen su trayectoria agregada. Las interacciones modifican las posibilidades de ambas partes.
+- **Historia emergente.** Combinar decisiones del jugador, iniciativa de los actores, dinámica del modelo y sucesos nacionales e internacionales. Vincular cada hecho al contexto que lo hace posible y a sus consecuencias.
+- **Complejidad interpretable.** Mostrar cambios, magnitudes comparables y causas probables antes de ofrecer el detalle. Identificar cuándo faltan datos y qué valores son estimaciones.
+- **Transformación progresiva.** Separar las expectativas y reacciones inmediatas de los recursos movilizados, la ejecución y los resultados. Una promesa de inversión puede acabar en apertura, retraso o desistimiento.
+
 ## Revisión de diseño y aceptación
 
 Cada fase de desarrollo debe responder estas preguntas en el diseño y retomarlas al verificar sus criterios de aceptación.

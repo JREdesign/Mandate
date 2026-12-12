@@ -47,7 +47,7 @@ export function businessTerritory(state: GameState, filter: { regionId?: string;
   const enterprises = state.enterprises;
   const total = { ...emptyFigures(), firms: 0, births: 0, closures: 0, publicEmployment: 0 };
   if (!economy || !enterprises) return total;
-  const recorded = Object.values(enterprises.companies).filter(company => company.status !== 'cerrada' && (!filter.activityId || company.activityId === filter.activityId));
+  const recorded = Object.values(enterprises.companies).filter(company => company.status !== 'cerrada' && (!company.establishment || company.establishment.opened) && (!filter.activityId || company.activityId === filter.activityId));
   const byActivity: Record<string, Company[]> = {};
   for (const company of recorded) (byActivity[company.activityId] ??= []).push(company);
   for (const [regionId, region] of Object.entries(economy.regions)) {
@@ -80,6 +80,12 @@ export function businessTerritory(state: GameState, filter: { regionId?: string;
       if (Object.hasOwn(region.activities, id) || (filter.activityId && id !== filter.activityId)) continue;
       total.closures += cell.closures;
     }
+  }
+  // Work in progress is a funded asset even before it employs workers.
+  for(const company of Object.values(enterprises.companies)) {
+    if(!company.establishment || company.establishment.opened || company.status==='cerrada' ||
+      (filter.regionId && company.headquarters.regionId!==filter.regionId) || (filter.activityId && company.activityId!==filter.activityId)) continue;
+    for(const key of ['assets','cash','debt','investment'] as const) total[key]+=company.balance[key];
   }
   total.firms += recorded.filter(company => !filter.regionId || company.headquarters.regionId === filter.regionId).length;
   total.facilities = new Set(recorded.flatMap(company => company.facilityIds).filter(id => {
