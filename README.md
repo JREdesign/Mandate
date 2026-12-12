@@ -23,6 +23,7 @@ Si npm encuentra un conflicto entre las versiones de Vite y su dependencia opcio
 - [Atlas y control territorial](docs/mapa.md) y [Presidencia y simulación social](docs/presidencia-y-sociedad.md)
 - [Economía territorial, demografía y empleo](docs/economia-territorial.md)
 - [Empresas, propiedad e intervención económica](docs/empresas.md)
+- [Generación de nombres e identidades](docs/generacion-de-identidades.md)
 - [Recursos naturales, energía, instalaciones y medio ambiente](docs/recursos-energia-medioambiente.md)
 - [Construcción e infraestructuras](docs/construccion-infraestructuras.md)
 - [Iniciativa de los actores y demandas](docs/iniciativa-y-demandas.md)

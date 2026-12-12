@@ -2,6 +2,10 @@
 
 ## Identidades, afiliaciones y crónica
 
+Las altas y los relevos de personas ficticias, incluidas las direcciones empresariales y las representaciones sindicales, usan el [motor de identidades](generacion-de-identidades.md). El país orienta la elección de un repertorio lingüístico. El origen del nombre es independiente de la ideología, la religión, las aptitudes y las relaciones. Los nombres de escenario y los guardados se conservan.
+
+En las nuevas campañas españolas el padre comparte el apellido de la presidencia y la hermana recibe los primeros apellidos del padre y la madre. Los apellidos compuestos se transmiten juntos. Dos familiares homónimos conservan sus propios identificadores. El directorio, la agenda y la crónica siguen enlazando a cada persona por su identificador.
+
 Cada personalidad mantiene su identificador al cambiar de cargo, partido u organización. El cargo activo tiene su propio identificador y puede conservar una referencia al anterior. La afiliación política, las organizaciones, la profesión y el país se registran en campos independientes. Los partidos y organizaciones pueden indicar una imagen de logotipo. El retrato muestra hasta dos distintivos según las afiliaciones registradas.
 
 La crónica conserva el texto, el teletipo y las referencias internas de cada noticia. Al ampliar un despacho, los nombres y siglas de las entidades referenciadas se convierten en enlaces a las fichas del juego. Las fichas históricas siguen disponibles mientras haya referencias. Los rumores se identifican en la crónica.

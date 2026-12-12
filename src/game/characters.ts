@@ -5,24 +5,19 @@ import { PERSONALITY_POSTS } from './personalities';
 import { getMinistryTitle, MINISTRIES } from './ministries';
 import { directorPostId, MINISTRY_PROFILES } from './ministrySections';
 import { initialIdeology } from './ideology';
-import { hashSeed } from './politics';
+import { randomDraw } from './random';
+import { generatePersonName, leaderSurname } from './naming/people';
+import { nameKey, nameRegistry } from './naming/validation';
+import type { PersonContext } from './naming/types';
+import { JANUARY_2026, JULY_2026 } from './foreignLeaderData';
 import { clamp } from './policies';
 import type { CivicIssue, CivicState, Nation, PoliticalContact, PoliticalSystemState } from './types';
 
-const NAMES = {
-  f: ['Celia', 'Marta', 'Nuria', 'Inés', 'Amalia', 'Alba', 'Leire', 'Irene', 'Carla', 'Sara', 'Jimena', 'Nadia', 'Teresa', 'Elvira'],
-  m: ['Bruno', 'Andrés', 'Mateo', 'Hugo', 'Héctor', 'Tomás', 'Eloy', 'Gabriel', 'Luis', 'Iván', 'Darío', 'Rafael', 'Pablo', 'Manuel'],
-};
-const SURNAMES = ['Vidal', 'Romero', 'Ferrer', 'Domínguez', 'Medina', 'Pardo', 'Marín', 'Gil', 'Soler', 'Beltrán', 'Castro', 'León', 'Ribas', 'Sierra', 'Lozano', 'Sáez', 'Ramos', 'Benítez', 'Rey', 'Acosta', 'Peña', 'Cuesta', 'Funes', 'Gálvez'];
+export { randomDraw } from './random';
+
 const FAITHS = ['Sin confesión', 'Católica', 'Sin confesión', 'Católica', 'Evangélica', 'Musulmana', 'Budista'];
 const HAIR = ['#302821', '#684c39', '#9e8060', '#494349', '#968e89', '#754b3c'];
 const TRAITS = ['pragmatismo', 'conviccion', 'orgullo', 'dialogo'] as const;
-
-export function randomDraw(seed: number, key: string, count = 100): number {
-  const hash = hashSeed(`${seed}/${key}`);
-  const mixed = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b);
-  return ((mixed ^ (mixed >>> 16)) >>> 0) % count;
-}
 
 export function baselineAttention(nation: Pick<Nation, 'inflation' | 'gdpGrowth' | 'stability' | 'debtRatio'>): Record<CivicIssue, number> {
   return Object.fromEntries(CIVIC_ISSUES.map(issue => [issue, issueBaseline(issue, nation)])) as Record<CivicIssue, number>;
@@ -38,27 +33,32 @@ export function initialSocialOpinion(performance: CivicState['performance'], see
   return { attention, satisfaction, attentionTrend, opinionWeek: { attention, satisfaction } };
 }
 
-export function characterFactory(seed: number, names: Set<string>) {
-  return (id: string, kind: PoliticalContact['kind'], affiliationId: string, role: string, axis: number, socialAxis: number, color: string, familyGender?: PoliticalContact['gender'], familySurname?: string): PoliticalContact => {
+const officeNames = nameRegistry([JANUARY_2026, JULY_2026].flatMap(snapshot =>
+  Object.values(snapshot).flatMap(offices => offices.map(([name]) => name))));
+type CharacterNaming = Omit<PersonContext, 'seed' | 'id' | 'gender'> & { fixed?: string };
+
+export function characterFactory(seed: number, names: Set<string>, nationId = '724') {
+  let reserved: Set<string> | undefined;
+  return (id: string, kind: PoliticalContact['kind'], affiliationId: string, role: string, axis: number, socialAxis: number,
+    color: string, familyGender?: PoliticalContact['gender'], naming: CharacterNaming = {}): PoliticalContact => {
     const draw = (key: string, n: number) => randomDraw(seed, `${id}/${key}`, n);
     const gender = familyGender ?? (draw('gender', 2) ? 'f' : 'm');
-    let first = draw('name', NAMES[gender].length);
-    let last = draw('surname', SURNAMES.length);
-    const combinations = NAMES[gender].length * (familySurname ? 1 : SURNAMES.length);
-    let remaining = combinations;
-    let secondSurname = '';
-    const fullName = () => `${NAMES[gender][first]} ${familySurname || SURNAMES[last]}${secondSurname}`;
-    while (names.has(fullName())) {
-      if (familySurname || last === SURNAMES.length - 1) first = (first + 1) % NAMES[gender].length;
-      last = (last + 1) % SURNAMES.length;
-      if (--remaining === 0) {
-        secondSurname += ' ' + SURNAMES[draw('apellido-adicional' + secondSurname.length, SURNAMES.length)];
-        remaining = combinations;
+    let name = naming.fixed;
+    let nameParts: PoliticalContact['nameParts'];
+    if (!name) {
+      if (!reserved) {
+        reserved = new Set(officeNames);
+        for (const existing of names) reserved.add(nameKey(existing));
       }
+      const generated = generatePersonName({ ...naming, seed, id, gender, nationId: naming.nationId ?? nationId }, reserved);
+      if (!generated) throw new Error('No hay un nombre personal válido para ' + id);
+      ({ name, ...nameParts } = generated);
+    } else {
+      reserved?.add(nameKey(name));
     }
-    const name = fullName();
     names.add(name);
     return {
+      ...(nameParts && { nameParts }),
       id, postId: id, kind, affiliationId, role, name, gender, axis: clamp(axis + draw('axis', 31) - 15, -100, 100),
       ...(kind === 'parlamentario' ? { partyId: affiliationId } : {}),
       ...(kind === 'social' ? { organizationIds: [affiliationId], profession: role } : {}),
@@ -104,7 +104,8 @@ export function withPublicPersonalities(civic: CivicState): CivicState {
     let id = postId;
     while (ids.has(id)) id = `relevo-${nextPersonNumber++}`;
     ids.add(id);
-    const person = make(id, 'personalidad', profile.id, profile.role, profile.axis ?? 0, profile.socialAxis ?? 0, '#9aaab9');
+    const person = make(id, 'personalidad', profile.id, profile.role, profile.axis ?? 0, profile.socialAxis ?? 0, '#9aaab9',
+      undefined, { nationId: profile.nationId });
     added.push({
       ...person, postId, nationId: profile.nationId,
       publicProfile: { categories: profile.categories, interests: profile.interests },
@@ -150,10 +151,10 @@ export function withSectionDirectors(civic: CivicState, politics: PoliticalSyste
 export function createCivicState(
   politics: PoliticalSystemState,
   nation: Nation,
-  seed = Math.floor(Math.random() * 0x100000000),
+  seed = crypto.getRandomValues(new Uint32Array(1))[0],
   portfolios: readonly CabinetPortfolio[] = MINISTRIES,
 ): CivicState {
-  const make = characterFactory(seed, new Set());
+  const make = characterFactory(seed, new Set(politics.parties.map(party => party.leaderName)), nation.id);
   const player = politics.parties.find(p => p.id === politics.playerPartyId)!;
   const contacts = SOCIAL_GROUPS.map(g => make(`social-${g.id}`, 'social', g.id, g.category === 'medio' ? 'Dirección editorial' : 'Representante', g.axis, g.socialAxis, g.color));
   for (const p of politics.parties) {
@@ -170,10 +171,14 @@ export function createCivicState(
     ['pareja', 'Cónyuge', 49], ['madre', 'Madre', 77], ['padre', 'Padre', 79],
     ['hermana', 'Hermana', 46], ['amistad', 'Amistad de la familia', 53],
   ] as const;
+  const paternal = leaderSurname(player.leaderName);
+  let maternal: string | undefined;
   for (const [id, role, age] of family) {
     const gender = id === 'madre' || id === 'hermana' ? 'f' : id === 'padre' ? 'm' : undefined;
-    const surname = id === 'padre' || id === 'hermana' ? player.leaderName.split(' ').slice(1).join(' ') : undefined;
-    const c = make(`familia-${id}`, 'familia', id, role, player.axis, player.axis, '#9686ac', gender, surname);
+    const inherited = id === 'padre' ? [paternal] : id === 'hermana' && maternal ? [paternal, maternal] : undefined;
+    const naming = gender ? { culture: 'hispano' as const, inherited } : {};
+    const c = make(`familia-${id}`, 'familia', id, role, player.axis, player.axis, '#9686ac', gender, naming);
+    if (id === 'madre') maternal = c.nameParts?.surnames[0];
     c.age = age;
     c.familyRole = role;
     c.trust = 68 + randomDraw(seed, `${id}-trust`, 17);

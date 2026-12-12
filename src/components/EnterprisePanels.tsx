@@ -42,7 +42,8 @@ function reference(navigation: BusinessNavigation, kind: NewsReference['kind'], 
 
 function CompanyIdentity({ company, tooltip = false }: { company: Company; tooltip?: boolean }) {
   return <AffiliationLogo name={company.name} initials={company.mark} color="#9b6bd3"
-    kind={ACTIVITY_BY_ID[company.activityId].name} description={ownershipLabel(company) + ' · ' + company.headquarters.locality} focusable={tooltip} />;
+    kind={ACTIVITY_BY_ID[company.activityId].name}
+    description={[company.legalName, ownershipLabel(company), company.headquarters.locality].filter(Boolean).join(' · ')} focusable={tooltip} />;
 }
 
 export function CompanyDirectory({ state, focusId, navigation }: { state: GameState; focusId?: string; navigation: BusinessNavigation }) {

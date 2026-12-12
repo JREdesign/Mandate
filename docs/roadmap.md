@@ -1,6 +1,6 @@
 # Roadmap de Mandate
 
-Estado de la copia local revisada el 11 de diciembre de 2026. El [registro de decisiones](decisiones.md) conserva los acuerdos y el [modelo de simulación](simulacion.md) describe su funcionamiento previsto. La planificación orienta las tareas que se autoricen de forma expresa.
+Estado de la copia local revisada el 12 de diciembre de 2026. El [registro de decisiones](decisiones.md) conserva los acuerdos y el [modelo de simulación](simulacion.md) describe su funcionamiento previsto. La planificación orienta las tareas que se autoricen de forma expresa.
 
 ## Fase 4.2 · Consolidación documental
 
@@ -35,6 +35,7 @@ El resultado electoral determina el relevo o la continuidad del Gobierno cuando 
 | Fase 4.1 · Trazado, conectividad y obras | Trazado continuo con ajuste a nodos, revisión geográfica del recorrido, redes independientes, evaluación de demanda y accesibilidad, cuadrillas multirregionales y entrega física por obra. | Atlas estratégico, demanda indicativa, transporte ordinario agregado y financiación provisional. [Construcción](construccion-infraestructuras.md) |
 | Fase 4.1 · Iniciativas | Detectores y recomendaciones de Industria y Transporte, mensajes con navegación a la evaluación, seguimiento mensual y resolución por resultados. | Registro común, formato privado y reglas iniciales de frecuencia. [Iniciativas](iniciativa-y-demandas.md) |
 | Fase 6 · Empresas, propiedad e intervención | Tejido agregado, 15 empresas iniciales, aparición y declive, inversión privada y pública, propiedad, crédito, exenciones, sindicatos sectoriales y fichas conectadas al mapa. | Fiscalidad, valoración, instrumentos y licencias provisionales, con un perfil nacional detallado. [Empresas](empresas.md) |
+| Fase 6.1 · Nombres e identidades | Generación local de personalidades y marcas, herencia familiar, registro de nombres, monogramas y persistencia. | 65 perfiles culturales, 239 entradas del atlas y 58 familias para las 112 actividades. Los perfiles internacionales se usan a petición. España sigue siendo el único país jugable. [Identidades](generacion-de-identidades.md) |
 | Obras públicas · Consulta y repercusión | Registro nacional en Indicadores, inventarios regionales, fichas de terminales y corredores seleccionables, cobertura enlazada y reacciones diferidas por colectivo. | Escala estratégica, tráfico anual estimado y repercusiones con coeficientes de simulación. [Construcción](construccion-infraestructuras.md) |
 | Persistencia, limpieza y pruebas | Autoguardado local y series iniciales, mensuales y anuales de los sistemas económicos y físicos. Pruebas de reloj, leyes, guardado y campañas. | Simulación integrada de veinte años y prueba con treinta años de cierres físicos. [Arquitectura](arquitectura.md) |
 
@@ -63,6 +64,17 @@ El resultado electoral determina el relevo o la continuidad del Gobierno cuando 
 
 [Cuestiones abiertas](decisiones.md#pendiente-de-debate)
 
+### Propuestas empresariales posteriores a la Fase 6
+
+Estas ideas quedan pendientes de diseño y validación. La Fase 6.1 solo amplía la generación de identidades.
+
+- **Turismo.** Distinguir turistas nacionales e internacionales, estacionalidad, estancia media, pernoctaciones, gasto, capacidad de alojamiento y ocupación. Evaluar atractivo territorial, seguridad, precios, infraestructuras, sostenibilidad y saturación. Repartir los ingresos entre las actividades existentes e integrar posteriormente el gasto internacional como exportación de servicios.
+- **Inversión extranjera directa.** Las empresas podrían detectar oportunidades según fiscalidad, seguridad jurídica, estabilidad, infraestructuras, energía, trabajadores, tecnología y relaciones internacionales. Evaluar inversión, empleo, exportaciones, transferencia tecnológica, repatriación de beneficios y posible deslocalización. Reservar iniciativas, reuniones y negociaciones con directores o representantes para operaciones de especial relevancia. Las demás podrían avanzar de forma autónoma.
+- **Empresas destacadas por actividad.** Sigue vigente D-096 con una destacada por actividad nacional. Estudiar un límite flexible según dimensión económica, importancia estratégica, cuota productiva, relevancia individual y presencia nacional y extranjera. Antes habría que revisar las estructuras y la contabilidad que dan por supuesta una empresa, y conciliar capacidad, producción, empleo y balances financieros sin duplicarlos.
+- **Cierres.** Diferenciar pérdida de relevancia, absorción, reestructuración, cierre definitivo y destrucción efectiva de capacidad y empleo.
+- **Financiación.** Revisar los límites del endeudamiento automático, la solvencia, la disponibilidad de crédito y la insolvencia.
+- **Avisos.** En la validación se comprobó la noticia prioritaria y el mensaje privado con enlace a cada nueva empresa. Queda por evaluar si destacan lo suficiente en partidas con muchos avisos simultáneos. [Recorrido de prueba](generacion-de-identidades.md#comprobación-en-partida)
+
 ## Deuda técnica
 
 ### B. Capacidad constructiva
@@ -79,12 +91,15 @@ Conservar la propuesta original y el historial de recomendaciones en el expedien
 - **Fase 5.** Constitución y fundamentos del Estado.
 - **Fase 5.1.** Ajustes constitucionales y consecuencias de las derrotas políticas.
 - **Fase 6.** Empresas, propiedad e intervención económica. Implementada con reglas y cuentas provisionales. [Empresas](empresas.md)
+- **Fase 6.1.** Motor de nombres e identidades implementado. [Informe y pruebas](generacion-de-identidades.md)
 - **Fase 7 propuesta.** Comercio interior y exterior.
 - **Fase 8 propuesta.** Presupuestos, fiscalidad y deuda pública.
 
 El orden desde la Fase 7 es provisional. La deuda técnica B y C y los demás pendientes siguen su planificación.
 
 ## Futuras ampliaciones
+
+- Ampliar repertorios y convenciones para los países que se incorporen. Estudiar reglas propias para asociaciones, sindicatos, partidos, medios, instituciones, organizaciones internacionales o clandestinas y localidades. [Identidades](generacion-de-identidades.md#ampliación-y-límites)
 
 - **Interfaz, experiencia e identidad artística.** Rediseño integral avanzado con una estética moderna, inmersiva y propia de un videojuego de estrategia. Abarcará navegación, jerarquía visual, interacción y dirección artística. El orden y el alcance concreto quedan por definir.
 - Ampliar progresivamente el inventario inicial de infraestructuras estratégicas y el catálogo de obras construibles. Desarrollar la fundación de núcleos urbanos en su fase correspondiente. [Construcción](construccion-infraestructuras.md#interfaz-y-límites)

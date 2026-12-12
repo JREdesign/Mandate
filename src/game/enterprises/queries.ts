@@ -7,7 +7,7 @@ const DIRECTOR_POST_PREFIX = 'direccion-empresa-';
 export const companyPost = (companyId: string) => DIRECTOR_POST_PREFIX + companyId;
 export const companyIdFromPost = (postId?: string | null) => postId?.startsWith(DIRECTOR_POST_PREFIX) ? postId.slice(DIRECTOR_POST_PREFIX.length) : undefined;
 export const isFeatured = (company: Company) => company.status === 'activa' || company.status === 'en dificultades';
-export const underPublicControl = (company: Company) => company.publicShare > .5;
+export const underPublicControl = (company: Pick<Company, 'publicShare'>) => company.publicShare > .5;
 
 export function featuredCompanies(state: Pick<GameState, 'enterprises'>) {
   return Object.values(state.enterprises?.companies ?? {}).filter(isFeatured);

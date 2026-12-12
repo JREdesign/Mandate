@@ -1,5 +1,8 @@
 import { canActPublicly } from '../constitution/rules';
 import { characterFactory } from '../characters';
+import { generateCompanyName } from '../naming/companies';
+import { nameRegistry } from '../naming/validation';
+import { organizationsFor } from '../organizations';
 import { ACTIVITY_BY_ID } from '../economy/activities';
 import { realValueAdded } from '../economy/production';
 import { count, employment } from '../economy/labor';
@@ -7,7 +10,7 @@ import { clamp } from '../policies';
 import type { GameState } from '../types';
 import { emptyHistory, openingBalance } from './accounts';
 import { makeCompanyDirector } from './initialize';
-import { businessSeat } from './profile';
+import { businessSeat, ENTERPRISE_PROFILES } from './profile';
 import { announceCompanyChange } from './publicity';
 import { companyDirector, companyFigures, underPublicControl } from './queries';
 import { BUSINESS_RULES as RULES, isAdministration, isStrategicActivity, privateFramework } from './rules';
@@ -93,16 +96,27 @@ export function promoteBusinesses(state: GameState) {
   let id = baseId;
   let number = 1;
   while (Object.hasOwn(enterprises.companies, id)) id = baseId + '-' + ++number;
+  const reserved = nameRegistry([
+    ...Object.values(enterprises.companies).flatMap(company => [company.name, company.legalName ?? company.name]),
+    ...(ENTERPRISE_PROFILES[enterprises.nationId] ?? []).map(company => company.name),
+    ...state.civic.contacts.map(person => person.name),
+    ...organizationsFor(state.civic).map(group => group.name),
+    ...state.politics.parties.flatMap(party => [party.name, party.acronym, party.leaderName]),
+  ]);
+  const identity = generateCompanyName({ id, seed: state.civic.seed, originId: enterprises.nationId, activityId,
+    locality: headquarters.locality, stateControlled: underPublicControl(cell) }, reserved);
+  if (!identity) return state;
   const balance = openingBalance(cell.balance.assets * share, cell.balance.cash * share, cell.balance.debt * share);
   for (const key of ['assets', 'cash', 'debt'] as const) cell.balance[key] -= balance[key];
   cell.publicLiquidity *= 1 - share;
   cell.firms = Math.max(0, cell.firms - 1);
-  const company: Company = { id, name: ACTIVITY_BY_ID[activityId].name + ' · ' + headquarters.locality + (number > 1 ? ' ' + number : ''),
-    mark: headquarters.locality.slice(0, 3).toUpperCase(), headquarters, activityId, shares: { [regionId]: share }, facilityIds: [], sources: [],
+  const company: Company = { id, name: identity.name, mark: identity.mark, originNationId: identity.originId,
+    legalName: identity.legalName, headquarters, activityId, shares: { [regionId]: share }, facilityIds: [], sources: [],
     origin: 'simulacion', publicShare: cell.publicShare, status: 'activa', direction: 'rentabilidad', balance, badMonths: 0, recoveryMonths: 0,
     history: emptyHistory(), events: [{ date: state.currentDate, label: 'Empieza a destacar en su sector' }] };
   enterprises.companies[id] = company;
-  const director = makeCompanyDirector(state.civic, company);
+  const make = characterFactory(state.civic.seed, new Set([...state.civic.contacts.map(person => person.name), company.name]), state.playerNationId);
+  const director = makeCompanyDirector(make, company);
   const next = { ...state, civic: { ...state.civic, contacts: [...state.civic.contacts, director] } };
   return announceCompanyChange(next, company, company.name + ' empieza a destacar en su sector',
     'La empresa se consolida tras varios cierres de crecimiento, con financiación y empleo suficientes para ganar relevancia en su actividad.', true);
@@ -110,9 +124,11 @@ export function promoteBusinesses(state: GameState) {
 
 export function replenishPrivateDirectors(state: GameState) {
   let civic = state.civic;
+  let make: ReturnType<typeof characterFactory> | undefined;
   for (const company of Object.values(state.enterprises!.companies)) {
     if (company.status === 'cerrada' || underPublicControl(company) || companyDirector({ ...state, civic }, company)) continue;
-    const director = makeCompanyDirector(civic, company, 'relevo-empresa-' + civic.nextPersonNumber);
+    make ??= characterFactory(civic.seed, new Set(civic.contacts.map(person => person.name)), state.playerNationId);
+    const director = makeCompanyDirector(make, company, 'relevo-empresa-' + civic.nextPersonNumber);
     civic = { ...civic, nextPersonNumber: civic.nextPersonNumber + 1, contacts: [...civic.contacts, director] };
     company.events = [...company.events, { date: state.currentDate, label: director.name + ' asume la dirección general' }];
   }
@@ -137,7 +153,6 @@ export function developSectorUnions(state: GameState, comparison: GameState) {
   const unions = { ...state.civic.sectorUnions };
   let contacts = state.civic.contacts;
   let organizations = state.civic.organizations;
-  const make = characterFactory(state.civic.seed, new Set(contacts.map(person => person.name)));
   const membershipBehavior = state.constitution.provisions.sindical === 'garantizada' ? 1 : .55;
   let created = false;
   for (const [activityId, { workers, previous, unfilled }] of Object.entries(observed)) {
@@ -159,6 +174,7 @@ export function developSectorUnions(state: GameState, comparison: GameState) {
       history: [{ date: state.currentDate, label: 'Constitución del sindicato sectorial' }],
       description: 'Organización constituida durante la campaña para defender el empleo y las condiciones de la actividad.',
       axis: -32, socialAxis: -14, members, reach: clamp(18 + members * 900, 12, 72), interests: { empleo: -.95, 'poder-adquisitivo': -.65, empresas: -.28 } };
+    const make = characterFactory(state.civic.seed, new Set(contacts.map(person => person.name)), state.playerNationId);
     const representative = make('representante-' + id, 'social', id, 'Representación de ' + name, -32, -14, '#c97473');
     contacts = [...contacts, representative];
     organizations = { ...organizations, [id]: { mobilization: 'calma' } };

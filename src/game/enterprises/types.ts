@@ -40,6 +40,8 @@ export interface Company {
   id: string;
   name: string;
   mark: string;
+  originNationId?: string;
+  legalName?: string;
   activityId: string;
   headquarters: BusinessPlace;
   /** Allocation of each region's existing activity, including any residual capacity. */

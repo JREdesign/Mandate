@@ -56,7 +56,7 @@ function successor(civic: CivicState, politics: PoliticalSystemState, post: Poli
   const group = post.kind === 'social' ? organizationById(civic, post.affiliationId) : undefined;
   const party = politics.parties.find(p => p.id === (post.kind === 'parlamentario' ? post.affiliationId : politics.rulingPartyId));
   const axis = group?.axis ?? party?.axis ?? 0;
-  const create = characterFactory(civic.seed, new Set(civic.contacts.map(c => c.name)));
+  const create = characterFactory(civic.seed, new Set(civic.contacts.map(c => c.name)), post.nationId);
   const person = create(`relevo-${civic.nextPersonNumber}`, post.kind, post.affiliationId, post.role, axis, group?.socialAxis ?? axis, group?.color ?? party?.color ?? post.tieColor);
   return {
     ...person, age: 30 + randomDraw(civic.seed, person.id + '/edad', 31), postId: post.postId,

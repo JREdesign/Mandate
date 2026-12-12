@@ -34,6 +34,10 @@ El perfil toma como referencias el nombre, la sede o centro corporativo y una ac
 
 ## Aparición, dificultades e historial
 
+La Fase 6.1 conserva las 15 referencias iniciales y sustituye la etiqueta de actividad y localidad de las nuevas altas por una marca propia. El [motor de identidades](generacion-de-identidades.md) recibe el identificador de empresa, la semilla, la actividad, el país de origen, la localidad y el control efectivo. Reserva los nombres de las empresas activas y cerradas, los actores del escenario y las organizaciones. Si se agotan los intentos, la operación se detiene antes de transferir recursos.
+
+La marca, el monograma, el origen y la denominación jurídica disponible se guardan en la empresa. Las transmisiones de propiedad, los cambios de dirección y la pérdida de relevancia conservan la identidad. Las partidas anteriores conservan también las etiquetas históricas de actividad y localidad. La forma que figura en la ayuda de la ficha es descriptiva y carece de efectos contables o de control.
+
 El cierre comprueba el peso nacional y regional del negocio, su plantilla, activos, liquidez, retorno e inversión ejecutada. La racha de crecimiento exige además cobertura suficiente de puestos e insumos. Las actividades tecnológicas o estratégicas tienen umbrales de escala propios. El escenario usa diez cierres de crecimiento como referencia inicial. Cada revisión puede destacar una empresa y cada actividad nacional admite una entidad destacada en funcionamiento. Los umbrales se calibran en `rules.ts` y `lifecycle.ts`.
 
 La nueva firma toma parte de los activos, caja y deuda de su celda. La sede se elige dentro de una región con actividad acreditada y se localiza con las coordenadas del atlas. La dirección usa el generador de personalidades. El primer acontecimiento dice «Empieza a destacar en su sector» y la crónica y el aviso privado enlazan la ficha.
@@ -97,7 +101,9 @@ El mismo cierre funciona con tiempo normal y acelerado. El autoguardado conserva
 
 El prototipo utiliza un solo perfil nacional detallado, valoración orientativa, financiación simplificada y participaciones en actividades. La fase deja para su planificación el comercio completo, los presupuestos y deuda pública definitivos, la fiscalidad detallada, los mercados financieros, las adquisiciones privadas complejas, la propiedad de todas las instalaciones, la negociación colectiva completa y la memoria electoral. Los pendientes de capacidad constructiva e iniciativas siguen documentados. [Roadmap](roadmap.md) · [Arquitectura](arquitectura.md)
 
-## Archivos y comprobaciones
+El [roadmap](roadmap.md#propuestas-empresariales-posteriores-a-la-fase-6) registra por separado las propuestas de turismo, inversión extranjera, revisión del límite por actividad, cierres y crédito, y el seguimiento de la visibilidad de los avisos. La cobertura internacional de nombres queda disponible para fases futuras.
+
+## Archivos y comprobaciones de la Fase 6
 
 | Área | Archivos principales |
 | --- | --- |

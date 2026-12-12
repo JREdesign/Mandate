@@ -1,5 +1,7 @@
 import { addDays, addMonths, getWeekdayIndex } from './calendar';
 import { ideologyMean } from './ideology';
+import { hashSeed } from './random';
+export { hashSeed } from './random';
 import {
   ConstituencyDefinition,
   ConstituencyElectionResult,
@@ -436,16 +438,6 @@ export function getPartyTemplateById(partyId: string): PartyTemplate {
     SPANISH_PARTIES_CATALOG.find((p) => p.id === partyId) ??
     SPANISH_PARTIES_CATALOG[0]
   );
-}
-
-/** Deterministic string hash for subtle repeatable electoral/poll jitter */
-export function hashSeed(input: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < input.length; i++) {
-    h ^= input.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return Math.abs(h);
 }
 
 /**

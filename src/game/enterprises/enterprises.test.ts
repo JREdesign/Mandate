@@ -68,6 +68,7 @@ test('B · growth and funded investment can individualize an existing business e
   promoteBusinesses(state);
   assert.ok(!featuredCompanies(state).some(item => item.activityId === id));
   cell.growthMonths = BUSINESS_RULES.emergence.months + 1;
+  const withArchive = structuredClone(state);
   const next = promoteBusinesses(state);
   const created = featuredCompanies(next).find(item => item.activityId === id)!;
   assert.ok(created);
@@ -83,6 +84,15 @@ test('B · growth and funded investment can individualize an existing business e
   const repeat = promoteBusinesses(next);
   assert.equal(featuredCompanies(repeat).filter(item => item.activityId === id).length, 1);
   assert.equal(repeat.civic.contacts.filter(person => person.postId === companyPost(created.id)).length, 1);
+
+  // El cierre de una empresa libera la actividad, pero su nombre sigue en la crónica.
+  const archivedName = created.name.toUpperCase() + ', S.A.';
+  withArchive.enterprises!.companies.historica = { ...created, id: 'historica', name: archivedName,
+    legalName: undefined, status: 'cerrada', shares: {} };
+  const replay = promoteBusinesses(withArchive);
+  assert.notEqual(current(replay, created.id).name, created.name);
+  assert.equal(current(replay, 'historica').name, archivedName);
+  assert.equal(companyDirector(replay, current(replay, created.id))?.id, companyDirector(next, created)?.id);
 });
 
 test('C · restrictions preserve existing ownership and leave room for financed public production', t => {

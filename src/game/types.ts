@@ -403,6 +403,7 @@ export interface PoliticalContact {
   /** A post has successive holders; the person's id follows them between jobs. */
   postId: string | null;
   familyRole?: string;
+  nameParts?: Omit<import('./naming/types').PersonalName, 'name'>;
   deceased?: true;
   formerAdvisor?: boolean;
   partyId?: string;

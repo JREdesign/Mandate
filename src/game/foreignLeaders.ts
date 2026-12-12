@@ -26,8 +26,8 @@ export function withForeignLeaders(civic: CivicState, date: string, nations: Rec
     const role = main.headOfState && main.headOfGovernment
       ? 'Jefatura del Estado y del Gobierno' : (main.headOfGovernment ?? main.headOfState)!;
     return {
-      ...make(id, 'personalidad', main.nationId, role, 0, 0, SCENARIO_AVATAR_COLOR),
-      name, nationId: main.nationId, foreignOffice: { asOf: date, offices },
+      ...make(id, 'personalidad', main.nationId, role, 0, 0, SCENARIO_AVATAR_COLOR, undefined, { fixed: name }),
+      nationId: main.nationId, foreignOffice: { asOf: date, offices },
       publicProfile: { categories: ['jefes-estado' as const], interests: ['exteriores' as const, 'energia' as const] },
     };
   });

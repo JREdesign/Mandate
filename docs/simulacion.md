@@ -6,6 +6,8 @@ La campaña jugable se desarrolla en España desde el Gobierno. Los módulos pol
 
 El prototipo español incorpora sondeos, circunscripciones, reparto de escaños y renovación electoral con relevo inmediato cuando corresponde. Sus fórmulas electorales son provisionales. Las obras públicas tienen cobertura de sus hitos y repercusiones diferidas por colectivo. Industria y Transporte generan iniciativas a partir de los balances y las obras. [Elecciones](#futuro-sistema-electoral) · [Construcción](construccion-infraestructuras.md#crónica-y-reacción-social) · [Iniciativas](iniciativa-y-demandas.md) · [Roadmap](roadmap.md)
 
+El [motor de identidades](generacion-de-identidades.md) da nombre a cada nueva personalidad ficticia y a cada empresa que alcanza relevancia. Los mensajes, los vínculos familiares y las referencias conservan la identidad de la partida. Los pesos lingüísticos son parámetros ficticios. El atlas aporta contexto cuando se crea una entidad y la población sigue simulada por cohortes.
+
 ## Diseño de destino
 
 Las orientaciones aprobadas, los parámetros abiertos y las ampliaciones reservadas tienen su estado en el [registro de decisiones](decisiones.md) y el [roadmap](roadmap.md).
@@ -26,7 +28,7 @@ Al incorporar un territorio, su estado detallado debe reflejar la evolución eco
 
 La unidad principal será la gran región, principalmente la comunidad autónoma o una división equivalente en España. Las provincias y otras subdivisiones sirven para el control, la geografía y la localización de actividades, recursos, ciudades e instalaciones.
 
-Cada gran región puede evolucionar en población, población activa, empleo, paro, cualificación, PIB, PIB por habitante, crecimiento, desarrollo y producción. Los cortes incluyen generación, consumo, extracción, reservas, emisiones y presión ambiental. Las fichas regionales reúnen obras e infraestructuras estratégicas. Las empresas, la opinión territorial detallada y los representantes regionales siguen en el [roadmap](roadmap.md). [Infraestructuras](construccion-infraestructuras.md#interfaz-y-límites)
+Cada gran región puede evolucionar en población, población activa, empleo, paro, cualificación, PIB, PIB por habitante, crecimiento, desarrollo y producción. Los cortes incluyen generación, consumo, extracción, reservas, emisiones y presión ambiental. Las fichas regionales reúnen obras, infraestructuras estratégicas, sedes y presencia productiva empresarial. La opinión territorial detallada y los representantes regionales siguen en el [roadmap](roadmap.md). [Infraestructuras](construccion-infraestructuras.md#interfaz-y-límites)
 
 | Indicador nacional | Base territorial |
 | --- | --- |
@@ -65,7 +67,7 @@ La alta tecnología debe poder crear industrias y empresas, cambiar la estructur
 
 El tejido ordinario se simula por actividad y región. Cada empresa destacada conserva una identidad, un director y una sede aunque opere en varios territorios. La ficha deriva el VAB y el empleo de las cuentas territoriales y registra la facturación y el balance por separado. [Empresas](empresas.md)
 
-Las actividades podrán expandirse o contraerse por iniciativa de las empresas según sus condiciones productivas. La siguiente fase toma como referencia provisional una empresa destacada por actividad económica nacional, una vez que su relevancia lo justifique. La dirección podrá proponer inversiones, solicitar apoyo y expresar posiciones públicas. La formación de sindicatos y organizaciones sectoriales dependerá de la actividad y el marco jurídico. El empleo y el valor añadido pertenecen al agregado territorial existente.
+La simulación mantiene el límite de una empresa destacada por actividad económica nacional. Las 15 referencias iniciales conservan sus nombres. Una nueva empresa recibe marca, monograma y, cuando procede, denominación jurídica según actividad y país de origen. La inversión, las solicitudes de apoyo y la aparición de sindicatos sectoriales dependen de la actividad y del marco jurídico. El empleo y el valor añadido pertenecen al agregado territorial existente. [Propuestas empresariales pendientes](roadmap.md#propuestas-empresariales-posteriores-a-la-fase-6)
 
 Las carteras y las fichas empresariales ofrecen subvenciones, inversión pública, modernización, crédito, aportaciones y cambios de participación. El evaluador común comprueba el marco constitucional y la tesorería. La autorización fiscal sigue el artículo 7. El comercio, los incentivos internacionales y la fiscalidad detallada quedan en el roadmap. [Marco económico constitucional](constitucion.md#marco-económico-y-fase-de-empresas)
 

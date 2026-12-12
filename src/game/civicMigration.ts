@@ -88,7 +88,7 @@ function migrateOfficesAndLaws(state: GameState): CivicState {
   const fresh = createCivicState(state.politics, state.nations[state.playerNationId], seed, LEGACY_PORTFOLIOS);
   const contacts = fresh.contacts.map(c => {
     const previous = old.contacts?.find(p => p.id === c.id);
-    return previous ? { ...c, ...previous, modifiers: previous.modifiers ?? [], interactions: previous.interactions ?? [] } : c;
+    return previous ? { ...c, ...previous, nameParts: previous.nameParts, modifiers: previous.modifiers ?? [], interactions: previous.interactions ?? [] } : c;
   });
   const enacted = Object.fromEntries(Object.values(old.enacted ?? {}).filter(text => Object.hasOwn(LAW_BY_ID, text.lawId)).map(text => [LAW_BY_ID[text.lawId].policyId, text]));
   const migrated = upgradeCabinet({

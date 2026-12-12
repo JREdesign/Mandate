@@ -1,7 +1,7 @@
 import { characterFactory } from '../characters';
 import { count, employment } from '../economy/labor';
 import type { ActivityState } from '../economy/types';
-import type { CivicState, GameState } from '../types';
+import type { GameState } from '../types';
 import { activityFigures, emptyHistory, openingBalance, openingFiscal, recordBusiness, seedBalance } from './accounts';
 import { ENTERPRISE_PROFILES } from './profile';
 import { businessTerritory, companyFigures, companyPost } from './queries';
@@ -21,8 +21,7 @@ function initialCell(id: string, row: ActivityState, prices: number, share: numb
   return { ...cell, firms, balance, publicLiquidity: balance.cash * cell.publicShare };
 }
 
-export function makeCompanyDirector(civic: CivicState, company: Company, id = 'direccion-' + company.id) {
-  const make = characterFactory(civic.seed, new Set(civic.contacts.map(person => person.name)));
+export function makeCompanyDirector(make: ReturnType<typeof characterFactory>, company: Company, id = 'direccion-' + company.id) {
   const person = make(id, 'personalidad', company.id, 'Dirección general de ' + company.name, 24, 0, '#9b6bd3');
   return { ...person, postId: companyPost(company.id), role: (person.gender === 'f' ? 'Directora general de ' : 'Director general de ') + company.name,
     publicProfile: { categories: ['directores-generales' as const], interests: ['empresas' as const, 'empleo' as const] } };
@@ -40,14 +39,16 @@ export function initializeEnterprises(state: GameState): GameState {
   } satisfies Company]));
   const shares: Record<string, Record<string, number>> = {};
   let civic = state.civic;
+  const make = characterFactory(civic.seed, new Set(civic.contacts.map(person => person.name)), state.playerNationId);
   for (const company of Object.values(companies)) {
     for (const [regionId, share] of Object.entries(company.shares)) (shares[regionId] ??= {})[company.activityId] = share;
     const figures = companyFigures(state, company);
     company.balance = seedBalance(figures, economy.priceIndex);
     company.history = recordBusiness(company.history, { ...figures, ...company.balance, date: state.currentDate, firms: 1,
       births: 0, closures: 0, publicEmployment: figures.employment * company.publicShare, fiscal: openingFiscal() }, true);
-    const director = makeCompanyDirector(civic, company);
-    if (!civic.contacts.some(person => person.id === director.id)) civic = { ...civic, contacts: [...civic.contacts, director] };
+    if (!civic.contacts.some(person => person.id === 'direccion-' + company.id)) {
+      civic = { ...civic, contacts: [...civic.contacts, makeCompanyDirector(make, company)] };
+    }
   }
   const cells = Object.fromEntries(Object.entries(economy.regions).map(([regionId, region]) => [regionId,
     Object.fromEntries(Object.entries(region.activities).map(([id, row]) => [id, initialCell(id, row, economy.priceIndex, shares[regionId]?.[id] ?? 0)])),

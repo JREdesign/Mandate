@@ -26,6 +26,8 @@ Las ventanas de gestión reutilizan `useDraggableWindow` para moverse desde el e
 
 Las referencias a personas, organizaciones, empresas, actividades, partidos, leyes y países abren su ficha mediante identificadores. Usa Personalidades para elegir interlocutores y candidatos, incluso desde una vacante empresarial o un turno de agenda.
 
+Las nuevas empresas se identifican por su marca y un monograma de una a tres letras. La ayuda del distintivo muestra la denominación jurídica cuando consta, junto con la propiedad y la localidad. El mapa reserva el maletín blanco sobre morado a las empresas destacadas. [Identidades](generacion-de-identidades.md)
+
 Los avisos de mensajes privados están a la izquierda. La papelera se sitúa junto a cada mensaje. El aviso que pausa una partida por una reunión queda centrado y destaca la cita, la hora y la acción para iniciarla. [Presidencia y comunicaciones](presidencia-y-sociedad.md) · [Ventanas movibles](../src/components/useDraggableWindow.ts)
 
 ## Profundidad informativa

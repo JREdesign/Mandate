@@ -61,11 +61,11 @@ export function initializeConstitution(state: Omit<GameState, 'constitution'>): 
   const contacts = [...state.civic.contacts];
   const make = characterFactory(state.civic.seed, new Set(contacts.map(person => person.name)));
   const addPerson = (id: string, name: string, role: string, player = false) => {
-    const existing = contacts.find(person => person.id === id || (person.nationId === state.playerNationId && person.name === name));
+    const existing = contacts.find(person => person.id === id);
     if (existing) return existing.id;
     const person = make(id, 'personalidad', state.playerNationId, role,
-      player ? state.civic.president.axis : 0, player ? state.civic.president.socialAxis : 0, '#90a4b9');
-    contacts.push({ ...person, name, nationId: state.playerNationId,
+      player ? state.civic.president.axis : 0, player ? state.civic.president.socialAxis : 0, '#90a4b9', undefined, { fixed: name });
+    contacts.push({ ...person, nationId: state.playerNationId,
       ...(player ? { gender: state.leader.gender, hairColor: state.leader.hairColor, tieColor: state.leader.tieColor, partyId: state.leader.partyId } : {}),
       publicProfile: { categories: ['jefes-estado'], interests: ['justicia', 'exteriores'] },
     });
