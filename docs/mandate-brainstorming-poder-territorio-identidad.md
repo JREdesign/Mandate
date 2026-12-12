@@ -36,6 +36,7 @@ No se debe trasladar todo el documento a un único prompt de implementación. Co
 13. [Roadmap orientativo y futuros prompts](#13-roadmap-orientativo-y-futuros-prompts)
 14. [Registro de decisiones y cuestiones abiertas](#14-registro-de-decisiones-y-cuestiones-abiertas)
 15. [Escenarios de validación](#15-escenarios-de-validación)
+16. [Identidad visual, envejecimiento y ciclo vital de los personajes](#16-identidad-visual-envejecimiento-y-ciclo-vital-de-los-personajes)
 
 ---
 
@@ -832,6 +833,100 @@ Estos escenarios son candidatos para pruebas futuras; no son resultados obtenido
 - Los datos detallados y agregados no compiten por simular dos veces la misma entidad.
 - Los sistemas funcionan durante décadas y mantienen la historia relevante.
 - La complejidad interna no convierte la gestión del jugador en una tarea tediosa.
+
+---
+
+## 16. Identidad visual, envejecimiento y ciclo vital de los personajes
+
+**Fecha:** 12 de diciembre de 2026. **Estado:** diseño futuro acordado en lo esencial; integración artística y técnica pendiente. Conversación durante el desarrollo de Hacienda. No autoriza cambios de código en la Fase 8.
+
+### 16.1. Generador de retratos creado por Jorge
+
+**Acordado.** Jorge está desarrollando un editor independiente de retratos en TypeScript, de ilustración editorial sin contornos. El sistema compone retratos vectoriales SVG a partir de modelos de cuerpo y piezas intercambiables: rostros, narices, ojos, bocas, cejas, cabello, ropa y accesorios. La intención es que Mandate sustituya sus retratos provisionales por este lenguaje gráfico cuando corresponda el rediseño artístico.
+
+Seguir el precedente de Nomenclátor, documentado en [Generación de nombres e identidades](generacion-de-identidades.md): revisar el proyecto original cuando Jorge lo facilite, integrar las piezas y la lógica necesarias, adaptar los contratos y sorteos al motor de campaña y dejar fuera la interfaz independiente del editor. No se ha revisado todavía el código del generador ni se ha determinado su formato de integración definitivo.
+
+- Los nuevos personajes deberán recibir una identidad visual suficientemente variada y reconocible.
+- El motor funcionará localmente, sin necesidad de servicios de generación de imágenes ni llamadas de red durante la partida.
+- No se requiere crear un editor completo de retratos dentro de Mandate.
+- Conservar la autoría y procedencia de los recursos de Jorge, así como las condiciones de uso de cualquier recurso de terceros.
+
+### 16.2. Contexto compartido entre Nomenclátor y los retratos
+
+**Acordado.** El nombre y el aspecto deben resultar coherentes con el contexto del personaje: origen, procedencia cultural, edad, género y circunstancias profesionales. Los repertorios visuales podrán tener pesos por país o región, representando mayorías y minorías sin convertirlas en reglas exclusivas. Debe haber diversidad dentro de cada región y en las poblaciones migrantes. Un personaje de origen asiático que ejerce de científico podrá recibir un nombre culturalmente adecuado y rasgos visuales coherentes con su contexto.
+
+**Propuesta de arquitectura.** La fábrica existente de personajes proporciona un contexto común a Nomenclátor y al generador SVG. Nacionalidad, residencia, cultura de denominación y apariencia física se conservan como dimensiones diferenciadas: no se deduce automáticamente una ascendencia por un apellido ni una apariencia por la ciudadanía. Los pesos geográficos son parámetros revisables de simulación, no afirmaciones censales. La procedencia cultural, la apariencia y los rasgos físicos no determinan competencia, inteligencia, integridad, ideología, agresividad ni otros atributos de comportamiento.
+
+La ropa, el peinado y los accesorios podrán seleccionarse mediante repertorios ponderados por categoría o cargo: dirigentes políticos, empresarios, acreedores, científicos, sindicalistas, asociaciones, militares, religiosos, artistas, deportistas y familiares, entre otros. Evitar uniformidad y caricaturas: no todos los científicos llevan bata ni todos los empresarios traje. No es necesario añadir categorías de personajes solamente por sus necesidades visuales.
+
+### 16.3. Identidad visual persistente y rendimiento
+
+**Propuesta.** Reutilizar la semilla de campaña y el identificador estable de la persona mediante claves propias del retrato, independientes de los sorteos de nombres, atributos, política y economía. La apariencia no se volverá a sortear cada vez que se abra una ficha o cambie la fecha.
+
+Guardar una configuración compacta, con versión de esquema, identificadores estables de componentes, colores y variantes seleccionadas. La semilla puede ayudar a generar la configuración inicial; no confiar exclusivamente en ella si una ampliación del catálogo puede alterar los retratos antiguos. La forma exacta del contrato depende del editor original.
+
+- Compartir componentes SVG, reglas de anclaje, orden de capas y compatibilidades.
+- Componer o recuperar el retrato solo cuando sea necesario y utilizar caché acotada si las mediciones lo justifican.
+- Evitar identificadores de máscaras, degradados y recortes que colisionen entre varios SVG de una misma vista.
+- Conservar la apariencia al guardar, cargar y acelerar el tiempo.
+- Comprobar la legibilidad tanto en retratos grandes como en miniaturas de contactos, noticias y reuniones.
+- Resolver piezas ausentes mediante alternativas compatibles y no regenerar indiscriminadamente todos los personajes.
+
+La compatibilidad entre recursos, el tamaño del paquete, el coste de renderizado y la persistencia se verificarán con el generador real antes de elegir una solución.
+
+### 16.4. Envejecimiento visible
+
+**Acordado.** Los personajes deben poder envejecer visualmente conforme transcurren los años. Jorge ha aceptado expresamente esta idea: cambios modestos como aclarar o encanecer el cabello y añadir algunas arrugas permitirán reconocer a la misma persona décadas después.
+
+El envejecimiento reutilizará la edad del personaje y el calendario del juego, sin añadir un segundo reloj vital. Conservar los rasgos fundamentales del rostro y la identidad. No cambiar arbitrariamente el modelo facial al cumplir años.
+
+**Propuestas:** transiciones por etapas amplias de edad, variantes de canas y arrugas, cambios moderados de densidad capilar o barba, y cambios de indumentaria al asumir o abandonar un cargo. La edad de aparición y la intensidad podrán variar de forma determinista entre individuos. No es necesario simular cambios físicos diarios ni todas las consecuencias biológicas del envejecimiento.
+
+Como ampliación opcional, el parentesco podría reflejarse mediante algunos rasgos gráficos compartidos entre familiares, sin un simulador genético completo. Esta propuesta no está cerrada.
+
+### 16.5. Fallecimientos, jubilaciones y continuidad de las instituciones
+
+**Acordado.** Las personalidades no deben ser inmortales. Con el paso del tiempo podrán fallecer; si son relevantes, su muerte podrá aparecer en la prensa, provocar declaraciones y dejar vacantes que se cubran mediante el mecanismo correspondiente. El mundo debe seguir funcionando aunque desaparezcan sus protagonistas.
+
+**Estado conocido antes de Hacienda.** La Fase 7.1 ya introdujo parte de esta mecánica. El [informe de la Fase 7.1](fase-7.1.md) y el código de [personal](../src/game/personnel.ts), revisado en el commit b3c75ae8bb885c11742c234b41914b364f7aa540, muestran que advancePersonnel incrementa la edad en el calendario, evalúa salidas por fallecimiento, jubilación o dimisión y utiliza leaveOffice y el sistema de vacantes y relevos. Existen noticias de salidas de determinados titulares y figuras públicas con referencias a la persona y, cuando existe, a su sustituto. No partir de cero ni introducir un motor de mortalidad paralelo.
+
+**Limitaciones observadas en esa revisión:** se excluyen del sorteo de salidas a los titulares constitucionales, al jugador, a contactos con cargo exterior y a personas ya retiradas o fallecidas. No todos los cargos se cubren automáticamente. En particular, los cargos gubernamentales sometidos a nombramiento deben respetar las competencias del jugador. Revisar la mortalidad de los jubilados y el incremento de edad de personas fallecidas cuando se consolide el ciclo vital; no cambiar estos comportamientos en Hacienda. El tratamiento de personajes reales de referencia, de titulares constitucionales y del jugador requiere un diseño específico de sucesión y final de partida.
+
+**Diseño futuro:**
+
+- La probabilidad de fallecimiento natural podrá depender de la edad, con evolución gradual y un mecanismo reproducible. Los riesgos extraordinarios pertenecen a los futuros sistemas de seguridad, salud y conflictos.
+- Conservar la identidad, el nombre, las referencias históricas, los vínculos familiares y, cuando sea viable, la última apariencia en vida de la persona fallecida. Impedir que siga enviando iniciativas, aceptando reuniones o ejerciendo un cargo.
+- Resolver las vacantes mediante las reglas de la institución: nombramiento, elección, sucesión, promoción interna o creación de una personalidad nueva cuando sea necesario. No clonar al difunto ni trasladar automáticamente todas sus relaciones o sus atributos al sucesor.
+- Mantener la facultad del jugador de designar cargos que le correspondan, incluso si temporalmente quedan vacantes. En empresas, partidos y organizaciones autónomas, reutilizar los procedimientos de relevo existentes.
+- El sustituto tendrá identidad, retrato, intereses y relaciones propios. Conservar la continuidad de la organización sin convertir a sus dirigentes en personas intercambiables.
+- La noticia de un fallecimiento dependerá de la relevancia pública y del contexto. No llenar la crónica de necrológicas de personas sin relevancia informativa ni imponer una repercusión política a cada muerte.
+- Relacionar cuando proceda la desaparición de una persona con sus compañeros, familiares, organizaciones, investigaciones o compromisos, sin duplicar efectos.
+
+La muerte de una personalidad ordinaria no será por sí misma final de partida. La vulnerabilidad presidencial y la sucesión del personaje jugador requieren el diseño separado debatido durante Hacienda; contrastarlo con la actualización del cuaderno que produzca la Fase 8.
+
+### 16.6. Declaraciones públicas: idea para debatir después
+
+**Acordado como dirección de diseño, pendiente de definición.** Jorge plantea la posibilidad de realizar declaraciones públicas, entre ellas expresar condolencias por el fallecimiento de una personalidad. Se abre así un futuro sistema transversal de comunicación política, no una funcionalidad exclusiva de los fallecimientos.
+
+Podría reutilizar noticias, personajes, relaciones, colectivos, agenda y repercusión pública para representar declaraciones del jugador y respuestas autónomas de otros actores. Una intervención puede ser protocolaria, informativa, favorable o crítica según el contexto. Una declaración no sustituye una decisión material ni garantiza efectos positivos; no duplicar consecuencias aplicadas por otros canales.
+
+Quedan abiertos el catálogo de declaraciones, sus controles, quién puede emitirlas, el coste o frecuencia, el momento de difusión y la relación con promesas, reputación y memoria política. No implementar todavía un editor de discursos ni un generador de texto libre; debatir primero su alcance.
+
+### 16.7. Dependencias y casos de aceptación candidatos
+
+El generador visual puede integrarse como paquete independiente del futuro rediseño artístico, una vez disponibles sus fuentes. El ciclo vital se consolidará sobre personal y gobierno, y las declaraciones se debatirán separadamente. No condicionar la fase de Hacienda a estos trabajos.
+
+1. Generar personajes de distintos orígenes y profesiones sin perder diversidad ni asociar rasgos físicos con comportamiento.
+2. Guardar y cargar una campaña; verificar que nombres, componentes faciales y retratos se mantienen.
+3. Avanzar varias décadas; comprobar que una personalidad viva conserva su rostro básico y muestra cambios de edad compatibles.
+4. Ampliar el catálogo gráfico; verificar que las configuraciones ya guardadas conservan su apariencia.
+5. Forzar el fallecimiento de una personalidad ficticia relevante; comprobar que se registra una sola noticia, que cesan sus actuaciones y que las referencias históricas permanecen.
+6. Comprobar la vacante y su relevo según las competencias de cada institución, distinguiendo un cargo autónomo de uno que corresponde nombrar al jugador.
+7. Generar un sucesor con Nomenclátor y el generador visual; comprobar que posee una identidad independiente.
+8. Cuando se desarrolle la comunicación pública, comprobar que una declaración de condolencias puede aparecer en prensa sin duplicar el efecto del fallecimiento.
+9. Medir carga, caché, renderizado y tamaño del guardado en vistas con muchas personalidades y campañas de varias décadas.
+
+**Principio de diseño:** Las personas de Mandate no son retratos estáticos ni titulares eternos. Tienen una identidad reconocible, una trayectoria, envejecen, pueden desaparecer y dejan una historia tras de sí.
 
 ---
 
