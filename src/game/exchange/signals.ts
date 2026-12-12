@@ -1,3 +1,5 @@
+import { resolveResourceProfile } from '../resources/model';
+import { QUALIFICATIONS } from '../economy/types';
 import { addMonths } from '../calendar';
 import type { InitiativeObservation } from '../initiativeTypes';
 import { addNews, nationalNews, newsOutlet } from '../news';
@@ -53,4 +55,55 @@ export function marketReactions(state:GameState) {
         {organizationId:'empresas',value:size*(tourism?.55:-.9),reason:tourism?'Mayor demanda turística':title}]}});
   }
   return state;
+}
+
+type MarketGoal = Extract<InitiativeObservation['objective'], {kind:'market'}>;
+type Opportunity = Exclude<MarketGoal['signal'], 'supply'|'tourism'>;
+
+export function stillRelevant(state:GameState, goal:MarketGoal) {
+  return dossierSignals(state, goal.signal as Opportunity).some(o=>o.objective.kind==='market' && o.objective.id===goal.id);
+}
+
+export function dossierSignals(state:GameState, signal:Opportunity):InitiativeObservation[] {
+  const market=state.exchange, economy=state.territorialEconomy;
+  if(!market || !economy) return [];
+  const result:InitiativeObservation[]=[];
+  const propose=(id:string, reference:NewsReference, title:string, summary:string, priority:number, facts:InitiativeObservation['facts'])=>{
+    result.push({objective:{kind:'market',signal,id},situationId:signal+'/'+id,kind:signal==='labor'?'advertencia':'oportunidad',
+      title,summary,priority,persistence:signal==='discovery'?1:3,action:{kind:'reference',reference},references:[reference],facts});
+  };
+  if(signal==='discovery') {
+    if(!economy.resources || !economy.resources.campaignDeposits) return [];
+    const sites=Object.values(resolveResourceProfile(economy.resources)?.facilities??{});
+    for(const d of Object.values(economy.resources.campaignDeposits)) {
+      if(!d.id.startsWith('suceso-') || d.reserve.kind==='unknown' || d.viability<.35
+        || state.currentDate>addMonths(d.id.slice(-10),9)
+        || sites.some(site=>site.kind==='extraction' && site.depositId===d.id)) continue;
+      propose(d.id,{kind:'deposit',id:d.id},'Prospección en '+economy.regions[d.regionId].name,
+        'Industria propone contrastar la reserva estimada con la demanda y la dependencia exterior antes de abrir una explotación. La prospección aún no aporta producción.',
+        67,[{label:'Viabilidad',value:d.viability*100,unit:'%'}]);
+    }
+  } else if(signal==='labor') {
+    for(const [id,r] of Object.entries(economy.history.monthly.at(-1)?.regions??{})) {
+      const i=r.vacancies.findIndex((v,i)=>v>Math.max(500,r.active[i]*.045) && v>r.active[i]-r.employed[i]);
+      if(i<0) continue;
+      propose(id,{kind:'region',id},'Faltan perfiles en '+economy.regions[id].name,
+        QUALIFICATIONS[i]+'. Trabajo aconseja escalonar las obras y revisar la formación antes de competir por la misma plantilla. Las vacantes superan al paro de este nivel.',
+        51+Math.min(18,r.vacancies[i]/Math.max(1,r.active[i])*60),[{label:'Vacantes',value:r.vacancies[i],unit:'personas'},{label:'En paro',value:r.active[i]-r.employed[i],unit:'personas'}]);
+    }
+  } else for(const p of market.products) {
+    const g=p.goods;
+    if(!g || !p.id.startsWith('act/')) continue;
+    const id=p.id.slice(4), ref:NewsReference={kind:'economic-activity',id};
+    if(signal==='technology' && p.sector==='tecnologia' && p.dependence>.7 && g.intermediate>.035) {
+      propose(id,ref,'Dependencia tecnológica · '+productName(p.id),
+        'Ciencia propone diversificar proveedores para proteger a las actividades consumidoras. Antes de fabricar aquí, compruebe tecnología, personal y escala de mercado.',
+        50+8*p.dependence,[{label:'Dependencia',value:p.dependence*100,unit:'%'},{label:'Uso intermedio',value:g.intermediate*1000,unit:'M USD base/mes'}]);
+    } else if(signal==='export' && g.output>.08 && g.orientation>.24 && g.marketLimit>g.exported*1.12 && g.exported>.025 && p.shortage<.025) {
+      propose(id,ref,'Margen para exportar · '+productName(p.id),
+        'Economía propone negociar acceso al mercado antes de subvencionar capacidad. Hay compradores potenciales, pero el volumen efectivo dependerá del coste y del abastecimiento nacional.',
+        48+g.orientation*22,[{label:'Ventas',value:g.exported*1000,unit:'M USD base/mes'},{label:'Mercado potencial',value:g.marketLimit*1000,unit:'M USD base/mes'}]);
+    }
+  }
+  return result.sort((a,b)=>b.priority-a.priority);
 }

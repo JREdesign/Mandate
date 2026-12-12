@@ -1,4 +1,4 @@
-import { marketSignals } from './exchange/signals';
+import { dossierSignals, marketSignals, stillRelevant } from './exchange/signals';
 import { addDays, addMonths, daysBetween } from './calendar';
 import { isAvailablePerson } from './appointments';
 import { contactRole } from './characters';
@@ -21,7 +21,7 @@ import { governmentTermEnd } from './constitution/rules';
 import { businessInitiativeIssuers, businessInitiatives, reviewBusinessInitiative } from './enterprises/initiatives';
 
 export const INITIATIVE_RULES = {
-  minPriority: 49, minChannelDays: 26, globalPerReview: 2, activePerActorScope: 4,
+  minPriority: 49, minChannelDays: 26, globalPerReview: 2, activePerActorScope: 4, activeLimit: 10,
   repeatMonths: 6, repeatPriorityGain: 10, opportunityMonths: 12, closedMonths: 36, maxClosed: 48, competenceWeight: .06,
 } as const;
 interface Detector {
@@ -64,7 +64,12 @@ const institutional: Detector = {
   },
 };
 
-const DETECTORS = [ministry('economia', state=>marketSignals(state,true)), ministry('exteriores',state=>marketSignals(state,false)), ministry('industria', industryInitiatives), ministry('transporte', transportInitiatives), institutional,
+const DETECTORS = [
+  ministry('trabajo', state => dossierSignals(state, 'labor')),
+  ministry('ciencia', state => dossierSignals(state, 'technology')),
+  ministry('economia', state => dossierSignals(state, 'export')),
+  ministry('industria', state => dossierSignals(state, 'discovery')),
+  ministry('economia', state=>marketSignals(state,true)), ministry('exteriores',state=>marketSignals(state,false)), ministry('industria', industryInitiatives), ministry('transporte', transportInitiatives), institutional,
   { observe: businessInitiatives, issuers: businessInitiativeIssuers } satisfies Detector];
 const empty = (): InitiativeState => ({ entries: [], signals: {}, recent: {}, lastChannel: {} });
 export const activeInitiative = (entry: Initiative) => !entry.closedOn;
@@ -74,7 +79,7 @@ function projectInProgress(project: ConstructionProject) {
 }
 
 function relatedWork(state: GameState, entry: Initiative) {
-  const { objective, action } = entry;
+  const { objective, action } = entry.current ?? entry;
   return state.construction?.projects.some(project => {
     if (!projectInProgress(project)) return false;
     if (objective.kind === 'power') return project.ministry === 'industria' && project.site.kind === 'power' && project.action !== 'desmantelar';
@@ -102,7 +107,8 @@ function review(state: GameState, entry: Initiative, geography?: TransportGeogra
   const ongoing = relatedWork(state, entry);
   switch (objective.kind) {
     case 'market': {
-      const current = objective.signal==='tourism' ? (state.exchange?.tourism?.regions[objective.id]?.saturation??0)<35 :
+      const current = !['tourism','supply'].includes(objective.signal) ? !stillRelevant(state, objective)
+        : objective.signal==='tourism' ? (state.exchange?.tourism?.regions[objective.id]?.saturation??0)<35 :
         !state.exchange?.products.some(p=>p.id===objective.id && p.dependence>.42 && (p.concentration>.42 || p.shortage>.025 || p.backup>0));
       if(current) return resolved('El último cierre ya no registra una presión significativa.');
       if(state.currentDate>=addMonths(entry.date,12)) return {status:'caducada',reason:'Finaliza el seguimiento anual.'};
@@ -227,39 +233,57 @@ export function advanceInitiatives(state: GameState, geography?: TransportGeogra
   const signals: Record<string, number> = {};
   const recent = Object.fromEntries(Object.entries(ledger.recent).filter(([, last]) => last >= repeatSince));
   const lastChannel = { ...ledger.lastChannel };
+  // Refresh the file even when a channel is silent, full or still in its cooldown.
+  const refreshed = new Map<string, Initiative>();
   const candidates = DETECTORS.flatMap(detector => detector.observe(state, geography).flatMap(observation =>
     detector.issuers(state, observation).flatMap(({ scopeId, person, actor }) => {
       const key = `${scopeId}:${observation.situationId}`;
       const priority = observation.priority + (person.competence - 50) * INITIATIVE_RULES.competenceWeight;
+      const original = active.get(key);
+      const previous = original?.current ?? original;
+      const changed = !!previous && (previous.actor.personId !== actor.personId || previous.title !== observation.title
+        || previous.kind !== observation.kind || JSON.stringify(previous.action) !== JSON.stringify(observation.action));
+      if (original && previous) {
+        const current = { ...observation, actor, date, priority };
+        const significant = changed || original.unavailable || Math.abs((original.changes?.at(-1)?.priority ?? original.priority) - priority) >= 5
+          || date >= addMonths(original.changes?.at(-1)?.date ?? original.date, 6);
+        refreshed.set(original.id, { ...original, current, unavailable: false, changes: significant
+          ? [...(original.changes ?? []).slice(-11), current] : original.changes });
+      }
       if (priority < INITIATIVE_RULES.minPriority) return [];
       signals[key] = Math.min(12, (ledger.signals[key] ?? 0) + 1);
-      const original = active.get(key);
       if (signals[key] < observation.persistence || original && (original.status === 'en ejecución' || original.lastMessageOn > repeatSince
-        || priority < original.communicatedPriority + INITIATIVE_RULES.repeatPriorityGain)) return [];
+        || !changed && priority < original.communicatedPriority + INITIATIVE_RULES.repeatPriorityGain)) return [];
       if (recent[key] && recent[key] > repeatSince || !original && entries.some(entry =>
         scopeOf(entry) === scopeId && entry.situationId === observation.situationId && entry.closedOn === date)) return [];
       return [{ actor, person, scopeId, key, observation, original, priority }];
     }))).sort((a, b) => b.priority - a.priority || a.key.localeCompare(b.key));
+  for (const [index, entry] of entries.entries()) {
+    if (activeInitiative(entry)) entries[index] = refreshed.get(entry.id) ?? { ...entry, unavailable: true };
+  }
   const sent: PrivateMessage[] = [];
+  let open=active.size;
   for (const { actor, person, key, scopeId, observation, original, priority } of candidates) {
     if (sent.length >= INITIATIVE_RULES.globalPerReview) break;
     if (lastChannel[scopeId] && daysBetween(lastChannel[scopeId], date) < INITIATIVE_RULES.minChannelDays) continue;
+    if(!original && (open>=INITIATIVE_RULES.activeLimit || (open>=INITIATIVE_RULES.activeLimit-2 && priority<73))) continue;
+    if(priority<60 && sent.length) continue;
     const occupied = entries.filter(entry => scopeOf(entry) === scopeId && activeInitiative(entry)).length;
     if (!original && occupied >= INITIATIVE_RULES.activePerActorScope && priority < 78) continue;
     if (!original && occupied >= INITIATIVE_RULES.activePerActorScope + 1) continue;
     const tone = toneFor(state, person, priority);
     const id = original?.id ?? `iniciativa-${key}-${date}`;
     const messageId = `mensaje-${id}-${date}`;
-    const next: Initiative = original ? { ...original, lastMessageOn: date, communicatedPriority: priority, messageId }
+    const next: Initiative = original ? { ...refreshed.get(id)!, initialMessageId: original.initialMessageId ?? original.messageId, lastMessageOn: date, communicatedPriority: priority, messageId }
       : { ...observation, id, scopeId, actor,
         recipient: { kind: 'presidency', nationId: state.playerNationId }, date, lastReviewed: date, priority, tone, status: 'pendiente',
         history: [{ date, status: 'pendiente' }], lastMessageOn: date, communicatedPriority: priority, messageId };
     if (original) entries[entries.findIndex(entry => entry.id === id)] = next;
-    else entries.unshift(next);
+    else { entries.unshift(next); open++; }
     recent[key] = date;
     lastChannel[scopeId] = date;
     // The follow-up reports the new observation and the current signer. The initiative retains its original author.
-    sent.push(privateAdvice(state, { ...next, title: observation.title, summary: observation.summary, references: observation.references }, actor, tone));
+    sent.push(privateAdvice(state, { ...next, title: (original ? 'Seguimiento · ' : '') + observation.title, summary: observation.summary, references: observation.references }, actor, tone));
   }
   const inactive = entries.filter(entry => !!entry.closedOn && entry.closedOn >= keepSince)
     .sort((a, b) => b.closedOn!.localeCompare(a.closedOn!)).slice(0, INITIATIVE_RULES.maxClosed);

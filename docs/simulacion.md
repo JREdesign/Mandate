@@ -8,7 +8,15 @@ El prototipo español incorpora sondeos, circunscripciones, reparto de escaños 
 
 El [motor de identidades](generacion-de-identidades.md) da nombre a cada nueva personalidad ficticia y a cada empresa que alcanza relevancia. Los mensajes, los vínculos familiares y las referencias conservan la identidad de la partida. Los pesos lingüísticos son parámetros ficticios. El atlas aporta contexto cuando se crea una entidad y la población sigue simulada por cohortes.
 
+### Demanda, trabajo y ejecución
+
+Los hogares y las ramas compradoras pueden necesitar un bien desde antes de su producción en el país. El mercado confronta esa demanda con las ventas locales y las ofertas internacionales. Los pedidos insatisfechos, los excedentes y la especialización influyen en los cierres posteriores. Los ingresos turísticos y las ventas de bienes ya atendidas se concilian con las cuentas productivas. [Comercio](comercio-y-economia-mundial.md) · [Turismo](turismo.md)
+
+Las cohortes, el empleo reciente y las vacantes condicionan la oferta laboral. La presión de las obras llega a la demanda de construcción y a las decisiones de reinversión. Una obra puede avanzar en una región mientras otra espera recursos. Las empresas compiten por la capacidad restante, con límites de financiación y acceso a insumos. Las fichas permiten seguir la ejecución y las recomendaciones vigentes. [Equilibrio y experimentos](fase-7.1.md)
+
 ## Diseño de destino
+
+El diseño aprobado de [poder, corrupción y patrimonio](poder-corrupcion-y-patrimonio.md) distingue los hechos, su conocimiento público y sus consecuencias. Su aplicación futura dependerá de las competencias constitucionales, las cuentas públicas y los canales de interacción personal. La simulación actual carece del registro de casos y de cuentas patrimoniales personales.
 
 Las orientaciones aprobadas, los parámetros abiertos y las ampliaciones reservadas tienen su estado en el [registro de decisiones](decisiones.md) y el [roadmap](roadmap.md).
 

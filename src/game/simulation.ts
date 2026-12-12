@@ -155,7 +155,7 @@ function domesticStory(civic: CivicState, date: string, provisions?: Provisions)
   const issue = topics[randomDraw(civic.seed, 'asunto/' + date, topics.length)];
   const topic = ISSUES[issue].toLocaleLowerCase('es');
   const voice = group?.name ?? person.name;
-  const headlines = [`${voice} pide debatir sobre ${topic}`, `${person.name} interviene en el debate sobre ${topic}`, `${voice} sitúa ${topic} en el debate público`];
+  const headlines = [`${voice} pide debatir sobre ${topic}`, `${person.name} interviene en el debate sobre ${topic}`, `${voice} sitúa ${topic} en el debate público`, `${person.name} reclama atención para ${topic}`, `${voice} abre una ronda de debate sobre ${topic}`, `${topic} centra la intervención de ${person.name}`.replace(/^./, c=>c.toUpperCase())];
   const references: NewsReference[] = [{ kind: 'person', id: person.id }, { kind: 'issue', id: issue }];
   if (group) references.push({ kind: 'organization', id: group.id });
   return {
@@ -169,6 +169,10 @@ function internationalStory(seed: number, nations: Record<string, Nation>, date:
   const candidates = Object.values(nations).filter(n => n.id !== playerNationId && n.population >= 4 && n.gdp >= 40);
   const nation = candidates[randomDraw(seed, 'pais/' + date, candidates.length)];
   const stories = [
+    { headline: `La investigación de ${nation.name} gana proyección internacional`, summary: `Los centros de ${nation.capital} presentan una colaboración académica con equipos extranjeros.`, targetPrestigeDelta: 1 },
+    { headline: `Las empresas de ${nation.name} revisan los costes de transporte`, summary: `Las dificultades para mover mercancías presionan los precios en ${nation.capital}.`, targetInflationDelta: .1 },
+    { headline: `Mejoran las expectativas de consumo en ${nation.name}`, summary: `El comercio de ${nation.capital} espera un repunte de pedidos durante la próxima temporada.`, targetGdpGrowthDelta: .08 },
+    { headline: `Acercamiento entre empresas y trabajadores en ${nation.capital}`, summary: `Los interlocutores sociales de ${nation.name} abren una mesa sobre condiciones laborales.`, targetStabilityDelta: 1 },
     { headline: `${nation.name} presenta nuevas previsiones de inversión`, summary: `En ${nation.capital}, los analistas revisan al alza las perspectivas de actividad del país.`, targetGdpGrowthDelta: .1 },
     { headline: `Repuntan los precios de importación en ${nation.name}`, summary: `Las empresas de ${nation.name} comunican un encarecimiento de sus suministros exteriores.`, targetInflationDelta: .15 },
     { headline: `${nation.name} amplía la cooperación comercial regional`, summary: `Una delegación en ${nation.capital} acuerda facilitar los intercambios con sus socios comerciales.`, targetPrestigeDelta: 1 },
@@ -176,6 +180,38 @@ function internationalStory(seed: number, nations: Record<string, Nation>, date:
   ];
   return { ...stories[randomDraw(seed, 'actividad/' + date, stories.length)], id: 'exterior-' + nation.id, nationId: nation.id, category: 'economia' };
 }
+
+const alternateHeadlines:Record<string,string[]> = {
+  'es-turismo-record':['Los puertos y el turismo animan las previsiones de actividad','El gasto de los viajeros impulsa las perspectivas del sector servicios'],
+  'es-renovables-grid':['El viento y el sol alivian los costes eléctricos','El empuje renovable abarata la energía'],
+  'es-ipc-alimentos':['Alimentos y vivienda presionan los presupuestos familiares','El coste de la compra vuelve al debate sobre el poder adquisitivo'],
+  'es-acuerdo-social':['Avanza el diálogo entre sindicatos y empresarios','La formación acerca a los agentes sociales'],
+  'es-corredor-mediterraneo':['La licitación ferroviaria gana protagonismo en el Mediterráneo','El sector sigue las licitaciones del Corredor Mediterráneo'],
+  'es-sequia-cuencas':['El campo teme una reducción del agua disponible','La escasez de agua presiona los precios agrarios'],
+  'es-hub-semiconductores':['La industria del chip atrae interés inversor','La fotónica española despierta el interés de un consorcio europeo'],
+  'es-deuda-prima':['Los inversores respaldan la emisión del Tesoro','Buena acogida a la colocación de bonos españoles'],
+  'es-huelga-transporte':['Continúan los paros del transporte','La movilización del transporte se prolonga'],
+  'es-cumbre-iberoamericana':['Comercio y energía centran la cumbre iberoamericana','España busca socios energéticos en América Latina'],
+  'es-ceuta-melilla-frontera':['Interior refuerza la coordinación aduanera','La cooperación fronteriza centra la agenda de Interior'],
+  'es-exportaciones-auto':['La movilidad eléctrica abre mercados a la automoción','El sector del automóvil mira a los compradores exteriores'],
+  'es-barometro-cis':['Los partidos analizan la última encuesta electoral','La intención de voto vuelve al centro del debate'],
+  'w-bce-tipos':['Los precios de los servicios preocupan al BCE'],
+  'w-eeuu-aranceles':['Washington revisa las condiciones para importar tecnología'],
+  'w-china-estimulo':['Pekín amplía el crédito industrial'],
+  'w-francia-reforma':['El debate presupuestario francés llega a las calles'],
+  'w-marruecos-hidrogeno':['Tánger refuerza sus conexiones con Europa'],
+  'w-opep-crudo':['Los fletes energéticos reaccionan a las decisiones de Riad'],
+  'w-brasil-mercosur':['Brasilia plantea nuevas vías de cooperación agroindustrial'],
+  'w-uk-finanzas':['Londres y Bruselas estudian facilitar los intercambios'],
+  'w-india-tech':['La tecnología india atrae inversión internacional'],
+  'w-italia-mediterraneo':['Roma busca socios para conectar las redes energéticas'],
+  'w-polonia-defensa':['Varsovia acelera sus programas de modernización'],
+  'w-japon-robotica':['La industria japonesa recurre a la robótica para mejorar su productividad'],
+  'w-argelia-gas':['Argel revisa sus compromisos de suministro de gas'],
+  'w-mexico-industria':['La expansión industrial mexicana acerca a las empresas españolas'],
+  'w-mar-rojo-rutas':['Los desvíos en torno a Suez alargan los plazos de entrega'],
+  'w-portugal-iberico':['Lisboa y Madrid coordinan sus prioridades de transporte y energía'],
+};
 
 const NATIONAL_EVENT_TEMPLATES: NationalEventTemplate[] = [
   {
@@ -586,7 +622,14 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
   const draw = (key: string, count: number) => randomDraw(state.civic.seed, `${state.scenarioId}/${newDate}/${key}`, count);
   const natRoll = draw('nacional', 100);
   const worldRoll = draw('mundial', 100);
-  const recentIds = new Set(state.newsFeed.slice(0, 12).map((item) => item.headline));
+  const recentIds = new Set(state.newsFeed.slice(0, 40).map((item) => item.headline));
+
+  const headlineFor=(tpl:NationalEventTemplate|WorldEventTemplate)=>{
+    const versions=[tpl.headline,...(alternateHeadlines[tpl.id]??[])];
+    const fresh=versions.filter(v=>!recentIds.has(v));
+    const pool=fresh.length?fresh:versions;
+    return pool[draw('edicion/'+tpl.id,pool.length)];
+  };
 
   // 1) National (Spain) simulated event
   if (nextSpain && natRoll >= 2 && natRoll < 26) {
@@ -608,7 +651,7 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
     }
 
     const local = domesticStory(state.civic, newDate, state.constitution.provisions);
-    if (draw('actualidad-social', 100) < 50 && !recentIds.has(local.headline)) tpl = local;
+    if (draw('actualidad-social', 100) < 65 && !recentIds.has(local.headline)) tpl = local;
     const before = nextSpain;
     const sector = tpl.issue === 'industria' || tpl.issue === 'agricultura' || tpl.issue === 'energia' ? tpl.issue : undefined;
     nextSpain = applyPlayerDeltas(nextSpain, {
@@ -645,7 +688,7 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
       time: '00:00',
       scope: 'nacional',
       category: tpl.category,
-      headline: tpl.headline,
+      headline: headlineFor(tpl),
       summary: tpl.summary,
       nationId: nextSpain.id,
       nationName: nextSpain.name,
@@ -658,7 +701,7 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
         .sort((a, b) => b.seats - a.seats)[0];
       const spokesperson = opposition && state.civic.contacts.find(contact => contact.postId === `parlamentario-${opposition.id}`);
       if (opposition && spokesperson) {
-        event.headline = `${spokesperson.name} cuestiona las prioridades del gasto público`;
+        event.headline = [`${spokesperson.name} cuestiona las prioridades del gasto público`, `${opposition.acronym} exige explicaciones sobre el presupuesto`, `El gasto del Gobierno centra el turno de ${spokesperson.name}`][draw('debate',3)];
         event.summary = `En el debate de control, la dirección del grupo de ${opposition.acronym} pide al Gobierno que explique sus prioridades presupuestarias.`;
         references.push({ kind: 'person', id: spokesperson.id }, { kind: 'party', id: opposition.id });
         oppositionStatement = { event, strength: opposition.pollingShare / 14 };
@@ -681,7 +724,7 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
     }
 
     const world = internationalStory(state.civic.seed, state.nations, newDate,state.playerNationId);
-    if (draw('actualidad-internacional', 100) < 60 && !recentIds.has(world.headline)) tpl = world;
+    if (draw('actualidad-internacional', 100) < 75 && !recentIds.has(world.headline)) tpl = world;
     const playerTarget = tpl.nationId === state.playerNationId;
     const targetNation = playerTarget ? nextSpain : state.nations[tpl.nationId];
     if (targetNation) {
@@ -725,7 +768,7 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
         time: '00:00',
         scope: 'mundial',
         category: tpl.category,
-        headline: tpl.headline,
+        headline: headlineFor(tpl),
         nationId: updatedTarget.id,
         nationName: updatedTarget.name,
         impacts,

@@ -17,6 +17,8 @@ export interface BusinessBalance {
   revenue: number;
   profit: number;
   investment: number;
+  /** Operating loss left without liquidity or credit at this closing. */
+  uncovered?: number;
 }
 
 export interface BusinessCell {
@@ -51,6 +53,7 @@ export interface Company {
     delays: number;
     since: string;
     opened?: string;
+    reason?: string;
   };
   legalName?: string;
   activityId: string;
@@ -66,6 +69,7 @@ export interface Company {
   direction: BusinessDirection;
   balance: BusinessBalance;
   badMonths: number;
+  fundingFailures?: number;
   recoveryMonths: number;
   history: BusinessHistory;
   events: { date: string; label: string }[];
@@ -73,6 +77,7 @@ export interface Company {
 
 export interface BusinessFigures extends BusinessBalance {
   inputPremium?: number;
+  unsold?: number;
   valueAdded: number;
   annualSales: number;
   employment: number;
@@ -145,6 +150,7 @@ export interface BusinessCredit {
 }
 
 export interface ProductiveInvestment {
+  retired?: number;
   capacity: number;
   productivity: number;
   demand: number;

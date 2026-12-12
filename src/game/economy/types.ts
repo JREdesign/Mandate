@@ -27,6 +27,7 @@ export interface PopulationFlows {
 export interface ActivityState {
   baseDemand?: number;
   inputPremium?: number;
+  unsoldShare?: number;
   /** Annual billions of dollars at the campaign's initial prices, before productivity. */
   capacity: number;
   demand: number;
@@ -115,6 +116,7 @@ export interface TerritorialEconomy {
   priceIndex: number;
   accruedPrices: number;
   priceImpulse: number;
+  priceDrivers?: { persistence:number; scarcity:number; trade:number };
   demandImpulse: number;
   sectorImpulses: Partial<Record<EconomicSector, number>>;
   appliedPolicies: Record<string, number>;

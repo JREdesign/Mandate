@@ -1,8 +1,14 @@
 # Visión de Mandate
 
-Mandate es un simulador de nación, política y sociedad con dimensiones económicas, territoriales, institucionales y geopolíticas. Su identidad surge de cómo se relacionan el ejercicio del poder, la legitimidad democrática, las elecciones, la economía, la diplomacia y los conflictos.
+Mandate es un simulador de nación, política, sociedad y poder con dimensiones económicas, territoriales, institucionales y geopolíticas. Su identidad surge de cómo se relacionan el ejercicio del poder, la legitimidad democrática, las elecciones, la economía, la diplomacia y los conflictos.
 
 A lo largo de años o décadas, el jugador gobierna un país vivo. Las decisiones del Gobierno transforman la economía y el territorio y afectan a la población y a la sociedad. Sus consecuencias se acumulan y condicionan las siguientes decisiones. Las instituciones, personalidades, organizaciones y países persiguen sus propios intereses. Los acontecimientos nacionales e internacionales también cambian las prioridades y las posibilidades del Gobierno.
+
+## La persona que ejerce el poder
+
+**En Mandate no solamente gobiernas un país: interpretas a una persona que ejerce el poder, tiene relaciones, intereses, ambiciones, responsabilidades y una trayectoria propia.**
+
+El cargo cambia. La trayectoria personal puede continuar a través de relaciones, compromisos, reconocimientos y responsabilidades. La riqueza por sí sola no determina la victoria. La [dimensión personal del poder](poder-corrupcion-y-patrimonio.md) guía las futuras fases de Justicia, patrimonio y corrupción.
 
 ## El mapa debe reflejar la historia de nuestra gestión
 

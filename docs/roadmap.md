@@ -39,10 +39,14 @@ El resultado electoral determina el relevo o la continuidad del Gobierno cuando 
 | Fase 7 · Mundo y comercio | Agregados autónomos, intercambios interiores, bienes y servicios, proveedores, precios, acuerdos y restricciones. | Mercados relevantes, competencias europeas simplificadas y Tesoro provisional. [Comercio](comercio-y-economia-mundial.md) |
 | Fase 7 · Empresas y turismo | Afluencia, gasto, ocupación, saturación, inversión exterior por etapas, varias destacadas por actividad y salidas. | [Turismo](turismo.md) · [Inversión extranjera](inversion-extranjera.md) |
 | Fase 7 · Historia e indicadores | Acontecimientos condicionados, iniciativas, prensa, reacciones y tres consultas nacionales con gráficos compartidos. | [Acontecimientos](acontecimientos.md) · [Indicadores](indicadores-y-graficos.md) · [Resultados](fase-7.md) |
+| Fase 7.1 · Consolidación | Demanda independiente, especialización, mercado laboral, financiación empresarial, obras por frentes, iniciativas revisables, noticias e indicadores sectoriales. | Calibración provisional y validaciones en el [informe](fase-7.1.md). |
 | Obras públicas · Consulta y repercusión | Registro nacional en Indicadores, inventarios regionales, fichas de terminales y corredores seleccionables, cobertura enlazada y reacciones diferidas por colectivo. | Escala estratégica, tráfico anual estimado y repercusiones con coeficientes de simulación. [Construcción](construccion-infraestructuras.md) |
-| Persistencia, limpieza y pruebas | Autoguardado local y series iniciales, mensuales y anuales de los sistemas económicos y físicos. Pruebas de reloj, leyes, guardado y campañas. | Simulación integrada de veinte años y prueba con treinta años de cierres físicos. [Arquitectura](arquitectura.md) |
+| Persistencia, limpieza y pruebas | Autoguardado local y series iniciales, mensuales y anuales de los sistemas económicos y físicos. Pruebas de reloj, leyes, guardado y campañas. | Campañas integradas de 30 años en dos semillas y estrés hasta 50 en una de ellas. [Resultados](fase-7.1.md) [Arquitectura](arquitectura.md) |
 
 ## Diseño aprobado pendiente de implementación
+
+- **Poder personal, D-117 a D-120.** Trayectoria, favores y decisiones autónomas, casos de corrupción real y percepción pública diferenciada, Justicia simplificada, fortuna personal, sueldo por ley y bienes en la ficha. La Fase 7.1 documenta el diseño. [Alcance](poder-corrupcion-y-patrimonio.md)
+- **Dependencias técnicas.** El registro de casos enlazará pruebas, competencias, actores, operaciones y conocimiento. Hacienda y la legislación ordinaria deberán soportar nómina, multas y recuperación de fondos. Las resoluciones requerirán reglas de ejecución, memoria y relevos.
 
 - **Alcance mundial.** Ampliar el perfil español y preparar perfiles nacionales adicionales. Activar el detalle tras incorporar territorios.
 - **Regiones y ciudades.** Representantes territoriales, ciudades dinámicas y visualización gradual de la transformación económica y demográfica en el mapa.
@@ -58,6 +62,8 @@ El resultado electoral determina el relevo o la continuidad del Gobierno cuando 
 
 ## Pendiente de debate y definición
 
+- **D-121.** Umbrales de acreditación y difusión, procedimiento judicial, graduación de sanciones, catálogo, precios y valoración patrimonial. Venta y confiscación siguen como propuestas.
+
 - **Producción y dotación territorial.** Catálogo definitivo de productos, actividades y recursos. Ajuste de las estimaciones iniciales y conexión del motor económico con insumos y restricciones de materiales.
 - **Empresas e intervención.** Calibración de la valoración y la financiación, autorizaciones sectoriales, adquisiciones privadas y tratamiento jurídico de futuras expropiaciones.
 - **Energía y comercio.** Profundizar en la formación de precios, la representación de contratos, las redes, el almacenamiento y las cadenas de transformación. La Fase 7 ya representa flujos automáticos y acuerdos sencillos.
@@ -69,24 +75,24 @@ El resultado electoral determina el relevo o la continuidad del Gobierno cuando 
 
 ### Propuestas empresariales posteriores a la Fase 6
 
-La Fase 7 resuelve una parte de las propuestas de empresa. Las ampliaciones siguientes conservan su estado pendiente.
+Las fases 7 y 7.1 cubren parte de las propuestas de empresa. Se indica qué falta en cada caso.
 
 - **Turismo.** El modelo ya distingue procedencia, estancia, gasto, capacidad, saturación y exportación de servicios. Quedan la vivienda y la presión residencial detallada.
 - **Inversión extranjera directa.** Ya existen entrada, ejecución, actividad, repatriación y traslado. Quedan la financiación avanzada, la transferencia mediante el futuro árbol tecnológico y los procesos de adquisiciones y fusiones.
 - **Empresas destacadas por actividad.** D-109 sustituye D-096. Se permiten varias con cuotas conciliadas. Queda ajustar los umbrales a futuros perfiles nacionales.
-- **Cierres.** Diferenciar pérdida de relevancia, absorción, reestructuración, cierre definitivo y destrucción efectiva de capacidad y empleo.
-- **Financiación.** Revisar los límites del endeudamiento automático, la solvencia, la disponibilidad de crédito y la insolvencia.
+- **Cierres.** La pérdida de relevancia conserva la actividad. El cierre y el traslado pueden retirar capacidad y afectar al empleo. Quedan la absorción y la reestructuración.
+- **Financiación.** El crédito automático ya tiene límites de solvencia y capacidad de devolución. Quedan el procedimiento de insolvencia y la financiación bancaria.
 - **Avisos.** En la validación se comprobó la noticia prioritaria y el mensaje privado con enlace a cada nueva empresa. Queda por evaluar si destacan lo suficiente en partidas con muchos avisos simultáneos. [Recorrido de prueba](generacion-de-identidades.md#comprobación-en-partida)
 
 ## Deuda técnica
 
 ### B. Capacidad constructiva
 
-Revisar la cuota actual del 23 % del empleo regional de construcción para que la capacidad responda a la inversión, a la formación, a la contratación y a la movilidad. Diseñar frentes simultáneos para que los tramos con recursos puedan avanzar ante una escasez localizada, dentro de los límites de personal, materiales y financiación. [Capacidad constructiva](construccion-infraestructuras.md#capacidad-constructiva-pendiente)
+**Resuelta en la escala regional de la Fase 7.1.** Capacidad según empleo y condiciones económicas, reservas por cualificación y región, liquidación, explicación del retraso y estimación por frente. El modelo representa maquinaria mediante capital y productividad. [Motor común](construccion-infraestructuras.md#capacidad-constructiva-y-frentes)
 
 ### C. Actualización de iniciativas
 
-Conservar la propuesta original y el historial de recomendaciones en el expediente. Actualizar la evaluación y la actuación recomendada según la situación real, con mensajes coherentes con el expediente y acciones adecuadas a la evaluación vigente. [Actualización de recomendaciones](iniciativa-y-demandas.md#actualización-pendiente-de-las-recomendaciones)
+**Resuelta en la Fase 7.1.** Las observaciones mensuales actualizan el consejo y la acción independientemente de los avisos. El expediente conserva la apertura, cambios significativos y resolución durante su retención. [Seguimiento](iniciativa-y-demandas.md#actualización-de-las-recomendaciones)
 
 ## Orden de desarrollo
 
@@ -96,9 +102,10 @@ Conservar la propuesta original y el historial de recomendaciones en el expedien
 - **Fase 6.** Empresas, propiedad e intervención económica. Implementada con reglas y cuentas provisionales. [Empresas](empresas.md)
 - **Fase 6.1.** Motor de nombres e identidades implementado. [Informe y pruebas](generacion-de-identidades.md)
 - **Fase 7.** Comercio, turismo, inversión extranjera y evolución mundial implementados con calibración provisional. [Informe](fase-7.md)
+- **Fase 7.1.** Consolidación y revisión de B y C. [Resultados y límites](fase-7.1.md)
 - **Fase 8 propuesta.** Presupuestos, fiscalidad y deuda pública.
 
-El orden desde la Fase 8 es provisional. Siguen abiertos B y C, ciencia e investigación y el futuro árbol tecnológico, presupuestos, fiscalidad y deuda, financiación empresarial avanzada, insolvencia, adquisiciones y fusiones, memoria política, intención de voto y comportamiento electoral, legislación ordinaria pendiente, organizaciones internacionales, diplomacia avanzada, conflictos y rediseño artístico integral.
+El orden desde la Fase 8 es provisional. Siguen abiertos ciencia e investigación y el futuro árbol tecnológico, presupuestos, fiscalidad y deuda, financiación empresarial avanzada, insolvencia, adquisiciones y fusiones, memoria política, intención de voto y comportamiento electoral, legislación ordinaria pendiente, organizaciones internacionales, diplomacia avanzada, conflictos y rediseño artístico integral.
 
 ## Futuras ampliaciones
 

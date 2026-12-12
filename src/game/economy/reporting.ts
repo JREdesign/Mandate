@@ -38,7 +38,8 @@ function regionalObservations(regionId: string, name: string, previous: EconomyF
   if (scarcity && previous.vacancies[2] >= Math.max(100, previous.active[2] * .012)) {
     observations.push({
       topic: 'escasez', regionId, weight: 1.4 + current.vacancies[2] / Math.max(1, current.active[2]) * 8,
-      headline: 'Persisten las vacantes cualificadas en ' + name,
+      headline: current.vacancies[2]>previous.vacancies[2] ? 'Suben a '+decimal.format(current.vacancies[2])+' las vacantes de alta cualificación en '+name
+        : name+' sigue buscando personal para '+decimal.format(current.vacancies[2])+' puestos cualificados',
       summary: 'El último corte registra ' + decimal.format(current.vacancies[2]) + ' puestos de cualificación alta sin cubrir. La escasez limita la capacidad en uso.',
       issue: 'educacion', reaction: -.8,
     });

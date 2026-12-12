@@ -60,6 +60,16 @@ Las personas valoran la derrota según su responsabilidad, representación parla
 
 Los [acontecimientos](acontecimientos.md) incorporan llegadas a Personalidades y cambios observables en mercados y territorios. Las propuestas comerciales públicas generan una noticia enlazada y una reacción diferida. El interés privado de una empresa utiliza el expediente de iniciativa y la agenda de Presidencia. Las reacciones por financiación y por apertura dependen de hechos distintos.
 
+### Expedientes, decisiones y privacidad
+
+La evaluación actual de una iniciativa se consulta independientemente del mensaje que la abrió. Un cambio de titular, una vacante o una nueva observación pueden dejar sin efecto una recomendación anterior. La [ficha de seguimiento](iniciativa-y-demandas.md#actualización-de-las-recomendaciones) conserva los motivos iniciales y los cambios relevantes. La reunión privada mantiene su visibilidad aunque después se anuncie públicamente una medida.
+
+Los cambios de estado de una obra o del servicio de una infraestructura pasan por el canal de repercusión, con referencias, reacciones diferidas y control de repeticiones. La llegada o la retirada de un perfil público puede interesar a la prensa sin alterar directamente la popularidad presidencial.
+
+### Dimensión personal aprobada
+
+El [diseño de poder, corrupción, Justicia y patrimonio](poder-corrupcion-y-patrimonio.md) reutilizará personas, relaciones, reuniones y expedientes. Un favor podrá ser legítimo, generar un conflicto de interés o constituir un abuso. Las repercusiones públicas dependerán del conocimiento del hecho. Las cuentas privadas, el sueldo, los bienes personales y la investigación judicial siguen pendientes.
+
 ## Memoria política pendiente
 
 La limpieza diaria actual aplica una ventana móvil de tres meses de calendario a noticias, mensajes, avisos, reuniones cerradas y respuestas ordinarias. También retira los modificadores vencidos. Se conservan los hitos históricos, las citas y repercusiones pendientes, el estado territorial, las relaciones y las reformas. El histórico electoral mantiene hasta ocho convocatorias. Las personalidades retiradas con afiliación política o referencias vigentes mantienen su ficha.

@@ -8,6 +8,7 @@ import type { Demand } from '../resources/demand';
 import { SITE_ACTIVITIES } from '../resources/technologies';
 import type { GameState } from '../types';
 import { bookCapital } from '../exchange/history';
+import { inputAccess } from '../exchange/demand';
 import { canInvest } from './foreign';
 import { expand } from './shares';
 import { companyValue } from './accounts';
@@ -21,6 +22,7 @@ interface Investment {
   budget: number;
   companyId?: string;
   incoming?: boolean;
+  finishing?: boolean;
   measureId?: string;
   publicShare: number;
   expansion: number;
@@ -29,7 +31,10 @@ interface Investment {
   strategic: boolean;
 }
 
-export const businessOrderId = (regionId: string) => 'capacidad-empresarial/' + regionId;
+// Regional invoices compete at the same instant, after approved works. One resource
+// order gives them the same fill ratio, with each delivery recorded in its own region.
+const businessOrderId = 'capacidad-empresarial';
+const finalOrderId = 'entregas-empresariales';
 
 function investment(regionId: string, activityId: string, budget: number, direction: BusinessDirection, publicShare: number) {
   const weights = DIRECTION_WEIGHTS[direction];
@@ -45,12 +50,17 @@ export function planBusinessMonth(state: GameState, constructionPools: Map<strin
   const economy = state.territorialEconomy;
   const enterprises = state.enterprises;
   const investments: Investment[] = [];
+  const obstacles:Record<string,string>={};
   const orders: Demand[] = [];
-  if (!economy || !enterprises || enterprises.closedOn >= state.currentDate) return { investments, orders };
+  if (!economy || !enterprises || enterprises.closedOn >= state.currentDate) return { investments, orders, obstacles };
   const nation = state.nations[state.playerNationId];
   const stability = clamp(nation.stability / 75, .24, 1.18);
+  const prices = economy.priceIndex;
+  const goods = new Map(state.exchange?.products.map(p=>[p.id,p]));
+  const committed:Record<string,number>={};
   const pools = new Map<string, Counts>();
   const expensesByRegion: Record<string, number> = {};
+  const finalPayments: Record<string,number>={};
   const efficiencies = new Map<string, number>();
   function reserve(offer: Investment) {
     const { regionId, activityId } = offer;
@@ -58,16 +68,28 @@ export function planBusinessMonth(state: GameState, constructionPools: Map<strin
     if (offer.budget < .00004 || !constructionControl(state, { regionId }) || !definition || definition.minTechnology > nation.technology || SITE_ACTIVITIES.has(activityId)) return;
     const pool = pools.get(regionId) ?? [...(constructionPools.get(regionId) ?? crewPool(state, regionId))] as Counts;
     pools.set(regionId, pool);
-    const labor = Math.min(...GRADES.map(grade => pool[grade] / RULES.laborPerBillion[grade]));
+    const labor = Math.min(...GRADES.map(grade => pool[grade] * prices / RULES.laborPerBillion[grade]));
     const { ministry } = definition;
     const administration = efficiencies.get(ministry) ?? ministryManagement(state.civic, ministry).effectiveness / 100;
     efficiencies.set(ministry, administration);
     const efficiency = offer.measureId ? administration : clamp(.60 + stability * .32, .3, 1);
-    const assigned = Math.min(offer.budget * efficiency, labor);
-    if (assigned < .00004) return;
-    for (const grade of GRADES) pool[grade] -= assigned * RULES.laborPerBillion[grade];
+    const input=inputAccess(activityId,goods);
+    // Efficiency limits monthly throughput. Applying it to a shrinking remainder
+    // would prevent a fully funded project from ever paying its last invoice.
+    const project=offer.incoming && offer.companyId ? enterprises!.companies[offer.companyId].establishment : undefined;
+    const throughput=project?Math.min(offer.budget,project.budget/8*efficiency):offer.budget*efficiency;
+    const assigned = Math.min(throughput, labor)*input.coverage;
+    if (assigned < (offer.incoming ? .000001 : .00004)) {
+      if(offer.incoming && offer.companyId) obstacles[offer.companyId]=input.coverage<.1
+        ? 'No hay componentes suficientes para la actividad receptora.' : 'No quedan cuadrillas de la cualificación necesaria en la región.';
+      return;
+    }
+    for (const grade of GRADES) pool[grade] -= assigned / prices * RULES.laborPerBillion[grade];
     investments.push({ ...offer, budget: assigned });
-    expensesByRegion[regionId] = (expensesByRegion[regionId] ?? 0) + assigned;
+    const finishing=project && project.budget-project.spent-assigned<.00008;
+    if(finishing) investments.at(-1)!.finishing=true;
+    const ordersByRegion=finishing?finalPayments:expensesByRegion;
+    ordersByRegion[regionId]=(ordersByRegion[regionId]??0)+assigned;
   }
 
   for (const measure of enterprises.measures) {
@@ -90,15 +112,20 @@ export function planBusinessMonth(state: GameState, constructionPools: Map<strin
 
   for (const company of Object.values(enterprises.companies)) {
     const project = company.establishment;
+    if(company.status==='cerrada') continue;
     if(project && !project.opened) {
-      const fund = state.exchange?.abroad[company.originNationId!]?.capital??0;
+      const origin=company.originNationId!;
+      const fund = Math.max(0,(state.exchange?.abroad[origin]?.capital??0)-(committed[origin]??0));
       if((project.stage==='decisión'||project.stage==='ejecución') && canInvest(state,company)) {
         const tranche = Math.min(project.budget-project.spent,fund+Math.min(company.balance.cash,fund*.25),project.budget/8);
+        if(tranche<.00004) obstacles[company.id]='Los fondos disponibles en origen no cubren la siguiente partida.';
+        const prior=investments.length;
         reserve({...investment(company.headquarters.regionId,company.activityId,tranche,'produccion',0),companyId:company.id,incoming:true});
+        if(investments.length>prior) committed[origin]=(committed[origin]??0)+Math.min(fund,investments.at(-1)!.budget);
       }
       continue;
     }
-    if (project?.stage==='salida'||company.status === 'cerrada' || company.balance.cash < .004 || company.balance.profit <= 0) continue;
+    if (project?.stage==='salida'|| company.balance.cash < .004 || company.balance.profit <= 0) continue;
     const presence = companyPresence(state, company);
     const sales = presence.reduce((sum, item) => sum + item.annualSales, 0);
     const controlled = underPublicControl(company);
@@ -106,7 +133,7 @@ export function planBusinessMonth(state: GameState, constructionPools: Map<strin
     const framework = privateFramework(state, company.activityId);
     const management = .67 + (companyDirector(state, company)?.competence ?? 50) * .004;
     const reinvest = Math.min(company.balance.cash * .035, company.balance.profit * (.48 - DIRECTION_WEIGHTS[direction].reserve)) * management;
-    const creditRisk = companyValue(company.balance, sales) / Math.max(.001, company.balance.assets + company.balance.cash);
+    const creditRisk = Math.min(1,companyValue(company.balance, sales) / Math.max(.001, company.balance.assets + company.balance.cash));
     if (!SITE_ACTIVITIES.has(company.activityId) && (controlled || framework.lawful) && company.recoveryMonths >= 8 && reinvest >= .01) {
       const potential = Object.values(economy.regions).filter(region => !company.shares[region.id] && region.activities[company.activityId]?.growth > .02)
         .sort((a, b) => b.activities[company.activityId].growth - a.activities[company.activityId].growth)[0];
@@ -124,7 +151,15 @@ export function planBusinessMonth(state: GameState, constructionPools: Map<strin
     let opportunity: { id: string; potential: number } | undefined;
     let seedMoney = 0;
     const vacant = Math.max(0, count(region.active) - Object.values(region.activities).reduce((sum, row) => sum + count(employment(row)), 0));
-    for (const [id, cell] of Object.entries(enterprises.cells[region.id] ?? {})) {
+    const rows=Object.entries(enterprises.cells[region.id] ?? {});
+    const pressure=(id:string)=>{
+      const row=region.activities[id];
+      return row && ACTIVITY_BY_ID[id].sector==='construccion'
+        ? clamp((row.demand-(row.baseDemand??row.demand))/Math.max(.001,row.capacity),0,.35):0;
+    };
+    // Competing builders reinvest retained profits before offering crews to other activities.
+    if(constructionPools.has(region.id)) rows.sort(([a],[b])=>pressure(b)-pressure(a));
+    for (const [id, cell] of rows) {
       const row = region.activities[id];
       if (!row || isAdministration(id)) continue;
       const framework = privateFramework(state, id);
@@ -134,7 +169,9 @@ export function planBusinessMonth(state: GameState, constructionPools: Map<strin
       const privateFunds = Math.max(0, cell.balance.cash - cell.publicLiquidity);
       const publicDirection = enterprises.directions[activityTargetKey(region.id, id)] ?? 'rentabilidad';
       const publicNeed = publicDirection === 'estrategica' ? Math.max(.6, demand) : demand;
-      reserve(investment(region.id, id, Math.min(privateFunds * .024, cell.balance.profit * .25) * room * demand * framework.confidence, 'rentabilidad', 0));
+      const orders=pressure(id);
+      const reinvest=Math.min(privateFunds*(.024+.09*orders),cell.balance.profit*(.25+orders));
+      reserve(investment(region.id, id, reinvest*room*demand*framework.confidence, orders>.035?'produccion':'rentabilidad', 0));
       reserve(investment(region.id, id, Math.min(cell.publicLiquidity * .028, cell.balance.profit * cell.publicShare * .34) * room * publicNeed, publicDirection, 1));
       if (framework.lawful && privateFunds > seedMoney) seedMoney = privateFunds;
     }
@@ -142,7 +179,10 @@ export function planBusinessMonth(state: GameState, constructionPools: Map<strin
       for (const definition of Object.values(ACTIVITY_BY_ID)) {
         if (definition.minTechnology > nation.technology || SITE_ACTIVITIES.has(definition.id) || region.activities[definition.id]) continue;
         const framework = privateFramework(state, definition.id);
-        const potential = activityPotential(definition, region.potentials) * framework.confidence;
+        const inputs=inputAccess(definition.id,goods);
+        const substitution=goods.get('act/'+definition.id)?.dependence??0;
+        const potential = activityPotential(definition, region.potentials)*framework.confidence*
+          (1+substitution*.22)*inputs.coverage;
         if (potential >= 1.08 && (!opportunity || opportunity.potential < potential)) opportunity = { id: definition.id, potential };
       }
       if (opportunity) {
@@ -151,9 +191,12 @@ export function planBusinessMonth(state: GameState, constructionPools: Map<strin
       }
     }
   }
+  // Pay final tranches of committed projects first, without reserving them a second time.
+  for (const [regionId, amount] of Object.entries(finalPayments)) orders.push({ regionId, use:'industry',sector:'construccion',
+    projectId:finalOrderId,...workInputs(amount/prices) });
   for (const [regionId, amount] of Object.entries(expensesByRegion)) orders.push({ regionId, use: 'industry', sector: 'construccion',
-    projectId: businessOrderId(regionId), ...workInputs(amount) });
-  return { investments, orders };
+    projectId: businessOrderId, ...workInputs(amount/prices) });
+  return { investments, orders, obstacles };
 }
 
 export function settleBusinessInvestment(state: GameState, enterprises: EnterpriseState, plan: ReturnType<typeof planBusinessMonth>) {
@@ -169,12 +212,16 @@ export function settleBusinessInvestment(state: GameState, enterprises: Enterpri
     const publicLiquidity = cell?.publicLiquidity ?? 0;
     const capital = state.exchange?.investment;
     const origin = company?.originNationId;
-    const funds = origin ? (state.exchange?.abroad[origin]?.capital??0)-(capital?.origins[origin]??0) : 0;
+    const funds = origin ? Math.max(0,(state.exchange?.abroad[origin]?.capital??0)-(capital?.origins[origin]??0)) : 0;
     const available = offer.incoming ? funds+(balance?.cash??0) : measure?.instrument === 'incentivo' ? 2 * Math.min(measure.remaining, Math.max(0, (balance?.cash ?? 0) - publicLiquidity))
       : measure ? measure.remaining : !balance ? 0 : company ? balance.cash : offer.publicShare ? publicLiquidity : balance.cash - publicLiquidity;
-    const coverage = economy.resources ? economy.resources.current.constructionSupply?.[businessOrderId(regionId)] ?? 0 : 1;
+    const coverage = economy.resources ? economy.resources.current.constructionSupply?.[offer.finishing?finalOrderId:businessOrderId] ?? 0 : 1;
     const spent = Math.min(offer.budget * coverage, available);
-    if (spent < .000001) continue;
+    if (spent < .000001) {
+      if(offer.incoming && companyId) plan.obstacles[companyId]=coverage<1
+        ? 'Faltan materiales o electricidad tras atender las obras comprometidas.' : 'Se ha agotado la financiación disponible.';
+      continue;
+    }
     const prices = economy.priceIndex;
     const row = economy.regions[regionId].activities[activityId];
     const expansion = spent * offer.expansion / (RULES.expansionCost * prices);

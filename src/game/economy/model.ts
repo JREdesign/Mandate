@@ -148,7 +148,15 @@ function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, 
   const policy = (id: string) => economy.appliedPolicies[id] ?? 0;
   const education = clamp(policy('becas') * .55 - policy('tasas-universidad') * .48 + policy('investigacion') * .10, -3, 5);
   const demographics = Object.fromEntries(Object.values(economy.regions).map(region => {
-    const evolved = evolvePopulation(region, attractions[region.id], clamp(policy('jubilacion'), -5, 5), mobility.external);
+    const local=previous.regions[region.id];
+    const jobs=count(local.employed);
+    const earlier=count(from.regions[region.id].employed);
+    const growth=(jobs-earlier)/Math.max(1,earlier)*Math.min(3,12/span);
+    const applicants=count(local.active)-jobs;
+    // A vacant post attracts fewer arrivals when many local candidates are already looking for work.
+    const prospects=clamp(growth*2.4+(count(local.vacancies)-applicants)/Math.max(1,count(local.active))*1.65,-.55,.29);
+    const evolved = evolvePopulation(region, attractions[region.id], clamp(policy('jubilacion'), -5, 5), mobility.external,
+      economy.history.initial.regions[region.id].population,prospects);
     return [region.id, { ...evolved, active: trainWorkers(evolved.active, education) }];
   }));
   const moved = migrateInternally(demographics, attractions, mobility.internal);
@@ -218,7 +226,8 @@ export function advanceTerritorialDay(state: GameState, orders: Demand[] = [], t
   const relativeScarcity = monthly.resources ? materialStress(latestResources(monthly.resources)) : 0;
   const scarcityInflation = clamp((relativeScarcity - .035) * .33, 0, .45);
   const projectedInflation = clamp(inflation + scarcityInflation + (trade?.priceShift ?? 0), .2, 24);
-  monthly = { ...monthly, priceImpulse: monthly.priceImpulse + projectedInflation - inflation };
+  monthly = { ...monthly, priceImpulse: monthly.priceImpulse + projectedInflation - inflation,
+    priceDrivers:{persistence:inflation-nation.inflation,scarcity:scarcityInflation,trade:trade?.priceShift??0} };
   const technology = nation.technology + technologyDiffusion(monthly.resources, nation.technology);
   return { ...state, territorialEconomy: monthly,
     nations: { ...state.nations, [nation.id]: projectEconomy({ ...nation, technology, inflation: projectedInflation }, monthly) } };

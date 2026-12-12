@@ -40,19 +40,13 @@ La bandeja puede recibir un informe aparte al acercarse un pleno constitucional,
 
 Economía observa la presión de visitantes y Exteriores la exposición a suministros. Se requieren dos observaciones consecutivas. Una dirección extranjera puede solicitar una reunión sobre el proyecto o sobre su continuidad. El expediente conserva al emisor original, sus cifras, las referencias y la resolución por apertura, recuperación, cese o caducidad. Rechazar una solicitud privada afecta a la relación con quien la presentó y conserva la confidencialidad. [Sucesos](acontecimientos.md) · [Inversión](inversion-extranjera.md)
 
-## Actualización pendiente de las recomendaciones
+## Actualización de las recomendaciones
 
-La revisión actual comprueba periódicamente la situación y el estado del expediente. Un mensaje de seguimiento puede resumir una observación nueva mientras el expediente conserva los hechos y la actuación de la propuesta inicial. Al abrir el expediente desde ese mensaje, la acción disponible sigue vinculada a la propuesta original. [Revisión y comunicaciones](../src/game/initiatives.ts) · [Ficha de iniciativa](../src/components/InitiativeDetails.tsx)
+La [revisión mensual](../src/game/initiatives.ts) conserva la propuesta inicial, fecha, autor, tono, datos, prioridad, actuación y referencias. El expediente se identifica por ámbito y situación. Una nueva observación del responsable en ejercicio actualiza la evaluación vigente aunque no corresponda avisar. La [ficha](../src/components/InitiativeDetails.tsx) utiliza la acción actual, muestra quién la recomienda y separa apertura, cambios, estado y motivo de cierre. Ante una vacante o sin observación vigente queda en suspenso la acción antigua. Los mensajes conservan la redacción y fecha originales.
 
-La mejora pendiente distingue cinco elementos del mismo expediente.
+Se retienen doce evaluaciones significativas además de la apertura. Se anotan cambios de emisor, título, tipo o acción, la recuperación del seguimiento, variaciones de al menos cinco puntos de prioridad y cortes de seis meses. El seguimiento respeta el intervalo entre comunicaciones y la relevancia. Caben diez abiertos, con dos posiciones reservadas para prioridades desde 73. El segundo envío del mes requiere al menos 60 de prioridad. El borrado de un mensaje no resuelve el expediente.
 
-- **Situación real.** El problema u oportunidad y su estado en las fuentes de la simulación.
-- **Propuesta original.** La actuación sugerida al abrir el expediente, con su fecha, emisor y justificación.
-- **Historial de recomendaciones.** Cambios de criterio y propuestas comunicadas en el tiempo.
-- **Evaluación vigente.** El análisis de los datos y opciones bajo las condiciones actuales.
-- **Actuación recomendada.** La opción que se aconseja estudiar ahora, si la evaluación respalda alguna.
-
-La propuesta original se conserva como antecedente. La evaluación y la recomendación vigentes deberán poder cambiar cuando cambien los datos, de forma independiente de la frecuencia de los avisos. Los nuevos mensajes enlazarán el mismo expediente y serán coherentes con su recomendación vigente. Los anteriores se podrán interpretar según su fecha. Si una opción pierde validez, el jugador debe poder consultar la evaluación actual, reconsiderar la recomendación o descartarla. Quedan por decidir la frecuencia de actualización y el detalle que se conservará en el historial. [Deuda técnica](roadmap.md#c-actualización-de-iniciativas)
+Trabajo contrasta vacantes y paro por perfil. Ciencia señala insumos tecnológicos importados. Economía compara ventas efectivas con el mercado accesible y también puede desaconsejar más presión turística. Industria propone evaluar reservas halladas antes de invertir. La posición de cada actor puede diferir de las demandas de empresas, sindicatos o territorios. Las oportunidades no implican gasto automático. [Estado de C](roadmap.md#c-actualización-de-iniciativas)
 
 ## Extensiones de diseño aprobadas
 

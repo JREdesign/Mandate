@@ -66,7 +66,21 @@ export interface PartnerFlow {
   bought?: number;
   sold?: number;
 }
+/** Flows at constant scenario prices in billions of USD for the elapsed month. */
+export interface GoodsBalance {
+  consumption: number;
+  intermediate: number;
+  output: number;
+  domestic: number;
+  unsold: number;
+  imported: number;
+  exported: number;
+  orientation: number;
+  marketLimit: number;
+}
 export interface Product {
+  goods?: GoodsBalance;
+  priceChange?: number;
   id: string;
   sector: EconomicSector;
   service: boolean;
@@ -102,7 +116,9 @@ export interface Capital {
   sectors: Sectors;
   origins: Record<string, number>;
 }
+export interface SectorFlows { investment:Sectors; imports:Sectors; exports:Sectors }
 export interface Period {
+  sectors?: SectorFlows;
   date: string;
   months: number;
   goodsIn: number;
@@ -134,6 +150,7 @@ export interface Period {
 }
 
 export interface Exchange {
+  basket?: Record<string,number>;
   abroad: Record<string, EconomyAbroad>;
   agreements: Agreement[];
   shocks: Shock[];

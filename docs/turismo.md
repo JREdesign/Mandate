@@ -25,4 +25,6 @@ La saturación se acota entre 0 y 100. Combina ocupación por encima del 78 %, v
 
 Las infraestructuras de pasajeros, el estado del entorno y las medidas dirigidas a actividades existentes pueden modificar el resultado. Un hallazgo arqueológico eleva el potencial del destino y la afluencia se adapta progresivamente. No se gestionan hoteles individuales. La presión sobre vivienda, los excursionistas sin noche y la identificación de personas únicas quedan fuera de esta versión.
 
-**Indicadores → Turismo** permite comparar viajes, gasto, procedencia, ocupación y saturación de forma independiente. La ficha de la región muestra también estacionalidad, noches y estancia. Se conserva el último detalle por territorio y los flujos nacionales mensuales y anuales. [Gráficos](indicadores-y-graficos.md) · [Pruebas y campañas](fase-7.md)
+**Indicadores → Turismo** permite comparar viajes, gasto, procedencia, ocupación y saturación de forma independiente. La ficha de la región muestra también estacionalidad, noches y estancia. Se conserva el último detalle por territorio y los flujos nacionales mensuales y anuales. [Gráficos](indicadores-y-graficos.md) · [Pruebas y campañas](fase-7.1.md)
+
+En la liquidación comercial se apartan las ventas cubiertas por el gasto turístico antes de ofrecer el resto de la producción. El seguimiento de la presión territorial puede actualizar el consejo de Economía aunque no se envíe otro mensaje. La propuesta original queda en el [expediente](iniciativa-y-demandas.md#actualización-de-las-recomendaciones).

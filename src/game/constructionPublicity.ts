@@ -33,6 +33,28 @@ function projectTopic(project: ConstructionProject): Topic {
   return { issue: 'energia', environmental: LOW_EMISSION_GENERATION.has(technology) ? .78 : technology === 'hidraulica' ? -.35 : -.8 };
 }
 
+/** A reversal is news, but repeatedly toggling the same service cannot stack a reaction. */
+export function assessOperation(state:GameState, ref:NewsReference, name:string, status:string, issue:CivicIssue) {
+  const opening=status==='operativa' || status==='planificado';
+  const permanent=status==='cerrada'||status==='cancelado';
+  const id=['operacion',ref.kind,ref.id,status,state.currentDate.slice(0,7)].join('-');
+  const title=(status==='planificado'?'Se reanuda la obra':status==='operativa'?'Se recupera el servicio':
+    permanent?'Cese definitivo':'Suspensión temporal')+' · '+name;
+  const weight=permanent?1:opening?.45:.6;
+  const sentiment=opening?weight:-weight;
+  const reaction=scheduleRepercussion(state,{id,kind:'obra',title,references:[ref],relatedNewsId:id,
+    changes:[{issue,attention:weight,satisfaction:sentiment*.55}],
+    organizationReactions:{id,days:25,entries:[
+      {organizationId:'empresas',value:sentiment,reason:title},
+      {organizationId:'consumidores',value:sentiment*.6,reason:title},
+    ]}});
+  if(reaction===state) return state;
+  return addNews(reaction,[nationalNews(state,{id,headline:title,category:'economia',references:[ref],
+    summary:ref.kind==='project'? 'La decisión modifica el calendario de ejecución. El gasto realizado permanece registrado.'
+      : 'La decisión afectará a la capacidad disponible en el próximo balance.',
+    sourceOrganizationId:newsOutlet(state.civic,id,g=>Math.abs(g.interests[issue]??0))})]);
+}
+
 function serviceSignal(state: GameState, project: ConstructionProject) {
   if (project.action === 'desmantelar') return -.55;
   if (project.ministry === 'transporte') {

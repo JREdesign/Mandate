@@ -9,7 +9,7 @@ El menú **Indicadores** permite ver qué ha cambiado, desde cuándo y a quién 
 | [Comercio](comercio-y-economia-mundial.md) | Exportaciones, importaciones, saldo y crecimiento del resto del mundo ponderado por PIB | Bienes y servicios, cobertura, envíos interiores, aranceles, compradores, proveedores, sectores, productos, precios, exposición y acuerdos |
 | [Turismo](turismo.md) | Viajes de residentes, llegadas internacionales y gasto de ambos grupos en destino | Noches, estancia, plazas, ocupación, regiones por visitas, gasto y saturación, procedencias y destinos exteriores |
 | [Inversión](inversion-extranjera.md) | Ejecución por financiación pública, privada nacional y exterior, entradas y repatriaciones | Origen de fondos, actividad, sector y región, proyectos, empleo y enlaces a empresas |
-| Economía | PIB real y nominal anualizado, crecimiento real, inflación y peso de cada una de las seis ramas en el VAB real | Composición del VAB y cifras de la economía territorial |
+| Economía | PIB real y nominal anualizado, crecimiento real, inflación y evolución de las seis ramas por magnitud | Composición del VAB y cifras de la economía territorial |
 | Demografía | Población y movimientos migratorios | Menores, personas en edad laboral y mayores |
 | Empleo | Paro y ocupación | Puestos por sector y personas ocupadas por cualificación |
 | Desarrollo | Índice nacional | Comparación de índices regionales |
@@ -43,10 +43,18 @@ En **Indicadores → Comercio** se puede seleccionar un sector, acotar por produ
 
 La ficha regional identifica la especialización principal, los envíos y destinos, recepción, acceso, turismo, implantación de empresas e inversión. La de un país extranjero muestra niveles agregados, crecimiento, capacidad, comercio bilateral, acuerdos y acontecimientos. Se puede llegar a esas fichas desde las comparaciones enlazadas y las noticias. Una iniciativa explica el riesgo detectado con los datos que la originaron. Los ajustes políticos se consultan en los canales de [repercusiones](acontecimientos.md). La consulta de un gráfico carece de efectos sobre el reloj, las cuentas o la opinión.
 
+## Comparación sectorial y explicación del cambio
+
+En **Economía** se pueden ver los seis sectores juntos o aislar uno, incluida alta tecnología. Se elige entre peso en el VAB real, VAB real anualizado, empleo, inversión ejecutada, exportaciones e importaciones. El empleo es un nivel en miles de personas. El VAB se expresa a precios constantes. Los tres flujos monetarios se suman en USD corrientes del periodo. Una subida de ventas nominales puede incorporar inflación. Los periodos sin desglose se omiten.
+
+[Las diferencias mensuales](../src/game/exchange/explanations.ts) utilizan dos observaciones. El cambio del número de parados equivale a la variación de activos menos la de ocupados. Se muestran también las vacantes. En Comercio aparecen las tres ramas con mayor variación absoluta de exportaciones, respetando el signo. En Economía se distinguen las presiones calculadas sobre la inflación antes de aplicar límites. Son aportaciones del modelo y diferencias contables. Por sí solas no identifican la causa política de un cambio.
+
+En **Comercio**, al abrir un producto con cuenta de oferta y demanda, se comparan consumo, necesidades intermedias, producción y compras a precios base. La orientación expresa la proporción que se intenta colocar fuera. Los importes finalmente intercambiados dependen de compradores, oferta, precios y rutas. [Cuenta comercial](comercio-y-economia-mundial.md)
+
 ## Implementación y límites
 
 [IndicatorCharts.tsx](../src/components/IndicatorCharts.tsx) comparte tarjetas, barras, evolución y selector. Las líneas SVG utilizan etiquetas, distintos trazos y colores, una marca de lectura al mover el puntero y una tabla desplegable **Consultar valores** accesible con teclado. La escala se ajusta al rango visible y señala el cero si hay valores positivos y negativos. Las barras expresan magnitud relativa al máximo de su grupo y ofrecen los valores en texto. Se pueden desplegar las filas restantes.
 
 [ExchangePanels.tsx](../src/components/ExchangePanels.tsx) y [TradePanel.tsx](../src/components/TradePanel.tsx) consultan el estado guardado. [history.ts](../src/game/exchange/history.ts) mantiene los cierres de mercado, opinión, corrupción y obras. La [economía territorial](economia-territorial.md) conserva las series de producción, desarrollo, demografía y empleo. Los gráficos no mantienen otra copia persistente ni requieren servicios en línea o dependencias nuevas.
 
-Las partidas antiguas que admiten carga comienzan a registrar las series nuevas al siguiente cierre. Un primer año incompleto solo acumula los meses observados. Las distribuciones regionales y los socios muestran el detalle disponible en el último mes. Para una pirámide por sexo y edad se necesitarían cohortes más detalladas. Quedan pendientes el historial completo por socio, la intención de voto y la revisión artística general. [Resultados, pruebas de navegador y rendimiento](fase-7.md)
+Las partidas antiguas que admiten carga comienzan a registrar las series nuevas al siguiente cierre. Un primer año incompleto solo acumula los meses observados. Las distribuciones regionales y los socios muestran el detalle disponible en el último mes. Para una pirámide por sexo y edad se necesitarían cohortes más detalladas. Quedan pendientes el historial completo por socio, la intención de voto y la revisión artística general. [Resultados, pruebas de navegador y rendimiento](fase-7.1.md)

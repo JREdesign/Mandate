@@ -14,6 +14,8 @@ Las entradas D-106 a D-112 y la sustitución de D-096 se registran el **12 de di
 
 Al cambiar una decisión, asigna un identificador nuevo a su reemplazo, traslada la anterior a **Sustituida** y vincula ambas. Conserva la fecha de registro y documenta la fecha de sustitución cuando sea conocida. Los valores de balance, fórmulas provisionales y ejemplos ilustrativos se conservan como tales en su documentación de sistema.
 
+Las entradas D-113 a D-121 corresponden a la Fase 7.1, **12 de diciembre de 2026**. D-113 a D-116 tienen una primera realización. D-117 a D-120 fijan diseño futuro y sus dependencias. D-121 permanece en debate.
+
 ## Aprobada
 
 | ID | Sistema | Decisión | Justificación | Referencia |
@@ -116,6 +118,14 @@ Al cambiar una decisión, asigna un identificador nuevo a su reemplazo, traslada
 | D-110 | Implantación | El motor empresarial común distingue interés, decisión, ejecución, apertura y evolución. Origen, propiedad, residencia y sede son independientes. | Una transformación estructural requiere financiación, insumos, trabajo y tiempo. El mapa identifica únicamente sedes destacadas operativas. | [Inversión](inversion-extranjera.md) |
 | D-111 | Historia emergente | Los sucesos nacionales y mundiales comparten el calendario determinista y se combinan con decisiones e iniciativas. | Las noticias distinguen hechos y expectativas. El alcance político depende de la exposición y de la respuesta. | [Acontecimientos](acontecimientos.md) |
 | D-112 | Complejidad interpretable | Las fichas y los gráficos deben explicar los mismos datos, su unidad y su periodo y separar flujos de saldos. | Los indicadores permiten comparar trayectorias sin generar historias ficticias. | [Indicadores](indicadores-y-graficos.md) |
+| D-113 | Demanda y comercio | La necesidad de un bien puede existir sin industria nacional. La especialización y el acceso a proveedores evolucionan. | Consumo, insumos, visitantes y oferta se concilian sin sumar otra vez el VAB. | [Comercio](comercio-y-economia-mundial.md) |
+| D-114 | Continuidad empresarial | Los límites dependen de la escala. Se admiten varias implantaciones diferenciadas y se limita el crédito por solvencia. | Una pérdida de relevancia conserva la actividad. Un cierre o traslado puede retirar capital. Amplía D-109 y D-110. | [Empresas](empresas.md) |
+| D-115 | Obras · B | La capacidad depende del sector y los recursos. Los frentes de una obra avanzan por separado y la entrega es conjunta. | Sustituye la cuota técnica fija del 23 % y el ritmo único. | [Obras](construccion-infraestructuras.md) |
+| D-116 | Iniciativas · C | Separar propuesta inicial, evaluación vigente, cambios y resolución. | Preservar el contexto de cada mensaje y dirigir la acción al consejo actualizado. | [Iniciativas](iniciativa-y-demandas.md) |
+| D-117 | Poder personal | El jugador interpreta a una persona con trayectoria propia. Las personalidades podrán iniciar intercambios, actuar por interés propio o negarse. | Diseño futuro apoyado en contactos, expedientes y reuniones. | [Poder](poder-corrupcion-y-patrimonio.md) |
+| D-118 | Corrupción | Separar incidencia real y percepción de hechos acreditados. El secreto conserva efectos materiales sin castigo directo por información desconocida. | Pendiente de registro común de casos, evidencias, conocimiento y memoria. | [Casos](poder-corrupcion-y-patrimonio.md#un-registro-común-de-casos) |
+| D-119 | Justicia | Motor autónomo simplificado con competencias e independencia según la Constitución. | Requiere pruebas, procedimientos, reglas de relevos y ejecución de sanciones. | [Justicia](poder-corrupcion-y-patrimonio.md#justicia-autónoma-y-simplificada) |
+| D-120 | Patrimonio | Fortuna separada por persona, sueldo presidencial legal y votado, bienes personales en la ficha. | Pendiente de Hacienda, contrapartidas contables y legislación ordinaria. La riqueza no da la victoria. | [Patrimonio](poder-corrupcion-y-patrimonio.md#fortuna-remuneración-y-propiedades) |
 
 El calendario y el relevo electoral, los límites operativos de expedientes, los coeficientes de movilidad, las previsiones de voto y los plazos y la calibración de las repercusiones son provisionales. Los intervalos de pérdida inmediata de D-092 son decisiones aprobadas. [Constitución](constitucion.md#alcance-pendiente)
 
@@ -123,6 +133,7 @@ El calendario y el relevo electoral, los límites operativos de expedientes, los
 
 | ID | Sistema | Cuestión abierta | Motivo | Referencia |
 | --- | --- | --- | --- | --- |
+| D-121 | Poder personal | Graduación de pruebas, publicidad, procedimientos, cuantías, catálogo de bienes, valoración, venta y confiscación. | Exigen diseñar competencias y contrapartidas antes de programar. | [Diseño y límites](poder-corrupcion-y-patrimonio.md) |
 | D-041 | Producción y trabajo | Calibración final de catálogos, datos regionales, fórmulas, coeficientes laborales y reglas de crecimiento, movilidad y contratación. | La Fase 2 incorpora una base operativa con parámetros provisionales. La calibración podrá incorporar datos más detallados y límites materiales. | [Economía territorial](economia-territorial.md) · [Roadmap](roadmap.md) |
 | D-042 | Empresas, energía y comercio | Valoración y propiedad empresarial, comercio completo y formación detallada de precios. | D-056 y D-107 cubren los balances y la primera formación de precios. Quedan la valoración avanzada y los mercados detallados. | [Simulación](simulacion.md) · [Roadmap](roadmap.md) |
 | D-043 | Hacienda | Modelo de ingresos, gasto, presupuestos, asignaciones, déficit, deuda, tesorería y moneda. | El gasto proyectado actual es una base para el prototipo. | [Arquitectura](arquitectura.md) · [Roadmap](roadmap.md) |

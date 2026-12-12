@@ -19,7 +19,7 @@ export function rankedMarkets(state: GameState, sector: EconomicSector) {
 }
 
 export function quotation(state: GameState, id: string, sector: EconomicSector, pool: string[], freight: number,
-  base: number, last?: Product) {
+  base: number, last?: Product, annual?: { purchases: number; sales: number; technology?: number }) {
   const market = state.exchange!;
   const preferred = suppliers(state,id);
   const candidates = preferred ?? pool;
@@ -50,22 +50,32 @@ export function quotation(state: GameState, id: string, sector: EconomicSector, 
     const want = weight * access * clamp(1 + n.gdpGrowth*.04 + shock(market,'demanda',partner)*.45 - crisis*.8,.05,1.8)
       * (1 - duty*.6) * Math.min(1.2,Math.sqrt(n.gdp/170)) / (1+friction);
     const pressure = n.inflation/120 + (sector==='energia' ? shock(market,'energia',partner)*.75 : 0);
-    return [{partner,weight,offer,want,friction,duty,pressure}];
+    const capacity = f.capacity[sector]/100;
+    const canProduce = n.technology >= (annual?.technology??0);
+    const potential = n.gdp * (preferred ? .095 : .022) * capacity * resource * Math.min(1, access);
+    return [{partner,weight,offer:canProduce?offer:0,want,friction,duty,pressure,
+      sales:potential, purchases:n.gdp*.018*Math.min(1,access)}];
   });
   const sum = (key: 'weight'|'offer'|'want')=>options.reduce((n,k)=>n+k[key],0);
   const total = sum('weight') || 1;
-  const capacity = sum('offer')/total;
-  const demand = sum('want')/total;
+  // Limit each route before normalisation, including small markets admitted through agreements.
+  if(annual) for(const option of options) {
+    if(annual.purchases>0) option.offer=Math.min(option.offer,option.sales*total/(annual.purchases*1.9));
+    if(annual.sales>0) option.want=Math.min(option.want,option.purchases*total/(annual.sales*1.35));
+  }
+  const offered=sum('offer'), wanted=sum('want');
+  const capacity = offered/total;
+  const demand = wanted/total;
   // Additional suppliers build a limited reserve over successive settlements.
   const unavailable = new Set(options.filter(o=>o.offer<=0).map(o=>o.partner));
   const lost = last?.partners.reduce((s,p)=>s+(unavailable.has(p.partner)?p.bought??0:0),0)??0;
   const backup = capacity < .8 ? Math.min(.38, (last?.backup ?? 0) + .065, capacity*.9) : 0;
   const available = clamp(capacity + backup,0,1.12);
-  const exposure = options.reduce((n,k)=>n+k.pressure*k.weight/total,0);
+  const exposure = options.reduce((n,k)=>n+k.pressure*k.offer/Math.max(.000001,offered),0);
   const target = clamp(1 + (demand - capacity)*.48 + exposure + (last?.shortage ?? 0)*.35,.67,2.4);
   const prior = (last?.price ?? base)/base;
   const price = base * (prior + clamp((target-prior)*.21,-.055,.095));
-  const rates = options.map(option=>({...option,inbound:option.offer/(sum('offer')||1), outbound:option.want/(sum('want')||1)}));
+  const rates = options.map(option=>({...option,inbound:option.offer/(offered||1), outbound:option.want/(wanted||1)}));
   const surcharge = rates.reduce((n,r)=>n+r.inbound*(1+r.friction)*r.duty,0);
   const logistics = rates.reduce((n,r)=>n+r.inbound*r.friction,0);
   const landed = price*(1+logistics+surcharge+(backup ? .12*backup : 0));
@@ -75,7 +85,7 @@ export function quotation(state: GameState, id: string, sector: EconomicSector, 
     const partners: PartnerFlow[] = rates.filter(r=>r.offer || r.want).map(r=>({
       partner:r.partner,imports:imports*r.inbound*(1+r.friction)*(1+r.duty)/(1+logistics+surcharge),
       exports:exports*r.outbound,...(quantities && {bought:quantities[0]*r.inbound,sold:quantities[1]*r.outbound}) }));
-    return { id,sector,price,landed:quantities?.[0] ? imports*1e9/usdPerEuro/quantities[0] : landed,sale,unit,dependence,shortage,backup,partners,
+    return { id,sector,price,priceChange:last?landed/Math.max(.00001,last.landed)-1:0,landed:quantities?.[0] ? imports*1e9/usdPerEuro/quantities[0] : landed,sale,unit,dependence,shortage,backup,partners,
       service:sector==='servicios' || sector==='construccion',
       concentration:imports ? Math.max(0,...partners.map(p=>p.imports/imports)) : 0,
       alternatives:Math.max(0,rates.filter(r=>r.inbound>.025).length-1),tariff:imports*surcharge/(1+logistics+surcharge) };

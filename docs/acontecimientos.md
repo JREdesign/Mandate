@@ -11,7 +11,7 @@ La campaña comienza con el registro vacío. La semilla, el escenario, la fecha 
 | Grupo | Mínimo entre repeticiones de la clase | Duración de las perturbaciones temporales |
 | --- | --- | --- |
 | Nuevo yacimiento | 48 meses | La reserva persiste hasta su explotación |
-| Hallazgo arqueológico, llegada de personalidad, corte de suministro, crisis económica | 14 meses | Seis meses cuando corresponda |
+| Hallazgo arqueológico, llegada de personalidad, inundación, corte de suministro, crisis económica | 14 meses | Seis meses cuando corresponda |
 | Demás clases | Cinco meses | Tres meses cuando corresponda |
 
 Las dos primeras filas comparten además un intervalo de tres meses entre sucesos importantes. Las intensidades posibles son 0,36, 0,52, 0,65 y 0,82. La interrupción tiene intensidad 1. Los cambios materiales inmediatos se registran en su sistema propietario. El cierre mensual retira las perturbaciones cuya fecha final ya ha llegado antes de calcular sus efectos.
@@ -23,8 +23,11 @@ Las dos primeras filas comparten además un intervalo de tres meses entre suceso
 | Yacimiento o revisión de reservas | Parte de un depósito conocido, geolocalizado, con reservas cuantificadas y remanente positivo, viabilidad mayor que 0,35 y ajeno a los descubrimientos generados. Añade el remanente multiplicado por 0,36 y por la intensidad, redondeado y con mínimo de una unidad. La revisión modifica la reserva estimada y la disponible. El hallazgo conserva el recurso y la región, desplaza la longitud 0,009 grados y utiliza el 85 % de la viabilidad. La posición es ilustrativa. El jugador debe promover una explotación para extraer. |
 | Hallazgo arqueológico y rodaje internacional | El hallazgo suma seis puntos al patrimonio turístico persistente de la región hasta un máximo de 16. Añade también un estímulo temporal de cinco puntos por intensidad. El rodaje aporta doce por intensidad durante su vigencia. El atractivo se adapta en cierres sucesivos. |
 | Avance científico | Las actividades de alta tecnología de la región reciben una mejora de productividad de 0,002 por intensidad durante el periodo activo. |
-| Llegada de una personalidad | Crea una figura ficticia del deporte o del cine con el motor de [identidades](generacion-de-identidades.md), origen extranjero, residencia en el país y ficha en Sociedad. Su entrada tiene carácter informativo. |
-| Avería | Requiere una instalación operativa. Se multiplica la condición por uno menos el 48 % de la intensidad, con un suelo de 0,15. El funcionamiento posterior depende de la instalación. |
+| Llegada de una personalidad | Crea una figura ficticia del deporte, el cine, la investigación, el ensayo o el empresariado con el motor de [identidades](generacion-de-identidades.md), origen extranjero, residencia en el país y ficha en Sociedad. Su entrada tiene carácter informativo. |
+| Avería o inundación | Requiere una instalación operativa. Se multiplica la condición por uno menos el 48 % de la intensidad. El funcionamiento posterior depende de la instalación. |
+| Recuperación | Una instalación operativa por debajo de 0,78 recupera hasta 0,18 de condición, sin ampliar capacidad. |
+| Ruta cultural | Mejora temporal del atractivo por la misma vía que el rodaje. |
+| Muestra de cine y reconocimientos | Información cultural, académica y deportiva con referencias. Las distinciones empresariales requieren actividad, inversión y beneficios. No hay un premio automático en PIB o popularidad. |
 | Accidente marítimo | Requiere un puerto operativo y afecta a la accesibilidad de mercancías de su región. Se puede consultar el puerto desde la noticia. |
 | Incendio forestal | Reduce temporalmente el atractivo en trece puntos por intensidad antes del ajuste gradual. |
 | Sequía o cosecha excepcional | La sequía afecta al agua y resta demanda agrícola. La cosecha exige actividad cerealista y mejora la demanda de la rama. Los coeficientes de demanda son −0,12 y +0,13 por intensidad. |
@@ -55,3 +58,9 @@ Las repercusiones públicas por presión turística o escasez tienen un interval
 Se conservan los últimos 60 titulares del catálogo para las fichas, las fechas de repetición y las perturbaciones activas. La crónica, el patrimonio, las reservas y el directorio tienen su propia persistencia. El motor evalúa un candidato por tirada elegible y evita copiar un mapa o directorio diario. Las [pruebas](../src/game/exchange/exchange.test.ts) cubren elección reproducible, referencias, localizaciones válidas, persistencia, reservas, visitas, crisis y cortes. El [informe](fase-7.md) recoge las frecuencias observadas y distingue pruebas provocadas de campañas ordinarias.
 
 Quedan para otras fases la geología detallada, la gestión de emergencias, la diplomacia avanzada y la memoria electoral. El catálogo inicial permite ampliar condiciones concretas sobre los sistemas disponibles sin crear calendarios paralelos.
+
+## Variedad y memoria desde la Fase 7.1
+
+En el exterior, la pérdida de un comprador actúa sobre un destino con ventas, la apertura de un canal impulsa demanda y el congreso científico es informativo. Se reutilizan las perturbaciones, el reloj y el registro de los últimos 60 sucesos. Las retiradas y fallecimientos siguen el proceso mensual de personal y sus relevos. Los titulares internacionales de referencia permanecen fuera de esas salidas ficticias. Los perfiles públicos simulados sin puesto también pueden generar una crónica. Las referencias sobreviven al cese.
+
+La elección determinista considera los últimos 40 titulares y variantes de cada plantilla. Los informes de vacantes, opinión y escasez pueden incluir la magnitud observada. Se mantiene la tirada diaria. Los sucesos recurrentes aún pueden compartir formulaciones, especialmente tras décadas. [Medición](fase-7.1.md)

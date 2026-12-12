@@ -1,4 +1,5 @@
 import { addMonths } from '../calendar';
+import { randomDraw } from '../random';
 import { capacityForCompanies, remainingShare } from './shares';
 import { canActPublicly } from '../constitution/rules';
 import { characterFactory } from '../characters';
@@ -21,13 +22,14 @@ import type { BusinessStatus, Company } from './types';
 export function updateCompanyStatus(state: GameState, company: Company) {
   if (company.status === 'cerrada') return;
   const figures = companyFigures(state, company);
-  const weakened = figures.employment < (company.origin === 'referencia' ? 100 : RULES.emergence.minimumEmployment / 2)
+  company.fundingFailures=company.balance.uncovered ? (company.fundingFailures??0)+1 : 0;
+  const weakened = !!company.balance.uncovered || figures.employment < (company.origin === 'referencia' ? 100 : RULES.emergence.minimumEmployment / 2)
     || !figures.capacity || (company.balance.profit < 0 && company.balance.cash < .018 * figures.annualSales)
     || company.balance.debt > (company.balance.assets + company.balance.cash) * 1.15;
   company.badMonths = weakened ? company.badMonths + 1 : Math.max(0, company.badMonths - 2);
   company.recoveryMonths = weakened ? 0 : company.recoveryMonths + 1;
   let status: BusinessStatus = company.status;
-  if (company.badMonths >= RULES.downturn.closure && (figures.employment < 100 || company.balance.debt > company.balance.assets * 1.2)) status = 'cerrada';
+  if (company.badMonths >= RULES.downturn.closure && (company.fundingFailures>=RULES.downturn.difficulties || company.balance.debt > company.balance.assets * 1.2 || !figures.capacity)) status = 'cerrada';
   else if (company.badMonths >= RULES.downturn.demotion) status = 'agregada';
   else if (company.status === 'activa' && company.badMonths >= RULES.downturn.difficulties) status = 'en dificultades';
   else if (company.recoveryMonths >= RULES.downturn.recovery && (company.status !== 'agregada' ||
@@ -77,7 +79,11 @@ export function promoteBusinesses(state: GameState) {
   const enterprises = state.enterprises!;
   if(Object.values(enterprises.companies).some(c=>c.status!=='cerrada' && !c.establishment && c.origin==='simulacion' &&
     c.events[0] && addMonths(c.events[0].date,RULES.promotionInterval)>state.currentDate)) return state;
-  const {values:national,admits} = capacityForCompanies(state);
+  const {values:national,admits,freeShare} = capacityForCompanies(state);
+  // Near saturation an ordinary firm can keep growing in the regional aggregate.
+  // Don't fill every newly available place on the very first eligible review.
+  const reviewChance=Math.min(1,freeShare*RULES.promotionInterval);
+  if(randomDraw(state.civic.seed,'promoción/'+state.currentDate,10000)>=reviewChance*10000) return state;
   const opportunities: { activityId: string; regionId: string; share: number; score: number }[] = [];
   for (const region of Object.values(economy.regions)) {
     for (const [id, cell] of Object.entries(enterprises.cells[region.id])) {

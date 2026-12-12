@@ -47,7 +47,9 @@ export function reportResources(before: GameState, state: GameState) {
     if (shortage < .20 && (shortage < .06 || uncovered(earlier.materials[id]) < .06)) continue;
     const name = RESOURCES[id].name;
     observations.push({ id: 'escasez-' + id, severity: 2.2 + shortage * 3, issue: id === 'gas' || id === 'uranio' || id === 'derivados' ? 'energia' : 'industria',
-      headline: 'El abastecimiento de ' + name.toLowerCase() + ' queda por debajo de la demanda',
+      headline: uncovered(earlier.materials[id])>shortage
+        ? 'Se reduce el déficit de '+name.toLowerCase()+', todavía en el '+percentage(shortage)
+        : 'El suministro de '+name.toLowerCase()+' cubre el '+percentage(1-shortage)+' de la demanda',
       summary: name + ' registra un déficit del ' + percentage(shortage) + ' en el último balance nacional.',
       references: [{ kind: 'resource', id }],
     });

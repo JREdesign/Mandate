@@ -34,9 +34,12 @@ function addPopulation(base: PopulationStock, change: PopulationStock, sign = 1)
 
 function participantsLeaving(active: Counts, population: PopulationStock, leaving: PopulationStock): Counts {
   const employedOrSeeking = count(active);
-  const eligible = workingAge(population);
-  return allocateGrades(Math.min(employedOrSeeking,
-    Math.round(eligible ? workingAge(leaving) * employedOrSeeking / eligible : 0)), active);
+  const retiredActive=Math.min(employedOrSeeking,Math.max(employedOrSeeking-population.adults,population.seniors*.045));
+  const leavingActive=leaving.adults*(employedOrSeeking-retiredActive)/Math.max(1,population.adults)
+    + leaving.seniors*retiredActive/Math.max(1,population.seniors);
+  const remaining=workingAge(population)-workingAge(leaving);
+  return allocateGrades(Math.min(workingAge(leaving),employedOrSeeking,
+    Math.max(employedOrSeeking-remaining,Math.round(leavingActive))), active);
 }
 
 export function transferInternalResidents(origin: RegionEconomy, destination: RegionEconomy, residents: number): [RegionEconomy, RegionEconomy] {
@@ -53,7 +56,8 @@ export function transferInternalResidents(origin: RegionEconomy, destination: Re
   ];
 }
 
-export function evolvePopulation(region: RegionEconomy, attraction: number, retirementShift: number, externalMobility = 1): RegionEconomy {
+export function evolvePopulation(region: RegionEconomy, attraction: number, retirementShift: number, externalMobility = 1,
+  openingResidents=populationSize(region.population), jobProspects=0): RegionEconomy {
   const { population, active } = region;
   const survival: PopulationStock = {
     children: population.children - Math.round(population.children * .00035 * region.mortalityScale / 12),
@@ -64,8 +68,10 @@ export function evolvePopulation(region: RegionEconomy, attraction: number, reti
   const ofAge = Math.round(survival.children / (16 * 12));
   const older = Math.round(survival.adults / (49 * 12));
   const aged = { children: survival.children + births - ofAge, adults: survival.adults + ofAge - older, seniors: survival.seniors + older };
-  const immigration = Math.round(populationSize(population) * region.immigrationRate * clamp(1 + attraction * .28, .55, 1.38) * externalMobility / 12);
-  const emigration = Math.round(populationSize(population) * region.emigrationRate * clamp(1 - attraction * .24, .65, 1.45) * externalMobility / 12);
+  // Immigration starts from a flow at origin, not a forever-compounding share of the destination.
+  const pull=clamp(attraction*.21+jobProspects,-.68,.42);
+  const immigration = Math.round(openingResidents*region.immigrationRate*(1+pull)*externalMobility/12);
+  const emigration = Math.round(populationSize(population)*region.emigrationRate*(1-pull*.45)*externalMobility/12);
   const departed = takePopulation(aged, emigration);
   const [children, adults, seniors] = allocateGrades(immigration, [.14, .80, .06]);
   const nextPopulation = addPopulation(addPopulation(aged, departed, -1), { children, adults, seniors });

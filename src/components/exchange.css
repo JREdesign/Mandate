@@ -30,3 +30,13 @@
 .exch-scroll { max-height:13rem; overflow:auto; }
 .exch-scroll table { width:100%; }
 .exch-scroll td,.exch-scroll th { text-align:right; padding:.22rem .45rem; font-size:.74rem; }
+
+.exch-note { color:#d5e4ee; font-size:.8rem; line-height:1.55; padding:.65rem .85rem; border-inline-start:3px solid #6ed3be; background:#78ced50d; }
+.exch-line svg { display:block; min-height:6.5rem; height:auto; max-height:15rem; }
+.exch-key { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:.4rem 1rem; font-size:.8rem; }
+.exch-key span { display:flex; justify-content:space-between; gap:.3rem; }
+.exch-scroll th { color:#cfdfea; }
+.exch-scroll thead { position:sticky; top:0; background:#152633; }
+.exch-form,.exch-panel,.exch-trends { overflow-wrap:anywhere; }
+.exch-row > div { min-width:0; flex:1 1 13rem; }
+.exch-panel select,.exch-trends select { max-width:100%; min-width:0; }

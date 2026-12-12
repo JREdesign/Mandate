@@ -2,7 +2,7 @@
 
 <img src="public/mandate-logo.svg" width="340" height="180" alt="Mandate · Power is earned" />
 
-Simulador de nación, política y sociedad. El Gobierno, las instituciones y otros actores transforman el país y su entorno económico y geopolítico.
+Simulador de nación, política, sociedad y poder. El Gobierno, las instituciones y otros actores transforman el país y su entorno económico y geopolítico.
 
 Las partidas nuevas empiezan en España el **1 de enero de 2027**.
 
@@ -27,6 +27,8 @@ Si npm encuentra un conflicto entre las versiones de Vite y su dependencia opcio
 - [Comercio y economía mundial](docs/comercio-y-economia-mundial.md), [turismo](docs/turismo.md) e [inversión extranjera](docs/inversion-extranjera.md)
 - [Acontecimientos](docs/acontecimientos.md) e [indicadores y gráficos](docs/indicadores-y-graficos.md)
 - [Informe de la fase 7 y comprobaciones de campaña](docs/fase-7.md)
+- [Consolidación, pruebas y resultados de la fase 7.1](docs/fase-7.1.md)
+- [Poder, corrupción, Justicia y patrimonio personal](docs/poder-corrupcion-y-patrimonio.md) · diseño futuro
 - [Recursos naturales, energía, instalaciones y medio ambiente](docs/recursos-energia-medioambiente.md)
 - [Construcción e infraestructuras](docs/construccion-infraestructuras.md)
 - [Iniciativa de los actores y demandas](docs/iniciativa-y-demandas.md)

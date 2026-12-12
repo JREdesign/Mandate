@@ -93,6 +93,13 @@ export function TradeDetail({state,navigation,initial}:View & {initial?:Economic
         ['Déficit',percent(p.shortage)],['Riesgo de interrupción',p.shortage>.1||p.dependence*p.concentration>.45?'Alto':
           p.backup>0||p.dependence*p.concentration>.15?'Moderado':'Bajo','Según dependencia, concentración y déficit'],['Coste de entrada',quantity(p.landed,4),p.unit?'EUR/'+p.unit:'Índice · base 100'],
         ['Precio de salida',quantity(p.sale,4),p.unit?'EUR/'+p.unit:'Índice · base 100']]}/>
+      {p.goods&&<details><summary>Oferta, demanda y orientación exportadora</summary>
+        <small>Millones de USD a precios de inicio por mes. Las compras y ventas de la cabecera se valoran a precios corrientes.</small>
+        <Cards items={([['Producción disponible',p.goods.output],['Consumo',p.goods.consumption],['Insumos',p.goods.intermediate],
+          ['Ventas interiores',p.goods.domestic],['Compras al exterior',p.goods.imported],['Ventas al exterior',p.goods.exported],
+          ['Sin vender',p.goods.unsold],['Mercado exterior potencial',p.goods.marketLimit]] as [string,number][]).map(([name,value])=>[name,quantity(value*1000,2)])}/>
+        <p>Orientación exportadora · {percent(p.goods.orientation)}. Las ventas dependen de la oferta, el mercado y el acceso efectivo.</p>
+      </details>}
       {p.competitiveness!==undefined && <small>Competitividad relativa {quantity(p.competitiveness*100)} · referencia 100. Intervienen productividad, empleo cubierto, insumos, acceso, tecnología y costes.</small>}
     </>}
     <Partners state={state} navigation={navigation} products={selected}/>

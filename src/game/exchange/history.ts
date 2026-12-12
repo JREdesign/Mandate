@@ -1,3 +1,4 @@
+import { ECONOMIC_SECTORS } from '../economy/types';
 import { periodDays } from './tourism';
 import { ACTIVITY_BY_ID } from '../economy/activities';
 import { corruptionIndex } from '../integrity';
@@ -37,11 +38,19 @@ export function recordExchange(state:GameState, before:GameState): GameState {
   const previous = new Map(before.construction?.projects.map(p=>[p.id,p.spent]));
   for(const p of state.construction?.projects??[]) {
     const spent = Math.max(0,p.spent-(previous.get(p.id)??0));
-    bookCapital(capital,p.regionId,p.ministry==='industria'?activityForSite(p.site):'',spent,p.sponsorCompanyId?0:1);
+    if(p.fronts?.length && spent>0) {
+      const prior=before.construction?.projects.find(old=>old.id===p.id);
+      for(const f of p.fronts) {
+        const paid=prior?.fronts?.find(x=>x.regionId===f.regionId)?.spent??(prior?.spent??0)*f.share;
+        bookCapital(capital,f.regionId,p.ministry==='industria'?activityForSite(p.site):'',f.spent-paid,p.sponsorCompanyId?0:1);
+      }
+    } else bookCapital(capital,p.regionId,p.ministry==='industria'?activityForSite(p.site):'',spent,p.sponsorCompanyId?0:1);
     row.works += spent;
     if(p.status==='finalizado') row.finished++;
     else if(p.status==='en construcción'||p.status==='ralentizado') row.open++;
   }
+  const bySector={investment:{...capital.sectors},imports:sectors(),exports:sectors()};
+  row.sectors=bySector;
   row.public=capital.public;
   row.private=capital.private;
   row.foreign=capital.foreign;
@@ -49,6 +58,8 @@ export function recordExchange(state:GameState, before:GameState): GameState {
   for(const p of market.products) {
     row.tariffs+=p.tariff;
     for(const f of p.partners) {
+      bySector.imports[p.sector]+=f.imports;
+      bySector.exports[p.sector]+=f.exports;
       row[p.service?'servicesIn':'goodsIn'] += f.imports;
       row[p.service?'servicesOut':'goodsOut'] += f.exports;
     }
@@ -63,7 +74,16 @@ export function recordExchange(state:GameState, before:GameState): GameState {
   }
   const total = {...row};
   if(history.year) for(const key of flows) total[key]+=history.year[key];
+  // A legacy partial year has no reliable breakdown. Do not backfill it.
+  if(history.year) {
+    if(!history.year.sectors) delete total.sectors;
+    else {
+      total.sectors={investment:sectors(),imports:sectors(),exports:sectors()};
+      for(const metric of ['investment','imports','exports'] as const) for(const sector of ECONOMIC_SECTORS)
+        total.sectors[metric][sector]=history.year.sectors[metric][sector]+bySector[metric][sector];
+    }
+  }
   const end = date.endsWith('-01-01');
   return {...state,exchange:{...market,history:{monthly:[...history.monthly.slice(-23),row],
-    year:end?undefined:total,annual:end?[...history.annual,{...total,date:(+date.slice(0,4)-1)+'-12-31'}]:history.annual}}};
+    ...(!end && {year:total}),annual:end?[...history.annual,{...total,date:(+date.slice(0,4)-1)+'-12-31'}]:history.annual}}};
 }

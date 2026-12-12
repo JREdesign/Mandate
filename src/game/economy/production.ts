@@ -83,8 +83,10 @@ function updateActivity(activity: ActivityState, definition: ActivityDefinition,
     - costPressure - (1 - staffed) * 5.2;
   const signal = conditions.signals?.[definition.id];
   const baseDemand = (activity.baseDemand ?? activity.demand) * (1-(signal?.remove??0)/Math.max(.00001,activity.capacity)) * (1 + clamp(demandRate, -15, 11) / 1200) + (financed?.demand ?? 0);
-  const demand = baseDemand * (1 + (signal?.demand ?? 0) - (signal?.cost ?? 0) * .32);
-  const intendedCapacity = baseDemand * clamp((1.075 + support * .026) * (.54 + staffed * .46), .44, 1.34);
+  const demand = baseDemand * Math.max(.05,1 + (signal?.demand ?? 0) - (signal?.cost ?? 0) * .32);
+  // A funded order book raises desired construction plant while the work lasts.
+  const sustainedOrders=sector==='construccion' ? Math.max(0,demand-baseDemand) : 0;
+  const intendedCapacity = (baseDemand+sustainedOrders) * clamp((1.075 + support * .026) * (.54 + staffed * .46), .44, 1.34);
   const adjustment = clamp((intendedCapacity - activity.capacity) * .13, -activity.capacity * .023, activity.capacity * .022);
   const capacity = Math.max(.00001, activity.capacity - (signal?.remove ?? 0) + (financed ? Math.min(0, adjustment) + financed.capacity : adjustment));
   const productivityRate = .47 + technicalRoom * .43 + conditions.research * researchExposure * .42 - (1 - staffed) * 1.45;
@@ -92,7 +94,7 @@ function updateActivity(activity: ActivityState, definition: ActivityDefinition,
   const jobs = allocateGrades(Math.max(1, Math.round(Math.min(capacity, demand) * activity.workersPerUnit
     * (1 - inputScarcity * .48) * (1 + clamp(financed?.employment ?? 0, 0, .18)) / (Math.sqrt(productivity) * hours))), workforce);
   const idleMonths = staffed < .31 && realValueAdded(activity) < .035 ? activity.idleMonths + 1 : 0;
-  return { ...activity, capacity, demand, productivity, jobs, idleMonths,
+  return { ...activity, capacity, demand, productivity, jobs, idleMonths, unsoldShare: 0,
     ...(signal && { baseDemand, inputPremium: signal.cost }) };
 }
 

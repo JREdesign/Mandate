@@ -65,6 +65,16 @@ Los indicadores, las noticias, los históricos, las evaluaciones y el asesoramie
 - **Complejidad interpretable.** Mostrar cambios, magnitudes comparables y causas probables antes de ofrecer el detalle. Identificar cuándo faltan datos y qué valores son estimaciones.
 - **Transformación progresiva.** Separar las expectativas y reacciones inmediatas de los recursos movilizados, la ejecución y los resultados. Una promesa de inversión puede acabar en apertura, retraso o desistimiento.
 
+## Poder y responsabilidad personal
+
+**La corrupción puede permanecer oculta, pero no carece de consecuencias.**
+
+**La confianza pública tarda mucho más en recuperarse que en destruirse.**
+
+**Los personajes pueden utilizar su poder y sus relaciones en beneficio propio, independientemente de las intenciones del jugador.**
+
+Distinguir la conducta, sus efectos materiales, la información de cada actor y las pruebas hechas públicas. Una acusación puede provocar incertidumbre sin acreditar un hecho. El diseño futuro de [poder, corrupción y patrimonio](poder-corrupcion-y-patrimonio.md) desarrolla estas reglas.
+
 ## Revisión de diseño y aceptación
 
 Cada fase de desarrollo debe responder estas preguntas en el diseño y retomarlas al verificar sus criterios de aceptación.

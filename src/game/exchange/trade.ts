@@ -1,6 +1,7 @@
 import { emptyCapital } from './history';
 import { latestEconomy } from '../economy/accounts';
-import { ACTIVITIES, ACTIVITY_BY_ID } from '../economy/activities';
+import { demandFor, exportOrientation, goods, inputAccess, purchasingPower } from './demand';
+import { ACTIVITY_BY_ID } from '../economy/activities';
 import { staffingRatio } from '../economy/labor';
 import { realValueAdded } from '../economy/production';
 import { ECONOMIC_SECTORS, type EconomicSector } from '../economy/types';
@@ -11,7 +12,6 @@ import { latestResources } from '../resources/history';
 import { addMonths } from '../calendar';
 import { DAYS_PER_YEAR, marketPrice } from '../resources/market';
 import { resolveResourceProfile } from '../resources/model';
-import { SITE_ACTIVITIES } from '../resources/technologies';
 import type { Commodity, ExternalMarket } from '../resources/types';
 import { transportNetwork } from '../transportInfrastructure';
 import { transportAccessibility } from '../transportNetwork';
@@ -25,7 +25,6 @@ import { usdPerEuro } from './profiles';
 const physicalSector = (id: Commodity): EconomicSector => id==='electricidad' || RESOURCES[id].category==='energetico'
   ? 'energia' : id==='pesca' || id==='madera' ? 'agricultura' : 'industria';
 export const tradeValue = (p: Product, side: 'imports'|'exports')=>p.partners.reduce((n,x)=>n+x[side],0);
-const transportable = (id: string) => !SITE_ACTIVITIES.has(id) && !['pesca','forestal','administracion-publica','alojamiento','restauracion','servicios-turisticos'].includes(id);
 
 export function planExchange(state: GameState) {
   const market = state.exchange!, e = state.territorialEconomy!, physical = e.resources;
@@ -53,7 +52,9 @@ export function planExchange(state: GameState) {
     const sector = physicalSector(key);
     const prior = last.get(key);
     const reference = base.price ?? marketPrice(key);
-    const q = quotation(state,key,sector,pools[sector],freight,reference,prior);
+    const q = quotation(state,key,sector,pools[sector],freight,reference,prior,{
+      purchases:base.annualImports*reference*usdPerEuro/1e9, sales:base.annualExports*reference*usdPerEuro/1e9,
+    });
     quotes.set(key,q);
     let annualImports=base.annualImports*Math.min(1,q.available);
     const previousVolume=prior?.partners.reduce((sum,p)=>sum+(p.bought??0),0)??0;
@@ -77,23 +78,29 @@ export function planExchange(state: GameState) {
   }
   for(const p of market.products) if(p.id.startsWith('act/')) {
     const imports = tradeValue(p,'imports');
-    inflation += imports*(p.landed/100-1)*.025;
-    bill += imports*.08;
+    inflation += imports*(p.priceChange??0);
+    bill += imports;
   }
   context.priceShift = clamp(inflation/Math.max(.1,bill)*3.2,-.25,.25);
   for (const r of regions) for(const [id,signal] of Object.entries(context.signals[r.id])) {
     const p = last.get('act/'+id);
-    const sector = p?.sector;
+    const sector = ACTIVITY_BY_ID[id].sector;
+    const inputs=inputAccess(id,last);
+    signal.cost += inputs.premium;
+    signal.demand -= (1-inputs.coverage)*.30;
     const local = market.domestic[r.id];
     if(local) signal.cost += local.shipping/Math.max(.0001,previous.regions[r.id].realGdp/12)*.15;
     if(p) {
-      const out = tradeValue(p,'exports');
-      signal.demand += clamp((out/(out+tradeValue(p,'imports')+.005)-.45)*.032,-.024,.024);
-      signal.cost += (p.landed/100-1)*p.dependence*.12 + p.shortage*.14;
+      const g=p.goods;
+      if(g) signal.demand+=clamp((g.exported-g.unsold*2)/Math.max(.0001,g.output)*.12,-.2,.10);
     }
     if(sector==='agricultura') signal.demand += shock(market,'cosecha',r.id)*.13-context.drought[r.id]*.12;
     if(sector==='tecnologia') signal.productivity += shock(market,'ciencia',r.id)*.002;
     signal.cost = clamp(signal.cost,-.045,.22);
+  }
+  for(const [region,cells] of Object.entries(state.enterprises?.investment??{})) {
+    for(const [id,change] of Object.entries(cells)) if(change.retired && context.signals[region]?.[id])
+      context.signals[region][id].remove+=change.retired;
   }
   for(const company of Object.values(state.enterprises?.companies??{})) {
     if(company.establishment?.stage!=='salida' || company.publicShare>.5) continue;
@@ -103,13 +110,14 @@ export function planExchange(state: GameState) {
     }
   }
   const travel = tourismPlan(state,context);
-  return {context,domestic,quotes,pools,costs,freight,last,...travel};
+  return {context,domestic,quotes,pools,costs,freight,last,previous:previous.national,...travel};
 }
 
 type Plan = ReturnType<typeof planExchange>;
 function settleGoods(state: GameState, plan: Plan) {
   const e = state.territorialEconomy!, figures = latestEconomy(e);
   const areas = Object.values(e.regions);
+  const regions={...e.regions};
   const centers = areas.map(r=>businessSeat(state.playerNationId,r.id));
   const routes = centers.map((a,i)=>centers.map((b,j)=>{
     const distance = a && b ? Math.hypot((a.lon-b.lon)*80,(a.lat-b.lat)*111) : 400;
@@ -117,37 +125,52 @@ function settleGoods(state: GameState, plan: Plan) {
     return {j, cost:(.015 + Math.min(.13,distance*.00013))*(1-access*.64)};
   }).sort((a,b)=>a.cost-b.cost));
   const result:Product[] = [];
-  for (const act of ACTIVITIES) {
+  const previous=plan.previous;
+  const base=e.history.initial.national;
+  const power=purchasingPower(base,previous);
+  const prices=e.priceIndex;
+  const basket=state.exchange!.basket!;
+  for (const act of goods) {
     const {id,sector} = act;
-    if (!transportable(id)) continue;
     const service = sector==='servicios' || sector==='construccion';
     const key = 'act/'+id;
-    const q = quotation(state,key,sector,plan.pools[sector],plan.freight,100,plan.last.get(key));
-    let saleable = 0, competitiveness = 0;
+    const last=plan.last.get(key);
+    const reference=basket[id]??0;
+    const visitors=areas.reduce((s,r)=>s+(plan.allocation[r.id][id]??0),0)/prices;
+    const {consumption,intermediate}=demandFor(act,reference,previous,base,last,visitors,power);
+    const domesticDemand=consumption+intermediate;
+    const access=service ? areas.reduce((s,r)=>s+plan.domestic[r.id].passenger,0)/areas.length : plan.freight;
+    const importLimit=domesticDemand*(.82+.62*access)*clamp(power.output/Math.max(.01,power.households),.55,1.3);
+    const buyers=plan.pools[sector].reduce((s,k)=>s+state.nations[k].gdp,0);
+    const foreignMarket=reference*buyers*.000017;
+    const q = quotation(state,key,sector,plan.pools[sector],plan.freight,100,last,{
+      purchases:importLimit*12, sales:foreignMarket*12, technology:act.minTechnology,
+    });
+    let saleable = 0, competitiveness = 0, investment=0;
     const flows = areas.map(r=>{
       const row = r.activities[id];
-      const sales = row ? Math.max(0,realValueAdded(row)*e.priceIndex/act.valueAddedShare/12-(plan.allocation[r.id][id]??0)) : 0;
+      const sales = row ? Math.max(0,realValueAdded(row)/act.valueAddedShare/12-(plan.allocation[r.id][id]??0)/prices) : 0;
       const link = plan.domestic[r.id];
       const reach = service ? link.passenger : link.freight;
       const tech = state.nations[state.playerNationId].technology-act.minTechnology;
       const cost = plan.context.signals[r.id][id]?.cost ?? 0;
       const edge = row ? clamp(row.productivity*staffingRatio(row)*(row.supplyFactor??1)*(.78+reach*.22+tech*.002)
         /(1+cost+plan.costs),.1,1.35) : 0;
+      investment+=state.enterprises?.investment[r.id]?.[id]?.capacity??0;
       saleable += sales;
       competitiveness += sales*edge;
       return {id:r.id,sales,edge,offer:0,need:0};
     });
-    if (!saleable) continue;
-    const exportRatio = sector==='construccion' ? .012 : service ? .065 : sector==='tecnologia' ? .27 : .19;
-    const addressable = saleable * exportRatio * clamp(q.demand,0,1.35);
+    const edge=competitiveness/Math.max(.000001,saleable);
+    const orientation=exportOrientation(act,last,edge,q.demand,saleable,reference,investment/Math.max(.001,saleable));
+    const marketLimit=foreignMarket*q.demand*clamp(edge,.25,1.35);
+    const addressable=Math.min(marketLimit,orientation*saleable);
     let sold = 0, needed = 0;
-    const mobility = service ? .23 : .53;
     for(const item of flows) {
       const r = figures.regions[item.id];
-      const weight = r.population/figures.national.population*.57+r.realGdp/figures.national.realGdp*.43;
-      const exports = Math.min(item.sales*.42,addressable*item.edge*item.sales/saleable);
-      const demand = (saleable*weight*mobility+item.sales*(1-mobility))*(1+exportRatio*.16);
-      const net = item.sales-exports-demand;
+      const weight = r.population/Math.max(1,figures.national.population)*.57+r.realGdp/Math.max(.001,figures.national.realGdp)*.43;
+      const exports = Math.min(item.sales,addressable*item.edge*item.sales/Math.max(.000001,competitiveness));
+      const net = item.sales-exports-domesticDemand*weight;
       item.offer = Math.max(0,net);
       item.need = Math.max(0,-net);
       sold += exports;
@@ -159,25 +182,36 @@ function settleGoods(state: GameState, plan: Plan) {
         const to = flows[j];
         if(!to.need || j===i) continue;
         const fee = service ? .01 : cost;
-        const sent = Math.min(item.offer,to.need)*(1-fee*1.6);
+        const sent = Math.min(item.offer,to.need);
         const destinations=plan.domestic[item.id].destinations;
-        destinations[to.id]=(destinations[to.id]??0)+sent;
-        plan.domestic[item.id].sent += sent;
-        plan.domestic[to.id].received += sent;
-        plan.domestic[to.id].shipping += sent*fee;
+        destinations[to.id]=(destinations[to.id]??0)+sent*prices;
+        plan.domestic[item.id].sent += sent*prices;
+        plan.domestic[to.id].received += sent*prices;
+        plan.domestic[to.id].shipping += sent*prices*fee;
         item.offer -= sent;
         to.need -= sent;
         if(item.offer<1e-8)break;
       }
     }
-    for (const item of flows) needed += item.need;
-    const imported = Math.min(needed,saleable*exportRatio*q.available*1.7*clamp(100/q.landed,.45,1.28));
-    const product = q.distribute(imported*q.landed/100,sold*q.sale/100,imported/Math.max(.000001,saleable-sold+imported),
-      (needed-imported)/Math.max(.000001,saleable+needed));
-    product.competitiveness = competitiveness/saleable;
+    let unsold=0;
+    for (const item of flows) {
+      needed+=item.need;
+      unsold+=item.offer;
+      const row=e.regions[item.id].activities[id];
+      if(row && (item.offer>1e-8 || row.unsoldShare)) {
+        if(regions[item.id]===e.regions[item.id]) regions[item.id]={...regions[item.id],activities:{...regions[item.id].activities}};
+        regions[item.id].activities[id]={...row,unsoldShare:item.offer/Math.max(.000001,item.sales+(plan.allocation[item.id][id]??0)/prices)};
+      }
+    }
+    const imported=Math.min(needed,importLimit*q.available*clamp(100/q.landed,.45,1.22));
+    const domestic=Math.max(0,saleable-sold-unsold);
+    const product=q.distribute(imported*prices*q.landed/100,sold*prices*q.sale/100,
+      imported/Math.max(.000001,domestic+imported),(needed-imported)/Math.max(.000001,domesticDemand));
+    product.goods={consumption,intermediate,output:saleable,domestic,imported,exported:sold,unsold,orientation,marketLimit};
+    product.competitiveness = edge;
     result.push(product);
   }
-  return result;
+  return {products:result,regions};
 }
 
 export function settleExchange(state: GameState, plan: Plan): GameState {
@@ -196,7 +230,7 @@ export function settleExchange(state: GameState, plan: Plan): GameState {
     visit.domesticSpend*=ratio;
     visit.foreignSpend*=ratio;
   }
-  const products = settleGoods(state,plan);
+  const {products,regions} = settleGoods(state,plan);
   if(record) for (const [id,q] of plan.quotes) {
     const balance = id==='electricidad' ? record.power : record.materials[id];
     if(!balance) continue;
@@ -207,6 +241,6 @@ export function settleExchange(state: GameState, plan: Plan): GameState {
   products.push(travelProduct(plan.tourism));
   const n = state.nations[state.playerNationId];
   const tariffs = products.reduce((sum,p)=>sum+p.tariff,0);
-  return {...state,exchange:{...state.exchange!,investment:emptyCapital(),products,domestic:plan.domestic,tourism:plan.tourism},
+  return {...state,territorialEconomy:{...e,regions},exchange:{...state.exchange!,investment:emptyCapital(),products,domestic:plan.domestic,tourism:plan.tourism},
     nations:{...state.nations,[n.id]:{...n,treasury:n.treasury+tariffs}}};
 }

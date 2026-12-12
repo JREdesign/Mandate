@@ -19,23 +19,38 @@ import { businessSeat } from './profile';
 import { announceCompanyChange, targetReferences } from './publicity';
 import { companyDirector, companyFigures, underPublicControl } from './queries';
 import { BUSINESS_RULES as rules, privateFramework } from './rules';
-import { capacityForCompanies, expand } from './shares';
+import { capacityForCompanies, companyLimits, expand } from './shares';
 import type { Company } from './types';
 
-export function canInvest(state:GameState,company:Company) {
+export function investmentObstacle(state:GameState,company:Company) {
   const market = state.exchange!, origin = company.originNationId!, source = market.abroad[origin];
   const home = state.nations[state.playerNationId], regionId = company.headquarters.regionId;
-  return !!source && source.relation>20 && home.stability>=35 && home.technology>=ACTIVITY_BY_ID[company.activityId].minTechnology &&
-    privateFramework(state,company.activityId).lawful && !blocked(state,origin,'act/'+company.activityId) &&
-    constructionControl(state,{regionId}) && !!state.territorialEconomy?.regions[regionId]?.activities[company.activityId] &&
-    shock(market,'crisis',origin)<.7;
+  if(!privateFramework(state,company.activityId).lawful) return 'El marco económico impide la iniciativa privada en la actividad.';
+  if(!source || source.relation<=20 || blocked(state,origin,'act/'+company.activityId)) return 'La relación comercial con el país de origen impide continuar.';
+  // A shock to the parent or host deters new funding. An installed subsidiary
+  // can continue from local returns and liquidity without another capital call.
+  const {profit,cash,debt,assets}=company.balance;
+  const selfFinancing=company.establishment?.opened && profit*12>=Math.max(.001,assets)*.04 && cash>=debt/12;
+  if(!selfFinancing && home.stability<35) return company.establishment?.opened
+    ? 'La inestabilidad local coincide con una rentabilidad o liquidez insuficiente.'
+    : 'La estabilidad del país receptor es insuficiente para ejecutar la inversión.';
+  if(!selfFinancing && shock(market,'crisis',origin)>=.7) return 'La crisis del país inversor dificulta la financiación.';
+  if(home.technology<ACTIVITY_BY_ID[company.activityId].minTechnology) return 'Falta capacidad tecnológica local.';
+  if(!constructionControl(state,{regionId}) || !state.territorialEconomy?.regions[regionId]?.activities[company.activityId])
+    return 'Falta control territorial o ha desaparecido la actividad receptora.';
+}
+export function canInvest(state:GameState,company:Company) {
+  return !investmentObstacle(state,company);
 }
 
 // Called inside the cloned monthly books. An opportunity creates a single identity, not a population of overseas firms.
 export function considerEntry(state:GameState) {
   const market = state.exchange, books = state.enterprises!, home = state.nations[state.playerNationId];
-  if(!market || home.stability<40 || Object.values(books.companies).some(c=>c.establishment &&
-    (addMonths(c.establishment.since,6)>state.currentDate || !c.establishment.opened && c.status!=='cerrada'))) return state;
+  if(!market || home.stability<40) return state;
+  const limits=companyLimits(state);
+  const studies=Object.values(books.companies).filter(c=>c.establishment);
+  const pending=studies.filter(c=>!c.establishment!.opened && c.status!=='cerrada');
+  if(pending.length>=limits.simultaneous || studies.some(c=>addMonths(c.establishment!.since,limits.interval)>state.currentDate)) return state;
   const {admits} = capacityForCompanies(state);
   const draw = (label:string)=>randomDraw(state.civic.seed,'implantación/'+state.currentDate+'/'+label,1000)/1000;
   const costs = operatingCosts(state);
@@ -43,16 +58,23 @@ export function considerEntry(state:GameState) {
   for(const region of Object.values(state.territorialEconomy!.regions)) {
     const regionId=region.id;
     if(!constructionControl(state,{regionId}) || !businessSeat(home.id,regionId)) continue;
+    const labor=state.territorialEconomy!.history.monthly.at(-1)?.regions[regionId];
     for(const [activityId,row] of Object.entries(region.activities)) {
-      if(SITE_ACTIVITIES.has(activityId) || !admits(activityId)) continue;
+      if(SITE_ACTIVITIES.has(activityId) || !admits(activityId) ||
+        pending.some(c=>c.activityId===activityId || c.headquarters.regionId===regionId)) continue;
       const activity=ACTIVITY_BY_ID[activityId], framework=privateFramework(state,activityId);
       const balance=books.cells[regionId]?.[activityId]?.balance;
       if(!framework.lawful || activity.minTechnology>home.technology || !balance || balance.profit<=0 || row.capacity<.4) continue;
       const returnRate = balance.profit*12/Math.max(.001,balance.assets);
       const transport = market.domestic[regionId];
       const reach = activity.sector==='servicios'?transport?.passenger:transport?.freight;
-      const budget = Math.min(.95,row.capacity*state.territorialEconomy!.priceIndex*rules.expansionCost*(.08+draw(activityId)*.09));
+      const budget = Math.min(.95*state.territorialEconomy!.priceIndex,row.capacity*state.territorialEconomy!.priceIndex*rules.expansionCost*(.08+draw(activityId)*.09));
       const estimated = count(employment(row))*budget/(row.capacity*state.territorialEconomy!.priceIndex*rules.expansionCost);
+      if(labor) {
+        const needed=employment(row);
+        const available=labor.active.reduce((n,a,i)=>n+Math.min(Math.max(0,a-labor.employed[i]),estimated*needed[i]/Math.max(1,count(needed))),0);
+        if(available<estimated*.4) continue;
+      }
       if(estimated<rules.emergence.minimumEmployment || returnRate<.04 || budget<rules.emergence.minimumAssets) continue;
       const score = framework.confidence*staffingRatio(row)*(row.supplyFactor??1)*clamp(row.demand/row.capacity,.3,1.1)*
         (.6+(reach??0)*.35+Math.min(.4,returnRate)-costs)*clamp(home.stability/75,.4,1.1);
@@ -97,14 +119,15 @@ function report(state:GameState,c:Company,title:string,detail:string,effect:numb
     relationships:director?[{personId:director.id,value:effect*2,days:60,detail:headline,reference:{kind:'company',id:c.id}}]:[]});
 }
 
-export function settleEntry(state:GameState,before:GameState) {
+export function settleEntry(state:GameState,before:GameState,obstacles:Record<string,string>={}) {
   const books=state.enterprises!,market=state.exchange;
   if(!market?.investment) return state;
   for(const c of Object.values(books.companies)) {
     const p=c.establishment;
     if(!p||c.status==='cerrada') continue;
     const regionId=c.headquarters.regionId, origin=c.originNationId!, row=state.territorialEconomy!.regions[regionId]?.activities[c.activityId];
-    const valid=canInvest(state,c);
+    const obstacle=investmentObstacle(state,c);
+    const valid=!obstacle;
     const flow=p.spent-(before.enterprises?.companies[c.id]?.establishment?.spent??0);
     if(p.opened) {
       if(!underPublicControl(c) && !blocked(state,origin,'act/'+c.activityId)) {
@@ -113,26 +136,33 @@ export function settleEntry(state:GameState,before:GameState) {
         market.investment.returned+=dividend;
         c.balance.cash-=dividend;
       }
+      p.reason=obstacle??(c.balance.profit<0?'El último cierre registra pérdidas.':undefined);
       p.delays = !valid || c.balance.profit<0 ? p.delays+1 : Math.max(0,p.delays-1);
       if(p.delays>=6 && !underPublicControl(c) && !books.credits.some(x=>x.companyId===c.id && x.balance>0) && !c.facilityIds.length) {
         p.stage='salida';
-        state=report(state,c,'Prepara su traslado','Tras varios cierres adversos, la dirección anuncia que retirará parte de la capacidad instalada.',-.55);
+        state=report(state,c,'Prepara su traslado',(p.reason??'La empresa acumula cierres adversos.')+' La dirección prevé retirar parte de la capacidad instalada.',-.55);
       }
       continue;
     }
     const stalled = !valid || p.stage!=='interés' && flow<=0;
+    p.reason=obstacle??obstacles[c.id]??(stalled ? market.abroad[origin].capital<=0 ? 'Faltan fondos en origen.' :
+      'No se ha podido ejecutar la siguiente partida con los recursos disponibles.' : undefined);
     p.delays = stalled?p.delays+1:0;
-    if(p.delays>=4 || addMonths(p.since,36)<state.currentDate) {
+    if(p.delays>=4 || (addMonths(p.since,36)<state.currentDate && p.budget-p.spent>=.00008)) {
+      p.reason??='Se agotó el plazo de implantación tras ejecutar el '+Math.floor(100*p.spent/p.budget)+' % del presupuesto.';
       const wasPublic=p.stage!=='interés';
       p.stage='desistida';
       c.status='cerrada';
       const cell=books.cells[regionId]?.[c.activityId];
       if(cell) { cell.balance.assets+=c.balance.assets; cell.balance.cash+=c.balance.cash; }
-      if(wasPublic) state=report(state,c,'Desiste de la implantación','No se han reunido las condiciones para abrir. La obra inconclusa no genera capacidad.',-.6);
+      if(wasPublic) state=report(state,c,'Desiste de la implantación',p.reason+' La obra inconclusa no genera capacidad.',-.6);
       else c.events=[...c.events,{date:state.currentDate,label:'Archiva el estudio privado'}];
       state=returnCompanyBalance(state,c);
     } else if(valid && p.stage==='interés' && addMonths(p.since,c.balance.cash>0?1:2)<=state.currentDate) {
-      if((row?.supplyFactor??1)<.6 || (row?.demand??0)<(row?.capacity??0)*.55) continue;
+      if((row?.supplyFactor??1)<.6 || (row?.demand??0)<(row?.capacity??0)*.55) {
+        p.reason='La demanda o la cobertura de insumos son insuficientes para abrir.';
+        continue;
+      }
       p.stage='decisión';
       state=report(state,c,'Confirma su implantación en '+c.headquarters.locality,
         'Prevé invertir '+Math.round(p.budget*1000)+' millones de USD. El inicio de actividad dependerá de la ejecución y los suministros.',.4);
@@ -152,7 +182,9 @@ export function settleEntry(state:GameState,before:GameState) {
       }
     }
   }
-  const chance=clamp(.056+(state.nations[state.playerNationId].stability-65)*.0015+market.shocks.filter(s=>s.kind==='inversion').length*.07,.01,.25);
+  const treaties=market.agreements.filter(a=>a.accepted && !a.cancelled && a.effective<=state.currentDate && state.currentDate<a.end);
+  const openness=treaties.reduce((n,a)=>n+(a.kind==='comercial'?.008:a.kind==='embargo'?-.012:0),0);
+  const chance=clamp(.067+openness+(state.nations[state.playerNationId].stability-65)*.0015+market.shocks.filter(s=>s.kind==='inversion').length*.07,.01,.25);
   return randomDraw(state.civic.seed,'entrada/'+state.currentDate,10000)<chance*10000 ? considerEntry(state) : state;
 }
 
@@ -190,6 +222,7 @@ export function commission(state:GameState) {
       p.returned+=out;
       state.exchange!.investment!.returned+=out;
       c.balance.cash-=out;
+      c.balance.assets*=.35;
       c.status='cerrada';
       state=report(state,c,'Cesa su actividad local','Se retira capacidad productiva. Los activos residuales quedan en el tejido empresarial local.',-1);
       state=returnCompanyBalance(state,c);

@@ -3,7 +3,7 @@ import { expand } from './shares';
 import { addMonths } from '../calendar';
 import { count, employment } from '../economy/labor';
 import { clamp, currentValue } from '../policies';
-import { activityForSite } from '../resources/technologies';
+import { activityForSite, SITE_ACTIVITIES } from '../resources/technologies';
 import { figureForInstalledActivity } from '../resources/workforce';
 import type { GameState } from '../types';
 import { activityFigures, earn, emptyHistory, openingFiscal, recordBusiness } from './accounts';
@@ -45,7 +45,7 @@ function businessCells(state: GameState, before: GameState, enterprises: Enterpr
       const weights = DIRECTION_WEIGHTS[direction];
       const result = earn(cell.balance, figures, economy.priceIndex, wages, isAdministration(id) ? 0 : taxRate, relief, cell.balance.debt, {
         payroll: 1 + (weights.payroll - 1) * cell.publicShare, service: 1 + (weights.service - 1) * cell.publicShare,
-      });
+      }, state.nations[state.playerNationId].stability);
       const delta = result.balance.cash - cell.balance.cash;
       cell.publicLiquidity = clamp(cell.publicLiquidity + delta * cell.publicShare, 0, result.balance.cash);
       cell.balance = result.balance;
@@ -132,7 +132,7 @@ function closeCompanyAccounts(state: GameState, enterprises: EnterpriseState, wa
     const weights = DIRECTION_WEIGHTS[underPublicControl(company) ? company.direction : 'rentabilidad'];
     const competence = companyDirector(state, company)?.competence ?? 50;
     const result = earn(company.balance, figures, state.territorialEconomy!.priceIndex, wages, taxRate, relief, Math.max(0, company.balance.debt - outstanding),
-      { payroll: weights.payroll, service: weights.service * (1 + (55 - competence) * .0015) });
+      { payroll: weights.payroll, service: weights.service * (1 + (55 - competence) * .0015) }, state.nations[state.playerNationId].stability);
     company.balance = result.balance;
     for (const credit of credits) {
       if (credit.nextPayment > state.currentDate) continue;
@@ -200,6 +200,15 @@ export function closeBusinessMonth(state: GameState, before: GameState, plan: Re
   const previous = state.enterprises;
   if (!previous || !state.territorialEconomy || previous.closedOn >= state.currentDate) return state;
   const enterprises = cloneBooks(previous);
+  // A failed company leaves the residual pool. Keep the physical share of surviving owners intact.
+  for(const [region,changes] of Object.entries(previous.investment)) for(const [activity,change] of Object.entries(changes)) {
+    const total=before.territorialEconomy?.regions[region]?.activities[activity]?.capacity;
+    if(!change.retired || !total || total<=change.retired) continue;
+    for(const c of Object.values(enterprises.companies)) {
+      if(c.status!=='cerrada' && c.activityId===activity && c.shares[region])
+        c.shares={...c.shares,[region]:c.shares[region]*total/(total-change.retired)};
+    }
+  }
   state = commission({...state,enterprises});
   const province = state.nations[state.playerNationId];
   const { reliefs, refunds } = startMeasures(state, enterprises);
@@ -210,7 +219,7 @@ export function closeBusinessMonth(state: GameState, before: GameState, plan: Re
   let next = { ...state, enterprises };
   settleBusinessInvestment(next, enterprises, plan);
   accountForIndustrialWorks(next, before, enterprises);
-  next = {...settleEntry(next,before),enterprises};
+  next = {...settleEntry(next,before,plan.obstacles),enterprises};
   for (const company of Object.values(enterprises.companies)) {
     if(company.establishment && !company.establishment.opened) continue;
     const change = updateCompanyStatus(next, company);
@@ -224,6 +233,17 @@ export function closeBusinessMonth(state: GameState, before: GameState, plan: Re
         credit.balance -= recovery;
         if (credit.balance > 0) credit.defaultedOn = state.currentDate;
         enterprises.fiscal.loanPrincipal += recovery;
+      }
+      // Only a definitive failure retires productive capital, at the next production cut.
+      if(!SITE_ACTIVITIES.has(company.activityId) && !company.facilityIds.length) {
+        const impaired=company.fundingFailures ? .62 : .38;
+        for(const [region,share] of Object.entries(company.shares)) {
+          const capacity=state.territorialEconomy!.regions[region]?.activities[company.activityId]?.capacity??0;
+          const investments=enterprises.investment[region]??={};
+          const change=investments[company.activityId]??={capacity:0,productivity:0,demand:0,employment:0};
+          change.retired=(change.retired??0)+capacity*share*impaired;
+        }
+        company.balance.assets*=1-impaired;
       }
       next = { ...returnCompanyBalance(next, company), enterprises };
     }

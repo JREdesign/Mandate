@@ -12,10 +12,10 @@ import { distanceKm, isCorridor, routeKm, TRANSPORT_CATALOG, transportNetwork, t
 import { latestEconomy } from './economy/accounts';
 import { accessScore, corridorDemand, transportAccessibility } from './transportNetwork';
 import { routeOptions, validateCorridor, type TransportGeography } from './transportGeography';
-import { constructionControl, estimateConstructionWork, isOpenProject, planConstructionMonth, projectInputs, workDue } from './constructionWork';
+import { constructionDemand, settleFronts, type WorkFront, constructionControl, estimateConstructionWork, isOpenProject, planConstructionMonth, projectInputs, workDue } from './constructionWork';
 import { advanceTerritorialDay } from './economy/model';
 import { canExerciseExecutive, canTakeDirectExecutiveDecision } from './constitution/rules';
-import { announceConstruction } from './constructionPublicity';
+import { announceConstruction, assessOperation } from './constructionPublicity';
 import { planBusinessMonth } from './enterprises/investment';
 import { closeBusinessMonth } from './enterprises/model';
 import { companyFigures, underPublicControl } from './enterprises/queries';
@@ -50,6 +50,7 @@ interface ProjectBase {
   beneficiaryCompanyId?: string;
   workers: Counts;
   workVolume?: number;
+  fronts?: WorkFront[];
   progress: number;
   status: 'planificado' | 'en construcción' | 'ralentizado' | 'suspendido' | 'finalizado' | 'cancelado';
   months: number;
@@ -303,11 +304,12 @@ export function setFacilityOperation(state: GameState, id: string, operation: 'i
   if (!economy || !resources || !site || site.status === operation || site.status === 'cerrada' || site.status === 'agotada') return state;
   const current = resources.current.facilities[id];
   const construction = state.construction ?? { projects: [], sequence: 0 };
-  return { ...state, construction: { ...construction, operations: [...(construction.operations ?? []),
+  const definition=resolveResourceProfile(resources)?.facilities[id];
+  return assessOperation({ ...state, construction: { ...construction, operations: [...(construction.operations ?? []),
     { id, date: state.currentDate, status: operation }].slice(-200) }, territorialEconomy: { ...economy, resources: {
     ...resources, facilities: { ...resources.facilities, [id]: { ...site, status: operation } },
     current: { ...resources.current, facilities: { ...resources.current.facilities, [id]: { ...current, status: operation } } },
-  } } };
+  } } }, {kind:'facility',id},definition?.name??id,operation,definition?.kind==='power'?'energia':'industria');
 }
 
 export function setTransportOperation(state: GameState, id: string, status: TransportAsset['status']): GameState {
@@ -316,8 +318,8 @@ export function setTransportOperation(state: GameState, id: string, status: Tran
   if (!asset || asset.status === status || asset.status === 'cerrada'
     || !(asset.territory ?? asset.points).every(unit => constructionControl(state, unit))) return state;
   const construction = state.construction ?? { projects: [], sequence: 0 };
-  return { ...state, construction: { ...construction, transport: { ...construction.transport, [id]: { ...asset, status } },
-    operations: [...(construction.operations ?? []), { id, date: state.currentDate, status }].slice(-200) } };
+  return assessOperation({ ...state, construction: { ...construction, transport: { ...construction.transport, [id]: { ...asset, status } },
+    operations: [...(construction.operations ?? []), { id, date: state.currentDate, status }].slice(-200) } }, {kind:'transport',id},asset.name,status,'transporte');
 }
 export function setConstructionStatus(state: GameState, id: string, status: 'planificado' | 'suspendido' | 'cancelado'): GameState {
   if (!canExerciseExecutive(state)) return state;
@@ -325,7 +327,8 @@ export function setConstructionStatus(state: GameState, id: string, status: 'pla
   const project = construction?.projects.find(item => item.id === id);
   if (!construction || !project || !isOpen(project) || project.status === status || status === 'planificado' && project.status !== 'suspendido') return state;
   const changed = { ...project, status, due: undefined, delays: [], history: [...project.history, { date: state.currentDate, status }] };
-  return { ...state, construction: { ...construction, projects: construction.projects.map(item => item.id === id ? changed : item) } };
+  return assessOperation({ ...state, construction: { ...construction, projects: construction.projects.map(item => item.id === id ? changed : item) } },
+    {kind:'project',id},project.name,status,project.ministry==='transporte'?'transporte':'industria');
 }
 
 export function advanceConstructionMonth(state: GameState, plan = planConstructionMonth(state)): GameState {
@@ -350,12 +353,9 @@ export function advanceConstructionMonth(state: GameState, plan = planConstructi
       return { ...project, status: 'suspendido', due: undefined, delays: ['Control territorial'],
         history: [...project.history, { date, status: 'suspendido' }] };
     }
-    const supply = allocation.work > 0 ? resources.current.constructionSupply?.[project.id] ?? 0 : 1;
-    const work = allocation.work * supply;
-    const progress = project.progress + work;
-    const finished = progress >= 1 - 1e-10;
-    const delays = [allocation.labor < .95 && 'Personal cualificado', allocation.funding < .95 && 'Tesorería',
-      supply < .95 && 'Abastecimiento', allocation.administration < .65 && 'Capacidad de gestión'].filter((item): item is string => !!item);
+    const {progress,fronts,delays,remaining}=settleFronts(project,allocation,resources.current.constructionSupply??{});
+    const work=Math.max(0,progress-project.progress);
+    const finished=fronts.every(f=>f.progress===1);
     const status = finished ? 'finalizado' : delays.length ? 'ralentizado' : 'en construcción';
     const sponsor = project.sponsorCompanyId ? companies[project.sponsorCompanyId] : undefined;
     const spent = Math.min(sponsor?.balance.cash ?? (project.sponsorCompanyId ? 0 : funds), work * project.cost);
@@ -379,9 +379,9 @@ export function advanceConstructionMonth(state: GameState, plan = planConstructi
           ? Math.min(5, active.level + 1) : active.level, condition: action === 'rehabilitar' ? 1 : active.condition,
       };
     }
-    return { ...project, progress: finished ? 1 : progress, spent: project.spent + spent, status, delays,
+    return { ...project, fronts, progress: finished ? 1 : progress, spent: project.spent + spent, status, delays,
       started: project.started ?? (work > 0 ? date : undefined),
-      due: finished ? date : workDue(date, 1 - progress, work),
+      due: finished ? date : workDue(date, remaining, 1),
       settlement: { date, reserved: projectInputs(project, allocation.work), used: projectInputs(project, work), crews: allocation.staffing, rate: work },
       history: project.status === status ? project.history : [...project.history, { date, status }] };
   });
@@ -415,6 +415,7 @@ export function advanceEconomyAndConstruction(state: GameState) {
   const exchange = planExchange(prepared);
   const plan = planConstructionMonth(prepared);
   const businesses = planBusinessMonth(prepared, plan.pools);
+  constructionDemand(prepared,exchange.context,plan.requests);
   const produced = advanceTerritorialDay(prepared, [...exchange.extra, ...plan.orders, ...businesses.orders], exchange.context);
   const economy = settleExchange(produced, exchange);
   return marketReactions(recordExchange(closeBusinessMonth(advanceConstructionMonth(economy, plan), prepared, businesses),prepared));

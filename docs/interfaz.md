@@ -108,3 +108,12 @@ Las fichas indican la unidad, si el corte es una proyección o un periodo cerrad
 La barra superior muestra población y PIB nominal a partir de las cuentas territoriales. Con ancho suficiente incluye tecnología, estabilidad e inflación, junto a los controles de mapa, fecha, velocidad, agenda y noticias. La composición definitiva de las métricas sigue en debate. Las fichas de Economía, Demografía, Empleo y Desarrollo consultan los mismos cortes que los seis ministerios con datos productivos o laborales. [Barra superior](../src/components/TopHudBar.tsx) · [Fichas de indicadores](../src/components/ReferenceWindow.tsx)
 
 Usa los miles de millones USD del modelo donde corresponda y explicita la unidad y el periodo. La barra abrevia el PIB en `B` y la población en `M`. Las fichas pueden explicitar millones de habitantes, millones de dólares o USD por habitante. Algunas medidas usan euros, porcentajes o unidades propias. Distingue porcentajes, cambios en puntos porcentuales, índices sobre 100, stocks y producción por periodo. La estabilidad se imprime hoy con `%` en la barra y su tipo la define como índice de 0 a 100. La moneda y la presentación final de magnitudes siguen abiertas. [Tipos del modelo](../src/game/types.ts) · [Decisiones pendientes](decisiones.md)
+
+
+### Lectura de cambios y decisiones
+
+En **Indicadores → Economía**, los selectores de magnitud y sector permiten aislar una rama y ajustar la escala. Para comprobar si una rama crece y pierde peso al mismo tiempo, compara el VAB real anualizado y su porcentaje del total en el mismo periodo. Alta tecnología conserva una serie propia. Los cambios mensuales de empleo, precios y ventas al exterior se explican con el último cierre disponible. [Magnitudes y desglose](indicadores-y-graficos.md)
+
+El detalle de un producto separa oferta, consumo, insumos y orientación exportadora. La ficha de inversión conserva el motivo de un bloqueo o una salida cuando el motor lo registra. En las obras, el apartado territorial muestra trabajo, gasto, avance y límites del ritmo. Una interrupción sin ritmo fiable deja la fecha en suspenso. En los expedientes, la acción disponible procede de la evaluación vigente. El mensaje y la propuesta inicial conservan su fecha y contenido.
+
+La futura gestión de bienes y fortuna se integrará en la ficha personal. El [diseño aprobado](poder-corrupcion-y-patrimonio.md) queda pendiente de desarrollo.

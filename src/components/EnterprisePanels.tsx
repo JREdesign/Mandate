@@ -128,7 +128,9 @@ function CompanyDetail({ state, company, navigation, back }: { state: GameState;
       <CompanyIdentity company={company} tooltip /><div><h3 className="font-display text-lg">{company.name}</h3>
         <p className="civic-muted">{activity.name} · {ownershipLabel(company)} · {company.establishment&&!company.establishment.opened?company.establishment.stage:STATUS[company.status]}</p>
         <p className="civic-muted">{company.establishment&&!company.establishment.opened?'Sede prevista':'Sede'} en {company.headquarters.locality} · Origen {state.nations[company.originNationId??state.playerNationId]?.name}</p>
-        {company.establishment&&<p className="civic-muted">Implantación · {company.establishment.stage} · {millions(company.establishment.spent)} de {millions(company.establishment.budget)} ejecutados · Aportación exterior {millions(company.establishment.received)} · Repatriado {millions(company.establishment.returned)}</p>}</div>
+        {company.establishment&&<p className="civic-muted">Implantación · {company.establishment.stage} · {millions(company.establishment.spent)} de {millions(company.establishment.budget)} ejecutados · Aportación exterior {millions(company.establishment.received)} · Repatriado {millions(company.establishment.returned)}</p>}
+        {company.establishment?.reason&&<p>{company.establishment.reason}</p>}
+        {!!company.balance.uncovered&&<p>Pérdidas sin cubrir · {millions(company.balance.uncovered)}. La liquidez y el crédito disponible se han agotado.</p>}</div>
     </section>
     <div role="group" aria-label="Ficha empresarial" className="flex flex-wrap gap-2 border-b border-mandate-border pb-2">
       {([['general', 'General'], ['intervenciones', 'Intervenciones'], ['historial', 'Evolución e historial']] as const).map(([id, name]) =>

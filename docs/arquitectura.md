@@ -82,7 +82,15 @@ El calendario comparte los plenos y la cola de repercusiones entre leyes y refor
 4. Se liquidan obras y cuentas empresariales. El gasto ejecutado financia capacidad posterior. El libro de inversión clasifica el origen una vez. `recordExchange` registra el periodo y `marketReactions` evalúa presiones observables. Los detectores comunes revisan iniciativas tras el cierre.
 5. Se conserva el último detalle por socio y región, 24 meses de resúmenes, el acumulador anual y los años cerrados. Los cambios se guardan por el mecanismo común con GZIP de nivel 1 para campañas grandes. Las partidas anteriores empiezan a registrar intercambios al cargar, sin reconstrucción retrospectiva.
 
-[Contabilidad y límites](comercio-y-economia-mundial.md) · [Pruebas y rendimiento](fase-7.md)
+### Consolidación del cierre en la Fase 7.1
+
+- [demand.ts](../src/game/exchange/demand.ts) guarda en el mercado la referencia de gasto real al abrir la simulación. El cierre usa la estructura del periodo anterior para calcular demanda final e intermedia. [trade.ts](../src/game/exchange/trade.ts) liquida incluso las actividades sin producción propia. Las cantidades físicas siguen a cargo del balance de recursos.
+- [constructionWork.ts](../src/game/constructionWork.ts) calcula la capacidad con el empleo regional existente. Cada frente conserva su avance y su clave de entrega. [investment.ts](../src/game/enterprises/investment.ts) asigna los recursos restantes, agrupa las solicitudes de materiales y reparte cada entrega. El libro de inversión imputa a cada región el incremento de gasto efectivamente ejecutado.
+- La pérdida efectiva de capacidad queda en la previsión de inversión del cierre siguiente. El cambio de relevancia conserva la actividad dentro del agregado. Los límites de representación se derivan en [shares.ts](../src/game/enterprises/shares.ts).
+- [history.ts](../src/game/exchange/history.ts) agrega también los flujos por sector. [explanations.ts](../src/game/exchange/explanations.ts) calcula diferencias sobre los cierres disponibles. Las iniciativas guardan la apertura, la última evaluación y una selección acotada de cambios. El plazo de envío se controla aparte.
+- Se conserva el formato de guardado común. Las campañas de prueba anteriores pueden carecer de referencias, desgloses o frentes previos. Se evita reconstruir un pasado que el modelo anterior no registró. Para comparar trayectorias se parte de enero de 2027.
+
+[Contabilidad y límites](comercio-y-economia-mundial.md) · [Informe de la Fase 7](fase-7.md) · [Comprobaciones y rendimiento actuales](fase-7.1.md)
 
 ## Separación de responsabilidades
 
@@ -121,7 +129,7 @@ Las conexiones futuras se documentan al revisar cada fase. Conserva los puntos e
 El repositorio usa `node:test` con `tsx` para los archivos `*.test.ts` de `src/game/`. Las pruebas cubren calendario, atlas, ministerios, elecciones, legislaturas, votaciones, varias velocidades del reloj, personas, opinión, repercusiones, retención y campañas largas. La suite económica verifica agregación territorial, restricciones laborales, continuidad al guardar y una campaña de veinte años. `npm run lint` ejecuta el comprobador de tipos sin emitir código. `npm run build` ejecuta Vite.
 
 ~~~shell
-node --import tsx --test "src/game/*.test.ts"
+node --import tsx --test "src/game/*.test.ts" "src/game/**/*.test.ts"
 npm run lint
 npm run build
 ~~~

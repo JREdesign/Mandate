@@ -243,7 +243,8 @@ export function advancePersonnel(state: GameState): { civic: CivicState; reports
     if (constitutionalHolders.has(person.id)) continue;
     const roll = randomDraw(civic.seed, `salida/${person.id}/${state.currentDate}`, 10000);
     const mortality = person.age >= 90 ? 460 : person.age >= 78 ? 90 : person.age >= 65 ? 26 : 3;
-    const retirement = person.age >= 65 && person.postId && person.kind !== 'familia' ? 135 : 0;
+    const publicFigure = !!person.publicProfile && !person.foreignOffice && person.kind==='personalidad';
+    const retirement = person.age >= 65 && (person.postId || publicFigure) && person.kind !== 'familia' ? 135 : 0;
     const resignation = person.kind === 'ministro' && (state.leader.popularity < 40 || person.integrity > 75 && corruptionIndex(civic) > 45) ? 160 : 10;
     const reason = roll < mortality ? 'ha fallecido' : roll < mortality + retirement ? 'se ha jubilado'
       : person.postId && person.kind !== 'familia' && roll < mortality + retirement + resignation ? 'ha dimitido' : null;
@@ -259,8 +260,8 @@ export function advancePersonnel(state: GameState): { civic: CivicState; reports
       ? { ...item, retiredOn: state.currentDate } : item) };
     const publicOffice = person.kind === 'ministro' || person.kind === 'parlamentario' || person.kind === 'social'
       || person.publicProfile?.categories.includes('jefes-estado');
-    if (!publicOffice || !person.postId) continue;
-    const replacement = civic.contacts.find(c => c.postId === person.postId);
+    if ((!publicOffice || !person.postId) && !publicFigure) continue;
+    const replacement = person.postId && civic.contacts.find(c => c.postId === person.postId);
     const references: NewsReference[] = [{ kind: 'person', id: person.id }];
     if (replacement) references.push({ kind: 'person', id: replacement.id });
     if (person.kind === 'parlamentario') references.push({ kind: 'party', id: person.affiliationId });

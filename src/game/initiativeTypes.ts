@@ -18,7 +18,7 @@ export interface InitiativeActor {
 export type InitiativeObjective =
   | { kind: 'power'; measure: 'deficit' | 'dependence' | 'margin'; limit: number }
   | { kind: 'material'; resource: ResourceId; measure: 'deficit' | 'dependence'; limit: number }
-  | { kind: 'market'; id:string; signal:'tourism'|'supply' }
+  | { kind: 'market'; id:string; signal:'tourism'|'supply'|'export'|'technology'|'labor'|'discovery' }
   | { kind: 'reserve'; id: string }
   | { kind: 'facility' | 'transport'; id: string; measure: 'condition' | 'level' | 'saturation' | 'underuse' | 'unlinked'; limit: number }
   | { kind: 'connection'; mode: CorridorKind; from: TransportPoint; to: TransportPoint; savings: number }
@@ -47,7 +47,17 @@ export interface InitiativeObservation {
   action: InitiativeAction;
 }
 
+export interface InitiativeAssessment extends InitiativeObservation {
+  date: string;
+  actor: InitiativeActor;
+}
+
 export interface Initiative extends InitiativeObservation {
+  /** Opening observation and actor never change. The latest review can withdraw the action. */
+  current?: InitiativeAssessment;
+  changes?: InitiativeAssessment[];
+  unavailable?: boolean;
+  initialMessageId?: string;
   id: string;
   scopeId: string;
   actor: InitiativeActor;

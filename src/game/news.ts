@@ -165,10 +165,18 @@ export function opinionNews(state: GameState, before: CivicState['opinionWeek'],
   const { issue, leading, ...deltas } = change;
   const name = ISSUES[issue];
   const attentionDominates = Math.abs(change.attention) >= Math.abs(change.satisfaction);
-  const headline = leading ? `«${name}» pasa a ser la principal preocupación`
+  const standard = leading ? `«${name}» pasa a ser la principal preocupación`
     : attentionDominates ? `${change.attention > 0 ? 'Aumenta' : 'Baja'} la preocupación por «${name}»`
     : `${change.satisfaction > 0 ? 'Mejora' : 'Empeora'} la valoración del Gobierno en «${name}»`;
   const number = (value: number) => value.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+  const measure=attentionDominates?'La preocupación':'La satisfacción';
+  const difference=attentionDominates?change.attention:change.satisfaction;
+  const level=attentionDominates?attention[issue]:satisfaction[issue];
+  const variants=[standard,
+    `${measure} por «${name}» ${difference>0?'sube':'baja'} ${number(Math.abs(difference))} puntos`,
+    `«${name}» · ${measure.toLowerCase()} ${difference>0?'alcanza':'desciende a'} ${number(level)} sobre 100`,
+    `${difference>0?'Repunte':'Descenso'} de ${measure.toLowerCase()} en «${name}»`];
+  const headline=leading?standard:variants[randomDraw(state.civic.seed,'opinion/'+issue+state.currentDate,variants.length)];
   return nationalNews(state, {
     id: `news-opinion-${issue}-${state.currentDate}`, category: 'sociedad', headline,
     summary: `${weekly ? 'Desde el anterior corte semanal' : 'En el último balance diario'}, la preocupación pasó de ${number(before.attention[issue])} a ${number(attention[issue])} y la satisfacción de ${number(before.satisfaction[issue])} a ${number(satisfaction[issue])}, ambas en una escala de 0 a 100.`,

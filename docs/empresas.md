@@ -46,6 +46,14 @@ Las dificultades persistentes pueden dañar la relevancia de la empresa y sacarl
 
 Las cuentas guardan los últimos 24 cierres mensuales y cortes anuales. Ventas, beneficio, inversión y recaudación son flujos del periodo. Activos, caja, deuda, empleo y capacidad son saldos o tasas observadas al cierre. El historial de acontecimientos guarda los cambios de propiedad, intervenciones, relevos, nuevas regiones y actuaciones físicas. Los acontecimientos empresariales conservan sus identificadores con independencia de la retención de noticias.
 
+### Solvencia y continuidad desde la Fase 7.1
+
+El [cierre contable](../src/game/enterprises/accounts.ts) toma ventas efectivas y reconoce el coste de lo no vendido. El crédito comercial adicional se limita por activos, estabilidad, resultado, capacidad de servicio y deuda existente. El techo bruto no supera el 75 % de los activos. Las pérdidas que exceden caja y financiación deterioran activos. Los préstamos públicos siguen su calendario propio. La titularidad pública no da acceso automático al Tesoro.
+
+Cinco meses adversos pueden llevar a dificultades, catorce a pérdida de relevancia. Desde el mes 26, el cierre requiere además fallos de financiación persistentes, deuda excesiva o falta de capacidad. La recuperación exige seis meses favorables y, al volver desde el agregado, escala suficiente. En una quiebra se devuelve el saldo recuperable una vez y se retira parte de la capacidad en el cierre productivo siguiente. Las instalaciones físicas mantienen su propio ciclo. En un traslado se ajustan las cuotas de los demás titulares. Los puestos vuelven a determinarse a través del mercado laboral.
+
+El empleo y las necesidades físicas por unidad de inversión usan importes deflactados. El capital por origen se registra al ejecutar. El techo de representación depende del tamaño de la economía. [Implantaciones y competencia por recursos](inversion-extranjera.md)
+
 ## Calibración económica
 
 - La caja de apertura se estima como el 7,5 % de las ventas anualizadas. Los activos parten del mayor valor entre la capacidad y el VAB, ajustado por precios y multiplicado por 1,28. La deuda inicial equivale al 24 % de los activos. Las cifras se ajustan a la proporción imputada a cada empresa y al tejido restante.
@@ -99,9 +107,9 @@ Los directores elevan asuntos de liquidez, expansión o abastecimiento. Los mini
 
 El mismo cierre funciona con tiempo normal y acelerado. El autoguardado conserva los identificadores, propiedad, tesorería, crédito, directores, programas, iniciativas e historial. Los guardados que superan 1,9 millones de caracteres se comprimen en GZIP mediante `fflate`. Se puede leer el formato JSON previo. Las partidas de prueba anteriores incorporan las cuentas empresariales con los datos territoriales del momento en que se cargan.
 
-El prototipo utiliza un solo perfil nacional detallado, valoración orientativa, financiación simplificada y participaciones en actividades. La fase deja para su planificación el comercio completo, los presupuestos y deuda pública definitivos, la fiscalidad detallada, los mercados financieros, las adquisiciones privadas complejas, la propiedad de todas las instalaciones, la negociación colectiva completa y la memoria electoral. Los pendientes de capacidad constructiva e iniciativas siguen documentados. [Roadmap](roadmap.md) · [Arquitectura](arquitectura.md)
+El prototipo utiliza un solo perfil nacional detallado, valoración orientativa, financiación simplificada y participaciones en actividades. La fase deja para su planificación el comercio detallado entre terceros, los presupuestos y deuda pública definitivos, la fiscalidad detallada, los mercados financieros, las adquisiciones privadas complejas, la propiedad de todas las instalaciones, la negociación colectiva completa y la memoria electoral. La Fase 7.1 resuelve el seguimiento de iniciativas y la capacidad constructiva a escala regional. [Roadmap](roadmap.md) · [Arquitectura](arquitectura.md)
 
-Las [implantaciones extranjeras](inversion-extranjera.md) aportan fondos desde el país de origen. Se conserva una sola identidad empresarial y se distinguen los estudios previos, la actividad, la pérdida de relevancia, el desistimiento y la deslocalización. El [roadmap](roadmap.md#propuestas-empresariales-posteriores-a-la-fase-6) delimita los cierres, el crédito y la insolvencia pendientes.
+Las [implantaciones extranjeras](inversion-extranjera.md) aportan fondos desde el país de origen. Se conserva una sola identidad empresarial y se distinguen los estudios previos, la actividad, la pérdida de relevancia, el desistimiento y la deslocalización. El [roadmap](roadmap.md#propuestas-empresariales-posteriores-a-la-fase-6) distingue el cierre y el crédito comercial actuales del futuro régimen de insolvencia.
 
 ## Archivos y comprobaciones de la Fase 6
 

@@ -78,15 +78,16 @@ function Investment({state,navigation}:View) {
             <small>{state.nations[c.originNationId!].name} · {c.headquarters.locality} · {ACTIVITY_BY_ID[c.activityId].name}</small></div>
           <div>{p.stage==='interés'?'Interés privado':p.stage} · {p.opened??p.since}
             <small>{usd(p.spent)} de {usd(p.budget)} · {persons(companyFigures(state,c).employment)} empleos</small>
+            {p.reason&&<small>{p.reason}</small>}
             <progress aria-label={'Ejecución de '+c.name} value={p.spent} max={p.budget}/></div>
         </div>;
       })}
     </section>
-    {capital&&<div className="exch-grid">
+    {capital&&<details><summary>Desglose de la inversión por sector, territorio y origen</summary><div className="exch-grid">
       <Bars title="Ejecución por sector" rows={ECONOMIC_SECTORS.map(id=>({name:SECTOR_LABELS[id],value:capital.sectors[id]}))}/>
       <Bars title="Ejecución territorial" rows={rank(capital.regions,regionName(state),id=>navigation.reference({kind:'region',id}))}/>
       <Bars title="Financiación exterior por origen" rows={rank(capital.origins,id=>state.nations[id].name,id=>navigation.reference({kind:'nation',id}))}/>
-    </div>}
+    </div></details>}
   </>;
 }
 

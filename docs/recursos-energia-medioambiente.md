@@ -139,6 +139,12 @@ La suite comprueba que las cuentas físicas y monetarias concilien, que la asign
 - **Integración de interfaz.** `src/App.tsx` y los componentes `EconomyPanels.tsx`, `MinistryPortfolioWindow.tsx`, `ReferenceWindow.tsx`, `RegionDetails.tsx` y `WorldMap.tsx`.
 - **Documentación.** Este documento se añadió a `docs/`. También se actualizaron visión, principios, arquitectura, simulación, interfaz, mapa, economía territorial, decisiones, roadmap, `README.md` y `AGENTS.md`.
 
+## Pedidos y abastecimiento desde la Fase 7.1
+
+Cada frente de obra solicita materiales con una clave propia y conserva el destino de la entrega. Las inversiones empresariales comparten pedidos proporcionales por grupo y periodo. Los últimos desembolsos comprometidos tienen prioridad entre esas inversiones. Las cantidades ya liquidadas por el balance físico se atribuyen a los socios que las suministraron. Las compras de componentes y otros bienes sin unidad física se registran aparte a precios base.
+
+Las restricciones económicas de cada ruta se convierten a la unidad del producto con su precio. El cambio de proveedores sigue siendo gradual. El hallazgo de una reserva puede motivar una recomendación de Industria. Quedan por decidir la explotación y la financiación. [Comercio](comercio-y-economia-mundial.md) · [Frentes de obra](construccion-infraestructuras.md#capacidad-constructiva-y-frentes)
+
 ## Alcance pendiente
 
 La red interior conserva su resolución agregada. Desde la Fase 7 cada mercado físico tiene precios de compra y venta, máximos y socios. El [comercio exterior](comercio-y-economia-mundial.md) atribuye las cantidades del cierre a las contrapartes. Los [sucesos](acontecimientos.md) pueden revisar reservas y añadir depósitos de campaña. Siguen pendientes almacenamiento, hidrógeno, infraestructura eléctrica detallada, acuerdos avanzados, mantenimiento presupuestario, prospección dirigida e investigación. La hidrología y el inventario ambiental pueden ganar cobertura en fases específicas. Los mapas temáticos y la comparación de mapas de dos fechas se describen en el [Atlas](mapa.md). La incorporación económica de territorios sigue su propia fase.

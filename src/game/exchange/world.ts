@@ -1,3 +1,4 @@
+import { initialBasket } from './demand';
 import { addMonths } from '../calendar';
 import type { GameState, Nation } from '../types';
 import { clamp } from '../policies';
@@ -28,10 +29,11 @@ function profile(n: Nation, seed: number): EconomyAbroad {
 }
 
 export function startExchange(state: GameState): GameState {
-  if (state.exchange) return state;
+  const basket=state.exchange?.basket ?? (state.territorialEconomy && initialBasket(state.territorialEconomy));
+  if (state.exchange) return state.exchange.basket || !basket ? state : {...state,exchange:{...state.exchange,basket}};
   const abroad = Object.fromEntries(Object.values(state.nations).filter(n => n.id !== state.playerNationId)
     .map(n => [n.id, profile(n, state.civic.seed)]));
-  return { ...state, exchange: { abroad, products: [], domestic: {}, agreements: [], last: {}, shocks: [], events: [],
+  return { ...state, exchange: { abroad, basket, products: [], domestic: {}, agreements: [], last: {}, shocks: [], events: [],
     landmarks: {}, history: { monthly: [], annual: [] } } };
 }
 

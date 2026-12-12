@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { exportChanges, laborChanges } from '../game/exchange/explanations';
 import { addMonths } from '../game/calendar';
 import { latestEconomy, unemploymentRate } from '../game/economy/accounts';
 import { SECTOR_LABELS } from '../game/economy/activities';
@@ -39,7 +40,7 @@ function Lines<T extends {date:string}>({title,unit,rows,series,annual,flow=fals
   if(!values.length) return null;
   const lo=Math.min(...values), hi=Math.max(...values);
   const margin=Math.max((hi-lo)*.12,.01);
-  const x=(i:number)=>12+i/Math.max(1,rows.length-1)*476;
+  const x=(i:number)=>68+i/Math.max(1,rows.length-1)*420;
   const y=(v:number)=>106-96*(v-lo+margin)/(hi-lo+2*margin);
   const cursor=Math.min(hover??rows.length-1,rows.length-1);
   const label=(index:number)=>annual?String(Number(rows[index].date.slice(0,4))-(rows[index].date.endsWith('-01-01')?1:0)):flow?monthLabel(rows[index].date):rows[index].date;
@@ -48,13 +49,14 @@ function Lines<T extends {date:string}>({title,unit,rows,series,annual,flow=fals
     <div className="exch-key">{series.map(([name],i)=><span key={name} style={{color:palette[i]}}>
       {['━','┄','┈','–·','━·','┅'][i]} {name} <b>{quantity(points[i][cursor],2)}</b></span>)}</div>
     {rows.length<2?<small>La tendencia aparecerá tras el próximo cierre.</small>:<>
-    <svg viewBox="0 0 500 116" role="img" aria-label={title+' en '+unit}
+    <svg viewBox="0 0 500 116" preserveAspectRatio="none" role="img" aria-label={title+' en '+unit}
       onMouseLeave={()=>setHover(undefined)} onMouseMove={e=>{
         const rect=e.currentTarget.getBoundingClientRect();
-        setHover(Math.max(0,Math.round(((e.clientX-rect.left)/rect.width*500-12)/476*(rows.length-1))));
+        setHover(Math.max(0,Math.round(((e.clientX-rect.left)/rect.width*500-68)/420*(rows.length-1))));
       }}>
-      {[lo,(lo+hi)/2,hi].map((v,i)=><line key={i} x1={12} x2={488} y1={y(v)} y2={y(v)} stroke="#ffffff22"/>)}
-      {lo<0&&hi>0&&<line x1={12} x2={488} y1={y(0)} y2={y(0)} stroke="#ffffff80"/>}
+      {(lo===hi?[lo]:[lo,(lo+hi)/2,hi]).map((v,i)=><g key={i}><line x1={68} x2={488} y1={y(v)} y2={y(v)} stroke="#ffffff38"/>
+        <text x="60" y={y(v)+4} textAnchor="end" fill="#d2dee7" fontSize="12">{quantity(v,Math.abs(v)>999?0:2)}</text></g>)}
+      {lo<0&&hi>0&&<line x1={68} x2={488} y1={y(0)} y2={y(0)} stroke="#ffffff80"/>}
       <line x1={x(cursor)} x2={x(cursor)} y1={4} y2={111} stroke="#ffffff66"/>
       {points.map((list,i)=><g key={i}><polyline stroke={palette[i]} strokeWidth={2.5} fill="none" strokeLinejoin="round"
         strokeDasharray={['','7 4','2 3','8 3 2 3','12 4','5 2'][i]} points={list.map((v,k)=>x(k)+','+y(v)).join(' ')}/>
@@ -72,8 +74,26 @@ const total=(v:number[])=>v.reduce((s,n)=>s+n,0);
 const exported=(p:Period)=>p.goodsOut+p.servicesOut;
 const imported=(p:Period)=>p.goodsIn+p.servicesIn;
 const money='mil millones USD';
+const sectorMetrics={share:'Peso en el VAB real',output:'VAB real anualizado',employment:'Empleo',investment:'Inversión ejecutada',exports:'Exportaciones',imports:'Importaciones'};
+type SectorMetric=keyof typeof sectorMetrics;
+function Explanation({state,id}:{state:GameState;id:string}) {
+  const change=laborChanges(state), price=state.territorialEconomy?.priceDrivers;
+  const exports=exportChanges(state).filter(x=>Math.abs(x.delta)>.0005);
+  const signed=(n:number,d=0)=>(n>0?'+':'')+quantity(n,d);
+  if(id==='empleo' && change) return <p className="exch-note">Variación mensual del paro en personas · {signed(change.unemployed)}.
+    {' '}Población activa {signed(change.active)} y ocupación {signed(change.employed)}. Quedan {quantity(change.vacancies,0)} vacantes.
+    {' '}Consulte el desglose por cualificación y región para localizar posibles desajustes.</p>;
+  if(id==='economia' && price) return <p className="exch-note">Presiones del último cierre sobre la inflación, en puntos porcentuales antes de límites.
+    {' '}Escasez {signed(price.scarcity,3)} · Comercio {signed(price.trade,3)} · Disipación de impactos {signed(price.persistence,3)}.
+    {' '}Los cambios de política y los sucesos del mes también influyen en la tasa.</p>;
+  if(id==='comercio' && exports.length) return <p className="exch-note">Mayores variaciones mensuales de exportación · {exports.slice(0,3).map(({sector,delta})=>
+    SECTOR_LABELS[sector]+' '+signed(delta*1000,1)+' M USD').join(' · ')}</p>;
+  return null;
+}
 export function IndicatorTrends({state,id}:{state:GameState;id:string}) {
   const [years,setYears]=useState(1);
+  const [metric,setMetric]=useState<SectorMetric>('share');
+  const [focus,setFocus]=useState('');
   const e=state.territorialEconomy, h=state.exchange?.history;
   if(!e||!h) return null;
   const annual=years!==1&&years!==-1, months=years===-1?24:12;
@@ -90,6 +110,24 @@ export function IndicatorTrends({state,id}:{state:GameState;id:string}) {
     Math.max(.001,total(Object.values(row.national.sectors).map(x=>x.realValueAdded)));
   const pop=Object.values(e.regions).map(r=>r.population);
   const persons=(v:number)=>quantity(v,0);
+  const sectorChart=()=>{
+    const chosen=ECONOMIC_SECTORS.filter(s=>!focus||s===focus);
+    const flows=data.filter(row=>row.sectors);
+    return <div className="exch-wide">
+      <div className="exch-axis"><strong>Transformación productiva</strong>
+        <select aria-label="Magnitud sectorial" className="civic-select" value={metric} onChange={e=>setMetric(e.target.value as SectorMetric)}>
+          {Object.entries(sectorMetrics).map(([k,name])=><option key={k} value={k}>{name}</option>)}</select>
+        <select aria-label="Enfoque sectorial" className="civic-select" value={focus} onChange={e=>setFocus(e.target.value)}>
+          <option value="">Los seis sectores</option>{ECONOMIC_SECTORS.map(s=><option key={s} value={s}>{SECTOR_LABELS[s]}</option>)}</select>
+      </div>
+      {metric==='share'||metric==='output'||metric==='employment'
+        ? trend(sectorMetrics[metric],metric==='share'?'% del VAB real':metric==='output'?money+' constantes':'miles de personas',
+          chosen.map(s=>[SECTOR_LABELS[s],r=>metric==='share'?ratio(r,s):metric==='output'?r.national.sectors[s].realValueAdded:r.national.sectors[s].employed/1000]))
+        : flows.length?<Lines<Period> title={sectorMetrics[metric]} unit={money+' corrientes'} annual={annual} flow rows={flows}
+          series={chosen.map(s=>[SECTOR_LABELS[s],(r:Period)=>r.sectors![metric][s]])}/>:<p>Sin cierres con desglose sectorial para este periodo.</p>}
+      <p className="civic-muted">Un sector puede crecer en términos reales y perder peso si el resto crece más rápido. Seleccione un sector para ajustar la escala.</p>
+    </div>;
+  };
   const chart=()=>{
     switch(id) {
       case 'comercio': return <>
@@ -106,7 +144,7 @@ export function IndicatorTrends({state,id}:{state:GameState;id:string}) {
         {trend('Crecimiento del PIB','% anualizado',[['Real',p=>p.national.growth]])}
         {line('Inflación','% anual',[['Precios',p=>p.inflation]],false)}
         {sectors('Composición actual del VAB real',s=>ratio(economy,s),v=>quantity(v)+' %')}
-        <div className="exch-wide">{trend('Transformación productiva','% del VAB real',ECONOMIC_SECTORS.map(s=>[SECTOR_LABELS[s],r=>ratio(r,s)]))}</div></>;
+        {sectorChart()}</>;
       case 'demografia': return <>
         {trend('Población','millones de personas',[['Habitantes',p=>p.national.population/1e6]])}
         {trend('Migración exterior','personas',[['Entradas',p=>p.national.flows.immigration],['Salidas',p=>p.national.flows.emigration]],true)}
@@ -129,6 +167,7 @@ export function IndicatorTrends({state,id}:{state:GameState;id:string}) {
     }
   };
   return <div className="exch-trends">
+    <Explanation state={state} id={id}/>
     <div className="exch-axis"><strong>Evolución</strong>
     <select className="civic-select" aria-label="Periodo histórico" value={years} onChange={event=>setYears(+event.target.value)}>
       <option value={1}>Último año · meses</option>

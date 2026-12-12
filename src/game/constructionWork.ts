@@ -12,7 +12,8 @@ import { companyDirector, underPublicControl } from './enterprises/queries';
 import { privateFramework } from './enterprises/rules';
 
 const GRADES = [0, 1, 2] as const;
-const CREW_SHARE = .23;
+import { clamp } from './policies';
+import type { EconomicContext } from './exchange/types';
 export const isOpenProject = ({ status }: ConstructionProject) => status !== 'finalizado' && status !== 'cancelado';
 export const projectTerritory = (project: ConstructionProject) => project.ministry === 'transporte'
   ? project.asset.territory ?? project.asset.points
@@ -52,7 +53,25 @@ export function workInputs(money: number, civil = false) {
   };
 }
 
+export interface WorkFront {
+  regionId:string;
+  share:number;
+  progress:number;
+  rate:number;
+  spent:number;
+  required:number;
+  labor:number;
+  supply:number;
+  delay?:string;
+}
+
+interface PlannedFront {
+  regionId:string; share:number; progress:number; labor:number;
+  orderId:string; rate:number; workers:Counts; blocked:boolean;
+}
+
 export interface WorkAllocation {
+  fronts:PlannedFront[];
   id: string;
   work: number;
   labor: number;
@@ -63,11 +82,39 @@ export interface WorkAllocation {
   territorialBlock: boolean;
 }
 
+export function constructionCapacity(state:GameState,id:string) {
+  const region=state.territorialEconomy?.regions[id];
+  const staff:Counts=[0,0,0];
+  let capacity=0, equipment=0, demand=0, investment=0, orders=0;
+  for(const [key,row] of Object.entries(region?.activities??{})) {
+    if(ACTIVITY_BY_ID[key].sector!=='construccion') continue;
+    const people=employment(row);
+    for(const grade of GRADES) staff[grade]+=people[grade];
+    capacity+=row.capacity;
+    demand+=row.demand;
+    orders+=Math.max(0,row.demand-(row.baseDemand??row.demand));
+    equipment+=row.capacity*row.productivity*(row.supplyFactor??1);
+    investment+=state.enterprises?.investment[id]?.[key]?.capacity??0;
+  }
+  const efficiency=clamp(equipment/Math.max(.001,capacity),.45,1.65);
+  // Construction outside the project book still employs part of the workforce.
+  const share=clamp(.17+.09*efficiency+.34*Math.max(0,1-demand/Math.max(.001,capacity))
+    +.62*orders/Math.max(.001,capacity)+Math.min(.10,6*investment/Math.max(.001,capacity)),.12,.54);
+  return {staff,efficiency,available:staff.map(n=>Math.floor(n*share)) as Counts};
+}
 export function crewPool(state: GameState, id: string): Counts {
-  return Object.entries(state.territorialEconomy?.regions[id]?.activities ?? {}).reduce<Counts>((pool, [activity, row]) => {
-    if (ACTIVITY_BY_ID[activity]?.sector === 'construccion') for (const grade of GRADES) pool[grade] += employment(row)[grade];
-    return pool;
-  }, [0, 0, 0]).map(value => Math.floor(value * CREW_SHARE)) as Counts;
+  return constructionCapacity(state,id).available;
+}
+
+// Orders affect vacancies and the subsequent investment decision. Actual teams come from the previous payroll.
+export function constructionDemand(state:GameState,context:EconomicContext,requests:Record<string,number>) {
+  for(const [id,required] of Object.entries(requests)) {
+    const {staff}=constructionCapacity(state,id);
+    const pressure=clamp(required/Math.max(1,staff[0]+staff[1]+staff[2]),0,.35);
+    for(const [key,signal] of Object.entries(context.signals[id]??{})) {
+      if(ACTIVITY_BY_ID[key].sector==='construccion') signal.demand+=pressure;
+    }
+  }
 }
 
 /** Reserve the maximum executable work once, in approval order. Scarce inputs settle afterwards. */
@@ -75,8 +122,10 @@ export function planConstructionMonth(state: GameState, additional?: Constructio
   let funds = Math.max(0, state.nations[state.playerNationId]?.treasury ?? 0);
   const pools = new Map<string, Counts>();
   const sponsors = new Map<string, number>();
+  const requests:Record<string,number>={};
   const allocations: WorkAllocation[] = [];
   const orders: Demand[] = [];
+  const capacities=new Map<string,ReturnType<typeof constructionCapacity>>();
   const projects = (state.construction?.projects ?? []).filter(project => isOpenProject(project)
     && project.status !== 'suspendido' && (additional || project.approved < state.currentDate));
   if (additional) projects.push(additional);
@@ -85,43 +134,56 @@ export function planConstructionMonth(state: GameState, additional?: Constructio
     const privateFunds = project.sponsorCompanyId ? sponsors.get(project.sponsorCompanyId) ??
       (company && company.status !== 'cerrada' && (underPublicControl(company) || privateFramework(state, company.activityId).lawful) ? company.balance.cash : 0) : undefined;
     const availableFunds = privateFunds ?? funds;
-    const territorialBlock = !projectTerritory(project).every(unit => constructionControl(state, unit));
-    const shares = projectRegionShares(project);
-    const available: Counts = [0, 0, 0];
-    let labor = 1;
-    for (const { regionId, share } of shares) {
-      const pool = pools.get(regionId) ?? crewPool(state, regionId);
-      pools.set(regionId, pool);
-      for (const grade of GRADES) {
-        const required = project.workers[grade] * share;
-        if (required > 0) {
-          labor = Math.min(labor, pool[grade] / required);
-          available[grade] += Math.min(required, pool[grade]);
-        }
-      }
-    }
+    const shares=projectRegionShares(project);
+    const available:Counts=[0,0,0];
     const administration = company ? .58 + (companyDirector(state, company)?.competence ?? 50) * .004
       : ministryManagement(state.civic, project.ministry).effectiveness / 100;
-    const funding = Math.min(1, availableFunds / (project.cost / project.months));
-    const work = territorialBlock ? 0 : Math.min(1 - project.progress, labor * administration / project.months, availableFunds / project.cost);
-    const staffing = [];
-    if (work > 0) {
-      if (project.sponsorCompanyId) sponsors.set(project.sponsorCompanyId, Math.max(0, availableFunds - work * project.cost));
-      else funds = Math.max(0, funds - work * project.cost);
-      for (const { regionId, share } of shares) {
-        const pool = pools.get(regionId)!;
-        const workers = project.workers.map((count, grade) => {
-          const assigned = Math.min(pool[grade], count * share * work * project.months / administration);
-          pool[grade] -= assigned;
-          return assigned;
-        }) as Counts;
-        staffing.push({ regionId, workers });
-        orders.push({ regionId, use: 'industry', sector: 'construccion', projectId: project.id, ...projectInputs(project, work * share) });
+    const fronts:PlannedFront[]=shares.map(({regionId,share})=>{
+      const progress=project.fronts?.find(f=>f.regionId===regionId)?.progress??project.progress;
+      const blocked=projectTerritory(project).some(unit=>unit.regionId===regionId&&!constructionControl(state,unit));
+      if(!capacities.has(regionId)) capacities.set(regionId,constructionCapacity(state,regionId));
+      const {available:crew,efficiency}=capacities.get(regionId)!;
+      const pool=pools.get(regionId)??crew;
+      pools.set(regionId,pool);
+      let labor=1;
+      const workers=project.workers.map((n,grade)=>{
+        const required=progress>=1 ? 0 : n*share;
+        if(required>0) labor=Math.min(labor,pool[grade]/required);
+        available[grade]+=Math.min(required,pool[grade]);
+        return required;
+      }) as Counts;
+      const rate=blocked?0:Math.min(1-progress,labor*efficiency*administration/project.months);
+      return {regionId,share,progress,blocked,labor,rate,workers,
+        orderId:shares.length>1 ? project.id+'/'+regionId : project.id};
+    });
+    const planned=fronts.reduce((sum,f)=>sum+f.rate*f.share,0);
+    const funding=planned>0?clamp(availableFunds/(project.cost*planned),0,1):1;
+    let work=0;
+    for(const front of fronts) {
+      const {regionId,workers,share}=front;
+      const pool=pools.get(regionId)!;
+      const speed=capacities.get(regionId)!.efficiency*administration;
+      if(!front.blocked && availableFunds>0)
+        requests[regionId]=(requests[regionId]??0)+workers.reduce((s,n)=>s+n,0)*funding;
+      front.rate*=funding;
+      work+=share*front.rate;
+      for(const grade of GRADES) {
+        const used=Math.min(pool[grade],workers[grade]*front.rate*project.months/Math.max(.001,speed));
+        pool[grade]-=used;
+        workers[grade]=used;
       }
+      if(front.rate>0) orders.push({regionId,use:'industry',sector:'construccion',projectId:front.orderId,
+        ...projectInputs(project,front.rate*share)});
     }
-    allocations.push({ id: project.id, work, labor, funding, administration, staffing, territorialBlock, workersAvailable: available });
+    if(project.sponsorCompanyId) sponsors.set(project.sponsorCompanyId,Math.max(0,availableFunds-work*project.cost));
+    else funds=Math.max(0,funds-work*project.cost);
+    const pending=fronts.filter(f=>f.progress<1);
+    const labor=Math.min(1,...pending.map(f=>f.labor));
+    const territorialBlock=pending.length>0&&pending.every(f=>f.blocked);
+    const staffing=fronts.map(({regionId,workers})=>({regionId,workers}));
+    allocations.push({id:project.id,work,labor,funding,administration,staffing,territorialBlock,workersAvailable:available,fronts});
   }
-  return { allocations, orders, pools };
+  return { allocations, orders, pools, requests };
 }
 
 export function estimateConstructionWork(state: GameState, project: ConstructionProject) {
@@ -141,11 +203,31 @@ export function estimateConstructionWork(state: GameState, project: Construction
     const flow = record.materials[id];
     return flow ? coverage(needed, flow.unused, flow.exports, flow.imports, flow.demand, flow.served) : 1;
   }));
-  const rate = allocation.work * materialSupply;
+  const potential = Math.min(...allocation.fronts.map(f=>f.rate))*materialSupply;
   const committed = (state.construction?.projects ?? []).filter(item => isOpenProject(item) && item.status !== 'suspendido')
     .reduce((sum, item) => sum + item.cost - item.spent, 0);
   const fundingCoverage = Math.max(0, Math.min(1, (state.nations[state.playerNationId]?.treasury ?? 0) / (committed + project.cost)));
+  const rate=fundingCoverage<1 && !project.sponsorCompanyId ? 0 : potential;
   return { ...allocation, materialSupply, fundingCoverage, rate, months: rate > 1e-8 ? Math.ceil(1 / rate) : undefined };
+}
+
+export function settleFronts(project:ConstructionProject,allocation:WorkAllocation,supply:Record<string,number>) {
+  const volume=project.workVolume??project.workers.reduce((a,b)=>a+b,0)*project.months;
+  const fronts:WorkFront[]=allocation.fronts.map(f=>{
+    const delivered=f.rate>0?supply[f.orderId]??0:1;
+    const work=f.rate*delivered;
+    const progress=f.progress+work>=1-1e-10?1:f.progress+work;
+    const old=project.fronts?.find(p=>p.regionId===f.regionId);
+    const rate=work>0 && old?.rate ? old.rate*.55+work*.45 : work;
+    const delay=progress===1?undefined:f.blocked?'Control territorial':allocation.funding<.95?'Financiación':
+      f.labor<.95?'Personal cualificado':delivered<.95?'Abastecimiento':allocation.administration<.65?'Capacidad de gestión':undefined;
+    return {regionId:f.regionId,share:f.share,progress,rate,spent:progress*f.share*project.cost,
+      required:volume*f.share,labor:f.labor,supply:delivered,delay};
+  });
+  const delays=[...new Set(fronts.flatMap(f=>f.delay?[f.delay]:[]))];
+  const progress=fronts.reduce((n,f)=>n+f.share*f.progress,0);
+  const remaining=Math.max(0,...fronts.map(f=>f.progress===1?0:f.rate>0?(1-f.progress)/f.rate:Infinity));
+  return {fronts,progress,delays,remaining};
 }
 
 export function workDue(date: string, remaining: number, rate: number) {
