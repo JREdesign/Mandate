@@ -37,6 +37,7 @@ No se debe trasladar todo el documento a un único prompt de implementación. Co
 14. [Registro de decisiones y cuestiones abiertas](#14-registro-de-decisiones-y-cuestiones-abiertas)
 15. [Escenarios de validación](#15-escenarios-de-validación)
 16. [Identidad visual, envejecimiento y ciclo vital de los personajes](#16-identidad-visual-envejecimiento-y-ciclo-vital-de-los-personajes)
+17. [Banderas, identidad gráfica y ambientación visual](#17-banderas-identidad-gráfica-y-ambientación-visual)
 
 ---
 
@@ -927,6 +928,78 @@ El generador visual puede integrarse como paquete independiente del futuro redis
 9. Medir carga, caché, renderizado y tamaño del guardado en vistas con muchas personalidades y campañas de varias décadas.
 
 **Principio de diseño:** Las personas de Mandate no son retratos estáticos ni titulares eternos. Tienen una identidad reconocible, una trayectoria, envejecen, pueden desaparecer y dejan una historia tras de sí.
+
+---
+
+## 17. Banderas, identidad gráfica y ambientación visual
+
+**Estado:** dirección artística futura acordada; soluciones técnicas propuestas, pendientes de los recursos definitivos y de pruebas de rendimiento. No forma parte de Hacienda ni autoriza cambios funcionales en la fase actual. Complementa los apartados 10 (identidad nacional modificable) y 16 (retratos y ciclo vital).
+
+### 17.1. Banderas nacionales y regionales
+
+**Acordado.** Ampliar la identidad visual de los territorios mediante banderas regionales y conservar las banderas reales de las naciones existentes. Las banderas servirán para fichas territoriales, representantes regionales, noticias, acontecimientos políticos, referéndums y futuras transformaciones de soberanía.
+
+**Referencia comprobada:** en el árbol del repositorio del commit 85bb5b7de787e0e1f41c3e5459c73fdddb918511, public/flags/ contiene 235 SVG con un total de 1.629.318 bytes (1,63 MB decimales; unos 6,9 KB por archivo de media). A ese peso medio, 19 nuevas banderas ocuparían unos 132 KB y 5.000 unos 34,7 MB. Son extrapolaciones de almacenamiento, no medidas de memoria, descarga inicial ni rendimiento gráfico.
+
+**Propuesta:** comenzar con las 19 regiones del escenario español, ampliando el repertorio con los países jugables. Utilizar archivos SVG individuales para las banderas oficiales, evitando aproximaciones procedurales innecesarias. Verificar los símbolos y la procedencia de los recursos; algunas regiones no tienen bandera oficial y pueden necesitar un distintivo neutro o no mostrar ninguno. Asociar el recurso gráfico a la identidad estable del territorio, no únicamente a su nombre actual.
+
+### 17.2. Generador modular de banderas
+
+Jorge prevé comenzar a desarrollar un generador independiente de banderas SVG, siguiendo el precedente de Nomenclátor y del editor de retratos. Su utilidad principal será la creatividad y las posibilidades de transformación del mundo, no el ahorro de espacio en disco.
+
+**Propuesta de diseño:** combinar un catálogo reutilizable de composiciones geométricas (franjas, cruces, diagonales, triángulos, cuarteles y fondos lisos), paletas de colores, símbolos y posiciones. Las piezas podrán tener variantes de escala, repetición y color, con reglas básicas de contraste y compatibilidad. El editor independiente puede ofrecer más opciones que las que finalmente necesite el juego.
+
+Usos candidatos:
+
+- Nuevas naciones y cambios de bandera mediante los procedimientos constitucionales vigentes.
+- Territorios de nueva creación y entidades ficticias que necesiten un símbolo propio.
+- Movimientos políticos, partidos, asociaciones, sindicatos y organizaciones, compartiendo piezas cuando sea útil sin confundir banderas con logotipos o escudos.
+- Una región que se independiza puede conservar inicialmente su bandera regional como enseña nacional, si encaja con el contexto; no se debe imponer un nuevo símbolo aleatorio.
+
+**Arquitectura híbrida propuesta:** SVG auténticos para entidades reales; generador procedural para identidades ficticias; personalización de símbolos conforme al marco institucional. Conservar configuraciones compactas con identificadores de piezas estables, colores, proporciones y versión. Generar solo cuando se crea o modifica la identidad, utilizando la semilla de campaña cuando proceda y reutilizando el resultado. La importación de SVG propios es una posibilidad pendiente, sujeta a validación y aislamiento de contenido activo o referencias externas. Mantener el historial de símbolos si cambia la identidad nacional.
+
+No se ha revisado todavía el futuro editor ni se ha elegido el contrato definitivo. Cuando Jorge entregue sus fuentes, seleccionar su lógica y recursos útiles sin trasladar necesariamente toda la interfaz al juego. No desarrollar un editor heráldico complejo como requisito previo.
+
+### 17.3. Biblioteca gráfica y flavor del juego
+
+**Acordado.** El futuro remozado artístico debe ir más allá de cambiar los controles de una aplicación de gestión. Mandate debe adquirir una identidad de videojuego y utilizar recursos gráficos para aportar ambiente, personalidad y satisfacción al observar las consecuencias de las decisiones.
+
+El trabajo gráfico de Jorge, especialmente la ilustración editorial sin contornos de los retratos, será una referencia para construir un lenguaje visual coherente. No se fija todavía una paleta, una tipografía ni un diseño definitivo de interfaz.
+
+Repertorios candidatos:
+
+- Banderas nacionales y regionales, retratos y emblemas.
+- Iconografía propia de ministerios, recursos, acciones e indicadores.
+- Infraestructuras, edificios, industrias, vehículos y elementos cartográficos.
+- Ilustraciones editoriales para noticias y acontecimientos: aperturas y cierres empresariales, inauguraciones, cumbres, descubrimientos científicos, movilizaciones, elecciones y otros sucesos.
+- Bienes personales, propiedades, condecoraciones y reconocimientos de las futuras mecánicas correspondientes.
+
+Las ilustraciones pueden ser piezas diseñadas individualmente o composiciones a partir de recursos reutilizables (personas, maquinaria, mobiliario, vegetación, edificios). No es obligatorio que todo sea procedural ni que todos los sucesos tengan ilustración exclusiva. Reutilizar varias variantes por temática, seleccionadas de forma coherente con el hecho narrado, sin introducir información que la noticia no confirme.
+
+El flavor visual no necesita convertirse en nuevas obligaciones de gestión ni en un sistema de bonificaciones. Puede enriquecer la prensa, las fichas, las reuniones y los acontecimientos existentes. La jerarquía informativa, la legibilidad y el acceso a las actuaciones siguen siendo prioritarios.
+
+### 17.4. Rendimiento gráfico conjunto
+
+**Propuesta técnica.** La biblioteca de recursos y la cantidad de elementos simultáneamente visibles son costes distintos. No cargar todas las banderas, retratos e ilustraciones al inicio de cada campaña.
+
+- Mantener los SVG estáticos como recursos independientes y cargarlos bajo demanda con caché del navegador.
+- Componer retratos y banderas procedurales fuera del bucle de simulación, con caché acotada y resultados persistentes.
+- Optimizar archivos cuando sea necesario (por ejemplo, con SVGO), conservando el aspecto, las proporciones, los identificadores y las referencias internas.
+- Limitar filtros, máscaras complejas y efectos costosos cuando las mediciones lo aconsejen; evitar colisiones de identificadores en SVG integrados en una misma vista.
+- Mostrar únicamente los elementos necesarios en listados y capas cartográficas extensas; considerar virtualización si existe un problema medido.
+- No guardar copias completas de recursos estáticos en cada entidad o partida; referenciarlos por identificadores persistentes.
+- Medir por separado descarga inicial, tamaño de distribución, memoria, coste de composición, tiempo de renderizado, fluidez del mapa y velocidad de la simulación con el conjunto gráfico integrado.
+
+No existen todavía comparativas de rendimiento entre banderas estáticas y procedurales ni mediciones conjuntas con los futuros retratos. No garantizar un impacto nulo ni establecer un límite arbitrario de recursos antes de medir. Los SVG son adecuados para muchos recursos vectoriales, pero no es obligatorio utilizarlos en ilustraciones cuya complejidad favorezca otro formato.
+
+### 17.5. Alcance y criterio de diseño
+
+Integrar primero los recursos disponibles que mejoren la experiencia; reservar el rediseño artístico integral y los generadores definitivos para sus fases correspondientes. El arte debe apoyar la comprensión, la narrativa y el placer de observar el país, sin competir con el funcionamiento de los sistemas.
+
+**Principios de diseño:**
+
+- La simulación dará profundidad al mundo; el trabajo gráfico le dará personalidad.
+- Un juego al que puedas dedicar mil horas para dominarlo, pero que puedas empezar a disfrutar desde los primeros diez minutos.
 
 ---
 
