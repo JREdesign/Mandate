@@ -110,7 +110,7 @@ El orden posterior a la Fase 8 sigue abierto. Siguen abiertos ciencia e investig
 
 ## Futuras ampliaciones
 
-La vulnerabilidad política, la protección presidencial, la retirada de apoyo del partido y las posibles condiciones de final de partida quedan como [diseño futuro](mandate-brainstorming-poder-territorio-identidad.md#16-vulnerabilidad-protección-presidencial-y-final-de-partida). Se mantiene la continuidad en oposición.
+La vulnerabilidad política, la protección presidencial, la retirada de apoyo del partido y las posibles condiciones de final de partida quedan como [diseño futuro](mandate-brainstorming-poder-territorio-identidad.md#18-vulnerabilidad-protección-presidencial-y-final-de-partida). Se mantiene la continuidad en oposición.
 
 - Ampliar repertorios y convenciones para los países que se incorporen. Estudiar reglas propias para asociaciones, sindicatos, partidos, medios, instituciones, organizaciones internacionales o clandestinas y localidades. [Identidades](generacion-de-identidades.md#ampliación-y-límites)
 

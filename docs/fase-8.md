@@ -76,7 +76,7 @@ En una prueba preliminar de cierres mensuales, indexar insuficientemente los cos
 
 Las leyes mantienen debate, resolución y consecuencias públicas. La financiación de carteras, la deuda y las cancelaciones remiten noticias y reacciones con referencias. Las actuaciones ya cubiertas por obras y empresas conservan sus propios anuncios. Las señales de cierre priorizan los problemas detectados y evitan noticias por cada recibo.
 
-Se distinguen la posición ideológica, los intereses organizativos, las relaciones y la situación de la economía. La penalización por impagos varía con su cuantía, persistencia, desempleo, inflación y responsabilidad. La continuidad en oposición sigue disponible. El [diseño de vulnerabilidad personal](mandate-brainstorming-poder-territorio-identidad.md#16-vulnerabilidad-protección-presidencial-y-final-de-partida) queda fuera de la simulación actual.
+Se distinguen la posición ideológica, los intereses organizativos, las relaciones y la situación de la economía. La penalización por impagos varía con su cuantía, persistencia, desempleo, inflación y responsabilidad. La continuidad en oposición sigue disponible. El [diseño de vulnerabilidad personal](mandate-brainstorming-poder-territorio-identidad.md#18-vulnerabilidad-protección-presidencial-y-final-de-partida) queda fuera de la simulación actual.
 
 ## 13. Iniciativas
 
