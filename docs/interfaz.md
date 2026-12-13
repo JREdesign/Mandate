@@ -11,6 +11,7 @@ La interfaz superpone paneles y controles sobre el mapa. El tema compartido est�
 | Tipografía | DM Sans para la interfaz, Cinzel para la tipografía de presentación con clase `font-display` y Georgia en el estilo serif del proyecto. Las cifras alineadas usan IBM Plex Mono con números tabulares en `font-mono-num`. |
 | Iconografía | Lucide en controles y menús. Parlamento tiene un símbolo de hemiciclo en el menú y un gráfico por escaños en su vista. Las capitales tienen un símbolo de ciudad distintivo. |
 | Retratos y logotipos | `ContactPortrait` y `ContactCard` muestran retratos o una silueta. `AffiliationLogo` y `NationFlag` reutilizan los distintivos y sus datos básicos al pasar el ratón o enfocar el icono. |
+| Banderas | Las banderas compactas ocupan un espacio apaisado sin marco. Las banderas destacadas y las enseñas con silueta propia se muestran completas. |
 | Barras y tendencias | Barra de popularidad con factores y repercusiones en puntos porcentuales, preocupación con tendencia y satisfacción por asunto, distribución ideológica por tramos y desgloses de gasto en las carteras. |
 | Teletipo y crónica | La franja bajo la barra superior anuncia las últimas noticias. La crónica permite filtrar el ámbito y ampliar el despacho, que enlaza a fichas relacionadas. |
 
@@ -98,6 +99,10 @@ Las recomendaciones aparecen en **Mensajes privados** y conservan su propio expe
 | Ciencia → Modernización | Puestos de cualificación alta, reparto en los cinco niveles y fichas de instalaciones. |
 
 Las fichas indican la unidad, si el corte es una proyección o un periodo cerrado, y cuándo una ubicación o reserva es estimada. [Modelo físico y fuentes](recursos-energia-medioambiente.md)
+
+## Fichas nacionales
+
+**Internacional → Países** abre la consulta desde el directorio, los enlaces, la bandera nacional de la barra superior y el botón **Ver país** del mapa. En la ventana regional, la bandera del país abre esa misma ficha y aparece encima de la bandera de la región. La ficha nacional ordena la bandera grande y los datos de identidad, las regiones, el responsable ejecutivo y la situación nacional. Las regiones se pueden desplegar y localizar en el mapa. El titular enlaza su ficha personal y, cuando se trata de otra persona, permite abrir la agenda con el interlocutor seleccionado. Las cifras extranjeras usan agregados de campaña y conservan la consulta comercial. [Fase 8.1](fase-8.1.md#fichas-nacionales)
 
 ## Indicadores y unidades
 

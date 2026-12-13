@@ -412,6 +412,10 @@ function buildInitialNations(): Record<string, Nation> {
   return nations;
 }
 
+export function scenarioGovernmentForm(nation: Pick<Nation, 'id'> & Partial<Pick<Nation, 'ideology'>>) {
+  return DETAILED_NATIONS.some(profile => profile.id === nation.id) ? nation.ideology : undefined;
+}
+
 export function createInitialGameState(
   phase: GameState['phase'] = 'title',
   campaignSeed?: number

@@ -45,6 +45,7 @@ import { NationFlag } from './NationFlag';
 interface TopHudBarProps {
   finance?: import('../game/finance/types').Finance;
   onFinance?: () => void;
+  onOpenCountry: () => void;
   player: Nation;
   atlas: LoadedWorldAtlas | null;
   nations: Record<string, Nation>;
@@ -156,7 +157,7 @@ function DueAgendaNotice({ events, dateLabel, meeting, stoppedEarlyForEvent, onD
 }
 
 export const TopHudBar: React.FC<TopHudBarProps> = ({
-  finance, onFinance,
+  finance, onFinance, onOpenCountry,
   player,
   atlas,
   nations,
@@ -256,22 +257,18 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           data-testid="top-nation-bar"
           className="flex items-center gap-2.5 shrink-0"
         >
-          <div className="flex items-center gap-2">
-            <NationFlag
-              nation={player}
-              focusable
-              size="lg"
-              className="h-8 w-12"
-            />
-            <div className="leading-tight">
-              <div className="font-display text-sm font-semibold tracking-wide text-mandate-text whitespace-nowrap">
+          <button type="button" className="group flex cursor-pointer items-center gap-2 text-left"
+            aria-label={`Ver ficha de ${player.name}`} onClick={onOpenCountry}>
+            <NationFlag nation={player} size="lg" />
+            <span className="block leading-tight">
+              <span className="block whitespace-nowrap font-display text-sm font-semibold tracking-wide text-mandate-text group-hover:text-mandate-accent">
                 {player.name}
-              </div>
-              <div className="text-[11px] text-mandate-muted whitespace-nowrap">
+              </span>
+              <span className="block whitespace-nowrap text-[11px] text-mandate-muted">
                 {player.capital}
-              </div>
-            </div>
-          </div>
+              </span>
+            </span>
+          </button>
 
           <button
             type="button"
@@ -281,7 +278,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
             className="map-control flex h-8 items-center gap-1 px-2 text-xs whitespace-nowrap"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span className="hidden min-[80rem]:inline">Inicio</span>
+            <span className="hidden min-[82rem]:inline">Inicio</span>
           </button>
         </div>
 

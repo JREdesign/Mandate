@@ -200,7 +200,7 @@ export function buildWorldRegionsAtlas(
 }
 
 /**
- * Returns the sovereign nationId currently controlling a given region.
+ * Returns the effective controller of a unit, independently of its original nation.
  * A unit override takes priority over an inherited parent override and the national controller.
  */
 export function getRegionControllerId(
@@ -216,6 +216,27 @@ export function getRegionControllerId(
   if (inherited && nations[inherited]) return inherited;
   const origNation = nations[region.nationId];
   return origNation?.controllerId ?? region.nationId;
+}
+
+export function regionControllersFor(region: MapRegionMeta, atlas: LoadedWorldAtlas,
+  state: Pick<GameState, 'regionControllers' | 'nations'>) {
+  const provinces = atlas.provincesByRegionId[region.id];
+  const control = new Map<string, number>();
+  for (const unit of provinces?.length ? provinces : [region]) {
+    const id = getRegionControllerId(unit, state.regionControllers, state.nations);
+    control.set(id, (control.get(id) ?? 0) + 1);
+  }
+  return control;
+}
+
+export function countryRegions(nationId: string, atlas: LoadedWorldAtlas,
+  state: Pick<GameState, 'regionControllers' | 'nations'>) {
+  const hasChanges = Object.keys(state.regionControllers).length > 0 ||
+    Object.values(state.nations).some(nation => nation.controllerId !== nation.id);
+  const candidates = hasChanges ? atlas.regions : atlas.regionsByOriginalNation[nationId] ?? [];
+  return candidates.map(region => ({ region, controllers: regionControllersFor(region, atlas, state) }))
+    .filter(({ region, controllers }) => region.nationId === nationId || controllers.has(nationId))
+    .sort((a, b) => a.region.name.localeCompare(b.region.name, 'es'));
 }
 
 export function resolveMapTerritory(

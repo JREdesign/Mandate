@@ -82,6 +82,8 @@ La tecnología nacional facilita operar equipos modernos con personal y conocimi
 
 ## Interfaz, históricos y persistencia
 
+Se conservan hasta 24 balances mensuales y 30 ejercicios cerrados. La proyección inicial mantiene una consulta propia. Las reservas actuales, las instalaciones y el acumulador abierto siguen disponibles para el siguiente cierre. [Conservación de históricos](fase-8.1.md#conservación-de-históricos).
+
 El maletín de empresa indica su sede. Las instalaciones vinculadas conservan el marcador físico por tecnología o explotación. [Mapa](mapa.md#capas-temáticas-y-de-instalaciones)
 
 - **Industria → Energía y extracción** ofrece el balance eléctrico, combustibles, directorios de Generación eléctrica y Gran industria y acceso a materias primas. Gran industria incluye refinerías y explotaciones extractivas. Se pueden consultar el último mes, el acumulado disponible, los últimos doce meses si están completos y los ejercicios cerrados.

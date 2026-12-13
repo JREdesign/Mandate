@@ -41,8 +41,9 @@ El resultado electoral determina el relevo o la continuidad del Gobierno cuando 
 | Fase 7 · Historia e indicadores | Acontecimientos condicionados, iniciativas, prensa, reacciones y tres consultas nacionales con gráficos compartidos. | [Acontecimientos](acontecimientos.md) · [Indicadores](indicadores-y-graficos.md) · [Resultados](fase-7.md) |
 | Fase 7.1 · Consolidación | Demanda independiente, especialización, mercado laboral, financiación empresarial, obras por frentes, iniciativas revisables, noticias e indicadores sectoriales. | Calibración provisional y validaciones en el [informe](fase-7.1.md). |
 | Fase 8 · Hacienda | Libro de caja y devengo, once figuras tributarias, 17 carteras, deuda, crédito, impagos, gasto regional, iniciativas y consultas. | [Reglas y aproximaciones](hacienda-publica.md) · [Pruebas y alcance](fase-8.md) |
+| Fase 8.1 · Identidad territorial | Biblioteca local de 235 SVG nacionales y 2.937 regionales, fichas nacionales desde el mapa y la barra superior, y titular ejecutivo con acceso a la agenda. | La ficha regional ordena la bandera del país encima de la regional. La cobertura del atlas distingue los diseños de referencia de las verificaciones oficiales. [Fase 8.1](fase-8.1.md) |
 | Obras públicas · Consulta y repercusión | Registro nacional en Indicadores, inventarios regionales, fichas de terminales y corredores seleccionables, cobertura enlazada y reacciones diferidas por colectivo. | Escala estratégica, tráfico anual estimado y repercusiones con coeficientes de simulación. [Construcción](construccion-infraestructuras.md) |
-| Persistencia, limpieza y pruebas | Autoguardado local y series iniciales, mensuales y anuales de los sistemas económicos y físicos. Pruebas de reloj, leyes, guardado y campañas. | Campañas integradas de 30 años en dos semillas y estrés hasta 50 en una de ellas. [Resultados](fase-7.1.md) [Arquitectura](arquitectura.md) |
+| Persistencia, limpieza y pruebas | Autoguardado local con aviso de error. Hasta 24 cierres mensuales y 30 ejercicios. Las entidades, obligaciones y los hitos políticos conservan sus referencias. | Campañas con dos semillas hasta 50 años y una extensión a 100. [Pruebas](fase-8.1.md#campañas-prolongadas) · [Arquitectura](arquitectura.md) |
 
 ## Diseño aprobado pendiente de implementación
 
@@ -106,7 +107,9 @@ Las fases 7 y 7.1 cubren parte de las propuestas de empresa. Se indica qué falt
 - **Fase 7.1.** Consolidación y revisión de B y C. [Resultados y límites](fase-7.1.md)
 - **Fase 8.** Hacienda, fiscalidad, gasto y deuda. [Resultados y límites](fase-8.md)
 
-El orden posterior a la Fase 8 sigue abierto. Siguen abiertos ciencia e investigación y el futuro árbol tecnológico, ampliación de bases fiscales y servicios, financiación empresarial avanzada, insolvencia, adquisiciones y fusiones, memoria política, intención de voto y comportamiento electoral, legislación ordinaria pendiente, organizaciones internacionales, diplomacia avanzada, conflictos y rediseño artístico integral.
+- **Fase 8.1.** Banderas territoriales, fichas nacionales, interlocutores y retención estadística. [Informe](fase-8.1.md)
+
+El orden posterior a la Fase 8.1 sigue abierto. Siguen abiertos ciencia e investigación y el futuro árbol tecnológico, ampliación de bases fiscales y servicios, financiación empresarial avanzada, insolvencia, adquisiciones y fusiones, memoria política, intención de voto y comportamiento electoral, legislación ordinaria pendiente, organizaciones internacionales, diplomacia avanzada, conflictos y rediseño artístico integral.
 
 ## Futuras ampliaciones
 
@@ -114,6 +117,7 @@ La vulnerabilidad política, la protección presidencial, la retirada de apoyo d
 
 - Ampliar repertorios y convenciones para los países que se incorporen. Estudiar reglas propias para asociaciones, sindicatos, partidos, medios, instituciones, organizaciones internacionales o clandestinas y localidades. [Identidades](generacion-de-identidades.md#ampliación-y-límites)
 
+- **Generadores de banderas y retratos.** Jorge los desarrolla como proyectos independientes. Sus formatos y su eventual integración se acordarán por separado. [Cuaderno](mandate-brainstorming-poder-territorio-identidad.md#17-banderas-identidad-gráfica-y-ambientación-visual)
 - **Interfaz, experiencia e identidad artística.** Rediseño integral avanzado con una estética moderna, inmersiva y propia de un videojuego de estrategia. Abarcará navegación, jerarquía visual, interacción y dirección artística. El orden y el alcance concreto quedan por definir.
 - Ampliar progresivamente el inventario inicial de infraestructuras estratégicas y el catálogo de obras construibles. Desarrollar la fundación de núcleos urbanos en su fase correspondiente. [Construcción](construccion-infraestructuras.md#interfaz-y-límites)
 - Desarrollar el mantenimiento, el deterioro periódico y la integración presupuestaria de los costes de conservación. [Construcción](construccion-infraestructuras.md#interfaz-y-límites)

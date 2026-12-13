@@ -67,6 +67,10 @@ La respuesta inicial considera relación económica, estabilidad, logística, v�
 
 En la cuenta mensual de cada bien a precios de referencia, producción disponible equivale a ventas interiores, exportación y excedente sin vender. Consumo e insumos equivalen a ventas interiores, importación y déficit. Las facturas nominales por socio incluyen los precios efectivos. La fracción de demanda externa es una aproximación comercial. No se simula una matriz completa de insumo-producto ni una contabilidad mundial bilateral exhaustiva. [Verificación](fase-7.1.md)
 
+## Conservación de las series
+
+Comercio, turismo e inversión conservan hasta 24 meses y 30 ejercicios cerrados. Los acuerdos, el acumulador actual, las últimas cuotas por socio y los proyectos abiertos siguen disponibles para simular el próximo cierre. [Conservación de históricos](fase-8.1.md#conservación-de-históricos).
+
 ## Integración con Hacienda
 
 Las importaciones de bienes sujetas usan el arancel general extracomunitario o el bilateral aplicable. La supresión de la figura suspende ambos. Los servicios, el comercio libre y el intracomunitario quedan exentos. El cierre envía una partida por producto a [Hacienda](hacienda-publica.md). La demanda de consumo final responde al poder adquisitivo y se separa de compras intermedias y turismo. Los acuerdos de Hacienda siguen disponibles desde Ingresos.

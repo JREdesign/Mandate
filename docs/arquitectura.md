@@ -1,12 +1,12 @@
 # Arquitectura técnica
 
-La descripción técnica corresponde a la copia local revisada el 12 de diciembre de 2026. Incluye la economía territorial, los balances físicos, las obras, las empresas, las iniciativas, los agregados internacionales y el [cierre mensual de la Fase 7](#orden-mensual-desde-la-fase-7). El [roadmap](roadmap.md) distingue lo disponible del diseño pendiente.
+La descripción técnica corresponde a la copia local revisada el 13 de diciembre de 2026. Incluye la economía territorial, los balances físicos, las obras, las empresas, las iniciativas, los agregados internacionales y el [cierre mensual de la Fase 7](#orden-mensual-desde-la-fase-7). El [roadmap](roadmap.md) distingue lo disponible del diseño pendiente.
 
 ## Tecnologías y estructura
 
 El juego es una aplicación web de TypeScript con React 19 y Tailwind CSS 4. Vite compila el cliente y sirve la aplicación en desarrollo. Node.js ejecuta el servidor Express 4, que usa Vite como middleware en desarrollo y sirve `dist/` en producción. La ruta `/api/health` comprueba que el servidor responde. El motor y el guardado se ejecutan en el navegador. [Dependencias y comandos](../package.json) · [Servidor](../server.ts) · [Configuración de Vite](../vite.config.ts)
 
-El mapa usa D3 Geo y TopoJSON sobre Canvas 2D con capas SVG y controles HTML. Lucide React proporciona iconos de interfaz. Los recursos cartográficos y las banderas del proyecto se cargan localmente. [Mapa](mapa.md) · [Interfaz](interfaz.md)
+El mapa usa D3 Geo y TopoJSON sobre Canvas 2D con capas SVG y controles HTML. Lucide React proporciona iconos de interfaz. El atlas conserva sus geometrías e identificadores. Las banderas nacionales y regionales se resuelven desde la biblioteca local y se solicitan al mostrarlas. [Mapa](mapa.md) · [Interfaz](interfaz.md)
 
 | Ubicación | Responsabilidad |
 | --- | --- |
@@ -51,8 +51,8 @@ El mapa usa D3 Geo y TopoJSON sobre Canvas 2D con capas SVG y controles HTML. Lu
 | Comercio y mundo | `src/game/exchange/` reúne perfiles de país, agregados, precios, comercio, turismo, propuestas, sucesos, señales e históricos. `GameState.exchange` conserva la última liquidación y los cortes. |
 | Implantaciones | `enterprises/foreign.ts` usa las mismas compañías, libros, cuotas, inversores y directivos que el motor nacional. `shares.ts` reparte la capacidad entre titulares y tejido residual. |
 | Indicadores | `IndicatorCharts.tsx`, `ExchangePanels.tsx` y `TradePanel.tsx` consultan la partida desde las ventanas existentes. Se utilizan React, CSS y SVG. |
-| Noticias y retención | `news.ts` publica y vincula entidades. `navigation.ts` traduce una referencia en una ficha válida. `retention.ts` limpia registros ordinarios y vence modificadores, conservando hitos y referencias vigentes. |
-| Persistencia | `src/utils/storage.ts` guarda la campaña en `localStorage` por origen con la clave `mandate_campaign_v1`. Comprime las campañas grandes con GZIP mediante `fflate` y lee el formato JSON previo. Inicializa los perfiles constitucional, empresarial y de intercambios ausentes en partidas de prueba. |
+| Noticias y retención | `news.ts` publica y vincula entidades. `navigation.ts` traduce una referencia en una ficha válida. `retention.ts` aplica los plazos de registros temporales y comprueba la ventana estadística en guardados anteriores. `statisticalHistory.ts` comparte los límites con los cierres de cada sistema. |
+| Persistencia | `src/utils/storage.ts` guarda la campaña en `localStorage` por origen con la clave `mandate_campaign_v1`. Comprime las campañas grandes con GZIP mediante `fflate` y lee el formato JSON previo. Inicializa los perfiles constitucional, empresarial y de intercambios ausentes en partidas de prueba. El estado del autoguardado distingue una escritura correcta de un rechazo de cuota, acceso o escritura. |
 
 [Mapa del repositorio](../src/game/) · [Atlas territorial](mapa.md) · [Presidencia y simulación social](presidencia-y-sociedad.md) · [Economía territorial](economia-territorial.md)
 
@@ -66,7 +66,7 @@ El reloj representa la fecha ISO `YYYY-MM-DD`, el minuto del día y los días tr
 
 La semilla de la campaña se guarda en `civic.seed`. Los sorteos simulados reutilizan esa semilla con claves de fecha o entidad para reproducir su secuencia. Los efectos pendientes mantienen su identidad y su instante de ejecución. Al ampliar el motor, verifica la ejecución una sola vez en el avance continuo, diario, semanal y mensual, así como al cargar una campaña cuando proceda. [Repercusiones](../src/game/repercussions.ts) · [Pruebas de campañas](../src/game/longCampaign.test.ts)
 
-El paso cívico utiliza el mismo cambio de día para registrar impulsos y precios. Al entrar en un nuevo mes, actualiza población, empleo y producción y publica sus cuentas para la interfaz y la opinión pública. El guardado conserva la última fecha procesada, el corte inicial, los últimos 24 cortes mensuales y los cortes anuales. [Modelo económico](economia-territorial.md#reloj-histórico-y-guardado)
+El paso cívico utiliza el mismo cambio de día para registrar impulsos y precios. Al entrar en un nuevo mes, actualiza población, empleo y producción y publica sus cuentas para la interfaz y la opinión pública. El guardado conserva la última fecha procesada, el corte inicial, hasta 24 cortes mensuales y 30 ejercicios cerrados. [Modelo económico](economia-territorial.md#reloj-histórico-y-guardado)
 
 El pase físico vive dentro del cierre mensual, después de la asignación laboral y antes de las cuentas. Cada actividad de instalación conserva su identificador de `economy/activities.ts`; los yacimientos y las instalaciones se vinculan por identificadores del atlas y del perfil. El estado dinámico reside en `territorialEconomy.resources`. El perfil de país y los catálogos se cargan desde código. Las instalaciones con capacidad agregada comparten las reglas operativas de los emplazamientos localizados. El despachador resuelve las dependencias circulares con un máximo de tres cálculos del mismo intervalo sobre los mismos stocks iniciales. La interfaz solo consulta los resultados publicados. [Orden de simulación](recursos-energia-medioambiente.md#orden-mensual-e-integración)
 
@@ -80,7 +80,7 @@ El calendario comparte los plenos y la cola de repercusiones entre leyes y refor
 2. `planExchange` calcula mercados, precios, accesibilidad, costes, demanda de viajes y recursos de estancia. La construcción y las empresas reservan cuadrillas e insumos. Las implantaciones usan la misma bolsa disponible.
 3. `advanceTerritorialDay` resuelve población, contratación, producción, balances físicos y precios con esas condiciones. `settleExchange` concilia ventas y consumos, reparte los flujos físicos ya atendidos entre países y acredita aranceles una vez.
 4. Se liquidan obras y cuentas empresariales. El gasto ejecutado financia capacidad posterior. El libro de inversión clasifica el origen una vez. `recordExchange` registra el periodo y `marketReactions` evalúa presiones observables. Los detectores comunes revisan iniciativas tras el cierre.
-5. Se conserva el último detalle por socio y región, 24 meses de resúmenes, el acumulador anual y los años cerrados. Los cambios se guardan por el mecanismo común con GZIP de nivel 1 para campañas grandes. Las partidas anteriores empiezan a registrar intercambios al cargar, sin reconstrucción retrospectiva.
+5. Se conserva el último detalle por socio y región, 24 meses de resúmenes, el acumulador anual y hasta 30 ejercicios cerrados. Los cambios se guardan por el mecanismo común con GZIP de nivel 1 para campañas grandes. Las partidas anteriores empiezan a registrar intercambios al cargar, sin reconstrucción retrospectiva.
 
 ### Consolidación del cierre en la Fase 7.1
 
@@ -119,7 +119,13 @@ Las conexiones futuras se documentan al revisar cada fase. Conserva los puntos e
 
 [ledger.ts](../src/game/finance/ledger.ts) abre la posición y registra lotes inmutables. La nación mantiene la caja disponible y la razón deuda/PIB para los consumidores anteriores. El principal se deriva de las obligaciones. Comercio, Empresas, Construcción y los expedientes remiten sus propios importes. Tras la producción, los intercambios, las obras y el cierre empresarial, [model.ts](../src/game/finance/model.ts) liquida las demás bases, obligaciones y vencimientos una vez. Los relojes comparten esta ruta. El mes se identifica por el día 1 del periodo cubierto y el asiento por la fecha real del cierre.
 
-El guardado conserva dos meses de detalle corriente más el mes abierto, 24 cierres mensuales, ejercicios, referencias extraordinarias, titulares institucionales y últimos pagos. Las campañas anteriores abren saldos con su caja y deuda existentes, sin reconstrucción retrospectiva. [Informe y límites](fase-8.md).
+El guardado conserva dos meses de detalle corriente más el mes abierto, 24 cierres mensuales, 30 ejercicios cerrados como máximo, referencias extraordinarias y últimos pagos dentro de la ventana. Las campañas anteriores abren saldos con su caja y deuda existentes, sin reconstrucción retrospectiva. [Informe y límites](fase-8.md).
+
+## Fichas y retención estadística
+
+`CountryProfile` se monta en la consulta de Internacional. La bandera de `TopHudBar` y las de las ventanas contextuales usan ese destino mediante el identificador del país. `regions.ts` coteja el país del atlas y los controladores de cada unidad mínima. `flags.ts` resuelve archivos por identificador y `foreignLeaders.ts` consulta las jefaturas existentes y selecciona el interlocutor del escenario. La ficha española consulta las disposiciones y las jefaturas vigentes. La agenda y las referencias conservan los mismos identificadores.
+
+Cada sistema consolida su cierre antes de cortar su serie. Los periodos cerrados se datan por el ejercicio que representan. La limpieza anual utiliza el reloj de juego. Los datos de alta frecuencia mantienen sus plazos propios y la carga aplica el mismo criterio a la información estadística anterior. [Conservación de históricos](fase-8.1.md#conservación-de-históricos).
 
 ## Limitaciones observadas
 

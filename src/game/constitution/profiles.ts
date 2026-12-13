@@ -43,16 +43,22 @@ const SPAIN = {
 interface CountryProfile {
   name: string;
   provisions: Provisions;
-  initialHeadOfState?: { id: string; name: string; since: string; role: string };
+  initialHeadOfState?: { id: string; name: string; since: string; role: string; gender: 'm' | 'f' };
 }
 
 export const CONSTITUTION_PROFILES: Readonly<Record<string, CountryProfile | undefined>> = {
   '724': {
     name: 'Constitución de España',
     provisions: SPAIN,
-    initialHeadOfState: { id: 'dirigente-felipe-vi', name: 'Felipe VI', since: '2014-06-19', role: 'Rey de España' },
+    initialHeadOfState: { id: 'dirigente-felipe-vi', name: 'Felipe VI', since: '2014-06-19', role: 'Rey de España', gender: 'm' },
   },
 };
+
+/** The reference character can carry an older generated gender in a test save. */
+export function institutionalGender(nationId: string, person: { id: string; gender: 'm' | 'f' }) {
+  const identity = CONSTITUTION_PROFILES[nationId]?.initialHeadOfState;
+  return identity?.id === person.id ? identity.gender : person.gender;
+}
 
 /** Adds only the institutional state missing from a new or pre-constitutional campaign. */
 export function initializeConstitution(state: Omit<GameState, 'constitution'>): GameState {

@@ -12,7 +12,7 @@ import { feature, mesh } from 'topojson-client';
 import type { Feature, Geometry } from 'geojson';
 import { Compass, Minus, Plus } from 'lucide-react';
 import { GameState, MapCity, MapRegionMeta, Nation } from '../game/types';
-import { NationFlag } from './NationFlag';
+import { NationFlag, RegionFlag } from './NationFlag';
 import { CityMarkers, placeCityMarkers } from './CityMarkers';
 import { CompanyMapMarkers, PhysicalMapMarkers } from './PhysicalMapLayers';
 import type { Company } from '../game/enterprises/types';
@@ -1198,10 +1198,10 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
             </span>
           </div>
           <div className="mt-1 flex items-center gap-1.5 text-[11px] text-mandate-accent">
-            <NationFlag nation={hoveredSovereign} size="xs" showInfo={false} />
+            {regionLevel ? <RegionFlag region={hoveredItem.meta} size="xs" /> : <NationFlag nation={hoveredSovereign} size="xs" showInfo={false} />}
             <span className="truncate font-medium">{regionLevel ? hoveredSovereign.name : hoveredSovereign.capital}</span>
             {regionLevel && hoveredOriginalNation && hoveredOriginalNation.id !== hoveredSovereign.id && (
-              <span className="text-mandate-muted truncate">(antes {hoveredOriginalNation.name})</span>
+              <span className="text-mandate-muted truncate">(atlas · {hoveredOriginalNation.name})</span>
             )}
           </div>
           <div className="mt-1 flex items-center justify-between gap-1.5 text-[11px] text-mandate-muted">

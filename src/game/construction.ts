@@ -3,6 +3,7 @@ import { closeFinance } from './finance/model';
 import type { Posting } from './finance/types';
 import { projectRegionShares } from './constructionWork';
 import { marketReactions } from './exchange/signals';
+import { retainAnnual, yearAtClose } from './statisticalHistory';
 import { recordExchange } from './exchange/history';
 import { planExchange, settleExchange } from './exchange/trade';
 import { evolveWorld, startExchange } from './exchange/world';
@@ -410,20 +411,20 @@ export function advanceConstructionMonth(state: GameState, plan = planConstructi
   });
   const next = { ...resources, facilities, campaignFacilities: additions, campaignCapacities: capacities, removedFacilities: removed };
   const profile = resolveResourceProfile(next);
-  const annual = [...(construction.annual ?? [])];
+  let annual = construction.annual ?? [];
   if (date.endsWith('-01-01')) {
     const network = transportNetwork(transport);
     const capacity = (kind: TransportKind) => network.reduce((sum, asset) => sum + (asset.kind === kind && asset.status !== 'cerrada' ? asset.capacity : 0), 0);
     const sites = Object.values(profile?.facilities ?? {});
     const levels = [...network.map(asset => asset.level), ...sites.map(site => next.facilities[site.id]?.level ?? site.initial.level)];
     const access = transportAccessibility(network, latestEconomy(economy).regions, next.current.facilities);
-    annual.push({
+    annual = retainAnnual([...annual, {
       date, roadKm: capacity('autovia'), railKm: capacity('alta-velocidad'), portCapacity: capacity('puerto'), airportCapacity: capacity('aeropuerto'),
       powerMW: sites.reduce((sum, site) => sum + (site.kind === 'power' && next.facilities[site.id]?.status !== 'cerrada' ? site.capacity : 0), 0),
       paid: projects.reduce((sum, project) => sum + project.spent, 0),
       averageModernization: levels.reduce((sum, level) => sum + level, 0) / Math.max(1, levels.length),
       access: Object.fromEntries(Object.keys(economy.regions).map(id => [id, accessScore(access[id])])),
-    });
+    }], date, yearAtClose);
   }
   return post({ ...state, construction: { ...construction, transport, lastMonth: month, projects, annual },
     enterprises: state.enterprises ? { ...state.enterprises, companies } : undefined,

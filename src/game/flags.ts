@@ -1,11 +1,6 @@
-import { DiplomaticBloc, GeopoliticalRegion, Nation } from './types';
+import type { CustomNationFlag, DiplomaticBloc, GeopoliticalRegion, MapRegionMeta, Nation } from './types';
 
-/**
- * ISO-3166-1 numeric (3-digit) -> ISO-3166-1 alpha-2 lowercase mapping
- * matching our lightweight 4:3 SVG vector flag files in /public/flags/{code}.svg.
- * Territories without an official code (e.g. 901, 902, 905) automatically receive
- * a deterministic regional heraldic vector SVG flag via buildGenericRegionalFlagSvg().
- */
+// The atlas and the library share ISO territory codes. The three exceptional IDs have no file.
 export const ISO_NUMERIC_TO_ALPHA2: Record<string, string> = {
   '004': 'af', '008': 'al', '010': 'aq', '012': 'dz', '016': 'as', '020': 'ad', '024': 'ao', '028': 'ag',
   '031': 'az', '032': 'ar', '036': 'au', '040': 'at', '044': 'bs', '048': 'bh', '050': 'bd', '051': 'am',
@@ -41,13 +36,40 @@ export const ISO_NUMERIC_TO_ALPHA2: Record<string, string> = {
   '903': 'xk', '904': 'io',
 };
 
-export function getOfficialFlagUrl(nationId: string): string | null {
-  const code = ISO_NUMERIC_TO_ALPHA2[nationId];
-  return code ? `/flags/${code}.svg` : null;
+// Source folders in Jorge's collection. Geography classes and asset folders are independent.
+const FLAG_COUNTRIES = {
+  Africa: 'ao bf bi bj bw cd cf cg ci cm cv dj dz eg eh er et ga gh gm gn gq gw ke km lr ls ly ma mg ml mr mu mw mz na ne ng rw sc sd sh sl sn so ss st sz td tg tn tz ug za zm zw',
+  America: 'ag ai ar aw bb bl bm bo br bs bz ca cl co cr cu cw dm do ec fk gd gl gs gt gy hn ht jm kn ky lc mf ms mx ni pa pe pm pr py sr sv sx tc tt us uy vc ve vg vi',
+  Asia: 'ae af am az bd bh bn bt cn ge hk id il in io iq ir jo jp kg kh kp kr kw kz la lb lk mm mn mo mv my np om ph pk ps qa sa sg sy th tj tl tm tr tw uz vn ye',
+  Europa: 'ad al at ax ba be bg by ch cy cz de dk ee es fi fo fr gb gg gr hr hu ie im is it je li lt lu lv mc md me mk mt nl no pl pt ro rs ru se si sk sm ua va xk',
+  Oceania: 'as au ck fj fm gu hm ki mh mp nc nf nr nu nz pf pg pn pw sb tf to vu wf ws',
+};
+const continentByCountry = new Map(Object.entries(FLAG_COUNTRIES).flatMap(([continent,countries]) =>
+  countries.split(' ').map(country => [country,continent] as const)));
+
+export function getNationalFlagUrl(nationId: string): string | null {
+  const country = ISO_NUMERIC_TO_ALPHA2[nationId];
+  const continent = continentByCountry.get(country);
+  return continent ? `/flags/${continent}/${country}.svg` : null;
+}
+
+export function getRegionFlagUrl(region: Pick<MapRegionMeta, 'id' | 'nationId' | 'parentRegionId'>): string | null {
+  if (region.parentRegionId || !/^[A-Z0-9_-]+$/i.test(region.id)) return null;
+  const country = ISO_NUMERIC_TO_ALPHA2[region.nationId];
+  const continent = continentByCountry.get(country);
+  if (!continent || continent === 'Oceania') return null;
+  return `/flags/${continent}/regiones/${country}/${region.id}.svg`;
+}
+
+export function resolveNationFlag(nationId: string, custom?: CustomNationFlag | null, preview?: string | null) {
+  const src = (preview && svgToDataUrl(preview)) || (custom?.svg && svgToDataUrl(custom.svg));
+  return src
+    ? { src, custom: true }
+    : { src: getNationalFlagUrl(nationId), custom: false };
 }
 
 /**
- * Strictly sanitizes SVG markup (used for Gemini-generated custom flags) before
+ * Cleans custom flag SVGs before
  * encoding as a safe `data:image/svg+xml` URI for <img> rendering.
  */
 export function sanitizeSvgMarkup(raw: string): string | null {
@@ -64,19 +86,24 @@ export function sanitizeSvgMarkup(raw: string): string | null {
   svg = svg.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
   svg = svg.replace(/(?:xlink:)?href\s*=\s*["']\s*(?:javascript:|https?:|data:)[^"']*["']/gi, '');
 
-  // Guarantee xmlns and crisp 3:2 viewBox
+  // Use the provided dimensions for older custom SVGs that lack a viewBox.
   if (!/xmlns\s*=\s*["']http:\/\/www\.w3\.org\/2000\/svg["']/i.test(svg)) {
     svg = svg.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
   }
-  if (!/viewBox\s*=/i.test(svg)) {
-    svg = svg.replace(/<svg/i, '<svg viewBox="0 0 600 400"');
+  const root = svg.match(/<svg\b[^>]*>/i)?.[0];
+  if (root && !/\bviewBox\s*=/i.test(root)) {
+    const width = Number(root.match(/\swidth\s*=\s*["']([\d.]+)(?:px)?["']/i)?.[1]);
+    const height = Number(root.match(/\sheight\s*=\s*["']([\d.]+)(?:px)?["']/i)?.[1]);
+    const dimensions = width > 0 && height > 0 ? `${width} ${height}` : '600 400';
+    svg = svg.replace(/<svg/i, `<svg viewBox="0 0 ${dimensions}"`);
   }
 
   return svg;
 }
 
-export function svgToDataUrl(svg: string): string {
-  const safe = sanitizeSvgMarkup(svg) ?? svg;
+export function svgToDataUrl(svg: string): string | null {
+  const safe = sanitizeSvgMarkup(svg);
+  if (!safe) return null;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(safe)}`;
 }
 

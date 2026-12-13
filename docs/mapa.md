@@ -8,6 +8,12 @@ El atlas conserva las regiones de primer nivel de `public/world-regions-10m.topo
 
 `setTerritorialController` aplica los cambios por identificador de unidad. Las partidas anteriores conservan sus cambios de control regional, que las provincias heredan hasta registrar un cambio propio. La ficha de una región muestra el reparto cuando sus provincias tienen distintas administraciones. La [economía territorial](economia-territorial.md) utiliza los identificadores de las 19 regiones españolas. El registro de control sirve al mapa y a la consulta territorial. La incorporación administrativa y económica de territorios queda para su propia fase. [Modelo de simulación](simulacion.md)
 
+## Identidad territorial y consulta
+
+Al pasar el cursor se ve el país o la región según el zoom. El clic abre la ventana contextual. La ficha regional coloca la bandera del país del atlas encima de la bandera de la región. Esa bandera y el botón **Ver país** llevan a **Internacional → Países**. La ficha nacional enlaza las regiones al mapa. Si hay un cambio de control, distingue la pertenencia según el atlas y quienes administran las unidades territoriales. El país controlador también se puede consultar desde la ficha regional.
+
+Las banderas nacionales se buscan mediante el código de país en `public/flags/<continente>/<país>.svg`. Las regionales usan `public/flags/<continente>/regiones/<país>/<id-de-región>.svg` con las mayúsculas del atlas. `NationFlag` y `RegionFlag` cargan el archivo cuando se muestra y conservan sus proporciones. Se mantiene la preferencia por una bandera personalizada válida. Para regiones sin recurso se usa un distintivo neutro. [Cobertura y procedencia](fase-8.1.md#biblioteca-de-banderas)
+
 ## Capitales y ciudades
 
 Durante la partida, el mapa representa las capitales y sedes registradas con el icono de ciudad. Para las demás ciudades, la visibilidad depende de qué país controla su unidad territorial. Al acercarse aparecen las ciudades pequeñas y se deshacen las agrupaciones de iconos cercanos.

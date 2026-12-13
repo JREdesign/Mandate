@@ -18,6 +18,10 @@ Las cohortes, el empleo reciente y las vacantes condicionan la oferta laboral. L
 
 Los cobros y pagos explican la variación de caja. El saldo incluye los intereses devengados y excluye préstamos y operaciones de capital financiero. Se conservan las obligaciones impagadas. El acceso al crédito, los plazos, los servicios y las reacciones de actores transmiten las consecuencias al resto de la campaña. El pago de programas reservados se distingue de la aplicación de sus fondos. [Hacienda](hacienda-publica.md).
 
+### Conservación de históricos
+
+Los cierres conservan la referencia inicial, las cifras operativas y una ventana ordinaria de hasta 24 meses y 30 ejercicios. Las series se recortan tras consolidar flujos y saldos. Los mandatos, reformas, contratos, instalaciones y otros hechos y referencias persistentes siguen sus propias reglas. [Conservación de históricos](fase-8.1.md#conservación-de-históricos).
+
 ## Diseño de destino
 
 El diseño aprobado de [poder, corrupción y patrimonio](poder-corrupcion-y-patrimonio.md) distingue los hechos, su conocimiento público y sus consecuencias. Su aplicación futura dependerá de las competencias constitucionales, las cuentas públicas y los canales de interacción personal. La simulación actual carece del registro de casos y de cuentas patrimoniales personales.

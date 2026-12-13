@@ -1,5 +1,6 @@
 import { ArrowDown } from 'lucide-react';
 import { organizationMemberships, partyMembership } from '../game/affiliations';
+import { institutionalGender } from '../game/constitution/profiles';
 import { partyRecognized } from '../game/constitution/rules';
 import { organizationById } from '../game/organizations';
 import { companyIdFromPost, ownershipLabel } from '../game/enterprises/queries';
@@ -17,7 +18,7 @@ export function ContactPortrait({ person, state }: { person: PoliticalContact; s
   const groups = organizationMemberships(person, state.civic).slice(0, party || company ? 1 : 2);
   const setbacks = activeDefeatModifiers(person, state.currentDate).filter(modifier => modifier.value < 0);
   return <span className="contact-portrait">
-    <CharacterPortrait person={person} />
+    <CharacterPortrait person={{ ...person, gender: institutionalGender(state.playerNationId, person) }} />
     {setbacks.length > 0 && <span className="portrait-setback"><Explain title="Pérdida de confianza por derrota parlamentaria" compact focusable={false}
       content={<ModifierRows modifiers={setbacks} />}>
       <span className="portrait-setback-icon" role="img" aria-label="Pérdida de confianza por derrota parlamentaria"><ArrowDown size={12} aria-hidden="true" /></span>

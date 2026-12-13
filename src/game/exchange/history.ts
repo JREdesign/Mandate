@@ -1,3 +1,4 @@
+import { recordMonth, retainAnnual, yearInDate } from '../statisticalHistory';
 import { ECONOMIC_SECTORS } from '../economy/types';
 import { periodDays } from './tourism';
 import { ACTIVITY_BY_ID } from '../economy/activities';
@@ -84,6 +85,9 @@ export function recordExchange(state:GameState, before:GameState): GameState {
     }
   }
   const end = date.endsWith('-01-01');
-  return {...state,exchange:{...market,history:{monthly:[...history.monthly.slice(-23),row],
-    ...(!end && {year:total}),annual:end?[...history.annual,{...total,date:(+date.slice(0,4)-1)+'-12-31'}]:history.annual}}};
+  const annual = end
+    ? retainAnnual([...history.annual, {...total,date:(+date.slice(0,4)-1)+'-12-31'}], date, yearInDate)
+    : history.annual;
+  return {...state,exchange:{...market,history:{monthly:recordMonth(history.monthly, row), annual,
+    ...(!end && {year:total})}}};
 }

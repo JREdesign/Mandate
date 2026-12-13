@@ -1,10 +1,10 @@
 import { useId, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { SPAIN_REGION_DATA_SOURCE, SPAIN_REGION_PROFILES } from '../game/regionProfiles';
-import { formatRegionArea, getRegionControllerId, isCityVisibleOnMap, type LoadedWorldAtlas } from '../game/regions';
+import { formatRegionArea, regionControllersFor, isCityVisibleOnMap, type LoadedWorldAtlas } from '../game/regions';
 import { latestEconomy, unemploymentRate } from '../game/economy/accounts';
 import type { GameState, MapRegionMeta, Nation } from '../game/types';
-import { NationFlag } from './NationFlag';
+import { NationFlag, RegionFlag } from './NationFlag';
 import { useDraggableWindow } from './useDraggableWindow';
 import { transportNetwork } from '../game/transportInfrastructure';
 import { transportAccess } from '../game/transportNetwork';
@@ -25,12 +25,13 @@ interface RegionDetailsProps {
 
 const populationFormat = new Intl.NumberFormat('es-ES');
 
-function TerritoryWindow({ title, kind, country, testId, children, onOpenCountry, onClose }: {
-  title: string; kind: string; country?: Nation; testId: string; children: ReactNode;
-  onOpenCountry?: (id: string) => void; onClose: () => void;
+function TerritoryWindow({ title, kind, country, region, testId, children, onOpenCountry, onClose }: {
+  title: string; kind: string; country?: Nation; region?: MapRegionMeta; testId: string; children: ReactNode;
+  onOpenCountry: (id: string) => void; onClose: () => void;
 }) {
   const headingId = useId();
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
+  const countryFlag = country && <NationFlag nation={country} size="md" showInfo={false} />;
   return <aside
     ref={windowRef}
     role="dialog"
@@ -43,11 +44,21 @@ function TerritoryWindow({ title, kind, country, testId, children, onOpenCountry
     onWheel={event => event.stopPropagation()}
   >
     <header className="flex items-start gap-3 border-b border-mandate-border/60 px-4 py-3" {...dragHandle}>
-      {country && <NationFlag nation={country} size="md" className="mt-1" />}
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] text-mandate-muted">{kind}{country && onOpenCountry && <> · <button type="button" className="entity-link"
-          onClick={() => onOpenCountry(country.id)}>{country.name}</button></>}</p>
-        <h2 id={headingId} className="font-display text-base font-semibold leading-snug">{title}</h2>
+        {region && country && <button type="button" className="entity-link inline-flex max-w-full cursor-pointer items-center gap-2 text-left text-xs"
+          aria-label={`Ver país · ${country.name}`} onClick={() => onOpenCountry(country.id)}>
+          {countryFlag}<span className="truncate">{country.name}</span>
+        </button>}
+        <div className={`flex items-center gap-2.5 ${region && country ? 'ml-3 mt-2 border-l border-mandate-border/70 pl-3' : ''}`}>
+          {region ? <RegionFlag region={region} size="md" /> : country && (
+            <button type="button" className="shrink-0 cursor-pointer" aria-label={`Abrir ficha de ${country.name}`}
+              onClick={() => onOpenCountry(country.id)}>{countryFlag}</button>
+          )}
+          <div className="min-w-0">
+            <p className="text-[11px] text-mandate-muted">{kind}</p>
+            <h2 id={headingId} className="font-display text-base font-semibold leading-snug">{title}</h2>
+          </div>
+        </div>
       </div>
       <button type="button" className="map-control grid size-7 shrink-0 place-items-center" aria-label="Cerrar ficha territorial" onClick={onClose}>
         <X className="size-4" aria-hidden="true" />
@@ -60,29 +71,26 @@ function TerritoryWindow({ title, kind, country, testId, children, onOpenCountry
 export function CountryDetails({ country, onOpenCountry, onClose }: {
   country: Nation; onOpenCountry: (id: string) => void; onClose: () => void;
 }) {
-  return <TerritoryWindow title={country.name} kind={country.region} country={country} testId="country-details" onClose={onClose}>
+  return <TerritoryWindow title={country.name} kind={country.region} country={country} testId="country-details"
+    onOpenCountry={onOpenCountry} onClose={onClose}>
     <dl className="grid gap-2.5">
       <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Capital</dt><dd>{country.capital}</dd></div>
       <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Población</dt><dd>{populationFormat.format(Math.round(country.population * 1_000_000))}</dd></div>
       <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Bloque</dt><dd>{country.bloc}</dd></div>
     </dl>
-    <button className="entity-link mt-3" type="button" onClick={() => onOpenCountry(country.id)}>Ver ficha del país</button>
+    <button className="entity-link mt-3" type="button" onClick={() => onOpenCountry(country.id)}>Ver país · {country.name}</button>
   </TerritoryWindow>;
 }
 
 export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenRegion, infrastructureNavigation, onOpenPhysical, onClose }: RegionDetailsProps) {
-  const { nations, regionControllers } = state;
+  const { nations } = state;
   const country = nations[region.nationId];
   const children = atlas.provincesByRegionId[region.id] ?? [];
   const profile = SPAIN_REGION_PROFILES[region.id];
   const economy = state.territorialEconomy;
   const figures = economy ? latestEconomy(economy).regions[region.id] : undefined;
   const cities = atlas.cities.filter(city => city.regionId === region.id && isCityVisibleOnMap(city, atlas, state));
-  const controllers = new Map<string, number>();
-  for (const unit of children.length ? children : [region]) {
-    const controllerId = getRegionControllerId(unit, regionControllers, nations);
-    if (controllerId) controllers.set(controllerId, (controllers.get(controllerId) ?? 0) + 1);
-  }
+  const controllers = regionControllersFor(region, atlas, state);
   const control = [...controllers].map(([id, count]) => {
     const name = nations[id]?.name ?? id;
     return controllers.size > 1 ? `${name} (${count})` : name;
@@ -92,7 +100,7 @@ export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenRegio
     : profile ? 'Comunidad autónoma' : 'Región';
 
   return (
-    <TerritoryWindow title={region.name} kind={kind} country={country} testId="region-details" onOpenCountry={onOpenCountry} onClose={onClose}>
+    <TerritoryWindow title={region.name} kind={kind} country={country} region={region} testId="region-details" onOpenCountry={onOpenCountry} onClose={onClose}>
         <dl className="grid gap-2.5">
           <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Superficie</dt><dd className="font-mono-num text-right">{formatRegionArea(region.areaKm2)}</dd></div>
           {profile && <>
@@ -111,6 +119,9 @@ export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenRegio
           <p className="mt-3 text-mandate-muted">{children.length === 1 ? '1 provincia' : `${children.length} provincias`}</p>
         ) : <p className="mt-3 text-mandate-muted">Unidad territorial mínima</p>}
         {cities.length > 0 && <p className="mt-2 text-mandate-muted">Ciudades del mapa · {cities.map(city => city.name).join(', ')}</p>}
+        {country && [...controllers.keys()].filter(id => id !== country.id).map(id => (
+          <button key={id} type="button" className="entity-link mt-2 block" onClick={() => onOpenCountry(id)}>Ver país controlador · {nations[id]?.name ?? id}</button>
+        ))}
         {figures && <button className="entity-link mt-3 block" type="button" onClick={() => onOpenRegion(region.id)}>Ver ficha completa de la región</button>}
         <RegionInfrastructure key={region.id} state={state} regionId={region.id} navigation={infrastructureNavigation} onPhysical={onOpenPhysical} compact />
         {profile && !figures && (

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { geoContains } from 'd3-geo';
 import { feature } from 'topojson-client';
 import { CAMPAIGN_ID, createInitialGameState, LOCKED_PLAYABLE_NATION_ID } from './worldData.ts';
@@ -9,6 +9,7 @@ import { CONTINENTS, MAP_CITIES } from './geography.ts';
 import {
   buildWorldRegionsAtlas,
   computeIdealZoomForRegion,
+  countryRegions,
   formatRegionArea,
   getRegionControllerId,
   isCityVisibleOnMap,
@@ -22,7 +23,9 @@ import {
 } from './regions.ts';
 import {
   buildGenericRegionalFlagSvg,
-  getOfficialFlagUrl,
+  getNationalFlagUrl,
+  getRegionFlagUrl,
+  resolveNationFlag,
   sanitizeSvgMarkup,
 } from './flags.ts';
 
@@ -39,6 +42,52 @@ test('createInitialGameState locks the playable nation to Spain and initializes 
   assert.ok(Object.keys(state.nations).length >= 230, 'Expected at least 230 real-world countries');
   assert.equal(state.nations['724'].name, 'España');
   assert.deepEqual(state.regionControllers, {});
+});
+
+test('the flag library uses its case-sensitive folders and covers the represented atlas regions', () => {
+  const root = new URL('../../public/flags/', import.meta.url);
+  const files = readdirSync(root, { recursive: true, encoding: 'utf8' })
+    .filter(file => file.endsWith('.svg')).map(file => '/flags/' + file.replaceAll('\\', '/'));
+  const paths = new Set(files);
+  assert.equal(new Set(files.map(path => path.toLowerCase())).size, paths.size);
+  assert.ok(files.every(path => /^\/flags\/(Africa|America|Asia|Europa|Oceania)\//.test(path)));
+  const topology: WorldRegionsTopology = JSON.parse(readFileSync(new URL('../world-regions-10m.topo.json', root), 'utf8'));
+  const atlas = buildWorldRegionsAtlas(topology);
+  const flags = new Set<string>();
+  const missing: string[] = [];
+  for (const region of atlas.regions) {
+    const url = getRegionFlagUrl(region);
+    if (!url) missing.push(region.id);
+    else {
+      assert.ok(paths.has(url), url);
+      flags.add(url);
+    }
+  }
+  assert.equal(flags.size, files.filter(path => path.includes('/regiones/')).length);
+  assert.equal(missing.length, 172);
+  assert.equal(getRegionFlagUrl(atlas.regionsById['ES-ANDALUCIA']), '/flags/Europa/regiones/es/ES-ANDALUCIA.svg');
+  assert.equal(getRegionFlagUrl(atlas.regionsById['AU-WA']), null);
+  assert.equal(getRegionFlagUrl({ id: 'ES-P-29', parentRegionId: 'ES-ANDALUCIA', nationId: '724' }), null);
+  assert.equal(getRegionFlagUrl({ id: '../es', nationId: '724' }), null);
+  for (const nation of Object.values(createInitialGameState().nations)) {
+    const url = getNationalFlagUrl(nation.id);
+    if (url) assert.ok(paths.has(url), nation.id);
+  }
+});
+
+test('national profiles show original territory and a separately controlled province', () => {
+  const atlas = buildWorldRegionsAtlas(
+    JSON.parse(readFileSync(new URL('../../public/world-regions-10m.topo.json', import.meta.url), 'utf8')),
+    JSON.parse(readFileSync(new URL('../../public/world-provinces-10m.json', import.meta.url), 'utf8')),
+  );
+  const initial = createInitialGameState('playing', 42);
+  const occupied = setTerritorialController(initial, atlas, 'ES-P-29', '504');
+  const spanish = countryRegions('724', atlas, occupied).find(row => row.region.id === 'ES-ANDALUCIA')!;
+  const moroccan = countryRegions('504', atlas, occupied).find(row => row.region.id === 'ES-ANDALUCIA')!;
+  assert.equal(spanish.region.nationId, '724');
+  assert.deepEqual(spanish.controllers, new Map([['724', 7], ['504', 1]]));
+  assert.deepEqual(moroccan, spanish);
+  assert.ok(countryRegions('250', atlas, occupied).every(row => row.region.nationId === '250'));
 });
 
 test('the preview and a new campaign initialize all systems on the single January 2027 start', () => {
@@ -194,9 +243,13 @@ test('the map shows capitals worldwide and other cities only under player contro
   assert.ok(!isCityVisibleOnMap(sevilla, atlas, { ...state, playerNationId: '250' }));
 });
 
-test('vector flag helpers resolve official flags, generic fallbacks, and sanitize SVGs', () => {
-  assert.equal(getOfficialFlagUrl('724'), '/flags/es.svg');
-  assert.equal(getOfficialFlagUrl('999'), null);
+test('vector flag helpers preserve custom dimensions and use the local library or a generic fallback', () => {
+  assert.equal(getNationalFlagUrl('724'), '/flags/Europa/es.svg');
+  assert.equal(getNationalFlagUrl('999'), null);
+  assert.equal(getNationalFlagUrl('901'), null);
+  assert.deepEqual(resolveNationFlag('724', undefined, '<rect/>'), { src: '/flags/Europa/es.svg', custom: false });
+  const preview = resolveNationFlag('724', undefined, '<svg width="100" height="180"><rect width="100" height="180"/></svg>');
+  assert.ok(preview.custom && decodeURIComponent(preview.src!).includes('viewBox="0 0 100 180"'));
 
   const generic = buildGenericRegionalFlagSvg({
     id: '999',

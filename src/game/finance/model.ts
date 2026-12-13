@@ -37,5 +37,5 @@ export function closeFinance(input: GameState) {
     })));
     next = {...next,civic,nations:{...next.nations,[n.id]:{...n,stability:clamp(n.stability-stress*.65,5,100)}}};
   }
-  return fiscalEvents(next);
+  return fiscalEvents(next, s.finance!.distress > 0);
 }

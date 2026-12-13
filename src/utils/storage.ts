@@ -1,3 +1,4 @@
+import { normalizeSavedStatistics } from '../game/retention';
 import { startFinance } from '../game/finance/ledger';
 import { startExchange } from '../game/exchange/world';
 import { GameState } from '../game/types';
@@ -85,12 +86,19 @@ function legacyCampaigns(storage: Storage) {
   return saves.sort((a, b) => a.versionOrder - b.versionOrder || b.state.currentDate.localeCompare(a.state.currentDate));
 }
 
-export function saveCampaign(state: GameState): void {
+export type CampaignSaveResult = 'saved' | 'quota' | 'unavailable' | 'failed';
+
+export function saveCampaign(state: GameState): CampaignSaveResult {
   try {
-    if (typeof window === 'undefined' || !window.localStorage) return;
+    if (typeof window === 'undefined' || !window.localStorage) return 'unavailable';
     window.localStorage.setItem(STORAGE_KEY, serializeCampaign(state));
-  } catch {
-    // Ignore storage quota errors gracefully
+    return 'saved';
+  } catch (error) {
+    if (error instanceof DOMException) {
+      if (error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED') return 'quota';
+      if (error.name === 'SecurityError') return 'unavailable';
+    }
+    return 'failed';
   }
 }
 
@@ -220,15 +228,17 @@ export function loadCampaign(): GameState | null {
       parsed.unreadNewsCount = 0;
     }
     parsed.stoppedEarlyForEvent = Boolean(parsed.stoppedEarlyForEvent);
+    const restored = startFinance(startExchange(initializeEnterprises(parsed)));
+    normalizeSavedStatistics(restored);
     if (legacy) {
       try {
-        storage.setItem(STORAGE_KEY, serializeCampaign(parsed));
+        storage.setItem(STORAGE_KEY, serializeCampaign(restored));
         storage.removeItem(legacy.key);
       } catch {
         // A full or restricted store leaves the original campaign available.
       }
     }
-    return startFinance(startExchange(initializeEnterprises(parsed)));
+    return restored;
   } catch {
     return null;
   }

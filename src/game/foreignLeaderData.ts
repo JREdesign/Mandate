@@ -1,5 +1,24 @@
 // Historical public-office snapshots. Sources and exceptions are documented in docs/presidencia-y-sociedad.md.
 export type LeaderSnapshot = readonly [name: string, headOfState: string | null, headOfGovernment: string | null];
+
+// Scenario choices for divided or exceptional executive authority. The other profiles
+// use the government office, or the sole institutional office in the reference snapshot.
+export const EXECUTIVE_STATE_OFFICE = new Set([
+  // Central direction in presidential, transitional and party-led profiles
+  '004', '012', '031', '108', '112', '120', '140', '148', '156', '158', '178', '180', '192', '226',
+  '250', '275', '324', '336', '364', '384', '398', '408', '410', '450', '478', '562', '624',
+  '643', '646', '704', '729', '732', '762', '768', '784', '788', '804', '818', '854', '860', '887',
+  // Monarchs and a regency with executive authority in the scenario
+  '048', '400', '414', '438', '492', '504', '634', '748',
+]);
+
+export const EXECUTIVE_STATE_TITLE: Partial<Record<string, string>> = { '438': 'Regencia' };
+// The references contain two holders for the same office in these scenarios.
+export const OTHER_OFFICE_HOLDER: Partial<Record<string, string>> = {
+  '558': 'dirigente-rosario-murillo',
+  '748': 'dirigente-ntfombi',
+};
+
 export const JANUARY_2026: Record<string, readonly LeaderSnapshot[]> = {
   "004": [["Hibatullah Akhundzada","Liderazgo supremo",null],["Hasan Akhund",null,"Primer Ministerio"]],
   "008": [["Bajram Begaj","Presidencia",null],["Edi Rama",null,"Primer Ministerio"]],

@@ -27,19 +27,20 @@ export function financeNews(s: GameState, title: string, summary: string, direct
   });
 }
 
-export function fiscalEvents(s: GameState) {
+export function fiscalEvents(s: GameState, hadArrears: boolean) {
   const f = s.finance!;
   const last = f.monthly.at(-1)!;
   const trend = consolidate(f.monthly.slice(-6))!;
   const mature = dueTotal(f.debts,addMonths(s.currentDate,3));
   const stress = f.distress;
+  const recovered = hadArrears && !stress;
   const signal = stress >= 3 ? 'Impagos persistentes' : stress ? 'Dificultades de pago' :
-    f.warning?.includes('pago') ? 'Regularización de pagos' :
+    recovered ? 'Regularización de pagos' :
     f.confidence<42 ? 'Se encarece el crédito' :
     last.cash<mature && !f.automatic ? 'Vencimientos sin cobertura' :
     trend.months>=3 && -trend.balance>trend.income*.15 ? 'Déficit continuado' :
     last.issued>0 && !f.monthly.slice(0,-1).some(m=>m.issued>0) ? 'Primera financiación automática' : '';
-  if (!signal || (f.warning===signal && f.lastNotice && addMonths(f.lastNotice,6)>s.currentDate)) return s;
+  if (!signal || (!recovered && f.warning===signal && f.lastNotice && addMonths(f.lastNotice,6)>s.currentDate)) return s;
   const next = {...s,finance:{...f,warning:signal,lastNotice:s.currentDate}};
   const money = (x:number)=>x.toFixed(2)+' mil M$';
   return financeNews(next,signal,'El último mes cerró con un saldo de '+money(last.balance)+

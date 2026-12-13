@@ -58,7 +58,7 @@ La economía inicial aporta un PIB de 1.750 y una caja de 245. La deuda resultan
 
 Las operaciones puntuales se registran en su fecha. El primer día del mes siguiente se liquidan los flujos ordinarios del periodo terminado, tras comercio, producción, obras y empresas. El asiento lleva la fecha de liquidación y el periodo se identifica por el primer día del mes que se cierra. En enero se consolida el año anterior. Se suman flujos y se conservan apertura inicial y saldos finales. La caja concilia por **apertura + cobros − pagos** y el resultado por **ingresos − gastos**.
 
-El mes abierto conserva sus movimientos. Se conserva detalle reciente de dos meses por fecha, hasta 24 cierres mensuales, agregados anuales y un archivo de hitos. Las obligaciones mantienen su identidad, acumulados y los últimos doce pagos detallados. Se agrupan atrasos ordinarios por cartera, partida y región. Una partida de prueba anterior sin libro empieza en el mes de carga desde su caja y deuda disponibles, sin inventar historial.
+El mes abierto conserva sus movimientos. Se conserva detalle reciente de dos meses por fecha, hasta 24 cierres mensuales, 30 ejercicios cerrados y un archivo de hitos. Las obligaciones mantienen su identidad y acumulados. Conservan hasta doce pagos detallados dentro de la ventana. Las emisiones automáticas y amortizaciones ordinarias nuevas se consultan en los agregados y el historial de cada obligación. Las operaciones extraordinarias marcadas pasan al archivo de hitos. [Conservación de históricos](fase-8.1.md#conservación-de-históricos). Se agrupan atrasos ordinarios por cartera, partida y región. Una partida de prueba anterior sin libro empieza en el mes de carga desde su caja y deuda disponibles, sin inventar historial.
 
 ## Impuestos
 
@@ -108,7 +108,7 @@ La financiación automática está activa de inicio y se limita cada mes al 3 % 
 
 ## Reacciones e iniciativa
 
-El procedimiento legislativo, [las iniciativas](iniciativa-y-demandas.md) y el calendario de repercusiones conservan autores y referencias. El anuncio de una reforma, su resolución y los resultados de la economía son hechos distintos. Las operaciones financieras relevantes y las cancelaciones generan noticias. El cierre prioriza un aviso y limita la reiteración de la misma señal. La presión financiera y las preferencias de los actores pueden producir reacciones opuestas.
+El procedimiento legislativo, [las iniciativas](iniciativa-y-demandas.md) y el calendario de repercusiones conservan autores y referencias. El anuncio de una reforma, su resolución y los resultados de la economía son hechos distintos. Las operaciones financieras relevantes y las cancelaciones generan noticias. El cierre prioriza un aviso y limita la reiteración de la misma señal. La regularización se anuncia al salir de un episodio con impagos. La presión financiera y las preferencias de los actores pueden producir reacciones opuestas.
 
 Hacienda puede señalar déficit sostenido, revisión de IVA, liquidez, refinanciación o amortizaciones. Los ministerios pueden pedir recursos. Acreedores, representantes de empresas, sindicatos, consumidores y partidos plantean reclamaciones distintas. Los avisos conducen a Hacienda para consultar las condiciones vigentes. El deterioro por impagos depende de importe, duración, desempleo e inflación y modula la responsabilidad según quién gobierne. Mantener un déficit por sí solo no activa la penalización por impagos.
 

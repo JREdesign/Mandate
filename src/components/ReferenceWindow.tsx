@@ -1,11 +1,9 @@
 import { PublicFinance, RegionalFinance } from './PublicFinance';
-import { AreaMarket, CountryMarket, MarketPanel } from './ExchangePanels';
+import { AreaMarket, MarketPanel } from './ExchangePanels';
 import { IndicatorTrends } from './IndicatorCharts';
 import { useId, useMemo, useState } from 'react';
 import { MapPin, Search, X } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
-import { countryLeaders } from '../game/foreignLeaders';
-import { currentGovernment, governmentFormLabel } from '../game/constitution/rules';
 import { LAW_BY_ID } from '../game/civicData';
 import { corruptionFactors, corruptionIndex } from '../game/integrity';
 import { GAME_MENUS, SOCIETY_SECTIONS, type ReferenceWindowTarget } from '../game/navigation';
@@ -17,9 +15,9 @@ import type { GameState, MapCity, MapRegionMeta, Nation } from '../game/types';
 import { PublicOpinion } from './CivicWorkspace';
 import { ModifierRows } from './Explain';
 import { renderGameSectionIcon } from './MinistryDock';
-import { NationFlag } from './NationFlag';
+import { NationFlag, RegionFlag } from './NationFlag';
 import { PersonalityDirectory, type PersonalitySelectionMode } from './PersonalityDirectory';
-import { ContactCard } from './ContactCard';
+import { CountryProfile } from './CountryProfile';
 import { useDraggableWindow } from './useDraggableWindow';
 import { MetricGrid as Metrics, NationalEconomyPanel, RegionEconomyPanel, persons } from './EconomyPanels';
 import { RegionalResourcesPanel, ResourceInventory, type PhysicalNavigation } from './ResourcePanels';
@@ -34,6 +32,7 @@ interface ReferenceWindowProps {
   atlas: LoadedWorldAtlas | null;
   selection?: PersonalitySelectionMode;
   onMeet: (contactId: string) => void;
+  onSchedule?: (contactId: string) => void;
   onShowRegion: (region: MapRegionMeta) => void;
   onShowCity: (city: MapCity) => void;
   onOpenRegionEconomy?: (id: string) => void;
@@ -132,7 +131,7 @@ function RegionDirectory({ state, atlas, focusId, onShowRegion, physicalNavigati
           <MapPin className="size-3.5" aria-hidden="true" /> Ver en el mapa
         </button>
       </div>
-      <h3 className="font-display text-lg">{detail.name}</h3>
+      <h3 className="flex items-center gap-2 font-display text-lg"><RegionFlag region={detail} size="md" /> {detail.name}</h3>
       {state.finance && <RegionalFinance state={state} region={detail.id}/>}
       <RegionEconomyPanel key={detail.id} economy={economy} regionId={detail.id} geography={geography}
         market={<AreaMarket state={state} id={detail.id}/>}
@@ -167,7 +166,7 @@ function RegionDirectory({ state, atlas, focusId, onShowRegion, physicalNavigati
           <li key={region.id} className="py-2.5">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <strong className="block text-sm font-medium">{region.name}</strong>
+                <strong className="flex items-center gap-2 text-sm font-medium"><RegionFlag region={region} /> {region.name}</strong>
                 <span className="font-mono-num text-xs text-mandate-muted">{formatRegionArea(region.areaKm2)}</span>
               </div>
               <div className="flex flex-wrap justify-end gap-x-3 gap-y-1">
@@ -226,7 +225,8 @@ function Territory({ id, state, atlas, focusId, onShowRegion, onShowCity, physic
   return <ReferenceDirectory entries={entries} searchLabel="Buscar ciudad" initialQuery={entries.find(entry => entry.id === focusId)?.name} />;
 }
 
-function International({ id, state, focusId, onMeet }: Pick<ReferenceWindowProps, 'state' | 'focusId' | 'onMeet'> & {
+function International({ id, state, focusId, atlas, onMeet, onSchedule, onShowRegion }:
+  Pick<ReferenceWindowProps, 'state' | 'focusId' | 'atlas' | 'onMeet' | 'onSchedule' | 'onShowRegion'> & {
   id: Extract<ReferenceWindowTarget, { menu: 'internacional' }>['id'];
 }) {
   const nations = useMemo(() => Object.values(state.nations).sort((a, b) => a.name.localeCompare(b.name, 'es')), [state.nations]);
@@ -234,30 +234,11 @@ function International({ id, state, focusId, onMeet }: Pick<ReferenceWindowProps
 
   if (id === 'paises') {
     const selected = selectedNationId ? state.nations[selectedNationId] : undefined;
-    if (selected) {
-      const domestic = selected.id === state.playerNationId;
-      const offices = domestic ? [] : countryLeaders(state.civic, selected.id);
-      const domesticIds = new Set([state.constitution.headOfState?.personId, currentGovernment(state)?.personId]);
-      const holders = domestic ? state.civic.contacts.filter(person => domesticIds.has(person.id)) : [];
-      return <>
-        <button className="civic-link mb-3" type="button" onClick={() => setSelectedNationId(undefined)}>Ver todos los países</button>
-        <section className="civic-panel">
-          <div className="flex items-center gap-2"><NationFlag nation={selected} focusable /><h3>{selected.name}</h3></div>
-          <p className="civic-muted">{selected.capital} · {selected.region} · {selected.bloc}{domestic && ` · ${governmentFormLabel(state.constitution.provisions)}`}</p>
-        </section>
-        {!domestic&&<CountryMarket state={state} id={selected.id}/>}
-        <section className="civic-panel mt-3">
-          <h3>Jefaturas del Estado y del Gobierno</h3>
-          {domestic ? <>
-            <div className="directory-grid">{holders.map(person => <ContactCard key={person.id} state={state} contact={person} onMeet={onMeet} />)}</div>
-            {!state.constitution.headOfState && <p className="civic-muted">Jefatura del Estado vacante.</p>}
-          </> : offices.length ? <div className="directory-grid">
-            {offices.map(({ person, office }) => <ContactCard key={person.id} state={state} contact={person} onMeet={onMeet}
-              note={office.headOfState && office.headOfGovernment ? 'Jefatura del Estado y del Gobierno' : office.headOfState ?? office.headOfGovernment} />)}
-          </div> : <p className="civic-muted">Titulares sin registrar para este escenario.</p>}
-        </section>
-      </>;
-    }
+    if (selected) return <>
+      <button className="civic-link mb-3" type="button" onClick={() => setSelectedNationId(undefined)}>Ver todos los países</button>
+      <CountryProfile key={selected.id} state={state} nation={selected} atlas={atlas}
+        onMeet={onMeet} onSchedule={onSchedule} onRegion={onShowRegion} />
+    </>;
     const entries = nations.map(nation => ({
       id: nation.id,
       name: nation.name,
@@ -362,7 +343,7 @@ function Indicators({ id, state, onMeet, focusId, onOpenRegionEconomy, infrastru
   }
 }
 
-export function ReferenceWindow({ target, focusId, state, atlas, selection, onMeet, onShowRegion, onShowCity, onOpenRegionEconomy,
+export function ReferenceWindow({ target, focusId, state, atlas, selection, onMeet, onSchedule, onShowRegion, onShowCity, onOpenRegionEconomy,
   physicalNavigation, infrastructureNavigation, businessNavigation, initialRegionSection, onClose }: ReferenceWindowProps) {
   const headingId = useId();
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
@@ -410,7 +391,8 @@ export function ReferenceWindow({ target, focusId, state, atlas, selection, onMe
           />}
           {target.menu === 'territorio' && <Territory id={target.id} state={state} atlas={atlas} focusId={focusId} onShowRegion={onShowRegion}
             onShowCity={onShowCity} physicalNavigation={physicalNavigation} infrastructureNavigation={infrastructureNavigation} businessNavigation={businessNavigation} initialRegionSection={initialRegionSection} />}
-          {target.menu === 'internacional' && <International id={target.id} state={state} focusId={focusId} onMeet={onMeet} />}
+          {target.menu === 'internacional' && <International id={target.id} state={state} focusId={focusId} atlas={atlas}
+            onMeet={onMeet} onSchedule={onSchedule} onShowRegion={onShowRegion} />}
           {target.menu === 'indicadores' && !['comercio','turismo','inversion'].includes(target.id)&&<IndicatorTrends key={target.id} id={target.id} state={state}/>}
           {target.menu === 'indicadores' && <Indicators id={target.id} state={state} onMeet={onMeet} focusId={focusId}
             onOpenRegionEconomy={onOpenRegionEconomy} infrastructureNavigation={infrastructureNavigation} businessNavigation={businessNavigation} />}

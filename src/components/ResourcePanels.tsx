@@ -74,11 +74,13 @@ function BalanceRow({ id, flow, onOpen }: { id: ResourceId; flow: MaterialBalanc
 
 type PeriodId = 'month' | 'year' | 'trailing' | 'initial' | `annual-${string}`;
 function useResourcePeriod(physical: ResourceEconomy) {
-  const [period, setPeriod] = useState<PeriodId>('month');
+  const [selection, setPeriod] = useState<PeriodId>('month');
   const history = useMemo(() => resourceHistory(physical), [physical]);
+  const exercise = selection.startsWith('annual-') ? history.annual.find(item => item.from.slice(0, 4) === selection.slice(7)) : undefined;
+  const period = selection.startsWith('annual-') && !exercise ? 'month' : selection;
   const record = period === 'initial' ? physical.history.initial : period === 'year' ? history.currentYear ?? history.last
     : period === 'trailing' ? history.trailing ?? history.last
-    : period.startsWith('annual-') ? history.annual.find(item => item.from.slice(0, 4) === period.slice(7)) ?? history.last : history.last;
+    : exercise ?? history.last;
   const initial = record === physical.history.initial;
   const picker = <div className="directory-filters items-end">
     <label>Periodo

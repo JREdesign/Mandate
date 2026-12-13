@@ -1,5 +1,5 @@
 import { characterFactory } from './characters';
-import { JANUARY_2026, JULY_2026 } from './foreignLeaderData';
+import { EXECUTIVE_STATE_OFFICE, EXECUTIVE_STATE_TITLE, JANUARY_2026, JULY_2026, OTHER_OFFICE_HOLDER } from './foreignLeaderData';
 import type { CivicState, ForeignOffice, Nation, PoliticalContact } from './types';
 
 export const FOREIGN_LEADERS_REFERENCE_DATE = '2026-07-01';
@@ -39,6 +39,44 @@ export function countryLeaders(civic: CivicState, nationId: string): Array<{ per
     const office = person.foreignOffice?.offices.find(item => item.nationId === nationId);
     return office && person.postId && !person.retiredOn && !person.deceased ? [{ person, office }] : [];
   });
+}
+
+type ForeignHolder = ReturnType<typeof countryLeaders>[number];
+type ForeignRole = 'headOfState' | 'headOfGovernment';
+
+function executiveAtOffice(nationId: string, holders: readonly ForeignHolder[]) {
+  const snapshot = JULY_2026[nationId] ?? JANUARY_2026[nationId];
+  const hasGovernment = snapshot?.some(([, , government]) => !!government)
+    ?? holders.some(holder => !!holder.office.headOfGovernment);
+  const office: ForeignRole = EXECUTIVE_STATE_OFFICE.has(nationId) || !hasGovernment ? 'headOfState' : 'headOfGovernment';
+  const requiredTitle = EXECUTIVE_STATE_TITLE[nationId];
+  const candidates = holders.filter(holder => holder.office[office] &&
+    (!requiredTitle || holder.office[office] === requiredTitle) && holder.person.id !== OTHER_OFFICE_HOLDER[nationId]);
+  if (candidates.length !== 1) return;
+  const holder = candidates[0];
+  return { ...holder, role: holder.office[office]!, asOf: holder.person.foreignOffice!.asOf };
+}
+
+export function foreignExecutive(civic: CivicState, nationId: string) {
+  return executiveAtOffice(nationId, countryLeaders(civic, nationId));
+}
+
+export function foreignExecutiveIds(civic: CivicState) {
+  const holdersByNation = new Map<string, ForeignHolder[]>();
+  for (const person of civic.contacts) {
+    if (!person.postId || person.retiredOn || person.deceased) continue;
+    for (const office of person.foreignOffice?.offices ?? []) {
+      const holders = holdersByNation.get(office.nationId) ?? [];
+      holders.push({ person, office });
+      holdersByNation.set(office.nationId, holders);
+    }
+  }
+  const ids = new Set<string>();
+  for (const [nationId, holders] of holdersByNation) {
+    const executive = executiveAtOffice(nationId, holders);
+    if (executive) ids.add(executive.person.id);
+  }
+  return ids;
 }
 
 /** Reassigns a defined public office to an existing personality without changing their identity. */

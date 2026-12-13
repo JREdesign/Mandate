@@ -1,3 +1,4 @@
+import { recordMonth } from './statisticalHistory';
 import { getWeekdayIndex } from './calendar';
 import { LAW_BY_ID, SOCIAL_GROUPS } from './civicData';
 import { billValue, clamp, policyIntensity, sum } from './policies';
@@ -72,7 +73,9 @@ export function evolveElectorateIdeology(state: GameState): ElectorateIdeology {
     social = shift(social, pressure('social', ideologyMean(social)));
   }
   const history = currentDate.endsWith('-01') && previous.history.at(-1)?.date !== currentDate
-    ? [previous.history[0], ...previous.history.slice(1).slice(-35), { date: currentDate, economic: ideologyMean(economic), social: ideologyMean(social) }]
+    ? [previous.history[0], ...recordMonth(previous.history.slice(1), {
+      date: currentDate, economic: ideologyMean(economic), social: ideologyMean(social),
+    })]
     : previous.history;
   return { economic, social, history };
 }

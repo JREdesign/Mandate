@@ -18,6 +18,8 @@ Las entradas D-113 a D-121 corresponden a la Fase 7.1, **12 de diciembre de 2026
 
 Las entradas D-122 a D-126 corresponden a la Fase 8, **13 de diciembre de 2026**. D-122 a D-125 desarrollan la cuestión D-043. D-126 registra diseño futuro.
 
+Las entradas D-127 a D-130 corresponden a la Fase 8.1, **13 de diciembre de 2026**.
+
 ## Aprobada
 
 | ID | Sistema | Decisión | Justificación | Referencia |
@@ -133,6 +135,10 @@ Las entradas D-122 a D-126 corresponden a la Fase 8, **13 de diciembre de 2026**
 | D-124 | Fiscalidad | Crear, modificar, suprimir y reinstaurar usan la ley ordinaria. Un tipo cero conserva la figura. | La recaudación usa la base de la campaña. | [Impuestos](hacienda-publica.md#impuestos) |
 | D-125 | Crédito | Una categoría de acreedores, obligaciones de la entidad, financiación limitada, atrasos persistentes y asistencia diferenciada. | El cambio de representante mantiene la deuda. | [Crédito](hacienda-publica.md#crédito-y-crisis) |
 | D-126 | Futuro del poder | El deterioro político puede aumentar la vulnerabilidad. Protección, retirada de apoyos y finales definitivos quedan para el futuro. | Se conserva la oposición jugable. | [Cuaderno](mandate-brainstorming-poder-territorio-identidad.md#18-vulnerabilidad-protección-presidencial-y-final-de-partida) |
+| D-127 | Identidad territorial | Los SVG de la recopilación de Jorge se organizan por continente y las regiones por país. El atlas aporta la identidad territorial. | Se mantienen los archivos nacionales y las alternativas para ausencias. El generador de banderas queda como proyecto independiente. | [Mapa](mapa.md#identidad-territorial-y-consulta) · [Fase 8.1](fase-8.1.md#biblioteca-de-banderas) |
+| D-128 | Interlocución | Se presenta un interlocutor ejecutivo por país con titular registrado. Los casos de autoridad compartida se resuelven mediante el perfil del escenario. | Las jefaturas institucionales y los relevos conservan su identidad. La ficha española consulta la Constitución vigente. | [Presidencia](presidencia-y-sociedad.md#dirigentes-extranjeros) |
+| D-129 | Conservación | Las estadísticas ordinarias tienen una ventana móvil de hasta 30 ejercicios cerrados y 24 cierres mensuales. | Se conservan periodos abiertos, referencias de inicio, plazos inferiores, hechos relevantes y estado del mundo con sus obligaciones. | [Conservación de históricos](fase-8.1.md#conservación-de-históricos) |
+| D-130 | Interfaz territorial | Las banderas compactas usan un formato apaisado sin marco. La ficha regional ordena la del país sobre la de la región. Las banderas nacionales de la barra superior y de la ficha contextual abren la consulta del país. | Amplía D-127. La ficha nacional conserva el diseño completo de la bandera destacada. | [Fichas nacionales](interfaz.md#fichas-nacionales) |
 
 El calendario y el relevo electoral, los límites operativos de expedientes, los coeficientes de movilidad, las previsiones de voto y los plazos y la calibración de las repercusiones son provisionales. Los intervalos de pérdida inmediata de D-092 son decisiones aprobadas. [Constitución](constitucion.md#alcance-pendiente)
 

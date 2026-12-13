@@ -1,3 +1,4 @@
+import { recordMonth, retainAnnual, retainMonthly, yearAtClose, yearOfDate } from '../statisticalHistory';
 import { ACTIVITY_BY_ID } from '../economy/activities';
 import { count, employment, staffingRatio } from '../economy/labor';
 import { realValueAdded } from '../economy/production';
@@ -77,7 +78,7 @@ export function earn(balance: BusinessBalance, figures: BusinessFigures, prices:
 
 export function recordBusiness(history: BusinessHistory, record: BusinessRecord, opening = false): BusinessHistory {
   if (opening) return { monthly: [record], annual: [] };
-  const monthly = [...history.monthly.slice(-23), record];
+  const monthly = recordMonth(history.monthly, record);
   const fiscal = { ...record.fiscal };
   const previous = history.year;
   if (previous) for (const key of Object.keys(fiscal) as (keyof BusinessFiscal)[]) fiscal[key] += previous.fiscal[key];
@@ -85,5 +86,17 @@ export function recordBusiness(history: BusinessHistory, record: BusinessRecord,
     births: (previous?.births ?? 0) + record.births, closures: (previous?.closures ?? 0) + record.closures,
     revenue: (previous?.revenue ?? 0) + record.revenue, profit: (previous?.profit ?? 0) + record.profit,
     investment: (previous?.investment ?? 0) + record.investment };
-  return record.date.endsWith('-01-01') ? { monthly, annual: [...history.annual, year] } : { monthly, annual: history.annual, year };
+  if (!record.date.endsWith('-01-01')) return { monthly, annual: history.annual, year };
+  return { monthly, annual: retainAnnual([...history.annual, year], record.date, yearAtClose) };
+}
+
+/** A ceased company stops publishing statistics but retains its final recorded position. */
+export function retainInactiveBusinessHistory(history: BusinessHistory, date: string): BusinessHistory {
+  const monthly = retainMonthly(history.monthly, date);
+  const annual = retainAnnual(history.annual, date, yearAtClose);
+  if (monthly === history.monthly && annual === history.annual &&
+      (!history.year || yearOfDate(history.year.date) === yearOfDate(date))) return history;
+  const lastStatement = history.lastStatement ?? (!monthly.length ? history.monthly.at(-1) : undefined);
+  const year = history.year && yearOfDate(history.year.date) === yearOfDate(date) ? history.year : undefined;
+  return { monthly, annual, ...(lastStatement && { lastStatement }), ...(year && { year }) };
 }

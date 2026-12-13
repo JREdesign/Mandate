@@ -3,6 +3,7 @@ import { isForeignContact, partyMembership } from '../affiliations';
 import { addNews, nationalNews } from '../news';
 import type { GameState, PoliticalContact, ScheduledEvent } from '../types';
 import type { ConstitutionSetup } from './model';
+import { institutionalGender } from './profiles';
 import {
   canBeginMandate, canExerciseExecutive, currentGovernment, eligibleElectionParties, governmentTermEnd,
   hasExecutiveOffice, institutionalRules, partyRecognized, stateOfficeLabel,
@@ -89,8 +90,9 @@ export function institutionalOfficeTitle(state: GameState, person: PoliticalCont
     return state.constitution.pastHeadsOfState.some(term => term.personId === person.id)
       || state.constitution.governmentTerms.some(term => term.personId === person.id) ? 'Anterior titular' : undefined;
   }
-  const governmentTitle = person.gender === 'f' ? 'Presidenta del Gobierno' : 'Presidente del Gobierno';
-  const stateTitle = stateOfficeLabel(state.constitution.provisions, person.gender);
+  const gender = institutionalGender(state.playerNationId, person);
+  const governmentTitle = gender === 'f' ? 'Presidenta del Gobierno' : 'Presidente del Gobierno';
+  const stateTitle = stateOfficeLabel(state.constitution.provisions, gender);
   const interim = (isStateHolder && head.interim) || (isGovernmentHolder && government.interim);
   const title = isStateHolder && isGovernmentHolder ? `${stateTitle} y jefatura del Gobierno` : isStateHolder ? stateTitle : governmentTitle;
   return interim ? `${title} en funciones` : title;

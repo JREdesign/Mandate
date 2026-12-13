@@ -36,7 +36,7 @@ button.fin-row:hover,button.fin-row[aria-pressed=true]{background:#263f4c;color:
   .hud-finance b{font-size:11px}
 }
 @media(max-width:82rem){
-  [data-testid=top-nation-bar] button span,[data-testid=open-news-btn]>span:first-of-type{display:none}
+  [data-testid=open-news-btn]>span:first-of-type{display:none}
   [data-testid=top-hud-bar] .map-control{padding-inline:.34rem}
 }
 @media(max-width:74rem){

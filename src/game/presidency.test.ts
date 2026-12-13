@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { executiveOfficeId } from './constitution/rules.ts';
+import { institutionalOfficeTitle } from './constitution/transitions.ts';
+import { personalityCategories, personalityDirectoryContext } from './personalities.ts';
 import { acceptCounterOffer, acceptMessageInvitation, beginAppointment, cancelAppointment, finishAppointment, requestAppointment } from './appointments.ts';
 import { organizationMemberships, partyMembership } from './affiliations.ts';
 import { addDays, daysBetween } from './calendar.ts';
 import { GROUP_BY_ID, LAW_BY_ID } from './civicData.ts';
-import { countryLeaders, transferForeignOffice, withForeignLeaders } from './foreignLeaders.ts';
+import { countryLeaders, foreignExecutive, transferForeignOffice, withForeignLeaders } from './foreignLeaders.ts';
 import { ideologyMean } from './ideology.ts';
 import { addNews, linkEntityText, nationalNews } from './news.ts';
 import { newsReferenceDestination } from './navigation.ts';
@@ -286,6 +289,45 @@ test('foreign leaders keep their source date, support dual offices and retain on
   assert.equal(countryLeaders(succeeded, '250').length, 1);
   assert.equal(countryLeaders(succeeded, '250')[0].person.id, primeMinister.id);
   assert.ok(succeeded.contacts.some(person => person.id === president.id));
+});
+
+test('executive interlocutors follow the government or the explicit scenario office', () => {
+  const state = start();
+  const holder = (id: string) => foreignExecutive(state.civic, id);
+  for (const [id, name] of [
+    ['250', 'Emmanuel Macron'], ['826', 'Keir Starmer'], ['124', 'Mark Carney'], ['020', 'Xavier Espot'],
+    ['674', 'Luca Beccari'], ['156', 'Xi Jinping'], ['620', 'Luís Montenegro'], ['438', 'Hereditary Prince Alois'],
+    ['558', 'Daniel Ortega'], ['748', 'Mswati III'],
+  ]) assert.equal(holder(id)?.person.name, name);
+  assert.equal(holder('304'), undefined);
+  const represented = Object.keys(state.nations).filter(id => id !== state.playerNationId && countryLeaders(state.civic, id).length);
+  for (const id of represented) assert.ok(holder(id), id);
+
+  const president = holder('250')!.person;
+  const incoming = countryLeaders(state.civic, '250').find(({ person }) => person.id !== president.id)!.person;
+  const vacated = { ...state.civic, contacts: state.civic.contacts.map(p => p.id === president.id ? { ...p, retiredOn: state.currentDate } : p) };
+  assert.equal(foreignExecutive(vacated, '250'), undefined);
+  const transferred = transferForeignOffice(state.civic, '250', 'headOfState', president.id, incoming.id, state.currentDate);
+  assert.equal(foreignExecutive(transferred, '250')?.person.id, incoming.id);
+  assert.equal(findBooking(state, holder('826')!.person.id).event.meeting?.personId, holder('826')!.person.id);
+});
+
+test('the Spanish Crown is consultable and the executive follows the Constitution', () => {
+  const state = start();
+  const king = contact(state, state.constitution.headOfState!.personId);
+  const context = personalityDirectoryContext(state);
+  assert.equal(king.name, 'Felipe VI');
+  assert.equal(institutionalOfficeTitle(state, { ...king, gender: 'f' }), 'Rey');
+  assert.ok(personalityCategories(king, context).includes('instituciones'));
+  assert.ok(!personalityCategories(king, context).includes('jefes-estado'));
+  assert.equal(executiveOfficeId(state), state.constitution.playerPersonId);
+  assert.ok(meetingActionOffered(state, king, 'escuchar'));
+  assert.equal(meetingActionOffered(state, king, 'negociar'), false);
+  assert.equal(findBooking(state, king.id).event.meeting?.personId, king.id);
+  const reformed: GameState = { ...state, constitution: { ...state.constitution,
+    provisions: { ...state.constitution.provisions, 'poderes-estado': 'direccion' } } };
+  assert.equal(executiveOfficeId(reformed), king.id);
+  assert.ok(personalityCategories(king, personalityDirectoryContext(reformed)).includes('jefes-estado'));
 });
 
 test('directorship restrictions apply inside an active meeting and to unilateral dismissals', () => {

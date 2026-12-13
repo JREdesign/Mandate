@@ -6,7 +6,7 @@ import { formatCalendarDateShort } from '../game/calendar';
 import { ORGANIZATION_CATEGORIES as names, organizationById, organizationsFor } from '../game/organizations';
 import { relationshipExplanation } from '../game/opinions';
 import type { OrganizationCategory } from '../game/organizations';
-import { PERSONALITY_CATEGORIES, PERSONALITY_CATEGORY_IDS, personalityCategories, type PersonalityCategory } from '../game/personalities';
+import { PERSONALITY_CATEGORIES, PERSONALITY_CATEGORY_IDS, personalityCategories, personalityDirectoryContext, type PersonalityCategory } from '../game/personalities';
 import { normalizeSearchText } from '../game/regions';
 import type { GameState, NewsReference } from '../game/types';
 import { ContactCard } from './ContactCard';
@@ -48,11 +48,14 @@ export function PersonalityDirectory({ state, organizationCategory, organization
   const [sort, setSort] = useState(selection?.target ? 'competencia' : 'influencia');
   const normalizedQuery = normalizeSearchText(query);
   const target = selection?.target;
-  const directory = useMemo(() => state.civic.contacts.filter(contact => isAvailablePerson(contact)
-    && (!target || (!appointmentIncompatibility(state, contact, target.postId)
-      && (!target.portfolioId || contact.portfolioId !== target.portfolioId)))).map(contact => ({
-    contact, categories: personalityCategories(contact, state.civic, state.politics),
-  })), [state, target]);
+  const directory = useMemo(() => {
+    const context = personalityDirectoryContext(state);
+    return state.civic.contacts.filter(contact => isAvailablePerson(contact)
+      && (!target || (!appointmentIncompatibility(state, contact, target.postId)
+        && (!target.portfolioId || contact.portfolioId !== target.portfolioId)))).map(contact => ({
+      contact, categories: personalityCategories(contact, context),
+    }));
+  }, [state, target]);
   const organization = focusedOrganization ? organizationById(state.civic, focusedOrganization) : undefined;
   const sectorUnion = focusedOrganization ? state.civic.sectorUnions?.[focusedOrganization] : undefined;
   const activeOrganizationType = organizationCategory ?? (category ? ORGANIZATION_TYPES[category] : undefined);

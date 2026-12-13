@@ -8,7 +8,7 @@ import { clamp, currentValue } from '../policies';
 import { activityForSite, SITE_ACTIVITIES } from '../resources/technologies';
 import { figureForInstalledActivity } from '../resources/workforce';
 import type { GameState } from '../types';
-import { activityFigures, earn, emptyHistory, openingFiscal, recordBusiness } from './accounts';
+import { activityFigures, earn, emptyHistory, openingFiscal, recordBusiness, retainInactiveBusinessHistory } from './accounts';
 import { emptyCell } from './initialize';
 import { activeMeasure, planBusinessMonth, settleBusinessInvestment } from './investment';
 import { developSectorUnions, promoteBusinesses, replenishPrivateDirectors, returnCompanyBalance, updateCompanyStatus } from './lifecycle';
@@ -256,10 +256,14 @@ export function closeBusinessMonth(state: GameState, before: GameState, plan: Re
   next = { ...replenishPrivateDirectors(promoteBusinesses(next)), enterprises };
   for (const company of Object.values(enterprises.companies)) {
     if(company.establishment && !company.establishment.opened) continue;
-    if (company.status === 'cerrada' && company.history.monthly.length && company.events.at(-1)?.date !== state.currentDate) continue;
+    if (company.status === 'cerrada' && (company.history.monthly.length || company.history.lastStatement)
+        && company.events.at(-1)?.date !== state.currentDate) {
+      company.history = retainInactiveBusinessHistory(company.history, state.currentDate);
+      continue;
+    }
     const figures = companyFigures(next, company);
     company.history = recordBusiness(company.history, { ...figures, date: state.currentDate, firms: company.status === 'cerrada' ? 0 : 1,
-      publicEmployment: figures.employment * company.publicShare, births: company.history.monthly.length ? 0 : 1, closures: company.status === 'cerrada' ? 1 : 0,
+      publicEmployment: figures.employment * company.publicShare, births: company.history.monthly.length || company.history.lastStatement ? 0 : 1, closures: company.status === 'cerrada' ? 1 : 0,
       fiscal: { ...openingFiscal(), ...companyTax[company.id] } });
   }
   enterprises.history = recordBusiness(enterprises.history, { ...businessTerritory(next), date: state.currentDate, fiscal: enterprises.fiscal });

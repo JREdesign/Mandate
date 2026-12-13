@@ -1,10 +1,12 @@
+import { executiveOfficeId } from './constitution/rules';
+import { foreignExecutiveIds } from './foreignLeaders';
 import { organizationById } from './organizations';
 import { companyIdFromPost } from './enterprises/queries';
 import { organizationMemberships, partyMembership } from './affiliations';
-import type { CivicIssue, CivicState, PoliticalContact, PoliticalSystemState } from './types';
+import type { CivicIssue, GameState, PoliticalContact } from './types';
 
 export const PERSONALITY_CATEGORIES = {
-  'jefes-estado': 'Jefes de Estado',
+  'jefes-estado': 'Dirigentes ejecutivos',
   organizaciones: 'Organizaciones',
   acreedores: 'Acreedores',
   gobierno: 'Gobierno',
@@ -31,10 +33,16 @@ const ORGANIZATION_TYPES: Partial<Record<string, PersonalityCategory>> = {
   sindicato: 'sindicatos', asociacion: 'asociaciones', religion: 'religiosos', secta: 'sectas',
 };
 
+export function personalityDirectoryContext(state: GameState) {
+  const executiveIds = foreignExecutiveIds(state.civic);
+  const localExecutive = executiveOfficeId(state);
+  if (localExecutive) executiveIds.add(localExecutive);
+  return { civic: state.civic, politics: state.politics, executiveIds, headOfStateId: state.constitution.headOfState?.personId };
+}
+
 export function personalityCategories(
   contact: PoliticalContact,
-  civic: Pick<CivicState, 'cabinet' | 'sectorUnions'>,
-  politics: Pick<PoliticalSystemState, 'rulingPartyId' | 'parties'>,
+  { civic, politics, executiveIds, headOfStateId }: ReturnType<typeof personalityDirectoryContext>,
 ): PersonalityCategory[] {
   if (contact.deceased || contact.retiredOn) return [];
   const categories = new Set<PersonalityCategory>();
@@ -42,6 +50,8 @@ export function personalityCategories(
   if (inCabinet || contact.kind === 'asesor' && contact.postId) categories.add('gobierno');
   if (contact.kind === 'director' || contact.kind === 'reserva' || contact.formerAdvisor && !inCabinet) categories.add('instituciones');
   if (contact.familyRole) categories.add('parientes');
+  if (contact.id === headOfStateId) categories.add('instituciones');
+  if (executiveIds.has(contact.id)) categories.add('jefes-estado');
 
   const partyId = partyMembership(contact);
   if (partyId && politics.parties.some(party => party.id === partyId)) {
@@ -54,7 +64,7 @@ export function personalityCategories(
     if (category) categories.add(category);
   }
   for (const category of contact.publicProfile?.categories ?? []) {
-    if (category !== 'jefes-estado' || contact.kind === 'personalidad' && contact.postId) categories.add(category);
+    if (category !== 'jefes-estado') categories.add(category);
   }
   return PERSONALITY_CATEGORY_IDS.filter(category => categories.has(category));
 }
@@ -71,7 +81,7 @@ interface PersonalityPost {
 
 // Fictional positions and biographies for the current scenario. Each post uses the shared character factory.
 export const PERSONALITY_POSTS: readonly PersonalityPost[] = [
-  { id: 'jefatura-estado', role: 'Jefatura del Estado', categories: ['jefes-estado', 'instituciones'], interests: ['exteriores', 'union-europea'] },
+  { id: 'jefatura-estado', role: 'Enlace institucional', categories: ['instituciones'], interests: ['exteriores', 'union-europea'] },
   { id: 'representacion-europea', role: 'Representación de la Comisión Europea', categories: ['organizaciones'], interests: ['union-europea', 'energia'] },
   { id: 'gestion-acreedor', role: 'Fondo Europeo de Asistencia · representación institucional', categories: ['acreedores'], interests: ['fiscalidad', 'sector-publico'], axis: 28 },
   { id: 'contraloria', role: 'Presidencia del Tribunal de Cuentas', categories: ['instituciones'], interests: ['justicia', 'sector-publico'] },

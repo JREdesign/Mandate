@@ -1,8 +1,39 @@
+import { retainDebtPayments } from './finance/ledger';
+import { retainInactiveBusinessHistory } from './enterprises/accounts';
+import { MONTHLY_HISTORY_LIMIT, retainAnnual, yearAtClose, yearFromStart, yearInDate } from './statisticalHistory';
 import { addMonths } from './calendar';
 import { isAvailablePerson, MEETING_SLOTS } from './appointments';
 import { partyMembership } from './affiliations';
 import { newsReferenceLabel } from './news';
 import type { GameState, OpinionModifier, ScheduledEvent } from './types';
+
+/** Normalize older campaigns once when loaded, using the same exercise boundary as the writers. */
+export function normalizeSavedStatistics(state: GameState) {
+  const { currentDate, territorialEconomy, exchange, enterprises, construction, finance } = state;
+  if (territorialEconomy) {
+    const { history, resources } = territorialEconomy;
+    history.annual = retainAnnual(history.annual, currentDate, yearAtClose);
+    if (resources) resources.history.annual = retainAnnual(resources.history.annual, currentDate, yearFromStart);
+  }
+  if (exchange) exchange.history.annual = retainAnnual(exchange.history.annual, currentDate, yearInDate);
+  if (construction?.annual) construction.annual = retainAnnual(construction.annual, currentDate, yearAtClose);
+  if (finance) {
+    finance.annual = retainAnnual(finance.annual, currentDate, yearInDate);
+    finance.debts = retainDebtPayments(finance.debts, currentDate);
+  }
+  if (enterprises) {
+    enterprises.history.annual = retainAnnual(enterprises.history.annual, currentDate, yearAtClose);
+    for (const history of Object.values(enterprises.regionalHistory ?? {}))
+      history.annual = retainAnnual(history.annual, currentDate, yearAtClose);
+    for (const company of Object.values(enterprises.companies)) {
+      if (company.status === 'cerrada') company.history = retainInactiveBusinessHistory(company.history, currentDate);
+      else company.history.annual = retainAnnual(company.history.annual, currentDate, yearAtClose);
+    }
+  }
+  const ideology = state.civic.ideology;
+  if (ideology.history.length > MONTHLY_HISTORY_LIMIT + 1)
+    ideology.history = [ideology.history[0], ...ideology.history.slice(-MONTHLY_HISTORY_LIMIT)];
+}
 
 export function expireTemporaryRecords(state: GameState): GameState {
   const { currentDate, civic } = state;

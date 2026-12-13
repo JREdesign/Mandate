@@ -68,6 +68,8 @@ La conservación afecta al servicio y la rehabilitación la recupera. Los costes
 
 La autorización pública registra el coste por frente como compromiso. En cada cierre [Hacienda](hacienda-publica.md) contabiliza el avance financiado y su destino territorial. La suspensión conserva la obligación y la cancelación libera el resto sin reembolsar obra entregada. El plan de trabajo protege caja para atrasos y necesidades recientes antes de reservar recursos. Las obras con promotor empresarial se pagan desde la empresa.
 
+Los indicadores de infraestructura conservan treinta ejercicios cerrados. El expediente de cada obra, sus frentes, su estado y las instalaciones entregadas permanecen vinculados aunque su año de construcción salga de la serie. [Conservación de históricos](fase-8.1.md#conservación-de-históricos).
+
 ## Comprobaciones
 
 En la Fase 4.1 la prueba fotovoltaica de 50 MW terminó el 1 de enero de 2029, con 45 millones USD pagados y 4.524,84 MWh en el primer cierre operativo. La cantera redujo la reserva explotable al producir. La tesorería a cero detuvo el gasto y el avance. Se verificó el reparto de cobre y áridos entre proyectos, el mayor acceso tras abrir Zaragoza–Huesca y la reducción de acceso tras suspender la A-5. [Construcción](../src/game/construction.test.ts) · [Topología de transporte](../src/game/transportNetwork.test.ts)

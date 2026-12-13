@@ -4,7 +4,7 @@ import { contactReferences } from './affiliations';
 import { CIVIC_ISSUES, ISSUES, LAW_BY_ID } from './civicData';
 import { organizationById } from './organizations';
 import { MINISTRIES, getMinistryTitle } from './ministries';
-import { countryLeaders } from './foreignLeaders';
+import { foreignExecutive } from './foreignLeaders';
 import { ministryManagement } from './policyExecution';
 import { getGovernmentMajorityStatus } from './politics';
 import { round1, signedPoints } from './policies';
@@ -151,7 +151,7 @@ export function advancePrivateMessages(state: GameState): GameState {
       `La capacidad de gestión de ${weak.name} está en el ${weak.effectiveness} %. Me gustaría revisar las medidas en curso con usted.`, [{ kind: 'ministry', id: weak.id }], true);
   } else if (state.dayCount % 7 === 0 && !recent('exteriores', 25)) {
     const dispatch = state.newsFeed.find(item => item.scope === 'mundial' && item.category === 'diplomacia' && daysBetween(item.date, currentDate) <= 7);
-    const foreign = dispatch && countryLeaders(civic, dispatch.nationId).find(item => item.office.headOfGovernment)?.person;
+    const foreign = dispatch && foreignExecutive(civic, dispatch.nationId)?.person;
     if (foreign) send(foreign, 'exteriores', 'Petición de conversación', 'Me gustaría conversar con usted acerca de nuestras relaciones bilaterales.', [], true);
   }
   if (state.dayCount % 7 === 0 && !recent('familia', 30)) {

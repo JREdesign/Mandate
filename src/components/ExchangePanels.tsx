@@ -160,17 +160,17 @@ export function AreaMarket({state,id}:{state:GameState;id:string}) {
 }
 
 export function CountryMarket({state,id}:{state:GameState;id:string}) {
-  const market=state.exchange, f=market?.abroad[id], n=state.nations[id];
+  const market=state.exchange, f=market?.abroad[id];
   if(!market||!f) return null;
   const rows=market.products.flatMap(p=>p.partners.filter(x=>x.partner===id).map(x=>({...x,name:productName(p.id),value:x.imports+x.exports})));
-  return <section className="civic-panel mt-3"><h3>Economía y relaciones con {state.nations[state.playerNationId].name}</h3>
-    <Cards items={[[ 'PIB',usd(n.gdp),quantity(n.gdpGrowth)+' % anual'],['Inflación',quantity(n.inflation)+' %'],
-      ['Empleo',quantity(f.employed,2)+' millones','Paro '+quantity(f.unemployment)+' %'],
-      ['Tecnología',quantity(n.technology)+'/100'],['Estabilidad',quantity(n.stability)+'/100'],['Relación económica',quantity(f.relation)+'/100'],
-      ['Compras a este país',usd(rows.reduce((s,x)=>s+x.imports,0))],['Ventas a este país',usd(rows.reduce((s,x)=>s+x.exports,0))]]}/>
+  const hasClosing = market.history.monthly.length > 0;
+  return <div className="mt-3 space-y-3">
+    <Cards items={[[ 'Relación económica con ' + state.nations[state.playerNationId].name,quantity(f.relation)+'/100'],
+      ['Compras a este país',hasClosing ? usd(rows.reduce((s,x)=>s+x.imports,0)) : 'Sin cierres'],
+      ['Ventas a este país',hasClosing ? usd(rows.reduce((s,x)=>s+x.exports,0)) : 'Sin cierres']]}/>
     <div className="exch-grid"><Bars title="Capacidad sectorial estimada" rows={ECONOMIC_SECTORS.map(s=>({name:SECTOR_LABELS[s],value:f.capacity[s]})).sort(descending)} format={v=>quantity(v)+'/100'}/>
-      <Bars title="Intercambio mensual por producto" rows={rows.sort(descending)}/></div>
+      {hasClosing && <Bars title="Intercambio mensual por producto" rows={rows.sort(descending)}/>}</div>
     {market.events.filter(x=>x.target===id).slice(0,3).map(x=><p key={x.date} className="civic-muted">{x.date} · {x.title}</p>)}
     {market.agreements.filter(a=>a.partner===id).map(a=><p key={a.id}>{agreementLabel(state,a)}</p>)}
-  </section>;
+  </div>;
 }

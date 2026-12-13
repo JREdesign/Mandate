@@ -69,11 +69,19 @@ export function canExerciseHeadOfStatePowers(state: GameState): boolean {
     && state.constitution.provisions['poderes-estado'] !== 'ceremonial';
 }
 
+function stateDirectsExecutive(p: Provisions) {
+  return p['poderes-estado'] === 'direccion' || p['poderes-estado'] === 'plenos';
+}
+
+export function executiveOfficeId(state: GameState) {
+  const { headOfState, provisions } = state.constitution;
+  return headOfState && stateDirectsExecutive(provisions) ? headOfState.personId : currentGovernment(state)?.personId;
+}
+
 export function canTakeDirectExecutiveDecision(state: GameState): boolean {
   if (!canExerciseExecutive(state)) return false;
   const { headOfState, provisions } = state.constitution;
-  const direction = provisions['poderes-estado'] === 'direccion' || provisions['poderes-estado'] === 'plenos';
-  return !direction || !headOfState || canExerciseHeadOfStatePowers(state);
+  return !stateDirectsExecutive(provisions) || !headOfState || canExerciseHeadOfStatePowers(state);
 }
 
 export function partyRecognized(setup: ConstitutionSetup, partyId: string): boolean {

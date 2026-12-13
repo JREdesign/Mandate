@@ -26,7 +26,7 @@ import { advancePrivateMessages } from './privateMessages';
 import { advanceInitiatives } from './initiatives';
 import type { TransportGeography } from './transportGeography';
 import { expireTemporaryRecords } from './retention';
-import { countryLeaders } from './foreignLeaders';
+import { foreignExecutive } from './foreignLeaders';
 import { addDemandImpulse } from './economy/model';
 import { reportEconomy } from './economy/reporting';
 import { reportResources } from './resources/reporting';
@@ -68,10 +68,9 @@ export function computeFastForwardTarget(currentDate: string, step: TimeAdvanceS
 
 function internationalParticipants(civic: CivicState, nation: Nation, story: Pick<SimulatedNewsEvent, 'summary' | 'category'>) {
   const references: NewsReference[] = [{ kind: 'nation', id: nation.id }];
-  const leaders = countryLeaders(civic, nation.id);
-  const leader = leaders.find(item => item.office.headOfGovernment) ?? leaders[0];
+  const leader = foreignExecutive(civic, nation.id);
   const summary = story.category === 'diplomacia' && leader
-    ? `${story.summary} La ficha de ${nation.name} identifica a ${leader.person.name} al frente de ${leader.office.headOfGovernment ? 'su Gobierno' : 'la jefatura del Estado'}.`
+    ? `${story.summary} La ficha de ${nation.name} identifica a ${leader.person.name} como interlocutor ejecutivo.`
     : story.summary;
   if (summary !== story.summary && leader) references.push({ kind: 'person', id: leader.person.id });
   return { summary, references };

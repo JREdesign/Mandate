@@ -1,3 +1,4 @@
+import { recordMonth, retainAnnual, yearInDate } from '../statisticalHistory';
 import { addMonths } from '../calendar';
 import { latestEconomy } from '../economy/accounts';
 import type { GameState } from '../types';
@@ -104,13 +105,23 @@ export function post(input: GameState, postings: Posting[]): GameState {
     nations: { ...s.nations, [n.id]: { ...n, treasury: a.cash, debtRatio: a.debt * 100 / Math.max(.001, a.nominal) } } };
 }
 
+/** General payment details expire. Contract terms, totals and milestone references remain. */
+export function retainDebtPayments(debts: Debt[], date: string): Debt[] {
+  return debts.map(debt => {
+    const history = retainAnnual(debt.history, date, yearInDate);
+    return history === debt.history ? debt : { ...debt, history };
+  });
+}
+
 export function closePeriod(f: Finance, date: string): Finance {
   const p = { ...f.current, months: 1 };
-  const monthly = [...f.monthly, p].slice(-24);
-  const annual = date.endsWith('-01-01')
-    ? [...f.annual, consolidate(monthly.filter(m => m.date.slice(0,4) === p.date.slice(0,4)))!] : f.annual;
+  const currentYear = date.endsWith('-01-01')
+    ? consolidate([...f.monthly.filter(m => yearInDate(m) === yearInDate(p)), p]) : undefined;
+  const annual = currentYear ? retainAnnual([...f.annual, currentYear], date, yearInDate) : f.annual;
+  const monthly = recordMonth(f.monthly, p);
+  const debts = currentYear ? retainDebtPayments(f.debts, date) : f.debts;
   const cut = addMonths(date, -2);
   return { ...f, current: { ...opening(date, p.cash, p.debt, p.nominal), commitments: p.commitments, arrears: p.arrears, overdue: p.overdue },
-    monthly, annual, entries: f.entries.filter(e => e.date >= cut),
+    monthly, annual, debts, entries: f.entries.filter(e => e.date >= cut),
     archive: [...f.archive, ...f.entries.filter(e => e.date < cut && e.milestone)] };
 }

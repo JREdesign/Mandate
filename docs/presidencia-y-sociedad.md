@@ -92,6 +92,8 @@ El prototipo ya contempla sucesos y efectos básicos de protestas y huelgas. Las
 
 ## Dirigentes extranjeros
 
+Desde la Fase 8.1 se presenta un interlocutor ejecutivo en cada perfil que cuenta con titular. Las jefaturas registradas y sus identidades siguen disponibles para las referencias personales. La consulta de un país y sus referencias diplomáticas comparten el cargo principal definido por el escenario. España consulta el reparto de autoridad de su Constitución vigente. Felipe VI aparece como rey en **Sociedad → Personalidades → Instituciones** y se puede solicitar una audiencia por la agenda. [Decisión D-128](decisiones.md) · [Fase 8.1](fase-8.1.md#interlocutores-ejecutivos)
+
 Las partidas nuevas toman como referencia el corte local de dirigentes del 1 de julio de 2026 y conservan esa fecha de procedencia en sus fichas. El corte del 1 de enero de 2026 también se conserva para la carga de partidas anteriores. Cada cargo se vincula al identificador de país del atlas. Una misma persona puede reunir varias jefaturas. El relevo transfiere un cargo concreto sin cambiar las identidades de quienes intervienen. Los retratos y atributos jugables son de simulación. [Modelo de simulación](simulacion.md#escenario-único)
 
 Los cortes se construyeron a partir de las revisiones fechadas de la lista de jefaturas y se contrastaron con el archivo de gobiernos extranjeros y las fuentes institucionales para los casos revisados. El catálogo describe las jefaturas registradas a la fecha inicial. La representación de una administración corresponde a su entrada en el atlas.

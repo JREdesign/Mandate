@@ -933,7 +933,7 @@ El generador visual puede integrarse como paquete independiente del futuro redis
 
 ## 17. Banderas, identidad gráfica y ambientación visual
 
-**Estado:** dirección artística futura acordada; soluciones técnicas propuestas, pendientes de los recursos definitivos y de pruebas de rendimiento. No forma parte de Hacienda ni autoriza cambios funcionales en la fase actual. Complementa los apartados 10 (identidad nacional modificable) y 16 (retratos y ciclo vital).
+**Estado.** La biblioteca territorial está integrada desde la Fase 8.1. La dirección artística y los generadores continúan como diseño futuro. Este apartado complementa la identidad nacional modificable y el ciclo vital de los personajes.
 
 ### 17.1. Banderas nacionales y regionales
 
@@ -941,7 +941,7 @@ El generador visual puede integrarse como paquete independiente del futuro redis
 
 **Referencia comprobada:** en el árbol del repositorio del commit 85bb5b7de787e0e1f41c3e5459c73fdddb918511, public/flags/ contiene 235 SVG con un total de 1.629.318 bytes (1,63 MB decimales; unos 6,9 KB por archivo de media). A ese peso medio, 19 nuevas banderas ocuparían unos 132 KB y 5.000 unos 34,7 MB. Son extrapolaciones de almacenamiento, no medidas de memoria, descarga inicial ni rendimiento gráfico.
 
-**Propuesta:** comenzar con las 19 regiones del escenario español, ampliando el repertorio con los países jugables. Utilizar archivos SVG individuales para las banderas oficiales, evitando aproximaciones procedurales innecesarias. Verificar los símbolos y la procedencia de los recursos; algunas regiones no tienen bandera oficial y pueden necesitar un distintivo neutro o no mostrar ninguno. Asociar el recurso gráfico a la identidad estable del territorio, no únicamente a su nombre actual.
+**Aplicado en la Fase 8.1.** La recopilación de Jorge aporta 2.937 distintivos regionales. Se conservan las 235 banderas nacionales ya utilizadas. La propuesta inicial partía de las 19 regiones españolas y la decisión D-127 amplía el alcance de la biblioteca. Los recursos incluyen diseños simplificados y se enlazan al atlas por identificador. Se usa una alternativa neutra cuando falta un distintivo. [Cobertura y límites](fase-8.1.md#biblioteca-de-banderas).
 
 ### 17.2. Generador modular de banderas
 
@@ -1012,6 +1012,12 @@ El jugador y su familia podrían verse afectados por situaciones de inseguridad.
 Interior y los servicios de inteligencia podrían ofrecer protección presidencial que reduzca los riesgos sin garantizar invulnerabilidad. Ministros y responsables de seguridad podrían advertir de peligros. Ignorar sus advertencias reiteradamente podría tener consecuencias. Estos acontecimientos se relacionarán con las noticias, los personajes, las instituciones, la estabilidad y las relaciones.
 
 El fallecimiento del personaje o una destitución definitiva podrían cerrar la partida. Se conservan las campañas desde la oposición. Quedan por definir las fórmulas y probabilidades, la protección concreta, los riesgos familiares, las condiciones definitivas de derrota, la diferencia entre perder elecciones, permanecer en la oposición y ser destituido definitivamente, así como la sucesión y la continuidad. [Decisión D-126](decisiones.md).
+
+## 19. Conservación de históricos e interlocución
+
+Las estadísticas ordinarias conservan hasta treinta ejercicios y veinticuatro cierres mensuales. Las partidas mantienen sus entidades, obligaciones y hechos relevantes aunque sus estadísticas salgan de la ventana. Servirá para conectar la memoria política y los futuros expedientes con hechos y referencias persistentes. Se conserva la distinción entre hechos, pruebas y conocimiento público. [Decisión D-129](decisiones.md) · [Conservación de históricos](fase-8.1.md#conservación-de-históricos).
+
+La ficha nacional sirve como punto de entrada a la futura diplomacia entre titulares ejecutivos. Las jefaturas institucionales conservan sus identidades y pueden tener audiencias compatibles. Las declaraciones de autoridades, los relevos extranjeros autónomos y la negociación diplomática detallada siguen pendientes. [Decisión D-128](decisiones.md).
 
 ## Cierre
 

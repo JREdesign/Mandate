@@ -8,7 +8,7 @@ import { newsReferenceDestination } from './navigation.ts';
 import { addNews, eventReferences, nationalNews, newsReferenceLabel } from './news.ts';
 import { applyIssueChanges, electoratePolicySignal, satisfactionExplanation } from './opinions.ts';
 import { appointMinister } from './personnel.ts';
-import { PERSONALITY_CATEGORIES, PERSONALITY_CATEGORY_IDS, personalityCategories } from './personalities.ts';
+import { PERSONALITY_CATEGORIES, PERSONALITY_CATEGORY_IDS, personalityCategories, personalityDirectoryContext } from './personalities.ts';
 import { round1 } from './policies.ts';
 import { resolveRepercussions, scheduleRepercussion } from './repercussions.ts';
 import { advanceFastForwardTick, advanceRealTimeMinutes, computeFastForwardTarget, simulateSingleDayStep } from './simulation.ts';
@@ -22,24 +22,25 @@ const minutesUntil = (state: GameState, item: PendingRepercussion) =>
 test('every personality category has contacts and political and ministerial membership follows the active posts', () => {
   const state = start();
   assert.deepEqual(Object.values(PERSONALITY_CATEGORIES), [
-    'Jefes de Estado', 'Organizaciones', 'Acreedores', 'Gobierno', 'Instituciones', 'Partido en el poder',
+    'Dirigentes ejecutivos', 'Organizaciones', 'Acreedores', 'Gobierno', 'Instituciones', 'Partido en el poder',
     'Otros partidos', 'Sindicatos', 'Asociaciones', 'Militares', 'Religiosos', 'Sectas', 'Multimillonarios',
     'Directores generales', 'Artistas', 'Intelectuales', 'Deportistas', 'Parientes',
   ]);
   const all = state.civic.contacts;
+  const context = personalityDirectoryContext(state);
   assert.equal(new Set(all.map(contact => contact.id)).size, all.length);
-  const populated = new Set(all.flatMap(contact => personalityCategories(contact, state.civic, state.politics)));
+  const populated = new Set(all.flatMap(contact => personalityCategories(contact, context)));
   assert.ok(PERSONALITY_CATEGORY_IDS.every(id => populated.has(id)));
   const union = all.find(contact => contact.postId === 'social-trabajo')!;
-  assert.deepEqual(personalityCategories(union, state.civic, state.politics), ['organizaciones', 'sindicatos']);
+  assert.deepEqual(personalityCategories(union, context), ['organizaciones', 'sindicatos']);
 
   const delegate = all.find(contact => contact.postId === 'parlamentario-psoe')!;
-  assert.ok(personalityCategories(delegate, state.civic, state.politics).includes('partido-gobierno'));
+  assert.ok(personalityCategories(delegate, context).includes('partido-gobierno'));
   const opposition = { ...state.politics, rulingPartyId: 'pp' };
-  assert.ok(personalityCategories(delegate, state.civic, opposition).includes('otros-partidos'));
+  assert.ok(personalityCategories(delegate, { ...context, politics: opposition }).includes('otros-partidos'));
   const cabinet = appointMinister(state.civic, state.politics, delegate.id, 'hacienda', addDays(state.currentDate, 60));
   const newMinister = cabinet.contacts.find(contact => contact.id === delegate.id)!;
-  assert.deepEqual(personalityCategories(newMinister, cabinet, state.politics), ['gobierno', 'partido-gobierno']);
+  assert.deepEqual(personalityCategories(newMinister, { ...context, civic: cabinet }), ['gobierno', 'partido-gobierno']);
   assert.equal(newMinister.trust, delegate.trust);
   assert.ok(cabinet.contacts.some(contact => contact.id === state.civic.cabinet.hacienda && contact.kind === 'reserva'));
 });

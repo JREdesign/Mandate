@@ -11,14 +11,14 @@ import { Explain, ModifierRows } from './Explain';
 import { institutionalOfficeTitle } from '../game/constitution/transitions';
 import { ORGANIZATION_STATUS_LABELS, organizationStatus } from '../game/constitution/rules';
 
-export function ContactCard({ state, contact, note, onMeet, organizationFirst, selecting }: {
-  state: GameState; contact: PoliticalContact; note?: ReactNode; onMeet: (id: string) => void; organizationFirst?: boolean; selecting?: boolean;
+export function ContactCard({ state, contact, note, onMeet, organizationFirst, selecting, roleLabel }: {
+  state: GameState; contact: PoliticalContact; note?: ReactNode; onMeet: (id: string) => void; organizationFirst?: boolean; selecting?: boolean; roleLabel?: string;
 }) {
   const opinion = relationshipExplanation(state, contact);
   const organization = contact.kind === 'social' ? organizationById(state.civic, contact.affiliationId) : undefined;
   const groupOpinion = organization && groupExplanation(state, organization.id);
   const affiliation = contactOrganization(contact, state.politics, state.civic);
-  const role = institutionalOfficeTitle(state, contact) ?? contactRole(state.civic, contact);
+  const role = roleLabel ?? institutionalOfficeTitle(state, contact) ?? contactRole(state.civic, contact);
   const legalStatus = organization && organizationStatus(state.constitution.provisions, organization.category);
   const info = <>
     <span className="tooltip-copy">{role}{contact.foreignOffice ? ` · ${state.nations[contact.nationId ?? '']?.name ?? ''}`

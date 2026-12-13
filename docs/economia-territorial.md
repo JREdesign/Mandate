@@ -102,6 +102,8 @@ El factor de impuestos netos sobre los productos mantiene la valoración a preci
 
 ## Reloj, histórico y guardado
 
+Las series de economía, población, empleo y desarrollo comparten una ventana de 24 meses y 30 ejercicios cerrados. El corte inicial de cada región mantiene su función de referencia. Los flujos demográficos se suman y la población y el empleo conservan la posición al cierre. [Conservación de históricos](fase-8.1.md#conservación-de-históricos).
+
 La inversión empresarial financiada usa el reparto de insumos y cuadrillas de la campaña. Sus ampliaciones y mejoras de productividad se incorporan al cierre territorial siguiente con los límites de demanda, tecnología y personal. Los balances empresariales conservan sus propios cortes mensuales y anuales.
 
 El cambio de día registra los impulsos, el progreso de las leyes y los precios. El primer día de cada mes aplica demografía, cualificación, movilidad, producción y agregación. El reloj continuo y los avances rápidos llegan al mismo paso diario. El motor guarda la última fecha procesada y usa el calendario simulado para aplicar una vez cada corte.

@@ -44,7 +44,7 @@ import {
   formatClockTime,
 } from './game/simulation';
 import { createInitialGameState, LOCKED_PLAYABLE_NATION_ID } from './game/worldData';
-import { clearCampaign, loadCampaign, saveCampaign } from './utils/storage';
+import { clearCampaign, loadCampaign, saveCampaign, type CampaignSaveResult } from './utils/storage';
 import { soundEngine } from './utils/sound';
 import { MapFocusTarget, WorldMap, WorldMapHandle } from './components/WorldMap';
 import { TitleOverlay } from './components/TitleOverlay';
@@ -113,6 +113,7 @@ export default function App() {
   const initialAutostart = useMemo(() => getAutostartFromUrl(), []);
 
   const [savedCampaign, setSavedCampaign] = useState<GameState | null>(() => loadCampaign());
+  const [saveResult, setSaveResult] = useState<CampaignSaveResult>('saved');
   const [gameState, setGameState] = useState<GameState>(() => createInitialGameState(initialAutostart ? 'playing' : 'title'));
 
   const [atlas, setAtlas] = useState<LoadedWorldAtlas | null>(null);
@@ -222,10 +223,12 @@ export default function App() {
 
   useEffect(() => {
     if (latestGameStateRef.current.phase === 'playing') {
-      saveCampaign(latestGameStateRef.current);
-      setSavedCampaign(latestGameStateRef.current);
+      const campaign = latestGameStateRef.current;
+      const result = saveCampaign(campaign);
+      setSaveResult(result);
+      if (result === 'saved') setSavedCampaign(campaign);
     }
-  }, [persistSignature, gameState.civic, gameState.constitution, gameState.agenda, gameState.dueEventsToday, gameState.territorialEconomy, gameState.construction, gameState.initiatives, gameState.enterprises, gameState.exchange]);
+  }, [persistSignature, gameState.civic, gameState.constitution, gameState.agenda, gameState.dueEventsToday, gameState.territorialEconomy, gameState.construction, gameState.initiatives, gameState.enterprises, gameState.exchange, gameState.finance]);
 
   // Surface newest simulated news event cleanly as a live breaking-news strip
   const prevTopNewsIdRef = useRef<string | null>(gameState.newsFeed[0]?.id ?? null);
@@ -755,6 +758,9 @@ export default function App() {
 
   const handleShowRegion = (region: MapRegionMeta) => {
     mapRef.current?.jumpToRegion(region);
+    setSelectedCityId(null);
+    setSelectedPhysical(undefined);
+    setSelectedTransportId(undefined);
     setSelectedRegionId(region.id);
     setOpenWindow(null);
   };
@@ -764,6 +770,7 @@ export default function App() {
     setOpenWindow(null);
   };
 
+  const handleOpenCountry = (id: string) => handleSelectWindow({ menu: 'internacional', id: 'paises' }, id);
   const handleOpenRegionEconomy = (id: string) => handleSelectWindow({ menu: 'territorio', id: 'regiones' }, id);
   const handleOpenRegionResources = (id: string) => {
     handleSelectWindow({ menu: 'territorio', id: 'regiones' }, id);
@@ -894,13 +901,13 @@ export default function App() {
           !openWindow && !calendarOpen && !newsOpen && !inPlenary && (
             (selectedCountry ? <CountryDetails
               country={selectedCountry}
-              onOpenCountry={id => handleSelectWindow({ menu: 'internacional', id: 'paises' }, id)}
+              onOpenCountry={handleOpenCountry}
               onClose={() => setSelectedRegionId(null)}
             /> : <RegionDetails
               region={selectedTerritory}
               atlas={atlas}
               state={gameState}
-              onOpenCountry={id => handleSelectWindow({ menu: 'internacional', id: 'paises' }, id)}
+              onOpenCountry={handleOpenCountry}
               onOpenRegion={handleOpenRegionEconomy}
               onOpenPhysical={handleOpenPhysical}
               infrastructureNavigation={infrastructureNavigation}
@@ -908,11 +915,21 @@ export default function App() {
             />)
         )}
 
+        {gameState.phase === 'playing' && saveResult !== 'saved' && (
+          <p role="status" className="fixed inset-x-3 top-[calc(var(--hud-bar-height)+0.4rem)] z-40 mx-auto w-fit max-w-[calc(100%-1.5rem)] rounded border border-amber-400/70 bg-mandate-panel px-3 py-2 text-sm text-amber-100 shadow-lg">
+            {saveResult === 'quota' ? 'El almacenamiento del navegador está lleno. La partida sigue en memoria.'
+              : saveResult === 'unavailable' ? 'No se puede acceder al almacenamiento del navegador.'
+                : 'No se ha podido escribir el guardado de campaña.'}
+            {savedCampaign && ` Última copia guardada · ${formatCalendarDateShort(savedCampaign.currentDate)}.`}
+          </p>
+        )}
+
         {/* Unified Full-Width Top Bar: Nation + Stats + Map Controls + Real-Time Clock/Speed/Steps + News */}
         {gameState.phase === 'playing' && player && (
           <TopHudBar
             finance={gameState.finance}
             onFinance={() => handleSelectWindow({ menu: 'ministerios', id: 'hacienda' })}
+            onOpenCountry={() => handleOpenCountry(player.id)}
             player={player}
             atlas={atlas}
             nations={gameState.nations}
@@ -1074,6 +1091,7 @@ export default function App() {
               state={gameState}
               atlas={atlas}
               onMeet={handleMeet}
+              onSchedule={id => openAppointmentAgenda(id)}
               onShowRegion={handleShowRegion}
               onShowCity={handleShowCity}
               onOpenRegionEconomy={handleOpenRegionEconomy}

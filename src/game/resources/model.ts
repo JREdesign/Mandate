@@ -1,3 +1,4 @@
+import { MONTHLY_HISTORY_LIMIT } from '../statisticalHistory';
 import { addMonths, daysBetween, isValidIsoDate } from '../calendar';
 import { populationSize } from '../economy/demography';
 import { count } from '../economy/labor';
@@ -6,7 +7,7 @@ import type { RegionEconomy } from '../economy/types';
 import { clamp } from '../policies';
 import { energyEquivalent, PRIMARY_FUELS, RESOURCES, RESOURCE_IDS, type ResourceId } from './catalog';
 import { endUseImpacts, forecastDemand, outputCoverage, totalRequirements, type Demand } from './demand';
-import { emptyEnvironment, emptyPower, latestResources, recordResourceMonth, RESOURCE_MONTHS, sumEnvironment, sumPower } from './history';
+import { emptyEnvironment, emptyPower, latestResources, recordResourceMonth, sumEnvironment, sumPower } from './history';
 import { balancedShare, DAYS_PER_YEAR, SupplyPool } from './market';
 import { dispatchPower, emptyFacilityMonth, extractResources, finalizeSites, naturalConditions, planFacility, plannedFuelDemand, refineFuel } from './operations';
 import { SPAIN_RESOURCES } from './spain';
@@ -449,7 +450,7 @@ export function validResourceEconomy(economy: ResourceEconomy, nationId: string,
   if (!profile || economy?.version !== 1 || economy.profileId !== profile.id || !economy.current?.regions || !economy.current.facilities
     || !economy.reserves || !economy.renewableStocks || !economy.valuation || !economy.conditions?.imports
     || !Number.isFinite(economy.conditions.hydro) || !economy.history?.initial || !Array.isArray(economy.history.monthly)
-    || !Array.isArray(economy.history.annual) || economy.history.monthly.length > RESOURCE_MONTHS) return false;
+    || !Array.isArray(economy.history.annual) || economy.history.monthly.length > MONTHLY_HISTORY_LIMIT) return false;
   if (!Object.values(economy.conditions.imports).every(value => Number.isFinite(value) && value >= 0)) return false;
   for (const id of Object.keys(profile.facilities)) {
     const state = economy.facilities?.[id];

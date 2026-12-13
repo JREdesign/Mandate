@@ -1,3 +1,4 @@
+import { recordMonth, retainAnnual, yearFromStart } from '../statisticalHistory';
 import { count } from '../economy/labor';
 import { ECONOMIC_SECTORS } from '../economy/types';
 import { RESOURCE_IDS } from './catalog';
@@ -6,7 +7,6 @@ import { GENERATORS } from './technologies';
 import { USES, type EnergyUse, type EnergyUses, type Environment, type MaterialBalance, type PowerBalance,
   type PowerSource, type ResourceEconomy, type ResourceRecord } from './types';
 
-export const RESOURCE_MONTHS = 24;
 export const ENERGY_USES = Object.keys(USES) as EnergyUse[];
 const POWER_SOURCES = Object.keys(GENERATORS) as PowerSource[];
 
@@ -103,8 +103,8 @@ export function recordResourceMonth(history: ResourceEconomy['history'], month: 
     ? combineResourceRecords([history.year, month])! : month;
   const closesYear = month.to.slice(0, 4) > month.from.slice(0, 4);
   return {
-    ...history, monthly: [...history.monthly, month].slice(-RESOURCE_MONTHS),
-    annual: closesYear ? [...history.annual, year] : history.annual, year: closesYear ? undefined : year,
+    ...history, monthly: recordMonth(history.monthly, month),
+    annual: closesYear ? retainAnnual([...history.annual, year], month.to, yearFromStart) : history.annual, year: closesYear ? undefined : year,
   };
 }
 

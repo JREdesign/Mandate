@@ -44,7 +44,7 @@ La firma promovida toma la fracción correspondiente de los activos, caja, deuda
 
 Las dificultades persistentes pueden dañar la relevancia de la empresa y sacarla de la capa de destacadas. La entidad agregada continúa operando con su identidad. Cuando recupera solvencia, plantilla y escala, puede volver al mapa. El cierre amortiza los créditos hasta el efectivo recuperable, registra el saldo fallido y conserva los acontecimientos y la identidad de la dirección. El tejido residual conserva la parte de los balances que continúa en la actividad.
 
-Las cuentas guardan los últimos 24 cierres mensuales y cortes anuales. Ventas, beneficio, inversión y recaudación son flujos del periodo. Activos, caja, deuda, empleo y capacidad son saldos o tasas observadas al cierre. El historial de acontecimientos guarda los cambios de propiedad, intervenciones, relevos, nuevas regiones y actuaciones físicas. Los acontecimientos empresariales conservan sus identificadores con independencia de la retención de noticias.
+Las cuentas guardan hasta 24 cierres mensuales y 30 ejercicios. Una empresa cerrada mantiene su último cierre como referencia cuando expira su serie mensual. Sus eventos e identidad se conservan. [Conservación de históricos](fase-8.1.md#conservación-de-históricos). Ventas, beneficio, inversión y recaudación son flujos del periodo. Activos, caja, deuda, empleo y capacidad son saldos o tasas observadas al cierre. El historial de acontecimientos guarda los cambios de propiedad, intervenciones, relevos, nuevas regiones y actuaciones físicas. Los acontecimientos empresariales conservan sus identificadores con independencia de la retención de noticias.
 
 ### Solvencia y continuidad desde la Fase 7.1
 

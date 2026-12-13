@@ -18,7 +18,7 @@ import { evolveProduction, prepareActivities, realValueAdded } from './productio
 import { ECONOMIC_SECTORS, GRADES, type Counts, type EconomicSector, type EconomyFigures, type EconomySnapshot,
   type PopulationFlows, type RegionEconomy, type RegionEconomySeed, type TerritorialEconomy } from './types';
 
-const MONTHLY_HISTORY_LIMIT = 24;
+import { MONTHLY_HISTORY_LIMIT, recordMonth, retainAnnual, yearAtClose } from '../statisticalHistory';
 const monthNumber = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
 
 function annualizedGrowth(previous: number, current: number, months: number): number {
@@ -111,13 +111,13 @@ function recordEconomyMonth(history: TerritorialEconomy['history'], snapshot: Ec
   const regions = Object.fromEntries(Object.entries(snapshot.regions).map(([id, figures]) => [
     id, addPopulationFlows(previous[id] ?? EMPTY_FLOWS, figures.flows),
   ]));
-  const monthly = [...history.monthly, snapshot].slice(-MONTHLY_HISTORY_LIMIT);
+  const monthly = recordMonth(history.monthly, snapshot);
   if (!snapshot.date.endsWith('-01-01')) return { ...history, monthly, yearFlows: { year, months, regions } };
   const annual: EconomySnapshot = { ...snapshot, flowMonths: months,
     regions: Object.fromEntries(Object.entries(snapshot.regions).map(([id, figures]) => [id, { ...figures, flows: regions[id] }])),
     national: { ...snapshot.national, flows: Object.values(regions).reduce(addPopulationFlows, EMPTY_FLOWS) },
   };
-  return { ...history, monthly, annual: [...history.annual, annual], yearFlows: undefined };
+  return { ...history, monthly, annual: retainAnnual([...history.annual, annual], snapshot.date, yearAtClose), yearFlows: undefined };
 }
 
 function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, seed: number,

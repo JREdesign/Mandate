@@ -1,7 +1,7 @@
 import { taxActive } from '../policies';
 import { addMonths } from '../calendar';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
-import { countryLeaders } from '../foreignLeaders';
+import { foreignExecutive } from '../foreignLeaders';
 import { ACTIVITY_BY_ID } from '../economy/activities';
 import { addNews, nationalNews, newsOutlet } from '../news';
 import { clamp, round1 } from '../policies';
@@ -75,7 +75,7 @@ function publish(state: GameState, a: Agreement, cancel: boolean) {
   const partner = state.nations[a.partner];
   const title = policyLabels[a.kind] + ' con ' + partner.name + ' · ' + (cancel ? 'cancelación' : a.accepted ? 'aprobación' : 'rechazo');
   const id = a.id + (cancel ? '-fin' : '');
-  const leader = countryLeaders(state.civic,a.partner)[0]?.person;
+  const leader = foreignExecutive(state.civic,a.partner)?.person;
   const refs: NewsReference[] = [{kind:'nation',id:a.partner},{kind:'ministry',id:a.kind === 'arancel' ? 'hacienda' : 'exteriores'}];
   if (Object.hasOwn(RESOURCES,a.product)) refs.push({kind:'resource',id:a.product});
   if (leader) refs.push({kind:'person',id:leader.id});

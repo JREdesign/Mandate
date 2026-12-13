@@ -164,6 +164,22 @@ test('los atrasos se devengan una vez y se recuperan con asistencia limitada',()
   assert.ok(limited.finance!.distress);
 });
 
+test('la regularización solo se anuncia al salir de un episodio de impago', () => {
+  const inDistress = month(configureCredit(drain(start()),false,0));
+  const recovered = month(executeDebt(inDistress,aid));
+  assert.equal(inDistress.finance!.distress,1);
+  assert.equal(recovered.finance!.distress,0);
+  const isRecovery = (news: GameState['newsFeed'][number]) => news.headline === 'Regularización de pagos';
+  assert.equal(recovered.newsFeed.filter(isRecovery).length,1);
+  // Sales of a reserve asset leave enough cash to avoid any new instance of default.
+  let normal = post(recovered,[{ kind:'recuperación', item:'Activo de control', amount:500 }]);
+  for (let i=0;i<8;i++) {
+    normal = month(normal);
+    assert.equal(normal.finance!.distress,0);
+  }
+  assert.equal(normal.newsFeed.filter(isRecovery).length,1);
+});
+
 test('el catálogo distingue tipo cero, supresión, alta y reinstauración directa y persiste el historial',()=>{
   let s=start();
   s.constitution.provisions['poder-legislativo']='ejecutivo';

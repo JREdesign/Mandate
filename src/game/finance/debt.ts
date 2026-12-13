@@ -79,11 +79,11 @@ function issue(f: Finance, date: string, creditor: Creditor, amount: number, rat
   const id = 'deuda-' + ++f.sequence;
   f.debts.push({ id, creditor, initial:amount, principal:amount, rate, start:date,
     due:addMonths(date.slice(0,7)+'-01',term), paidInterest:0, unpaid:0, history:[], status:'vigente', origin });
-  lines.push({ kind:'emisión',item:origin,amount,ref:id,entity:creditor,milestone:true });
+  lines.push({ kind:'emisión',item:origin,amount,ref:id,entity:creditor,milestone:origin !== 'automática' });
 }
 
-function paid(d: Debt,date: string,amount: number,interest: number,lines: Posting[]) {
-  if (amount>0) lines.push({kind:'principal',item:'Amortización',ref:d.id,entity:d.creditor,amount,milestone:true});
+function paid(d: Debt,date: string,amount: number,interest: number,lines: Posting[], extraordinary = false) {
+  if (amount>0) lines.push({kind:'principal',item:'Amortización',ref:d.id,entity:d.creditor,amount,milestone:extraordinary});
   if (amount+interest>0) d.history=[...d.history,{date,principal:amount,interest}].slice(-12);
   d.principal-=amount;
   d.paidInterest+=interest;
@@ -100,7 +100,7 @@ export function executeDebt(s: GameState,q: Request) {
   else if (kind!=='amortización') issue(f,s.currentDate,creditor,amount,offer.rate,offer.term,kind,lines);
   if (kind==='asistencia') f.lastAssistance=s.currentDate;
   const d = f.debts.find(d=>d.id===q.debtId);
-  if (d && (kind==='amortización' || kind==='refinanciación')) paid(d,s.currentDate,amount,0,lines);
+  if (d && (kind==='amortización' || kind==='refinanciación')) paid(d,s.currentDate,amount,0,lines,true);
   f.current = {...f.current,overdue:dueTotal(f.debts,s.currentDate)};
   const lender = kind==='amortización' ? d!.creditor as Creditor : creditor;
   const summary = amount.toFixed(2)+' mil M$ · '+creditors[lender].name+

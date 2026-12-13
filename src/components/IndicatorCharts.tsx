@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { exportChanges, laborChanges } from '../game/exchange/explanations';
+import { ANNUAL_HISTORY_LIMIT, MONTHLY_HISTORY_LIMIT } from '../game/statisticalHistory';
 import { addMonths } from '../game/calendar';
 import { latestEconomy, unemploymentRate } from '../game/economy/accounts';
 import { SECTOR_LABELS } from '../game/economy/activities';
@@ -96,7 +97,9 @@ export function IndicatorTrends({state,id}:{state:GameState;id:string}) {
   const [focus,setFocus]=useState('');
   const e=state.territorialEconomy, h=state.exchange?.history;
   if(!e||!h) return null;
-  const annual=years!==1&&years!==-1, months=years===-1?24:12;
+  const annual=years!==1&&years!==-1;
+  const months=years===-1?MONTHLY_HISTORY_LIMIT:12;
+  const availableYears = id === 'finanzas' ? state.finance?.annual.length ?? 0 : h.annual.length;
   const data=annual?h.annual.slice(-years):h.monthly.slice(-months);
   const source=annual?e.history.annual.slice(-years):e.history.monthly.slice(-months);
   const economy=latestEconomy(e);
@@ -165,7 +168,7 @@ export function IndicatorTrends({state,id}:{state:GameState;id:string}) {
         const f=state.finance;
         if(!f) return null;
         const periods=annual?f.annual.slice(-years):f.monthly.slice(-months);
-        const rows=periods.map(p=>({...p,date:addMonths(p.date,annual?12:1)}));
+        const rows=annual ? periods : periods.map(p=>({...p,date:addMonths(p.date,1)}));
         const fiscal=(title:string,unit:string,series:Series<(typeof rows)[number]>[])=>
           <Lines {...{title,unit,series,annual,rows}} flow/>;
         return <>
@@ -187,11 +190,13 @@ export function IndicatorTrends({state,id}:{state:GameState;id:string}) {
     <select className="civic-select" aria-label="Periodo histórico" value={years} onChange={event=>setYears(+event.target.value)}>
       <option value={1}>Último año · meses</option>
       {h.monthly.length>12&&<option value={-1}>Histórico mensual disponible</option>}
-      {h.annual.length>=5&&<option value={5}>Últimos cinco años</option>}
-      {h.annual.length>=10&&<option value={10}>Últimos diez años</option>}
-      {!!h.annual.length&&<option value={0}>Toda la partida · años cerrados</option>}
+      {availableYears>=5&&<option value={5}>Últimos cinco años</option>}
+      {availableYears>=10&&<option value={10}>Últimos diez años</option>}
+      {availableYears>=20&&<option value={20}>Últimos veinte años</option>}
+      {availableYears>0&&<option value={0}>{availableYears===ANNUAL_HISTORY_LIMIT?'Últimos treinta años':`Ejercicios disponibles · ${availableYears}`}</option>}
     </select></div>
-    {!data.length && <p className="civic-muted">Las series mensuales comenzarán con el primer cierre.</p>}
+    {!(id === 'finanzas' ? annual ? availableYears : state.finance?.monthly.length : data.length) &&
+      <p className="civic-muted">Sin cierres para este periodo.</p>}
     <div className="exch-grid">{chart()}</div>
   </div>;
 }

@@ -103,7 +103,9 @@ function BusinessHistoryTable({ history }: { history: BusinessHistory }) {
       <button type="button" className="map-control px-2 py-1" aria-pressed={!annual} onClick={() => setAnnual(false)}>Mensual</button>
       <button type="button" className="map-control px-2 py-1" aria-pressed={annual} onClick={() => setAnnual(true)}>Anual</button>
     </div>
-    {!rows.length ? <p className="civic-muted">Aún no hay cierres en este periodo.</p> : <div className="overflow-x-auto atlas-scroll"><table className="civic-table w-full min-w-[690px] text-xs">
+    {history.lastStatement && <p className="civic-muted">Último cierre de la empresa · {formatCalendarDateShort(history.lastStatement.date)}
+      {' · '}Empleo {persons(history.lastStatement.employment)} · Beneficio {millions(history.lastStatement.profit)}</p>}
+    {!rows.length ? <p className="civic-muted">Sin cierres en el periodo elegido.</p> : <div className="overflow-x-auto atlas-scroll"><table className="civic-table w-full min-w-[690px] text-xs">
       <caption className="sr-only">Cierres de la actividad. VAB a precios de 2027, ventas, beneficio e inversión nominales.</caption>
       <thead><tr>{['Cierre', 'Empresas', 'Altas', 'Bajas', 'Empleo', 'VAB anualizado', 'Ventas del periodo', 'Beneficio', 'Inversión'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
       <tbody>{[...rows].reverse().map(row => <tr key={row.date}><td>{formatCalendarDateShort(row.date)}</td><td>{persons(row.firms)}</td>

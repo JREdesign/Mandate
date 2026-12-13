@@ -100,6 +100,8 @@ export interface BusinessRecord extends BusinessFigures {
 export interface BusinessHistory {
   monthly: BusinessRecord[];
   annual: BusinessRecord[];
+  /** Final position of an inactive company, once its monthly series expires. */
+  lastStatement?: BusinessRecord;
   year?: BusinessRecord & { months: number };
 }
 
