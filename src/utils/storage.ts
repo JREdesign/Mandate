@@ -1,3 +1,4 @@
+import { startFinance } from '../game/finance/ledger';
 import { startExchange } from '../game/exchange/world';
 import { GameState } from '../game/types';
 import { gzipSync, gunzipSync, strFromU8, strToU8 } from 'fflate';
@@ -227,7 +228,7 @@ export function loadCampaign(): GameState | null {
         // A full or restricted store leaves the original campaign available.
       }
     }
-    return startExchange(initializeEnterprises(parsed));
+    return startFinance(startExchange(initializeEnterprises(parsed)));
   } catch {
     return null;
   }

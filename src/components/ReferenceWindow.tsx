@@ -1,3 +1,4 @@
+import { PublicFinance, RegionalFinance } from './PublicFinance';
 import { AreaMarket, CountryMarket, MarketPanel } from './ExchangePanels';
 import { IndicatorTrends } from './IndicatorCharts';
 import { useId, useMemo, useState } from 'react';
@@ -132,6 +133,7 @@ function RegionDirectory({ state, atlas, focusId, onShowRegion, physicalNavigati
         </button>
       </div>
       <h3 className="font-display text-lg">{detail.name}</h3>
+      {state.finance && <RegionalFinance state={state} region={detail.id}/>}
       <RegionEconomyPanel key={detail.id} economy={economy} regionId={detail.id} geography={geography}
         market={<AreaMarket state={state} id={detail.id}/>}
         businesses={businessNavigation && <BusinessOverview state={state} regionId={detail.id} navigation={businessNavigation} />}
@@ -309,6 +311,7 @@ function Indicators({ id, state, onMeet, focusId, onOpenRegionEconomy, infrastru
   id: Extract<ReferenceWindowTarget, { menu: 'indicadores' }>['id'];
 }) {
   const nation = state.nations[state.playerNationId];
+  if(id==='finanzas') return <PublicFinance state={state} tab="indicadores"/>;
   if(id==='comercio'||id==='turismo'||id==='inversion') return businessNavigation && <MarketPanel key={id} state={state} id={id} navigation={businessNavigation}/>;
   const laborLaws = [
     { label: 'Atención pública al empleo', value: `${formatNumber(state.civic.attention.empleo)}/100` },

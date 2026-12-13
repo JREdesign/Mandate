@@ -1,5 +1,5 @@
 import { clamp } from '../policies';
-import { currentValue } from '../policies';
+import { currentValue, taxActive } from '../policies';
 import type { GameState } from '../types';
 import type { EconomicSector } from '../economy/types';
 import type { Product, PartnerFlow } from './types';
@@ -33,7 +33,9 @@ export function quotation(state: GameState, id: string, sector: EconomicSector, 
     const embargo = deals.some(a=>a.kind==='embargo');
     const supply = deals.some(a=>a.kind==='suministro');
     const free = deals.some(a=>a.kind==='comercial');
-    const duty = (deals.find(a=>a.kind==='arancel')?.rate ?? 0)/100;
+    const exempt = sector==='servicios' || sector==='construccion' || free || union.has(state.playerNationId) && union.has(partner);
+    const duty = exempt || !taxActive(state.civic, 'arancel') ? 0
+      : (deals.find(a=>a.kind==='arancel')?.rate ?? currentValue(state.civic, 'arancel')) / 100;
     const distance = 1 - nearby(state,partner);
     const friction = distance * .075 + (100-f.logistics) * .00055 + (1-freight) * .038
       + (free || union.has(state.playerNationId) && union.has(partner) ? 0 : .035);

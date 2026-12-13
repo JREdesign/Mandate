@@ -117,3 +117,9 @@ En **Indicadores → Economía**, los selectores de magnitud y sector permiten a
 El detalle de un producto separa oferta, consumo, insumos y orientación exportadora. La ficha de inversión conserva el motivo de un bloqueo o una salida cuando el motor lo registra. En las obras, el apartado territorial muestra trabajo, gasto, avance y límites del ritmo. Una interrupción sin ritmo fiable deja la fecha en suspenso. En los expedientes, la acción disponible procede de la evaluación vigente. El mensaje y la propuesta inicial conservan su fecha y contenido.
 
 La futura gestión de bienes y fortuna se integrará en la ficha personal. El [diseño aprobado](poder-corrupcion-y-patrimonio.md) queda pendiente de desarrollo.
+
+## Hacienda y navegación financiera
+
+Tesorería, saldo sobre PIB y deuda sobre PIB abren la cartera de Hacienda. La barra identifica el número de meses cerrados del saldo. Los valores monetarios compactos se expresan en miles de millones USD y las fichas detalladas en millones USD. En anchos reducidos se compactan las etiquetas.
+
+Hacienda conserva ministro, direcciones, historial y cinco pestañas. Resumen diferencia caja, resultado, previsión y conciliación. Ingresos conserva el acceso a mercados. Gastos abre el desglose de cada cartera y el mismo control administrativo de Presupuesto. Impuestos distingue figuras vigentes de altas disponibles y conserva el editor legislativo. Deuda pública anticipa límites, intereses, plazos y variación de caja. Indicadores → Finanzas públicas consulta el mismo libro. En Regiones, el gasto atribuido queda plegado junto a la ficha. [Guía](hacienda-publica.md).

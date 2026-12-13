@@ -37,7 +37,7 @@ En **Indicadores → Comercio** se puede seleccionar un sector, acotar por produ
 | --- | --- |
 | Economía | Comercio, turismo e inversión |
 | Exteriores | Acuerdos, abastecimiento y restricciones |
-| Hacienda | Aranceles, ingresos, inversión pública y gasto empresarial del Tesoro |
+| Hacienda | Caja, ingresos, gastos, impuestos, crédito, acreedores y acuerdos arancelarios |
 | Industria, Agricultura y Ciencia | Intercambios, proveedores e inversión del sector correspondiente |
 | Transporte | Accesibilidad y flujos interiores |
 
@@ -58,3 +58,7 @@ En **Comercio**, al abrir un producto con cuenta de oferta y demanda, se compara
 [ExchangePanels.tsx](../src/components/ExchangePanels.tsx) y [TradePanel.tsx](../src/components/TradePanel.tsx) consultan el estado guardado. [history.ts](../src/game/exchange/history.ts) mantiene los cierres de mercado, opinión, corrupción y obras. La [economía territorial](economia-territorial.md) conserva las series de producción, desarrollo, demografía y empleo. Los gráficos no mantienen otra copia persistente ni requieren servicios en línea o dependencias nuevas.
 
 Las partidas antiguas que admiten carga comienzan a registrar las series nuevas al siguiente cierre. Un primer año incompleto solo acumula los meses observados. Las distribuciones regionales y los socios muestran el detalle disponible en el último mes. Para una pirámide por sexo y edad se necesitarían cohortes más detalladas. Quedan pendientes el historial completo por socio, la intención de voto y la revisión artística general. [Resultados, pruebas de navegador y rendimiento](fase-7.1.md)
+
+## Finanzas públicas
+
+Los gráficos de líneas reutilizan la elección temporal. Los puntos representan stocks al cierre o flujos del periodo. La presión fiscal divide tributos y cotizaciones anualizados entre PIB nominal. Los círculos de Hacienda se construyen sobre ingresos y gastos ejecutados. El redondeo por límites acumulados conserva el 100 % y el gráfico queda vacío sin movimientos. El selector ministerial permite consultar partidas incluso sin cierres. [Cuentas públicas](hacienda-publica.md).

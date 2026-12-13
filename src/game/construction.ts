@@ -1,3 +1,7 @@
+import { post } from './finance/ledger';
+import { closeFinance } from './finance/model';
+import type { Posting } from './finance/types';
+import { projectRegionShares } from './constructionWork';
 import { marketReactions } from './exchange/signals';
 import { recordExchange } from './exchange/history';
 import { planExchange, settleExchange } from './exchange/trade';
@@ -254,6 +258,15 @@ export function evaluateConstruction(state: GameState, proposal: ConstructionPro
   return { project, work, demand, accessDelta, inputs: projectInputs(project), upkeep, error: undefined };
 }
 
+function recordCommitment(state: GameState, project: ConstructionProject, kind: 'compromiso' | 'liberación') {
+  if (project.sponsorCompanyId) return state;
+  return post(state, projectRegionShares(project).map(({regionId, share}) => ({
+    kind, ref: project.id, ministry: project.ministry, region: regionId, item: 'Obras', milestone: true,
+    entity: project.beneficiaryCompanyId,
+    amount: project.cost * share * (1 - (project.fronts?.find(f => f.regionId === regionId)?.progress ?? project.progress)),
+  })));
+}
+
 export function proposeConstruction(state: GameState, proposal: ConstructionProposal, geography?: TransportGeography, companyId?: string): GameState {
   if (!canExerciseExecutive(state)) return state;
   const { project } = prepareConstruction(state, proposal, geography, companyId);
@@ -261,7 +274,7 @@ export function proposeConstruction(state: GameState, proposal: ConstructionProp
   project.due = workDue(state.currentDate, 1, estimateConstructionWork(state, project).rate);
   const construction = state.construction ?? { sequence: 0, projects: [] };
   return announceConstruction({
-    ...state, construction: { ...construction, sequence: construction.sequence + 1, projects: [...construction.projects, project] },
+    ...recordCommitment(state, project, 'compromiso'), construction: { ...construction, sequence: construction.sequence + 1, projects: [...construction.projects, project] },
   }, project, geography);
 }
 
@@ -327,7 +340,8 @@ export function setConstructionStatus(state: GameState, id: string, status: 'pla
   const project = construction?.projects.find(item => item.id === id);
   if (!construction || !project || !isOpen(project) || project.status === status || status === 'planificado' && project.status !== 'suspendido') return state;
   const changed = { ...project, status, due: undefined, delays: [], history: [...project.history, { date: state.currentDate, status }] };
-  return assessOperation({ ...state, construction: { ...construction, projects: construction.projects.map(item => item.id === id ? changed : item) } },
+  const next = status === 'cancelado' ? recordCommitment(state, project, 'liberación') : state;
+  return assessOperation({ ...next, construction: { ...construction, projects: construction.projects.map(item => item.id === id ? changed : item) } },
     {kind:'project',id},project.name,status,project.ministry==='transporte'?'transporte':'industria');
 }
 
@@ -345,6 +359,7 @@ export function advanceConstructionMonth(state: GameState, plan = planConstructi
   const transport = { ...construction.transport };
   const companies = { ...state.enterprises?.companies };
   let funds = nation.treasury;
+  const payments: Posting[] = [];
   const projects = construction.projects.map((project): ConstructionProject => {
     if (!isOpen(project) || project.status === 'suspendido' || project.approved >= date) return project;
     const allocation = allocations.get(project.id);
@@ -360,7 +375,15 @@ export function advanceConstructionMonth(state: GameState, plan = planConstructi
     const sponsor = project.sponsorCompanyId ? companies[project.sponsorCompanyId] : undefined;
     const spent = Math.min(sponsor?.balance.cash ?? (project.sponsorCompanyId ? 0 : funds), work * project.cost);
     if (sponsor) companies[sponsor.id] = { ...sponsor, balance: { ...sponsor.balance, cash: sponsor.balance.cash - spent } };
-    else if (!project.sponsorCompanyId) funds -= spent;
+    else if (!project.sponsorCompanyId && spent > 0) {
+      funds -= spent;
+      for (const front of fronts) {
+        const prior = project.fronts?.find(f => f.regionId === front.regionId)?.progress ?? project.progress;
+        payments.push({ kind: 'gasto', ref: project.id, region: front.regionId, ministry: project.ministry,
+          entity: project.beneficiaryCompanyId, item: 'Obras', milestone: true,
+          amount: spent * front.share * (front.progress - prior) / work });
+      }
+    }
     if (finished && project.ministry === 'industria') {
       const { site, action } = project;
       const operating = facilities[site.id];
@@ -402,10 +425,9 @@ export function advanceConstructionMonth(state: GameState, plan = planConstructi
       access: Object.fromEntries(Object.keys(economy.regions).map(id => [id, accessScore(access[id])])),
     });
   }
-  return { ...state, construction: { ...construction, transport, lastMonth: month, projects, annual },
+  return post({ ...state, construction: { ...construction, transport, lastMonth: month, projects, annual },
     enterprises: state.enterprises ? { ...state.enterprises, companies } : undefined,
-    nations: { ...state.nations, [nation.id]: { ...nation, treasury: funds } },
-    territorialEconomy: { ...economy, resources: profile ? reconcileResourceFacilities(next, profile) : next } };
+    territorialEconomy: { ...economy, resources: profile ? reconcileResourceFacilities(next, profile) : next } }, payments);
 }
 
 export function advanceEconomyAndConstruction(state: GameState) {
@@ -418,5 +440,5 @@ export function advanceEconomyAndConstruction(state: GameState) {
   constructionDemand(prepared,exchange.context,plan.requests);
   const produced = advanceTerritorialDay(prepared, [...exchange.extra, ...plan.orders, ...businesses.orders], exchange.context);
   const economy = settleExchange(produced, exchange);
-  return marketReactions(recordExchange(closeBusinessMonth(advanceConstructionMonth(economy, plan), prepared, businesses),prepared));
+  return closeFinance(marketReactions(recordExchange(closeBusinessMonth(advanceConstructionMonth(economy, plan), prepared, businesses),prepared)));
 }

@@ -1,3 +1,4 @@
+import { taxActive } from '../policies';
 import { addMonths } from '../calendar';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
 import { countryLeaders } from '../foreignLeaders';
@@ -38,6 +39,7 @@ export function evaluatePolicy(state: GameState, request: Proposal) {
   if (!foreign || !territory || !territory.population || !Object.hasOwn(policyLabels,kind) ||
     !productName(product) || partner === state.playerNationId) return fail('El destino o el producto no están disponibles.');
   if (internal && joint) return fail('El mercado único impide esta medida bilateral. Se admite un acuerdo de suministro.');
+  if (kind === 'arancel' && !taxActive(state.civic, 'arancel')) return fail('El arancel está suprimido.');
   if (kind === 'arancel' && p['poder-legislativo'] !== 'pleno') return fail('Falta el cauce legislativo ordinario para la medida fiscal.');
   if (kind === 'arancel' && (![5,10,15,20].includes(rate ?? 0) || product === '*' || product === 'viajes'
     || product.startsWith('act/') && ['servicios','construccion'].includes(ACTIVITY_BY_ID[product.slice(4)].sector)))

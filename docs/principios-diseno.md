@@ -75,6 +75,10 @@ Los indicadores, las noticias, los históricos, las evaluaciones y el asesoramie
 
 Distinguir la conducta, sus efectos materiales, la información de cada actor y las pruebas hechas públicas. Una acusación puede provocar incertidumbre sin acreditar un hecho. El diseño futuro de [poder, corrupción y patrimonio](poder-corrupcion-y-patrimonio.md) desarrolla estas reglas.
 
+## Profundidad en la simulación y sencillez en la gestión
+
+En [Hacienda](hacienda-publica.md) una decisión sencilla debe permitir anticipar qué se recauda o compromete, cuándo cambia la caja y qué resultados se pueden observar. Las preferencias de los actores y la eficacia de los servicios se evalúan por vías distintas. Una misma medida puede cambiar la renta disponible y la capacidad de financiar servicios en sentidos opuestos. El presupuesto agrega obligaciones y decisiones durante el ejercicio. Cada ley conserva su procedimiento propio.
+
 ## Revisión de diseño y aceptación
 
 Cada fase de desarrollo debe responder estas preguntas en el diseño y retomarlas al verificar sus criterios de aceptación.

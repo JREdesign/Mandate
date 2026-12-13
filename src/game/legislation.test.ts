@@ -4,7 +4,7 @@ import { addDays } from './calendar.ts';
 import { CIVIC_ISSUES, GROUP_BY_ID, LAWS, SOCIAL_GROUPS } from './civicData.ts';
 import { MINISTRIES } from './ministries.ts';
 import { contactRole, randomDraw } from './characters.ts';
-import { acknowledgeVote, advanceCivicDay, billOutlook, castPlenaryVote, hasSimpleMajority, monthlyPolicyBalance, proposeBill, proposalUnavailable, withdrawBill } from './legislation.ts';
+import { acknowledgeVote, advanceCivicDay, billOutlook, castPlenaryVote, hasSimpleMajority, proposeBill, proposalUnavailable, withdrawBill } from './legislation.ts';
 import { holdMeeting } from './meetingTestSupport.ts';
 import { meetingAssessment, meetingUnavailable } from './meetings.ts';
 import { popularityExplanation, policyPreference, relationshipExplanation } from './opinions.ts';
@@ -219,11 +219,15 @@ test('family, interviews and cabinet appointments feed back into the President a
 test('new amounts replace the same measure while independent taxes keep their budget effects', () => {
   let s = campaign();
   s.civic.enacted = { iva: { lawId: 'iva', value: 22, amended: false }, irpf: { lawId: 'irpf', value: 47, amended: false } };
-  assert.equal(monthlyPolicyBalance(s.civic), policyEffects(s.civic.enacted.iva).budget + policyEffects(s.civic.enacted.irpf).budget);
+  assert.equal(policyEffects(s.civic.enacted.iva).budget, 0);
   s = { ...s, currentDate: '2027-02-01' };
   const result = advanceCivicDay(s, []);
   const fiscal = result.state.enterprises!.history.monthly.at(-1)!.fiscal;
-  assert.equal(result.state.nations['724'].treasury, s.nations['724'].treasury + monthlyPolicyBalance(s.civic) + fiscal.tax + fiscal.dividends);
+  const month = result.state.finance!.monthly.at(-1)!;
+  assert.ok(month.sources.iva > 0 && month.sources.irpf > 0);
+  assert.equal(month.sources.sociedades, fiscal.tax);
+  assert.equal(month.sources.Dividendos, fiscal.dividends);
+  assert.ok(Math.abs(result.state.nations['724'].treasury - (month.opening + month.receipts - month.payments)) < 1e-8);
   assert.equal(proposalUnavailable(s, 'iva', 22), 'Coincide con el valor vigente.');
   assert.equal(proposeBill(s, 'iva', 22), s);
 });

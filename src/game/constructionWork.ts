@@ -119,7 +119,9 @@ export function constructionDemand(state:GameState,context:EconomicContext,reque
 
 /** Reserve the maximum executable work once, in approval order. Scarce inputs settle afterwards. */
 export function planConstructionMonth(state: GameState, additional?: ConstructionProject) {
-  let funds = Math.max(0, state.nations[state.playerNationId]?.treasury ?? 0);
+  const previous = state.finance?.monthly.at(-1);
+  const buffer = previous ? previous.arrears + previous.overdue + Math.max(0, -previous.balance) : 0;
+  let funds = Math.max(0, (state.nations[state.playerNationId]?.treasury ?? 0) - buffer);
   const pools = new Map<string, Counts>();
   const sponsors = new Map<string, number>();
   const requests:Record<string,number>={};
@@ -137,7 +139,7 @@ export function planConstructionMonth(state: GameState, additional?: Constructio
     const shares=projectRegionShares(project);
     const available:Counts=[0,0,0];
     const administration = company ? .58 + (companyDirector(state, company)?.competence ?? 50) * .004
-      : ministryManagement(state.civic, project.ministry).effectiveness / 100;
+      : ministryManagement(state.civic, project.ministry).effectiveness / 100 * (state.finance?.capacity[project.ministry] ?? 1);
     const fronts:PlannedFront[]=shares.map(({regionId,share})=>{
       const progress=project.fronts?.find(f=>f.regionId===regionId)?.progress??project.progress;
       const blocked=projectTerritory(project).some(unit=>unit.regionId===regionId&&!constructionControl(state,unit));

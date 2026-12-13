@@ -107,9 +107,13 @@ Los directores elevan asuntos de liquidez, expansión o abastecimiento. Los mini
 
 El mismo cierre funciona con tiempo normal y acelerado. El autoguardado conserva los identificadores, propiedad, tesorería, crédito, directores, programas, iniciativas e historial. Los guardados que superan 1,9 millones de caracteres se comprimen en GZIP mediante `fflate`. Se puede leer el formato JSON previo. Las partidas de prueba anteriores incorporan las cuentas empresariales con los datos territoriales del momento en que se cargan.
 
-El prototipo utiliza un solo perfil nacional detallado, valoración orientativa, financiación simplificada y participaciones en actividades. La fase deja para su planificación el comercio detallado entre terceros, los presupuestos y deuda pública definitivos, la fiscalidad detallada, los mercados financieros, las adquisiciones privadas complejas, la propiedad de todas las instalaciones, la negociación colectiva completa y la memoria electoral. La Fase 7.1 resuelve el seguimiento de iniciativas y la capacidad constructiva a escala regional. [Roadmap](roadmap.md) · [Arquitectura](arquitectura.md)
+El prototipo utiliza un solo perfil nacional detallado, valoración orientativa, financiación simplificada y participaciones en actividades. La fase deja para su planificación el comercio detallado entre terceros, la fiscalidad empresarial detallada, los mercados financieros, las adquisiciones privadas complejas, la propiedad de todas las instalaciones, la negociación colectiva completa y la memoria electoral. La Fase 7.1 resuelve el seguimiento de iniciativas y la capacidad constructiva a escala regional. [Roadmap](roadmap.md) · [Arquitectura](arquitectura.md)
 
 Las [implantaciones extranjeras](inversion-extranjera.md) aportan fondos desde el país de origen. Se conserva una sola identidad empresarial y se distinguen los estudios previos, la actividad, la pérdida de relevancia, el desistimiento y la deslocalización. El [roadmap](roadmap.md#propuestas-empresariales-posteriores-a-la-fase-6) distingue el cierre y el crédito comercial actuales del futuro régimen de insolvencia.
+
+## Integración financiera de la Fase 8
+
+[Hacienda](hacienda-publica.md) recibe la liquidación neta de beneficios, exenciones informativas, dividendos, intereses y recuperaciones por crédito. El antiguo campo de fondos empresariales tiene alcance sectorial e incluye reservas y activos. Solo el libro mide gasto fiscal. Los programas temporales reducen disponibilidad al reservarse y se imputan a gasto por entregas reales. Cancelar o agotar el plazo reintegra únicamente el remanente. El rescate separa crédito y capital. Las instalaciones financiadas por la empresa usan su propia caja.
 
 ## Archivos y comprobaciones de la Fase 6
 

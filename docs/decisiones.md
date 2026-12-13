@@ -16,6 +16,8 @@ Al cambiar una decisión, asigna un identificador nuevo a su reemplazo, traslada
 
 Las entradas D-113 a D-121 corresponden a la Fase 7.1, **12 de diciembre de 2026**. D-113 a D-116 tienen una primera realización. D-117 a D-120 fijan diseño futuro y sus dependencias. D-121 permanece en debate.
 
+Las entradas D-122 a D-126 corresponden a la Fase 8, **13 de diciembre de 2026**. D-122 a D-125 desarrollan la cuestión D-043. D-126 registra diseño futuro.
+
 ## Aprobada
 
 | ID | Sistema | Decisión | Justificación | Referencia |
@@ -125,7 +127,12 @@ Las entradas D-113 a D-121 corresponden a la Fase 7.1, **12 de diciembre de 2026
 | D-117 | Poder personal | El jugador interpreta a una persona con trayectoria propia. Las personalidades podrán iniciar intercambios, actuar por interés propio o negarse. | Diseño futuro apoyado en contactos, expedientes y reuniones. | [Poder](poder-corrupcion-y-patrimonio.md) |
 | D-118 | Corrupción | Separar incidencia real y percepción de hechos acreditados. El secreto conserva efectos materiales sin castigo directo por información desconocida. | Pendiente de registro común de casos, evidencias, conocimiento y memoria. | [Casos](poder-corrupcion-y-patrimonio.md#un-registro-común-de-casos) |
 | D-119 | Justicia | Motor autónomo simplificado con competencias e independencia según la Constitución. | Requiere pruebas, procedimientos, reglas de relevos y ejecución de sanciones. | [Justicia](poder-corrupcion-y-patrimonio.md#justicia-autónoma-y-simplificada) |
-| D-120 | Patrimonio | Fortuna separada por persona, sueldo presidencial legal y votado, bienes personales en la ficha. | Pendiente de Hacienda, contrapartidas contables y legislación ordinaria. La riqueza no da la victoria. | [Patrimonio](poder-corrupcion-y-patrimonio.md#fortuna-remuneración-y-propiedades) |
+| D-120 | Patrimonio | Fortuna separada por persona, sueldo presidencial legal y votado, bienes personales en la ficha. | La Fase 8 da soporte al libro público. Quedan las contrapartidas personales y la legislación ordinaria. La riqueza no da la victoria. | [Patrimonio](poder-corrupcion-y-patrimonio.md#fortuna-remuneración-y-propiedades) |
+| D-122 | Hacienda | Libro único, saldo por devengo, caja por pagos y cobros, deuda por principal sobre PIB nominal. | Desarrolla D-043 y separa patrimonio personal según D-120. | [Libro](hacienda-publica.md) |
+| D-123 | Gobierno | El presupuesto agrega decisiones sin votación anual. Las obligaciones legales y el tramo de gestión administrativa tienen vías distintas. | Protege la sencillez y la autoridad competente. | [Gastos](hacienda-publica.md#gasto-y-territorio) |
+| D-124 | Fiscalidad | Crear, modificar, suprimir y reinstaurar usan la ley ordinaria. Un tipo cero conserva la figura. | La recaudación usa la base de la campaña. | [Impuestos](hacienda-publica.md#impuestos) |
+| D-125 | Crédito | Una categoría de acreedores, obligaciones de la entidad, financiación limitada, atrasos persistentes y asistencia diferenciada. | El cambio de representante mantiene la deuda. | [Crédito](hacienda-publica.md#crédito-y-crisis) |
+| D-126 | Futuro del poder | El deterioro político puede aumentar la vulnerabilidad. Protección, retirada de apoyos y finales definitivos quedan para el futuro. | Se conserva la oposición jugable. | [Cuaderno](mandate-brainstorming-poder-territorio-identidad.md#16-vulnerabilidad-protección-presidencial-y-final-de-partida) |
 
 El calendario y el relevo electoral, los límites operativos de expedientes, los coeficientes de movilidad, las previsiones de voto y los plazos y la calibración de las repercusiones son provisionales. Los intervalos de pérdida inmediata de D-092 son decisiones aprobadas. [Constitución](constitucion.md#alcance-pendiente)
 
@@ -136,7 +143,7 @@ El calendario y el relevo electoral, los límites operativos de expedientes, los
 | D-121 | Poder personal | Graduación de pruebas, publicidad, procedimientos, cuantías, catálogo de bienes, valoración, venta y confiscación. | Exigen diseñar competencias y contrapartidas antes de programar. | [Diseño y límites](poder-corrupcion-y-patrimonio.md) |
 | D-041 | Producción y trabajo | Calibración final de catálogos, datos regionales, fórmulas, coeficientes laborales y reglas de crecimiento, movilidad y contratación. | La Fase 2 incorpora una base operativa con parámetros provisionales. La calibración podrá incorporar datos más detallados y límites materiales. | [Economía territorial](economia-territorial.md) · [Roadmap](roadmap.md) |
 | D-042 | Empresas, energía y comercio | Valoración y propiedad empresarial, comercio completo y formación detallada de precios. | D-056 y D-107 cubren los balances y la primera formación de precios. Quedan la valoración avanzada y los mercados detallados. | [Simulación](simulacion.md) · [Roadmap](roadmap.md) |
-| D-043 | Hacienda | Modelo de ingresos, gasto, presupuestos, asignaciones, déficit, deuda, tesorería y moneda. | El gasto proyectado actual es una base para el prototipo. | [Arquitectura](arquitectura.md) · [Roadmap](roadmap.md) |
+| D-043 | Hacienda | Política monetaria y niveles adicionales de detalle. | D-122 a D-125 resuelven desde la Fase 8 las cuentas y la gestión de Hacienda antes pendientes. | [Hacienda](hacienda-publica.md) · [Roadmap](roadmap.md) |
 | D-044 | Constitución y territorio | Reparto detallado de competencias, autonomía y condiciones para incorporar territorio. | D-077 a D-081 concretan el catálogo y las reglas constitucionales generales. Queda por desarrollar el alcance territorial de sus opciones. | [Simulación](simulacion.md#representación-territorial) |
 | D-045 | Ciudades e infraestructuras | Umbrales urbanos, ritmos de crecimiento y fórmulas de obra, capacidad y mantenimiento. | Deben ajustarse con el modelo territorial y laboral. | [Simulación](simulacion.md) · [Roadmap](roadmap.md) |
 | D-046 | Interfaz | Composición definitiva del HUD y presentación de magnitudes, monedas y unidades. | Dependen de los indicadores que produzca la simulación nacional y territorial. | [Interfaz](interfaz.md) |

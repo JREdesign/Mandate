@@ -57,3 +57,7 @@ La simulación mundial es asimétrica. El país jugable recibe el máximo detall
 La sociedad interpreta las decisiones del Gobierno según sus intereses y su experiencia. La valoración inicial puede cambiar al conocerse los resultados, y las decisiones relevantes pueden influir años después en la confianza, las demandas o el voto. El jugador debe poder entender esas consecuencias mediante indicadores, informes, prensa y asesoramiento, con el nivel de detalle que necesite para decidir. [Presidencia y sociedad](presidencia-y-sociedad.md) · [Interfaz](interfaz.md#profundidad-informativa)
 
 [Principios de diseño](principios-diseno.md) · [Modelo de simulación](simulacion.md) · [Registro de decisiones](decisiones.md)
+
+## El Estado y los recursos de la sociedad
+
+La [Hacienda pública](hacienda-publica.md) permite decidir cómo financiar las prioridades del Estado. El jugador debe poder explicar de dónde proceden los recursos, a quién llegan y qué queda pendiente. La actividad, la capacidad de ejecución y la confianza de los actores condicionan el resultado de cada modelo fiscal. El Estado y el patrimonio de quien lo dirige tienen cuentas separadas.

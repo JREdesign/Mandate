@@ -16,6 +16,7 @@ export interface InitiativeActor {
 }
 
 export type InitiativeObjective =
+  | { kind: 'finance'; actor: string; id: string }
   | { kind: 'power'; measure: 'deficit' | 'dependence' | 'margin'; limit: number }
   | { kind: 'material'; resource: ResourceId; measure: 'deficit' | 'dependence'; limit: number }
   | { kind: 'market'; id:string; signal:'tourism'|'supply'|'export'|'technology'|'labor'|'discovery' }

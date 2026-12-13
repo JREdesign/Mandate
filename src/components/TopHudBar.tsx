@@ -1,3 +1,5 @@
+import './finance.css';
+import { fiscalRatio } from '../game/finance/reports';
 import React, { useMemo, useState } from 'react';
 import { useDraggableWindow } from './useDraggableWindow';
 import {
@@ -41,6 +43,8 @@ import {
 import { NationFlag } from './NationFlag';
 
 interface TopHudBarProps {
+  finance?: import('../game/finance/types').Finance;
+  onFinance?: () => void;
   player: Nation;
   atlas: LoadedWorldAtlas | null;
   nations: Record<string, Nation>;
@@ -152,6 +156,7 @@ function DueAgendaNotice({ events, dateLabel, meeting, stoppedEarlyForEvent, onD
 }
 
 export const TopHudBar: React.FC<TopHudBarProps> = ({
+  finance, onFinance,
   player,
   atlas,
   nations,
@@ -189,6 +194,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
   onOpenCalendarToToday,
   onBeginAppointment,
 }) => {
+  const balance = finance && fiscalRatio(finance);
   const [regionSearchOpen, setRegionSearchOpen] = useState(false);
   const [regionSearchQuery, setRegionSearchQuery] = useState('');
   const [calendarMeetingId, setCalendarMeetingId] = useState<string>();
@@ -275,7 +281,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
             className="map-control flex h-8 items-center gap-1 px-2 text-xs whitespace-nowrap"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span className="hidden min-[70rem]:inline">Inicio</span>
+            <span className="hidden min-[80rem]:inline">Inicio</span>
           </button>
         </div>
 
@@ -292,24 +298,33 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
             </div>
           </div>
           <div className="leading-tight">
-            <div className="text-[10px] text-[#8097ad]">PIB</div>
+            <div className="text-[10px] text-[#8097ad]">PIB nominal</div>
             <div className="font-mono-num text-xs font-semibold text-[#e6bc70] whitespace-nowrap">
-              ${Math.round(player.gdp).toLocaleString('es-ES')}B
+              {Math.round(player.gdp).toLocaleString('es-ES')} mil M$
             </div>
           </div>
-          <div className="hidden leading-tight min-[77rem]:block">
+          {finance && <div className="hud-finance">
+            <button onClick={onFinance} title="Dinero disponible hoy, en miles de millones de USD. El PIB mide la producción anual.">
+              Tesorería<b>{player.treasury.toLocaleString('es-ES',{maximumFractionDigits:1})} mil M$</b></button>
+            <button onClick={onFinance} title="Ingresos menos gastos sobre el PIB nominal anual. Se suman hasta doce cierres.">
+              Saldo/PIB · {Math.min(12,finance.monthly.length)} m<b style={{color:(balance??0)<0?'#f8b193':'#a2dbcb'}}>
+                {balance==null?'—':(balance>0?'+':'')+balance.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' %'}</b></button>
+            <button onClick={onFinance} title="Principal pendiente sobre el PIB nominal actual">
+              Deuda / PIB<b>{player.debtRatio.toLocaleString('es-ES',{maximumFractionDigits:1})} %</b></button>
+          </div>}
+          <div className="hidden leading-tight min-[88rem]:block">
             <div className="text-[10px] text-[#8097ad]">Tecnología</div>
             <div className="font-mono-num text-xs font-semibold text-mandate-text whitespace-nowrap">
               {player.technology.toLocaleString('es-ES', { maximumFractionDigits: 2 })}
             </div>
           </div>
-          <div className="hidden leading-tight min-[77rem]:block">
+          <div className="hidden leading-tight min-[88rem]:block">
             <div className="text-[10px] text-[#8097ad]">Estabilidad</div>
             <div className="font-mono-num text-xs font-semibold text-mandate-text whitespace-nowrap">
-              {player.stability}%
+              {Number(player.stability.toFixed(1))}%
             </div>
           </div>
-          <div className="hidden leading-tight min-[77rem]:block">
+          <div className="hidden leading-tight min-[88rem]:block">
             <div className="text-[10px] text-[#8097ad]">Inflación</div>
             <div className="font-mono-num text-xs font-semibold text-mandate-text whitespace-nowrap">
               {player.inflation.toFixed(1)}%
@@ -623,7 +638,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
               className="map-control flex h-8 items-center gap-1.5 px-2 text-xs font-medium whitespace-nowrap"
             >
               <Newspaper className="h-3.5 w-3.5 text-mandate-accent shrink-0" aria-hidden="true" />
-              <span className="hidden min-[70rem]:inline">Noticias</span>
+              <span className="hidden min-[80rem]:inline">Noticias</span>
               {unreadNewsCount > 0 && (
                 <span
                   data-testid="unread-news-count"

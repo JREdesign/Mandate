@@ -1,3 +1,4 @@
+import { PublicFinance, Funding, financeTabs, type FinanceUpdate } from './PublicFinance';
 import { economicPortfolios, MinistryMarket } from './ExchangePanels';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Briefcase, ChartColumn, ChevronDown, ClipboardList, FileText, HardHat, Leaf, PieChart, X, Zap, Cpu } from 'lucide-react';
@@ -28,7 +29,7 @@ const TABS = [
   { id: 'construccion', label: 'Construcción', Icon: HardHat },
   { id: 'operaciones', label: 'Operaciones', Icon: ClipboardList },
 ] as const;
-type PortfolioTab = (typeof TABS)[number]['id'] | 'economia' | 'physical' | 'empresas' | 'mercados';
+type PortfolioTab = (typeof financeTabs)[number]['id'] | (typeof TABS)[number]['id'] | 'economia' | 'physical' | 'empresas' | 'mercados';
 const PHYSICAL_TABS = {
   industria: { label: 'Energía y extracción', Icon: Zap, Panel: IndustryResources },
   'medio-ambiente': { label: 'Indicadores ambientales', Icon: Leaf, Panel: EnvironmentalIndicators },
@@ -80,7 +81,7 @@ function PortfolioBudget({ state, ministryId, sectionId }: { state: GameState; m
         {selected && <div className="portfolio-budget-context"><dt>Peso de toda la cartera</dt><dd>{percent.format(ministryShare)} %</dd></div>}
       </dl>
     </div>
-    <p className="portfolio-note">Estimación anual a partir del PIB y las leyes vigentes.</p>
+    <p className="portfolio-note">Proyección ordinaria anual a costes actuales. Distribución orientativa por direcciones.</p>
     {!selected && <div className="portfolio-budget-breakdown">
       <h4>Reparto por sección</h4>
       <dl>{budget.sections.map(section => <div key={section.id}><dt>{section.name}</dt><dd>{money(section.annual)}</dd></div>)}</dl>
@@ -89,6 +90,7 @@ function PortfolioBudget({ state, ministryId, sectionId }: { state: GameState; m
 }
 
 interface MinistryPortfolioProps extends LegislationActions {
+  onFinanceAction?: FinanceUpdate;
   ministryId: MinistryId;
   focusLawId?: string;
   onPickCandidate: (target: AppointmentTarget) => void;
@@ -100,17 +102,18 @@ interface MinistryPortfolioProps extends LegislationActions {
   businessNavigation?: BusinessNavigation;
 }
 
-export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidate, onOpenRegionEconomy, physicalNavigation, constructionControls, constructionFocus, businessNavigation, onClose, ...actions }: MinistryPortfolioProps) {
+export function MinistryPortfolioWindow({ ministryId, onFinanceAction, focusLawId, onPickCandidate, onOpenRegionEconomy, physicalNavigation, constructionControls, constructionFocus, businessNavigation, onClose, ...actions }: MinistryPortfolioProps) {
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const { state, onMeet } = actions;
   const [sectionId, setSectionId] = useState<string | undefined>(() => focusLawId ? sectionForLaw(ministryId, focusLawId)?.id : undefined);
   const businessFocus = focusLawId && ACTIVITY_BY_ID[focusLawId.split('/').at(-1)!]?.ministry === ministryId ? focusLawId : undefined;
   const hasBusinesses = state.enterprises && businessNavigation && ACTIVITIES.some(activity => activity.ministry === ministryId);
-  const [tab, setTab] = useState<PortfolioTab>(constructionFocus?.tab ?? (businessFocus && hasBusinesses ? 'empresas' : 'legislacion'));
+  const treasury = ministryId==='hacienda' && !!state.finance;
+  const [tab, setTab] = useState<PortfolioTab>(treasury ? (focusLawId?'impuestos':'resumen') : constructionFocus?.tab ?? (businessFocus && hasBusinesses ? 'empresas' : 'legislacion'));
   const economyLabel = state.territorialEconomy && ministryEconomyLabel(ministryId);
   const physical = state.territorialEconomy?.resources && physicalNavigation
     ? PHYSICAL_TABS[ministryId as keyof typeof PHYSICAL_TABS] : undefined;
-  const tabs = [...TABS,
+  const tabs = treasury ? financeTabs : [...TABS,
     ...(businessNavigation&&economicPortfolios.includes(ministryId)?[{id:'mercados' as const,label:'Mercados',Icon:ChartColumn}]:[]),
     ...(economyLabel ? [{ id: 'economia' as const, label: economyLabel, Icon: ChartColumn }] : []),
     ...(hasBusinesses ? [{ id: 'empresas' as const, label: 'Empresas', Icon: Briefcase }] : []),
@@ -168,7 +171,7 @@ export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidat
         data-testid="ministry-portfolio-window"
         onPointerDown={event => event.stopPropagation()}
         onWheel={event => event.stopPropagation()}
-        className="civic portfolio-window"
+        className={'civic portfolio-window'+(treasury?' portfolio-treasury':'')}
       >
         <header className="portfolio-header" {...dragHandle}>
           <h2 id={titleId}>{renderMinistryIcon(ministryId, 'size-5')} {ministryTitle}</h2>
@@ -210,7 +213,10 @@ export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidat
               const postId = directorPostId(ministryId, section.id);
               const director = state.civic.contacts.find(contact => contact.postId === postId);
               const selected = sectionId === section.id;
-              const toggle = () => setSectionId(current => current === section.id ? undefined : section.id);
+              const toggle = () => {
+                setSectionId(current => current === section.id ? undefined : section.id);
+                if (treasury) setTab(section.id==='tesoro'?'deuda':section.id==='presupuestos'?'gastos':'impuestos');
+              };
               return <li key={section.id}>
                 {director ? <>
                   <button type="button" className="portfolio-section-filter" aria-pressed={selected} aria-label={section.name} onClick={toggle}>
@@ -253,6 +259,12 @@ export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidat
           </aside>
 
           <div className="portfolio-content" ref={content} role="region" tabIndex={0} aria-label={tabs.find(item => item.id === tab)?.label}>
+            {treasury && <PublicFinance key={tab+String(sectionId)} {...actions} focus={focusLawId} tab={tab} update={onFinanceAction}
+              section={sectionId} />}
+            {treasury && tab==='ingresos' && businessNavigation && <details className="fin-box">
+              <summary>Mercados y acuerdos arancelarios</summary>
+              <MinistryMarket state={state} ministry="hacienda" navigation={businessNavigation}/>
+            </details>}
             {tab === 'legislacion' && <>
               <h3>Leyes disponibles</h3>
               {laws.length ? <ul className="portfolio-laws">
@@ -277,7 +289,7 @@ export function MinistryPortfolioWindow({ ministryId, focusLawId, onPickCandidat
                 })}
               </ul> : <p className="portfolio-note">{currentSection ? 'Esta sección aún no tiene leyes disponibles.' : 'Este ministerio aún no tiene leyes disponibles.'}</p>}
             </>}
-            {tab === 'presupuesto' && <PortfolioBudget state={state} ministryId={ministryId} sectionId={sectionId} />}
+            {tab === 'presupuesto' && <>{state.finance && <Funding state={state} id={ministryId} update={onFinanceAction}/>}<PortfolioBudget state={state} ministryId={ministryId} sectionId={sectionId} /></>}
             {tab==='mercados'&&businessNavigation&&<MinistryMarket state={state} navigation={businessNavigation} ministry={ministryId}/>}
             {tab === 'empresas' && businessNavigation && <MinistryBusinesses state={state} ministry={ministryId} focus={businessFocus} navigation={businessNavigation} />}
             {tab === 'economia' && state.territorialEconomy && <MinistryEconomyPanel economy={state.territorialEconomy}

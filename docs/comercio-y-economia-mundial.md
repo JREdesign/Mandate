@@ -61,8 +61,12 @@ La política comercial común es competencia exclusiva de la UE, con alcance def
 
 La respuesta inicial considera relación económica, estabilidad, logística, vínculos y perturbaciones. El efecto se activa en el segundo cierre o en el tercero si hay dictamen común. La vigencia prevista es de 36 meses. Un rechazo bloquea la renegociación equivalente durante tres meses y una cancelación impide repetirla ese día. La prensa enlaza la contraparte y las referencias disponibles. Las relaciones y la opinión usan la cola común de repercusiones.
 
-**Identidades contables.** Exportaciones menos importaciones dan el saldo. La cobertura divide exportaciones por importaciones. Los viajes internacionales integran los servicios. El PIB sigue derivando del VAB territorial y los impuestos netos del modelo de producción. Las facturas privadas, el saldo comercial y el capital extranjero no entran en el Tesoro. El arancel se separa del valor entregado y se acredita una vez. Su asignación íntegra al Tesoro es provisional hasta presupuestos, fiscalidad, deuda e instituciones supranacionales.
+**Identidades contables.** Exportaciones menos importaciones dan el saldo. La cobertura divide exportaciones por importaciones. Los viajes internacionales integran los servicios. El PIB sigue derivando del VAB territorial y los impuestos netos del modelo de producción. Las facturas privadas, el saldo comercial y el capital extranjero no entran en el Tesoro. El arancel se separa del valor entregado y se acredita una vez. Su asignación íntegra al Tesoro es provisional hasta desarrollar la distribución entre instituciones supranacionales.
 
 [Historial e interfaz](indicadores-y-graficos.md) · [Pruebas, rendimiento y límites](fase-7.md) · [Código y pruebas de conciliación](../src/game/exchange/exchange.test.ts)
 
 En la cuenta mensual de cada bien a precios de referencia, producción disponible equivale a ventas interiores, exportación y excedente sin vender. Consumo e insumos equivalen a ventas interiores, importación y déficit. Las facturas nominales por socio incluyen los precios efectivos. La fracción de demanda externa es una aproximación comercial. No se simula una matriz completa de insumo-producto ni una contabilidad mundial bilateral exhaustiva. [Verificación](fase-7.1.md)
+
+## Integración con Hacienda
+
+Las importaciones de bienes sujetas usan el arancel general extracomunitario o el bilateral aplicable. La supresión de la figura suspende ambos. Los servicios, el comercio libre y el intracomunitario quedan exentos. El cierre envía una partida por producto a [Hacienda](hacienda-publica.md). La demanda de consumo final responde al poder adquisitivo y se separa de compras intermedias y turismo. Los acuerdos de Hacienda siguen disponibles desde Ingresos.

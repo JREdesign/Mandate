@@ -33,7 +33,7 @@ export function Cards({items}:{items:[string,string,string?][]}) {
 }
 
 type Series<T>=[string,(v:T)=>number];
-function Lines<T extends {date:string}>({title,unit,rows,series,annual,flow=false}:{title:string;unit:string;rows:T[];series:Series<T>[];annual:boolean;flow?:boolean}) {
+export function Lines<T extends {date:string}>({title,unit,rows,series,annual,flow=false}:{title:string;unit:string;rows:T[];series:Series<T>[];annual:boolean;flow?:boolean}) {
   const [hover,setHover]=useState<number>();
   const points=series.map(([,get])=>rows.map(get));
   const values=points.flat();
@@ -84,7 +84,7 @@ function Explanation({state,id}:{state:GameState;id:string}) {
     {' '}Población activa {signed(change.active)} y ocupación {signed(change.employed)}. Quedan {quantity(change.vacancies,0)} vacantes.
     {' '}Consulte el desglose por cualificación y región para localizar posibles desajustes.</p>;
   if(id==='economia' && price) return <p className="exch-note">Presiones del último cierre sobre la inflación, en puntos porcentuales antes de límites.
-    {' '}Escasez {signed(price.scarcity,3)} · Comercio {signed(price.trade,3)} · Disipación de impactos {signed(price.persistence,3)}.
+    {' '}Fiscalidad {signed(price.tax??0,3)} · Escasez {signed(price.scarcity,3)} · Comercio {signed(price.trade,3)} · Disipación de impactos {signed(price.persistence,3)}.
     {' '}Los cambios de política y los sucesos del mes también influyen en la tasa.</p>;
   if(id==='comercio' && exports.length) return <p className="exch-note">Mayores variaciones mensuales de exportación · {exports.slice(0,3).map(({sector,delta})=>
     SECTOR_LABELS[sector]+' '+signed(delta*1000,1)+' M USD').join(' · ')}</p>;
@@ -161,6 +161,21 @@ export function IndicatorTrends({state,id}:{state:GameState;id:string}) {
           format={v=>quantity(v)+'/100'}/></>;
       case 'corrupcion': return line('Corrupción percibida','puntos sobre 100',[['Índice',p=>p.corruption]],false);
       case 'opinion-publica': return line('Opinión pública','puntos sobre 100',[['Popularidad',p=>p.approval],['Satisfacción media',p=>p.satisfaction]],false);
+      case 'finanzas': {
+        const f=state.finance;
+        if(!f) return null;
+        const periods=annual?f.annual.slice(-years):f.monthly.slice(-months);
+        const rows=periods.map(p=>({...p,date:addMonths(p.date,annual?12:1)}));
+        const fiscal=(title:string,unit:string,series:Series<(typeof rows)[number]>[])=>
+          <Lines {...{title,unit,series,annual,rows}} flow/>;
+        return <>
+          {fiscal('Ingresos y gastos',money,[['Ingresos',p=>p.income],['Gastos',p=>p.expense]])}
+          {fiscal('Resultado fiscal',money,[['Saldo',p=>p.balance],['Intereses',p=>p.interest]])}
+          {fiscal('Tesoro y principal al cierre',money,[['Caja',p=>p.cash],['Deuda',p=>p.debt]])}
+          {fiscal('Peso en el PIB nominal','% · impuestos y cotizaciones anualizados',[['Deuda',p=>p.debt*100/p.nominal],
+            ['Presión fiscal',p=>p.taxes*1200/p.months/p.nominal]])}
+        </>;
+      }
       case 'obras-publicas': return <>
         {line('Obras ejecutadas',money,[['Desembolsos',p=>p.works]])}
         {line('Cartera de obras','proyectos al cierre',[['En ejecución',p=>p.open],['Finalizados',p=>p.finished]],false)}</>;

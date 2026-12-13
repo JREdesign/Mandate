@@ -96,6 +96,10 @@ Las inquietudes de empleo y economía leen la tasa de desempleo y el crecimiento
 
 El escenario detallado utiliza el mismo valor añadido para las cuentas empresariales, la especialización y el PIB. Los [intercambios](comercio-y-economia-mundial.md) atribuyen ventas y costes a esa producción. La demanda de base se conserva separada de las variaciones transitorias de visitantes y precios. La facturación turística se concilia con las ventas disponibles. Las pernoctaciones afectan al consumo, sin agregar residentes al padrón. La [inversión](inversion-extranjera.md) ejecutada alimenta la producción posterior.
 
+### Recaudación y demanda
+
+El factor de impuestos netos sobre los productos mantiene la valoración a precios de referencia. El [libro de Hacienda](hacienda-publica.md) calcula cobros nominales por separado. El cambio de tipos indirectos introduce una presión transitoria en precios. Las compras interiores y turísticas responden a costes y renta disponible. La fiscalidad laboral interviene en la movilidad exterior. Las capacidades efectivas de Educación y Ciencia influyen gradualmente en formación e investigación. La ficha de cada región identifica servicios atribuidos, obras y compromisos.
+
 ## Reloj, histórico y guardado
 
 La inversión empresarial financiada usa el reparto de insumos y cuadrillas de la campaña. Sus ampliaciones y mejoras de productividad se incorporan al cierre territorial siguiente con los límites de demanda, tecnología y personal. Los balances empresariales conservan sus propios cortes mensuales y anuales.

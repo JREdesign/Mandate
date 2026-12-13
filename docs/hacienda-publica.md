@@ -1,0 +1,119 @@
+# Hacienda pública
+
+**Fase 8 · 13 de diciembre de 2026.** España, inicio único el 1 de enero de 2027. [Decisiones D-122 a D-126](decisiones.md) · [Informe de implementación y campañas](fase-8.md) · [Interfaz](interfaz.md).
+
+## Cómo leer las cuentas
+
+En la barra superior, **Tesorería** indica lo que se puede pagar hoy. **Saldo/PIB** suma el resultado de hasta doce meses cerrados y lo divide entre el PIB nominal anualizado. El rótulo indica cuántos meses hay. **Deuda/PIB** compara el principal pendiente con la misma referencia. Las tres cifras abren Hacienda. El PIB real mide producción a precios de referencia y el nominal incorpora los precios de la partida.
+
+Si el Estado ingresa 80, gasta 85 y pide prestados 12, el déficit es 5 y la caja aumenta 7. Devolver 4 de principal deja la caja 3 por encima del inicio y el déficit sigue en 5. Los intereses se reconocen como gasto al devengarse. Puede haber dinero en caja y déficit a la vez.
+
+- **Resumen** permite pasar del último mes al ejercicio abierto, al cerrado o a los últimos doce meses. La conciliación muestra el saldo inicial, cobros y pagos. El libro detalla los movimientos recientes.
+- **Ingresos** agrupa fuentes, separa el crédito y conserva el acceso a mercados. **Gastos** permite elegir cualquiera de los 17 ministerios para revisar sus partidas y su financiación.
+- **Impuestos** muestra el tipo vigente, la recaudación del último mes y el cambio frente al anterior. Permite presentar una reforma o instaurar una figura inactiva.
+- **Deuda pública** permite consultar acreedores, ver condiciones y vencimientos, solicitar crédito, amortizar, refinanciar o negociar asistencia. Los importes de entrada en millones de USD se dividen entre 1.000 para pasar al libro.
+- **Indicadores → Finanzas públicas** comparte los datos y las series. La ficha de cada región separa gasto localizado, obras y compromisos.
+
+La previsión añade a lo ejecutado la media de ingresos de hasta doce meses cerrados y el plan ordinario vigente por cada mes pendiente. Hasta el primer cierre faltan datos para prever ingresos. El cálculo incluye intereses al ritmo de hoy y excluye desembolsos extraordinarios futuros. Puede apartarse del resultado efectivo y nunca genera apuntes.
+
+## Unidades y referencias
+
+El libro usa **miles de millones de USD corrientes**. Una unidad equivale a 1.000 M USD. Los conceptos definidos en euros se multiplican por el cambio fijo de escenario de [Comercio](../src/game/exchange/profiles.ts), 1,08 USD/EUR. Para una tarifa en euros por tonelada se multiplica también por las toneladas del mes y se divide entre 10⁹. Los porcentajes sobre el PIB no necesitan conversión. El juego funciona con datos locales.
+
+### Observaciones y previsiones externas
+
+| Referencia | Uso en la calibración |
+| --- | --- |
+| [Comisión Europea, tablas fiscales de otoño de 2026, España, tabla 9.3](https://economy-finance.ec.europa.eu/document/download/4ede7294-2ec4-480b-86d6-66929aa55626_en?filename=SWD_2026_1050_1_EN_Fiscal-tables_v1.pdf#page=38) | En 2025, ingresos del 42,9 % del PIB, gastos del 45,3 %, remuneración del 10,7 %, prestaciones sociales del 16,9 % e intereses del 2,4 %. La **previsión** para 2027 sitúa ingresos en el 43,3 %, gastos en el 45,5 %, intereses en el 2,6 % y saldo en el −2,2 %. Sirve para contrastar órdenes de magnitud. |
+| [Eurostat, notificación de octubre de 2026](https://ec.europa.eu/eurostat/en/web/products-euro-indicators/w/2-21102026-ap) | Deuda de España al cierre de 2025 del 100,5 % del PIB. Se adopta como referencia de arranque. |
+| [OCDE, Revenue Statistics 2025, España](https://www.oecd.org/content/dam/oecd/en/publications/reports/2025/12/revenue-statistics-2025-country-notes_3708be73/spain_dae66bcb/c21a0655-en.pdf#page=2) | Presión fiscal de referencia del 36,7 % del PIB en 2024. En la partida se suman los tributos y las cotizaciones registrados. |
+| [IGAE, gasto de las administraciones por funciones 2020–2024](https://www.igae.pap.hacienda.gob.es/sitios/igae/es-ES/Contabilidad/ContabilidadNacional/Publicaciones/Documents/AAPP_A/Funcional%202020-2024.pdf#page=6) | Orienta el peso de las funciones. Las funciones públicas y las 17 carteras de Mandate tienen perímetros diferentes. La distribución por ministerio es propia. |
+| [Seguridad Social, pensiones de diciembre de 2025](https://www.inclusion.gob.es/documents/20121/0/20251226%2BNP%2BPENSIONES%2Bdiciembre%2B2025.pdf/7a878e5b-629a-9406-28e0-832f8704cfce?t=1766735793220#page=3) y [SEPE, prestaciones de diciembre de 2025](https://sepe.es/SiteSepe/contenidos/que_es_el_sepe/estadisticas/datos_avance/datos/datos_2026/AV_SISPE_2601.pdf#page=56) | Nómina contributiva de 13.750,1 M EUR y gasto en prestaciones de desempleo de 2.107,35 M EUR. Son referencias mensuales. El modelo simplifica pagas extraordinarias y coberturas. |
+| [AEAT, IVA](https://sede.agenciatributaria.gob.es/Sede/iva/calculo-iva-repercutido-clientes/tipos-impositivos-iva.html) y [AEAT, sociedades](https://sede.agenciatributaria.gob.es/Sede/impuesto-sobre-sociedades/que-base-imponible-se-determina-sociedades/tipo-impositivo.html) | Referencias generales del 21 % y 25 %. Los regímenes particulares se agregan. |
+| [AEAT, escala estatal del IRPF 2025](https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-ayuda-presentacion/irpf-2025/8-cumplimentacion-irpf/8_4-cuota-integra/8_4_3-gravamen-base-liquidable-general/8_4_3_1-cuota-integra-estatal.html) y [Seguridad Social, cotización](https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/CotizacionRecaudacionTrabajadores/10721/10957/583/578?changeLanguage=es) | El tramo estatal superior del 24,5 % se combina en la realidad con escalas autonómicas. Las contingencias comunes del 23,60 % empresarial y 4,70 % laboral son parte de la cotización. Los tipos agregados del juego son estimaciones. |
+
+### Convenciones de campaña
+
+La economía inicial aporta un PIB de 1.750 y una caja de 245. La deuda resultante es 1.758,75. La caja inicial y el reparto por acreedor son hipótesis. Las previsiones externas no se imponen como resultado de la simulación. Los coeficientes del [perfil español](../src/game/finance/spain.ts), los [perfiles ministeriales](../src/game/ministrySections.ts), las [leyes](../src/game/measures.ts) y las reglas de oferta de crédito son configurables en el código. Ninguna cifra simulada de 2027 en adelante constituye una observación oficial.
+
+## Libro y calendario
+
+[El libro](../src/game/finance/ledger.ts) es el punto de escritura de la tesorería jugable. La operación aporta clase, partida, importe positivo y, cuando corresponda, cartera, entidad, región y referencia original. El asiento añade identificador, unidad, fecha, origen, destino, estado y variación de caja. La cobertura se valida para el conjunto de la operación. La referencia de una ayuda, un proyecto o una deuda enlaza sus distintas etapas.
+
+| Hecho | Caja | Saldo fiscal | Seguimiento |
+| --- | --- | --- | --- |
+| Tributo, dividendo, interés cobrado, ayuda recibida a fondo perdido | Sube | Sube | Fuente del ingreso |
+| Compra pública, obra ejecutada y pagada o interés corriente pagado | Baja | Baja | Ministerio, partida y región si procede |
+| Devengo pendiente de pago | Igual | Baja | Obligación que se arrastra |
+| Pago de un atraso ya devengado | Baja | Igual | Se reduce lo pendiente |
+| Emisión o asistencia reembolsable | Sube | Igual | Sube el principal |
+| Amortización | Baja | Igual | Baja el principal |
+| Compra de capital o préstamo a empresa | Baja | Igual | Activo financiero |
+| Venta o recuperación de principal | Sube | Igual | Realización del activo |
+| Compromiso o liberación de obra | Igual | Igual | Cambia lo aún por ejecutar |
+| Reserva de programa empresarial | Baja | Igual | Fondos apartados de la caja disponible |
+| Ejecución con fondos ya reservados | Igual | Baja | Disminuye la reserva |
+| Reintegro de reserva sin usar | Sube | Igual | Se libera el remanente |
+| Exención | Igual | Ya incluida en el impuesto neto | Apunte informativo |
+
+Las operaciones puntuales se registran en su fecha. El primer día del mes siguiente se liquidan los flujos ordinarios del periodo terminado, tras comercio, producción, obras y empresas. El asiento lleva la fecha de liquidación y el periodo se identifica por el primer día del mes que se cierra. En enero se consolida el año anterior. Se suman flujos y se conservan apertura inicial y saldos finales. La caja concilia por **apertura + cobros − pagos** y el resultado por **ingresos − gastos**.
+
+El mes abierto conserva sus movimientos. Se conserva detalle reciente de dos meses por fecha, hasta 24 cierres mensuales, agregados anuales y un archivo de hitos. Las obligaciones mantienen su identidad, acumulados y los últimos doce pagos detallados. Se agrupan atrasos ordinarios por cartera, partida y región. Una partida de prueba anterior sin libro empieza en el mes de carga desde su caja y deuda disponibles, sin inventar historial.
+
+## Impuestos
+
+El [catálogo](../src/game/finance/catalog.ts) comparte claves con las leyes ordinarias. El texto promulgado determina el tipo. Los límites, unidades, ministerio y descripción se obtienen de la medida. **Tipo cero** mantiene la figura en vigor. **Suprimir** la devuelve a Crear impuesto y conserva su historial. Se puede reinstaurar con la misma identidad. Una propuesta pendiente bloquea otra sobre esa figura. Se aplican [autoridad, competencia y vía legislativa](constitucion.md), con votación y consecuencias de derrota o vía ejecutiva si se permite. La liquidación mensual toma el texto vigente sin prorrateo diario. Reformar una figura no reescribe los cierres previos.
+
+| Figura | Inicio | Base y límites del modelo |
+| --- | --- | --- |
+| IVA | 21 % | 54 % de la suma de consumo final de hogares atendido y gasto turístico realizado, con cobertura efectiva para exenciones y tipos reducidos. Se excluyen consumos intermedios. |
+| IRPF | 45 % marginal superior | Tres grupos de cualificación, salarios mensuales de 2.100, 2.900 y 4.000 USD actualizados por precios y productividad. Retenciones medias de partida del 10,5 %, 17 % y 24,5 %. El cambio marginal incide en el 22 % de la masa del grupo alto y el tipo propuesto limita los efectivos. |
+| Trabajo y empresa | 6,5 % y 30 % | Misma masa salarial cubierta al 91 % con tope mensual de 3.650 USD indexado por trabajador. Se separan la renta disponible y el coste patronal. |
+| Sociedades | 25 % | Beneficios positivos de empresas destacadas y tejido residual, después de incentivos y exenciones. [Empresas](empresas.md) liquida una vez y envía el neto, la exención informativa y los dividendos por separado. |
+| Carburantes | 300 EUR/t | Uso final de derivados del balance de materiales. |
+| Carbono | 30 EUR/t | 65 % de las emisiones del mes. Competencia de Medio Ambiente. |
+| Grandes patrimonios | 1 % anual | 26 % del valor neto positivo del capital empresarial privado, dividido entre doce. Aproximación parcial que excluye las cuentas personales. |
+| Tabaco y alcohol | Sin instaurar | 1,2 % y 1,8 % del consumo final de hogares como bases estimadas. No hay balances físicos propios de ambos productos. |
+| Arancel | 3 % | Economía usa las importaciones sujetas de [Comercio](comercio-y-economia-mundial.md). Se excluyen servicios, construcción, socios exentos y libre comercio. Un acuerdo bilateral puede sustituir la referencia mientras la figura siga activa. |
+
+Las tasas, rentas y otros ingresos se aproximan por el 7,1 % del consumo servido y el turismo. Quedan fuera de la presión fiscal. El control de incentivos empresariales modifica el gravamen efectivo en Empresas. El IVA y los especiales influyen en precios, demanda y turismo. Los cambios salariales afectan a consumo, movilidad y contratación. Los costes y márgenes alteran progresivamente la inversión y el empleo. El cálculo de PIB conserva la convención de valor añadido de [Economía](economia-territorial.md). La recaudación no se suma de nuevo a la producción.
+
+## Gasto y territorio
+
+Las 17 carteras conservan su orden. El presupuesto resulta de la suma de las leyes, el [plan de servicios](../src/game/finance/spending.ts), la ejecución, las actuaciones y los intereses. No hay votación presupuestaria anual. La autoridad ejecutiva puede ajustar entre 60 y 150 % la parte de gestión de cada ministerio. Cambiar una obligación legal, como la pensión mínima, requiere el procedimiento de su ley.
+
+Los valores siguientes son reglas de simulación para sustituir cuando exista más detalle. El índice salarial multiplica los precios por la productividad real por ocupado relativa al inicio elevada a 0,78. Así se comparte parte del aumento de productividad en vez de congelar el poder adquisitivo de los servicios durante décadas.
+
+- **Personal.** Referencia mensual de 15,6 para 4,16 millones de empleos públicos. Se actualiza con el empleo público, los salarios y la ley de retribuciones. Se distribuye por pesos relativos de cartera.
+- **Servicios.** Referencia mensual de 25,9. Se normalizan los pesos de los perfiles ministeriales, con ajustes para separar los pagos directos de Asuntos Sociales, Hacienda y Trabajo. Influyen población, estructura de edades, precios y parte de la mejora salarial real. Administración representa el 13 %, mantenimiento el 14 %, servicios regulados el 38 % y gestión ajustable el 35 %. Se añade mantenimiento de transporte construido y activo al 2,5 % anual del coste elegible.
+- **Pensiones.** Cobertura estimada del 98 % de la población mayor, referencia de 1.510 EUR al mes, ajustes por edad de jubilación y pensión mínima, precios y participación parcial en mejoras salariales. Otras prestaciones parten de 3,35 al mes, indexadas por población, precios y parte del salario real.
+- **Desempleo.** El paro procede de activos menos ocupados. Se aplican cobertura estimada del 73 %, 1.070 EUR mensuales de referencia, índice salarial y nivel legal de la prestación.
+- **Capacidad.** El servicio que puede ejecutarse depende del titular, trabajadores y suministro de derivados. El índice efectivo incorpora cada mes el 12 % de la diferencia respecto al objetivo, descontando obligaciones pendientes. Afecta a educación, investigación y gestión de obras. Las demás carteras mantienen partidas, ejecución y avisos mientras esperan sus modelos específicos.
+- **Proyectos.** Una obra de 4.000 M USD con 1.200 M ejecutados mantiene un compromiso de 2.800 M. Si se cancela se libera ese compromiso y siguen contabilizados los 1.200 M. La planificación reserva margen ante atrasos y el último déficit. El desembolso real depende de los frentes, personal, materiales y caja. Una obra de empresa con financiación propia sigue en sus cuentas. [Construcción](construccion-infraestructuras.md).
+- **Territorio.** Las obras se asignan por avance de los frentes y los programas por destino conocido. La sanidad pondera doble a las personas mayores. Educación utiliza menores más el 10 % de adultos. El resto de los gastos generales conserva alcance nacional. Las cifras de región son subconjuntos del total y no se vuelven a sumar. No hay presupuestos autonómicos.
+
+## Crédito y crisis
+
+Las condiciones son ficticias. Cada deuda pertenece a una entidad. La categoría única **Personalidades → Acreedores** permite encontrar a sus representantes. Al retirarse o cambiar la persona, el principal se conserva. La deuda heredada se divide a partes iguales entre dos carteras privadas, nacional al 2,2 % y exterior al 2,6 %. Esta distribución diversifica los vencimientos y aproxima un coste medio del 2,4 %. No pretende reconstruir la titularidad española. Las fechas iniciales son convenciones de cartera. Cada una tiene 30 cuotas cuatrimestrales con vencimientos alternos, desde los meses dos y cuatro hasta el mes 120. Los anticipos cubren primero las cuotas más próximas.
+
+Las nuevas operaciones se cotizan antes de confirmar. Se vuelve a validar la autorización y la disponibilidad al ejecutar. Los intereses se calculan cada mes sobre el principal sujeto a liquidación, al tipo anual dividido entre doce, sin cálculo diario. El coste mostrado de un nuevo préstamo supone mantenerlo hasta el vencimiento. Las amortizaciones anticipadas reducen el saldo. Refinanciar emite y devuelve el mismo principal y mantiene exigibles los intereses vencidos.
+
+La [oferta ordinaria](../src/game/finance/debt.ts) combina ingresos anualizados, endeudamiento, confianza y lo ya emitido en el mes. La confianza empieza en 78 sobre 100 y se ajusta gradualmente según carga de intereses, deuda, saldo, crecimiento, estabilidad y meses con atrasos. El tipo parte de 1,6 puntos, suma 0,06 por punto de confianza perdido y el diferencial de cada entidad. El plazo ordinario puede ser de 36, 60 o 96 meses. La falta de margen puede dejar al Tesoro sin oferta.
+
+La financiación automática está activa de inicio y se limita cada mes al 3 % del PIB nominal anualizado. Se puede desactivar o elegir entre 0 y 5 % del PIB por mes. Solo cubre necesidades de pago y una reserva de hasta el menor valor entre un cuarto de los pagos previstos y el 0,8 % del PIB, dentro de la oferta. Los importes dispuestos quedan como deuda con su propio vencimiento. Los préstamos nuevos empiezan a devengar en el cierre que corresponda a su saldo. La emisión automática del propio cierre empieza a generar intereses en el siguiente.
+
+**Si falta caja**, se atienden primero nóminas, pensiones, otras prestaciones y desempleo. Después se liquidan los atrasos ordinarios, intereses pendientes y actuales, principal vencido y el resto de partidas. Las obligaciones impagadas se reconocen una sola vez. Un vencimiento atrasado sigue dentro del principal. El contador de tensión aumenta mientras haya atrasos o vencimientos pendientes y se restablece al quedar al corriente.
+
+**Asistencia.** El fondo europeo ficticio y el Tesoro francés pueden ofrecer préstamos simulados a 144 meses hasta el 3,5 % y 1,5 % del PIB, respectivamente. Se requiere tensión de caja, impagos o baja confianza. Una confianza inferior a 8 cierra la opción bilateral. Tras tres cierres con impagos, el fondo puede conceder una ayuda sin devolución por el menor importe entre los atrasos y el 0,15 % del PIB. Se permite una asistencia cada doce meses, incluida esta ayuda. Una recuperación exige cubrir las obligaciones futuras además de resolver las vencidas.
+
+## Reacciones e iniciativa
+
+El procedimiento legislativo, [las iniciativas](iniciativa-y-demandas.md) y el calendario de repercusiones conservan autores y referencias. El anuncio de una reforma, su resolución y los resultados de la economía son hechos distintos. Las operaciones financieras relevantes y las cancelaciones generan noticias. El cierre prioriza un aviso y limita la reiteración de la misma señal. La presión financiera y las preferencias de los actores pueden producir reacciones opuestas.
+
+Hacienda puede señalar déficit sostenido, revisión de IVA, liquidez, refinanciación o amortizaciones. Los ministerios pueden pedir recursos. Acreedores, representantes de empresas, sindicatos, consumidores y partidos plantean reclamaciones distintas. Los avisos conducen a Hacienda para consultar las condiciones vigentes. El deterioro por impagos depende de importe, duración, desempleo e inflación y modula la responsabilidad según quién gobierne. Mantener un déficit por sí solo no activa la penalización por impagos.
+
+## Ampliación y límites
+
+Para incorporar una figura hay que definir la ley y su base, identificar el sistema que la liquida, añadir la vía de consulta y probar alta, modificación, baja y conciliación. Una nueva actuación debe aportar su referencia y separar compromiso, caja y resultado. Los valores ficticios son sustituibles y no hay servicios externos en campaña.
+
+Los identificadores y contrapartidas admiten más adelante sueldo presidencial, multas, sanciones, recuperaciones, desvíos y costes públicos vinculados a corrupción. [La cuenta personal](poder-corrupcion-y-patrimonio.md) seguirá separada. Quedan fuera de esta fase esas operaciones, el sistema bancario, la política monetaria detallada, la administración regional completa y los [riesgos personales y finales de partida](mandate-brainstorming-poder-territorio-identidad.md#16-vulnerabilidad-protección-presidencial-y-final-de-partida).

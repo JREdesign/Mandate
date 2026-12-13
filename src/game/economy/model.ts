@@ -1,3 +1,4 @@
+import { fiscalSignals } from '../finance/taxes';
 import { addMonths, daysBetween, isValidIsoDate } from '../calendar';
 import { clamp } from '../policies';
 import { latestResources } from '../resources/history';
@@ -121,7 +122,8 @@ function recordEconomyMonth(history: TerritorialEconomy['history'], snapshot: Ec
 
 function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, seed: number,
   transport: NonNullable<GameState['construction']>['transport'], orders: Demand[], mobility: { external: number; internal: number },
-  investment?: NonNullable<GameState['enterprises']>['investment'], trade?: import('../exchange/types').EconomicContext): TerritorialEconomy {
+  investment?: NonNullable<GameState['enterprises']>['investment'], trade?: import('../exchange/types').EconomicContext,
+  services: Record<string,number> = {}): TerritorialEconomy {
   const previous = latestEconomy(economy);
   const month = monthNumber(date);
   const from = economy.history.monthly.find(snapshot => monthNumber(snapshot.date) === month - 12) ?? economy.history.initial;
@@ -146,7 +148,7 @@ function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, 
       + (figures.development - national.development) / 160 + passengerAccess * .25 - environment, -1, 1)];
   }));
   const policy = (id: string) => economy.appliedPolicies[id] ?? 0;
-  const education = clamp(policy('becas') * .55 - policy('tasas-universidad') * .48 + policy('investigacion') * .10, -3, 5);
+  const education = clamp(((services.educacion ?? 1) - 1) * 2 + policy('becas') * .55 - policy('tasas-universidad') * .48 + policy('investigacion') * .10, -3, 5);
   const demographics = Object.fromEntries(Object.values(economy.regions).map(region => {
     const local=previous.regions[region.id];
     const jobs=count(local.employed);
@@ -174,7 +176,7 @@ function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, 
       servicios: passenger * 4, construccion: Math.min(6, works / 90_000) };
     const activities = evolveProduction(region, {
       technology: nation.technology, trend: economy.trend, demandImpulse: economy.demandImpulse + clamp(policy('prestacion-paro') * .13, -.8, .8),
-      sectorImpulses: economy.sectorImpulses, support, research: clamp(policy('investigacion'), -3, 6),
+      sectorImpulses: economy.sectorImpulses, support, research: clamp(policy('investigacion') + ((services.ciencia ?? 1) - 1) * 3, -3, 6),
       laborCost: clamp(policy('smi') * .25 + policy('cotizacion-patronal') * .13, -2.6, 3.8),
       signals: trade?.signals[region.id], workingHours: policy('jornada'), populationChange,
     }, month, siteGroups ? planSiteLabor(siteGroups[region.id]) : undefined, investment && (investment[region.id] ?? {}));
@@ -220,14 +222,18 @@ export function advanceTerritorialDay(state: GameState, orders: Demand[] = [], t
   // Event-driven inflation dissipates. The policy changes applied to the underlying rate remain.
   const inflation = daily.priceImpulse ? clamp(nation.inflation - daily.priceImpulse * .40, .2, 24) : nation.inflation;
   const priceImpulse = daily.priceImpulse + inflation - nation.inflation;
+  const fiscal = fiscalSignals(state);
+  const mobility = MOBILITY_FACTORS[state.constitution.provisions.circulacion];
   let monthly = evolveMonth({ ...daily, priceImpulse }, nation, currentDate, state.civic.seed, state.construction?.transport, orders,
-    MOBILITY_FACTORS[state.constitution.provisions.circulacion], state.enterprises?.investment, trade);
+    { ...mobility, external: mobility.external * clamp(1 - fiscal.labor * .009,.65,1.35) },
+    state.enterprises?.investment, trade, state.finance?.capacity);
   // Wholesale scarcity reaches prices gradually. The trade bill remains outside the public accounts.
   const relativeScarcity = monthly.resources ? materialStress(latestResources(monthly.resources)) : 0;
   const scarcityInflation = clamp((relativeScarcity - .035) * .33, 0, .45);
-  const projectedInflation = clamp(inflation + scarcityInflation + (trade?.priceShift ?? 0), .2, 24);
+  const taxShift = (fiscal.prices - (state.finance?.taxPrices ?? 0)) * .45;
+  const projectedInflation = clamp(inflation + taxShift + scarcityInflation + (trade?.priceShift ?? 0), .2, 24);
   monthly = { ...monthly, priceImpulse: monthly.priceImpulse + projectedInflation - inflation,
-    priceDrivers:{persistence:inflation-nation.inflation,scarcity:scarcityInflation,trade:trade?.priceShift??0} };
+    priceDrivers:{tax:taxShift,persistence:inflation-nation.inflation,scarcity:scarcityInflation,trade:trade?.priceShift??0} };
   const technology = nation.technology + technologyDiffusion(monthly.resources, nation.technology);
   return { ...state, territorialEconomy: monthly,
     nations: { ...state.nations, [nation.id]: projectEconomy({ ...nation, technology, inflation: projectedInflation }, monthly) } };

@@ -116,7 +116,7 @@ export interface TerritorialEconomy {
   priceIndex: number;
   accruedPrices: number;
   priceImpulse: number;
-  priceDrivers?: { persistence:number; scarcity:number; trade:number };
+  priceDrivers?: { tax?:number; persistence:number; scarcity:number; trade:number };
   demandImpulse: number;
   sectorImpulses: Partial<Record<EconomicSector, number>>;
   appliedPolicies: Record<string, number>;

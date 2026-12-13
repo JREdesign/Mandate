@@ -30,7 +30,10 @@ test('construction pays progressively, persists and commissions a compatible gen
   assert.ok(initial.progress > 0 && initial.progress < 1);
   assert.ok(initial.spent > 0);
   const fiscal = first.enterprises!.history.monthly.at(-1)!.fiscal;
-  assert.ok(Math.abs(initialFunds + fiscal.tax + fiscal.dividends - first.nations['724'].treasury - initial.spent) < 1e-8);
+  const booked = first.finance!.monthly[0];
+  assert.equal(fiscal.tax, booked.sources.sociedades);
+  assert.ok(Math.abs(booked.lines['industria/Obras'] - initial.spent) < 1e-8);
+  assert.ok(Math.abs(initialFunds + booked.receipts - booked.payments - first.nations['724'].treasury) < 1e-8);
   assert.equal(advanceConstructionMonth(first), first);
   assert.ok(initial.settlement?.used.inputs.aridos);
   assert.equal(initial.settlement?.used.inputs.aridos, initial.spent * 340_000);
@@ -78,7 +81,8 @@ test('zero funding and suspensions preserve progress and never create debt', () 
   assert.equal(project.spent, 0);
   assert.equal(project.due, undefined);
   assert.equal(project.settlement?.used.electricity, 0);
-  assert.equal(slowed.nations['724'].debtRatio, state.nations['724'].debtRatio);
+  assert.equal(slowed.finance!.monthly[0].lines['industria/Obras'], undefined);
+  assert.equal(slowed.nations['724'].debtRatio, slowed.finance!.current.debt * 100 / slowed.finance!.current.nominal);
   const suspended = setConstructionStatus(initial, project.id, 'suspendido');
   assert.equal(month(suspended).construction!.projects[0].progress, 0);
   const cancelled = setConstructionStatus(suspended, project.id, 'cancelado');

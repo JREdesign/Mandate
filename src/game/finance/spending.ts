@@ -1,0 +1,119 @@
+import { latestResources } from '../resources/history';
+import { LAW_BY_ID } from '../civicData';
+import { projectRegionShares } from '../constructionWork';
+import { canTakeDirectExecutiveDecision } from '../constitution/rules';
+import { constitutionalLawConflict } from '../constitution/ordinaryLaw';
+import { latestEconomy } from '../economy/accounts';
+import { getMinistryById, MINISTRIES, type MinistryId } from '../ministries';
+import { MINISTRY_PROFILES } from '../ministrySections';
+import { clamp, currentValue, policyEffects, sum } from '../policies';
+import { ministryManagement } from '../policyExecution';
+import { usdPerEuro } from '../exchange/profiles';
+import type { GameState } from '../types';
+import { increment, total } from './ledger';
+import { financeNews } from './news';
+import { SPAIN as profile } from './spain';
+import { householdAccounts } from './taxes';
+import type { Amounts, Posting } from './types';
+
+export function commitments(s: GameState, region?: string) {
+  const values: Amounts = {};
+  for (const p of s.construction?.projects ?? []) {
+    if (p.sponsorCompanyId || p.status === 'cancelado' || p.status === 'finalizado') continue;
+    if (!region) increment(values,p.ministry,p.cost - p.spent);
+    else for (const part of projectRegionShares(p)) if (part.regionId === region) {
+      const progress = p.fronts?.find(f=>f.regionId===region)?.progress ?? p.progress;
+      increment(values,p.ministry,p.cost * part.share * (1-progress));
+    }
+  }
+  for (const m of s.enterprises?.measures ?? []) if (m.remaining > 0 && (!region || m.region === region))
+    increment(values, m.ministry ?? 'industria', m.remaining);
+  return values;
+}
+
+const social = 'asuntos-sociales';
+const direct = ['jubilacion','pension-minima','prestacion-paro','salario-publico'];
+const namedServices: Partial<Record<MinistryId,string>> = { interior:'Seguridad', sanidad:'Asistencia sanitaria',
+  defensa:'Defensa', educacion:'Enseñanza', ciencia:'Investigación' };
+const weight = (id: MinistryId) => id===social ? 2 : id==='hacienda' ? 1.6 : id==='trabajo' ? 4 : MINISTRY_PROFILES[id].spendingShare;
+const divisor = sum(MINISTRIES.map(m=>weight(m.id)));
+
+export function ministryPlans(s: GameState) {
+  const e = s.territorialEconomy!;
+  const n = latestEconomy(e).national;
+  const prices = e.priceIndex;
+  const { index } = householdAccounts(s);
+  // Pay and replacement costs follow part of the change in real earnings per worker.
+  const realPay = index / prices;
+  const people = n.population / profile.population;
+  const jobs = s.enterprises?.history.monthly.at(-1)?.publicEmployment ?? profile.publicJobs * people;
+  const seniors = sum(Object.values(e.regions).map(r=>r.population.seniors));
+  const children = sum(Object.values(e.regions).map(r=>r.population.children));
+  const value = (id: string) => currentValue(s.civic,id);
+  const pensions = seniors * profile.pensionCoverage * (profile.pension + .28*(value('pension-minima')-900))
+    * (1+(67-value('jubilacion'))*.032) * usdPerEuro * prices * realPay ** .55 / 1e9;
+  const unemployment = Math.max(0, sum(n.active)-sum(n.employed)) * profile.insured * profile.compensation
+    * value('prestacion-paro') / 70 * usdPerEuro * index / 1e9;
+  const personnel = profile.monthlyPayroll * (jobs / profile.publicJobs) * index * value('salario-publico') / 100;
+  const adjustment: Amounts = {};
+  for (const text of Object.values(s.civic.enacted)) {
+    const law = LAW_BY_ID[text.lawId];
+    if (law && !law.affectsRevenue && !direct.includes(law.id) && !constitutionalLawConflict(s,text))
+      increment(adjustment,law.ministry,-policyEffects(text).budget);
+  }
+  const physical = e.resources && latestResources(e.resources).materials.derivados;
+  const supply = physical ? 1 - clamp(physical.deficit / Math.max(1,physical.demand),0,.6) : 1;
+  const workforce = sum(n.employed) / Math.max(1,sum(n.employed) + sum(n.vacancies));
+  const interest = sum((s.finance?.debts ?? []).map(d=>d.principal*d.rate/1200));
+  const upkeep = sum((s.construction?.projects ?? []).filter(p=>p.ministry==='transporte' && p.status==='finalizado'
+    && p.action==='construir' && s.construction?.transport?.[p.asset.id] && s.construction.transport[p.asset.id]?.status!=='cerrada').map(p=>p.cost)) * .025 / 12;
+  return Object.fromEntries(MINISTRIES.map(({id}) => {
+    const fraction = weight(id) / divisor;
+    const funding = s.finance?.funding[id] ?? 100;
+    const need = id==='sanidad' ? .65*people+.35*seniors/10.6e6 : id==='educacion' ? .5*people+.5*children/6.7e6 : people;
+    const services = profile.monthlyService * fraction * prices * need * realPay ** .78;
+    const fixed: Amounts = { Personal: personnel*fraction, Administración: services*.13,
+      Mantenimiento: services*.14 + (id==='transporte' ? upkeep : 0) };
+    if (id===social) { fixed.Pensiones=pensions; fixed.Prestaciones=profile.otherSupport*people*prices*realPay**.5; }
+    if (id==='trabajo') fixed.Desempleo=unemployment;
+    const discretionary = services*.35;
+    const service = Math.max(0,services*.38 + (adjustment[id] ?? 0)) + discretionary*funding/100;
+    const effectiveness = ministryManagement(s.civic,id).effectiveness / 100;
+    const ceiling = services*.73 * (effectiveness+.32) * workforce * supply + Math.max(0,adjustment[id] ?? 0);
+    const executed = Math.min(service,ceiling);
+    const monthly = total(fixed) + service + (id==='hacienda' ? interest : 0);
+    return [id,{ fixed, funding, service, discretionary, executed, effectiveness, monthly, reference: services*.73 }];
+  }));
+}
+
+export function spendingSchedule(s: GameState) {
+  const plans = ministryPlans(s);
+  const lines: Posting[] = [];
+  const planned: Amounts = {};
+  const regions = Object.values(s.territorialEconomy!.regions);
+  for (const { id: ministry } of MINISTRIES) {
+    const plan = plans[ministry];
+    planned[ministry] = plan.monthly;
+    for (const [item, amount] of Object.entries(plan.fixed)) lines.push({ ministry, item, amount: Number(amount), kind:'gasto' });
+    const item = namedServices[ministry] ?? 'Servicios';
+    const amount = plan.executed;
+    if (ministry === 'sanidad' || ministry === 'educacion') {
+      const weights = regions.map(({population:p})=> ministry==='sanidad' ? p.adults+p.children+2*p.seniors : p.children + .1*p.adults);
+      const base = sum(weights);
+      regions.forEach((r,i)=>lines.push({ ministry, item, amount: amount*weights[i]/base, kind:'gasto', region:r.id }));
+    } else lines.push({ ministry, item, amount, kind:'gasto' });
+  }
+  return { lines, planned, plans };
+}
+
+export function setFunding(s: GameState,id: MinistryId,value: number) {
+  const f = s.finance;
+  if (!f || !canTakeDirectExecutiveDecision(s) || !MINISTRIES.some(m=>m.id===id) || !Number.isInteger(value)
+    || value<60 || value>150 || value===(f.funding[id]??100)) return s;
+  const plan = ministryPlans(s)[id];
+  const change = value - plan.funding;
+  const next = { ...s, finance: { ...f, funding: { ...f.funding, [id]: value } } };
+  return financeNews(next, 'Financiación de ' + getMinistryById(id).name,
+    'El tramo de gestión pasa del ' + plan.funding + ' al ' + value + ' %. La ejecución dependerá de personal, suministros y gestión.',
+    change / 25, id);
+}

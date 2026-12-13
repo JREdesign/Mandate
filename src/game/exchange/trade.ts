@@ -1,3 +1,5 @@
+import { fiscalSignals } from '../finance/taxes';
+import { post } from '../finance/ledger';
 import { emptyCapital } from './history';
 import { latestEconomy } from '../economy/accounts';
 import { demandFor, exportOrientation, goods, inputAccess, purchasingPower } from './demand';
@@ -37,6 +39,7 @@ export function planExchange(state: GameState) {
   const domestic:Record<string,Domestic> = {};
   const pools = Object.fromEntries(ECONOMIC_SECTORS.map(id=>[id,rankedMarkets(state,id)]));
   const costs = operatingCosts(state);
+  const fiscal = fiscalSignals(state);
   let freight = 0;
   for (const r of regions) {
     const link = access[r.id] ?? {freight:0,passenger:0};
@@ -86,7 +89,8 @@ export function planExchange(state: GameState) {
     const p = last.get('act/'+id);
     const sector = ACTIVITY_BY_ID[id].sector;
     const inputs=inputAccess(id,last);
-    signal.cost += inputs.premium;
+    signal.cost += inputs.premium + fiscal.energy * (sector === 'industria' || sector === 'energia' ? .009 : .003);
+    signal.demand += (fiscal.purchasing - 1) * (sector === 'servicios' ? .24 : .11);
     signal.demand -= (1-inputs.coverage)*.30;
     const local = market.domestic[r.id];
     if(local) signal.cost += local.shipping/Math.max(.0001,previous.regions[r.id].realGdp/12)*.15;
@@ -128,6 +132,7 @@ function settleGoods(state: GameState, plan: Plan) {
   const previous=plan.previous;
   const base=e.history.initial.national;
   const power=purchasingPower(base,previous);
+  power.households *= fiscalSignals(state).purchasing;
   const prices=e.priceIndex;
   const basket=state.exchange!.basket!;
   for (const act of goods) {
@@ -239,8 +244,5 @@ export function settleExchange(state: GameState, plan: Plan): GameState {
       balance.imports/Math.max(1e-8,balance.served),balance.deficit/Math.max(1e-8,balance.demand),unit,[balance.imports,balance.exports]));
   }
   products.push(travelProduct(plan.tourism));
-  const n = state.nations[state.playerNationId];
-  const tariffs = products.reduce((sum,p)=>sum+p.tariff,0);
-  return {...state,territorialEconomy:{...e,regions},exchange:{...state.exchange!,investment:emptyCapital(),products,domestic:plan.domestic,tourism:plan.tourism},
-    nations:{...state.nations,[n.id]:{...n,treasury:n.treasury+tariffs}}};
+  return post({...state,territorialEconomy:{...e,regions},exchange:{...state.exchange!,investment:emptyCapital(),products,domestic:plan.domestic,tourism:plan.tourism}}, products.map(p => ({ kind: 'ingreso', item: 'arancel', ref: p.id, amount: p.tariff })));
 }

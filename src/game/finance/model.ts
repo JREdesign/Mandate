@@ -1,0 +1,41 @@
+import { latestEconomy, unemploymentRate } from '../economy/accounts';
+import { applyIssueChanges } from '../opinions';
+import { clamp } from '../policies';
+import type { GameState } from '../types';
+import { creditScore, settleBills } from './debt';
+import { closePeriod, post, startFinance } from './ledger';
+import { fiscalEvents } from './news';
+import { commitments, spendingSchedule } from './spending';
+import { fiscalSignals, ordinaryReceipts } from './taxes';
+
+export function closeFinance(input: GameState) {
+  const s = startFinance(input);
+  const date = s.currentDate;
+  if (!s.territorialEconomy || !date.endsWith('-01') || date<=s.finance!.current.date) return s;
+  const { lines, planned, plans } = spendingSchedule(s);
+  const paid = settleBills(post(s,ordinaryReceipts(s)),lines);
+  const current = {...paid.finance!.current,planned,commitments:commitments(s)};
+  const f = closePeriod({...paid.finance!,current},date);
+  f.taxPrices = fiscalSignals(s).prices;
+  f.capacity = { ...f.capacity };
+  for (const [id,p] of Object.entries(plans)) {
+    const unpaid = f.pending.filter(l=>l.ministry===id).reduce((a,l)=>a+l.amount,0);
+    const target = clamp(p.executed/Math.max(.001,p.reference) - unpaid/Math.max(.001,p.monthly),.2,1.4);
+    const before = f.capacity[id] ?? 1;
+    f.capacity[id] = before+(target-before)*.12;
+  }
+  let next = {...paid,finance:f};
+  f.confidence = creditScore(next);
+  if (f.distress) {
+    const n = next.nations[next.playerNationId];
+    const unemployment = unemploymentRate(latestEconomy(s.territorialEconomy).national);
+    const severity = clamp((current.overdue+current.arrears)/Math.max(.01,current.expense),0,1.5);
+    const attribution = next.politics.playerRole==='gobierno' ? 1 : .25;
+    const stress = Math.min(7,severity*(1+Math.min(f.distress,12)*.18+unemployment/24+Math.max(0,n.inflation-2)*.1));
+    const {civic} = applyIssueChanges(next.civic,['fiscalidad','sector-publico','poder-adquisitivo','empleo'].map(issue=>({
+      issue:issue as 'fiscalidad'|'sector-publico'|'poder-adquisitivo'|'empleo',attention:stress*.8,satisfaction:-stress*attribution,
+    })));
+    next = {...next,civic,nations:{...next.nations,[n.id]:{...n,stability:clamp(n.stability-stress*.65,5,100)}}};
+  }
+  return fiscalEvents(next);
+}

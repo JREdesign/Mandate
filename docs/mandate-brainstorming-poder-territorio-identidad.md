@@ -835,6 +835,16 @@ Estos escenarios son candidatos para pruebas futuras; no son resultados obtenido
 
 ---
 
+## 16. Vulnerabilidad, protección presidencial y final de partida
+
+**Diseño futuro aprobado en la Fase 8. Sin implementación en esta fase.** El ejercicio del poder conlleva riesgos personales. Una gestión desastrosa puede hundir la popularidad, aumentar la vulnerabilidad política y hacer que miembros del propio partido retiren su apoyo al presidente. Podrían participar en una censura o destitución si las circunstancias y la Constitución lo permiten.
+
+El jugador y su familia podrían verse afectados por situaciones de inseguridad. Las amenazas podrían surgir en contextos de terrorismo, rebeliones, conflictos internos o guerras. La impopularidad por sí sola nunca desencadenará violencia. La oposición política es legítima y se distingue del terrorismo. Importarán las amenazas existentes, la estabilidad, la situación de seguridad y las circunstancias concretas.
+
+Interior y los servicios de inteligencia podrían ofrecer protección presidencial que reduzca los riesgos sin garantizar invulnerabilidad. Ministros y responsables de seguridad podrían advertir de peligros. Ignorar sus advertencias reiteradamente podría tener consecuencias. Estos acontecimientos se relacionarán con las noticias, los personajes, las instituciones, la estabilidad y las relaciones.
+
+El fallecimiento del personaje o una destitución definitiva podrían cerrar la partida. Se conservan las campañas desde la oposición. Quedan por definir las fórmulas y probabilidades, la protección concreta, los riesgos familiares, las condiciones definitivas de derrota, la diferencia entre perder elecciones, permanecer en la oposición y ser destituido definitivamente, así como la sucesión y la continuidad. [Decisión D-126](decisiones.md).
+
 ## Cierre
 
 La finalidad de estas ideas no es añadir minijuegos inconexos, sino ampliar las consecuencias del ejercicio del poder. La nación, sus territorios, las personas y las instituciones deben poder evolucionar juntos, de forma autónoma y coherente.

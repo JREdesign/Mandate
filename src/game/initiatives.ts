@@ -1,3 +1,4 @@
+import { financeIssuers, fiscalSignalsForActors } from './finance/signals';
 import { dossierSignals, marketSignals, stillRelevant } from './exchange/signals';
 import { addDays, addMonths, daysBetween } from './calendar';
 import { isAvailablePerson } from './appointments';
@@ -65,6 +66,7 @@ const institutional: Detector = {
 };
 
 const DETECTORS = [
+  { observe: fiscalSignalsForActors, issuers: financeIssuers } satisfies Detector,
   ministry('trabajo', state => dossierSignals(state, 'labor')),
   ministry('ciencia', state => dossierSignals(state, 'technology')),
   ministry('economia', state => dossierSignals(state, 'export')),
@@ -106,6 +108,10 @@ function review(state: GameState, entry: Initiative, geography?: TransportGeogra
   const record = resources && latestResources(resources);
   const ongoing = relatedWork(state, entry);
   switch (objective.kind) {
+    case 'finance':
+      if (!fiscalSignalsForActors(state).some(o=>o.situationId===entry.situationId))
+        return resolved('El último cierre ya no reúne las condiciones de la solicitud.');
+      break;
     case 'market': {
       const current = !['tourism','supply'].includes(objective.signal) ? !stillRelevant(state, objective)
         : objective.signal==='tourism' ? (state.exchange?.tourism?.regions[objective.id]?.saturation??0)<35 :

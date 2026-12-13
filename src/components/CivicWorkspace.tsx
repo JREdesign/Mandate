@@ -1,10 +1,12 @@
+import { taxActive } from '../game/policies';
+import { TAX_BASES } from '../game/finance/catalog';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, ArrowUp, FileText, Landmark, Minus, Search } from 'lucide-react';
 import { corruptionFactors, corruptionIndex } from '../game/integrity';
 import { formatCalendarDateShort } from '../game/calendar';
 import { axisLabel, CIVIC_ISSUES, ISSUES, LAW_BY_ID, stanceLabel } from '../game/civicData';
 import { organizationById, organizationsWithVoice } from '../game/organizations';
-import { billOutlook, hasSimpleMajority, monthlyPolicyBalance, proposalUnavailable } from '../game/legislation';
+import { billOutlook, hasSimpleMajority, proposalUnavailable } from '../game/legislation';
 import { MINISTRIES } from '../game/ministries';
 import { IDEOLOGY_BANDS, ideologyMean } from '../game/ideology';
 import { ministryManagement } from '../game/policyExecution';
@@ -26,7 +28,7 @@ import './presidency.css';
 
 export interface LegislationActions {
   state: GameState;
-  onPropose: (lawId: string, value?: number) => void;
+  onPropose: (lawId: string, value?: number, repeal?: boolean) => void;
   onWithdraw: (billId: string) => void;
   onMeet: (contactId: string) => void;
   onAdvance: (billId: string) => void;
@@ -71,26 +73,27 @@ function PolicyTooltip({ state, text, inForce = false }: { state: GameState; tex
     <span className="tooltip-copy">Tesoro {money(effects.budget)} / mes<br />PIB {number.format(effects.growth)} pp · Inflación {number.format(effects.inflation)} pp<br />Estabilidad {number.format(effects.stability)} · Tecnología {number.format(effects.technology)}</span></>;
 }
 
-export function MeasureEditor({ state, lawId, onPropose, onWithdraw, onAdvance, onMeet, onArticle }: LegislationActions & { lawId: string }) {
+export function MeasureEditor({ state, lawId, onPropose, onWithdraw, onAdvance, onMeet, onArticle, repeal = false }: LegislationActions & { lawId: string; repeal?: boolean }) {
   const law = LAW_BY_ID[lawId];
   const original = currentValue(state.civic, lawId);
   const control = law.control;
   const execution = state.civic.enacted[law.policyId]?.lawId === lawId ? state.civic.policyExecution[law.policyId] : undefined;
-  const [edited, setEdited] = useState(control?.proposal ?? 1);
+  const [edited, setEdited] = useState(repeal ? 0 : control?.proposal ?? 1);
   const pending = state.civic.bills.find(b => LAW_BY_ID[b.lawId].policyId === law.policyId);
-  const text: BillText = pending ?? { lawId, amended: false, value: Number.isFinite(edited) ? edited : original };
+  const text: BillText = pending ?? { lawId, amended: false, taxAction: repeal ? 'suprimir' : undefined, value: Number.isFinite(edited) ? edited : original };
   const outlook = useMemo(() => billOutlook(state, text, pending?.pledges), [state.civic, state.politics, lawId, edited, pending]);
   const effects = policyChange(text, state.civic.enacted[law.policyId]);
-  const reason = proposalUnavailable(state, lawId, edited);
+  const reason = proposalUnavailable(state, lawId, edited, repeal);
   const conflict = constitutionalLawConflict(state, text);
   const direct = ordinaryLawRoute(state, lawId) === 'ejecutiva';
   const sorted = [...outlook.groups].sort((a, b) => b.score - a.score);
   const adjust = (step: number) => setEdited(round3(Math.min(control!.max, Math.max(control!.min, (Number.isFinite(edited) ? edited : original) + step))));
   return <div className="measure-detail">
     <p className="bill-summary">{law.summary}</p>
-    <div className="law-baseline">Vigente <strong>{valueLabel(lawId, original)}</strong><span>{axisLabel(billAxis(text, state.civic))}</span></div>
+    <div className="law-baseline">Vigente <strong>{TAX_BASES[lawId] && !taxActive(state.civic, lawId) ? 'Sin instaurar' : valueLabel(lawId, original)}</strong><span>{axisLabel(billAxis(text, state.civic))}</span></div>
     {execution && <p className="civic-muted">Aplicación en curso · {Math.round(execution.progress * 100)} %</p>}
-    {pending ? <div className="pending-measure" role="status"><Landmark size={16} /><span><strong>{valueLabel(lawId, billValue(pending))}</strong><small>Pleno del {formatCalendarDateShort(pending.voteDate)}{pending.amended && ' · Texto negociado'}</small></span></div>
+    {pending ? <div className="pending-measure" role="status"><Landmark size={16} /><span><strong>{pending.taxAction === 'suprimir' ? 'Supresión' : valueLabel(lawId, billValue(pending))}</strong><small>Pleno del {formatCalendarDateShort(pending.voteDate)}{pending.amended && ' · Texto negociado'}</small></span></div>
+      : repeal ? <p className="civic-muted">Se suprimirá el impuesto si se aprueba el texto. Su historial se conservará.</p>
       : control?.variants ? <label className="measure-field">Nueva regulación<select className="civic-select" aria-label={`Nuevo valor de ${law.title}`} value={edited} onChange={e => setEdited(Number(e.target.value))}>
         {control.variants.map((variant, i) => <option key={variant} value={i}>{variant}</option>)}</select></label>
         : control ? <div className="measure-field"><label htmlFor="policy-amount">Cantidad propuesta</label>
@@ -98,13 +101,14 @@ export function MeasureEditor({ state, lawId, onPropose, onWithdraw, onAdvance, 
             <input id="policy-amount" aria-label={`Nuevo valor de ${law.title}`} type="number" min={control.min} max={control.max} step={control.step} value={Number.isNaN(edited) ? '' : edited} onChange={e => setEdited(e.target.value === '' ? NaN : Number(e.target.value))} />
             <span>{control.unit}</span><button type="button" onClick={() => adjust(control.step)} aria-label={`Aumentar ${law.title}`}>+</button></div>
           <input aria-label={`Ajustar ${law.title}`} type="range" min={control.min} max={control.max} step={control.step} value={Number.isFinite(edited) ? edited : original} onChange={e => setEdited(Number(e.target.value))} /></div> : null}
-    <div className="policy-cost"><Explain title="Consecuencias presupuestarias" content={<PolicyTooltip state={state} text={text} />}><span>Tesoro <b>{money(effects.budget)} / mes</b><small>{money(effects.budget * 12)} en doce meses</small></span></Explain></div>
-    {!direct ? <div className="vote-forecast"><div className="civic-line"><h4>Previsión del Congreso</h4><span className={hasSimpleMajority(outlook.result) ? 'opinion-good' : 'opinion-bad'}>{hasSimpleMajority(outlook.result) ? 'Se aprobaría' : 'Se rechazaría'}</span></div>
+    {TAX_BASES[lawId] ? <p className="civic-muted">{TAX_BASES[lawId]} La recaudación dependerá de la actividad efectiva.</p> :
+    <div className="policy-cost"><Explain title="Consecuencias presupuestarias" content={<PolicyTooltip state={state} text={text} />}><span>Tesoro <b>{money(effects.budget)} / mes</b><small>{money(effects.budget * 12)} en doce meses</small></span></Explain></div>}
+    {!direct ? <div className="vote-forecast"><div className="civic-line"><h4>Previsión del Parlamento</h4><span className={hasSimpleMajority(outlook.result) ? 'opinion-good' : 'opinion-bad'}>{hasSimpleMajority(outlook.result) ? 'Se aprobaría' : 'Se rechazaría'}</span></div>
       <VoteStrip vote={outlook.result} /><p className="civic-muted">Mayoría simple · un empate rechaza el proyecto.</p>
       <p className="parliament-risk">{parliamentaryDefeatRisk('ley')}</p></div>
       : <p className="civic-muted">Aprobación directa por el Ejecutivo · Art. 7.</p>}
     <div className="bill-submit">{pending ? <><button className="civic-primary" onClick={() => onAdvance(pending.id)}>Ir al pleno <ArrowRight size={14} /></button>
-      <button className="civic-link" onClick={() => onWithdraw(pending.id)}>Retirar</button></> : <><button className="civic-primary" disabled={!!reason} onClick={() => onPropose(lawId, edited)}>{direct ? 'Aprobar por el Ejecutivo' : 'Proponer al Congreso'} <ArrowRight size={14} /></button>{reason && <small>{reason}</small>}</>}</div>
+      <button className="civic-link" onClick={() => onWithdraw(pending.id)}>Retirar</button></> : <><button className="civic-primary" disabled={!!reason} onClick={() => onPropose(lawId, edited, repeal)}>{direct ? 'Aprobar por el Ejecutivo' : 'Proponer al Parlamento'} <ArrowRight size={14} /></button>{reason && <small>{reason}</small>}</>}</div>
     {conflict && <div className="private-references">{conflict.articles.map(id => onArticle
       ? <button className="civic-link" key={id} type="button" onClick={() => onArticle(id)}>{articleLabel(id)}</button>
       : <small key={id}>{articleLabel(id)}</small>)}</div>}
@@ -377,7 +381,7 @@ function Files({ state, onWithdraw, onAdvance, onMeet }: Props) {
         </section>
         <section className="civic-panel">
           <h3>Normas modificadas en esta partida</h3>
-          <p className="civic-muted">Saldo para el Tesoro {money(monthlyPolicyBalance(state.civic))} / mes.</p>
+          <p className="civic-muted">Consulta ingresos, gasto y saldo efectivo en Hacienda.</p>
           {Object.values(enacted).map(text => (
             <p key={text.lawId} className="enacted-law">
               <FileText size={14} />

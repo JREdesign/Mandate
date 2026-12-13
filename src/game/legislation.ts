@@ -1,3 +1,5 @@
+import { TAX_BASES } from './finance/catalog';
+import { taxActive } from './policies';
 import { addDays, daysBetween, formatCalendarDateShort } from './calendar';
 import { randomDraw } from './characters';
 import { ISSUES, LAW_BY_ID, lawIssueWeights } from './civicData';
@@ -123,27 +125,31 @@ export function billOutlook(state: Pick<GameState, 'politics' | 'civic'> & Parti
   return { result, publicSupport, groups, explanations };
 }
 
-export function proposalUnavailable(state: GameState, lawId: string, value?: number): string | undefined {
+export function proposalUnavailable(state: GameState, lawId: string, value?: number, repeal = false): string | undefined {
   const law = LAW_BY_ID[lawId];
   if (!law || state.phase !== 'playing') return 'Medida no disponible.';
   if (!canExerciseExecutive(state)) return 'La iniciativa corresponde al Gobierno en ejercicio.';
   if (plenaryOpen(state)) return 'Hay una sesión de votación en curso.';
   if (state.civic.bills.some(b => LAW_BY_ID[b.lawId].policyId === law.policyId)) return 'Esta medida ya se está tramitando.';
-  const proposed = value ?? law.control?.proposal ?? 1;
+  const fiscal = Object.hasOwn(TAX_BASES, lawId);
+  if (repeal && !taxActive(state.civic, lawId)) return 'El impuesto no está vigente.';
+  if (law.legacy && law.affectsRevenue) return 'Consulta la figura vigente en Hacienda.';
+  const proposed = repeal ? 0 : value ?? law.control?.proposal ?? 1;
   if (law.control && !validValue(lawId, proposed)) return 'Introduce una cantidad válida dentro del intervalo.';
   const conflict = constitutionalLawConflict(state, { lawId, value: proposed, amended: false });
   if (conflict) return conflict.message;
-  if (Math.abs(proposed - currentValue(state.civic, lawId)) < .0001) return 'Coincide con el valor vigente.';
+  if (!repeal && (!fiscal || taxActive(state.civic, lawId)) && Math.abs(proposed - currentValue(state.civic, lawId)) < .0001) return 'Coincide con el valor vigente.';
   if (ordinaryLawRoute(state, lawId) === 'parlamento') return parliamentUnavailable(state);
   if (!canTakeDirectExecutiveDecision(state)) return 'La jefatura que dirige el Ejecutivo debe autorizar esta actuación directa.';
 }
 
-export function proposeBill(state: GameState, lawId: string, value?: number): GameState {
-  if (proposalUnavailable(state, lawId, value)) return state;
+export function proposeBill(state: GameState, lawId: string, value?: number, repeal = false): GameState {
+  if (proposalUnavailable(state, lawId, value, repeal)) return state;
   const law = LAW_BY_ID[lawId];
   const number = state.civic.billNumber + 1;
   const bill: PendingBill = {
-    id: `ley-${number}`, lawId, value: value ?? LAW_BY_ID[lawId].control?.proposal, amended: false,
+    id: `ley-${number}`, lawId, value: repeal ? 0 : value ?? LAW_BY_ID[lawId].control?.proposal, amended: false,
+    taxAction: !Object.hasOwn(TAX_BASES, lawId) ? undefined : repeal ? 'suprimir' : taxActive(state.civic, lawId) ? 'modificar' : 'crear',
     originalValue: currentValue(state.civic, lawId), introduced: state.currentDate, voteDate: addDays(state.currentDate, 7), pledges: [],
   };
   if (ordinaryLawRoute(state, lawId) === 'ejecutiva') {
@@ -196,7 +202,7 @@ function closeBill(civic: CivicState, bill: PendingBill, record: BillRecord): Ci
 export function withdrawBill(state: GameState, billId?: string): GameState {
   const bill = state.civic.bills.find(b => !billId || b.id === billId);
   if (!bill) return state;
-  const record: BillRecord = { id: bill.id, lawId: bill.lawId, value: bill.value, amended: bill.amended, date: state.currentDate, status: 'retirada' };
+  const record: BillRecord = { id: bill.id, lawId: bill.lawId, value: bill.value, amended: bill.amended, taxAction: bill.taxAction, date: state.currentDate, status: 'retirada' };
   return recordParliamentEvent({ ...state, civic: closeBill(state.civic, bill, record) }, bill.id);
 }
 
@@ -208,11 +214,6 @@ export function withdrawParliamentaryMatter(state: GameState, id: string): GameS
 export function closeParliamentaryBusiness(state: GameState, reason: string): GameState {
   const withoutBills = state.civic.bills.reduce((next, bill) => withdrawBill(next, bill.id), state);
   return state.constitution.pending.reduce((next, reform) => withdrawReform(next, reform.id, reason), withoutBills);
-}
-
-export function monthlyPolicyBalance(civic: CivicState, state?: GameState): number {
-  return round3(Object.values(civic.enacted).reduce((sum, text) =>
-    sum + (state && (constitutionalLawConflict(state, text) || (state.enterprises && text.lawId === 'sociedades')) ? 0 : policyEffects(text).budget), 0));
 }
 
 function resolveBill(state: GameState, bill: PendingBill, executive = false) {
@@ -231,7 +232,7 @@ function resolveBill(state: GameState, bill: PendingBill, executive = false) {
     preference: person => policyPreference(person, bill, state.civic, bill.originalValue).value,
   }) : undefined;
   const afterVote = defeat?.state ?? state;
-  const record: BillRecord = { id: bill.id, lawId: bill.lawId, value: bill.value, amended: bill.amended,
+  const record: BillRecord = { id: bill.id, lawId: bill.lawId, value: bill.value, amended: bill.amended, taxAction: bill.taxAction,
     date: state.currentDate, status: passed ? 'aprobada' : 'rechazada', result,
     ...(defeat ? { popularityChange: defeat.delta } : {}), ...(executive ? { authority: 'ejecutiva' } : {}) };
   let civic = closeBill(afterVote.civic, bill, record);
@@ -240,7 +241,7 @@ function resolveBill(state: GameState, bill: PendingBill, executive = false) {
     civic = queuePolicyExecution(civic, law.policyId, law.ministry, {
       gdpGrowth: effects.growth, inflation: effects.inflation, stability: effects.stability, technology: effects.technology,
     });
-    civic = { ...civic, enacted: { ...civic.enacted, [law.policyId]: { lawId: bill.lawId, value: bill.value, amended: bill.amended } } };
+    civic = { ...civic, enacted: { ...civic.enacted, [law.policyId]: { lawId: bill.lawId, value: bill.value, amended: bill.amended, taxAction: bill.taxAction } } };
   }
   const tally = result ? `${result.yes} sí · ${result.no} no · ${result.abstain} ${result.abstain === 1 ? 'abstención' : 'abstenciones'}. Mayoría simple ${result.no + 1} sí` : 'Aprobación directa del Ejecutivo según el art. 7';
   const title = `${passed ? 'Aprobada' : 'Rechazada'} · ${lawTitle(bill)}`;
@@ -415,11 +416,8 @@ export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[], 
   }
   next = { ...next, civic };
   const strikes = Object.values(civic.organizations).filter(g => g.mobilization === 'huelga').length;
-  const balance = state.currentDate.endsWith('-01') ? monthlyPolicyBalance(civic, next) : 0;
-  if (balance || strikes) {
-    const funds = nation.treasury + balance;
+  if (strikes) {
     next.nations = { ...next.nations, [nation.id]: { ...next.nations[nation.id],
-      treasury: round3(Math.max(0, funds)), debtRatio: nation.debtRatio + (funds < 0 ? -funds / nation.gdp * 100 : 0),
       gdpGrowth: next.territorialEconomy ? nation.gdpGrowth : round3(clamp(nation.gdpGrowth - strikes * .015, -6, 10)),
       stability: clamp(next.nations[nation.id].stability - strikes * .1, 15, 98),
     } };

@@ -1,3 +1,5 @@
+import { post } from '../finance/ledger';
+import type { Posting } from '../finance/types';
 import { commission, settleEntry } from './foreign';
 import { expand } from './shares';
 import { addMonths } from '../calendar';
@@ -119,7 +121,7 @@ function startMeasures(state: GameState, enterprises: EnterpriseState) {
   return { reliefs, refunds };
 }
 
-function closeCompanyAccounts(state: GameState, enterprises: EnterpriseState, wages: number, taxRate: number, reliefs: Record<string, number>) {
+function closeCompanyAccounts(state: GameState, enterprises: EnterpriseState, wages: number, taxRate: number, reliefs: Record<string, number>, lines: Posting[]) {
   const fiscal = enterprises.fiscal;
   const companyTax: Record<string, { tax: number; relief: number; dividends: number }> = {};
   for (const company of Object.values(enterprises.companies)) {
@@ -144,6 +146,8 @@ function closeCompanyAccounts(state: GameState, enterprises: EnterpriseState, wa
       credit.balance = Math.max(0, credit.balance - payment);
       credit.monthsLeft = Math.max(1, credit.monthsLeft - 1);
       credit.nextPayment = addMonths(state.currentDate, 1);
+      lines.push({ kind: 'recuperación', item: 'Préstamos públicos', amount: payment, ref: credit.id, entity: company.id },
+        { kind: 'ingreso', item: 'Intereses cobrados', amount: interest, ref: credit.id, entity: company.id });
       fiscal.loanPrincipal += payment;
       fiscal.interest += interest;
     }
@@ -210,12 +214,12 @@ export function closeBusinessMonth(state: GameState, before: GameState, plan: Re
     }
   }
   state = commission({...state,enterprises});
-  const province = state.nations[state.playerNationId];
-  const { reliefs, refunds } = startMeasures(state, enterprises);
+  const { reliefs } = startMeasures(state, enterprises);
   const payroll = 1 + clamp((currentValue(state.civic, 'smi') - 1100) / 3600 + (currentValue(state.civic, 'cotizacion-patronal') - 30) / 155, -.18, .35);
   const taxRate = clamp(currentValue(state.civic, 'sociedades') / 100, 0, .50);
   businessCells(state, before, enterprises, payroll, taxRate, reliefs);
-  const companyTax = closeCompanyAccounts(state, enterprises, payroll, taxRate, reliefs);
+  const lines: Posting[] = [];
+  const companyTax = closeCompanyAccounts(state, enterprises, payroll, taxRate, reliefs, lines);
   let next = { ...state, enterprises };
   settleBusinessInvestment(next, enterprises, plan);
   accountForIndustrialWorks(next, before, enterprises);
@@ -232,6 +236,7 @@ export function closeBusinessMonth(state: GameState, before: GameState, plan: Re
         company.balance.debt -= Math.min(company.balance.debt, credit.balance);
         credit.balance -= recovery;
         if (credit.balance > 0) credit.defaultedOn = state.currentDate;
+        lines.push({ kind: 'recuperación', item: 'Préstamos públicos', amount: recovery, ref: credit.id, entity: company.id });
         enterprises.fiscal.loanPrincipal += recovery;
       }
       // Only a definitive failure retires productive capital, at the next production cut.
@@ -262,9 +267,20 @@ export function closeBusinessMonth(state: GameState, before: GameState, plan: Re
     regionId, recordBusiness(enterprises.regionalHistory?.[regionId] ?? emptyHistory(),
       { ...businessTerritory(next, { regionId }), date: state.currentDate, fiscal: openingFiscal() }),
   ]));
-  const { tax, dividends, loanPrincipal, interest } = enterprises.fiscal;
+  const { tax, dividends, relief } = enterprises.fiscal;
+  lines.push({ kind: 'ingreso', item: 'sociedades', amount: tax },
+    { kind: 'ingreso', item: 'Dividendos', amount: dividends },
+    { kind: 'exención', item: 'sociedades', amount: relief });
+  for (const [i, m] of enterprises.measures.entries()) {
+    const old = previous.measures[i];
+    if (!old || old.remaining === m.remaining) continue;
+    const meta = { item: m.instrument, ref: m.id, ministry: m.ministry, region: m.region,
+      entity: 'companyId' in m.target ? m.target.companyId : undefined };
+    const used = (m.delivered ?? 0) - (old.delivered ?? 0);
+    lines.push({ ...meta, kind: 'ejecución', amount: used },
+      { ...meta, kind: 'reintegro', amount: old.remaining - m.remaining - used, milestone: true });
+  }
   enterprises.fiscal = openingFiscal();
   enterprises.closedOn = state.currentDate;
-  const treasury = province.treasury + refunds + tax + dividends + loanPrincipal + interest;
-  return developSectorUnions({ ...next, nations: { ...state.nations, [province.id]: { ...province, treasury } } }, before);
+  return developSectorUnions(post(next, lines), before);
 }

@@ -48,6 +48,10 @@ Se retienen doce evaluaciones significativas además de la apertura. Se anotan c
 
 Trabajo contrasta vacantes y paro por perfil. Ciencia señala insumos tecnológicos importados. Economía compara ventas efectivas con el mercado accesible y también puede desaconsejar más presión turística. Industria propone evaluar reservas halladas antes de invertir. La posición de cada actor puede diferir de las demandas de empresas, sindicatos o territorios. Las oportunidades no implican gasto automático. [Estado de C](roadmap.md#c-actualización-de-iniciativas)
 
+## Cuentas públicas
+
+[signals.ts](../src/game/finance/signals.ts) aporta vencimientos, atrasos, déficit persistente, margen de amortización y carencias de recursos. Hacienda y otros titulares comparten el registro con los representantes acreedores y las demandas políticas y sociales. El alcance corresponde a la cartera o entidad y el mensaje conserva autor y cifras originales. La revisión actualiza prioridad, datos y portavoz, y retira el motivo al desaparecer las condiciones. La consulta abre [Hacienda](hacienda-publica.md). Los acuerdos financieros se confirman allí.
+
 ## Extensiones de diseño aprobadas
 
 - Sindicatos y asociaciones podrán formular reivindicaciones a partir de sus colectivos, intereses e inquietudes. Sus peticiones podrán competir entre sí.

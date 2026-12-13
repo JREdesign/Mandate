@@ -129,7 +129,8 @@ export function MinistryMarket({ministry,...view}:View & {ministry:MinistryId}) 
       aria-pressed={id===k} key={k} onClick={()=>setId(k)}>{['Comercio','Turismo','Inversión'][i]}</button>)}</div>
     <MarketPanel key={id} id={id} {...view}/></>;
   if(ministry==='exteriores'||ministry==='hacienda') return <>
-    {p&&<Cards items={[[ 'Aranceles del mes',usd(p.tariffs)],['Inversión pública',usd(p.public)],['Gasto empresarial del Tesoro',usd(state.enterprises?.history.monthly.at(-1)?.fiscal.spending??0)]]}/>}
+    {p&&<Cards items={[[ 'Aranceles del mes',usd(p.tariffs)],['Inversión pública',usd(p.public)],['Fondos netos para empresas¹',usd(state.enterprises?.history.monthly.at(-1)?.fiscal.spending??0)]]}/>}
+    {p&&<small>¹ Incluye reservas y operaciones sobre activos, con reintegros deducidos. El gasto ejecutado se consulta en Hacienda.</small>}
     <Agreements {...view} fiscal={ministry==='hacienda'}/></>;
   if(!p) return <p className="civic-muted">Disponible tras el primer cierre.</p>;
   if(ministry==='transporte') return <Logistics {...view}/>;

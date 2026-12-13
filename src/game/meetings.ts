@@ -1,3 +1,4 @@
+import { post } from './finance/ledger';
 import { addDays } from './calendar';
 import { activeAppointment } from './appointments';
 import { contactReferences, isForeignContact, partyMembership, recruitmentUnavailable } from './affiliations';
@@ -97,6 +98,7 @@ export function meetingUnavailable(state: GameState, contact: PoliticalContact, 
     if (contact.kind !== 'parlamentario' && contact.kind !== 'ministro' && contact.kind !== 'social') return 'Este interlocutor carece de representación pública sobre la ley.';
     if (contact.kind === 'parlamentario' && state.politics.brokenPactIds.includes(contact.affiliationId)) return 'Su grupo votará en contra tras la ruptura del pacto.';
     if (contact.kind === 'ministro' && state.civic.cabinet[LAW_BY_ID[bill.lawId].ministry] !== contact.id) return 'Este proyecto corresponde al titular de otra cartera.';
+    if (action === 'negociar' && bill.taxAction === 'suprimir') return 'La supresión del impuesto requiere votar el texto íntegro.';
     if (action === 'negociar' && bill.amended) return 'El texto ya incorpora una negociación de alcance.';
     if (action === 'negociar') {
       const intermediate = compromiseValue(state, bill.id);
@@ -212,7 +214,6 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
       break;
     case 'investigar':
       civic.dossiers[contactId] = { status: 'pendiente', dueDate: addDays(state.currentDate, 3), leverage: 0 };
-      nextNation = { ...nextNation, treasury: round3(nextNation.treasury - .002) };
       reply = 'La jefatura de seguridad entregará el informe reservado en tres días.';
       break;
     case 'chantajear':
@@ -302,6 +303,8 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
       const amended = civic.bills.find(b => b.id === e.linkedEntityId);
       return amended && e.kind === 'votacion_ley' ? { ...e, title: lawTitle(amended) } : e;
     }) };
+  if (action === 'investigar') next = post(next, [{ kind: 'gasto', item: 'Investigación', ministry: 'interior',
+    ref: 'expediente-' + contactId, amount: .002, milestone: true }]);
   if (success && reform) next = registerReformPledge(next, reform.id, contactId);
   if (contact.kind === 'parlamentario') {
     const newRelation = relationshipExplanation(next, civic.contacts.find(c => c.id === contactId)!).value;

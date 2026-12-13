@@ -18,6 +18,7 @@ import { advanceFastForwardTick, advanceRealTimeMinutes } from '../simulation';
 import type { GameState } from '../types';
 import { createInitialGameState } from '../worldData';
 import { applyIncident } from './events';
+import { union } from './profiles';
 import { activeAgreement, cancelPolicy, evaluatePolicy, proposePolicy } from './policy';
 import { periodDays } from './tourism';
 import { planExchange, settleExchange, tradeValue } from './trade';
@@ -98,7 +99,13 @@ test('propuestas, autoridad, espera europea, rechazo, arancel e ingreso fiscal Ã
   assert.equal(proposePolicy(proposal,request),proposal);
   assert.ok(proposal.newsFeed.some(n=>n.references?.some(r=>r.kind==='nation'&&r.id===partner)));
   assert.ok(proposal.civic.pendingRepercussions.length>g.civic.pendingRepercussions.length);
-  assert.equal(gas(close(proposal)).tariff,0);
+  // The baseline duty applies during the wait. Isolate the specific tariff using an active zero-rate schedule.
+  const before=gas(close(proposal));
+  const affected=before.partners.filter(p=>!union.has(p.partner));
+  near(before.tariff,affected.reduce((n,p)=>n+p.imports*3/103,0));
+  const control=structuredClone(proposal);
+  control.civic.enacted.arancel={lawId:'arancel',amended:false,value:0};
+  assert.equal(gas(close(control)).tariff,0);
   const current=close(proposal,3);
   assert.ok(gas(current).tariff>0);
   const plan=planExchange(current);
@@ -106,7 +113,11 @@ test('propuestas, autoridad, espera europea, rechazo, arancel e ingreso fiscal Ã
   const bill=settled.exchange!.products.reduce((s,p)=>s+p.tariff,0);
   near(settled.nations[g.playerNationId].treasury-current.nations[g.playerNationId].treasury,bill);
   assert.ok(bill>0);
-  assert.equal(gas(close(cancelPolicy(current,a.id))).tariff,0);
+  const bilateral=close(control,3);
+  assert.ok(gas(bilateral).tariff>0);
+  near(gas(bilateral).tariff,gas(bilateral).partners.find(p=>p.partner===partner)!.imports*10/110);
+  assert.equal(gas(close(cancelPolicy(bilateral,a.id))).tariff,0);
+  assert.ok(gas(close(cancelPolicy(current,a.id))).tariff>0);
   assert.ok(evaluatePolicy(g,{...request,partner:'250'}).error);
   const denied=structuredClone(g);
   denied.constitution.provisions['poder-legislativo']='ejecutivo';
@@ -267,4 +278,6 @@ test('el reloj diario, el acelerado y la recarga conservan los mismos flujos',()
   }
   assert.deepEqual(fast.exchange,JSON.parse(JSON.stringify(normal.exchange)));
   assert.deepEqual(fast.enterprises,JSON.parse(JSON.stringify(normal.enterprises)));
+  assert.deepEqual(fast.finance,JSON.parse(JSON.stringify(normal.finance)));
+  assert.equal(fast.nations[fast.playerNationId].treasury,normal.nations[normal.playerNationId].treasury);
 });

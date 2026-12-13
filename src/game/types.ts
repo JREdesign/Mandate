@@ -448,6 +448,7 @@ export interface PoliticalContact {
 }
 
 export interface BillText {
+  taxAction?: 'crear' | 'modificar' | 'suprimir';
   lawId: string;
   amended: boolean;
   /** Amount or variant index. Omitted in saves created before adjustable measures. */
@@ -534,6 +535,7 @@ export interface CivicState {
 }
 
 export interface GameState {
+  finance?: import('./finance/types').Finance;
   exchange?: import('./exchange/types').Exchange;
   phase: GamePhase;
   /** Preserves the random sequence of campaigns saved under older starts. */

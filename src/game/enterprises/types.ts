@@ -128,6 +128,8 @@ export interface BusinessRequest {
 }
 
 export interface BusinessMeasure extends BusinessRequest {
+  ministry?: import('../ministries').MinistryId;
+  region?: string;
   id: string;
   date: string;
   label: string;

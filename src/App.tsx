@@ -422,9 +422,9 @@ export default function App() {
     setInboxOpen(false);
   }, []);
 
-  const handleProposeBill = (lawId: string, value?: number) => {
+  const handleProposeBill = (lawId: string, value?: number, repeal?: boolean) => {
     soundEngine.playOrderAdd();
-    setGameState(prev => proposeBill(prev, lawId, value));
+    setGameState(prev => proposeBill(prev, lawId, value, repeal));
   };
 
   const handleWithdrawBill = (billId: string) => {
@@ -911,6 +911,8 @@ export default function App() {
         {/* Unified Full-Width Top Bar: Nation + Stats + Map Controls + Real-Time Clock/Speed/Steps + News */}
         {gameState.phase === 'playing' && player && (
           <TopHudBar
+            finance={gameState.finance}
+            onFinance={() => handleSelectWindow({ menu: 'ministerios', id: 'hacienda' })}
             player={player}
             atlas={atlas}
             nations={gameState.nations}
@@ -1022,6 +1024,7 @@ export default function App() {
             <div className={constructionPoint || routeEditor ? 'invisible' : 'contents'}><MinistryPortfolioWindow
               key={openWindow.id + (windowFocusId ?? '') + (constructionFocus?.sequence ?? '')}
               ministryId={openWindow.id}
+              onFinanceAction={setGameState}
               focusLawId={windowFocusId}
               constructionFocus={constructionFocus}
               state={gameState}

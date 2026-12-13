@@ -14,6 +14,10 @@ Los hogares y las ramas compradoras pueden necesitar un bien desde antes de su p
 
 Las cohortes, el empleo reciente y las vacantes condicionan la oferta laboral. La presión de las obras llega a la demanda de construcción y a las decisiones de reinversión. Una obra puede avanzar en una región mientras otra espera recursos. Las empresas compiten por la capacidad restante, con límites de financiación y acceso a insumos. Las fichas permiten seguir la ejecución y las recomendaciones vigentes. [Equilibrio y experimentos](fase-7.1.md)
 
+### Tesorería, saldo y principal
+
+Los cobros y pagos explican la variación de caja. El saldo incluye los intereses devengados y excluye préstamos y operaciones de capital financiero. Se conservan las obligaciones impagadas. El acceso al crédito, los plazos, los servicios y las reacciones de actores transmiten las consecuencias al resto de la campaña. El pago de programas reservados se distingue de la aplicación de sus fondos. [Hacienda](hacienda-publica.md).
+
 ## Diseño de destino
 
 El diseño aprobado de [poder, corrupción y patrimonio](poder-corrupcion-y-patrimonio.md) distingue los hechos, su conocimiento público y sus consecuencias. Su aplicación futura dependerá de las competencias constitucionales, las cuentas públicas y los canales de interacción personal. La simulación actual carece del registro de casos y de cuentas patrimoniales personales.
@@ -129,7 +133,7 @@ El tamaño y la complejidad determinan el volumen de trabajo. El plazo depende d
 
 ### Economía pública
 
-Los ingresos y gastos públicos se conectarán con la actividad, el empleo, la fiscalidad, las leyes y las decisiones del Gobierno. Las ayudas, exenciones, nacionalizaciones, privatizaciones e inversiones deben tener efectos presupuestarios. Una empresa pública podrá producir beneficios o pérdidas. El modelo de ingresos, gastos, asignaciones ministeriales, financiación, déficit, deuda y tesorería sigue pendiente de debate. La interfaz permitirá gobernar ese conjunto con información agregada.
+La [Fase 8](fase-8.md) liquida consumo, renta, cotizaciones, especiales, beneficios, aranceles, dividendos y otros ingresos sobre la economía de la campaña. Las diecisiete carteras agregan servicios, prestaciones, actuaciones y costes de deuda. Las leyes cambian las obligaciones y los tipos. La financiación administrativa actúa sobre el tramo ajustable. El presupuesto se deriva de esas decisiones. [Bases, calendario, pagos y crisis](hacienda-publica.md).
 
 ### Constitución y organización del Estado
 

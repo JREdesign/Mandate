@@ -1,3 +1,4 @@
+import { startFinance } from './finance/ledger';
 import {
   DiplomaticBloc,
   GameState,
@@ -362,7 +363,7 @@ function buildInitialNations(): Record<string, Nation> {
       gdp: seed.gdp,
       gdpGrowth: Number((1.8 + (deterministicHash(seed.id + 'g') % 26) / 10).toFixed(1)),
       treasury: Math.round(seed.gdp * 0.14),
-      debtRatio: 45 + (deterministicHash(seed.id + 'd') % 55),
+      debtRatio: seed.id === '724' ? 100.5 : 45 + (deterministicHash(seed.id + 'd') % 55),
       inflation: Number((2.4 + (deterministicHash(seed.id + 'i') % 32) / 10).toFixed(1)),
       population: seed.population,
       stability: Math.max(25, Math.min(96, seed.stability)),
@@ -448,5 +449,5 @@ export function createInitialGameState(
     newsFeed: openingNews,
     unreadNewsCount: 0,
   });
-  return phase === 'playing' ? startExchange(initializeEnterprises(state)) : state;
+  return phase === 'playing' ? startFinance(startExchange(initializeEnterprises(state))) : state;
 }

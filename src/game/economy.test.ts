@@ -177,6 +177,7 @@ test('all clock modes share the territorial monthly path and cross the turn of t
     const accelerated = advanceTo(dated, end, method);
     assert.deepEqual(accelerated.territorialEconomy, normal.territorialEconomy, method);
     assert.deepEqual(accelerated.enterprises, normal.enterprises, method);
+    assert.deepEqual(accelerated.finance, normal.finance, method);
   }
   const datedHistory = normal.territorialEconomy!.history;
   assert.equal(datedHistory.annual.filter(cut => cut.date === '2028-01-01').length, 1);

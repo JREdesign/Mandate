@@ -28,6 +28,7 @@ Si npm encuentra un conflicto entre las versiones de Vite y su dependencia opcio
 - [Acontecimientos](docs/acontecimientos.md) e [indicadores y gráficos](docs/indicadores-y-graficos.md)
 - [Informe de la fase 7 y comprobaciones de campaña](docs/fase-7.md)
 - [Consolidación, pruebas y resultados de la fase 7.1](docs/fase-7.1.md)
+- [Hacienda pública y gestión financiera](docs/hacienda-publica.md) y [pruebas, calibración e informe de la fase 8](docs/fase-8.md)
 - [Poder, corrupción, Justicia y patrimonio personal](docs/poder-corrupcion-y-patrimonio.md) · diseño futuro
 - [Recursos naturales, energía, instalaciones y medio ambiente](docs/recursos-energia-medioambiente.md)
 - [Construcción e infraestructuras](docs/construccion-infraestructuras.md)

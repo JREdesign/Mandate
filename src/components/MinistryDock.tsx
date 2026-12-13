@@ -114,6 +114,7 @@ const sectionIcons: Record<Exclude<GameWindowTarget, { menu: 'ministerios' }>['i
   'organizaciones-internacionales': Network,
   conflictos: Shield,
   economia: Coins,
+  finanzas: Landmark,
   comercio: ArrowLeftRight,
   turismo: Plane,
   inversion: Wallet,

@@ -130,6 +130,10 @@ La libertad económica y las libertades políticas se pueden combinar independie
 
 La Fase 6 incorpora operaciones compensadas sobre la propiedad, inversión, instrumentos de financiación y dirección pública por mayoría. Las exenciones requieren un marco ordinario aprobado por la vía prevista en el artículo 7 y aplicado por Hacienda. La libertad sindical determina la formación y el alcance de la actuación pública de los sindicatos sectoriales. [Empresas](empresas.md)
 
+## Hacienda y competencias
+
+El artículo 7 se consulta al presentar y resolver cada alta, cambio, supresión o reinstauración de un impuesto. La vía parlamentaria usa el pleno común, el calendario y las consecuencias de derrota. La vía ejecutiva exige dirección competente. El tramo administrativo de financiación y las operaciones de crédito comprueban la autoridad ejecutiva. La oposición conserva sus consultas, sin poder ordenar esos cambios. [Hacienda](hacienda-publica.md).
+
 ## Historial, guardado y pruebas
 
 Cada expediente cerrado guarda alternativas anteriores y propuestas, procedimiento, autor, legislatura, fechas y, si se votó, recuento y umbral. La campaña conserva todas las reformas aprobadas y hasta 48 cerradas con otro resultado. La crónica conserva sus noticias ordinarias tres meses. Los identificadores de artículo y expediente permiten recuperar referencias al texto vigente o al hecho histórico. La historia puede servir de fuente para el futuro sistema de memoria política.

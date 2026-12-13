@@ -73,7 +73,7 @@ interface PersonalityPost {
 export const PERSONALITY_POSTS: readonly PersonalityPost[] = [
   { id: 'jefatura-estado', role: 'Jefatura del Estado', categories: ['jefes-estado', 'instituciones'], interests: ['exteriores', 'union-europea'] },
   { id: 'representacion-europea', role: 'Representación de la Comisión Europea', categories: ['organizaciones'], interests: ['union-europea', 'energia'] },
-  { id: 'gestion-acreedor', role: 'Representación de un acreedor institucional', categories: ['acreedores'], interests: ['fiscalidad', 'sector-publico'], axis: 28 },
+  { id: 'gestion-acreedor', role: 'Fondo Europeo de Asistencia · representación institucional', categories: ['acreedores'], interests: ['fiscalidad', 'sector-publico'], axis: 28 },
   { id: 'contraloria', role: 'Presidencia del Tribunal de Cuentas', categories: ['instituciones'], interests: ['justicia', 'sector-publico'] },
   { id: 'mando-defensa', role: 'Jefatura del Estado Mayor', categories: ['militares', 'instituciones'], interests: ['defensa', 'servicio-nacional'] },
   { id: 'fundacion-industrial', role: 'Fundación de un grupo industrial', categories: ['multimillonarios', 'directores-generales'], interests: ['industria', 'empleo'], axis: 32 },
@@ -84,4 +84,7 @@ export const PERSONALITY_POSTS: readonly PersonalityPost[] = [
   { id: 'ensayo-publico', role: 'Escritura y ensayo', categories: ['intelectuales', 'artistas'], interests: ['literatura', 'libertades'] },
   { id: 'deporte-futbol', role: 'Figura del fútbol profesional', categories: ['deportistas'], interests: ['futbol', 'deporte'] },
   { id: 'deporte-tenis', role: 'Figura del tenis profesional', categories: ['deportistas'], interests: ['tenis', 'deporte'] },
+  { id: 'banca-nacional', role: 'Consorcio Bancario Nacional', categories: ['acreedores'], interests: ['fiscalidad', 'empresas'], axis: 38 },
+  { id: 'banca-exterior', role: 'Sindicato de Bancos Internacionales', categories: ['acreedores'], interests: ['fiscalidad', 'exteriores'], axis: 45 },
+  { id: 'credito-bilateral', role: 'Tesoro francés · crédito bilateral', categories: ['acreedores'], interests: ['exteriores', 'union-europea'], axis: 12 },
 ];

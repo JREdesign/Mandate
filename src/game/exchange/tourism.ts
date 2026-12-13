@@ -1,3 +1,4 @@
+import { fiscalSignals } from '../finance/taxes';
 import { addMonths, daysBetween } from '../calendar';
 import { ACTIVITY_BY_ID } from '../economy/activities';
 import { staffingRatio } from '../economy/labor';
@@ -60,8 +61,9 @@ export function tourismPlan(state: GameState, context: EconomicContext) {
     return { region, id, season, appeal, beds, draw, beach, urban, rural, business, mountain, culture };
   });
   const scale = sum(provisional.map(v=>v.draw)) || 1;
-  const domesticDemand = home.population*1e6*3.13/12*clamp(1+(home.gdpGrowth-2)*.012-(home.inflation-2)*.013,.65,1.14);
-  const foreignDemand = home.population*1e6*routes.touristScale/12 * clamp(visitors/3.2,0,1.25);
+  const fiscal = fiscalSignals(state);
+  const domesticDemand = fiscal.purchasing*home.population*1e6*3.13/12*clamp(1+(home.gdpGrowth-2)*.012-(home.inflation-2)*.013,.65,1.14);
+  const foreignDemand = clamp(1 - fiscal.prices * .012,.65,1.3)*home.population*1e6*routes.touristScale/12 * clamp(visitors/3.2,0,1.25);
   const extra: Demand[] = [];
   const allocation: Record<string, Record<string,number>> = {};
   const regions: Record<string,Visit> = {};

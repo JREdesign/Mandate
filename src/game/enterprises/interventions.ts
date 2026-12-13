@@ -1,3 +1,5 @@
+import { financeNews } from '../finance/news';
+import { post } from '../finance/ledger';
 import { addMonths } from '../calendar';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
 import { ordinaryLawRoute } from '../constitution/ordinaryLaw';
@@ -148,14 +150,14 @@ export function enactBusinessIntervention(state: GameState, request: BusinessReq
   if (quote.error || !state.enterprises) return state;
   const { target, instrument, direction } = request;
   const enterprises = editingCopy(state);
-  const nation = state.nations[state.playerNationId];
   const date = state.currentDate;
   const id = 'intervencion-' + enterprises.nextMeasure++;
   const company = 'companyId' in target ? enterprises.companies[target.companyId] : undefined;
   const name = company?.name ?? ('activityId' in target ? ACTIVITY_BY_ID[target.activityId].name : '');
   const label = INSTRUMENT_LABELS[instrument] + ' · ' + name;
   const firstClose = addMonths(date.slice(0, 7) + '-01', 1);
-  const measure: BusinessMeasure = { ...request, id, date, label, paid: quote.cost, remaining: TIMED.has(instrument) ? quote.cost : 0,
+  const measure: BusinessMeasure = { ...request, id, date, label, ministry: quote.ministry,
+    region: 'regionId' in target ? target.regionId : company?.headquarters.regionId, paid: quote.cost, remaining: TIMED.has(instrument) ? quote.cost : 0,
     expires: TIMED.has(instrument) ? addMonths(firstClose, quote.months - 1) : undefined };
   enterprises.measures.push(measure);
   enterprises.fiscal.spending += quote.cost;
@@ -183,7 +185,13 @@ export function enactBusinessIntervention(state: GameState, request: BusinessReq
       if (direction) enterprises.directions[targetKey(target)] = direction;
     }
   }
-  const next = { ...state, enterprises, nations: { ...state.nations, [nation.id]: { ...nation, treasury: Math.max(0, nation.treasury - quote.cost + quote.proceeds) } } };
+  const meta = { ministry: measure.ministry, region: measure.region, entity: company?.id, ref: id, milestone: true };
+  const credit = instrument === 'prestamo' ? quote.cost : instrument === 'rescate' ? quote.cost / 2 : 0;
+  const next = post({ ...state, enterprises }, [
+    { ...meta, kind: TIMED.has(instrument) ? 'reserva' : 'adquisición', item: INSTRUMENT_LABELS[instrument], amount: quote.cost - credit },
+    { ...meta, kind: 'adquisición', item: 'Préstamo público', amount: credit },
+    { ...meta, kind: 'recuperación', item: INSTRUMENT_LABELS[instrument], amount: quote.proceeds },
+  ]);
   return announceBusinessMeasure(next, measure, quote.employment, company);
 }
 
@@ -194,6 +202,7 @@ export function cancelBusinessMeasure(state: GameState, id: string): GameState {
   const enterprises = editingCopy(state);
   enterprises.measures = enterprises.measures.map(item => item === program ? { ...item, remaining: 0, cancelled: state.currentDate } : item);
   enterprises.fiscal.spending -= program.remaining;
-  const nation = state.nations[state.playerNationId];
-  return { ...state, enterprises, nations: { ...state.nations, [nation.id]: { ...nation, treasury: nation.treasury + program.remaining } } };
+  const next = post({ ...state, enterprises }, [{ kind: 'reintegro', item: program.label, ref: id, milestone: true,
+    ministry: program.ministry, region: program.region, amount: program.remaining }]);
+  return financeNews(next,'Cancelación · '+program.label,'Se liberan '+(program.remaining*1000).toFixed(2)+' M USD de fondos sin ejecutar.',-.5,program.ministry);
 }

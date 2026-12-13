@@ -1,0 +1,58 @@
+import { latestEconomy } from '../economy/accounts';
+import { usdPerEuro } from '../exchange/profiles';
+import { clamp, currentValue, sum } from '../policies';
+import { latestResources } from '../resources/history';
+import type { GameState } from '../types';
+import { SPAIN as profile } from './spain';
+import type { Posting } from './types';
+
+export function fiscalSignals(s: GameState) {
+  const change = (id: string, initial: number) => currentValue(s.civic, id) - initial;
+  const labor = change('cotizacion-trabajador', 6.5) + change('irpf',45) * .085;
+  const energy = change('carburantes',300) * .003 + change('impuesto-carbono',30) * .009;
+  const prices = change('iva',21) * .42 + energy + currentValue(s.civic,'alcohol') * profile.drinkShare
+    + currentValue(s.civic,'tabaco') * profile.tobaccoShare;
+  const stress = Math.min(.25, (s.finance?.current.arrears ?? 0) / Math.max(1, s.finance?.current.nominal ?? 1));
+  return { prices, energy, labor, purchasing: clamp(1 - prices * .007 - labor * .008 - stress, .55, 1.4) };
+}
+
+export function householdAccounts(s: GameState) {
+  const e = s.territorialEconomy!;
+  const n = latestEconomy(e).national;
+  const base = e.history.initial.national;
+  const productivity = (n.realGdp / Math.max(1,sum(n.employed))) / (base.realGdp / sum(base.employed));
+  const index = e.priceIndex * Math.pow(productivity, .78);
+  const gross = n.employed.map((v,i) => v * profile.wages[i] * index / 1e9);
+  const covered = sum(gross.map((v,i) => Math.min(v, n.employed[i] * profile.wageCeiling * e.priceIndex / 1e9))) * profile.eligiblePayroll;
+  const top = currentValue(s.civic,'irpf') / 100;
+  const incomeTax = sum(gross.map((v,i) => v * Math.min(top, profile.withholding[i] + (i === 2 ? (top - .45) * profile.upperShare : 0))));
+  const households = sum((s.exchange?.products ?? []).map(p => (p.goods?.consumption ?? 0) * clamp(1-p.shortage,0,1))) * e.priceIndex;
+  const travel = sum(Object.values(s.exchange?.tourism?.regions ?? {}).map(r => r.domesticSpend + r.foreignSpend));
+  return { households, travel, incomeTax, gross: sum(gross), covered, index };
+}
+
+/** Customs and business taxation are posted by the markets and the company close respectively. */
+export function ordinaryReceipts(s: GameState): Posting[] {
+  const e = s.territorialEconomy!;
+  const { households, travel, incomeTax, covered } = householdAccounts(s);
+  const rate = (id: string) => currentValue(s.civic,id);
+  const physical = e.resources && latestResources(e.resources);
+  const businesses = s.enterprises;
+  const wealth = businesses ? sum([...Object.values(businesses.companies).filter(c=>c.status!=='cerrada'),
+    ...Object.values(businesses.cells).flatMap(rows=>Object.values(rows))].map(b =>
+      (1-b.publicShare) * Math.max(0,b.balance.assets - b.balance.debt))) : 0;
+  const bases: Record<string,number> = {
+    iva: (households + travel) * profile.vatShare * rate('iva') / 100,
+    irpf: incomeTax,
+    'cotizacion-trabajador': covered * rate('cotizacion-trabajador') / 100,
+    'cotizacion-patronal': covered * rate('cotizacion-patronal') / 100,
+    patrimonio: wealth * profile.wealthyShare * rate('patrimonio') / 1200,
+    alcohol: households * profile.drinkShare * rate('alcohol') / 100,
+    tabaco: households * profile.tobaccoShare * rate('tabaco') / 100,
+    'impuesto-carbono': (physical?.environment.co2 ?? 0) * profile.taxableCarbon * usdPerEuro * rate('impuesto-carbono') / 1e9,
+    carburantes: (physical?.materials.derivados?.finalUse ?? 0) * usdPerEuro * rate('carburantes') / 1e9,
+    'Tasas, rentas y otros ingresos': (households + travel) * profile.serviceIncome,
+  };
+  return Object.entries(bases).map(([item,amount]) => ({ item, amount, kind:'ingreso',
+    ministry: item === 'impuesto-carbono' ? 'medio-ambiente' : 'hacienda' }));
+}

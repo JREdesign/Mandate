@@ -1,3 +1,4 @@
+import { inactiveAtStart, TAX_BASES } from './finance/catalog';
 import { LAW_BY_ID } from './civicData';
 import type { BillText, CivicState } from './types';
 
@@ -13,7 +14,13 @@ export function signedPoints(value: number): string {
   return pointsNumber.format(value).replace('-', '−');
 }
 
+export function taxActive(civic: CivicState, id: string) {
+  const text = civic.enacted[id];
+  return Object.hasOwn(TAX_BASES, id) && (text ? text.taxAction !== 'suprimir' : !inactiveAtStart.includes(id));
+}
+
 export function billValue(text: BillText): number {
+  if (text.taxAction === 'suprimir') return 0;
   const control = LAW_BY_ID[text.lawId].control;
   return text.value ?? control?.proposal ?? (text.amended ? .6 : 1);
 }
@@ -52,6 +59,7 @@ export function policyIntensity(text: BillText, fromValue?: number): number {
 
 export function policyEffects(text: BillText) {
   const law = LAW_BY_ID[text.lawId];
+  if (Object.hasOwn(TAX_BASES, text.lawId)) return { budget: 0, growth: 0, inflation: 0, stability: 0, technology: 0 };
   const magnitude = policyMagnitude(text);
   return {
     budget: round3(law.budget * magnitude), growth: round3(law.growth * magnitude),
@@ -78,5 +86,7 @@ export function valueLabel(lawId: string, value: number): string {
 }
 
 export function lawTitle(text: BillText): string {
+  if (text.taxAction === 'suprimir') return 'Supresión · ' + LAW_BY_ID[text.lawId].title;
+  if (text.taxAction === 'crear') return 'Creación · ' + LAW_BY_ID[text.lawId].title + ' · ' + valueLabel(text.lawId, billValue(text));
   return `${LAW_BY_ID[text.lawId].title} · ${valueLabel(text.lawId, billValue(text))}`;
 }
