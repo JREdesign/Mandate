@@ -13,10 +13,10 @@ import { createInitialGameState } from '../worldData.ts';
 import { configureCredit, dueTotal, executeDebt, interestDue, quoteDebt, representative } from './debt.ts';
 import { post, principal, total } from './ledger.ts';
 import { closeFinance } from './model.ts';
-import { reports } from './reports.ts';
+import { reports, vatProjectionBasis } from './reports.ts';
 import { financeIssuers, fiscalSignalsForActors } from './signals.ts';
 import { commitments, ministryPlans, setFunding } from './spending.ts';
-import { householdAccounts, ordinaryReceipts } from './taxes.ts';
+import { annualVatRevenueChange, householdAccounts, ordinaryReceipts } from './taxes.ts';
 
 const start = () => createInitialGameState('playing',42);
 function month(s:GameState) {
@@ -245,6 +245,37 @@ test('la financiación y el IVA usan sus bases, los representantes no son titula
   lender.retiredOn=s.currentDate;
   assert.equal(representative(s,'nacional'),undefined);
   near(principal(s.finance!.debts),principalBefore);
+});
+
+test('la ficha del IVA compara los ingresos del cierre a idéntica actividad sin cambiar la ley', () => {
+  const initial = start();
+  const opening = vatProjectionBasis(initial)!;
+  assert.equal(opening.opening, true);
+  assert.ok(opening.consumption > 0);
+  assert.equal(initial.exchange!.products.length, 0);
+  assert.equal(initial.finance!.entries.length, 0);
+  assert.equal(cash(initial), 245);
+
+  const state = month(initial);
+  const basis = vatProjectionBasis(state)!;
+  assert.equal(basis.opening, false);
+  const vat = (s: GameState) => ordinaryReceipts(s).find(line => line.item === 'iva')!.amount;
+  const current = currentValue(state.civic, 'iva');
+  const monthly = vat(state);
+  assert.ok(monthly > 0);
+  for (const rate of [18, 30, current, 0]) {
+    const hypothetical = {
+      ...state,
+      civic: { ...state.civic, enacted: { ...state.civic.enacted, iva: { lawId: 'iva', amended: false, value: rate } } },
+    };
+    near(annualVatRevenueChange(basis.consumption, current, rate), (vat(hypothetical) - monthly) * 12);
+  }
+  const pending = proposeBill(state, 'iva', 18);
+  assert.equal(pending.civic.bills[0].value, 18);
+  assert.equal(currentValue(pending.civic, 'iva'), current);
+  assert.deepEqual(vatProjectionBasis(pending), basis);
+  assert.equal(pending.finance, state.finance);
+  assert.equal(vatProjectionBasis({ ...state, exchange: undefined }), undefined);
 });
 
 test('un ejercicio consolida flujos, conserva stocks y no suma previsiones',()=>{

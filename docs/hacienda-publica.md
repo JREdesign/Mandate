@@ -64,6 +64,8 @@ El mes abierto conserva sus movimientos. Se conserva detalle reciente de dos mes
 
 El [catálogo](../src/game/finance/catalog.ts) comparte claves con las leyes ordinarias. El texto promulgado determina el tipo. Los límites, unidades, ministerio y descripción se obtienen de la medida. **Tipo cero** mantiene la figura en vigor. **Suprimir** la devuelve a Crear impuesto y conserva su historial. Se puede reinstaurar con la misma identidad. Una propuesta pendiente bloquea otra sobre esa figura. Se aplican [autoridad, competencia y vía legislativa](constitucion.md), con votación y consecuencias de derrota o vía ejecutiva si se permite. La liquidación mensual toma el texto vigente sin prorrateo diario. Reformar una figura no reescribe los cierres previos.
 
+La [ficha del IVA](interfaz.md#ficha-legislativa-del-iva) compara el ingreso mensual al tipo vigente y al propuesto con la misma base que usa el cierre. Multiplica esa diferencia por doce y la presenta en millones USD. La proyección mantiene constantes el consumo servido y el turismo. Antes del primer cierre, una liquidación comercial sobre la situación de apertura estima esa base sin registrar movimientos en la campaña. La recaudación efectiva evoluciona con esas bases y se registra al liquidar los meses.
+
 | Figura | Inicio | Base y límites del modelo |
 | --- | --- | --- |
 | IVA | 21 % | 54 % de la suma de consumo final de hogares atendido y gasto turístico realizado, con cobertura efectiva para exenciones y tipos reducidos. Se excluyen consumos intermedios. |

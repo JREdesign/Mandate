@@ -31,6 +31,13 @@ export function householdAccounts(s: GameState) {
   return { households, travel, incomeTax, gross: sum(gross), covered, index };
 }
 
+const vatReceipts = (consumption: number, rate: number) => consumption * profile.vatShare * rate / 100;
+
+/** Cambio anual de ingresos por IVA, en miles de millones USD, a actividad mensual constante. */
+export function annualVatRevenueChange(consumption: number, currentRate: number, proposedRate: number) {
+  return 12 * (vatReceipts(consumption, proposedRate) - vatReceipts(consumption, currentRate));
+}
+
 /** Customs and business taxation are posted by the markets and the company close respectively. */
 export function ordinaryReceipts(s: GameState): Posting[] {
   const e = s.territorialEconomy!;
@@ -42,7 +49,7 @@ export function ordinaryReceipts(s: GameState): Posting[] {
     ...Object.values(businesses.cells).flatMap(rows=>Object.values(rows))].map(b =>
       (1-b.publicShare) * Math.max(0,b.balance.assets - b.balance.debt))) : 0;
   const bases: Record<string,number> = {
-    iva: (households + travel) * profile.vatShare * rate('iva') / 100,
+    iva: vatReceipts(households + travel, rate('iva')),
     irpf: incomeTax,
     'cotizacion-trabajador': covered * rate('cotizacion-trabajador') / 100,
     'cotizacion-patronal': covered * rate('cotizacion-patronal') / 100,

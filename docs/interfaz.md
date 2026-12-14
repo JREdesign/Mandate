@@ -130,3 +130,9 @@ La futura gestión de bienes y fortuna se integrará en la ficha personal. El [d
 Tesorería, saldo sobre PIB y deuda sobre PIB abren la cartera de Hacienda. La barra identifica el número de meses cerrados del saldo. Los valores monetarios compactos se expresan en miles de millones USD y las fichas detalladas en millones USD. En anchos reducidos se compactan las etiquetas.
 
 Hacienda conserva ministro, direcciones, historial y cinco pestañas. Resumen diferencia caja, resultado, previsión y conciliación. Ingresos conserva el acceso a mercados. Gastos abre el desglose de cada cartera y el mismo control administrativo de Presupuesto. Impuestos distingue figuras vigentes de altas disponibles y conserva el editor legislativo. Deuda pública anticipa límites, intereses, plazos y variación de caja. Indicadores → Finanzas públicas consulta el mismo libro. En Regiones, el gasto atribuido queda plegado junto a la ficha. [Guía](hacienda-publica.md).
+
+### Ficha legislativa del IVA
+
+**Hacienda → Impuestos → IVA general** abre una ventana independiente y movible al elegir **Modificar**, **Crear**, **Suprimir** o **En trámite**. Los enlaces al IVA abren la misma ficha. El tipo vigente precede al control de propuesta y a su lectura política y fiscal. El hemiciclo muestra un punto por escaño y el desglose señala la postura predominante de cada grupo. La mayoría simple se calcula sobre los síes y noes de la estimación. Los distintivos de Sociedad muestran las reacciones previstas de los colectivos con efectos específicos en la medida. Los grupos y colectivos enlazan con sus representantes.
+
+El botón inferior usa el trámite que permite la Constitución. Al presentar el texto, la ficha muestra la fecha del pleno y permite ir a la votación o retirar la propuesta cuando corresponda. **Historial** conserva en la cartera la serie de recaudación y los textos anteriores del IVA. [Cálculo fiscal](hacienda-publica.md#impuestos).

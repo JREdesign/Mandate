@@ -15,6 +15,7 @@ import type { Amounts, Period } from '../game/finance/types';
 import { MeasureEditor, type LegislationActions } from './CivicWorkspace';
 import { Cards, Lines, quantity, usd } from './IndicatorCharts';
 import { DebtPanel } from './DebtPanel';
+import { VatLawWindow } from './VatLawWindow';
 import './finance.css';
 
 export type FinanceUpdate = (fn:(s:GameState)=>GameState)=>void;
@@ -90,24 +91,30 @@ export function Funding({state,id,update,period}:{state:GameState;id:MinistryId;
 
 function Taxes({focus,section,...actions}:LegislationActions & {focus?:string;section?:string}) {
   const {state}=actions;
-  const [open,setOpen]=useState(focus);
+  const [open,setOpen]=useState(focus==='iva'?undefined:focus);
   const [repeal,setRepeal]=useState(false);
+  const [vatMode,setVatMode]=useState<'rate'|'repeal'|undefined>(focus==='iva'?'rate':undefined);
   const f=state.finance!;
   const last=f.monthly.at(-1),prior=f.monthly.at(-2);
   const row=(id:string)=>{
+    const vat=id==='iva';
     const active=taxActive(state.civic,id);
     const law=LAW_BY_ID[id];
     const pending=state.civic.bills.find(b=>b.lawId===id);
     const amount=last?.sources[id]??0;
     const history=state.civic.history.filter(h=>h.lawId===id);
     const toggle=(remove:boolean)=>{setOpen(open===id&&repeal===remove?undefined:id);setRepeal(remove)};
+    const edit=(remove:boolean)=>vat?setVatMode(remove?'repeal':'rate'):toggle(remove);
     return <article className="fin-tax" key={id}>
       <div><strong>{law.title}</strong><small>{getMinistryById(law.ministry).name} · {active?valueLabel(id,currentValue(state.civic,id)):'Sin instaurar'}</small></div>
       <div>{last?usd(amount):'—'}<small>{prior?'Δ '+sign(amount-(prior.sources[id]??0)):'Sin comparación'}</small></div>
-      <div className="fin-tools"><button className="civic-link" onClick={()=>toggle(false)}>{pending?'En trámite':active?'Modificar':'Crear'}</button>
-        {active&&!pending&&<button className="civic-link" onClick={()=>toggle(true)}>Suprimir</button>}</div>
+      <div className="fin-tools">
+        <button type="button" className="civic-link" aria-haspopup={vat?'dialog':undefined} onClick={()=>edit(false)}>{pending?'En trámite':active?'Modificar':'Crear'}</button>
+        {active&&!pending&&<button type="button" className="civic-link" aria-haspopup={vat?'dialog':undefined} onClick={()=>edit(true)}>Suprimir</button>}
+        {vat&&<button type="button" className="civic-link" aria-expanded={open===id} onClick={()=>toggle(false)}>Historial</button>}
+      </div>
       {open===id&&<div className="fin-expanded">
-        <MeasureEditor {...actions} key={id+repeal} lawId={id} repeal={repeal}/>
+        {!vat&&<MeasureEditor {...actions} key={id+repeal} lawId={id} repeal={repeal}/>}
         {history.map(h=><p key={h.id}>{h.date} · {lawTitle(h)} · {h.status}</p>)}
         <Lines title={law.title} unit="mil millones USD" rows={f.monthly.slice(-12).map(m=>({...m,date:addMonths(m.date,1)}))}
           annual={false} flow series={[[law.title,p=>p.sources[id]??0]]}/>
@@ -124,6 +131,7 @@ function Taxes({focus,section,...actions}:LegislationActions & {focus?:string;se
     <p className="civic-muted">Recaudación del último mes cerrado y cambio frente al anterior. El IRPF muestra el marginal superior. Tipo medio estimado sobre salarios · {quantity(100*households.incomeTax/Math.max(.001,households.gross),2)} %.</p>
     {[true,false].map(active=><section key={String(active)}><h3>{active?'Impuestos activos':'Crear impuesto'}</h3>
       {Object.keys(TAX_BASES).filter(id=>taxActive(state.civic,id)===active).map(row)}</section>)}
+    {vatMode&&<VatLawWindow {...actions} repeal={vatMode==='repeal'} onClose={()=>setVatMode(undefined)} />}
   </div>;
 }
 

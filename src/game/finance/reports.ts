@@ -1,6 +1,9 @@
+import { addMonths } from '../calendar';
+import { planExchange, settleExchange } from '../exchange/trade';
 import type { GameState } from '../types';
 import { consolidate, total } from './ledger';
 import { commitments, ministryPlans } from './spending';
+import { householdAccounts } from './taxes';
 import type { Finance } from './types';
 
 export const fiscalRatio = (f: Finance) => {
@@ -10,6 +13,20 @@ export const fiscalRatio = (f: Finance) => {
   for (let i=1;i<=count;i++) balance+=f.monthly.at(-i)!.balance;
   return balance*100/f.current.nominal;
 };
+
+export function vatProjectionBasis(s: GameState) {
+  if (!s.territorialEconomy || !s.exchange) return;
+  const opening = !s.exchange.tourism && !s.exchange.products.some(product => product.goods);
+  let market = s;
+  if (opening) {
+    if (!s.exchange.basket) return;
+    // Estimate the opening month using the current capacity. The settlement stays in the projection.
+    const snapshot = { ...s, currentDate: addMonths(s.currentDate.slice(0, 7) + '-01', 1) };
+    market = settleExchange(snapshot, planExchange(snapshot));
+  }
+  const { households, travel } = householdAccounts(market);
+  return { consumption: households + travel, opening };
+}
 
 export function reports(s: GameState) {
   const f=s.finance!;
