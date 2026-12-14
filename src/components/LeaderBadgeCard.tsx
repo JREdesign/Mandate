@@ -1,9 +1,11 @@
 import React, { useId, useMemo } from 'react';
 import { ArrowDown, ArrowUp, Minus } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
+import { playerCharacter } from '../game/characters';
 import { GameState, LeaderProfile, Nation, PoliticalContact } from '../game/types';
 import { popularityExplanation } from '../game/opinions';
 import { partyRecognized } from '../game/constitution/rules';
+import { institutionalOfficeTitle } from '../game/constitution/transitions';
 import { signedPoints } from '../game/policies';
 import { Explain, ModifierRows } from './Explain';
 import { NationFlag } from './NationFlag';
@@ -192,6 +194,9 @@ export const LeaderBadgeCard: React.FC<LeaderBadgeCardProps> = ({
   onOpenNews,
   onOpenGovernment,
 }) => {
+  const player = state && playerCharacter(state);
+  const person = player ?? leader;
+  const title = (state && player && institutionalOfficeTitle(state, player)) ?? leader.title;
   const popularity = Math.max(0, Math.min(100, leader.popularity));
   const rating = popularity.toLocaleString('es-ES', { maximumFractionDigits: 1 });
   const tone = getPopularityTone(popularity);
@@ -230,17 +235,17 @@ export const LeaderBadgeCard: React.FC<LeaderBadgeCardProps> = ({
       data-testid="leader-badge-card"
       onClick={() => onOpenGovernment?.()}
       onPointerDown={(e) => e.stopPropagation()}
-      aria-label={`${leader.name}, ${leader.title} de ${nation.name} (${leader.partyAcronym}). Popularidad ${rating}%`}
+      aria-label={`${person.name}, ${title} · ${nation.name} (${leader.partyAcronym}). Popularidad ${rating}%`}
       className="group pointer-events-auto flex w-full cursor-pointer items-center gap-3 text-left"
     >
       <div className="leader-portrait relative h-[104px] w-[84px] shrink-0 overflow-hidden border border-[#315473] bg-mandate-panel shadow-[0_0_22px_rgba(29,91,137,0.28)]">
-        {state && approval ? <Explain title={`${leader.name} · ${leader.title}`} content={<>
+        {state && approval ? <Explain title={`${person.name} · ${title}`} content={<>
           <span className="tooltip-copy">Carisma {state.civic.president.charisma} · Salud {Math.round(state.civic.president.health)} · Estrés {Math.round(state.civic.president.stress)}</span>
           <ModifierRows modifiers={approval.modifiers} />
           <span className="tooltip-copy">Tendencia de popularidad {approval.value} %</span>
         </>}>
-          <CharacterPortrait person={leader} />
-        </Explain> : <CharacterPortrait person={leader} />}
+          <CharacterPortrait person={person} />
+        </Explain> : <CharacterPortrait person={person} />}
         <span className="portrait-affiliations"><AffiliationLogo {...party} name={leader.party} color={leader.partyColor} initials={leader.partyAcronym}
           prohibited={!!state && !!party && !partyRecognized(state.constitution, party.id)} /></span>
         <span className="absolute bottom-0.5 right-0.5 flex">
@@ -256,11 +261,11 @@ export const LeaderBadgeCard: React.FC<LeaderBadgeCardProps> = ({
             aria-hidden="true"
           />
           <span className="truncate text-sm font-semibold text-mandate-text transition-colors group-hover:text-mandate-light">
-            {leader.name}
+            {person.name}
           </span>
         </div>
         <div className="truncate text-[10px] text-mandate-muted">
-          {leader.partyAcronym} · {leader.title}
+          {leader.partyAcronym} · {title}
         </div>
         <div className="mt-1 flex items-baseline justify-between gap-2">
           <span className="text-xs text-mandate-muted">Popularidad</span>

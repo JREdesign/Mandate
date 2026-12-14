@@ -92,8 +92,7 @@ export function CountryProfile({ state, nation, atlas, onRegion, onMeet, onSched
     <section className="civic-panel">
       <h3>Responsable ejecutivo</h3>
       {executive ? <>
-        <ContactCard state={state} contact={executive} onMeet={onMeet} roleLabel={executiveRole}
-          note={interlocutor && 'Referencia del escenario · ' + formatCalendarDateShort(interlocutor.asOf)} />
+        <ContactCard state={state} contact={executive} onMeet={onMeet} roleLabel={executiveRole} />
         {onSchedule && executive.id !== state.constitution.playerPersonId && <button type="button" className="civic-link mt-2" onClick={() => onSchedule(executive.id)}>
           <CalendarDays className="size-4" aria-hidden="true" /> Solicitar reunión
         </button>}

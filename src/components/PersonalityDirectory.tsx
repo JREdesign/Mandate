@@ -12,7 +12,7 @@ import type { GameState, NewsReference } from '../game/types';
 import { ContactCard } from './ContactCard';
 import { AffiliationLogo } from './AffiliationLogo';
 import { organizationMemberships } from '../game/affiliations';
-import { isAvailablePerson } from '../game/appointments';
+import { isAvailableInterlocutor, isAvailablePerson } from '../game/appointments';
 import { appointmentIncompatibility } from '../game/personnel';
 import type { AppointmentTarget } from '../game/types';
 
@@ -48,14 +48,15 @@ export function PersonalityDirectory({ state, organizationCategory, organization
   const [sort, setSort] = useState(selection?.target ? 'competencia' : 'influencia');
   const normalizedQuery = normalizeSearchText(query);
   const target = selection?.target;
+  const selecting = !!selection;
   const directory = useMemo(() => {
     const context = personalityDirectoryContext(state);
-    return state.civic.contacts.filter(contact => isAvailablePerson(contact)
+    return state.civic.contacts.filter(contact => (selecting ? isAvailableInterlocutor(state, contact) : isAvailablePerson(contact))
       && (!target || (!appointmentIncompatibility(state, contact, target.postId)
         && (!target.portfolioId || contact.portfolioId !== target.portfolioId)))).map(contact => ({
       contact, categories: personalityCategories(contact, context),
     }));
-  }, [state, target]);
+  }, [state, target, selecting]);
   const organization = focusedOrganization ? organizationById(state.civic, focusedOrganization) : undefined;
   const sectorUnion = focusedOrganization ? state.civic.sectorUnions?.[focusedOrganization] : undefined;
   const activeOrganizationType = organizationCategory ?? (category ? ORGANIZATION_TYPES[category] : undefined);
@@ -117,7 +118,7 @@ export function PersonalityDirectory({ state, organizationCategory, organization
       </section>}
       <div className="directory-caption"><span>{caption} · {contacts.length}</span><span>Relación con el Presidente</span></div>
       <div className="directory-grid">{contacts.map(({ contact }) => <ContactCard key={contact.id} state={state} contact={contact} onMeet={onMeet}
-        selecting={!!selection} note={target ? `Competencia ${contact.competence}/100 · Integridad ${contact.integrity}/100` : undefined} />)}</div>
+        selecting={selecting} note={target ? `Competencia ${contact.competence}/100 · Integridad ${contact.integrity}/100` : undefined} />)}</div>
       {!contacts.length && <p className="civic-muted">Ningún personaje coincide con la búsqueda.</p>}</>}
   </section>;
 }

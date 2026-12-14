@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { formatCalendarDateShort, formatClockTime } from '../game/calendar';
-import { contactOrganization, contactRole, personalPriority } from '../game/characters';
+import { contactOrganization, contactRole, personalPriority, PLAYER_CHARACTER_NOTE } from '../game/characters';
 import { axisLabel, ISSUES, TRAITS } from '../game/civicData';
 import { organizationById } from '../game/organizations';
 import { companyIdFromPost } from '../game/enterprises/queries';
 import { MEETING_ACTIONS, meetingActionOffered, meetingAssessment, meetingUnavailable, type MeetingSubject } from '../game/meetings';
 import { MINISTRIES } from '../game/ministries';
-import { activeAppointment, isAvailablePerson, isMeetingSlotOpen, MEETING_SLOTS, nextAppointment } from '../game/appointments';
+import { activeAppointment, isAvailableInterlocutor, isMeetingSlotOpen, MEETING_SLOTS, nextAppointment } from '../game/appointments';
 import { organizationMemberships, partyMembership } from '../game/affiliations';
 import { appointmentIncompatibility, appointmentPost, canDismiss } from '../game/personnel';
 import { relationshipExplanation } from '../game/opinions';
@@ -37,6 +37,7 @@ type Topic = 'conversation' | 'legislation' | 'reserved' | 'government';
 
 export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegin, onAccept, onCancelMeeting, onDismiss, onClose, onReference }: Props) {
   const { windowRef: dialog, dragHandle } = useDraggableWindow<HTMLDialogElement>();
+  const isPlayer = contact.id === state.constitution.playerPersonId;
   const active = activeAppointment(state, contact.id);
   const pending = state.agenda.find(event => event.meeting?.personId === contact.id && event.status === 'pending');
   const counterOffer = state.agenda.find(event => event.meeting?.personId === contact.id && event.status === 'proposed'
@@ -57,7 +58,8 @@ export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegi
   const org = contact.kind === 'social' ? organizationById(state.civic, contact.affiliationId) : undefined;
   const companyId = companyIdFromPost(contact.postId);
   const company = companyId ? state.enterprises?.companies[companyId] : undefined;
-  const opinion = relationshipExplanation(state, contact);
+  const opinion = isPlayer ? undefined : relationshipExplanation(state, contact);
+  const { axis, socialAxis, charisma } = isPlayer ? state.civic.president : contact;
   const today = contact.interactions.filter(i => i.date === state.currentDate);
   const ministry = MINISTRIES.find(item => item.id === assignment);
   const selectedMatter = matters.find(matter => matter.id === billId) ?? matters[0];
@@ -85,20 +87,21 @@ export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegi
   return <dialog ref={dialog} className="civic audience-dialog" aria-labelledby="audience-name" onCancel={event => { event.preventDefault(); onClose(); }}>
     <header className="audience-top" {...dragHandle}><span>{active ? `Presidencia · Reunión ${active.meeting?.visibility === 'publica' ? 'pública' : 'discreta'}` : 'Ficha de personalidad'}</span><button type="button" aria-label="Cerrar ficha" onClick={onClose} autoFocus><X size={17} /></button></header>
     <div className="audience-body">
-      <div className="audience-identity"><Explain title={contact.name} content={<><span className="tooltip-copy">{contact.foreignOffice ? 'Atributos de simulación' : `${contact.age} años · ${contact.faith}`} · Influencia {contact.influence}/100</span><ModifierRows modifiers={opinion.modifiers} /></>}>
+      <div className="audience-identity"><Explain title={contact.name} content={<><span className="tooltip-copy">{contact.foreignOffice ? 'Atributos de simulación' : `${contact.age} años · ${contact.faith}`} · Influencia {contact.influence}/100</span>{opinion && <ModifierRows modifiers={opinion.modifiers} />}</>}>
         <span className="audience-portrait"><ContactPortrait person={contact} state={state} /></span></Explain>
         <div><div className="civic-kicker">{institutionalOfficeTitle(state, contact) ?? contactRole(state.civic, contact)}</div><h2 id="audience-name">{contact.name}</h2>
           {org && <strong>{contactOrganization(contact, state.politics, state.civic)}</strong>}
           {company && !active && <button className="civic-link" type="button" onClick={() => onReference({ kind: 'company', id: company.id })}>{company.name}</button>}
+          {isPlayer && <p>{PLAYER_CHARACTER_NOTE}</p>}
           <p>{contact.foreignOffice ? state.nations[contact.nationId ?? '']?.name : TRAITS[contact.trait]}</p></div>
-        <Explain title="Relación contigo" content={<ModifierRows modifiers={opinion.modifiers} onReference={active ? undefined : onReference} />}><span className="audience-relation"><b className={opinion.value >= 60 ? 'opinion-good' : opinion.value < 40 ? 'opinion-bad' : ''}>{Math.round(opinion.value)}</b><small>/100 contigo</small></span></Explain>
+        {opinion && <Explain title="Relación contigo" content={<ModifierRows modifiers={opinion.modifiers} onReference={active ? undefined : onReference} />}><span className="audience-relation"><b className={opinion.value >= 60 ? 'opinion-good' : opinion.value < 40 ? 'opinion-bad' : ''}>{Math.round(opinion.value)}</b><small>/100 contigo</small></span></Explain>}
       </div>
       {contact.foreignOffice ? <section className="appointment-form">
-        <h3>Cargos del escenario · {formatCalendarDateShort(contact.foreignOffice.asOf)}</h3>
+        <h3>Cargos registrados · {formatCalendarDateShort(contact.foreignOffice.asOf)}</h3>
         <ul>{contact.foreignOffice.offices.map(office => <li key={office.nationId}>{state.nations[office.nationId]?.name} · {[...new Set([office.headOfState, office.headOfGovernment].filter(Boolean))].join(' y ')}</li>)}</ul>
         <small>Retrato y atributos de simulación.</small>
-      </section> : <dl className="audience-facts"><div><dt>Tendencia política</dt><dd>{axisLabel(contact.axis)}</dd></div><div><dt>Valores</dt><dd>{contact.socialAxis < -20 ? 'Progresistas' : contact.socialAxis > 20 ? 'Tradicionales' : 'Moderados'}</dd></div>
-        <div><dt>Edad y confesión</dt><dd>{contact.age} · {contact.faith}</dd></div><div><dt>Carisma / influencia</dt><dd>{contact.charisma} / {contact.influence}</dd></div>
+      </section> : <dl className="audience-facts"><div><dt>Tendencia política</dt><dd>{axisLabel(axis)}</dd></div><div><dt>Valores</dt><dd>{socialAxis < -20 ? 'Progresistas' : socialAxis > 20 ? 'Tradicionales' : 'Moderados'}</dd></div>
+        <div><dt>Edad y confesión</dt><dd>{contact.age} · {contact.faith}</dd></div><div><dt>Carisma / influencia</dt><dd>{charisma} / {contact.influence}</dd></div>
         <div><dt>Prioridad personal</dt><dd>{ISSUES[personalPriority(state.civic, contact)]}</dd></div>
         <div><dt>Corrupción que percibe</dt><dd><Explain title="Cómo valora la integridad del Gobierno" content={<ModifierRows modifiers={explainTotal(corruptionFactors(state.civic, contact)).modifiers} />}>{corruptionIndex(state.civic, contact)}/100</Explain></dd></div>
         {country && <div><dt>Nacionalidad</dt><dd>{country.name}</dd></div>}
@@ -114,7 +117,7 @@ export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegi
           <button type="button" className="civic-link" onClick={() => setConfirmDismissal(false)}>Conservar el cargo</button></>
           : <button type="button" className="civic-link" onClick={() => setConfirmDismissal(true)}>Destituir del cargo</button>}
       </div>}
-      {!active && isAvailablePerson(contact) && <section className="appointment-form" aria-label="Cita presidencial">
+      {!active && isAvailableInterlocutor(state, contact) && <section className="appointment-form" aria-label="Cita presidencial">
         {pending ? <>
           <h3>Cita confirmada</h3>
           <p>{formatCalendarDateShort(pending.date)} · {MEETING_SLOTS[pending.meeting!.slot].label} · {formatClockTime(MEETING_SLOTS[pending.meeting!.slot].minute)} · {pending.meeting?.visibility === 'publica' ? 'Pública' : 'Discreta'}</p>

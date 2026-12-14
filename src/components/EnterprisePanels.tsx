@@ -168,7 +168,6 @@ function CompanyDetail({ state, company, navigation, back }: { state: GameState;
           { label: 'Suministro de insumos', value: percentage(figures.availableInputs * 100) },
           { label: 'Productividad de la actividad', value: LANG.format(figures.productivity) },
           { label: 'Confianza de inversión privada', value: percentage(privateFramework(state, company.activityId).confidence * 100) }]} />
-        {company.sources.length > 0 && <p className="civic-muted mt-2">Referencias de sede y actividad · {company.sources.map((url, i) => <a key={url} className="civic-link mr-2" href={url} target="_blank" rel="noreferrer">Fuente {i + 1}</a>)}</p>}
       </section>
     </>}
     {tab === 'intervenciones' && <BusinessInterventions state={state} target={{ companyId: company.id }} navigation={navigation} company={company} />}

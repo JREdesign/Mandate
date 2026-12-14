@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { X } from 'lucide-react';
-import { SPAIN_REGION_DATA_SOURCE, SPAIN_REGION_PROFILES } from '../game/regionProfiles';
+import { SPAIN_REGION_PROFILES } from '../game/regionProfiles';
 import { formatRegionArea, regionControllersFor, isCityVisibleOnMap, type LoadedWorldAtlas } from '../game/regions';
 import { latestEconomy, unemploymentRate } from '../game/economy/accounts';
 import type { GameState, MapRegionMeta, Nation } from '../game/types';
@@ -124,12 +124,6 @@ export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenRegio
         ))}
         {figures && <button className="entity-link mt-3 block" type="button" onClick={() => onOpenRegion(region.id)}>Ver ficha completa de la región</button>}
         <RegionInfrastructure key={region.id} state={state} regionId={region.id} navigation={infrastructureNavigation} onPhysical={onOpenPhysical} compact />
-        {profile && !figures && (
-          <a className="mt-3 inline-block text-[10px] text-mandate-muted hover:underline" href={SPAIN_REGION_DATA_SOURCE} target="_blank" rel="noreferrer">INE · 1 ene 2025</a>
-        )}
-        {!profile && (
-          <a className="mt-3 inline-block text-[10px] text-mandate-muted hover:underline" href="/province-atlas-sources.json" target="_blank" rel="noreferrer">Fuentes cartográficas</a>
-        )}
     </TerritoryWindow>
   );
 }

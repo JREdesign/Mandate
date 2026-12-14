@@ -16,6 +16,8 @@ La dirección de una empresa destacada usa la identidad, el retrato y la agenda 
 
 Las jefaturas del Estado y del Gobierno referencian personalidades del mismo directorio. La ficha muestra el cargo vigente, la interinidad cuando procede y la condición de anterior titular. Un cambio constitucional puede abrir una vacante o requerir una transición y conserva a la persona, su afiliación y la fecha de los mandatos. Los partidos valoran las reformas según sus posiciones institucionales, económicas, sociales y territoriales, con margen para compromisos personales.
 
+La barra de campaña, Presidencia y la ficha del titular muestran el retrato y el nombre de la misma personalidad del jugador. Su consulta muestra «Este es tu personaje actual».
+
 La situación jurídica de partidos, asociaciones, patronales, sindicatos, religiones y sectas se consulta en el marco constitucional. Las personas, las afiliaciones, las creencias y los intereses se conservan al restringir la actuación pública. Los partidos prohibidos conservan sus siglas, logotipos, posiciones, relaciones, simpatizantes, personalidades e historial. El distintivo de prohibición se muestra en el partido y en los retratos afiliados, y desaparece al recuperar el reconocimiento. Los representantes conservan sus escaños hasta una renovación válida de la cámara. Un afiliado retirado conserva su ficha y su trayectoria.
 
 Una fase específica podrá representar pérdida de afiliación e influencia, disolución o desaparición como organización activa, apoyo social persistente, continuidad clandestina, resistencia política no violenta, radicalización y conflictos internos. Ilegalización, clandestinidad, orientación radical, recurso a la violencia y designación jurídica vinculada al terrorismo son condiciones distintas. Su evolución dependerá de cada circunstancia. Las personas conservarán su identidad y trayectoria si la organización deja de estar activa. Los sucesos se tratarán a escala abstracta, con efectos humanos, sociales, políticos, económicos y de seguridad. [Constitución](constitucion.md#organizaciones-libertades-y-repercusiones)
@@ -23,6 +25,8 @@ Una fase específica podrá representar pérdida de afiliación e influencia, di
 ## Agenda y comunicaciones
 
 La agenda comparte el estado y el reloj de las elecciones y los plenos. Reserva dos turnos presidenciales diarios, a las 09:00 y a las 16:00. Las fichas abren la agenda semanal para elegir turno y visibilidad, con el motivo opcional en el modelo. El mismo directorio de Personalidades selecciona interlocutores y candidatos para las vacantes. Los acontecimientos del mundo y los recordatorios se muestran junto a la semana. Una contrapropuesta se reserva cuando el jugador la acepta. Si se reprograma una cita, el turno anterior queda libre tras confirmar el nuevo.
+
+Las citas requieren un interlocutor distinto del personaje del jugador. Al recuperar una partida de prueba, las citas previas con el propio personaje que sigan abiertas pasan a canceladas y liberan su turno.
 
 El reloj se pausa en el turno confirmado y muestra un aviso central con la cita, la hora y el botón para iniciarla. Abrir la reunión habilita las acciones aplicables, incluidas las propuestas de afiliación o nombramiento. Las reuniones públicas relevantes pueden generar cobertura. Las discretas aplican una probabilidad de filtración a partir de la exposición del interlocutor, su integridad y los asuntos tratados. También pueden circular rumores sobre una cita cancelada.
 

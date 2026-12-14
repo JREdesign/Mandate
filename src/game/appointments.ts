@@ -31,6 +31,10 @@ export function isAvailablePerson(person?: PoliticalContact): person is Politica
   return !!person && !person.deceased && !person.retiredOn;
 }
 
+export function isAvailableInterlocutor(state: GameState, person?: PoliticalContact): person is PoliticalContact {
+  return isAvailablePerson(person) && person.id !== state.constitution.playerPersonId;
+}
+
 export function isMeetingSlotOpen(state: GameState, date: string, slot: MeetingSlot, exceptId?: string): boolean {
   return isValidIsoDate(date) && Object.hasOwn(MEETING_SLOTS, slot)
     && (date > state.currentDate || date === state.currentDate && MEETING_SLOTS[slot].minute > state.minutesOfDay)
@@ -61,6 +65,7 @@ function addAppointment(state: GameState, person: PoliticalContact, request: Mee
 
 export function requestAppointment(state: GameState, personId: string, request: MeetingRequest, replacesId?: string): AppointmentResponse {
   const decline = (reply: string): AppointmentResponse => ({ state, status: 'declined', reply });
+  if (personId === state.constitution.playerPersonId) return decline('No puedes solicitar una reunión contigo mismo.');
   const person = state.civic.contacts.find(contact => contact.id === personId);
   if (state.phase !== 'playing' || !isAvailablePerson(person)) return decline('Esta persona no está disponible para reunirse.');
   if (replacesId && !state.agenda.some(event => event.id === replacesId && event.status === 'pending'
@@ -89,7 +94,7 @@ export function acceptCounterOffer(state: GameState, id: string): GameState {
   const event = state.agenda.find(item => item.id === id && item.status === 'proposed' && item.meeting);
   const meeting = event?.meeting;
   if (!event || !meeting || !isMeetingSlotOpen(state, event.date, meeting.slot) ||
-      !isAvailablePerson(state.civic.contacts.find(person => person.id === meeting.personId))) return state;
+      !isAvailableInterlocutor(state, state.civic.contacts.find(person => person.id === meeting.personId))) return state;
   if (state.agenda.some(item => item.id !== meeting.replacesId && item.status === 'pending' && item.meeting?.personId === meeting.personId)) return state;
   if (meeting.replacesId && !state.agenda.some(item => item.id === meeting.replacesId && item.status === 'pending' && !appointmentDue(state, item))) return state;
   return { ...state, agenda: state.agenda.map(item => item.id === id ? { ...item, status: 'pending', meeting: { ...meeting, replacesId: undefined } }
@@ -102,7 +107,7 @@ export function acceptMessageInvitation(state: GameState, messageId: string): Ga
   if (!message || message.deleted || !invite || invite.appointmentId || !isMeetingSlotOpen(state, invite.date, invite.slot)
     || state.agenda.some(event => event.status === 'pending' && event.meeting?.personId === message.senderId)) return state;
   const person = state.civic.contacts.find(contact => contact.id === message.senderId);
-  if (!isAvailablePerson(person)) return state;
+  if (!isAvailableInterlocutor(state, person)) return state;
   const accepted = addAppointment(state, person, { ...invite, reason: message.title }, 'pending');
   return { ...accepted.state, civic: { ...accepted.state.civic, messages: state.civic.messages.map(item => item.id === messageId
     ? { ...item, read: true, invitation: { ...invite, appointmentId: accepted.event.id } } : item) } };
@@ -114,11 +119,13 @@ function appointmentDue(state: GameState, event: ScheduledEvent): boolean {
 
 export function nextAppointment(state: GameState, throughMinute = state.minutesOfDay): ScheduledEvent | undefined {
   return state.agenda.filter(event => (event.status === 'pending' || event.status === 'active')
-      && event.meeting && event.date === state.currentDate && MEETING_SLOTS[event.meeting.slot].minute <= throughMinute)
+      && event.meeting && event.meeting.personId !== state.constitution.playerPersonId
+      && event.date === state.currentDate && MEETING_SLOTS[event.meeting.slot].minute <= throughMinute)
     .sort((a, b) => MEETING_SLOTS[a.meeting!.slot].minute - MEETING_SLOTS[b.meeting!.slot].minute)[0];
 }
 
 export function activeAppointment(state: GameState, personId: string): ScheduledEvent | undefined {
+  if (personId === state.constitution.playerPersonId) return undefined;
   return state.agenda.find(event => event.status === 'active' && event.meeting?.personId === personId && appointmentDue(state, event));
 }
 
@@ -149,6 +156,17 @@ function closeAppointment(state: GameState, id: string, status: 'cancelled' | 'c
   const dueEventsToday = state.dueEventsToday.filter(item => item.id !== id);
   return { ...state, dueEventsToday, stoppedEarlyForEvent: state.stoppedEarlyForEvent && dueEventsToday.length > 0,
     agenda: state.agenda.map(item => item.id === id ? { ...item, status, closedOn: state.currentDate } : item) };
+}
+
+export function cancelSelfAppointments(state: GameState): GameState {
+  let next = state;
+  for (const event of state.agenda) {
+    if (event.meeting?.personId === state.constitution.playerPersonId
+      && (event.status === 'pending' || event.status === 'proposed' || event.status === 'active')) {
+      next = closeAppointment(next, event.id, 'cancelled');
+    }
+  }
+  return next;
 }
 
 export function finishAppointment(state: GameState, id: string): GameState {

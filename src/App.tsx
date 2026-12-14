@@ -454,6 +454,7 @@ export default function App() {
   const handlePickCandidate = (target: AppointmentTarget) => setPersonSelection({ target });
 
   const openAppointmentAgenda = (personId: string, existing?: ScheduledEvent, target?: AppointmentTarget, slot?: AgendaSlot) => {
+    if (personId === gameState.constitution.playerPersonId) return;
     const appointment = existing?.meeting;
     setAgendaDraft({
       personId, target: target ?? appointment?.target, replacesId: existing?.id, visibility: appointment?.visibility,

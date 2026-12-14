@@ -20,6 +20,8 @@ Las entradas D-122 a D-126 corresponden a la Fase 8, **13 de diciembre de 2026**
 
 Las entradas D-127 a D-130 corresponden a la Fase 8.1, **13 de diciembre de 2026**.
 
+Las entradas D-131 a D-133 recogen las correcciones de las pruebas jugables del **14 de diciembre de 2026**.
+
 ## Aprobada
 
 | ID | Sistema | Decisión | Justificación | Referencia |
@@ -139,6 +141,9 @@ Las entradas D-127 a D-130 corresponden a la Fase 8.1, **13 de diciembre de 2026
 | D-128 | Interlocución | Se presenta un interlocutor ejecutivo por país con titular registrado. Los casos de autoridad compartida se resuelven mediante el perfil del escenario. | Las jefaturas institucionales y los relevos conservan su identidad. La ficha española consulta la Constitución vigente. | [Presidencia](presidencia-y-sociedad.md#dirigentes-extranjeros) |
 | D-129 | Conservación | Las estadísticas ordinarias tienen una ventana móvil de hasta 30 ejercicios cerrados y 24 cierres mensuales. | Se conservan periodos abiertos, referencias de inicio, plazos inferiores, hechos relevantes y estado del mundo con sus obligaciones. | [Conservación de históricos](fase-8.1.md#conservación-de-históricos) |
 | D-130 | Interfaz territorial | Las banderas compactas usan un formato apaisado sin marco. La ficha regional ordena la del país sobre la de la región. Las banderas nacionales de la barra superior y de la ficha contextual abren la consulta del país. | Amplía D-127. La ficha nacional conserva el diseño completo de la bandera destacada. | [Fichas nacionales](interfaz.md#fichas-nacionales) |
+| D-131 | Personaje jugable | La barra de campaña, Presidencia y la consulta del cargo comparten la identidad del jugador. La agenda exige un interlocutor distinto. | Precisa D-038 y D-128. La regla sigue al identificador personal durante los relevos. | [Presidencia](presidencia-y-sociedad.md) |
+| D-132 | Mapa | La información regional del cursor pone al país sobre la región, ambos con su bandera. Los marcadores empresariales se centran en sus sedes y pueden solaparse. | Extiende la jerarquía de D-130 al cursor y conserva el anclaje geográfico de las empresas con el zoom. | [Mapa](mapa.md) |
+| D-133 | Información jugable | Las pantallas conservan cifras, unidades, periodos e incertidumbre útil. Los enlaces a fuentes externas y los métodos de obtención de datos se consultan en la documentación técnica. | Concreta D-074 para las fichas de campaña. | [Interfaz](interfaz.md#profundidad-informativa) |
 
 El calendario y el relevo electoral, los límites operativos de expedientes, los coeficientes de movilidad, las previsiones de voto y los plazos y la calibración de las repercusiones son provisionales. Los intervalos de pérdida inmediata de D-092 son decisiones aprobadas. [Constitución](constitucion.md#alcance-pendiente)
 

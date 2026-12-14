@@ -3,6 +3,7 @@ import { startFinance } from '../game/finance/ledger';
 import { startExchange } from '../game/exchange/world';
 import { GameState } from '../game/types';
 import { gzipSync, gunzipSync, strFromU8, strToU8 } from 'fflate';
+import { cancelSelfAppointments } from '../game/appointments';
 import { isValidIsoDate } from '../game/calendar';
 import {
   buildLeaderFromParty,
@@ -228,7 +229,7 @@ export function loadCampaign(): GameState | null {
       parsed.unreadNewsCount = 0;
     }
     parsed.stoppedEarlyForEvent = Boolean(parsed.stoppedEarlyForEvent);
-    const restored = startFinance(startExchange(initializeEnterprises(parsed)));
+    const restored = startFinance(startExchange(initializeEnterprises(cancelSelfAppointments(parsed))));
     normalizeSavedStatistics(restored);
     if (legacy) {
       try {

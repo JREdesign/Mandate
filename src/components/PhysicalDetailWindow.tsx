@@ -22,13 +22,11 @@ function DepositContents({ deposit, territorial, navigation }: ResourceViewProps
   const resource = RESOURCES[deposit.resource];
   const remaining = physical.reserves[deposit.id];
   const sites = Object.values(profile.facilities).filter(site => site.kind === 'extraction' && site.depositId === deposit.id);
-  const proven = deposit.reserve.kind === 'verified';
   return <div className="space-y-3">
     <MetricGrid values={[
       { label: 'Recurso', value: resource.name },
-      { label: 'Reserva explotable', value: remaining === undefined ? 'Desconocida' : commodityAmount(remaining, resource.unit) },
-      { label: 'Referencia de reserva', value: deposit.reserve.kind === 'unknown' ? 'Presencia o dotación conocida'
-        : proven ? 'Verificada en la referencia' : 'Estimación de simulación' },
+      { label: 'Reserva explotable', value: remaining === undefined ? 'Desconocida'
+        : commodityAmount(remaining, resource.unit) + (deposit.reserve.kind === 'estimated' ? ' (estimación)' : '') },
       { label: 'Potencial de aprovechamiento', value: physicalShare(deposit.viability) },
       { label: 'Estado', value: remaining === 0 ? 'Reserva agotada' : sites.some(site => physical.current.facilities[site.id].output > 0) ? 'En explotación' : 'Sin extracción' },
     ]} />
@@ -147,6 +145,6 @@ export function PhysicalDetailWindow({ territorial, navigation, target, atlas, o
         : <p className="civic-muted">Capacidad o dotación regional agregada.</p>}
       {site && <FacilityContents territorial={territorial} navigation={navigation} site={site} />}
       {deposit && <DepositContents territorial={territorial} navigation={navigation} deposit={deposit} />}
-      <p className="civic-muted">{entity.source}. Los parámetros operativos y laborales son estimaciones de juego.{site?.notes && ' ' + site.notes}</p>
+      {site?.notes && <p className="civic-muted">{site.notes}</p>}
   </EntityDetailWindow>;
 }

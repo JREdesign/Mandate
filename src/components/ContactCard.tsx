@@ -2,7 +2,7 @@ import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { axisLabel } from '../game/civicData';
 import { organizationById } from '../game/organizations';
-import { contactOrganization, contactRole } from '../game/characters';
+import { contactOrganization, contactRole, PLAYER_CHARACTER_NOTE } from '../game/characters';
 import { groupExplanation, relationshipExplanation } from '../game/opinions';
 import type { GameState, PoliticalContact } from '../game/types';
 import { ContactPortrait } from './ContactPortrait';
@@ -14,7 +14,10 @@ import { ORGANIZATION_STATUS_LABELS, organizationStatus } from '../game/constitu
 export function ContactCard({ state, contact, note, onMeet, organizationFirst, selecting, roleLabel }: {
   state: GameState; contact: PoliticalContact; note?: ReactNode; onMeet: (id: string) => void; organizationFirst?: boolean; selecting?: boolean; roleLabel?: string;
 }) {
-  const opinion = relationshipExplanation(state, contact);
+  const isPlayer = contact.id === state.constitution.playerPersonId;
+  const opinion = isPlayer ? undefined : relationshipExplanation(state, contact);
+  const { axis, charisma } = isPlayer ? state.civic.president : contact;
+  const detail = isPlayer ? PLAYER_CHARACTER_NOTE : note;
   const organization = contact.kind === 'social' ? organizationById(state.civic, contact.affiliationId) : undefined;
   const groupOpinion = organization && groupExplanation(state, organization.id);
   const affiliation = contactOrganization(contact, state.politics, state.civic);
@@ -22,9 +25,9 @@ export function ContactCard({ state, contact, note, onMeet, organizationFirst, s
   const legalStatus = organization && organizationStatus(state.constitution.provisions, organization.category);
   const info = <>
     <span className="tooltip-copy">{role}{contact.foreignOffice ? ` · ${state.nations[contact.nationId ?? '']?.name ?? ''}`
-      : <> · {contact.age} años<br />{axisLabel(contact.axis)} · {contact.faith}<br />Carisma {contact.charisma} · Influencia {contact.influence}</>}</span>
-    <span className="tooltip-subtitle">Relación con {state.leader.name} · {opinion.value}/100</span>
-    <ModifierRows modifiers={opinion.modifiers} />
+      : <> · {contact.age} años<br />{axisLabel(axis)} · {contact.faith}<br />Carisma {charisma} · Influencia {contact.influence}</>}</span>
+    {opinion && <><span className="tooltip-subtitle">Relación con {state.leader.name} · {opinion.value}/100</span>
+      <ModifierRows modifiers={opinion.modifiers} /></>}
   </>;
   return <div className="contact-row">
     <Explain title={contact.name} content={info}>
@@ -36,10 +39,10 @@ export function ContactCard({ state, contact, note, onMeet, organizationFirst, s
         <ChevronRight className="contact-arrow" size={14} aria-hidden="true" />
       </button>
     </Explain>
-    <Explain title={`Relación de ${contact.name} contigo`} content={<ModifierRows modifiers={opinion.modifiers} />}>
+    {opinion && <Explain title={`Relación de ${contact.name} contigo`} content={<ModifierRows modifiers={opinion.modifiers} />}>
       <span className={`relation-value ${opinion.value >= 60 ? 'opinion-good' : opinion.value < 40 ? 'opinion-bad' : ''}`}>{Math.round(opinion.value)}</span>
-    </Explain>
-    {(note || legalStatus && legalStatus !== 'libre') && <small className="contact-note">{note}{note && legalStatus && legalStatus !== 'libre' && ' · '}
+    </Explain>}
+    {(detail || legalStatus && legalStatus !== 'libre') && <small className="contact-note">{detail}{detail && legalStatus && legalStatus !== 'libre' && ' · '}
       {legalStatus && legalStatus !== 'libre' && ORGANIZATION_STATUS_LABELS[legalStatus]}</small>}
     {organization && groupOpinion && <Explain title={organization.name} content={<>
       <span className="tooltip-copy">{organization.description}<br />Implantación o audiencia de escenario {organization.members.toLocaleString('es-ES')} M · Alcance {organization.reach}/100</span>

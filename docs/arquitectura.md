@@ -125,6 +125,8 @@ El guardado conserva dos meses de detalle corriente más el mes abierto, 24 cier
 
 `CountryProfile` se monta en la consulta de Internacional. La bandera de `TopHudBar` y las de las ventanas contextuales usan ese destino mediante el identificador del país. `regions.ts` coteja el país del atlas y los controladores de cada unidad mínima. `flags.ts` resuelve archivos por identificador y `foreignLeaders.ts` consulta las jefaturas existentes y selecciona el interlocutor del escenario. La ficha española consulta las disposiciones y las jefaturas vigentes. La agenda y las referencias conservan los mismos identificadores.
 
+`constitution.playerPersonId` identifica el contacto del jugador que consultan Presidencia y la barra de campaña. `appointments.ts` usa ese identificador para excluirlo de las citas. La carga cierra las citas propias abiertas que quedaron registradas en partidas anteriores. `WorldMap` aplica la proyección y la transformación de vista a las coordenadas de sede para colocar los marcadores empresariales.
+
 Cada sistema consolida su cierre antes de cortar su serie. Los periodos cerrados se datan por el ejercicio que representan. La limpieza anual utiliza el reloj de juego. Los datos de alta frecuencia mantienen sus plazos propios y la carga aplica el mismo criterio a la información estadística anterior. [Conservación de históricos](fase-8.1.md#conservación-de-históricos).
 
 ## Limitaciones observadas

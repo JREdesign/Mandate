@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, ArrowUp, FileText, Landmark, Minus, Search } from 'lucide-react';
 import { corruptionFactors, corruptionIndex } from '../game/integrity';
 import { formatCalendarDateShort } from '../game/calendar';
+import { playerCharacter, PLAYER_CHARACTER_NOTE } from '../game/characters';
 import { axisLabel, CIVIC_ISSUES, ISSUES, LAW_BY_ID, stanceLabel } from '../game/civicData';
 import { organizationById, organizationsWithVoice } from '../game/organizations';
 import { billOutlook, hasSimpleMajority, proposalUnavailable } from '../game/legislation';
@@ -22,6 +23,7 @@ import { Explain, ModifierRows } from './Explain';
 import { articleLabel, type ArticleId } from '../game/constitution/catalog';
 import { constitutionalLawConflict, ordinaryLawRoute } from '../game/constitution/ordinaryLaw';
 import { canExerciseExecutive, currentGovernment, partyRecognized } from '../game/constitution/rules';
+import { institutionalOfficeTitle } from '../game/constitution/transitions';
 import { parliamentaryDefeatRisk } from '../game/parliamentaryDefeats';
 import './civic.css';
 import './presidency.css';
@@ -242,6 +244,9 @@ export function PublicOpinion({ state, onMeet, focusId }: Pick<LegislationAction
 
 function Presidency({ state, onMeet, onPickCandidate, onReference }: Pick<Props, 'state' | 'onMeet' | 'onPickCandidate' | 'onReference'>) {
   const { leader, civic } = state;
+  const player = playerCharacter(state);
+  const person = player ?? leader;
+  const title = (player && institutionalOfficeTitle(state, player)) ?? leader.title;
   const party = state.politics.parties.find(item => item.id === leader.partyId);
   const { president, cabinet, contacts } = civic;
   const headingId = useId();
@@ -259,14 +264,15 @@ function Presidency({ state, onMeet, onPickCandidate, onReference }: Pick<Props,
       {governmentHolder && <section className="civic-panel"><h3>Jefatura del Gobierno</h3><ContactCard state={state} contact={governmentHolder} onMeet={onMeet} /></section>}
       <section className="president-overview" aria-labelledby={`${headingId}-president`}>
         <div className="president-profile">
-          <span className="audience-portrait president-portrait"><CharacterPortrait person={leader} />
+          <span className="audience-portrait president-portrait"><CharacterPortrait person={person} />
             <span className="portrait-affiliations"><AffiliationLogo {...party} name={leader.party} color={leader.partyColor} initials={leader.partyAcronym}
               prohibited={!!party && !partyRecognized(state.constitution, party.id)} focusable /></span>
           </span>
           <div>
-            <p className="president-office">{leader.title}</p>
-            <h3 id={`${headingId}-president`}>{leader.name}</h3>
+            <p className="president-office">{title}</p>
+            <h3 id={`${headingId}-president`}>{person.name}</h3>
             <p>{leader.partyAcronym}{!partyRecognized(state.constitution, leader.partyId) ? ' · Afiliación histórica' : ''} · {axisLabel(president.axis)}</p>
+            <p className="civic-muted">{PLAYER_CHARACTER_NOTE}</p>
           </div>
         </div>
         <dl className="president-stats">

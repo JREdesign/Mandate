@@ -11,13 +11,19 @@ import { nameKey, nameRegistry } from './naming/validation';
 import type { PersonContext } from './naming/types';
 import { JANUARY_2026, JULY_2026 } from './foreignLeaderData';
 import { clamp } from './policies';
-import type { CivicIssue, CivicState, Nation, PoliticalContact, PoliticalSystemState } from './types';
+import type { CivicIssue, CivicState, GameState, Nation, PoliticalContact, PoliticalSystemState } from './types';
 
 export { randomDraw } from './random';
 
 const FAITHS = ['Sin confesión', 'Católica', 'Sin confesión', 'Católica', 'Evangélica', 'Musulmana', 'Budista'];
 const HAIR = ['#302821', '#684c39', '#9e8060', '#494349', '#968e89', '#754b3c'];
 const TRAITS = ['pragmatismo', 'conviccion', 'orgullo', 'dialogo'] as const;
+
+export const PLAYER_CHARACTER_NOTE = 'Este es tu personaje actual';
+
+export function playerCharacter(state: Pick<GameState, 'civic' | 'constitution'>) {
+  return state.civic.contacts.find(person => person.id === state.constitution.playerPersonId);
+}
 
 export function baselineAttention(nation: Pick<Nation, 'inflation' | 'gdpGrowth' | 'stability' | 'debtRatio'>): Record<CivicIssue, number> {
   return Object.fromEntries(CIVIC_ISSUES.map(issue => [issue, issueBaseline(issue, nation)])) as Record<CivicIssue, number>;

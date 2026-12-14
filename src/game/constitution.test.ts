@@ -17,7 +17,7 @@ import { activeDefeatModifiers } from './parliamentaryDefeats';
 import { getGovernmentMajorityStatus, projectCurrentPolls, resolveGeneralElection } from './politics';
 import { expireTemporaryRecords } from './retention';
 import { advanceFastForwardTick, advanceRealTimeMinutes, simulateSingleDayStep } from './simulation';
-import type { GameState } from './types';
+import type { GameState, ScheduledEvent } from './types';
 import { createInitialGameState } from './worldData';
 import { loadCampaign, saveCampaign } from '../utils/storage';
 
@@ -59,6 +59,25 @@ function attachStorage(t: TestContext) {
   } } });
   t.after(() => previous ? Object.defineProperty(globalThis, 'window', previous) : Reflect.deleteProperty(globalThis, 'window'));
 }
+
+test('al cargar se cancelan las citas abiertas con el jugador y se conserva la agenda restante', t => {
+  attachStorage(t);
+  const initial = start();
+  const priorMeeting: ScheduledEvent = { id: 'cita-propia-activa', kind: 'reunion', title: 'Reunión', date: initial.currentDate,
+    status: 'active', pauseOnReach: true, meeting: { personId: initial.constitution.playerPersonId, slot: 'manana', visibility: 'discreta' } };
+  const completed: ScheduledEvent = { ...priorMeeting, id: 'cita-propia-cerrada', date: addDays(initial.currentDate, -1), status: 'completed' };
+  const otherMeeting: ScheduledEvent = { ...priorMeeting, id: 'cita-con-tercero', status: 'pending', date: addDays(initial.currentDate, 1),
+    meeting: { personId: 'asesor-gabinete', slot: 'manana', visibility: 'discreta' } };
+  saveCampaign({ ...initial, minutesOfDay: 540, agenda: [completed, priorMeeting, otherMeeting], dueEventsToday: [priorMeeting], stoppedEarlyForEvent: true });
+
+  const restored = loadCampaign();
+  assert.ok(restored);
+  assert.deepEqual(restored.agenda, [completed, { ...priorMeeting, status: 'cancelled', closedOn: initial.currentDate }, otherMeeting]);
+  assert.deepEqual(restored.dueEventsToday, []);
+  assert.equal(restored.stoppedEarlyForEvent, false);
+  assert.equal(advanceRealTimeMinutes(restored, 60).shouldPause, false);
+  assert.equal(advanceFastForwardTick(restored, otherMeeting.date, 'day').shouldPause, false);
+});
 
 test('el catálogo universal tiene 34 artículos únicos y el perfil español abre en 2027 con sus dos jefaturas', () => {
   const state = start();

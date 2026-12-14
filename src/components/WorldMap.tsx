@@ -593,17 +593,12 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
   ], viewportSize), [transportMap.points, cityMarkers, physicalMarkers, scale, offsetX, offsetY, viewportSize]);
   const companyMarkers = useMemo(() => {
     if (!layers.companies || !companies || isTitleMode || zoom < 3.8) return [];
-    const points = companies.flatMap(company => {
+    return companies.flatMap(company => {
       const { lon, lat, locality } = company.headquarters;
       const xy = projection([lon, lat]);
       return xy ? [{ id: company.id, name: company.name, locality, x: xy[0] * scale + offsetX, y: xy[1] * scale + offsetY }] : [];
     });
-    return placeInfrastructureMarkers(points, [
-      ...cityMarkers.map(({ x, y, diameter }) => ({ x, y, radius: diameter / 2 })),
-      ...physicalMarkers.map(({ x, y, points }) => ({ x, y, radius: points[0].target.kind === 'deposit' ? 16 : 12 })),
-      ...visibleTerminalMarkers.map(({ display }) => ({ ...display, radius: 12 })),
-    ], viewportSize, 16, [35, 48, 65, 87, 108, 132]);
-  }, [layers.companies, companies, isTitleMode, zoom, projection, scale, offsetX, offsetY, cityMarkers, physicalMarkers, visibleTerminalMarkers, viewportSize]);
+  }, [layers.companies, companies, isTitleMode, zoom, projection, scale, offsetX, offsetY]);
   const selectedTransport = selectedTransportId ? { kind: 'transport' as const, id: selectedTransportId } : undefined;
   const selectInfrastructure = (target: MapInfrastructureTarget) => {
     setRouteChoices(undefined);
@@ -1013,8 +1008,8 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
   const hoveredControllerId = hoveredItem
     ? getRegionControllerId(hoveredItem.meta, regionControllers, nations)
     : null;
-  const hoveredSovereign = hoveredControllerId ? nations[hoveredControllerId] : null;
-  const hoveredOriginalNation = hoveredItem ? nations[hoveredItem.meta.nationId] : null;
+  const hoveredController = hoveredControllerId ? nations[hoveredControllerId] : undefined;
+  const hoveredNation = (regionLevel && hoveredItem ? nations[hoveredItem.meta.nationId] : undefined) ?? hoveredController;
 
   const selectedRegionItem = selectedRegionId ? projectedById[selectedRegionId] : null;
   const choiceRoutes = routeChoices ? routeChoices.keys.flatMap(key => visibleRoutes.find(route => route.key === key) ?? []) : [];
@@ -1172,13 +1167,14 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
       {/* Loading Indicator while 10m Atlas Loads */}
       {!atlas && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-mandate-canvas/80 text-xs text-mandate-muted">
-          Cargando cartografía regional 10m...
+          Cargando mapa regional…
         </div>
       )}
 
-      {/* Hover Tooltip for Region + Sovereign Nation */}
-      {!placing && hovered && hoveredItem && hoveredSovereign && (
+      {/* Territorial information at the active selection level */}
+      {!placing && hovered && hoveredItem && hoveredNation && (
         <div
+          role="tooltip"
           className="pointer-events-none absolute z-30 min-w-[215px] max-w-[270px] border-t border-mandate-border bg-mandate-canvas/96 px-3 py-2.5 text-xs shadow-lg"
           style={{
             left: Math.min(
@@ -1186,29 +1182,32 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
               Math.max(12, hovered.x + 16)
             ),
             top: Math.min(
-              (containerRef.current?.clientHeight ?? 600) - 115,
+              (containerRef.current?.clientHeight ?? 600) - 130,
               Math.max(68, hovered.y + 14)
             ),
           }}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="font-semibold text-mandate-text truncate">{regionLevel ? hoveredItem.meta.name : hoveredSovereign.name}</span>
+            <div className="flex min-w-0 items-center gap-1.5">
+              {regionLevel && <NationFlag nation={hoveredNation} size="xs" showInfo={false} />}
+              <span className="truncate font-semibold text-mandate-text">{hoveredNation.name}</span>
+            </div>
             <span className="font-mono-num text-[11px] text-mandate-accent shrink-0">
-              ${Math.round(hoveredSovereign.gdp).toLocaleString('es-ES')}B
+              ${Math.round(hoveredNation.gdp).toLocaleString('es-ES')}B
             </span>
           </div>
           <div className="mt-1 flex items-center gap-1.5 text-[11px] text-mandate-accent">
-            {regionLevel ? <RegionFlag region={hoveredItem.meta} size="xs" /> : <NationFlag nation={hoveredSovereign} size="xs" showInfo={false} />}
-            <span className="truncate font-medium">{regionLevel ? hoveredSovereign.name : hoveredSovereign.capital}</span>
-            {regionLevel && hoveredOriginalNation && hoveredOriginalNation.id !== hoveredSovereign.id && (
-              <span className="text-mandate-muted truncate">(atlas · {hoveredOriginalNation.name})</span>
-            )}
+            {regionLevel ? <RegionFlag region={hoveredItem.meta} size="xs" /> : <NationFlag nation={hoveredNation} size="xs" showInfo={false} />}
+            <span className="truncate font-medium">{regionLevel ? hoveredItem.meta.name : hoveredNation.capital}</span>
           </div>
+          {regionLevel && hoveredController && hoveredController.id !== hoveredNation.id && (
+            <p className="mt-1 truncate text-[11px] text-mandate-muted">Control territorial · {hoveredController.name}</p>
+          )}
           <div className="mt-1 flex items-center justify-between gap-1.5 text-[11px] text-mandate-muted">
             <span className="truncate">
-              {hoveredSovereign.region} · {hoveredSovereign.bloc}
+              {hoveredNation.region} · {hoveredNation.bloc}
             </span>
-            {hoveredSovereign.id === playerNationId && (
+            {hoveredController?.id === playerNationId && (
               <span className="shrink-0 font-medium text-mandate-accent">Tu Nación</span>
             )}
           </div>

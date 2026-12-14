@@ -6,6 +6,7 @@ import { personalityCategories, personalityDirectoryContext } from './personalit
 import { acceptCounterOffer, acceptMessageInvitation, beginAppointment, cancelAppointment, finishAppointment, requestAppointment } from './appointments.ts';
 import { organizationMemberships, partyMembership } from './affiliations.ts';
 import { addDays, daysBetween } from './calendar.ts';
+import { playerCharacter } from './characters.ts';
 import { GROUP_BY_ID, LAW_BY_ID } from './civicData.ts';
 import { countryLeaders, foreignExecutive, transferForeignOffice, withForeignLeaders } from './foreignLeaders.ts';
 import { ideologyMean } from './ideology.ts';
@@ -41,6 +42,27 @@ function reachBooking(state: GameState, event: ScheduledEvent) {
   const minute = event.meeting?.slot === 'manana' ? 540 : 960;
   return advanceRealTimeMinutes(state, daysBetween(state.currentDate, event.date) * 1440 + minute - state.minutesOfDay).nextState;
 }
+
+test('the player and executive share one identity that cannot be booked as an interlocutor', () => {
+  const state = start();
+  const personId = state.constitution.playerPersonId;
+  assert.equal(executiveOfficeId(state), personId);
+  assert.equal(playerCharacter(state), contact(state, personId));
+
+  const request = consult(addDays(state.currentDate, 1), 'manana');
+  const response = requestAppointment(state, personId, request);
+  assert.equal(response.status, 'declined');
+  assert.equal(response.event, undefined);
+  assert.equal(response.state, state);
+
+  const proposal: ScheduledEvent = { id: 'legacy-self', kind: 'reunion', title: 'Reunión', date: request.date, status: 'proposed',
+    pauseOnReach: true, meeting: { personId, slot: request.slot, visibility: request.visibility } };
+  const legacy: GameState = { ...state, agenda: [proposal], civic: { ...state.civic, messages: [
+    { id: 'invite', title: 'Invitación', topic: 'legacy', body: 'Invitación', senderId: personId, date: state.currentDate, invitation: request },
+  ] } };
+  assert.equal(acceptCounterOffer(legacy, proposal.id), legacy);
+  assert.equal(acceptMessageInvitation(legacy, 'invite'), legacy);
+});
 
 test('a conversation opens only at its booked hour, with two distinct daily turns', () => {
   const person = 'social-trabajo';

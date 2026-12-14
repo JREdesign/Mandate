@@ -25,7 +25,7 @@ La pantalla de inicio muestra el 1 de enero de 2027 como fecha fija para las par
 
 Las ventanas de gestión reutilizan `useDraggableWindow` para moverse desde el encabezado con puntero o con las flechas cuando el encabezado tiene el foco. Los controles del mapa, botones de cierre y filtros deben seguir accesibles. `Explain` permite desplegar factores e información al consultar un indicador o una entidad. Las fichas de ministerios combinan titular, secciones y pestañas. Presidencia conserva el presidente arriba, el gabinete en rejilla y la familia y el círculo cercano más abajo.
 
-Las referencias a personas, organizaciones, empresas, actividades, partidos, leyes y países abren su ficha mediante identificadores. Usa Personalidades para elegir interlocutores y candidatos, incluso desde una vacante empresarial o un turno de agenda.
+Las referencias a personas, organizaciones, empresas, actividades, partidos, leyes y países abren su ficha mediante identificadores. Usa Personalidades para elegir interlocutores y candidatos, incluso desde una vacante empresarial o un turno de agenda. La consulta del personaje del jugador muestra «Este es tu personaje actual» y carece de controles de cita.
 
 Las nuevas empresas se identifican por su marca y un monograma de una a tres letras. La ayuda del distintivo muestra la denominación jurídica cuando consta, junto con la propiedad y la localidad. El mapa reserva el maletín blanco sobre morado a las empresas destacadas. [Identidades](generacion-de-identidades.md)
 
@@ -40,6 +40,8 @@ Presenta primero lo que el jugador necesita para situarse y actuar. Ante un camb
 3. **Simulación interna.** El motor gestiona fórmulas, ponderaciones, probabilidades y restricciones. Las vistas traducen los factores determinantes a un diagnóstico comprensible y ofrecen acceso voluntario al detalle que resulte útil.
 
 Los informes de Jefatura de Gabinete y de los ministros, la prensa y las declaraciones de otros actores pueden explicar una misma situación desde perspectivas distintas. Distingue los hechos, las estimaciones y las valoraciones. La incertidumbre forma parte de decidir y se comunica junto con sus causas cuando sea posible. [Principios](principios-diseno.md#comprensibilidad-y-profundidad-accesible) · [Presidencia y sociedad](presidencia-y-sociedad.md#asesoramiento-y-lectura-electoral)
+
+Las fichas muestran cifras, periodos y estimaciones útiles para la partida. Los enlaces a catálogos y las metodologías de obtención de datos se consultan en la documentación técnica. [Atlas y fuentes](mapa.md#datos-y-fuentes) · [Recursos y energía](recursos-energia-medioambiente.md)
 
 ## Navegación principal
 

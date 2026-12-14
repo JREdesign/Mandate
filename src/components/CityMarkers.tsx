@@ -135,7 +135,7 @@ export function CityMarkers({ markers, regionsById, nations, viewport, selectedC
             {country && ` · ${country.name}`}
           </p>
           {selected.city.referencePopulation !== undefined && <p className="text-xs text-mandate-muted">
-            {selected.city.referencePopulation.toLocaleString('es-ES')} habitantes · Padrón 2025
+            {selected.city.referencePopulation.toLocaleString('es-ES')} habitantes · Referencia de 2025
           </p>}
         </section>
       )}
