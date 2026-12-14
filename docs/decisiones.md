@@ -24,6 +24,8 @@ Las entradas D-131 a D-133 recogen las correcciones de las pruebas jugables del 
 
 La entrada D-134 fija el prototipo de ficha legislativa del IVA del **14 de diciembre de 2026**.
 
+La entrada D-135 refina el prototipo del IVA el **14 de diciembre de 2026**.
+
 ## Aprobada
 
 | ID | Sistema | Decisión | Justificación | Referencia |
@@ -147,6 +149,7 @@ La entrada D-134 fija el prototipo de ficha legislativa del IVA del **14 de dici
 | D-132 | Mapa | La información regional del cursor pone al país sobre la región, ambos con su bandera. Los marcadores empresariales se centran en sus sedes y pueden solaparse. | Extiende la jerarquía de D-130 al cursor y conserva el anclaje geográfico de las empresas con el zoom. | [Mapa](mapa.md) |
 | D-133 | Información jugable | Las pantallas conservan cifras, unidades, periodos e incertidumbre útil. Los enlaces a fuentes externas y los métodos de obtención de datos se consultan en la documentación técnica. | Concreta D-074 para las fichas de campaña. | [Interfaz](interfaz.md#profundidad-informativa) |
 | D-134 | Ficha del IVA | Ventana legislativa propia con comparación de tipos, proyección fiscal a actividad constante, hemiciclo y reacciones sociales. | Desarrolla D-035 y D-124 para el IVA con las consultas de la campaña y el trámite ordinario. | [Ficha](interfaz.md#ficha-legislativa-del-iva) · [Hacienda](hacienda-publica.md#impuestos) |
+| D-135 | Previsión del IVA | La ficha conserva la composición con el tipo vigente y reserva los pronósticos para un cambio de ley. La comparación de aprobación usa los mecanismos vigentes de fiscalidad, mercado y opinión. | Amplía D-134 y aplica D-092 al aviso separado de rechazo. Las instantáneas sirven para comparar consecuencias antes del trámite. | [Ficha](interfaz.md#ficha-legislativa-del-iva) · [Hacienda](hacienda-publica.md#impuestos) |
 
 El calendario y el relevo electoral, los límites operativos de expedientes, los coeficientes de movilidad, las previsiones de voto y los plazos y la calibración de las repercusiones son provisionales. Los intervalos de pérdida inmediata de D-092 son decisiones aprobadas. [Constitución](constitucion.md#alcance-pendiente)
 

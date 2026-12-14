@@ -66,6 +66,8 @@ El [catálogo](../src/game/finance/catalog.ts) comparte claves con las leyes ord
 
 La [ficha del IVA](interfaz.md#ficha-legislativa-del-iva) compara el ingreso mensual al tipo vigente y al propuesto con la misma base que usa el cierre. Multiplica esa diferencia por doce y la presenta en millones USD. La proyección mantiene constantes el consumo servido y el turismo. Antes del primer cierre, una liquidación comercial sobre la situación de apertura estima esa base sin registrar movimientos en la campaña. La recaudación efectiva evoluciona con esas bases y se registra al liquidar los meses.
 
+La previsión de aprobación compara las señales fiscales de poder adquisitivo y presión sobre precios. La señal de consumo compara dos liquidaciones comerciales a capacidad actual. La valoración política compara la primera repercusión social y las consultas de relación y opinión en instantáneas de la situación presente. La intención de voto, cuando aporta una señal relevante, procede del canal diario de opinión y se expresa como indicio. Los cambios efectivos siguen el calendario y las resoluciones de la campaña.
+
 | Figura | Inicio | Base y límites del modelo |
 | --- | --- | --- |
 | IVA | 21 % | 54 % de la suma de consumo final de hogares atendido y gasto turístico realizado, con cobertura efectiva para exenciones y tipos reducidos. Se excluyen consumos intermedios. |

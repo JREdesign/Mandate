@@ -136,3 +136,9 @@ Hacienda conserva ministro, direcciones, historial y cinco pestañas. Resumen di
 **Hacienda → Impuestos → IVA general** abre una ventana independiente y movible al elegir **Modificar**, **Crear**, **Suprimir** o **En trámite**. Los enlaces al IVA abren la misma ficha. El tipo vigente precede al control de propuesta y a su lectura política y fiscal. El hemiciclo muestra un punto por escaño y el desglose señala la postura predominante de cada grupo. La mayoría simple se calcula sobre los síes y noes de la estimación. Los distintivos de Sociedad muestran las reacciones previstas de los colectivos con efectos específicos en la medida. Los grupos y colectivos enlazan con sus representantes.
 
 El botón inferior usa el trámite que permite la Constitución. Al presentar el texto, la ficha muestra la fecha del pleno y permite ir a la votación o retirar la propuesta cuando corresponda. **Historial** conserva en la cartera la serie de recaudación y los textos anteriores del IVA. [Cálculo fiscal](hacienda-publica.md#impuestos).
+
+Si el borrador coincide con el tipo vigente, la ficha muestra **Sin cambios** y conserva los escaños, los partidos y los colectivos en tonos neutros. La estimación queda en blanco y el botón de presentación se deshabilita. La ventana y sus secciones mantienen su espacio al editar el tipo.
+
+**Consecuencias si se aprueba** resume las señales más relevantes de la comparación. El color indica si el efecto favorece, perjudica o introduce incertidumbre. La flecha indica su dirección, como una flecha verde hacia abajo al reducirse la presión sobre los precios. El aviso bajo el hemiciclo identifica por separado el riesgo de perder popularidad si el pleno rechaza el proyecto. [Derrotas parlamentarias](constitucion.md#derrotas-parlamentarias).
+
+En un escritorio con poca altura, las consecuencias aparecen junto a la propuesta. En pantallas estrechas, la ficha apila las secciones y deja el botón de presentación fijo al pie.

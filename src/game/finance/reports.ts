@@ -14,18 +14,21 @@ export const fiscalRatio = (f: Finance) => {
   return balance*100/f.current.nominal;
 };
 
-export function vatProjectionBasis(s: GameState) {
+/** Settle a month at current capacity on a snapshot, for consumption and tax comparisons. */
+export function projectMarketHouseholds(s: GameState) {
+  if (!s.territorialEconomy || !s.exchange?.basket) return;
+  const snapshot = { ...s, currentDate: addMonths(s.currentDate.slice(0, 7) + '-01', 1) };
+  const market = settleExchange(snapshot, planExchange(snapshot));
+  const { households, travel } = householdAccounts(market);
+  return { households, travel };
+}
+
+export function vatProjectionBasis(s: GameState, openingMarket?: ReturnType<typeof projectMarketHouseholds>) {
   if (!s.territorialEconomy || !s.exchange) return;
   const opening = !s.exchange.tourism && !s.exchange.products.some(product => product.goods);
-  let market = s;
-  if (opening) {
-    if (!s.exchange.basket) return;
-    // Estimate the opening month using the current capacity. The settlement stays in the projection.
-    const snapshot = { ...s, currentDate: addMonths(s.currentDate.slice(0, 7) + '-01', 1) };
-    market = settleExchange(snapshot, planExchange(snapshot));
-  }
-  const { households, travel } = householdAccounts(market);
-  return { consumption: households + travel, opening };
+  const accounts = opening ? openingMarket ?? projectMarketHouseholds(s) : householdAccounts(s);
+  if (!accounts) return;
+  return { consumption: accounts.households + accounts.travel, opening };
 }
 
 export function reports(s: GameState) {
