@@ -30,6 +30,13 @@
 - Evalúa en el diseño y la aceptación de cada fase la iniciativa autónoma, la repercusión pública, la memoria política y la comprensibilidad. Registra las conexiones con los sistemas actuales y las dependencias futuras. Reutiliza las evaluaciones, el registro de iniciativas y los canales existentes. Fundamenta los avisos en datos de la partida y limita las repeticiones. [Criterios de aceptación](docs/principios-diseno.md#revisión-de-diseño-y-aceptación) · [Iniciativas](docs/iniciativa-y-demandas.md) · [Presidencia y sociedad](docs/presidencia-y-sociedad.md)
 - Limita los cambios al alcance solicitado. Realiza commits, publicaciones en GitHub u operaciones destructivas solo con autorización.
 
+## Plataforma objetivo y resolución de pantalla
+
+- Mandate se diseña prioritariamente para ordenadores de escritorio y portátiles, con ratón y teclado. La resolución de referencia es 1920 × 1080; conserva una experiencia funcional en 1366 × 768 y otras resoluciones habituales de escritorio.
+- Mantén una adaptación razonable de las ventanas al espacio disponible en escritorio, sin dedicar trabajo a diseños específicos para teléfonos o tabletas.
+- No implementes variantes móviles ni realices pruebas de viewports móviles salvo petición expresa del usuario. La adaptación móvil queda aplazada y no es un requisito de aceptación actual.
+- Esta directriz prevalece sobre las recomendaciones de adaptación móvil de las skills utilizadas.
+
 ## Comprobaciones
 
 Al modificar la lógica, añade o actualiza las pruebas pertinentes. Comprueba los recorridos afectados y las funcionalidades previas relacionadas. Ejecuta las comprobaciones de tipos y compilación disponibles y verifica el avance normal y acelerado cuando corresponda. Busca duplicidades, referencias inválidas y estados incoherentes. Informa únicamente de las comprobaciones realizadas y de su resultado.
