@@ -39,6 +39,10 @@ No se debe trasladar todo el documento a un único prompt de implementación. Co
 16. [Identidad visual, envejecimiento y ciclo vital de los personajes](#16-identidad-visual-envejecimiento-y-ciclo-vital-de-los-personajes)
 17. [Banderas, identidad gráfica y ambientación visual](#17-banderas-identidad-gráfica-y-ambientación-visual)
 
+18. [Vulnerabilidad, protección presidencial y final de partida](#18-vulnerabilidad-protección-presidencial-y-final-de-partida)
+19. [Conservación de históricos e interlocución](#19-conservación-de-históricos-e-interlocución)
+20. [Estabilidad legislativa y plazos de reiteración](#20-estabilidad-legislativa-y-plazos-de-reiteración)
+
 ---
 
 ## 1. Visión y principios
@@ -1018,6 +1022,25 @@ El fallecimiento del personaje o una destitución definitiva podrían cerrar la 
 Las estadísticas ordinarias conservan hasta treinta ejercicios y veinticuatro cierres mensuales. Las partidas mantienen sus entidades, obligaciones y hechos relevantes aunque sus estadísticas salgan de la ventana. Servirá para conectar la memoria política y los futuros expedientes con hechos y referencias persistentes. Se conserva la distinción entre hechos, pruebas y conocimiento público. [Decisión D-129](decisiones.md) · [Conservación de históricos](fase-8.1.md#conservación-de-históricos).
 
 La ficha nacional sirve como punto de entrada a la futura diplomacia entre titulares ejecutivos. Las jefaturas institucionales conservan sus identidades y pueden tener audiencias compatibles. Las declaraciones de autoridades, los relevos extranjeros autónomos y la negociación diplomática detallada siguen pendientes. [Decisión D-128](decisiones.md).
+
+## 20. Estabilidad legislativa y plazos de reiteración
+
+**Acordado el 14 de diciembre de 2026. Pendiente de implementación.** Evitar que una misma ley pueda cambiarse repetidamente en pocas semanas, sin tiempo para que sus consecuencias se manifiesten. Detectado durante las pruebas del IVA. Los plazos son convenciones de diseño del juego, no una reproducción de los procedimientos legislativos reales.
+
+| Situación | Espera mínima |
+| --- | --- |
+| Ley ordinaria aprobada, incluidos impuestos | 6 meses |
+| Reforma constitucional aprobada | 12 meses |
+| Propuesta rechazada | 3 meses |
+| Propuesta retirada | 1 mes |
+
+El plazo se cuenta desde la resolución correspondiente en el calendario de campaña. Se aplica a la misma materia legislativa, no a todas las leyes ni a un expediente individual, e impide eludir la espera mediante creación, modificación, supresión o restablecimiento. La medida vigente conserva sus efectos durante la espera.
+
+En la ficha se mostrará el periodo de estabilidad legislativa, la fecha de disponibilidad y un aviso como «Podrás volver a intentar modificar esta ley el 15 de septiembre de 2027». La disponibilidad permite presentar la propuesta, no garantiza su aprobación. El control de presentación permanece deshabilitado durante el plazo; el motor debe verificar la misma restricción. No introducir excepciones de emergencia ni penalizaciones adicionales por ahora.
+
+**Pendiente de concreción técnica:** identificar las materias y artículos afectados en reformas constitucionales múltiples y conservar los plazos necesarios con el calendario y el guardado. Validar que el IVA no pueda alterarse sucesivamente durante la espera, que no se pueda eludir mediante derogación o reinstauración, que otras materias sigan disponibles y que el plazo expire correctamente incluso con avance acelerado. Calibrar tras pruebas jugables.
+
+Integrar cuando se generalice la legislación centralizada, sin ampliar ahora el prototipo del IVA.
 
 ## Cierre
 
