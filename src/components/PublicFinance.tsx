@@ -1,29 +1,17 @@
 import { useState } from 'react';
-import { ArrowDownToLine, ArrowUpFromLine, ChartPie, Landmark, ReceiptText } from 'lucide-react';
 import { LAW_BY_ID } from '../game/civicData';
 import { canTakeDirectExecutiveDecision } from '../game/constitution/rules';
 import { addMonths } from '../game/calendar';
 import { MINISTRIES, getMinistryById, type MinistryId } from '../game/ministries';
-import { currentValue, lawTitle, taxActive, valueLabel } from '../game/policies';
-import { TAX_BASES } from '../game/finance/catalog';
 import { total } from '../game/finance/ledger';
 import { reports } from '../game/finance/reports';
 import { commitments, ministryPlans, setFunding } from '../game/finance/spending';
-import { householdAccounts } from '../game/finance/taxes';
 import type { GameState } from '../game/types';
 import type { Amounts, Period } from '../game/finance/types';
-import { MeasureEditor, type LegislationActions } from './CivicWorkspace';
 import { Cards, Lines, quantity, usd } from './IndicatorCharts';
-import { DebtPanel } from './DebtPanel';
-import { VatLawWindow } from './VatLawWindow';
 import './finance.css';
 
 export type FinanceUpdate = (fn:(s:GameState)=>GameState)=>void;
-export const financeTabs = [
-  {id:'resumen',label:'Resumen',Icon:ChartPie}, {id:'ingresos',label:'Ingresos',Icon:ArrowDownToLine},
-  {id:'gastos',label:'Gastos',Icon:ArrowUpFromLine}, {id:'impuestos',label:'Impuestos',Icon:ReceiptText},
-  {id:'deuda',label:'Deuda pública',Icon:Landmark},
-] as const;
 const sign=(v:number)=>(v>0?'+':'')+usd(v);
 const taxName=(id:string)=>LAW_BY_ID[id]?.title??id;
 const expenseName=(id:string)=>({ subsidio:'Subvenciones', incentivo:'Incentivos', modernizacion:'Modernización', capacidad:'Capacidad' }[id]??id);
@@ -89,63 +77,15 @@ export function Funding({state,id,update,period}:{state:GameState;id:MinistryId;
   </section>;
 }
 
-function Taxes({focus,section,...actions}:LegislationActions & {focus?:string;section?:string}) {
-  const {state}=actions;
-  const [open,setOpen]=useState(focus==='iva'?undefined:focus);
-  const [repeal,setRepeal]=useState(false);
-  const [vatMode,setVatMode]=useState<'rate'|'repeal'|undefined>(focus==='iva'?'rate':undefined);
-  const f=state.finance!;
-  const last=f.monthly.at(-1),prior=f.monthly.at(-2);
-  const row=(id:string)=>{
-    const vat=id==='iva';
-    const active=taxActive(state.civic,id);
-    const law=LAW_BY_ID[id];
-    const pending=state.civic.bills.find(b=>b.lawId===id);
-    const amount=last?.sources[id]??0;
-    const history=state.civic.history.filter(h=>h.lawId===id);
-    const toggle=(remove:boolean)=>{setOpen(open===id&&repeal===remove?undefined:id);setRepeal(remove)};
-    const edit=(remove:boolean)=>vat?setVatMode(remove?'repeal':'rate'):toggle(remove);
-    return <article className="fin-tax" key={id}>
-      <div><strong>{law.title}</strong><small>{getMinistryById(law.ministry).name} · {active?valueLabel(id,currentValue(state.civic,id)):'Sin instaurar'}</small></div>
-      <div>{last?usd(amount):'—'}<small>{prior?'Δ '+sign(amount-(prior.sources[id]??0)):'Sin comparación'}</small></div>
-      <div className="fin-tools">
-        <button type="button" className="civic-link" aria-haspopup={vat?'dialog':undefined} onClick={()=>edit(false)}>{pending?'En trámite':active?'Modificar':'Crear'}</button>
-        {active&&!pending&&<button type="button" className="civic-link" aria-haspopup={vat?'dialog':undefined} onClick={()=>edit(true)}>Suprimir</button>}
-        {vat&&<button type="button" className="civic-link" aria-expanded={open===id} onClick={()=>toggle(false)}>Historial</button>}
-      </div>
-      {open===id&&<div className="fin-expanded">
-        {!vat&&<MeasureEditor {...actions} key={id+repeal} lawId={id} repeal={repeal}/>}
-        {history.map(h=><p key={h.id}>{h.date} · {lawTitle(h)} · {h.status}</p>)}
-        <Lines title={law.title} unit="mil millones USD" rows={f.monthly.slice(-12).map(m=>({...m,date:addMonths(m.date,1)}))}
-          annual={false} flow series={[[law.title,p=>p.sources[id]??0]]}/>
-      </div>}
-    </article>;
-  };
-  const households=householdAccounts(state);
-  const other=['salario-publico','incentivos-fiscales-empresariales'];
-  const focusOther=other.includes(focus??'')||section==='funcion-publica';
-  return <div className="fin-stack">
-    <details className="fin-box" open={focusOther}><summary>Otras leyes de Hacienda</summary>
-      {other.map(id=><details key={id} open={focus===id||section==='funcion-publica'&&id==='salario-publico'}><summary>{taxName(id)}</summary>
-        <MeasureEditor {...actions} lawId={id}/></details>)}</details>
-    <p className="civic-muted">Recaudación del último mes cerrado y cambio frente al anterior. El IRPF muestra el marginal superior. Tipo medio estimado sobre salarios · {quantity(100*households.incomeTax/Math.max(.001,households.gross),2)} %.</p>
-    {[true,false].map(active=><section key={String(active)}><h3>{active?'Impuestos activos':'Crear impuesto'}</h3>
-      {Object.keys(TAX_BASES).filter(id=>taxActive(state.civic,id)===active).map(row)}</section>)}
-    {vatMode&&<VatLawWindow {...actions} repeal={vatMode==='repeal'} onClose={()=>setVatMode(undefined)} />}
-  </div>;
-}
-
 const periods={latest:'Último mes',ytd:'Ejercicio en curso',previous:'Último ejercicio cerrado',recent:'Últimos doce meses'};
-type Props={state:GameState;tab:string;focus?:string;section?:string;update?:FinanceUpdate}&Partial<LegislationActions>;
+type Props={state:GameState;tab:'resumen'|'ingresos'|'gastos'|'indicadores';update?:FinanceUpdate;initialMinistry?:MinistryId};
 
-export function PublicFinance({state,tab,focus,section,update,...actions}:Props) {
+export function PublicFinance({state,tab,update,initialMinistry='hacienda'}:Props) {
   const [selection,setSelection]=useState<keyof typeof periods>('ytd');
-  const [id,setId]=useState<MinistryId>('hacienda');
+  const [id,setId]=useState<MinistryId>(initialMinistry);
   const [expanded,setExpanded]=useState(false);
   const f=state.finance;
   if (!f||!state.territorialEconomy) return null;
-  if (tab==='deuda') return <DebtPanel state={state} meet={actions.onMeet} update={update}/>;
-  if (tab==='impuestos') return <Taxes {...actions as LegislationActions} state={state} focus={focus} section={section}/>;
   const r=reports(state);
   const p=r[selection];
   const current=selection==='ytd';

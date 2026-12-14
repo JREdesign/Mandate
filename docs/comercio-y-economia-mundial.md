@@ -73,4 +73,4 @@ Comercio, turismo e inversión conservan hasta 24 meses y 30 ejercicios cerrados
 
 ## Integración con Hacienda
 
-Las importaciones de bienes sujetas usan el arancel general extracomunitario o el bilateral aplicable. La supresión de la figura suspende ambos. Los servicios, el comercio libre y el intracomunitario quedan exentos. El cierre envía una partida por producto a [Hacienda](hacienda-publica.md). La demanda de consumo final responde al poder adquisitivo y se separa de compras intermedias y turismo. Los acuerdos de Hacienda siguen disponibles desde Ingresos.
+Las importaciones de bienes sujetas usan el arancel general extracomunitario o el bilateral aplicable. La supresión de la figura suspende ambos. Los servicios, el comercio libre y el intracomunitario quedan exentos. El cierre envía una partida por producto a [Hacienda](hacienda-publica.md). La demanda de consumo final responde al poder adquisitivo y se separa de compras intermedias y turismo. Los acuerdos se consultan en **Hacienda → Legislación → Mercados y acuerdos arancelarios**.

@@ -2,18 +2,12 @@
 .hud-finance button{display:grid;gap:.2rem;text-align:left;font-size:10px;line-height:1.15;white-space:nowrap;color:#9eb1c5}
 .hud-finance b{font:600 12px var(--font-mono,monospace);color:#e4cf9f}
 .hud-finance button:hover{color:white;text-decoration:underline}
-.portfolio-treasury.portfolio-window{width:min(100%,61rem);height:min(100%,47rem)}
-.portfolio-treasury .portfolio-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
 .fin-stack,.fin-box{display:grid;min-width:0;gap:.7rem;align-content:start;color:#d4e0ea;font-size:.81rem;line-height:1.45}
 .fin-box{padding:.75rem;background:#111e29;border:1px solid #344655;border-radius:.32rem;margin-bottom:.3rem}
 .fin-box summary{cursor:pointer;color:#ecd299;font-weight:600}
 .fin-box details,.fin-box[open]>summary{padding-block:.32rem}
-.fin-box small,.fin-stack small,.fin-tax small{display:block;color:#a6bacb;font-size:.74rem;line-height:1.4}
-.fin-tax,.fin-pair{display:flex;gap:.6rem;align-items:center;justify-content:space-between;padding:.55rem .1rem;border-bottom:1px solid #30404d}
-.fin-tax{flex-wrap:wrap}
-.fin-tax>div:first-child{flex:1 0 12rem}
-.fin-expanded{flex-basis:100%;padding:.75rem;background:#10202a;min-width:0}
-.fin-expanded .exch-line{margin-top:1rem}
+.fin-box small,.fin-stack small{display:block;color:#a6bacb;font-size:.74rem;line-height:1.4}
+.fin-pair{display:flex;gap:.6rem;align-items:center;justify-content:space-between;padding:.55rem .1rem;border-bottom:1px solid #30404d}
 .fin-pair b{text-align:right;white-space:nowrap}
 .fin-tools{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
 .fin-tools label{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
@@ -46,9 +40,6 @@ button.fin-row:hover,button.fin-row[aria-pressed=true]{background:#263f4c;color:
   [data-testid=top-hud-bar]{zoom:.76;height:calc(var(--hud-bar-height)/.76);overflow-x:auto}
 }
 @media(max-width:46rem){
-  .portfolio-treasury .portfolio-body{grid-template-columns:minmax(0,1fr)}
-  .portfolio-treasury .portfolio-history,.portfolio-treasury .portfolio-tabs svg{display:none}
-  .portfolio-treasury .portfolio-tabs button{font-size:.72rem}
   .fin-dist{grid-template-columns:minmax(0,1fr)}
   .fin-ring{max-width:8rem;margin:auto}
 }

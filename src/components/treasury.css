@@ -1,0 +1,239 @@
+.portfolio-window.treasury-window {
+  --treasury-field: #111d28;
+  --treasury-raised: #1a2a38;
+  --treasury-line: #354b5b;
+  --treasury-gold: #e4c78c;
+  --treasury-ink: #f1ede4;
+  --treasury-muted: #aabccc;
+  --treasury-positive: #8ed3b6;
+  --treasury-negative: #f0a49a;
+  --treasury-chart-gold: #e4b95d;
+  --treasury-chart-teal: #46b7b2;
+  --treasury-chart-violet: #ab83c3;
+  --treasury-chart-blue: #71a0c9;
+  --treasury-chart-slate: #8797a4;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(100%, 62rem);
+  height: min(100%, 51rem);
+  color: var(--treasury-ink);
+  background: radial-gradient(ellipse at 40% 0, #1a2b3a 0, var(--treasury-field) 45%);
+  border-color: #687582;
+  border-top-color: #b6a486;
+}
+
+.portfolio-header.treasury-title {
+  padding: .8rem 3.2rem;
+  border-bottom-color: var(--treasury-line);
+  background: transparent;
+}
+
+.treasury-title h2 {
+  margin: 0;
+  color: var(--treasury-ink);
+  font-size: clamp(1.16rem, 2.4vw, 1.65rem);
+  text-align: center;
+}
+
+.treasury-title h2 svg { flex: 0 0 auto; color: var(--treasury-gold); }
+
+.treasury-scroll {
+  position: relative;
+  overflow: auto;
+  min-width: 0;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-color: #536f82 var(--treasury-field);
+  scrollbar-width: thin;
+  scroll-padding-top: 3.2rem;
+  padding-inline: clamp(.85rem, 2.25vw, 1.8rem);
+}
+
+.treasury-brief { display: grid; gap: .85rem; padding: .9rem 0 .6rem; }
+.treasury-minister { display: flex; align-items: center; gap: 1rem; }
+.treasury-minister .treasury-portrait { flex-basis: 5.3rem; height: 5.65rem; border-radius: .38rem; }
+.treasury-minister-info { display: grid; min-width: 0; gap: .14rem; }
+.treasury-minister-info h3 { color: var(--treasury-gold); font-size: .79rem; font-weight: 720; letter-spacing: .035em; text-transform: uppercase; }
+.treasury-minister-info > strong { color: var(--treasury-ink); font-size: 1.21rem; font-weight: 680; }
+.treasury-minister-metrics { display: flex; flex-wrap: wrap; column-gap: 1rem; color: var(--treasury-muted); font-size: .82rem; }
+.treasury-minister-metrics b { color: var(--treasury-ink); font-weight: 650; }
+.treasury-minister-info .treasury-actions { margin-top: .32rem; }
+
+.treasury-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.treasury-action {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .3rem .6rem;
+  border: 1px solid #8e7853;
+  border-radius: .28rem;
+  background: #e4c78c12;
+  color: var(--treasury-gold);
+  font-size: .8rem;
+  font-weight: 620;
+  line-height: 1.3;
+}
+.treasury-action-quiet { border-color: var(--treasury-line); background: transparent; color: var(--treasury-muted); }
+.treasury-action:is(:hover, :focus-visible, [aria-expanded="true"]) { background: #e4c78c26; border-color: var(--treasury-gold); color: #fae7bc; }
+
+.treasury-assessment {
+  display: grid;
+  gap: .16rem;
+  border: 1px solid #2f4353;
+  border-inline-start: 2px solid #aa8f5e;
+  border-radius: .34rem;
+  background: linear-gradient(110deg, #203140, var(--treasury-raised));
+  padding: .62rem .85rem;
+}
+.treasury-assessment h3 { color: var(--treasury-gold); font-size: .79rem; font-weight: 650; }
+.treasury-assessment :is(blockquote, p) { color: #e8edf0; font-size: .92rem; line-height: 1.45; }
+.treasury-assessment blockquote { font-style: italic; }
+
+.treasury-indicators {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .4rem;
+  text-align: center;
+}
+.treasury-indicators > li { display: grid; align-content: start; justify-items: center; gap: .13rem; padding: .2rem .38rem .35rem; }
+.treasury-indicators > li + li { border-inline-start: 1px solid var(--treasury-line); }
+.treasury-indicators > li > svg { color: var(--treasury-gold); margin-bottom: .14rem; }
+.treasury-indicators li > span { display: grid; place-items: center; min-height: 2em; color: var(--treasury-muted); font-size: .79rem; line-height: 1.15; }
+.treasury-indicators li > strong { display: flex; justify-content: center; align-items: center; gap: .25rem; font-size: clamp(.91rem, 2vw, 1.3rem); font-weight: 700; font-variant-numeric: tabular-nums; }
+.treasury-indicators small { color: var(--treasury-muted); font-size: .71rem; line-height: 1.25; }
+.treasury-window [data-tone="positive"] { color: var(--treasury-positive); }
+.treasury-window [data-tone="warning"] { color: var(--treasury-gold); }
+.treasury-window [data-tone="negative"] { color: var(--treasury-negative); }
+
+.treasury-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid #536a7b;
+  border-radius: .4rem;
+  background: var(--treasury-raised);
+  box-shadow: 0 -.3rem var(--treasury-field), 0 .3rem var(--treasury-field);
+}
+.treasury-tabs button { padding: .52rem .25rem; color: #c3d2df; font-size: .87rem; line-height: 1.25; }
+.treasury-tabs button + button { border-inline-start: 1px solid #536a7b; }
+.treasury-tabs button:first-child { border-radius: .35rem 0 0 .35rem; }
+.treasury-tabs button:last-child { border-radius: 0 .35rem .35rem 0; }
+.treasury-tabs button:is(:hover, :focus-visible) { background: #283d4d; color: #f1eee8; }
+.treasury-tabs button[aria-pressed="true"] { background: #65583e69; color: #f4dba4; box-shadow: inset 0 0 0 1px #a88d5a; }
+.treasury-tabs button:focus-visible { outline-offset: -3px; }
+
+.treasury-pane { display: grid; gap: 1.1rem; min-width: 0; padding-block: .9rem 1.3rem; }
+.treasury-pane h3 { color: var(--treasury-ink); font-size: 1.18rem; font-weight: 680; line-height: 1.25; }
+.treasury-budget { display: grid; gap: .68rem; }
+.treasury-budget-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.35rem; }
+.treasury-budget-chart { min-width: 0; }
+.treasury-budget-chart + .treasury-budget-chart { border-inline-start: 1px solid var(--treasury-line); padding-inline-start: 1.25rem; }
+.treasury-budget-chart figcaption { display: grid; grid-template-columns: 1fr auto; gap: .05rem .4rem; margin-bottom: .68rem; font-size: .94rem; }
+.treasury-budget-chart figcaption span { font-weight: 650; }
+.treasury-budget-chart figcaption strong { color: var(--treasury-gold); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.treasury-budget-chart figcaption small { grid-column: 1 / -1; color: var(--treasury-muted); font-size: .73rem; }
+.treasury-budget-breakdown { display: grid; grid-template-columns: clamp(4.65rem, 9.3vw, 7rem) minmax(0, 1fr); align-items: center; gap: .78rem; }
+.treasury-budget-ring { display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; background: #2a3d4c; }
+.treasury-budget-ring::after { content: ''; width: 58%; aspect-ratio: 1; border-radius: 50%; background: var(--treasury-field); }
+.treasury-budget-breakdown dl { display: grid; gap: .3rem; min-width: 0; font-size: .8rem; line-height: 1.22; }
+.treasury-budget-breakdown dl > div { display: flex; justify-content: space-between; gap: .4rem; }
+.treasury-budget-breakdown dt { display: flex; align-items: center; gap: .4rem; }
+.treasury-budget-breakdown dt i { flex: 0 0 .55rem; height: .55rem; border-radius: .09rem; }
+.treasury-budget-breakdown dd { color: var(--treasury-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.treasury-budget p, .treasury-quiet { color: var(--treasury-muted); font-size: .79rem; line-height: 1.4; }
+
+.treasury-attention { border-top: 1px solid var(--treasury-line); padding-top: .9rem; }
+.treasury-attention h3 { margin-bottom: .6rem; }
+.treasury-notices { display: grid; gap: .67rem; }
+.treasury-notices li { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr); gap: .5rem; }
+.treasury-notices h4 { color: var(--treasury-ink); font-size: .94rem; font-weight: 650; }
+.treasury-notices p { color: #cbd9e3; font-size: .83rem; line-height: 1.4; margin-block: .16rem .26rem; }
+.treasury-link { display: inline-flex; align-items: center; gap: .33rem; color: var(--treasury-gold); font-size: .82rem; text-align: left; }
+.treasury-link:hover { text-decoration: underline; }
+
+.treasury-reports, .treasury-funding, .treasury-laws { display: grid; gap: .58rem; min-width: 0; }
+.treasury-detail {
+  min-width: 0;
+  padding: .5rem .72rem;
+  border: 1px solid var(--treasury-line);
+  border-radius: .32rem;
+  color: #cbd9e3;
+  background: #182734;
+  font-size: .84rem;
+}
+.treasury-detail > summary, .treasury-law-history > summary { cursor: pointer; color: var(--treasury-gold); font-weight: 610; }
+.treasury-detail > div { margin-block: .65rem .16rem; }
+.treasury-detail h3, .treasury-funding h3, .treasury-law-editor h4 { font-size: .93rem; }
+.treasury-detail .fin-row, .treasury-history li { padding-block: .37rem; }
+.treasury-history small, .treasury-law-name small { display: block; color: var(--treasury-muted); font-size: .75rem; }
+
+.treasury-laws { gap: 1.18rem; }
+.treasury-laws h3 { margin-bottom: .4rem; }
+.treasury-law {
+  display: grid;
+  grid-template-columns: 1.23rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .23rem .55rem;
+  padding-block: .58rem;
+  border-top: 1px solid var(--treasury-line);
+  scroll-margin-top: .45rem;
+}
+.treasury-law-icon { color: var(--treasury-gold); margin-top: .12rem; }
+.treasury-law-name strong { font-size: .9rem; font-weight: 650; }
+.treasury-law-history { grid-column: 2 / -1; min-width: 0; color: var(--treasury-muted); font-size: .77rem; }
+.treasury-law-history > div { display: grid; gap: .4rem; padding-top: .4rem; }
+.treasury-law-editor {
+  grid-column: 2 / -1;
+  min-width: 0;
+  margin-top: .4rem;
+  padding: .65rem .75rem;
+  border: 1px solid var(--treasury-line);
+  border-radius: .32rem;
+  background: #172633;
+}
+
+@media (max-width: 47rem) {
+  .treasury-budget-charts { gap: .85rem; }
+  .treasury-budget-chart + .treasury-budget-chart { padding-inline-start: .85rem; }
+  .treasury-budget-breakdown { gap: .55rem; }
+}
+
+@media (min-width: 48rem) and (max-height: 800px) {
+  .portfolio-window-layer.treasury-window-layer { top: calc(var(--hud-bar-height) + 1.55rem); }
+  .portfolio-header.treasury-title { padding-block: .52rem; }
+  .treasury-title h2 { font-size: 1.48rem; }
+  .treasury-brief { gap: .56rem; padding-block: .68rem .4rem; }
+  .treasury-minister .treasury-portrait { flex-basis: 4.6rem; height: 4.85rem; }
+  .treasury-minister-info h3, .treasury-minister-metrics { line-height: 1.22; }
+  .treasury-minister-info > strong { font-size: 1.12rem; line-height: 1.15; }
+  .treasury-minister-info .treasury-action { padding-block: .24rem; }
+  .treasury-assessment { padding-block: .42rem; }
+  .treasury-assessment :is(blockquote, p) { font-size: .88rem; line-height: 1.36; }
+  .treasury-indicators > li { padding-block: .13rem .22rem; }
+  .treasury-indicators > li > svg { width: 21px; height: 21px; margin-bottom: .08rem; }
+  .treasury-indicators li > span { min-height: 1.35em; }
+  .treasury-indicators li > strong { font-size: 1.16rem; }
+  .treasury-pane { padding-block-start: .65rem; }
+  .treasury-budget { gap: .53rem; }
+  .treasury-budget-chart figcaption { margin-bottom: .46rem; }
+  .treasury-budget-breakdown { grid-template-columns: 5.45rem minmax(0, 1fr); }
+}
+
+@media (max-width: 38rem) {
+  .treasury-indicators { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .treasury-indicators > li:nth-child(odd) { border-inline-start: 0; }
+  .treasury-budget-charts { grid-template-columns: minmax(0, 1fr); }
+  .treasury-budget-chart + .treasury-budget-chart { border-inline-start: 0; border-top: 1px solid var(--treasury-line); padding: .75rem 0 0; }
+  .treasury-law { grid-template-columns: 1.05rem minmax(0, 1fr); }
+  .treasury-law > .treasury-actions { grid-column: 2; }
+  .treasury-law-editor { grid-column: 1 / -1; }
+}
+
+@media (max-width: 28rem) {
+  .treasury-minister { gap: .68rem; }
+  .treasury-minister .treasury-portrait { flex-basis: 3.8rem; height: 4.1rem; }
+  .treasury-minister-info > strong { font-size: 1.05rem; }
+  .treasury-minister-info h3 { font-size: .72rem; }
+  .treasury-tabs button { font-size: .79rem; }
+}

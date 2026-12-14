@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { addMonths } from '../game/calendar';
 import { canTakeDirectExecutiveDecision } from '../game/constitution/rules';
 import { byDue, configureCredit, creditors, dueTotal, executeDebt, interestDue, isAid, nextMaturity, quoteDebt, representative,
-  type Creditor, type Operation } from '../game/finance/debt';
+  type Creditor, type Operation, type Request } from '../game/finance/debt';
 import type { GameState } from '../game/types';
 import { Cards, quantity, usd } from './IndicatorCharts';
 import type { FinanceUpdate } from './PublicFinance';
@@ -11,15 +11,17 @@ const labels:Record<Operation,string> = { emisión:'Solicitar financiación', am
   refinanciación:'Refinanciar deuda', asistencia:'Negociar asistencia' };
 const lenders=Object.keys(creditors) as Creditor[];
 
-export function DebtPanel({state,update,meet}:{state:GameState;update?:FinanceUpdate;meet?:(id:string)=>void}) {
+export function DebtPanel({state,update,meet,initialRequest,operationsId,maturitiesId}: {
+  state:GameState;update?:FinanceUpdate;meet?:(id:string)=>void;initialRequest?:Request;operationsId?:string;maturitiesId?:string;
+}) {
   const f=state.finance!;
-  const [kind,setKind]=useState<Operation>('emisión');
-  const [lender,setLender]=useState<Creditor>('nacional');
-  const [choice,setChoice]=useState('');
-  const [amount,setAmount]=useState('1000');
+  const [kind,setKind]=useState<Operation>(initialRequest?.kind ?? 'emisión');
+  const [lender,setLender]=useState<Creditor>(initialRequest?.creditor ?? 'nacional');
+  const [choice,setChoice]=useState(initialRequest?.debtId ?? '');
+  const [amount,setAmount]=useState(initialRequest ? String(initialRequest.amount * 1000) : '1000');
   const [limit,setLimit]=useState(String(f.limit));
   const [automatic,setAutomatic]=useState(f.automatic);
-  const [grant,setGrant]=useState(false);
+  const [grant,setGrant]=useState(!!initialRequest?.grant);
   const [message,setMessage]=useState('');
   const current=f.debts.filter(d=>d.principal>0).sort(byDue);
   const debt=current.find(d=>d.id===choice)??current[0];
@@ -39,7 +41,7 @@ export function DebtPanel({state,update,meet}:{state:GameState;update?:FinanceUp
       ['Confianza',quantity(f.confidence)+'/100','Afecta al coste y al crédito'],
       ['Pagos vencidos',usd(f.current.arrears+f.current.overdue),f.distress+' meses de tensión'],
     ]}/>
-    <section className="fin-box"><h3>Operaciones del Tesoro</h3>
+    <section className="fin-box" id={operationsId} tabIndex={operationsId ? -1 : undefined}><h3>Operaciones del Tesoro</h3>
       <div className="fin-tools">
         <select className="civic-select" aria-label="Actuación financiera" value={kind} onChange={e=>{
           const k=e.target.value as Operation;setKind(k);setGrant(false);setLender(k==='asistencia'?'fondo':'nacional');setMessage('');
@@ -66,7 +68,7 @@ export function DebtPanel({state,update,meet}:{state:GameState;update?:FinanceUp
           onClick={()=>update?.(s=>configureCredit(s,automatic,+limit))}>Aplicar límite</button></div>
       <small>Vigente · {f.automatic?quantity(f.limit)+' % del PIB al mes':'Desactivada'}. Sujeto a oferta. Se priorizan nóminas y prestaciones, atrasos, intereses y vencimientos antes de otros servicios.</small>
     </section>
-    <h3>Acreedores y vencimientos</h3>
+    <h3 id={maturitiesId} tabIndex={maturitiesId ? -1 : undefined}>Acreedores y vencimientos</h3>
     {lenders.map(id=>{
       const actor=representative(state,id);
       const debts=f.debts.filter(d=>d.creditor===id).sort(byDue);

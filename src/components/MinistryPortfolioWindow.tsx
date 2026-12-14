@@ -1,4 +1,4 @@
-import { PublicFinance, Funding, financeTabs, type FinanceUpdate } from './PublicFinance';
+import { Funding, type FinanceUpdate } from './PublicFinance';
 import { economicPortfolios, MinistryMarket } from './ExchangePanels';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Briefcase, ChartColumn, ChevronDown, ClipboardList, FileText, HardHat, Leaf, PieChart, X, Zap, Cpu } from 'lucide-react';
@@ -9,7 +9,7 @@ import { lawMatchesMinistry, ministryActivity, ministryBudget } from '../game/mi
 import { directorPostId, MINISTRY_PROFILES, sectionForLaw } from '../game/ministrySections';
 import type { AppointmentTarget, BillRecord, GameState } from '../game/types';
 import { ministryManagement } from '../game/policyExecution';
-import { MeasureEditor, type LegislationActions } from './CivicWorkspace';
+import type { LegislationActions } from './CivicWorkspace';
 import { ContactPortrait } from './ContactPortrait';
 import { Explain } from './Explain';
 import { renderMinistryIcon } from './MinistryDock';
@@ -22,6 +22,8 @@ import { ConstructionPanel, type ConstructionControls, type ConstructionFocus } 
 import { MinistryBusinesses, type BusinessNavigation } from './EnterprisePanels';
 import { ACTIVITIES, ACTIVITY_BY_ID } from '../game/economy/activities';
 import { TransportConstruction } from './TransportConstruction';
+import { LawDossier } from './LawDossier';
+import { TreasuryWindow } from './TreasuryWindow';
 
 const TABS = [
   { id: 'legislacion', label: 'Legislación', Icon: FileText },
@@ -29,7 +31,7 @@ const TABS = [
   { id: 'construccion', label: 'Construcción', Icon: HardHat },
   { id: 'operaciones', label: 'Operaciones', Icon: ClipboardList },
 ] as const;
-type PortfolioTab = (typeof financeTabs)[number]['id'] | (typeof TABS)[number]['id'] | 'economia' | 'physical' | 'empresas' | 'mercados';
+type PortfolioTab = (typeof TABS)[number]['id'] | 'economia' | 'physical' | 'empresas' | 'mercados';
 const PHYSICAL_TABS = {
   industria: { label: 'Energía y extracción', Icon: Zap, Panel: IndustryResources },
   'medio-ambiente': { label: 'Indicadores ambientales', Icon: Leaf, Panel: EnvironmentalIndicators },
@@ -94,6 +96,7 @@ interface MinistryPortfolioProps extends LegislationActions {
   ministryId: MinistryId;
   focusLawId?: string;
   onPickCandidate: (target: AppointmentTarget) => void;
+  onScheduleMeeting: (id: string) => void;
   onClose: () => void;
   onOpenRegionEconomy?: (id: string) => void;
   physicalNavigation?: PhysicalNavigation;
@@ -102,18 +105,27 @@ interface MinistryPortfolioProps extends LegislationActions {
   businessNavigation?: BusinessNavigation;
 }
 
-export function MinistryPortfolioWindow({ ministryId, onFinanceAction, focusLawId, onPickCandidate, onOpenRegionEconomy, physicalNavigation, constructionControls, constructionFocus, businessNavigation, onClose, ...actions }: MinistryPortfolioProps) {
+export function MinistryPortfolioWindow({ onScheduleMeeting, ...props }: MinistryPortfolioProps) {
+  if (props.ministryId === 'hacienda' && props.state.finance && props.state.territorialEconomy) {
+    const { state, focusLawId, onFinanceAction, onPropose, onWithdraw, onMeet, onAdvance, onArticle, onPickCandidate, onClose, businessNavigation } = props;
+    return <TreasuryWindow state={state} focusLawId={focusLawId} onFinanceAction={onFinanceAction}
+      onPropose={onPropose} onWithdraw={onWithdraw} onMeet={onMeet} onAdvance={onAdvance} onArticle={onArticle}
+      onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onClose={onClose} businessNavigation={businessNavigation} />;
+  }
+  return <GeneralPortfolioWindow {...props} />;
+}
+
+function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusLawId, onPickCandidate, onOpenRegionEconomy, physicalNavigation, constructionControls, constructionFocus, businessNavigation, onClose, ...actions }: Omit<MinistryPortfolioProps, 'onScheduleMeeting'>) {
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const { state, onMeet } = actions;
   const [sectionId, setSectionId] = useState<string | undefined>(() => focusLawId ? sectionForLaw(ministryId, focusLawId)?.id : undefined);
   const businessFocus = focusLawId && ACTIVITY_BY_ID[focusLawId.split('/').at(-1)!]?.ministry === ministryId ? focusLawId : undefined;
   const hasBusinesses = state.enterprises && businessNavigation && ACTIVITIES.some(activity => activity.ministry === ministryId);
-  const treasury = ministryId==='hacienda' && !!state.finance;
-  const [tab, setTab] = useState<PortfolioTab>(treasury ? (focusLawId?'impuestos':'resumen') : constructionFocus?.tab ?? (businessFocus && hasBusinesses ? 'empresas' : 'legislacion'));
+  const [tab, setTab] = useState<PortfolioTab>(constructionFocus?.tab ?? (businessFocus && hasBusinesses ? 'empresas' : 'legislacion'));
   const economyLabel = state.territorialEconomy && ministryEconomyLabel(ministryId);
   const physical = state.territorialEconomy?.resources && physicalNavigation
     ? PHYSICAL_TABS[ministryId as keyof typeof PHYSICAL_TABS] : undefined;
-  const tabs = treasury ? financeTabs : [...TABS,
+  const tabs = [...TABS,
     ...(businessNavigation&&economicPortfolios.includes(ministryId)?[{id:'mercados' as const,label:'Mercados',Icon:ChartColumn}]:[]),
     ...(economyLabel ? [{ id: 'economia' as const, label: economyLabel, Icon: ChartColumn }] : []),
     ...(hasBusinesses ? [{ id: 'empresas' as const, label: 'Empresas', Icon: Briefcase }] : []),
@@ -171,7 +183,7 @@ export function MinistryPortfolioWindow({ ministryId, onFinanceAction, focusLawI
         data-testid="ministry-portfolio-window"
         onPointerDown={event => event.stopPropagation()}
         onWheel={event => event.stopPropagation()}
-        className={'civic portfolio-window'+(treasury?' portfolio-treasury':'')}
+        className="civic portfolio-window"
       >
         <header className="portfolio-header" {...dragHandle}>
           <h2 id={titleId}>{renderMinistryIcon(ministryId, 'size-5')} {ministryTitle}</h2>
@@ -213,10 +225,7 @@ export function MinistryPortfolioWindow({ ministryId, onFinanceAction, focusLawI
               const postId = directorPostId(ministryId, section.id);
               const director = state.civic.contacts.find(contact => contact.postId === postId);
               const selected = sectionId === section.id;
-              const toggle = () => {
-                setSectionId(current => current === section.id ? undefined : section.id);
-                if (treasury) setTab(section.id==='tesoro'?'deuda':section.id==='presupuestos'?'gastos':'impuestos');
-              };
+              const toggle = () => setSectionId(current => current === section.id ? undefined : section.id);
               return <li key={section.id}>
                 {director ? <>
                   <button type="button" className="portfolio-section-filter" aria-pressed={selected} aria-label={section.name} onClick={toggle}>
@@ -259,12 +268,6 @@ export function MinistryPortfolioWindow({ ministryId, onFinanceAction, focusLawI
           </aside>
 
           <div className="portfolio-content" ref={content} role="region" tabIndex={0} aria-label={tabs.find(item => item.id === tab)?.label}>
-            {treasury && <PublicFinance key={tab+String(sectionId)} {...actions} focus={focusLawId} tab={tab} update={onFinanceAction}
-              section={sectionId} />}
-            {treasury && tab==='ingresos' && businessNavigation && <details className="fin-box">
-              <summary>Mercados y acuerdos arancelarios</summary>
-              <MinistryMarket state={state} ministry="hacienda" navigation={businessNavigation}/>
-            </details>}
             {tab === 'legislacion' && <>
               <h3>Leyes disponibles</h3>
               {laws.length ? <ul className="portfolio-laws">
@@ -283,7 +286,7 @@ export function MinistryPortfolioWindow({ ministryId, onFinanceAction, focusLawI
                       <ChevronDown size={16} aria-hidden="true" />
                     </button>
                     {expanded && <div className="portfolio-law-editor">
-                      <MeasureEditor {...actions} lawId={law.id} />
+                      <LawDossier {...actions} lawId={law.id} onClose={() => setOpenLawId(undefined)} />
                     </div>}
                   </li>;
                 })}

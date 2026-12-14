@@ -1050,6 +1050,7 @@ export default function App() {
               onArticle={handleOpenConstitution}
               onWithdraw={handleWithdrawBill}
               onMeet={handleMeet}
+              onScheduleMeeting={id => openAppointmentAgenda(id)}
               onPickCandidate={handlePickCandidate}
               onOpenRegionEconomy={handleOpenRegionEconomy}
               constructionControls={{ update: setGameState, selectPoint: selectConstructionPoint, showDraft: setConstructionDraft,

@@ -62,7 +62,7 @@ Se registra el destino de las actuaciones que lo tienen, incluidas las ayudas em
 
 ## 10. Interfaz
 
-Hay tres accesos desde la barra y cinco pestañas en Hacienda. **Resumen** incluye la conciliación y el libro reciente. **Ingresos** y **Gastos** usan diagramas de anillo, importes y porcentajes redondeados de forma acumulativa. **Impuestos** comparte editor e historial legislativo. **Deuda pública** presenta los términos y la variación de caja y principal antes de confirmar. Se conserva el acceso a mercados en Ingresos y a las demás leyes de Hacienda en Impuestos.
+En la interfaz de la Fase 8, los tres accesos desde la barra abrían una cartera de cinco pestañas. La revisión posterior reúne las mismas consultas y actuaciones en **Resumen**, **Legislación** y **Financiación**. [Navegación vigente](interfaz.md#hacienda-y-navegación-financiera).
 
 **Indicadores → Finanzas públicas** permite comparar ingresos, gastos, saldo, deuda, caja, intereses y presión fiscal con los periodos compartidos. El desglose de las 17 carteras procede de los mismos cierres. Los controles que comprometen fondos comprueban la autoridad también en el motor.
 
