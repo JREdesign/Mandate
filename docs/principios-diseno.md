@@ -2,6 +2,18 @@
 
 Estos principios orientan el desarrollo de los sistemas descritos en el [modelo de simulación](simulacion.md). Los estados de desarrollo y las decisiones vigentes se registran en el [roadmap](roadmap.md) y el [registro de decisiones](decisiones.md).
 
+## Trazabilidad de los datos y explicaciones contextuales
+
+**Principio básico y permanente: todo dato relevante que ve el jugador debe permitirle comprender de dónde procede y por qué tiene ese valor.**
+
+La explicación contextual mediante tooltip al pasar el ratón forma parte del diseño fundamental de Mandate, no es un complemento opcional. Aplicarla a los indicadores, cifras, porcentajes, tendencias y modificadores relevantes de todos los sistemas, sin sobrecargar las ventanas con información permanente. Mostrar la procedencia de la cifra, su unidad y periodo cuando corresponda, y los factores que realmente intervienen en el resultado.
+
+Si el motor calcula un valor mediante contribuciones aditivas, mostrar su base y los ajustes positivos y negativos que reconcilian el resultado. Si emplea ponderaciones, multiplicadores, límites o evolución temporal, explicar el cálculo real sin fingir una suma. Distinguir el nivel actual, las causas de su cambio y las previsiones; identificar estimaciones y datos heredados. No revelar información oculta que el jugador no deba conocer.
+
+Las explicaciones deben derivarse del mismo cálculo o registro del motor que proporciona la cifra: nunca inventar desgloses, atribuciones o fórmulas paralelas en la interfaz. Si no es posible atribuir exactamente un cambio, exponer únicamente lo justificable e identificar la limitación.
+
+El tooltip será breve, legible, coherente con la estética del juego y accesible sin abrir otra ventana. Reutilizar un patrón común. Exigir esta trazabilidad al diseñar, implementar y validar indicadores nuevos o modificados, e incorporarla progresivamente a los existentes al trabajar cada sistema. No implica una reescritura masiva inmediata de todas las pantallas. [Cuaderno de diseño, sección 23](mandate-brainstorming-poder-territorio-identidad.md#23-tooltips-explicativos-y-trazabilidad-de-los-indicadores).
+
 ## Transformación territorial
 
 Al volver a un territorio tras años de partida, el jugador debe poder reconocer cómo han cambiado sus ciudades, industrias, infraestructuras, economía, población y sociedad. Representa las transformaciones acumuladas en el mapa y las series históricas con el detalle adecuado a cada entidad. Las obras de escala estratégica tienen una localización y las ordinarias se reflejan en los agregados territoriales. [Visión](vision.md) · [Atlas](mapa.md)
@@ -91,7 +103,7 @@ Cada fase de desarrollo debe responder estas preguntas en el diseño y retomarla
 6. ¿Qué acontecimientos pueden generar cobertura mediática?
 7. ¿Qué repercusiones sociales, políticas o internacionales pueden producirse?
 8. ¿Qué consecuencias relevantes podrían mantenerse en la memoria política?
-9. ¿Cómo se explicarán las causas y consecuencias al jugador?
+9. ¿Cómo se explicarán las causas y consecuencias al jugador? ¿Permite cada dato relevante nuevo o modificado consultar su origen y los factores reales de su valor mediante un tooltip?
 10. ¿Cómo se equilibra la profundidad con la facilidad de gestión?
 11. ¿Cómo se evita duplicar efectos o mantener fuentes paralelas para los mismos datos?
 12. ¿Qué está implementado y qué depende de sistemas futuros?
