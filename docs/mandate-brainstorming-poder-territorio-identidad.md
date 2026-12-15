@@ -70,6 +70,7 @@ La evolución de una campaña se debe poder apreciar en el mapa y en la historia
 - **Historia emergente.** Combinar decisiones, iniciativa autónoma, evolución de los sistemas y acontecimientos aleatorios nacionales e internacionales.
 - **Simulación asimétrica.** Profundidad máxima en el país jugable; simulación agregada y autónoma del resto del mundo.
 - **Comprensibilidad.** Indicadores visuales, causas identificables y acceso progresivo al detalle.
+- **Trazabilidad de los datos.** Todo dato relevante que ve el jugador debe permitirle comprender de dónde procede y por qué tiene ese valor, mediante explicaciones contextuales al pasar el ratón. Es un principio básico permanente, no un añadido opcional. Véanse la sección 23 y los [principios permanentes](principios-diseno.md#trazabilidad-de-los-datos-y-explicaciones-contextuales).
 - **Libertad de transformación.** Los resultados no deben quedar predeterminados por la ideología, el régimen político o las condiciones iniciales de una región.
 
 ### 1.3. Principios nuevos para consolidar
@@ -1081,7 +1082,7 @@ La peculiaridad del colectivo militar es que un deterioro extremo del respaldo, 
 
 ## 23. Tooltips explicativos y trazabilidad de los indicadores
 
-**Acordado el 15 de diciembre de 2026. Principio transversal de interfaz y simulación, pendiente de desarrollo progresivo.** Inspirado en la consulta contextual de datos de Crusader Kings. Los indicadores relevantes de Mandate deben permitir al jugador conocer, al pasar el ratón, de dónde procede su valor y qué factores lo modifican, sin llenar las ventanas de información permanente ni obligar a abrir otras consultas.
+**Acordado el 15 de diciembre de 2026. Principio básico y permanente de Mandate, de cumplimiento obligatorio en nuevos indicadores o modificaciones y de aplicación progresiva a los existentes.** Inspirado en la consulta contextual de datos de Crusader Kings. Los indicadores relevantes de Mandate deben permitir al jugador conocer, al pasar el ratón, de dónde procede su valor y qué factores lo modifican, sin llenar las ventanas de información permanente ni obligar a abrir otras consultas.
 
 Ejemplo indicado por Jorge para el apoyo militar: contribución favorable del ministro de Defensa, leyes recientes favorables, malas relaciones con personalidades militares y una derrota militar reciente cuando existan conflictos. Mostrar los aportes positivos y negativos con su causa y magnitud cuando el motor permita atribuirlos. Ejemplo puramente ilustrativo: base 60, ministro +20, leyes +10, relaciones −10, derrota −30, resultado 50. No son valores ni fórmula aprobados.
 
