@@ -21,4 +21,27 @@ export function matured(d: Debt,date: string) {
 
 export const byDue = (a: Debt,b: Debt) => nextMaturity(a).localeCompare(nextMaturity(b)) || a.id.localeCompare(b.id);
 export const dueTotal = (debts: Debt[], date: string) => sum(debts.map(d=>matured(d,date)));
-export const interestDue = (debts: Debt[]) => sum(debts.map(d=>d.rate*d.principal/1200));
+export const monthlyDebtInterest = (principal: number, rate: number) => principal * rate / 1200;
+export const interestDue = (debts: Debt[]) => sum(debts.map(debt => monthlyDebtInterest(debt.principal, debt.rate)));
+
+export const openObligation = (debt: Debt) => debt.principal > 0 || debt.unpaid > 0;
+
+/** Ordinary amounts falling due at each monthly close, at current contractual terms. */
+export function debtCalendar(debts: Debt[], date: string, offset = 0, count = 12) {
+  const start = date.slice(0, 7) + '-01';
+  const active = debts.filter(debt => debt.principal > 0);
+  return Array.from({ length: count }, (_, index) => {
+    const elapsed = offset + index;
+    const close = addMonths(start, elapsed + 1);
+    const before = elapsed ? addMonths(start, elapsed) : date;
+    let principal = 0;
+    let interest = 0;
+    for (const debt of active) {
+      const alreadyDue = matured(debt, before);
+      principal += Math.max(0, matured(debt, close) - alreadyDue);
+      const balance = elapsed ? Math.max(0, debt.principal - alreadyDue) : debt.principal;
+      interest += monthlyDebtInterest(balance, debt.rate);
+    }
+    return { date: close, principal, interest, total: principal + interest };
+  }).filter(payment => payment.total > 1e-8);
+}

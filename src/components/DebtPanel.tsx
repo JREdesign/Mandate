@@ -1,84 +1,136 @@
-import { useState } from 'react';
-import { addMonths } from '../game/calendar';
-import { canTakeDirectExecutiveDecision } from '../game/constitution/rules';
-import { byDue, configureCredit, creditors, dueTotal, executeDebt, interestDue, isAid, nextMaturity, quoteDebt, representative,
-  type Creditor, type Operation, type Request } from '../game/finance/debt';
+import { useState, type ReactNode } from 'react';
+import { ArrowUpRight, BadgePercent, Banknote, BookOpen, CalendarDays, CalendarPlus, Landmark, Settings2, ShieldCheck, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { isAvailableInterlocutor, isMeetingSlotOpen } from '../game/appointments';
+import { fiscalMonthLabel } from '../game/finance/history';
+import { creditorIds, creditors, representative, type Creditor } from '../game/finance/credit';
+import { principal } from '../game/finance/ledger';
+import { debtCalendar, interestDue } from '../game/finance/maturities';
+import { relationshipExplanation } from '../game/opinions';
 import type { GameState } from '../game/types';
-import { Cards, quantity, usd } from './IndicatorCharts';
+import { ContactPortrait } from './ContactPortrait';
+import { annualRate, debtDate, signedNumber } from './DebtFacts';
+import { Explain, ModifierRows } from './Explain';
+import { quantity } from './IndicatorCharts';
 import type { FinanceUpdate } from './PublicFinance';
+import { AutomaticCreditWindow, CreditorLoans, DebtCalendarWindow } from './TreasuryDebtDialogs';
+import { exactUsd } from './treasuryFigures';
+import './treasuryDebt.css';
 
-const labels:Record<Operation,string> = { emisión:'Solicitar financiación', amortización:'Devolver deuda',
-  refinanciación:'Refinanciar deuda', asistencia:'Negociar ayuda' };
-const lenders=Object.keys(creditors) as Creditor[];
+type OpenWindow = { kind: 'calendar' | 'configuration' } | { kind: 'loans'; creditor: Creditor };
 
-export function DebtPanel({state,update,meet,initialRequest,operationsId,maturitiesId}: {
-  state:GameState;update?:FinanceUpdate;meet?:(id:string)=>void;initialRequest?:Request;operationsId?:string;maturitiesId?:string;
+function FinanceIndicator({ icon: Icon, label, value, unit, note, detail, tone }: {
+  icon: LucideIcon; label: string; value: string; unit?: string; note?: string; detail: ReactNode; tone?: 'problem' | 'risk' | 'opportunity';
 }) {
-  const f=state.finance!;
-  const [kind,setKind]=useState<Operation>(initialRequest?.kind ?? 'emisión');
-  const [lender,setLender]=useState<Creditor>(initialRequest?.creditor ?? 'nacional');
-  const [choice,setChoice]=useState(initialRequest?.debtId ?? '');
-  const [amount,setAmount]=useState(initialRequest ? String(initialRequest.amount * 1000) : '1000');
-  const [limit,setLimit]=useState(String(f.limit));
-  const [automatic,setAutomatic]=useState(f.automatic);
-  const [grant,setGrant]=useState(!!initialRequest?.grant);
-  const [message,setMessage]=useState('');
-  const current=f.debts.filter(d=>d.principal>0).sort(byDue);
-  const debt=current.find(d=>d.id===choice)??current[0];
-  const pay=kind==='amortización',refi=kind==='refinanciación',aid=kind==='asistencia';
-  const creditor=pay&&debt ? debt.creditor as Creditor : lender;
-  const transfer=grant && aid && creditor==='fondo';
-  const request={kind,creditor,grant:transfer,amount:Number(amount)/1000,debtId:debt?.id};
-  const offer=quoteDebt(state,request);
-  const canAct=canTakeDirectExecutiveDecision(state);
-  const year=f.monthly.slice(-12);
-  return <div className="fin-stack">
-    <Cards items={[
-      ['Deuda pendiente',usd(f.current.debt),quantity(state.nations[state.playerNationId].debtRatio,2)+' % del PIB'],
-      ['Interés medio',f.current.debt?quantity(interestDue(current)*1200/f.current.debt,2)+' %':'—','Tipo anual medio de la deuda'],
-      ['Intereses pagados',year.length?usd(year.reduce((n,p)=>n+p.interestPaid,0)):'—',
-        year.length?year.length+(year.length===1?' mes cerrado':' meses cerrados'):'Sin cierres de campaña'],
-      ['A pagar en 3 meses',usd(dueTotal(current,addMonths(state.currentDate,3))),'Incluye deudas atrasadas'],
-      ['Confianza de los prestamistas',quantity(f.confidence)+'/100','Afecta al coste de pedir prestado'],
-      ['Pagos vencidos',usd(f.current.arrears+f.current.overdue),f.distress+' meses de tensión'],
-    ]}/>
-    <section className="fin-box" id={operationsId} tabIndex={operationsId ? -1 : undefined}><h3>Operaciones del Tesoro</h3>
-      <div className="fin-tools">
-        <select className="civic-select" aria-label="Actuación financiera" value={kind} onChange={e=>{
-          const k=e.target.value as Operation;setKind(k);setGrant(false);setLender(k==='asistencia'?'fondo':'nacional');setMessage('');
-        }}>{Object.entries(labels).map(([k,label])=><option key={k} value={k}>{label}</option>)}</select>
-        {(pay||refi)&&<select className="civic-select" aria-label="Deuda pendiente" value={debt?.id??''} onChange={e=>setChoice(e.target.value)}>
-          {current.map(d=><option key={d.id} value={d.id}>{d.id} · {nextMaturity(d)} · {quantity(d.rate,2)} % · {usd(d.principal)}</option>)}</select>}
-        {!pay&&<select className="civic-select" aria-label="Quién presta el dinero" value={lender} onChange={e=>setLender(e.target.value as Creditor)}>
-          {lenders.filter(c=>isAid(c)===aid).map(c=><option key={c} value={c}>{creditors[c].name}</option>)}</select>}
-        {aid&&creditor==='fondo'&&<label><input type="checkbox" checked={grant} onChange={e=>setGrant(e.target.checked)}/>Ayuda sin devolución</label>}
-        <label>Millones USD <input type="number" min={0} step="any" value={amount} onChange={e=>setAmount(e.target.value)}/></label>
+  return <li>
+    <Icon size={22} aria-hidden="true" />
+    <span>{label}</span>
+    <Explain title={label} content={detail}><strong className="treasury-indicator-value" data-tone={tone}>{value}
+      {unit && <span className="debt-unit">{unit}</span>}
+    </strong></Explain>
+    {note && <small>{note}</small>}
+  </li>;
+}
+
+function FinancingSummary({ state }: { state: GameState }) {
+  const { current, debts, confidence, creditAssessment, monthly } = state.finance!;
+  const average = current.debt > 0 ? interestDue(debts) * 1200 / current.debt : undefined;
+  const next = debtCalendar(debts, state.currentDate, 0, 1)[0];
+  const late = current.arrears + current.overdue;
+  const matchingAssessment = creditAssessment?.value === confidence ? creditAssessment : undefined;
+  return <ul className="treasury-indicators financing-indicators" data-arrears={late > 0} aria-label="Situación de la deuda pública">
+    <FinanceIndicator icon={Landmark} label="Deuda pendiente" value={quantity(current.debt * 1000)} unit="M USD" detail={<span className="tooltip-copy">
+      {exactUsd(current.debt)} al {debtDate(state.currentDate)}. Suma del principal de todas las obligaciones. Los intereses se registran aparte.
+    </span>} />
+    <FinanceIndicator icon={BadgePercent} label="Interés medio" value={average === undefined ? '—' : annualRate(average)} detail={<span className="tooltip-copy">
+      {average === undefined ? 'Sin principal pendiente con el que calcular el tipo medio.'
+        : `Media de los tipos anuales ponderada por el principal pendiente de cada préstamo. Al saldo actual le corresponden ${exactUsd(interestDue(debts))} de intereses al mes.`}
+    </span>} />
+    <FinanceIndicator icon={ShieldCheck} label="Confianza de los prestamistas" value={`${quantity(confidence, 2)} / 100`}
+      tone={confidence < 42 ? 'risk' : undefined} detail={matchingAssessment ? <>
+        <span className="tooltip-copy">Evaluación de {fiscalMonthLabel(matchingAssessment.date).toLowerCase()}. Objetivo de {quantity(matchingAssessment.target, 2)} sobre 100.</span>
+        <span className="treasury-tooltip-row">Base <b>{matchingAssessment.base}</b></span>
+        {matchingAssessment.factors.filter(factor => factor.value !== 0).map(factor => <span className="treasury-tooltip-row" key={factor.label}>
+          {factor.label}<b>{signedNumber(factor.value)}</b>
+        </span>)}
+        <span className="tooltip-copy">Pondera la confianza anterior ({quantity(matchingAssessment.previous, 2)}) al {quantity((1 - matchingAssessment.targetWeight) * 100, 0)} % y el objetivo al {quantity(matchingAssessment.targetWeight * 100, 0)} %.</span>
+      </> : <span className="tooltip-copy">{monthly.length ? 'Nivel registrado en la partida.' : 'Confianza de apertura del escenario.'} Al cierre se ajusta según crecimiento, estabilidad, endeudamiento, ingresos, intereses, saldo e impagos.</span>} />
+    <FinanceIndicator icon={CalendarDays} label="Próximo pago de deuda" value={next ? quantity(next.total * 1000) : '—'} unit={next && 'M USD'} note={next && debtDate(next.date)}
+      detail={<span className="tooltip-copy">{next ? `${debtDate(next.date)}. ${exactUsd(next.principal)} de principal que vence y ${exactUsd(next.interest)} de intereses al saldo actual. Los atrasos anteriores se consultan aparte.`
+        : 'No hay un pago ordinario programado para el próximo cierre.'}</span>} />
+    {late > 0 && <FinanceIndicator icon={TriangleAlert} label="Pagos atrasados" value={quantity(late * 1000)} unit="M USD" tone="problem" detail={<>
+      <span className="tooltip-copy">Importes exigibles al {debtDate(state.currentDate)}.</span>
+      <span className="treasury-tooltip-row">Gastos e intereses impagados <b>{exactUsd(current.arrears)}</b></span>
+      <span className="treasury-tooltip-row">Principal vencido <b>{exactUsd(current.overdue)}</b></span>
+    </>} />}
+  </ul>;
+}
+
+function CreditorCard({ state, creditor, id, meet, schedule, onLoans }: {
+  state: GameState; creditor: Creditor; id: string; meet: (id: string) => void; schedule: (id: string) => void; onLoans: () => void;
+}) {
+  const { name, type } = creditors[creditor];
+  const actor = representative(state, creditor);
+  const opinion = actor && actor.id !== state.constitution.playerPersonId ? relationshipExplanation(state, actor) : undefined;
+  const amount = principal(state.finance!.debts.filter(debt => debt.creditor === creditor));
+  const hasMeeting = actor && state.agenda.some(event => event.meeting?.personId === actor.id &&
+    (event.status === 'active' || event.status === 'pending' || event.status === 'proposed' && isMeetingSlotOpen(state, event.date, event.meeting.slot)));
+  const role = actor?.role.startsWith(`${name} · `) ? actor.role.slice(name.length + 3) : 'Representante de la entidad';
+  return <article className="creditor-card" id={id} tabIndex={-1} aria-label={name}>
+    <div className="creditor-person">
+      {actor ? <button className="creditor-portrait" type="button" aria-label={`Ver ficha de ${actor.name}`} onClick={() => meet(actor.id)}>
+        <ContactPortrait person={actor} state={state} />
+      </button> : <span className="creditor-portrait creditor-vacancy"><Landmark size={26} aria-hidden="true" /></span>}
+      <div>
+        <h4>{name}</h4>
+        {actor ? <><button type="button" className="creditor-name" onClick={() => meet(actor.id)}>{actor.name}<ArrowUpRight size={13} aria-hidden="true" /></button>
+          <p>{role}</p></> : <p>Representación vacante</p>}
       </div>
-      <p>Disponible hasta {usd(offer.limit)} · {transfer?'Sin intereses ni devolución':pay?'Sin penalización':quantity(offer.rate,2)+' % anual · '+offer.term+' meses · Intereses estimados '+usd(offer.cost)}</p>
-      <p>Caja {usd(f.current.cash)} → {usd(f.current.cash+offer.delta)} · Deuda pendiente {usd(f.current.debt)} → {usd(f.current.debt+offer.debtDelta)}</p>
-      <small>{transfer?'Ayuda para pagar atrasos. Hasta el 0,15 % del PIB, una vez cada doce meses.':aid?'Préstamo de emergencia que tendrás que devolver. Se puede negociar una vez al año.':refi?'Cambias la deuda por un préstamo del mismo importe. Aún tendrás que pagar los intereses atrasados.':pay?'Usas dinero de la caja para reducir la deuda. La devolución se registra aparte de los gastos.':'Pagas intereses cada mes y devuelves el préstamo al final. La oferta depende de la confianza y los ingresos del país.'}</small>
-      <div className="fin-tools"><button className="civic-primary" disabled={!!offer.error||!update} onClick={()=>{
-        update?.(s=>executeDebt(s,request));setMessage(labels[kind]+' · '+usd(request.amount)+' · '+state.currentDate);
-      }}>Confirmar operación</button><small>{offer.error}</small></div>
-      {message&&<p role="status">{message}</p>}
+      <div className="creditor-figures">
+        <div><small>Deuda pendiente</small><Explain title="Deuda con esta entidad" content={<span className="tooltip-copy">
+          {exactUsd(amount)} de principal al {debtDate(state.currentDate)}. {type}.
+        </span>}><strong>{quantity(amount * 1000)} <span className="debt-unit">M USD</span></strong></Explain></div>
+        {opinion && <div><small>Relación contigo</small><Explain title="Relación personal" content={<ModifierRows modifiers={opinion.modifiers} />}>
+          <strong data-tone={opinion.value >= 60 ? 'opportunity' : opinion.value < 40 ? 'problem' : undefined}>{quantity(opinion.value)} / 100</strong>
+        </Explain></div>}
+      </div>
+    </div>
+    <div className="treasury-actions">
+      <button type="button" className="treasury-action" aria-label={`Préstamos de ${name}`} aria-haspopup="dialog" onClick={onLoans}>
+        <BookOpen size={16} aria-hidden="true" />Préstamos
+      </button>
+      {isAvailableInterlocutor(state, actor) && <button type="button" className="treasury-action creditor-meeting" onClick={() => hasMeeting ? meet(actor.id) : schedule(actor.id)}>
+        <CalendarPlus size={16} aria-hidden="true" />{hasMeeting ? 'Consultar reunión' : 'Solicitar reunión'}
+      </button>}
+    </div>
+  </article>;
+}
+
+export function DebtPanel({ state, update, meet, schedule, anchor, initialCalendar }: {
+  state: GameState; update?: FinanceUpdate; meet: (id: string) => void; schedule: (id: string) => void; anchor: string; initialCalendar?: boolean;
+}) {
+  const [dialog, setDialog] = useState<OpenWindow | undefined>(() => initialCalendar ? { kind: 'calendar' } : undefined);
+  const close = () => setDialog(undefined);
+  const finance = state.finance!;
+  return <div className="treasury-financing">
+    <FinancingSummary state={state} />
+    <section className="treasury-creditors" aria-labelledby={anchor}>
+      <div className="treasury-section-head">
+        <h3 id={anchor} tabIndex={-1}>Acreedores del Estado</h3>
+        <div className="treasury-actions">
+          <button type="button" className="treasury-action" aria-haspopup="dialog" onClick={() => setDialog({ kind: 'calendar' })}>
+            <CalendarDays size={16} aria-hidden="true" />Calendario de pagos
+          </button>
+          <Explain title="Financiación automática" focusable={false} content={<span className="tooltip-copy">
+            {finance.automatic ? `Activa · límite de ${quantity(finance.limit, 2)} % del PIB al mes.` : 'Desactivada.'} Consulta o ajusta el crédito de liquidez del Tesoro.
+          </span>}><button type="button" className="treasury-action" aria-label="Configurar financiación automática" aria-haspopup="dialog"
+            onClick={() => setDialog({ kind: 'configuration' })}><Settings2 size={17} aria-hidden="true" /></button></Explain>
+        </div>
+      </div>
+      <div className="creditor-grid">{creditorIds.map(creditor => <CreditorCard key={creditor} creditor={creditor} state={state}
+        id={`${anchor}-${creditor}`} meet={meet} schedule={schedule} onLoans={() => setDialog({ kind: 'loans', creditor })} />)}</div>
     </section>
-    <section className="fin-box"><h3>Financiación automática</h3>
-      <div className="fin-tools"><label><input type="checkbox" checked={automatic} onChange={e=>setAutomatic(e.target.checked)}/> Automática</label>
-        <label>Máximo mensual <input type="number" min={0} max={5} step={.1} value={limit} onChange={e=>setLimit(e.target.value)}/> % del PIB</label>
-        <button className="civic-link" disabled={!canAct || !limit || +limit<0 || +limit>5 || f.automatic===automatic&&f.limit===+limit}
-          onClick={()=>update?.(s=>configureCredit(s,automatic,+limit))}>Aplicar límite</button></div>
-      <small>Vigente · {f.automatic?quantity(f.limit)+' % del PIB al mes':'Desactivada'}. El importe depende de las ofertas disponibles. Se pagan primero las nóminas, las prestaciones, los atrasos, los intereses y la deuda que vence.</small>
-    </section>
-    <h3 id={maturitiesId} tabIndex={maturitiesId ? -1 : undefined}>Préstamos y fechas de pago</h3>
-    {lenders.map(id=>{
-      const actor=representative(state,id);
-      const debts=f.debts.filter(d=>d.creditor===id).sort(byDue);
-      return <details key={id} className="fin-box"><summary>{creditors[id].name} · {usd(debts.reduce((v,d)=>v+d.principal,0))}</summary>
-        <p>{creditors[id].type} · {actor?<button className="civic-link" onClick={()=>meet?.(actor.id)}>{actor.name} ↗</button>:'Representación vacante'}</p>
-        {debts.map(d=><details key={d.id}><summary>{nextMaturity(d)} · {d.id} · {quantity(d.rate,2)} % · {usd(d.principal)} · {d.status}</summary>
-          <p>Inicio {d.start} · Fin {d.due} · {d.origin}{d.installments?' · Cuotas cada '+d.installments.cadence+' meses':''} · Importe inicial {usd(d.initial)} · Intereses pagados {usd(d.paidInterest)} · Pendientes {usd(d.unpaid)}</p>
-          {d.history.map((h,i)=><div key={i}>{h.date} · Deuda devuelta {usd(h.principal)} · Intereses {usd(h.interest)}</div>)}</details>)}
-      </details>;
-    })}
+    {dialog?.kind === 'loans' && <CreditorLoans state={state} creditor={dialog.creditor} onClose={close} />}
+    {dialog?.kind === 'calendar' && <DebtCalendarWindow state={state} debts={finance.debts} onClose={close} />}
+    {dialog?.kind === 'configuration' && <AutomaticCreditWindow state={state} update={update} onClose={close} />}
   </div>;
 }

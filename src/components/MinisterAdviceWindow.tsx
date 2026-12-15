@@ -1,11 +1,9 @@
-import { useEffect, useId } from 'react';
-import { createPortal } from 'react-dom';
-import { ArrowDownRight, ArrowRight, ArrowUpRight, CircleAlert, Lightbulb, MessageCircle, TriangleAlert, X } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, ArrowUpRight, CircleAlert, Lightbulb, MessageCircle, TriangleAlert } from 'lucide-react';
 import { formatCalendarDateLong } from '../game/calendar';
 import type { MinisterAdvice } from '../game/finance/treasuryAdvice';
 import type { GameState, PoliticalContact } from '../game/types';
 import { ContactPortrait } from './ContactPortrait';
-import { useDraggableWindow } from './useDraggableWindow';
+import { TreasuryDialog } from './TreasuryDialog';
 
 export const adviceLabel = { problem: 'Problema', risk: 'Riesgo', opportunity: 'Oportunidad' } as const;
 
@@ -19,21 +17,10 @@ export function MinisterAdviceWindow<Target>({ state, title, minister, office, a
   state: GameState; title: string; minister?: PoliticalContact; office: string; assessment: string; advice: MinisterAdvice<Target>[];
   returnLabel: string; onAction: (target: Target) => void; onClose: () => void;
 }) {
-  const heading = useId();
-  const { windowRef, dragHandle } = useDraggableWindow<HTMLDialogElement>();
-  useEffect(() => {
-    const node = windowRef.current;
-    node?.showModal();
-    return () => node?.close();
-  }, [windowRef]);
-
-  return createPortal(<dialog ref={windowRef} className="treasury-surface minister-advice" aria-labelledby={heading}
-    onCancel={event => { event.preventDefault(); onClose(); }} data-map-ui="true">
-    <header className="minister-advice-header" {...dragHandle}>
-      <MessageCircle size={25} aria-hidden="true" /><h2 id={heading}>{title}</h2>
-      <button type="button" className="map-control" aria-label="Cerrar consejo" onClick={onClose} autoFocus><X size={18} aria-hidden="true" /></button>
-    </header>
-    <div className="minister-advice-body">
+  return <TreasuryDialog title={title} icon={MessageCircle} closeLabel="Cerrar consejo" onClose={onClose} footer={<>
+    <button type="button" className="treasury-action" onClick={onClose}>{returnLabel}</button>
+    <time dateTime={state.currentDate}>{formatCalendarDateLong(state.currentDate)}</time>
+  </>}>
       <section className="minister-advice-identity">
         {minister && <div className="portfolio-portrait minister-advice-portrait"><ContactPortrait person={minister} state={state} /></div>}
         <div>
@@ -55,10 +42,5 @@ export function MinisterAdviceWindow<Target>({ state, title, minister, office, a
           </article>
         </li>)}
       </ul> : <p className="treasury-quiet">Las cuentas actuales no señalan asuntos que requieran una decisión.</p>}
-    </div>
-    <footer className="minister-advice-footer">
-      <button type="button" className="treasury-action" onClick={onClose}>{returnLabel}</button>
-      <time dateTime={state.currentDate}>{formatCalendarDateLong(state.currentDate)}</time>
-    </footer>
-  </dialog>, document.body);
+  </TreasuryDialog>;
 }

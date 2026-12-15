@@ -137,7 +137,9 @@ La ventana movible de Hacienda usa tres pestañas de igual ancho, con iconos y u
 
 **Legislación** reúne los tributos vigentes, los disponibles para instaurar y las demás leyes de Hacienda. El nombre de cada medida abre un expediente movible. Incluye la situación al inicio de la partida, el valor vigente, los cambios y las fechas y recuentos de votación. Los impuestos también muestran su recaudación. Los botones a la derecha abren la edición o la propuesta en trámite.
 
-**Financiación** contiene las operaciones del Tesoro, los préstamos y fechas de pago y los controles vigentes de gasto de las carteras. Indicadores → Finanzas públicas consulta el mismo libro. En Regiones, el gasto atribuido queda plegado junto a la ficha. [Guía](hacienda-publica.md)
+**Financiación** presenta la deuda pendiente, el tipo medio, la confianza, el próximo pago y, si los hay, los atrasos. Las fichas de acreedor abren su representante, sus préstamos y la agenda. Los préstamos, el historial de pagos y el calendario se consultan en ventanas independientes. El icono de ajustes abre la financiación automática del Tesoro. [Consulta y negociación](hacienda-publica.md#consulta-y-negociación)
+
+La pestaña **Financiación** de una reunión con un representante reúne las actuaciones de su competencia. Cada una tiene una ventana de oferta y un botón de confirmación. Indicadores → Finanzas públicas consulta el mismo libro. En Regiones, el gasto atribuido queda plegado junto a la ficha. [Hacienda](hacienda-publica.md)
 
 El acceso a una ley se resuelve por su identificador. El catálogo centralizado previsto y los ministerios compartirán la ficha y las acciones de cada medida.
 

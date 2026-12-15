@@ -23,6 +23,7 @@ import {
   formatCalendarDateShort,
 } from './game/calendar';
 import { acknowledgeVote, castPlenaryVote, holdMeeting, plenaryOpen, proposeBill, proposeConstitutionalReform, withdrawParliamentaryMatter } from './game/legislation';
+import { confirmFinanceMeeting } from './game/meetings';
 import { parliamentaryMatters } from './game/parliament';
 import type { ReformDraft } from './game/constitution/model';
 import { appointInterimStateHolder, confirmInterimGovernment } from './game/constitution/transitions';
@@ -1139,6 +1140,13 @@ export default function App() {
         {gameState.phase === 'playing' && audience && <Suspense fallback={null}><PoliticalAudience key={audience.id} state={gameState} contact={audience}
           onReference={reference => { setAudienceId(null); handleNewsReference(reference); }}
           onAction={(action, subject) => { soundEngine.playSelect(); setGameState(prev => holdMeeting(prev, audience.id, action, subject)); }}
+          onFinanceConfirm={confirmation => {
+            const result = confirmFinanceMeeting(latestGameStateRef.current, audience.id, confirmation);
+            if (result.error) return result.error;
+            latestGameStateRef.current = result.state;
+            setGameState(result.state);
+            soundEngine.playOrderAdd();
+          }}
           onSchedule={appointment => openAppointmentAgenda(audience.id, appointment)}
           onBegin={id => setGameState(prev => beginAppointment(prev, id))}
           onAccept={id => setGameState(prev => acceptCounterOffer(prev, id))}

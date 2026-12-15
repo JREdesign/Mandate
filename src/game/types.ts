@@ -356,7 +356,8 @@ export type GamePhase = 'title' | 'playing';
 export type ContactTrait = 'pragmatismo' | 'conviccion' | 'orgullo' | 'dialogo';
 export type MeetingAction =
   | 'escuchar' | 'cafe' | 'adular' | 'pedir' | 'negociar' | 'chantajear'
-  | 'sobornar' | 'condecorar' | 'entrevista' | 'calmar' | 'familia' | 'investigar' | 'nombrar' | 'afiliar';
+  | 'sobornar' | 'condecorar' | 'entrevista' | 'calmar' | 'familia' | 'investigar' | 'nombrar' | 'afiliar'
+  | import('./finance/negotiation').FinanceMeetingAction;
 
 export interface OpinionModifier {
   id: string;

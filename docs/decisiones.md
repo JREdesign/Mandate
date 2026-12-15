@@ -32,6 +32,8 @@ La entrada D-137 consolida la experiencia de gobierno de Hacienda el **15 de dic
 
 La entrada D-141 recoge la revisión de las consultas y los gráficos de Hacienda del **15 de diciembre de 2026**.
 
+La entrada D-142 incorpora la negociación con acreedores a la agenda y a Financiación el **15 de diciembre de 2026**.
+
 ## Aprobada
 
 | ID | Sistema | Decisión | Justificación | Referencia |
@@ -162,6 +164,7 @@ La entrada D-141 recoge la revisión de las consultas y los gráficos de Haciend
 | D-139 | Impuestos al 0 % | Aprobar un tipo cero equivale a suprimir el impuesto. Un tipo positivo aprobado lo reinstaura con el mismo identificador. | Sustituye el criterio del tipo cero de D-124. Se conservan las actas, los plazos, las reacciones y la recaudación histórica. | [Impuestos](hacienda-publica.md#impuestos) |
 | D-140 | Navegación y expediente de Hacienda | Las tres pestañas ocupan todo el ancho. Pulsar el nombre de una ley abre su expediente y los botones de edición abren la propuesta. Cada escaño revela su grupo y su voto al pasar el cursor. | Amplía D-134 y D-137. Los resultados del pleno consultan el recuento y los grupos guardados con la votación. | [Interfaz](interfaz.md#hacienda-y-navegación-financiera) |
 | D-141 | Consulta de Hacienda | El reparto y el informe permanecen visibles. Los desgloses comparten anillos, leyenda y evolución mensual interactivos. Los tooltips explican los cierres y las previsiones del motor. El historial consulta los hitos de los expedientes y la crónica. | Actualiza la presentación de D-137 y aplica el principio de trazabilidad. El libro de D-122 conserva el detalle interno y D-129 rige la conservación estadística. | [Informe financiero](hacienda-publica.md#consulta-del-informe) · [Trazabilidad](principios-diseno.md#trazabilidad-de-los-datos-y-explicaciones-contextuales) |
+| D-142 | Negociación con acreedores | Financiación reúne el crédito del Estado y los accesos a acreedores. Las operaciones extraordinarias se confirman en las citas activas. La relación personal ajusta el tipo negociado de forma acotada. Los fondos de gestión provisionales siguen en Presupuesto de las carteras. | Desarrolla D-125 y D-136 y actualiza los accesos en D-137 y D-141. Las consultas y las ofertas usan el libro de D-122 y la agenda existente. | [Consulta y negociación](hacienda-publica.md#consulta-y-negociación) |
 
 El calendario y el relevo electoral, los límites operativos de expedientes, los coeficientes de movilidad, las previsiones de voto y los plazos y la calibración de las repercusiones son provisionales. Los intervalos de pérdida inmediata de D-092 son decisiones aprobadas. [Constitución](constitucion.md#alcance-pendiente)
 

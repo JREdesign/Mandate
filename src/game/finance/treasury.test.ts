@@ -189,7 +189,7 @@ test('la caja insuficiente abre solo operaciones con oferta y autoridad vigentes
   const opposition = { ...drained, politics: { ...drained.politics, playerRole: 'oposicion' as const } };
   const unavailable = treasuryOverview(opposition).advice.find(item => item.id === 'liquidity');
   assert.ok(unavailable);
-  assert.deepEqual(unavailable.action.target, { kind: 'debt', request: undefined });
+  assert.deepEqual(unavailable.action.target, { kind: 'debt', calendar: true });
   assert.deepEqual(drained, snapshot);
 });
 

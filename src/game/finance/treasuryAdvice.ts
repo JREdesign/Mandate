@@ -1,7 +1,7 @@
 import { addMonths } from '../calendar';
 import { MINISTRIES, type MinistryId } from '../ministries';
 import type { GameState } from '../types';
-import { quoteDebt, type Creditor, type Request } from './debt';
+import { quoteDebt, representative, type Creditor, type Request } from './debt';
 import { fiscalMonthLabel, isInheritedFinance, type FiscalComparison } from './history';
 import { consolidate } from './ledger';
 import { dueTotal } from './maturities';
@@ -10,7 +10,7 @@ import { hasRepaymentMargin, sustainedFiscalDeficit } from './signals';
 import type { Amounts, Period } from './types';
 
 export type TreasuryAdviceTarget =
-  | { kind: 'debt'; request?: Request }
+  | { kind: 'debt'; request?: Request; calendar?: boolean }
   | { kind: 'spending'; ministry?: MinistryId }
   | { kind: 'law'; lawId?: string }
   | { kind: 'report'; report: 'accounts' | 'income' };
@@ -43,12 +43,14 @@ export function fiscalChange(current: number, previous: number) {
 }
 
 function availableOperation(state: GameState, request: Request) {
-  const { limit } = quoteDebt(state, request);
+  const actor = representative(state, request.creditor);
+  if (!actor || actor.id === state.constitution.playerPersonId) return;
+  const { limit } = quoteDebt(state, request, actor.id);
   // El formulario trabaja en millones. El redondeo hacia abajo mantiene el importe dentro de la oferta.
   const amount = Math.floor(Math.min(limit, request.amount) * 1000) / 1000;
   if (amount <= 0) return;
   const revised = { ...request, amount };
-  const quote = quoteDebt(state, revised);
+  const quote = quoteDebt(state, revised, actor.id);
   if (!quote.error) return { request: revised, rate: quote.rate };
 }
 
@@ -58,7 +60,7 @@ function liquidityAdvice(state: GameState, due: number, ordinaryMonthly: number)
   const hasLatePayments = arrears + overdue > 1e-6;
   if (!hasLatePayments && cash - due >= ordinaryMonthly) return;
   const offer = gap > 0 ? availableOperation(state, { kind: 'emisión', creditor: 'nacional', amount: gap }) : undefined;
-  const recommendation = offer ? `Estudia la oferta de ${money(offer.request.amount)} al ${rate(offer.rate)} anual antes de comprometer fondos.`
+  const recommendation = offer ? `Solicita una reunión para estudiar un préstamo de ${money(offer.request.amount)}. Hoy se estima un tipo del ${rate(offer.rate)} anual.`
     : 'Revisa el calendario de pagos y las opciones de financiación disponibles.';
   return {
     id: 'liquidity', tone: hasLatePayments ? 'problem' : 'risk',
@@ -69,7 +71,8 @@ function liquidityAdvice(state: GameState, due: number, ordinaryMonthly: number)
           : 'La caja de hoy no cubre un mes de gasto habitual.',
     consequence: hasLatePayments ? 'Si los atrasos persisten, podrían retrasar otros pagos y encarecer el crédito.'
       : 'Los próximos cobros pueden aliviar la presión. Si se retrasan, quedará menos dinero para pagar las facturas.',
-    recommendation, action: { label: offer ? 'Revisar oferta del Tesoro' : 'Consultar fechas de pago', target: { kind: 'debt', request: offer?.request } },
+    recommendation, action: { label: offer ? 'Consultar entidad acreedora' : 'Consultar fechas de pago',
+      target: offer ? { kind: 'debt', request: offer.request } : { kind: 'debt', calendar: true } },
   };
 }
 
@@ -101,7 +104,7 @@ function deficitAdvice(quarter: Period | undefined, months: Period[], comparison
     consequence: projected !== undefined && projected < 0
       ? `Al ritmo previsto de ingresos y gastos habituales, el año podría cerrar con un déficit de ${money(-projected)}.`
       : 'Si el gasto sigue superando a los ingresos, quedará menos dinero en caja y quizá haga falta pedir financiación.',
-    recommendation: spending ? `${spending.name} registra el mayor aumento de gasto del último cierre, con ${money(spending.change)}. Revisa sus partidas.`
+    recommendation: spending ? `${spending.name} registra el mayor aumento de gasto del último cierre, con ${money(spending.change)}. Consulta su peso en el desglose.`
       : 'Compara los principales gastos con los ingresos antes de decidir qué medidas estudiar.',
     action: { label: 'Revisar el gasto', target: { kind: 'spending', ministry: spending?.id } },
   };
@@ -151,8 +154,8 @@ function spendingAdvice(comparison: FiscalComparison | undefined): Advice | unde
     id: 'spending', tone: 'risk', direction: 'up', title: 'El crecimiento del gasto estrecha el margen',
     finding: `El gasto creció en ${money(current.expense - previous.expense)} ${comparableLabel(comparison)} y el saldo se deterioró.`,
     consequence: 'Si el gasto sigue creciendo más que los ingresos, podría aumentar la necesidad de financiación.',
-    recommendation: leading ? `Revisa las partidas de ${leading.name}, la cartera con el mayor aumento en esa comparación.` : 'Consulta las partidas que más pesan en el gasto.',
-    action: { label: 'Revisar las partidas', target: { kind: 'spending', ministry: leading?.id } },
+    recommendation: leading ? `Compara el peso de ${leading.name}, la cartera con el mayor aumento en ese periodo.` : 'Consulta las carteras que más pesan en el gasto.',
+    action: { label: 'Consultar desglose de gastos', target: { kind: 'spending', ministry: leading?.id } },
   };
 }
 

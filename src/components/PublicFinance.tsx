@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { canTakeDirectExecutiveDecision } from '../game/constitution/rules';
 import { MINISTRIES, getMinistryById, type MinistryId } from '../game/ministries';
 import { financeHistory, fiscalMonthLabel, isInheritedFinance } from '../game/finance/history';
@@ -70,21 +70,6 @@ export function Funding({state,id,update}:{state:GameState;id:MinistryId;update?
       {Object.entries(p.lines).filter(([key])=>key.startsWith(id+'/')).map(([key,v])=>
         <div key={key} className="fin-pair"><span>{expenseName(key.split('/')[1])}</span><b>{usd(v)}</b></div>)}
       <small>Gasto habitual previsto hasta el cierre · {usd(p.planned[id]??0)}. Las obras y ayudas aparecen cuando se registra el gasto.</small></details>}
-  </section>;
-}
-
-export function MinistryFunding({ state, update, initialMinistry = 'hacienda' }: {
-  state: GameState; update?: FinanceUpdate; initialMinistry?: MinistryId;
-}) {
-  const [id, setId] = useState(initialMinistry);
-  const control = useId();
-  return <section className="fin-stack">
-    <div className="fin-tools"><label htmlFor={control}>Ministerio</label>
-      <select id={control} className="civic-select" value={id} onChange={event => setId(event.target.value as MinistryId)}>
-        {MINISTRIES.map(ministry => <option key={ministry.id} value={ministry.id}>{ministry.name}</option>)}
-      </select>
-    </div>
-    <Funding key={id} state={state} id={id} update={update} />
   </section>;
 }
 

@@ -5,6 +5,8 @@ import { contactOrganization, contactRole, personalPriority, PLAYER_CHARACTER_NO
 import { axisLabel, ISSUES, TRAITS } from '../game/civicData';
 import { organizationById } from '../game/organizations';
 import { companyIdFromPost } from '../game/enterprises/queries';
+import { representedCreditor } from '../game/finance/credit';
+import { financeActionIds, isFinanceAction, type FinanceConfirmation, type FinanceMeetingAction } from '../game/finance/negotiation';
 import { MEETING_ACTIONS, meetingActionOffered, meetingAssessment, meetingUnavailable, type MeetingSubject } from '../game/meetings';
 import { MINISTRIES } from '../game/ministries';
 import { activeAppointment, isAvailableInterlocutor, isMeetingSlotOpen, MEETING_SLOTS, nextAppointment } from '../game/appointments';
@@ -18,6 +20,7 @@ import { explainTotal } from '../game/opinions';
 import type { CivicIssue, GameState, MeetingAction, NewsReference, PoliticalContact, ScheduledEvent } from '../game/types';
 import { Explain, ModifierRows } from './Explain';
 import { ContactPortrait } from './ContactPortrait';
+import { DebtNegotiation, negotiationIcons } from './DebtNegotiation';
 import { useDraggableWindow } from './useDraggableWindow';
 import './presidency.css';
 
@@ -25,6 +28,7 @@ interface Props {
   state: GameState;
   contact: PoliticalContact;
   onAction: (action: MeetingAction, subject: MeetingSubject) => void;
+  onFinanceConfirm: (confirmation: FinanceConfirmation) => string | undefined;
   onSchedule: (appointment?: ScheduledEvent) => void;
   onBegin: (id: string) => void;
   onAccept: (id: string) => void;
@@ -33,12 +37,13 @@ interface Props {
   onClose: () => void;
   onReference: (reference: NewsReference) => void;
 }
-type Topic = 'conversation' | 'legislation' | 'reserved' | 'government';
+type Topic = 'conversation' | 'legislation' | 'reserved' | 'government' | 'financing';
 
-export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegin, onAccept, onCancelMeeting, onDismiss, onClose, onReference }: Props) {
+export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, onSchedule, onBegin, onAccept, onCancelMeeting, onDismiss, onClose, onReference }: Props) {
   const { windowRef: dialog, dragHandle } = useDraggableWindow<HTMLDialogElement>();
   const isPlayer = contact.id === state.constitution.playerPersonId;
   const active = activeAppointment(state, contact.id);
+  const creditor = representedCreditor(state, contact.id);
   const pending = state.agenda.find(event => event.meeting?.personId === contact.id && event.status === 'pending');
   const counterOffer = state.agenda.find(event => event.meeting?.personId === contact.id && event.status === 'proposed'
     && isMeetingSlotOpen(state, event.date, event.meeting.slot));
@@ -46,7 +51,8 @@ export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegi
   const target = active?.meeting?.target ?? pending?.meeting?.target;
   const [confirmDismissal, setConfirmDismissal] = useState(false);
   const [confirmReplacement, setConfirmReplacement] = useState(false);
-  const [topic, setTopic] = useState<Topic>(target && active ? 'government' : 'conversation');
+  const [topic, setTopic] = useState<Topic>(target && active ? 'government' : creditor && active ? 'financing' : 'conversation');
+  const [financeAction, setFinanceAction] = useState<FinanceMeetingAction>();
   const matters = parliamentaryMatters(state);
   const [billId, setBillId] = useState(matters[0]?.id ?? '');
   const [assignment, setAssignment] = useState(target?.postId ?? target?.portfolioId ?? 'hacienda');
@@ -73,7 +79,7 @@ export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegi
   if (contact.familyRole) conversation.push('familia');
   if (org?.category === 'medio') conversation.push('entrevista');
   const allActions: Record<Topic, MeetingAction[]> = {
-    conversation, legislation: ['pedir', 'negociar', 'calmar'],
+    conversation, legislation: ['pedir', 'negociar', 'calmar'], financing: creditor ? financeActionIds : [],
     reserved: ['investigar', 'chantajear', 'sobornar'], government: ['nombrar'],
   };
   const actions = Object.fromEntries(Object.entries(allActions).map(([id, entries]) =>
@@ -125,6 +131,7 @@ export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegi
           <div className="agenda-options">
             {due ? <button className="civic-primary" type="button" disabled={state.civic.plenary.queue.length > 0 || !!state.civic.plenary.result} onClick={() => {
               if (target) setTopic('government');
+              else if (creditor) setTopic('financing');
               onBegin(pending.id);
             }}>Iniciar reunión</button> : <button className="civic-link" type="button" onClick={() => onSchedule(pending)}>Reprogramar</button>}
             <button type="button" className="civic-link" onClick={() => onCancelMeeting(pending.id)}>Cancelar cita</button>
@@ -137,7 +144,7 @@ export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegi
         </div>}
       </section>}
       {active && <>
-      <nav className="audience-topics" aria-label="Asunto de la conversación">{([['conversation', 'Conversación'], ['legislation', 'Política'], ['reserved', 'Reservado'], ['government', 'Gobierno']] as const).filter(([id]) => actions[id].length).map(([id, label]) =>
+      <nav className="audience-topics" aria-label="Asunto de la conversación">{([['conversation', 'Conversación'], ['financing', 'Financiación'], ['legislation', 'Política'], ['reserved', 'Reservado'], ['government', 'Gobierno']] as const).filter(([id]) => actions[id].length).map(([id, label]) =>
         <button type="button" key={id} aria-pressed={currentTopic === id} onClick={() => setTopic(id)}>{label}</button>)}</nav>
       {(currentTopic === 'legislation' || currentTopic === 'reserved' && actions.reserved.includes('sobornar')) && <label className="measure-field">Proyecto que deseas tratar<select className="civic-select" aria-label="Proyecto para negociar" value={subject.billId ?? ''} onChange={e => setBillId(e.target.value)}>
         {!matters.length && <option value="">Sin proyectos en tramitación</option>}{matters.map(matter => <option key={matter.id} value={matter.id}>{matterTitle(matter)}</option>)}</select></label>}
@@ -151,7 +158,14 @@ export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegi
       {currentTopic === 'government' && contact.portfolioId !== subject.portfolioId && (contact.kind === 'asesor' || contact.formerAdvisor || contact.familyRole) && <p className="coalition-status">
         Si acepta, nombrar a alguien de tu círculo personal puede elevar la corrupción percibida hasta {contact.familyRole ? 18 : 12} puntos.
       </p>}
-      <div className="audience-actions">{actions[currentTopic].map(action => {
+      {currentTopic === 'financing' ? <div className="audience-actions finance-meeting-actions">{actions.financing.filter(isFinanceAction).map(action => {
+        const item = MEETING_ACTIONS[action];
+        const Icon = negotiationIcons[action];
+        const unavailable = meetingUnavailable(state, contact, action);
+        return <button key={action} type="button" aria-haspopup="dialog" disabled={!!unavailable} onClick={() => setFinanceAction(action)}>
+          <Icon size={20} aria-hidden="true" /><span><strong>{item.title}</strong><small>{unavailable ?? item.description}</small></span>
+        </button>;
+      })}</div> : <div className="audience-actions">{actions[currentTopic].map(action => {
         const item = action === 'negociar' && selectedMatter && isReformMatter(selectedMatter)
           ? { title: 'Negociar el respaldo', description: 'Dialogar sobre los artículos presentados y pedir el respaldo al texto completo.' } : MEETING_ACTIONS[action];
         const unavailable = meetingUnavailable(state, contact, action, subject);
@@ -163,7 +177,7 @@ export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegi
           }} className={action === 'chantajear' || action === 'sobornar' ? 'risky' : ''}>
             <span><strong>{action === 'pedir' && contact.kind === 'parlamentario' ? 'Pedir el voto' : action === 'nombrar' && subject.postId ? 'Ofrecer el puesto' : item.title}</strong><small>{unavailable ?? item.description}</small></span>{!unavailable && <b>{Math.round(assessment.value)} %</b>}
           </button></Explain>;
-      })}</div>
+      })}</div>}
       {confirmReplacement && currentTopic === 'government' && <div className="staff-dismiss">
         <p>Si acepta la cartera, el titular actual será cesado.</p>
         <button type="button" className="civic-primary" onClick={() => { setConfirmReplacement(false); onAction('nombrar', subject); }}>Confirmar propuesta</button>
@@ -175,5 +189,7 @@ export function PoliticalAudience({ state, contact, onAction, onSchedule, onBegi
       </section>}
       {active && <div className="audience-footer"><small>{today.length} de 6 intervenciones hoy</small><button type="button" className="civic-primary" onClick={onClose}>Terminar reunión</button></div>}
     </div>
+    {active && financeAction && <DebtNegotiation state={state} person={contact} action={financeAction} meetingId={active.id}
+      confirm={onFinanceConfirm} onClose={() => setFinanceAction(undefined)} />}
   </dialog>;
 }

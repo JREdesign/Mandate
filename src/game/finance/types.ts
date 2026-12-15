@@ -81,6 +81,16 @@ export interface Debt {
   status: 'vigente' | 'vencida' | 'liquidada';
 }
 
+export interface CreditAssessment {
+  date: string;
+  base: number;
+  factors: { label: string; value: number }[];
+  target: number;
+  previous: number;
+  targetWeight: number;
+  value: number;
+}
+
 export interface Finance {
   sequence: number;
   current: Period;
@@ -94,6 +104,7 @@ export interface Finance {
   debts: Debt[];
   pending: Posting[];
   confidence: number;
+  creditAssessment?: CreditAssessment;
   automatic: boolean;
   limit: number;
   distress: number;

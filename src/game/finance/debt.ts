@@ -1,76 +1,65 @@
 import { addMonths } from '../calendar';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
-import { clamp, round2, sum } from '../policies';
+import { clamp, sum } from '../policies';
 import type { GameState } from '../types';
-import { consolidate, nominalGDP, post, principal } from './ledger';
-import { matured, byDue, dueTotal } from './maturities';
+import { creditors, creditTerms, isAid, representative, type Creditor } from './credit';
+import { nominalGDP, post } from './ledger';
+import { matured, byDue, dueTotal, monthlyDebtInterest } from './maturities';
 import { financeNews } from './news';
-import { SPAIN } from './spain';
 import type { Debt, Finance, Posting } from './types';
 
-export const creditors = SPAIN.creditorIds;
-export type Creditor = keyof typeof creditors;
-export type Operation = 'emisión' | 'amortización' | 'refinanciación' | 'asistencia';
+export { creditors, isAid, representative, type Creditor } from './credit';
+export type Operation = 'emisión' | 'amortización' | 'liquidación' | 'refinanciación' | 'asistencia';
 export interface Request { kind: Operation; amount: number; creditor: Creditor; debtId?: string; grant?: boolean }
-export const representative = (s: GameState,id: Creditor) =>
-  s.civic.contacts.find(p=>p.postId==='personalidad-'+creditors[id].post && !p.deceased && !p.retiredOn);
 export { byDue, dueTotal, nextMaturity, interestDue } from './maturities';
-export const isAid = (id: Creditor) => id==='fondo' || id==='bilateral';
 
-export function creditScore(s: GameState) {
-  const f = s.finance!;
-  const n = s.nations[s.playerNationId];
-  const year = consolidate(f.monthly.slice(-12));
-  if (!year) return f.confidence;
-  const service = year.interest / Math.max(.001,year.income);
-  const shortfall = -year.balance / Math.max(.001,year.income);
-  const burden = year.debt / Math.max(.001,year.nominal);
-  const defaults = f.monthly.slice(-24).filter(p=>p.arrears+p.overdue>.001).length;
-  const target = 81 + (n.stability-70)*.21 + clamp(n.gdpGrowth,-8,6)*1.6 - 13*(burden-1)
-    - 90*service - 80*shortfall - 2*defaults - (f.distress ? 24 : 0);
-  return round2(clamp(f.confidence*.82 + clamp(target)*.18));
-}
-
-function terms(s: GameState, creditor: Creditor, replace = 0) {
-  const f = s.finance!;
-  const gdp = nominalGDP(s);
-  const confidence = f.confidence;
-  const aid = isAid(creditor);
-  const rate = round2(Math.max(.9, 1.6 + (100-confidence)*.060 + creditors[creditor].spread));
-  const term = aid ? 144 : confidence>=65 ? 96 : confidence>=42 ? 60 : 36;
-  const revenues = consolidate(f.monthly.slice(-12));
-  const receipts = revenues ? revenues.income * 12 / Math.max(1,revenues.months) : .43*gdp;
-  const headroom = receipts * (1.45 + confidence*.043) - principal(f.debts) + replace;
-  const liquidity = gdp * Math.max(0,confidence-20)/1350 - f.current.issued;
-  const limit = aid ? gdp * (creditor==='fondo' ? .035 : .015) : Math.max(0,Math.min(liquidity,headroom));
-  return { rate, term, limit };
-}
-
-export function quoteDebt(s: GameState, q: Request) {
+export function quoteDebt(s: GameState, q: Request, representativeId?: string) {
   const { kind, creditor, amount } = q;
   const f = s.finance!;
-  const debt = f.debts.find(d=>d.id===q.debtId && d.principal>0);
-  const refi = kind==='refinanciación';
-  const pay = kind==='amortización';
-  const aid = kind==='asistencia';
-  const offer = terms(s, creditor, refi ? Math.min(debt?.principal??0,amount) : 0);
-  const grant = !!q.grant && aid && creditor==='fondo';
-  const limit = grant ? Math.min(f.current.arrears,nominalGDP(s)*.0015) : pay ? Math.min(debt?.principal??0,s.nations[s.playerNationId].treasury)
-    : refi ? Math.min(offer.limit,debt?.principal??0) : offer.limit;
+  const full = kind === 'liquidación';
+  const refi = kind === 'refinanciación';
+  const pay = kind === 'amortización' || full;
+  const aid = kind === 'asistencia';
+  const debt = f.debts.find(item => item.id === q.debtId && (item.principal > 0 || full && item.unpaid > 0));
+  const grant = !!q.grant && aid && creditor === 'fondo';
+  const offer = creditTerms(s, creditor, pay || grant ? undefined : representativeId);
+  const interest = full ? debt?.unpaid ?? 0 : 0;
+  const grantCap = offer.gdp * .0015;
+  const debtPrincipal = debt?.principal ?? 0;
+  const cash = f.current.cash;
+  // Replacement cancels its own principal. A negative pre-existing margin cannot be restored by a refinance.
+  const refinanceLimit = offer.headroom < 0 ? 0 : Math.max(0, Math.min(offer.liquidity, debtPrincipal));
+  const limit = grant ? Math.min(f.current.arrears, grantCap) : pay ? Math.min(debtPrincipal, Math.max(0, cash - interest))
+    : refi ? refinanceLimit : offer.limit;
   const rate = pay || grant ? 0 : offer.rate;
   const term = pay || grant ? 0 : offer.term;
-  const delta = pay ? -amount : refi ? 0 : amount;
-  const result = { rate,term,limit,delta,debtDelta:grant ? 0 : delta,cost:amount*rate*term/1200, error:'' };
-  if (!canTakeDirectExecutiveDecision(s)) result.error='Se requieren competencias ejecutivas.';
-  else if (q.grant && (!grant || f.distress<3 || !f.current.arrears))
-    result.error='El fondo solo ofrece ayudas para atrasos tras tres meses seguidos de impagos.';
-  else if ((pay || refi) && !debt) result.error='Selecciona deuda pendiente.';
-  else if (!pay && aid!==isAid(creditor)) result.error='Acreedor incompatible con esta operación.';
-  else if (aid && !f.distress && f.confidence>=45 && f.current.cash>nominalGDP(s)*.01)
-    result.error='La asistencia requiere tensión de liquidez, impagos o confianza inferior a 45.';
-  else if (aid && f.lastAssistance && addMonths(f.lastAssistance,12)>s.currentDate) result.error='Asistencia ya negociada en los últimos doce meses.';
-  else if (aid && f.confidence<8 && creditor==='bilateral') result.error='El Estado extranjero ha retirado su oferta.';
-  else if (!Number.isFinite(amount) || amount<=0 || amount>limit) result.error='El importe debe ser positivo y caber en el límite disponible.';
+  const delta = pay ? -(amount + interest) : refi ? 0 : amount;
+  const debtDelta = pay ? -amount : refi || grant ? 0 : amount;
+  const maturity = term ? addMonths(s.currentDate.slice(0, 7) + '-01', term) : undefined;
+  const result = {
+    rate, term, maturity, limit, interest, delta, debtDelta, cost: amount * rate * term / 1200,
+    cashAfter: cash + delta, debtAfter: f.current.debt + debtDelta, before: debt, terms: offer, grantCap, restriction: '', error: '',
+  };
+  if (!canTakeDirectExecutiveDecision(s)) result.error = 'Esta actuación requiere competencias ejecutivas.';
+  else if (representativeId && representative(s, creditor)?.id !== representativeId) result.error = 'La persona ya no representa a esta entidad.';
+  else if (q.grant && (!grant || f.distress < 3 || !f.current.arrears))
+    result.error = 'El Fondo ofrece ayuda sin devolución para atrasos a partir de tres cierres con impagos.';
+  else if ((pay || refi) && !debt) result.error = 'Elige un préstamo pendiente.';
+  else if ((pay && debt?.creditor !== creditor) || (!pay && aid !== isAid(creditor)))
+    result.error = 'Esta entidad carece de competencia para la operación elegida.';
+  else if (aid && !f.distress && f.confidence >= 45 && cash > offer.gdp * .01)
+    result.error = 'La asistencia requiere tensión de liquidez, impagos o confianza inferior a 45.';
+  else if (aid && f.lastAssistance && addMonths(f.lastAssistance, 12) > s.currentDate)
+    result.error = 'Ya se ha concedido asistencia en los últimos doce meses.';
+  else if (aid && f.confidence < 8 && creditor === 'bilateral') result.error = 'El Tesoro francés ha retirado su oferta.';
+  result.restriction = result.error;
+  if (result.restriction) return result;
+
+  if (full && amount !== debtPrincipal) result.error = 'El principal pendiente ha cambiado. Revisa el importe de liquidación.';
+  else if (full && amount + interest > cash) result.error = 'Las arcas no cubren el principal y los intereses pendientes.';
+  else if (!full && limit === 0) result.error = pay ? 'Las arcas no tienen saldo disponible para este pago.' : 'La entidad no dispone de margen para ofrecer financiación.';
+  else if (!Number.isFinite(amount) || (!full && amount <= 0)) result.error = 'Introduce un importe mayor que cero.';
+  else if (!full && amount > limit) result.error = 'El importe supera el límite disponible.';
   return result;
 }
 
@@ -90,23 +79,29 @@ function paid(d: Debt,date: string,amount: number,interest: number,lines: Postin
   d.status = d.principal+d.unpaid<=0 ? 'liquidada' : matured(d,date)>1e-8 || d.unpaid>1e-8 ? 'vencida' : 'vigente';
 }
 
-export function executeDebt(s: GameState,q: Request) {
-  const offer = quoteDebt(s,q);
+export function executeDebt(s: GameState, q: Request, representativeId?: string) {
+  const offer = quoteDebt(s, q, representativeId);
   if (offer.error) return s;
   const {kind,amount,creditor} = q;
   const f = {...s.finance!,debts:s.finance!.debts.map(d=>({...d}))};
   const lines: Posting[] = [];
   if (q.grant) lines.push({ kind:'ingreso',item:'Ayuda no reembolsable',amount,ref:'ayuda-'+s.currentDate,entity:creditor,milestone:true });
-  else if (kind!=='amortización') issue(f,s.currentDate,creditor,amount,offer.rate,offer.term,kind,lines);
+  else if (kind !== 'amortización' && kind !== 'liquidación') issue(f,s.currentDate,creditor,amount,offer.rate,offer.term,kind,lines);
   if (kind==='asistencia') f.lastAssistance=s.currentDate;
   const d = f.debts.find(d=>d.id===q.debtId);
-  if (d && (kind==='amortización' || kind==='refinanciación')) paid(d,s.currentDate,amount,0,lines,true);
-  f.current = {...f.current,overdue:dueTotal(f.debts,s.currentDate)};
-  const lender = kind==='amortización' ? d!.creditor as Creditor : creditor;
-  const summary = amount.toFixed(2)+' mil M$ · '+creditors[lender].name+
-    (q.grant ? '. Ayuda extraordinaria sin devolución.' : kind==='amortización' ? '. Se reduce el principal.' : ' · '+offer.rate+' % anual durante '+offer.term+' meses. Es crédito reembolsable.');
+  if (d && (kind === 'amortización' || kind === 'refinanciación' || kind === 'liquidación')) {
+    if (offer.interest > 0) {
+      lines.push({ kind: 'atrasos', item: 'Intereses', ref: d.id, entity: d.creditor, amount: offer.interest, milestone: true });
+      d.unpaid = 0;
+    }
+    paid(d, s.currentDate, amount, offer.interest, lines, true);
+  }
+  f.current = { ...f.current, overdue: dueTotal(f.debts, s.currentDate), arrears: Math.max(0, f.current.arrears - offer.interest) };
+  const summary = `${(amount + offer.interest).toFixed(2)} mil M$ · ${creditors[creditor].name}` +
+    (q.grant ? '. Ayuda extraordinaria sin devolución.' : kind === 'liquidación' ? '. El préstamo queda liquidado.'
+      : kind === 'amortización' ? '. Se reduce el principal.' : ` · ${offer.rate} % anual durante ${offer.term} meses. Es crédito reembolsable.`);
   return financeNews(post({...s,finance:f},lines),'Tesoro · '+kind,summary,
-    clamp(offer.delta/nominalGDP(s)*50,-2,2),'hacienda',representative(s,lender)?.id);
+    clamp(offer.delta/offer.terms.gdp*50,-2,2),'hacienda',representative(s,creditor)?.id);
 }
 
 export function configureCredit(s: GameState, automatic: boolean, limit: number) {
@@ -123,10 +118,10 @@ export function settleBills(s: GameState, bills: Posting[]) {
   const lines: Posting[] = [];
   let cash = s.nations[s.playerNationId].treasury;
   const payments = new Map<string,number>();
-  const accruals = f.debts.map(d=>d.principal*d.rate/1200);
+  const accruals = f.debts.map(debt => monthlyDebtInterest(debt.principal, debt.rate));
   const needed = sum([...s.finance!.pending,...bills].map(b=>b.amount)) + dueTotal(f.debts,date)
     + sum(accruals) + sum(f.debts.map(d=>d.unpaid));
-  const offer = terms(s,'nacional');
+  const offer = creditTerms(s, 'nacional');
   const draw = Math.min(needed-cash+Math.min(needed*.25,nominalGDP(s)*.008),offer.limit,nominalGDP(s)*f.limit/100);
   if (f.automatic && draw>1e-8) {
     issue(f,date,'nacional',draw,offer.rate,offer.term,'automática',lines);

@@ -2,7 +2,8 @@ import { latestEconomy, unemploymentRate } from '../economy/accounts';
 import { applyIssueChanges } from '../opinions';
 import { clamp } from '../policies';
 import type { GameState } from '../types';
-import { creditScore, settleBills } from './debt';
+import { assessCredit } from './credit';
+import { settleBills } from './debt';
 import { closePeriod, post, startFinance } from './ledger';
 import { fiscalEvents } from './news';
 import { commitments, spendingSchedule } from './spending';
@@ -28,7 +29,11 @@ export function closeFinance(input: GameState) {
     f.capacity[id] = before+(target-before)*.12;
   }
   let next = {...paid,finance:f};
-  f.confidence = creditScore(next);
+  const assessment = assessCredit(next);
+  if (assessment) {
+    f.confidence = assessment.value;
+    f.creditAssessment = assessment;
+  }
   if (f.distress) {
     const n = next.nations[next.playerNationId];
     const unemployment = unemploymentRate(latestEconomy(s.territorialEconomy).national);

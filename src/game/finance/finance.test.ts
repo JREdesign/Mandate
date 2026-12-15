@@ -50,6 +50,11 @@ test('el alta de deuda histórica conserva la caja y los cobros se concilian exa
   assert.equal(Object.keys(p.ministries).length,17);
   near(p.opening+p.receipts-p.payments,p.cash);
   near(cash(s)+sum(book.entries.map(e=>e.cash)),cash(closed));
+  const assessment = book.creditAssessment!;
+  assert.equal(assessment.date, p.date);
+  assert.equal(assessment.value, book.confidence);
+  near(assessment.target, Math.min(100, Math.max(0, assessment.base + sum(assessment.factors.map(factor => factor.value)))));
+  near(book.confidence, Math.round((assessment.previous * .82 + assessment.target * .18) * 100) / 100);
   assert.equal(new Set(book.entries.map(e=>e.id)).size,book.entries.length);
   assert.equal(closeFinance(closed),closed);
   assert.equal(f.monthly.length,0);

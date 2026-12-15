@@ -1,10 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, BookOpen, CalendarDays, Landmark, MessageCircle, ScrollText, Wallet, X } from 'lucide-react';
 import { isAvailableInterlocutor, isMeetingSlotOpen } from '../game/appointments';
-import type { Request } from '../game/finance/debt';
+import type { Creditor } from '../game/finance/credit';
 import { treasuryLaws, treasuryOverview } from '../game/finance/treasury';
 import type { TreasuryAdviceTarget } from '../game/finance/treasuryAdvice';
-import { getMinistryTitle, type MinistryId } from '../game/ministries';
+import { getMinistryTitle } from '../game/ministries';
 import { ministryManagement } from '../game/policyExecution';
 import type { AppointmentTarget, GameState } from '../game/types';
 import type { LegislationActions } from './CivicWorkspace';
@@ -16,7 +16,7 @@ import { FinanceLegislation } from './FinanceLegislation';
 import { quantity } from './IndicatorCharts';
 import { LawHistoryWindow } from './LawHistoryWindow';
 import { MinisterAdviceWindow } from './MinisterAdviceWindow';
-import { MinistryFunding, type FinanceUpdate } from './PublicFinance';
+import type { FinanceUpdate } from './PublicFinance';
 import { TreasuryAttention, TreasuryBudget, TreasuryIndicators } from './TreasuryOverview';
 import { TreasuryReport, type TreasuryReportSection } from './TreasuryReport';
 import { TreasuryTrend } from './TreasuryTrend';
@@ -31,7 +31,7 @@ const tabs = [
 type View =
   | { tab: 'resumen'; jump?: 'report' }
   | { tab: 'legislacion'; lawId?: string }
-  | { tab: 'financiacion'; jump?: 'operations' | 'maturities' | 'spending'; request?: Request; ministry?: MinistryId; visit?: number };
+  | { tab: 'financiacion'; focus?: Creditor | 'creditors'; calendar?: boolean; visit?: number };
 
 interface Props extends LegislationActions {
   focusLawId?: string;
@@ -47,15 +47,12 @@ export function TreasuryWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
   const titleId = useId();
   const paneId = useId();
   const reportId = useId();
-  const spendingId = useId();
-  const operationsId = useId();
-  const maturitiesId = useId();
+  const creditorsId = useId();
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const scroll = useRef<HTMLDivElement>(null);
   const tabsStart = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>(() => focusLawId && treasuryLaws.some(law => law.id === focusLawId)
     ? { tab: 'legislacion', lawId: focusLawId } : { tab: 'resumen' });
-  const [spendingOpen, setSpendingOpen] = useState(false);
   const [adviceOpen, setAdviceOpen] = useState(false);
   const [reportSection, setReportSection] = useState<TreasuryReportSection>('accounts');
   const [historyLawId, setHistoryLawId] = useState<string>();
@@ -69,18 +66,19 @@ export function TreasuryWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
     (event.status === 'active' || event.status === 'pending' || event.status === 'proposed' && isMeetingSlotOpen(state, event.date, event.meeting.slot)));
 
   useEffect(() => {
-    if (view.tab === 'legislacion' || !view.jump) return;
-    const destinations = { report: reportId, operations: operationsId, maturities: maturitiesId, spending: spendingId };
-    const target = document.getElementById(destinations[view.jump]);
+    const destination = view.tab === 'resumen' && view.jump ? reportId : view.tab === 'financiacion' && view.focus
+      ? view.focus === 'creditors' ? creditorsId : `${creditorsId}-${view.focus}` : undefined;
+    if (!destination) return;
+    const target = document.getElementById(destination);
     target?.scrollIntoView({ block: 'start' });
     target?.focus({ preventScroll: true });
-  }, [view, reportId, operationsId, maturitiesId, spendingId]);
+  }, [view, reportId, creditorsId]);
 
   function showTab(next: View) {
-    if (scroll.current && tabsStart.current && scroll.current.scrollTop > tabsStart.current.offsetTop) {
+    if (scroll.current && next.tab === 'financiacion') scroll.current.scrollTop = 0;
+    else if (scroll.current && tabsStart.current && scroll.current.scrollTop > tabsStart.current.offsetTop) {
       scroll.current.scrollTop = tabsStart.current.offsetTop;
     }
-    setSpendingOpen(next.tab === 'financiacion' && next.jump === 'spending');
     setView(next);
   }
 
@@ -88,8 +86,11 @@ export function TreasuryWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
     setAdviceOpen(false);
     const visit = view.tab === 'financiacion' ? (view.visit ?? 0) + 1 : 1;
     switch (target.kind) {
-      case 'debt': showTab({ tab: 'financiacion', jump: target.request ? 'operations' : 'maturities', request: target.request, visit }); break;
-      case 'spending': showTab({ tab: 'financiacion', jump: 'spending', ministry: target.ministry, visit }); break;
+      case 'debt': showTab({ tab: 'financiacion', focus: target.calendar ? undefined : target.request?.creditor ?? 'creditors', calendar: target.calendar, visit }); break;
+      case 'spending':
+        setReportSection('expense');
+        showTab({ tab: 'resumen', jump: 'report' });
+        break;
       case 'law': showTab({ tab: 'legislacion', lawId: target.lawId }); break;
       case 'report':
         setReportSection(target.report);
@@ -99,14 +100,14 @@ export function TreasuryWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
   }
 
   return <><div data-map-ui="true" className="portfolio-window-layer treasury-window-layer">
-    <section ref={windowRef} role="dialog" aria-labelledby={titleId} data-testid="ministry-portfolio-window"
+    <section ref={windowRef} role="dialog" aria-labelledby={titleId} data-testid="ministry-portfolio-window" data-tab={view.tab}
       className="civic portfolio-window treasury-surface treasury-window" onPointerDown={event => event.stopPropagation()} onWheel={event => event.stopPropagation()}>
       <header className="portfolio-header treasury-title" {...dragHandle}>
         <h2 id={titleId}><Landmark size={26} aria-hidden="true" />{getMinistryTitle('hacienda')}</h2>
         <button type="button" className="map-control portfolio-close" aria-label="Cerrar cartera ministerial" onClick={onClose} autoFocus><X size={19} aria-hidden="true" /></button>
       </header>
       <div className="treasury-scroll" ref={scroll}>
-        <div className="treasury-brief">
+        {view.tab !== 'financiacion' && <div className="treasury-brief">
           <section className="treasury-minister" aria-label="Titular de Hacienda">
             {minister ? <>
               <button type="button" className="portfolio-portrait portfolio-minister-portrait treasury-portrait"
@@ -147,7 +148,7 @@ export function TreasuryWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
             {minister ? <blockquote>«{overview.assessment}»</blockquote> : <p>{overview.assessment}</p>}
           </section>
           <TreasuryIndicators overview={overview} date={currentDate} />
-        </div>
+        </div>}
         <div className="treasury-tabs-start" ref={tabsStart} />
         <nav className="treasury-tabs" aria-label="Contenido de Hacienda">
           {tabs.map(([id, label, Icon]) => <button key={id} type="button" aria-pressed={id === view.tab} aria-controls={paneId}
@@ -163,15 +164,8 @@ export function TreasuryWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
           </>}
           {view.tab === 'legislacion' && <FinanceLegislation key={view.lawId ?? 'catalogue'} {...actions} focusLawId={view.lawId}
             businessNavigation={businessNavigation} onHistory={setHistoryLawId} />}
-          {view.tab === 'financiacion' && <div className="treasury-funding">
-            <details className="treasury-detail" open={spendingOpen} onToggle={event => setSpendingOpen(event.currentTarget.open)}>
-              <summary id={spendingId}>Gasto y financiación de los ministerios</summary>
-              {spendingOpen && <div><MinistryFunding key={view.ministry && view.visit} state={state}
-                initialMinistry={view.ministry} update={onFinanceAction} /></div>}
-            </details>
-            <DebtPanel key={view.request && view.visit} state={state} meet={onMeet} update={onFinanceAction}
-              initialRequest={view.request} operationsId={operationsId} maturitiesId={maturitiesId} />
-          </div>}
+          {view.tab === 'financiacion' && <DebtPanel key={view.visit ?? 0} state={state} meet={onMeet} update={onFinanceAction}
+            schedule={onScheduleMeeting} anchor={creditorsId} initialCalendar={view.calendar} />}
         </section>
       </div>
     </section>

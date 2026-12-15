@@ -30,6 +30,8 @@ Las citas requieren un interlocutor distinto del personaje del jugador. Al recup
 
 El reloj se pausa en el turno confirmado y muestra un aviso central con la cita, la hora y el botón para iniciarla. Abrir la reunión habilita las acciones aplicables, incluidas las propuestas de afiliación o nombramiento. Las reuniones públicas relevantes pueden generar cobertura. Las discretas aplican una probabilidad de filtración a partir de la exposición del interlocutor, su integridad y los asuntos tratados. También pueden circular rumores sobre una cita cancelada.
 
+Las citas con representantes de acreedores añaden el tema **Financiación** junto a la conversación. La competencia sigue al puesto de representación. Cada acuerdo se comprueba y confirma en la cita activa y se registra como intervención del encuentro. El ajuste personal de los tipos usa la relación que ya se muestra en la ficha. La operación formalizada conserva la comunicación prevista en Hacienda. [Negociación financiera](hacienda-publica.md#consulta-y-negociación)
+
 La bandeja privada agrupa avisos de Jefatura de Gabinete y de otros interlocutores registrados. Los informes utilizan datos de leyes, cargos, opinión, pactos y agenda, y las alertas comparan magnitudes relevantes. Aceptar una propuesta de reunión la registra en la agenda. La papelera retira cada mensaje de la bandeja y de los pendientes, y el borrado se guarda con la partida. El motor conserva el registro hasta la limpieza ordinaria para espaciar los informes. Las citas aceptadas siguen en la agenda.
 
 ## Gestión y opinión pública

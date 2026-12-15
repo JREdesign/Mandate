@@ -160,9 +160,6 @@
 .treasury-account-details dt { font-size: .77rem; color: var(--treasury-muted); }
 .treasury-account-details dd { font: 650 1.05rem/1.5 var(--treasury-display); color: var(--treasury-ink); }
 .treasury-account-details p { margin-top: .45rem; }
-.treasury-tooltip-row { display: flex; justify-content: space-between; gap: .54rem; padding-block: .12rem; line-height: 1.4; }
-.treasury-tooltip-row b { text-align: end; white-space: nowrap; }
-
 @media (max-width: 815px) {
   .treasury-distribution-detail { grid-template-columns: 8.5rem minmax(0, 1fr); gap: .35rem .65rem; }
   .treasury-distribution-detail .treasury-ring-legend { grid-template-columns: minmax(0, 1fr); }

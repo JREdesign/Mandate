@@ -1,0 +1,112 @@
+.portfolio-window.treasury-window[data-tab="financiacion"] { height: auto; }
+.treasury-financing { display: grid; gap: .68rem; }
+.financing-indicators { padding: .25rem 0 .56rem; border-bottom: 1px solid var(--treasury-line); }
+.financing-indicators[data-arrears="true"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.financing-indicators[data-arrears="true"] > li > span:first-of-type { min-height: 2.3em; display: grid; align-items: center; line-height: 1.15; }
+.financing-indicators .treasury-indicator-value { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 .23rem; font-size: 1.16rem; }
+.financing-indicators[data-arrears="true"] .treasury-indicator-value { font-size: 1.07rem; }
+.financing-indicators .explain > strong { line-height: 1.23; }
+.debt-unit { font: 650 .71rem/1.1 var(--font-sans); white-space: nowrap; }
+.treasury-creditors { display: grid; gap: .65rem; }
+.treasury-financing :is(article, h3):focus-visible { outline: 1px solid var(--treasury-gold); outline-offset: 3px; }
+.creditor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem .82rem; }
+.creditor-card {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: .45rem;
+  padding: .58rem .7rem;
+  border: 1px solid #3f5360;
+  border-top-color: var(--treasury-line);
+  background: linear-gradient(130deg, var(--treasury-raised), #17252f 76%);
+}
+.creditor-person { display: grid; grid-template-columns: 3.55rem minmax(0, 1fr); align-items: center; gap: .35rem .65rem; }
+.creditor-person > .creditor-portrait { grid-row: span 2; }
+.creditor-portrait {
+  display: block;
+  flex: none;
+  width: 3.55rem;
+  height: 4.12rem;
+  border: 1px solid #75674f;
+  border-radius: 2px;
+  background: #223b4a;
+}
+.creditor-portrait .contact-portrait { display: block; width: 100%; height: 100%; }
+.creditor-portrait .contact-portrait > svg { width: 100%; height: 100%; }
+.creditor-portrait:is(:hover, :focus-visible) { border-color: var(--treasury-gold); }
+.creditor-portrait.creditor-vacancy { display: grid; place-items: center; color: var(--treasury-muted); }
+.creditor-person h4 { margin: 0 0 .2rem; color: var(--treasury-ink); font: 700 1.025rem/1.18 var(--treasury-display); }
+.creditor-person p { color: var(--treasury-muted); font-size: .75rem; line-height: 1.28; }
+.creditor-name { display: inline-flex; gap: .24rem; align-items: center; color: var(--treasury-gold); text-align: start; font-size: .84rem; font-weight: 650; }
+.creditor-name svg { flex: none; }
+.creditor-name:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .15em; }
+.creditor-figures { display: grid; grid-column: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; border-top: 1px solid #3a4e5b; padding-top: .28rem; }
+.creditor-figures small, .debt-value dt { display: block; color: var(--treasury-muted); font-size: .75rem; line-height: 1.25; }
+.creditor-figures strong, .debt-value dd { color: var(--treasury-ink); font: 700 1.01rem/1.24 var(--treasury-display); }
+.creditor-figures strong { overflow-wrap: anywhere; }
+.creditor-card .treasury-actions { justify-content: space-between; }
+.creditor-meeting { background: #99815626; }
+
+.treasury-dialog-compact { --treasury-dialog-width: 31rem; }
+.treasury-dialog :is(h3, h4) { color: var(--treasury-ink); font: 700 1.05rem/1.24 var(--treasury-display); }
+.treasury-dialog button:disabled { opacity: .48; cursor: default; }
+.treasury-dialog button:focus-visible, .treasury-dialog input:focus-visible { outline: 1px solid var(--treasury-gold); outline-offset: 2px; }
+.treasury-loans { display: grid; gap: .8rem; }
+.treasury-loan { display: grid; gap: .63rem; padding: .68rem .8rem; border: 1px solid #3b505e; background: #192934; }
+.treasury-loan .treasury-section-head { align-items: start; }
+.treasury-loan time, .debt-loan-status { color: var(--treasury-muted); font-size: .78rem; }
+.debt-loan-status { padding: .18rem .42rem; border: 1px solid #50636d; }
+.debt-loan-values, .negotiation-terms, .negotiation-impact dl, .debt-payment-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .65rem .85rem;
+}
+.debt-payment-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: .65rem; }
+.debt-value dd { margin-top: .18rem; font-variant-numeric: tabular-nums; }
+.debt-repaid { display: flex; align-items: center; gap: .75rem; }
+.debt-repaid span { color: var(--treasury-muted); font-size: .76rem; white-space: nowrap; }
+.debt-repaid progress { display: block; height: .37rem; width: 100%; accent-color: var(--treasury-chart-green); }
+.debt-payment-list { margin-top: .44rem; }
+.debt-payment-list > li { display: grid; grid-template-columns: 1fr 1.1fr 1.3fr 1.4fr; align-items: baseline; gap: .4rem; border-bottom: 1px solid #3a4b56; padding: .54rem .15rem; }
+.debt-payment-list time, .debt-payment-list strong { color: var(--treasury-ink); font-size: .84rem; }
+.debt-payment-list li > span:not(.explain) { color: var(--treasury-muted); font-size: .77rem; text-align: end; }
+.debt-empty { margin-top: .8rem; color: var(--treasury-muted); font-size: .84rem; }
+.debt-paging { display: flex; align-items: center; justify-content: space-between; gap: .5rem; color: var(--treasury-muted); margin-top: .58rem; font-size: .78rem; }
+.debt-auto-options { display: grid; gap: .8rem; font-size: .88rem; line-height: 1.42; }
+.debt-switch, .debt-amount { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem; font-size: .84rem; }
+.debt-switch { color: var(--treasury-gold); }
+.debt-switch input { accent-color: var(--treasury-gold); }
+.debt-amount input { max-width: 8rem; padding: .3rem .44rem; border: 1px solid #58666e; border-radius: 2px; background: #101c25; color: var(--treasury-ink); font-size: .88rem; }
+
+.finance-meeting-actions button { justify-content: flex-start; align-items: center; gap: .65rem; min-height: 3.95rem; }
+.finance-meeting-actions button > svg { color: #e0c799; }
+.treasury-negotiation { --treasury-dialog-width: 43.5rem; }
+.negotiation-body { display: grid; gap: .8rem; }
+.negotiation-person { display: flex; align-items: center; gap: .6rem; color: var(--treasury-ink); font: 700 1.14rem/1.22 var(--treasury-display); }
+.negotiation-person .creditor-portrait { width: 2.45rem; height: 2.75rem; }
+.negotiation-obligations { display: grid; gap: .3rem; max-height: 10.1rem; margin-top: .35rem; padding-right: .25rem; overflow: auto; scrollbar-color: #667d8c var(--treasury-field); }
+.negotiation-choice { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .38rem .55rem; border: 1px solid #39505e; background: #192a36; text-align: left; }
+.negotiation-choice:is(:hover, [aria-pressed="true"]) { border-color: var(--treasury-line); background: #343c37; }
+.negotiation-choice strong, .negotiation-choice b { color: var(--treasury-ink); font-size: .83rem; }
+.negotiation-choice b { white-space: nowrap; }
+.negotiation-choice small { display: block; margin-top: .07rem; color: var(--treasury-muted); font-size: .74rem; }
+.negotiation-amount { display: flex; align-items: center; justify-content: space-between; gap: .55rem; padding-block: .43rem; border-block: 1px solid #3b505e; }
+.negotiation-compare { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+.negotiation-compare section { padding: .55rem .65rem; border-inline-start: 2px solid #4f6571; background: #192a36; }
+.negotiation-compare section + section { border-color: var(--treasury-gold); }
+.negotiation-compare dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .42rem .5rem; margin-top: .4rem; }
+.negotiation-impact { border-top: 1px solid var(--treasury-line); padding-top: .63rem; }
+.negotiation-impact dl { margin-top: .37rem; }
+.negotiation-impact p { margin-top: .4rem; }
+.negotiation-message { padding: .48rem .6rem; border-inline-start: 2px solid var(--treasury-warning); background: #b48c4322; color: var(--treasury-warning); font-size: .84rem; }
+
+@media (max-height: 800px) {
+  .treasury-financing { gap: .52rem; }
+  .financing-indicators > li { gap: .05rem; padding-block: .07rem; }
+  .financing-indicators > li > svg { width: 19px; height: 19px; margin-bottom: 0; }
+  .creditor-grid { gap: .52rem .7rem; }
+  .creditor-card { padding: .43rem .62rem; gap: .32rem; }
+  .creditor-person { column-gap: .52rem; }
+  .creditor-person h4 { font-size: .96rem; }
+  .creditor-figures { padding-top: .18rem; }
+  .creditor-card .treasury-action { padding-block: .27rem; }
+}

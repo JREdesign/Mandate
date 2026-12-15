@@ -56,6 +56,8 @@ Se puede desactivar la financiación automática y cambiar su límite mensual. L
 
 La categoría única **Acreedores** contiene representantes de dos grupos privados, un fondo supranacional y un Estado extranjero. Las dos carteras iniciales pertenecen a los grupos privados. La titularidad de la obligación subsiste aunque se retire la persona. Las ofertas del fondo y del Estado son instrumentos ficticios y limitados. El fondo puede ofrecer una ayuda sin devolución para atrasos persistentes. Se conserva la distinción entre institución, identidad personal y cuenta pública.
 
+La revisión de Financiación conecta las operaciones extraordinarias con la agenda y las reuniones de estos representantes. La configuración de crédito automático queda en una ventana propia. [Procedimiento vigente](hacienda-publica.md#consulta-y-negociación)
+
 ## 9. Financiación territorial
 
 Se registra el destino de las actuaciones que lo tienen, incluidas las ayudas empresariales, y la ejecución por frente de cada obra. Demografía y necesidades ponderan la distribución de enseñanza y sanidad. Los costes generales permanecen a escala nacional. La ficha regional permite consultar el último gasto atribuido, la parte de obras y los compromisos en curso. El mismo gasto aparece en el total ministerial una única vez.
