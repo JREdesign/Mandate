@@ -44,6 +44,7 @@ No se debe trasladar todo el documento a un único prompt de implementación. Co
 20. [Estabilidad legislativa y plazos de reiteración](#20-estabilidad-legislativa-y-plazos-de-reiteración)
 21. [Presupuestos ministeriales y financiación de políticas públicas](#21-presupuestos-ministeriales-y-financiación-de-políticas-públicas)
 22. [Apoyo militar y crisis institucionales](#22-apoyo-militar-y-crisis-institucionales)
+23. [Tooltips explicativos y trazabilidad de los indicadores](#23-tooltips-explicativos-y-trazabilidad-de-los-indicadores)
 
 ---
 
@@ -1077,6 +1078,16 @@ La peculiaridad del colectivo militar es que un deterioro extremo del respaldo, 
 **Arte:** Jorge dispone de varios retratos de mandos oficiales militares y uniformados de campo listos para utilizar como recursos gráficos futuros. Pendiente de recibirlos, revisar sus formatos y asignarlos a personajes o roles cuando se desarrolle esta cartera. No se ha inspeccionado ni integrado ningún retrato en esta conversación.
 
 **Pendiente:** catálogo de personalidades, ponderaciones, niveles iniciales, efectos concretos, reglas de crisis y continuidad de partida. Verificar los mecanismos existentes antes de crear otros. No implementar ahora ni ampliar los encargos actuales de Hacienda.
+
+## 23. Tooltips explicativos y trazabilidad de los indicadores
+
+**Acordado el 15 de diciembre de 2026. Principio transversal de interfaz y simulación, pendiente de desarrollo progresivo.** Inspirado en la consulta contextual de datos de Crusader Kings. Los indicadores relevantes de Mandate deben permitir al jugador conocer, al pasar el ratón, de dónde procede su valor y qué factores lo modifican, sin llenar las ventanas de información permanente ni obligar a abrir otras consultas.
+
+Ejemplo indicado por Jorge para el apoyo militar: contribución favorable del ministro de Defensa, leyes recientes favorables, malas relaciones con personalidades militares y una derrota militar reciente cuando existan conflictos. Mostrar los aportes positivos y negativos con su causa y magnitud cuando el motor permita atribuirlos. Ejemplo puramente ilustrativo: base 60, ministro +20, leyes +10, relaciones −10, derrota −30, resultado 50. No son valores ni fórmula aprobados.
+
+**Propuestas de aplicación:** usar el mismo patrón en popularidad, relaciones, estabilidad, economía, empleo, recaudación, capacidad ministerial, arraigo nacional y demás indicadores relevantes cuando sus mecanismos estén disponibles. Los tooltips deberán ser concisos, aparecer junto al dato y desaparecer al retirar el ratón; distinguir visualmente aportes positivos y negativos, unidades y periodo cuando corresponda. Para valores calculados de forma aditiva, incluir la base y los ajustes necesarios para reconciliar el total; para fórmulas ponderadas, multiplicativas, limitadas o dinámicas, explicar su mecanismo real sin inventar una suma de puntos. Distinguir contribuciones al nivel actual de causas de la variación reciente y de previsiones. No confundir dirección numérica con valoración favorable. Las causas no conocidas por el gobierno no deben revelarse por el tooltip.
+
+**Integración pendiente:** reutilizar las explicaciones y datos del propio motor como fuente única; evitar fórmulas paralelas exclusivamente visuales, desgloses ficticios o duplicación de efectos. Cuando un valor no disponga de atribución exacta, mostrar solamente la explicación que pueda justificarse. Establecer un patrón visual y técnico reutilizable, con acceso por teclado cuando corresponda, y extenderlo al trabajar cada sistema. No supone una orden de revisar todas las pantallas de golpe ni de ampliar automáticamente el encargo actual. No se han fijado fórmulas ni magnitudes de los modificadores.
 
 ## Cierre
 
