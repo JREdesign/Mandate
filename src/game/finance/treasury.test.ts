@@ -11,7 +11,8 @@ import { TAX_BASES } from './catalog.ts';
 import { executeDebt, quoteDebt } from './debt.ts';
 import { financeHistory, isInheritedFinance } from './history.ts';
 import { closePeriod, post, principal, total } from './ledger.ts';
-import { treasuryLaws, treasuryOverview } from './treasury.ts';
+import { reports } from './reports.ts';
+import { treasuryLaws, treasuryMilestones, treasuryOverview } from './treasury.ts';
 import type { Posting } from './types.ts';
 
 const start = () => createInitialGameState('playing', 42);
@@ -120,9 +121,59 @@ test('el reparto y el saldo usan periodos conciliados y no cuentan emisiones com
   assert.equal(overview.budget?.months, 3);
   near(sum(overview.income), 30);
   near(sum(overview.expenses), 51);
+  for (const row of [...overview.income, ...overview.expenses]) {
+    near(row.parts.reduce((sum, [, amount]) => sum + amount, 0), row.amount);
+  }
   const warning = overview.advice.find(item => item.id === 'deficit');
   assert.match(warning!.finding, /21\.000 M USD/);
   assert.deepEqual(warning?.action.target, { kind: 'spending', ministry: 'sanidad' });
+});
+
+test('la previsión reconcilia cierres y mes abierto con los importes estimados por el motor', () => {
+  const opening = start();
+  const first = reports(opening).forecast;
+  assert.equal(first.income.total, undefined);
+  assert.equal(first.balance, undefined);
+  assert.equal(first.remainingMonths, 12);
+  near(first.expense.total, first.expense.monthly * 12);
+
+  const january = close(opening, [{ kind: 'ingreso', item: 'iva', amount: 30 }, { kind: 'gasto', item: 'Servicios', amount: 10 }]);
+  const february = close(january, [{ kind: 'ingreso', item: 'iva', amount: 50 }, { kind: 'gasto', item: 'Servicios', amount: 9 }]);
+  const march = post(february, [{ kind: 'ingreso', item: 'iva', amount: 3 }, { kind: 'gasto', item: 'Obras', amount: 4 }]);
+  const snapshot = structuredClone(march);
+  const { forecast, ordinaryMonthly } = reports(march);
+  assert.equal(forecast.incomeSampleMonths, 2);
+  assert.equal(forecast.remainingMonths, 10);
+  assert.deepEqual(forecast.income, { recorded: 83, monthly: 40, estimated: 400, total: 483 });
+  assert.equal(forecast.expense.recorded, 23);
+  near(forecast.expense.estimated, ordinaryMonthly * 10);
+  near(forecast.expense.total, 23 + forecast.expense.estimated);
+  near(forecast.balance!, 483 - forecast.expense.total);
+  assert.deepEqual(march, snapshot);
+});
+
+test('la crónica de Hacienda limita la consulta y deja intactos actas, noticias y apuntes', () => {
+  const state = executeDebt(start(), { kind: 'emisión', creditor: 'nacional', amount: 10 });
+  const news = state.newsFeed.find(event => event.id.startsWith('hacienda-'))!;
+  assert.ok(news);
+  const law = { lawId: 'iva', amended: false, value: 20 };
+  const datedNews = { ...news, date: '2027-01-03', headline: 'Impagos persistentes' };
+  const campaign: GameState = { ...state,
+    civic: { ...state.civic, history: [
+      ...Array.from({ length: 25 }, (_, i) => ({ ...law, id: `prueba-${i}`, date: '2027-01-01', status: 'aprobada' as const })),
+      { ...law, id: 'reforma-reciente', date: '2027-01-03', status: 'aprobada' },
+    ] },
+    newsFeed: [{ ...datedNews, id: 'hacienda-prueba-1' }, { ...datedNews, id: 'hacienda-prueba-2', headline: 'Financiación automática' },
+      ...state.newsFeed.map(event => event.id === news.id ? { ...event, date: '2027-01-02' } : event)],
+  };
+  const snapshot = structuredClone(campaign);
+  const milestones = treasuryMilestones(campaign);
+  assert.equal(milestones.length, 20);
+  assert.equal(milestones[0].lawId, 'iva');
+  assert.ok(milestones.some(entry => entry.title === 'Impagos persistentes'));
+  assert.ok(milestones.some(entry => entry.id === news.id));
+  assert.ok(milestones.every(entry => entry.title !== 'Financiación automática'));
+  assert.deepEqual(campaign, snapshot);
 });
 
 test('la caja insuficiente abre solo operaciones con oferta y autoridad vigentes', () => {

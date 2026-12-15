@@ -93,7 +93,7 @@ function deficitAdvice(quarter: Period | undefined, months: Period[], comparison
     ? comparison.current : undefined;
   if (!persistent && !inherited) return;
   const spending = persistent ? spendingIncrease(months.at(-1), months.at(-2)) : undefined;
-  const projected = report.ytd.months >= 3 && report.expectedIncome !== undefined ? report.expectedIncome - report.expectedExpense : undefined;
+  const projected = report.ytd.months >= 3 ? report.forecast.balance : undefined;
   return {
     id: 'deficit', tone: 'problem', direction: 'down', title: 'Déficit continuado',
     finding: inherited ? `El último año antes de la partida cerró con un déficit de ${money(-inherited.balance)}. En el anterior también hubo déficit.`

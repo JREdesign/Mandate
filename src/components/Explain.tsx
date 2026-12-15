@@ -1,7 +1,50 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { formatCalendarDateShort } from '../game/calendar';
 import type { NewsReference, OpinionModifier } from '../game/types';
 import './civic.css';
+
+/** Shared tooltip surface. Charts can anchor it directly to an SVG mark or a legend button. */
+export function ExplanationTooltip({ id, title, content, anchor, surfaceRef, compact, chart, onEnter, onLeave }: {
+  id: string; title: string; content: ReactNode; anchor: Element | null; surfaceRef?: RefObject<HTMLSpanElement | null>;
+  compact?: boolean; chart?: boolean; onEnter?: () => void; onLeave?: () => void;
+}) {
+  const ownRef = useRef<HTMLSpanElement>(null);
+  const surface = surfaceRef ?? ownRef;
+  useLayoutEffect(() => {
+    const node = surface.current;
+    if (!node || !anchor) return;
+    node.showPopover?.();
+    const place = () => {
+      const rect = anchor.getBoundingClientRect();
+      const { width, height } = node.getBoundingClientRect();
+      const below = rect.bottom + 8;
+      const roomRight = rect.right + width + 8 <= window.innerWidth - 12;
+      const roomLeft = rect.left - width - 8 >= 12;
+      const left = roomRight ? rect.right + 8 : roomLeft ? rect.left - width - 8 : Math.min(rect.left, window.innerWidth - width - 12);
+      const above = below + height > window.innerHeight - 12;
+      const top = Math.min(roomRight || roomLeft ? rect.top : above ? rect.top - height - 8 : below, window.innerHeight - height - 12);
+      node.style.left = `${Math.max(12, left)}px`;
+      node.style.top = `${Math.max(12, top)}px`;
+    };
+    const resize = new ResizeObserver(place);
+    resize.observe(node);
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      resize.disconnect();
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+      if (node.hidePopover && node.matches(':popover-open')) node.hidePopover();
+    };
+  }, [anchor, surface]);
+  const className = compact ? 'modifier-tooltip identity-tooltip-card' : 'modifier-tooltip';
+  return <span ref={surface} popover="manual" id={id} role="tooltip" className={className}
+    style={chart ? { pointerEvents: 'none' } : undefined}
+    onPointerEnter={onEnter} onPointerLeave={onLeave} onClick={event => event.stopPropagation()}>
+    <strong className="tooltip-title">{title}</strong>{content}
+  </span>;
+}
 
 /** Hover, keyboard focus and touch all reveal the same calculation used by the simulation. */
 export function Explain({ title, children, content, focusable = true, compact = false }: {
@@ -13,37 +56,16 @@ export function Explain({ title, children, content, focusable = true, compact = 
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [open, setOpen] = useState(false);
   useEffect(() => () => clearTimeout(timer.current), []);
-  useLayoutEffect(() => {
-    const node = surface.current;
-    const trigger = anchor.current;
-    if (!open || !node || !trigger) return;
-    node.showPopover?.();
-    const place = () => {
-      const rect = trigger.getBoundingClientRect();
-      const { width, height } = node.getBoundingClientRect();
-      const below = rect.bottom + 8;
-      const roomRight = rect.right + width + 8 <= window.innerWidth - 12;
-      const roomLeft = rect.left - width - 8 >= 12;
-      const left = roomRight ? rect.right + 8 : roomLeft ? rect.left - width - 8 : Math.min(rect.left, window.innerWidth - width - 12);
-      const above = below + height > window.innerHeight - 12;
-      const top = Math.min(roomRight || roomLeft ? rect.top : above ? rect.top - height - 8 : below, window.innerHeight - height - 12);
-      node.style.left = `${Math.max(12, left)}px`;
-      node.style.top = `${Math.max(12, top)}px`;
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      if (!anchor.current?.contains(event.target as Node)) {
+        clearTimeout(timer.current);
+        setOpen(false);
+      }
     };
-    const outside = (e: PointerEvent) => { if (!trigger.contains(e.target as Node)) setOpen(false); };
-    const resize = new ResizeObserver(place);
-    resize.observe(node);
-    place();
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
     document.addEventListener('pointerdown', outside);
-    return () => {
-      resize.disconnect();
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
-      document.removeEventListener('pointerdown', outside);
-      if (node.hidePopover && node.matches(':popover-open')) node.hidePopover();
-    };
+    return () => document.removeEventListener('pointerdown', outside);
   }, [open]);
   const show = () => {
     clearTimeout(timer.current);
@@ -67,10 +89,8 @@ export function Explain({ title, children, content, focusable = true, compact = 
     }}
     onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setOpen(false); } }}>
     {children}
-    {open && <span ref={surface} popover="manual" id={id} role="tooltip" className={compact ? 'modifier-tooltip identity-tooltip-card' : 'modifier-tooltip'}
-      onPointerEnter={() => clearTimeout(timer.current)} onPointerLeave={hide} onClick={event => event.stopPropagation()}>
-      <strong className="tooltip-title">{title}</strong>{content}
-    </span>}
+    {open && <ExplanationTooltip id={id} title={title} content={content} anchor={anchor.current} surfaceRef={surface} compact={compact}
+      onEnter={() => clearTimeout(timer.current)} onLeave={hide} />}
   </span>;
 }
 

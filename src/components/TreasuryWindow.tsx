@@ -1,14 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, BookOpen, CalendarDays, Landmark, MessageCircle, ScrollText, Wallet, X } from 'lucide-react';
 import { isAvailableInterlocutor, isMeetingSlotOpen } from '../game/appointments';
-import { formatCalendarDateShort } from '../game/calendar';
-import { LAW_BY_ID } from '../game/civicData';
 import type { Request } from '../game/finance/debt';
 import { treasuryLaws, treasuryOverview } from '../game/finance/treasury';
 import type { TreasuryAdviceTarget } from '../game/finance/treasuryAdvice';
 import { getMinistryTitle, type MinistryId } from '../game/ministries';
-import { ministryActivity } from '../game/ministryData';
-import { lawTitle } from '../game/policies';
 import { ministryManagement } from '../game/policyExecution';
 import type { AppointmentTarget, GameState } from '../game/types';
 import type { LegislationActions } from './CivicWorkspace';
@@ -20,20 +16,18 @@ import { FinanceLegislation } from './FinanceLegislation';
 import { quantity } from './IndicatorCharts';
 import { LawHistoryWindow } from './LawHistoryWindow';
 import { MinisterAdviceWindow } from './MinisterAdviceWindow';
-import { PublicFinance, type FinanceUpdate } from './PublicFinance';
+import { MinistryFunding, type FinanceUpdate } from './PublicFinance';
 import { TreasuryAttention, TreasuryBudget, TreasuryIndicators } from './TreasuryOverview';
+import { TreasuryReport, type TreasuryReportSection } from './TreasuryReport';
 import { TreasuryTrend } from './TreasuryTrend';
 import { useDraggableWindow } from './useDraggableWindow';
 import { VacantPortrait } from './VacantPortrait';
 import './treasury.css';
+import './treasuryCharts.css';
 
 const tabs = [
   ['resumen', 'Resumen', BookOpen], ['legislacion', 'Legislación', ScrollText], ['financiacion', 'Financiación', Wallet],
 ] as const;
-const reportSections = [['accounts', 'Cuentas y previsión'], ['income', 'Ingresos y recaudación'],
-  ['expense', 'Desglose de gastos'], ['history', 'Historial']] as const;
-const reportPanels = { accounts: 'resumen', income: 'ingresos', expense: 'gastos' } as const;
-type ReportSection = (typeof reportSections)[number][0];
 type View =
   | { tab: 'resumen'; jump?: 'report' }
   | { tab: 'legislacion'; lawId?: string }
@@ -46,22 +40,6 @@ interface Props extends LegislationActions {
   onPickCandidate: (target: AppointmentTarget) => void;
   onClose: () => void;
   businessNavigation?: BusinessNavigation;
-}
-
-function TreasuryHistory({ state, onLaw }: { state: GameState; onLaw: (id: string) => void }) {
-  const lawIds = new Set(treasuryLaws.map(law => law.id));
-  const laws = state.civic.history.filter(entry => lawIds.has(entry.lawId) || LAW_BY_ID[entry.lawId]?.ministry === 'hacienda');
-  const activity = ministryActivity(state.newsFeed, { ministryId: 'hacienda' });
-  const rows = [
-    ...laws.map(entry => ({ id: entry.id, date: entry.date, title: lawTitle(entry), status: entry.status, lawId: lawIds.has(entry.lawId) ? entry.lawId : undefined })),
-    ...activity.map(({ event }) => ({ id: event.id, date: event.date, title: event.headline, status: 'Operación', lawId: undefined })),
-  ].sort((a, b) => b.date.localeCompare(a.date));
-  return rows.length ? <ul className="treasury-history">
-    {rows.map(({ id, lawId, title, status, date }) => <li key={id}>
-      {lawId ? <button type="button" className="treasury-link" aria-haspopup="dialog" onClick={() => onLaw(lawId)}>{title}</button> : <strong>{title}</strong>}
-      <small>{status} · {formatCalendarDateShort(date)}</small>
-    </li>)}
-  </ul> : <p>Aún no hay registros.</p>;
 }
 
 export function TreasuryWindow({ focusLawId, onFinanceAction, onScheduleMeeting, onPickCandidate, onClose, businessNavigation, ...actions }: Props) {
@@ -79,8 +57,7 @@ export function TreasuryWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
     ? { tab: 'legislacion', lawId: focusLawId } : { tab: 'resumen' });
   const [spendingOpen, setSpendingOpen] = useState(false);
   const [adviceOpen, setAdviceOpen] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
-  const [reportSection, setReportSection] = useState<ReportSection>('accounts');
+  const [reportSection, setReportSection] = useState<TreasuryReportSection>('accounts');
   const [historyLawId, setHistoryLawId] = useState<string>();
   const { finance, currentDate, civic, constitution, politics, territorialEconomy, nations, construction, enterprises, exchange } = state;
   const overview = useMemo(() => treasuryOverview(state),
@@ -115,7 +92,6 @@ export function TreasuryWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
       case 'spending': showTab({ tab: 'financiacion', jump: 'spending', ministry: target.ministry, visit }); break;
       case 'law': showTab({ tab: 'legislacion', lawId: target.lawId }); break;
       case 'report':
-        setReportOpen(true);
         setReportSection(target.report);
         showTab({ tab: 'resumen', jump: 'report' });
         break;
@@ -146,7 +122,9 @@ export function TreasuryWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
                     <span className="tooltip-copy">Influye en la capacidad de aplicar las medidas del ministerio.</span></>}>
                     Efectividad de gestión <b>{management.effectiveness} %</b>
                   </Explain>
-                  <span>Integridad <b>{minister.integrity} %</b></span>
+                  <Explain title="Integridad" content={<span className="tooltip-copy">Valor de integridad en la ficha de {minister.name}.</span>}>
+                    Integridad <b>{minister.integrity} %</b>
+                  </Explain>
                 </div>
                 <div className="treasury-actions">
                   {isAvailableInterlocutor(state, minister) && <button type="button" className="treasury-action"
@@ -181,24 +159,14 @@ export function TreasuryWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
               ? `Consultar ${minister.gender === 'f' ? 'a la ministra' : 'al ministro'}` : 'Consultar valoración de Hacienda'} />
             <TreasuryTrend history={overview.history} />
             <TreasuryBudget overview={overview} date={currentDate} />
-            <details className="treasury-disclosure treasury-reports" open={reportOpen} onToggle={event => setReportOpen(event.currentTarget.open)}>
-              <summary id={reportId}>Informe financiero completo</summary>
-              {reportOpen && <div>
-                <div className="treasury-periods" role="group" aria-label="Consultas del informe">
-                  {reportSections.map(([id, label]) => <button key={id} type="button" className="treasury-action" aria-pressed={id === reportSection}
-                    onClick={() => setReportSection(id)}>{label}</button>)}
-                </div>
-                {reportSection === 'history' ? <TreasuryHistory state={state} onLaw={setHistoryLawId} />
-                  : <PublicFinance key={reportSection} state={state} tab={reportPanels[reportSection]} />}
-              </div>}
-            </details>
+            <TreasuryReport id={reportId} state={state} overview={overview} section={reportSection} onSection={setReportSection} onLaw={setHistoryLawId} />
           </>}
           {view.tab === 'legislacion' && <FinanceLegislation key={view.lawId ?? 'catalogue'} {...actions} focusLawId={view.lawId}
             businessNavigation={businessNavigation} onHistory={setHistoryLawId} />}
           {view.tab === 'financiacion' && <div className="treasury-funding">
             <details className="treasury-detail" open={spendingOpen} onToggle={event => setSpendingOpen(event.currentTarget.open)}>
               <summary id={spendingId}>Gasto y financiación de los ministerios</summary>
-              {spendingOpen && <div><PublicFinance key={view.ministry && view.visit} state={state} tab="gastos"
+              {spendingOpen && <div><MinistryFunding key={view.ministry && view.visit} state={state}
                 initialMinistry={view.ministry} update={onFinanceAction} /></div>}
             </details>
             <DebtPanel key={view.request && view.visit} state={state} meet={onMeet} update={onFinanceAction}

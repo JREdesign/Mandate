@@ -43,8 +43,18 @@ export function reports(s: GameState) {
   const ytd=consolidate([...closed,{...f.current,commitments:commitments(s)}])!;
   const plans=ministryPlans(s);
   const ordinary=Object.values(plans).reduce((a,p)=>a+p.monthly,0);
-  const expectedIncome=recent ? ytd.income + (recent.income/recent.months)*(12-ytd.months) : undefined;
-  const expectedExpense=ytd.expense + ordinary*(12-ytd.months);
-  return { latest:f.monthly.at(-1), ytd, previous:f.annual.at(-1), recent, expectedIncome, expectedExpense,
+  const remainingMonths = 12 - ytd.months;
+  const averageIncome = recent ? recent.income / recent.months : undefined;
+  const estimatedIncome = averageIncome === undefined ? undefined : averageIncome * remainingMonths;
+  const estimatedExpense = ordinary * remainingMonths;
+  const expectedIncome = estimatedIncome === undefined ? undefined : ytd.income + estimatedIncome;
+  const expectedExpense = ytd.expense + estimatedExpense;
+  const forecast = {
+    year, remainingMonths, incomeSampleMonths: recent?.months ?? 0,
+    income: { recorded: ytd.income, monthly: averageIncome, estimated: estimatedIncome, total: expectedIncome },
+    expense: { recorded: ytd.expense, monthly: ordinary, estimated: estimatedExpense, total: expectedExpense },
+    balance: expectedIncome === undefined ? undefined : expectedIncome - expectedExpense,
+  };
+  return { latest:f.monthly.at(-1), ytd, previous:f.annual.at(-1), recent, forecast,
     ordinaryMonthly:ordinary, remaining:total(ytd.commitments), plans };
 }

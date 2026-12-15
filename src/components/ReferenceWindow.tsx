@@ -292,7 +292,7 @@ function Indicators({ id, state, onMeet, focusId, onOpenRegionEconomy, infrastru
   id: Extract<ReferenceWindowTarget, { menu: 'indicadores' }>['id'];
 }) {
   const nation = state.nations[state.playerNationId];
-  if(id==='finanzas') return <PublicFinance state={state} tab="indicadores"/>;
+  if(id==='finanzas') return <PublicFinance state={state}/>;
   if(id==='comercio'||id==='turismo'||id==='inversion') return businessNavigation && <MarketPanel key={id} state={state} id={id} navigation={businessNavigation}/>;
   const laborLaws = [
     { label: 'Atención pública al empleo', value: `${formatNumber(state.civic.attention.empleo)}/100` },

@@ -30,6 +30,8 @@ La entrada D-136 fija la nueva cartera de Hacienda el **14 de diciembre de 2026*
 
 La entrada D-137 consolida la experiencia de gobierno de Hacienda el **15 de diciembre de 2026**.
 
+La entrada D-141 recoge la revisión de las consultas y los gráficos de Hacienda del **15 de diciembre de 2026**.
+
 ## Aprobada
 
 | ID | Sistema | Decisión | Justificación | Referencia |
@@ -159,6 +161,7 @@ La entrada D-137 consolida la experiencia de gobierno de Hacienda el **15 de dic
 | D-138 | Estabilidad legislativa | La aprobación de una ley ordinaria abre una espera de seis meses y la de una reforma constitucional, de doce. El rechazo abre tres meses y la retirada, uno. | El plazo se cuenta desde la resolución por materia ordinaria o artículo constitucional afectado. El borrador puede prepararse durante la espera. | [Estabilidad legislativa](constitucion.md#estabilidad-legislativa) |
 | D-139 | Impuestos al 0 % | Aprobar un tipo cero equivale a suprimir el impuesto. Un tipo positivo aprobado lo reinstaura con el mismo identificador. | Sustituye el criterio del tipo cero de D-124. Se conservan las actas, los plazos, las reacciones y la recaudación histórica. | [Impuestos](hacienda-publica.md#impuestos) |
 | D-140 | Navegación y expediente de Hacienda | Las tres pestañas ocupan todo el ancho. Pulsar el nombre de una ley abre su expediente y los botones de edición abren la propuesta. Cada escaño revela su grupo y su voto al pasar el cursor. | Amplía D-134 y D-137. Los resultados del pleno consultan el recuento y los grupos guardados con la votación. | [Interfaz](interfaz.md#hacienda-y-navegación-financiera) |
+| D-141 | Consulta de Hacienda | El reparto y el informe permanecen visibles. Los desgloses comparten anillos, leyenda y evolución mensual interactivos. Los tooltips explican los cierres y las previsiones del motor. El historial consulta los hitos de los expedientes y la crónica. | Actualiza la presentación de D-137 y aplica el principio de trazabilidad. El libro de D-122 conserva el detalle interno y D-129 rige la conservación estadística. | [Informe financiero](hacienda-publica.md#consulta-del-informe) · [Trazabilidad](principios-diseno.md#trazabilidad-de-los-datos-y-explicaciones-contextuales) |
 
 El calendario y el relevo electoral, los límites operativos de expedientes, los coeficientes de movilidad, las previsiones de voto y los plazos y la calibración de las repercusiones son provisionales. Los intervalos de pérdida inmediata de D-092 son decisiones aprobadas. [Constitución](constitucion.md#alcance-pendiente)
 

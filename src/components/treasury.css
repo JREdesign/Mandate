@@ -90,7 +90,7 @@
 .treasury-indicators > li { display: grid; align-content: start; justify-items: center; gap: .1rem; padding: .16rem .25rem .25rem; }
 .treasury-indicators > li > svg { color: var(--treasury-gold); margin-bottom: .12rem; }
 .treasury-indicators li > span { color: var(--treasury-muted); font-size: .79rem; }
-.treasury-indicators li > strong { display: flex; align-items: center; gap: .28rem; color: var(--treasury-ink); font: 700 1.45rem/1.16 var(--treasury-display); }
+.treasury-indicator-value { display: flex; align-items: center; gap: .28rem; color: var(--treasury-ink); font: 700 1.45rem/1.16 var(--treasury-display); }
 .treasury-indicators small { color: var(--treasury-muted); font-size: .72rem; line-height: 1.25; }
 .treasury-surface [data-tone="opportunity"] { color: var(--treasury-positive); }
 .treasury-surface [data-tone="risk"] { color: var(--treasury-warning); }
@@ -146,47 +146,12 @@
 .treasury-link:hover { text-decoration: underline; }
 .treasury-attention > .treasury-link { margin-top: .65rem; }
 
-.treasury-trend, .treasury-disclosure { border-top: 1px solid var(--treasury-line); padding-top: .9rem; }
-.treasury-trend h3 { margin-bottom: .52rem; }
-.treasury-trend svg { display: block; width: 100%; margin-top: .48rem; }
-.treasury-chart-axis line { stroke: #51616d; stroke-opacity: .65; stroke-dasharray: 3 4; }
-.treasury-chart-axis text, .treasury-chart-month { fill: var(--treasury-muted); font: .72rem var(--font-sans); }
-.treasury-trend [data-series="income"] { color: var(--treasury-positive); }
-.treasury-trend [data-series="expense"] { color: var(--treasury-negative); }
-.treasury-trend g[data-series] line { stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
-.treasury-trend g[data-series] circle { stroke: currentColor; stroke-width: 1.3; fill: currentColor; }
-.treasury-trend g[data-series] circle[data-inherited="true"] { fill: var(--treasury-field); }
-.treasury-chart-legend { display: flex; justify-content: center; align-items: baseline; gap: 1rem; font-size: .8rem; }
-.treasury-chart-legend span { display: inline-flex; align-items: center; gap: .38rem; }
-.treasury-chart-legend i { width: .75rem; border-bottom: 2px solid currentColor; }
-.treasury-chart-legend small { color: var(--treasury-muted); }
-.treasury-trend .treasury-caption { margin-top: .18rem; }
-
-.treasury-disclosure > summary { cursor: pointer; color: var(--treasury-gold); font-weight: 650; font-size: .9rem; }
-.treasury-disclosure > :not(summary) { margin-top: .66rem; }
-.treasury-budget-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.35rem; }
-.treasury-budget-chart { min-width: 0; }
-.treasury-budget-chart figcaption { text-align: center; color: var(--treasury-ink); font: 700 1.11rem/1.25 var(--treasury-display); }
-.treasury-budget-ring { display: grid; place-items: center; width: min(100%, 10.1rem); aspect-ratio: 1; margin: .55rem auto .7rem; border-radius: 50%; background: #2a3d4c; }
-.treasury-budget-ring > div { display: grid; place-content: center; width: 70%; aspect-ratio: 1; border-radius: 50%; background: var(--treasury-field); text-align: center; }
-.treasury-budget-ring strong { color: var(--treasury-ink); font: 700 1.32rem/1.16 var(--treasury-display); }
-.treasury-budget-ring small { color: var(--treasury-muted); font-size: .72rem; }
-.treasury-budget-chart dl { display: grid; gap: .26rem; font-size: .76rem; line-height: 1.3; }
-.treasury-budget-chart dl > div, .treasury-budget-chart dd, .treasury-budget-chart dt { display: flex; justify-content: space-between; gap: .4rem; }
-.treasury-budget-chart dt { align-items: center; }
-.treasury-budget-chart dt i { flex: 0 0 .52rem; height: .52rem; }
-.treasury-budget-chart dd { color: var(--treasury-muted); white-space: nowrap; font-variant-numeric: tabular-nums; align-items: baseline; }
-.treasury-budget-chart dd b { min-width: 3.1rem; text-align: right; color: var(--treasury-text); }
-.treasury-budget-chart p { text-align: center; color: var(--treasury-muted); font-size: .78rem; }
-.treasury-reports .treasury-periods { margin-bottom: .75rem; }
-
 .treasury-funding, .treasury-laws { display: grid; gap: .6rem; min-width: 0; }
 .treasury-detail { min-width: 0; padding: .52rem .7rem; border: 1px solid #3b4e5e; border-radius: 3px; background: #192833; font-size: .84rem; }
 .treasury-detail > summary { cursor: pointer; color: var(--treasury-gold); font-weight: 610; }
 .treasury-detail > div { margin-block: .65rem .16rem; }
 .treasury-detail h3, .treasury-funding h3, .treasury-law-editor h4 { font-size: .94rem; }
-.treasury-detail .fin-row, .treasury-history li { padding-block: .36rem; }
-.treasury-history small, .treasury-law-name small { display: block; color: var(--treasury-muted); font-size: .76rem; }
+.treasury-law-name small { display: block; color: var(--treasury-muted); font-size: .76rem; }
 .treasury-laws { gap: 1.1rem; }
 .treasury-laws h3 { margin-bottom: .45rem; }
 .treasury-law {
@@ -246,7 +211,7 @@
   .treasury-brief { gap: .55rem; padding-block: .7rem .45rem; }
   .treasury-minister .treasury-portrait { flex-basis: 5.05rem; height: 5.8rem; }
   .treasury-assessment { padding-block: .42rem; }
-  .treasury-indicators li > strong { font-size: 1.32rem; }
+  .treasury-indicator-value { font-size: 1.32rem; }
   .treasury-tabs button { min-block-size: 3.15rem; }
   .treasury-pane { padding-block-start: .65rem; }
 }
