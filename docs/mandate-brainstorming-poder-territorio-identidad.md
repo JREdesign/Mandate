@@ -42,6 +42,7 @@ No se debe trasladar todo el documento a un único prompt de implementación. Co
 18. [Vulnerabilidad, protección presidencial y final de partida](#18-vulnerabilidad-protección-presidencial-y-final-de-partida)
 19. [Conservación de históricos e interlocución](#19-conservación-de-históricos-e-interlocución)
 20. [Estabilidad legislativa y plazos de reiteración](#20-estabilidad-legislativa-y-plazos-de-reiteración)
+21. [Presupuestos ministeriales y financiación de políticas públicas](#21-presupuestos-ministeriales-y-financiación-de-políticas-públicas)
 
 ---
 
@@ -1041,6 +1042,24 @@ En la ficha se mostrará el periodo de estabilidad legislativa, la fecha de disp
 **Pendiente de concreción técnica:** identificar las materias y artículos afectados en reformas constitucionales múltiples y conservar los plazos necesarios con el calendario y el guardado. Validar que el IVA no pueda alterarse sucesivamente durante la espera, que no se pueda eludir mediante derogación o reinstauración, que otras materias sigan disponibles y que el plazo expire correctamente incluso con avance acelerado. Calibrar tras pruebas jugables.
 
 Integrar cuando se generalice la legislación centralizada, sin ampliar ahora el prototipo del IVA.
+
+## 21. Presupuestos ministeriales y financiación de políticas públicas
+
+**Acordado el 15 de diciembre de 2026. Diseño futuro, pendiente de implementación.** No forma parte de los ajustes actuales de Hacienda. Hacienda administra impuestos, cuentas públicas, tesorería, deuda y financiación del Estado y refleja el gasto de las diferentes áreas del país. No tendrá una pestaña de Presupuestos destinada a financiar programas de otras carteras: la gestión del nivel de financiación de cada área se situará en el ministerio competente. Esto no implica borrar los costes administrativos ni las obligaciones públicas existentes.
+
+La navegación será modular por competencias. Ejemplo indicado por Jorge: **Industria → Resumen, Legislación, Presupuestos, Construcción**. Presupuestos será una pestaña propia cuando la cartera disponga de áreas financiables. Hacienda conservará la visión agregada, los informes y la financiación pública. La modificación de un presupuesto ministerial debe trasladarse a las cuentas de Hacienda, no a una contabilidad paralela.
+
+### 21.1. Controles de financiación
+
+**Acordado.** Algunas áreas utilizarán una escala interna discreta de 1 a 50 puntos, inspirada en la sencillez de gestión de GPS. Cada país comienza en una posición propia según su situación de partida. El jugador puede aumentar o reducir la financiación. No mostrar la puntuación interna ni un deslizador web genérico: representar la asignación mediante un control gráfico con personalidad de videojuego. Jorge concretará las áreas presupuestarias de cada ministerio más adelante; la escala no se impone a todas las partidas ni a todos los tipos de gasto.
+
+**Acordado.** Subir la financiación conlleva costes para la tesorería y modificadores positivos en el área correspondiente, con repercusiones sociales y políticas. Reducirla ahorra recursos pero puede perjudicar el funcionamiento del área y la popularidad. Los efectos deben existir en el motor y no ser meramente decorativos. Hacienda reflejará los costes y su repercusión sobre las cuentas públicas.
+
+**Referencia visual aceptada por Jorge:** [boceto interactivo de presupuestos ministeriales](bocetos/presupuestos-ministeriales.html). Abrir localmente en un navegador; no necesita dependencias ni se integra en la aplicación. Barra segmentada con marcador del nivel vigente, botones más y menos, etiquetas cualitativas sin puntos visibles, importe anual, variación monetaria, consecuencias breves con iconos y flechas, colores semánticos y confirmación. El área de modernización industrial, sus importes, umbrales, niveles iniciales y efectos son ejemplos ilustrativos, no fórmulas aprobadas ni resultados del motor. El prototipo se podrá consultar desde Codex como referencia de composición, no como código de producción.
+
+**Propuestas para concretar con Jorge:** mostrar el importe monetario y la variación estimada del gasto, no la puntuación abstracta; comparar financiación vigente y propuesta; distinguir reacciones sociales de resultados materiales, que se manifiestan progresivamente según el área, su capacidad y el contexto. Una subida puede ser bien recibida por los beneficiarios y al mismo tiempo deteriorar las cuentas, por lo que no se presupone una ganancia neta automática de popularidad. Valorar límites, rendimientos decrecientes, niveles mínimos y plazos de ajuste sin fijar todavía fórmulas ni categorías.
+
+**Pendiente de integración:** revisar las asignaciones ministeriales actuales de Hacienda (tramo de gestión), decidir su traslado o adaptación al nuevo modelo por áreas, preservar las obligaciones legales y evitar duplicar gastos, asientos y modificadores. Definir los niveles iniciales de cada país y las correspondencias monetarias, el calendario de ejecución, los efectos y las pruebas específicas cuando se diseñe cada cartera. Mantener el libro financiero compartido como punto de contabilización. No implementar ni ampliar el alcance de las tareas actuales a partir de esta nota.
 
 ## Cierre
 
