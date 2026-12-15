@@ -1,5 +1,5 @@
 import './finance.css';
-import { fiscalRatio } from '../game/finance/reports';
+import { fiscalBalanceReport } from '../game/finance/reports';
 import React, { useMemo, useState } from 'react';
 import { useDraggableWindow } from './useDraggableWindow';
 import {
@@ -195,7 +195,8 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
   onOpenCalendarToToday,
   onBeginAppointment,
 }) => {
-  const balance = finance && fiscalRatio(finance);
+  const fiscalBalance = useMemo(() => finance && fiscalBalanceReport(finance), [finance]);
+  const balance = fiscalBalance?.ratio;
   const [regionSearchOpen, setRegionSearchOpen] = useState(false);
   const [regionSearchQuery, setRegionSearchQuery] = useState('');
   const [calendarMeetingId, setCalendarMeetingId] = useState<string>();
@@ -303,10 +304,11 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           {finance && <div className="hud-finance">
             <button onClick={onFinance} title="Dinero disponible hoy, en miles de millones de USD. El PIB mide la producción anual.">
               Tesorería<b>{player.treasury.toLocaleString('es-ES',{maximumFractionDigits:1})} mil M$</b></button>
-            <button onClick={onFinance} title="Ingresos menos gastos sobre el PIB nominal anual. Se suman hasta doce cierres.">
-              Saldo/PIB · {Math.min(12,finance.monthly.length)} m<b style={{color:(balance??0)<0?'#f8b193':'#a2dbcb'}}>
+            <button onClick={onFinance} title={fiscalBalance?.inherited ? 'Saldo fiscal del ejercicio heredado sobre su PIB nominal.'
+              : 'Ingresos menos gastos sobre el PIB nominal anual. Se suman hasta doce cierres.'}>
+              Saldo/PIB · {fiscalBalance?.inherited ? fiscalBalance.date.slice(0, 4) : `${fiscalBalance?.months ?? 0} m`}<b style={{color:(balance??0)<0?'#f8b193':'#a2dbcb'}}>
                 {balance==null?'—':(balance>0?'+':'')+balance.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' %'}</b></button>
-            <button onClick={onFinance} title="Principal pendiente sobre el PIB nominal actual">
+            <button onClick={onFinance} title="Deuda pendiente sobre el PIB nominal actual">
               Deuda / PIB<b>{player.debtRatio.toLocaleString('es-ES',{maximumFractionDigits:1})} %</b></button>
           </div>}
           <div className="hidden leading-tight min-[88rem]:block">

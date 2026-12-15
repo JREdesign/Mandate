@@ -6,15 +6,18 @@ import { creditScore, settleBills } from './debt';
 import { closePeriod, post, startFinance } from './ledger';
 import { fiscalEvents } from './news';
 import { commitments, spendingSchedule } from './spending';
-import { fiscalSignals, ordinaryReceipts } from './taxes';
+import { fiscalSignals, householdAccounts, ordinaryReceipts } from './taxes';
 
 export function closeFinance(input: GameState) {
   const s = startFinance(input);
   const date = s.currentDate;
   if (!s.territorialEconomy || !date.endsWith('-01') || date<=s.finance!.current.date) return s;
   const { lines, planned, plans } = spendingSchedule(s);
-  const paid = settleBills(post(s,ordinaryReceipts(s)),lines);
-  const current = {...paid.finance!.current,planned,commitments:commitments(s)};
+  const accounts = householdAccounts(s);
+  const paid = settleBills(post(s,ordinaryReceipts(s,accounts)),lines);
+  const householdConsumption = s.exchange?.products.some(product => product.goods)
+    ? accounts.households / s.territorialEconomy.priceIndex : undefined;
+  const current = {...paid.finance!.current,planned,commitments:commitments(s),householdConsumption};
   const f = closePeriod({...paid.finance!,current},date);
   f.taxPrices = fiscalSignals(s).prices;
   f.capacity = { ...f.capacity };

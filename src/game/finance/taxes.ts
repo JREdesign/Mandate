@@ -39,9 +39,9 @@ export function annualVatRevenueChange(consumption: number, currentRate: number,
 }
 
 /** Customs and business taxation are posted by the markets and the company close respectively. */
-export function ordinaryReceipts(s: GameState): Posting[] {
+export function ordinaryReceipts(s: GameState, accounts = householdAccounts(s)): Posting[] {
   const e = s.territorialEconomy!;
-  const { households, travel, incomeTax, covered } = householdAccounts(s);
+  const { households, travel, incomeTax, covered } = accounts;
   const rate = (id: string) => currentValue(s.civic,id);
   const physical = e.resources && latestResources(e.resources);
   const businesses = s.enterprises;

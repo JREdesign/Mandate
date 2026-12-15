@@ -1,18 +1,22 @@
 import { addMonths } from '../calendar';
 import { planExchange, settleExchange } from '../exchange/trade';
 import type { GameState } from '../types';
+import { inheritedFinanceYear } from './history';
 import { consolidate, total } from './ledger';
 import { commitments, ministryPlans } from './spending';
 import { householdAccounts } from './taxes';
 import type { Finance } from './types';
 
-export const fiscalRatio = (f: Finance) => {
-  const count = Math.min(12,f.monthly.length);
-  if (!count) return;
-  let balance = 0;
-  for (let i=1;i<=count;i++) balance+=f.monthly.at(-i)!.balance;
-  return balance*100/f.current.nominal;
-};
+export function fiscalBalanceReport(f: Finance) {
+  const recent = f.monthly.slice(-12);
+  if (recent.length) {
+    const balance = recent.reduce((sum, period) => sum + period.balance, 0);
+    return { balance, ratio: balance * 100 / f.current.nominal, months: recent.length, date: recent.at(-1)!.date, inherited: false };
+  }
+  const inherited = inheritedFinanceYear(f);
+  if (inherited) return { balance: inherited.balance, ratio: inherited.balance * 100 / inherited.nominal,
+    months: inherited.months, date: inherited.date, inherited: true };
+}
 
 /** Settle a month at current capacity on a snapshot, for consumption and tax comparisons. */
 export function projectMarketHouseholds(s: GameState) {
@@ -42,5 +46,5 @@ export function reports(s: GameState) {
   const expectedIncome=recent ? ytd.income + (recent.income/recent.months)*(12-ytd.months) : undefined;
   const expectedExpense=ytd.expense + ordinary*(12-ytd.months);
   return { latest:f.monthly.at(-1), ytd, previous:f.annual.at(-1), recent, expectedIncome, expectedExpense,
-    remaining:total(ytd.commitments), plans };
+    ordinaryMonthly:ordinary, remaining:total(ytd.commitments), plans };
 }

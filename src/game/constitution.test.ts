@@ -9,6 +9,7 @@ import { canBeginMandate, canExerciseExecutive, currentGovernment, eligibleElect
 import { applyInstitutionalTransition, appointInterimStateHolder, confirmInterimGovernment, interimStateCandidates } from './constitution/transitions';
 import { advanceConfidence, changeGovernmentPact, dissolveParliament } from './governance';
 import { acknowledgeVote, castPlenaryVote, proposalUnavailable, proposeBill, proposeConstitutionalReform, withdrawParliamentaryMatter } from './legislation';
+import { constitutionalWait } from './legislativeStability';
 import { holdMeeting } from './meetingTestSupport';
 import { newsReferenceDestination } from './navigation';
 import { addNews, nationalNews } from './news';
@@ -19,7 +20,7 @@ import { expireTemporaryRecords } from './retention';
 import { advanceFastForwardTick, advanceRealTimeMinutes, simulateSingleDayStep } from './simulation';
 import type { GameState, ScheduledEvent } from './types';
 import { createInitialGameState } from './worldData';
-import { loadCampaign, saveCampaign } from '../utils/storage';
+import { deserializeCampaign, loadCampaign, saveCampaign, serializeCampaign } from '../utils/storage';
 
 const start = () => createInitialGameState('playing', 42);
 const propose = (state: GameState, alternatives: ReformDraft['alternatives'], options: Omit<ReformDraft, 'alternatives'> = {}) =>
@@ -135,6 +136,11 @@ test('el pleno rechaza o aplica el texto completo y separa una estimación del r
   assert.equal(rejected.constitution.history[0].status, 'rechazada');
   assert.equal(rejected.constitution.provisions['poder-legislativo'], 'pleno');
   assert.equal(rejected.constitution.provisions.reforma, 'dos_tercios');
+  const afterReject = acknowledgeVote(rejected, pending.id);
+  const tryAgainOn = addMonths(rejected.currentDate, 3);
+  assert.equal(constitutionalWait(afterReject, ['poder-legislativo'])?.until, tryAgainOn);
+  assert.equal(propose(afterReject, { 'poder-legislativo': 'consultivo' }), afterReject);
+  assert.notEqual(propose({ ...afterReject, currentDate: tryAgainOn }, { 'poder-legislativo': 'consultivo' }).constitution.pending.length, 0);
   const firstInContinuum = reachVote(negotiateAll(submitted), 'continuo');
   const firstInFast = reachVote(negotiateAll(submitted), 'rapido');
   const voted = castPlenaryVote(firstInFast, pending.id);
@@ -145,9 +151,30 @@ test('el pleno rechaza o aplica el texto completo y separa una estimación del r
   assert.equal(voted.constitution.provisions['poder-legislativo'], 'consultivo');
   assert.equal(voted.constitution.history[0].inForceOn, voted.currentDate);
   assert.equal(castPlenaryVote(voted, pending.id), voted);
+  const afterApproval = deserializeCampaign(serializeCampaign(acknowledgeVote(voted, pending.id)));
+  const newTerm = addMonths(voted.currentDate, 12);
+  for (const article of ['reforma', 'poder-legislativo'] as const) {
+    assert.equal(constitutionalWait(afterApproval, [article])?.until, newTerm);
+  }
+  assert.equal(propose(afterApproval, { reforma: 'absoluta', prensa: 'restringida' }), afterApproval);
+  assert.notEqual(propose(afterApproval, { prensa: 'restringida' }), afterApproval);
+  assert.equal(propose({ ...afterApproval, currentDate: newTerm }, { reforma: 'absoluta' }).constitution.provisions.reforma, 'absoluta');
   for (const reference of voted.newsFeed.find(item => item.id === `resultado-${pending.id}`)!.references!) {
     assert.ok(newsReferenceDestination(voted, reference));
   }
+});
+
+test('la retirada conserva un mes de espera para cada artículo del borrador', () => {
+  const pending = propose(start(), { 'modelo-economico': 'dirigida', prensa: 'restringida' });
+  const withdrawn = withdrawParliamentaryMatter(pending, pending.constitution.pending[0].id);
+  assert.equal(withdrawn.constitution.history[0].status, 'retirada');
+  const until = addMonths(withdrawn.currentDate, 1);
+  assert.equal(constitutionalWait(withdrawn, ['modelo-economico'])?.until, until);
+  assert.equal(constitutionalWait(withdrawn, ['prensa'])?.until, until);
+  assert.equal(propose(withdrawn, { prensa: 'estatal' }), withdrawn);
+  assert.equal(propose(withdrawn, { 'modelo-economico': 'planificada' }), withdrawn);
+  assert.notEqual(propose(withdrawn, { 'duracion-legislatura': 'cinco' }), withdrawn);
+  assert.notEqual(propose({ ...withdrawn, currentDate: until }, { prensa: 'estatal' }).constitution.pending.length, 0);
 });
 
 test('las audiencias existentes registran un compromiso constitucional sin cambiar las disposiciones', () => {
@@ -192,7 +219,7 @@ test('la duración conserva el origen, retira elecciones incompatibles y permite
   assert.equal(calendar.politics.legislatureStartDate, original.politics.legislatureStartDate);
   assert.ok(calendar.politics.nextScheduledElectionDate?.startsWith('2032-01'));
   assert.equal(governmentTermEnd(calendar), '2033-01-01');
-  const called = dissolveParliament(calendar);
+  const called = dissolveParliament({ ...calendar, currentDate: addMonths(calendar.currentDate, 12) });
   assert.ok(called.politics.calledElectionDate);
   const nonElectoral = propose(called, {
     'regimen-electoral': 'sin_elecciones', sufragio: 'ausente', 'duracion-legislatura': 'indefinida',
@@ -400,7 +427,8 @@ test('la prohibición conserva partidos y afiliados y la legalización restaura 
   const days = advanceRealTimeMinutes({ ...banned, currentDate: called.politics.calledElectionDate! }, 1440);
   assert.equal(days.shouldPause, false);
   assert.deepEqual(days.nextState.politics.electionHistory, before);
-  const legalized = propose(days.nextState, { 'pluralidad-politica': 'libre' });
+  assert.equal(propose(days.nextState, { 'pluralidad-politica': 'libre' }), days.nextState);
+  const legalized = propose({ ...days.nextState, currentDate: addMonths(banned.currentDate, 12) }, { 'pluralidad-politica': 'libre' });
   assert.equal(eligibleElectionParties(legalized).length, state.politics.parties.length);
   const restored = dissolveParliament(legalized);
   assert.ok(restored.politics.calledElectionDate);

@@ -15,8 +15,14 @@ export function signedPoints(value: number): string {
 }
 
 export function taxActive(civic: CivicState, id: string) {
-  const text = civic.enacted[id];
-  return Object.hasOwn(TAX_BASES, id) && (text ? text.taxAction !== 'suprimir' : !inactiveAtStart.includes(id));
+  return Object.hasOwn(TAX_BASES, id) && currentValue(civic, id) > 0;
+}
+
+export function taxProposal<T extends BillText>(civic: CivicState, text: T): T {
+  if (!Object.hasOwn(TAX_BASES, text.lawId)) return text;
+  const value = billValue(text);
+  const taxAction = value === 0 ? 'suprimir' : taxActive(civic, text.lawId) ? 'modificar' : 'crear';
+  return text.value === value && text.taxAction === taxAction ? text : { ...text, value, taxAction };
 }
 
 export function billValue(text: BillText): number {
@@ -29,7 +35,11 @@ export function currentValue(civic: CivicState, lawId: string): number {
   const law = LAW_BY_ID[lawId];
   const text = civic.enacted[law.policyId];
   if (text) return text.lawId === lawId ? billValue(text) : 0;
-  return law.control?.baseline ?? 0;
+  return openingLawValue(lawId);
+}
+
+export function openingLawValue(lawId: string): number {
+  return inactiveAtStart.includes(lawId) ? 0 : LAW_BY_ID[lawId].control?.baseline ?? 0;
 }
 
 export function validValue(lawId: string, value: number): boolean {
@@ -86,7 +96,9 @@ export function valueLabel(lawId: string, value: number): string {
 }
 
 export function lawTitle(text: BillText): string {
-  if (text.taxAction === 'suprimir') return 'Supresión · ' + LAW_BY_ID[text.lawId].title;
+  if (text.taxAction === 'suprimir' || Object.hasOwn(TAX_BASES, text.lawId) && billValue(text) === 0) {
+    return 'Supresión · ' + LAW_BY_ID[text.lawId].title;
+  }
   if (text.taxAction === 'crear') return 'Creación · ' + LAW_BY_ID[text.lawId].title + ' · ' + valueLabel(text.lawId, billValue(text));
   return `${LAW_BY_ID[text.lawId].title} · ${valueLabel(text.lawId, billValue(text))}`;
 }

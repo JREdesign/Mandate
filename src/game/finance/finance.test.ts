@@ -5,7 +5,8 @@ import { addMonths } from '../calendar.ts';
 import { advanceEconomyAndConstruction, proposeConstruction, setConstructionStatus } from '../construction.ts';
 import { cancelBusinessMeasure, enactBusinessIntervention } from '../enterprises/interventions.ts';
 import { advanceInitiatives } from '../initiatives.ts';
-import { castPlenaryVote, proposeBill, proposalUnavailable } from '../legislation.ts';
+import { acknowledgeVote, castPlenaryVote, proposeBill, proposalUnavailable } from '../legislation.ts';
+import { ordinaryLawWait } from '../legislativeStability.ts';
 import { currentValue, sum, taxActive } from '../policies.ts';
 import { advanceRealTimeMinutes } from '../simulation.ts';
 import type { GameState } from '../types.ts';
@@ -180,29 +181,46 @@ test('la regularización solo se anuncia al salir de un episodio de impago', () 
   assert.equal(normal.newsFeed.filter(isRecovery).length,1);
 });
 
-test('el catálogo distingue tipo cero, supresión, alta y reinstauración directa y persiste el historial',()=>{
-  let s=start();
-  s.constitution.provisions['poder-legislativo']='ejecutivo';
-  assert.ok(!taxActive(s.civic,'alcohol'));
-  s=proposeBill(s,'alcohol',10);
-  assert.ok(taxActive(s.civic,'alcohol'));
-  s=proposeBill(s,'alcohol',0);
-  assert.ok(taxActive(s.civic,'alcohol'));
-  assert.equal(month(s).finance!.monthly.at(-1)!.sources.alcohol,undefined);
-  s=proposeBill(s,'alcohol',0,true);
-  assert.equal(taxActive(s.civic,'alcohol'),false);
-  assert.equal(proposeBill(s,'alcohol',0,true),s);
-  s=proposeBill(s,'alcohol',12);
-  assert.deepEqual(s.civic.history.map(h=>h.taxAction),['crear','suprimir','modificar','crear']);
-  assert.ok(s.civic.history.every(h=>h.authority==='ejecutiva'));
-  s=month(s);
-  assert.ok(s.finance!.monthly[0].sources.alcohol>0);
-  const restored=deserializeCampaign(serializeCampaign(s));
-  assert.equal(currentValue(restored.civic,'alcohol'),12);
-  assert.deepEqual(restored.finance,JSON.parse(JSON.stringify(s.finance)));
-  assert.deepEqual(month(restored).finance,month(s).finance);
-  const suppressed=month(proposeBill(s,'alcohol',0,true));
-  assert.equal(suppressed.finance!.monthly.at(-1)!.sources.alcohol,undefined);
+test('el tipo cero y la supresión conservan la misma ley, efectos, historial y recaudación', () => {
+  const initial = start();
+  initial.constitution.provisions['poder-legislativo'] = 'ejecutivo';
+  assert.equal(proposeBill(initial, 'alcohol', 0), initial);
+  const introduced = proposeBill(initial, 'alcohol', 10);
+  assert.ok(taxActive(introduced.civic, 'alcohol'));
+  const taxed = month(introduced);
+  assert.ok(taxed.finance!.monthly[0].sources.alcohol > 0);
+  assert.equal(proposeBill(taxed, 'alcohol', 0), taxed);
+  assert.equal(proposeBill(taxed, 'alcohol', 0, true), taxed);
+
+  const repealDate = addMonths(initial.currentDate, 6);
+  const eligible = { ...taxed, currentDate: repealDate };
+  const suppressed = proposeBill(eligible, 'alcohol', 0);
+  assert.notEqual(suppressed, eligible);
+  assert.deepEqual(suppressed, proposeBill(eligible, 'alcohol', 0, true));
+  assert.equal(taxActive(suppressed.civic, 'alcohol'), false);
+  assert.equal(currentValue(suppressed.civic, 'alcohol'), 0);
+  assert.equal(suppressed.civic.history[0].previousValue, 10);
+  assert.deepEqual(suppressed.finance, taxed.finance);
+  assert.equal(ordinaryReceipts(suppressed).find(row => row.item === 'alcohol')?.amount, 0);
+  const legacyZero = deserializeCampaign(serializeCampaign({ ...suppressed, civic: {
+    ...suppressed.civic, enacted: { ...suppressed.civic.enacted, alcohol: { ...suppressed.civic.enacted.alcohol, taxAction: 'modificar' } },
+  } }));
+  assert.equal(taxActive(legacyZero.civic, 'alcohol'), false);
+  assert.deepEqual(ordinaryReceipts(legacyZero), ordinaryReceipts(suppressed));
+  const closed = month(suppressed);
+  assert.equal(closed.finance!.monthly.at(-1)!.sources.alcohol, undefined);
+  assert.equal(closed.finance!.monthly[0].sources.alcohol, taxed.finance!.monthly[0].sources.alcohol);
+
+  const restored = deserializeCampaign(serializeCampaign(closed));
+  assert.equal(proposeBill(restored, 'alcohol', 12), restored);
+  assert.equal(ordinaryLawWait(restored, 'alcohol')?.until, addMonths(repealDate, 6));
+  assert.deepEqual(restored.finance, JSON.parse(JSON.stringify(closed.finance)));
+  const reopened = proposeBill({ ...restored, currentDate: addMonths(repealDate, 6) }, 'alcohol', 12);
+  assert.equal(currentValue(reopened.civic, 'alcohol'), 12);
+  assert.ok(taxActive(reopened.civic, 'alcohol'));
+  assert.deepEqual(reopened.civic.history.map(entry => entry.taxAction), ['crear', 'suprimir', 'crear']);
+  assert.ok(reopened.civic.history.every(entry => entry.authority === 'ejecutiva' && entry.lawId === 'alcohol'));
+  assert.ok(month(reopened).finance!.monthly.at(-1)!.sources.alcohol > 0);
 });
 
 test('el Parlamento resuelve con el calendario y conserva las consecuencias del rechazo',()=>{
@@ -221,6 +239,14 @@ test('el Parlamento resuelve con el calendario y conserva las consecuencias del 
     if(blocked) assert.ok(record.popularityChange!<0);
     assert.equal(taxActive(result.civic,'tabaco'),!blocked);
     assert.ok(result.civic.pendingRepercussions.some(r=>r.id==='pleno-'+id));
+    const recorded = acknowledgeVote(result, id);
+    const until = addMonths(record.date, blocked ? 3 : 6);
+    assert.equal(ordinaryLawWait(recorded, 'tabaco')?.until, until);
+    assert.equal(proposeBill(recorded, 'tabaco', 20), recorded);
+    assert.equal(proposeBill(recorded, 'tabaco', 0, true), recorded);
+    assert.notEqual(proposeBill(recorded, 'irpf', 47), recorded);
+    const eligible = { ...recorded, currentDate: until };
+    assert.notEqual(proposeBill(eligible, 'tabaco', 20), eligible);
   }
   const s=start();
   s.politics.playerRole='oposicion';

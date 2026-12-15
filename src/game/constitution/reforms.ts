@@ -1,10 +1,11 @@
 import { addDays, formatCalendarDateShort } from '../calendar';
+import { constitutionalWait, legislativeWaitMessage, reformWaitUntil } from '../legislativeStability';
 import { addNews, nationalNews } from '../news';
-import { addParliamentEvent, leadingPartyVotes, parliamentUnavailable, recordParliamentEvent } from '../parliament';
+import { addParliamentEvent, leadingPartyVotes, parliamentUnavailable, recordParliamentEvent, recordVote } from '../parliament';
 import { applyParliamentaryDefeat } from '../parliamentaryDefeats';
 import { scheduleRepercussion } from '../repercussions';
 import type { GameState, NewsReference } from '../types';
-import { alternativeLabel, articleLabel } from './catalog';
+import { alternativeLabel, articleLabel, type ArticleId } from './catalog';
 import {
   constitutionArticle, passesReformVote, reformTitle, requiredReformVotes, type ConstitutionSetup, type PendingReform, type ReformDraft,
   type ReformRecord,
@@ -26,8 +27,13 @@ function reformSummary(reform: Pick<ReformRecord, 'changes' | 'religion' | 'part
   return changes.join(' ');
 }
 
-export function reformUnavailable(state: GameState): string | undefined {
+export function reformUnavailable(state: GameState, articles: readonly ArticleId[] = []): string | undefined {
   if (!canExerciseExecutive(state)) return 'La presentación corresponde al Gobierno en ejercicio.';
+  const wait = constitutionalWait(state, articles);
+  if (wait) return legislativeWaitMessage(wait);
+  if (articles.length && state.constitution.pending.some(item => affectedArticles(item).some(id => articles.includes(id)))) {
+    return 'Ya se tramita una reforma de alguno de los artículos seleccionados.';
+  }
   if (state.civic.plenary.queue.length || state.civic.plenary.result) return 'Hay una sesión de votación en curso.';
   if (state.constitution.provisions.reforma === 'ejecutiva') {
     if (!canTakeDirectExecutiveDecision(state)) return 'La potestad de decisión directa corresponde a la jefatura que dirige el Ejecutivo.';
@@ -38,11 +44,10 @@ export function reformUnavailable(state: GameState): string | undefined {
 }
 
 export function submitReform(state: GameState, draft: ReformDraft): GameState {
-  if (reformUnavailable(state)) return state;
   const { constitution } = state;
   const { setup, errors, ...changes } = evaluateConstitutionDraft(constitution, draft, state.politics);
-  if (errors.length || !affectedArticles(changes).length) return state;
-  if (constitution.pending.some(item => affectedArticles(item).some(id => affectedArticles(changes).includes(id)))) return state;
+  const articles = affectedArticles(changes);
+  if (errors.length || !articles.length || reformUnavailable(state, articles)) return state;
   const number = constitution.nextNumber;
   const file = {
     ...changes, id: `reforma-${number}`, number, authorId: constitution.playerPersonId,
@@ -83,7 +88,7 @@ function closeFile(state: GameState, record: ReformRecord): GameState {
   let other = 0;
   return { ...state, constitution: {
     ...state.constitution, pending: state.constitution.pending.filter(item => item.id !== record.id),
-    history: history.filter(item => item.status === 'aprobada' || ++other <= 48),
+    history: history.filter(item => item.status === 'aprobada' || ++other <= 48 || reformWaitUntil(item) > state.currentDate),
   } };
 }
 
@@ -150,7 +155,7 @@ export function countReformVote(state: GameState, reform: PendingReform) {
   const reason = pendingReformUnavailable(state, reform);
   if (reason) return { state: withdrawReform(state, reform.id, reason) };
   const { setup } = reviewProposedChanges(state.constitution, reform, state.politics);
-  const { result } = reformOutlook(state, reform, true);
+  const result = recordVote(reformOutlook(state, reform, true).result, state.politics.parties);
   const requiredVotes = requiredReformVotes(reform.procedure, state.politics.totalSeats);
   const passed = passesReformVote(reform.procedure, state.politics.totalSeats, result);
   const defeat = passed ? undefined : applyParliamentaryDefeat(state, {

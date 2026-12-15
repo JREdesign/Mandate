@@ -5,14 +5,16 @@ import { CIVIC_ISSUES, GROUP_BY_ID, LAWS, SOCIAL_GROUPS } from './civicData.ts';
 import { MINISTRIES } from './ministries.ts';
 import { contactRole, randomDraw } from './characters.ts';
 import { acknowledgeVote, advanceCivicDay, billOutlook, castPlenaryVote, hasSimpleMajority, proposeBill, proposalUnavailable, withdrawBill } from './legislation.ts';
+import { ordinaryLawWait } from './legislativeStability.ts';
 import { holdMeeting } from './meetingTestSupport.ts';
 import { meetingAssessment, meetingUnavailable } from './meetings.ts';
 import { popularityExplanation, policyPreference, relationshipExplanation } from './opinions.ts';
+import { hemicycleVotes } from './parliament.ts';
 import { billValue, policyEffects, round1, validValue } from './policies.ts';
 import { createInitialPoliticalState } from './politics.ts';
-import { advanceRealTimeMinutes, simulateSingleDayStep } from './simulation.ts';
+import { advanceFastForwardTick, advanceRealTimeMinutes, simulateSingleDayStep } from './simulation.ts';
 import { createInitialGameState } from './worldData.ts';
-import { loadCampaign, saveCampaign } from '../utils/storage.ts';
+import { deserializeCampaign, loadCampaign, saveCampaign, serializeCampaign } from '../utils/storage.ts';
 import type { GameState, MeetingAction } from './types.ts';
 
 const campaign = (seed = 42) => createInitialGameState('playing', seed);
@@ -92,6 +94,53 @@ test('numeric laws coexist, validate their amounts, schedule independently and r
   assert.equal(waitDays(voted, 1).civic.history.length, 2);
   assert.equal(hasSimpleMajority({ yes: 170, no: 170 }), false);
   assert.equal(hasSimpleMajority({ yes: 166, no: 160 }), true);
+  const { result } = deserializeCampaign(serializeCampaign(voted)).civic.history.find(record => record.lawId === 'iva')!;
+  assert.ok(result?.groups);
+  const original = hemicycleVotes(voted.politics.parties, 350, result);
+  const renamed = voted.politics.parties.slice(1).map(party => ({ ...party, name: 'Otro nombre', seats: 0, axis: 0 }));
+  assert.deepEqual(hemicycleVotes(renamed, 0, result), original);
+  assert.equal(original.length, 350);
+  for (const [partyId, division] of Object.entries(result.byParty)) {
+    const seats = original.filter(seat => seat.partyId === partyId);
+    for (const choice of ['yes', 'no', 'abstain'] as const) {
+      assert.equal(seats.filter(seat => seat.choice === choice).length, division[choice]);
+    }
+    assert.ok(seats.every(seat => seat.groupName === result.groups![partyId].name));
+  }
+});
+
+test('retirar la supresión del IVA bloquea la misma materia hasta el día exacto en los dos relojes', () => {
+  const start = { ...campaign(), currentDate: '2027-01-31' };
+  const pending = proposeBill(start, 'iva', 0);
+  assert.equal(pending.civic.bills[0].taxAction, 'suprimir');
+  assert.deepEqual(pending, proposeBill(start, 'iva', 0, true));
+  assert.deepEqual(pending.civic.enacted, start.civic.enacted);
+  const withdrawn = deserializeCampaign(serializeCampaign(withdrawBill(pending)));
+  assert.equal(ordinaryLawWait(withdrawn, 'iva')?.until, '2027-02-28');
+  assert.match(proposalUnavailable(withdrawn, 'iva', 22)!, /28 de febrero de 2027/);
+  assert.equal(proposeBill(withdrawn, 'iva', 22), withdrawn);
+  assert.equal(proposeBill(withdrawn, 'iva', 0, true), withdrawn);
+  assert.notEqual(proposeBill(withdrawn, 'irpf', 47), withdrawn);
+  const eve = { ...withdrawn, currentDate: '2027-02-27' };
+  assert.equal(proposeBill(eve, 'iva', 22), eve);
+  let accelerated = eve;
+  for (let tick = 0; tick < 6 && accelerated.currentDate < '2027-02-28'; tick++) {
+    accelerated = advanceFastForwardTick(accelerated, '2027-02-28', 'day').nextState;
+  }
+  for (const next of [advanceRealTimeMinutes(eve, 1440).nextState, accelerated]) {
+    assert.equal(next.currentDate, '2027-02-28');
+    assert.equal(ordinaryLawWait(next, 'iva'), undefined);
+    assert.equal(proposeBill(next, 'iva', 22).civic.bills[0].value, 22);
+  }
+});
+
+test('una variante con otro identificador conserva el plazo de la misma política', () => {
+  const pending = proposeBill(campaign(), 'escuela-laica');
+  assert.equal(pending.civic.bills[0].lawId, 'escuela-laica');
+  const withdrawn = withdrawBill(pending);
+  assert.equal(proposeBill(withdrawn, 'conciertos'), withdrawn);
+  assert.equal(ordinaryLawWait(withdrawn, 'conciertos')?.until, '2027-02-01');
+  assert.equal(proposeBill({ ...withdrawn, currentDate: '2027-02-01' }, 'conciertos').civic.bills[0].lawId, 'conciertos');
 });
 
 test('relationship sheets use additive live modifiers and remember withdrawn proposals', () => {

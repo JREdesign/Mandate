@@ -1,14 +1,11 @@
 import { AlertTriangle } from 'lucide-react';
 import { useMemo } from 'react';
 import { hasSimpleMajority } from '../game/legislation';
-import { computeHemicycleLayout } from '../game/politics';
+import { hemicycleVotes } from '../game/parliament';
 import type { Division, PoliticalSystemState, VoteResult } from '../game/types';
+import { VotingHemicycle, voteLabels } from './VotingHemicycle';
 
-const choices = [
-  { key: 'yes', label: 'A favor' },
-  { key: 'no', label: 'En contra' },
-  { key: 'abstain', label: 'Abstención' },
-] as const;
+const choices = (['yes', 'no', 'abstain'] as const).map(key => ({ key, label: voteLabels[key] }));
 
 const tally = (vote: Division) => `${vote.yes} a favor, ${vote.no} en contra y ${vote.abstain} en abstención`;
 
@@ -30,25 +27,14 @@ interface Props {
 export function LawVoteForecast({ politics, vote, binding, rejectionRisk, representativeFor, onMeet }: Props) {
   const { parties, totalSeats, chamberName } = politics;
   const represented = useMemo(() => parties.filter(party => party.seats > 0).sort((a, b) => b.seats - a.seats), [parties]);
-  const points = useMemo(() => computeHemicycleLayout(parties, totalSeats), [parties, totalSeats]);
-  const assigned = new Map<string, number>();
+  const seats = useMemo(() => hemicycleVotes(parties, totalSeats, vote), [parties, totalSeats, vote]);
   const required = vote ? Math.floor((vote.yes + vote.no) / 2) + 1 : undefined;
   const wouldPass = !!vote && hasSimpleMajority(vote);
 
   return <div className="law-vote" data-preview={vote ? 'active' : 'neutral'}>
     <figure className="law-hemicycle">
-      <svg viewBox="28 18 364 186" role="img" aria-label={`Hemiciclo · ${chamberName}. ${vote ? tally(vote) : 'Sin estimación de voto'}.`}>
-        <path className="law-hemicycle-rule" d="M30 200a180 180 0 0 1 360 0M138 200a72 72 0 0 1 144 0" fill="none" />
-        {points.map(point => {
-          const division = vote?.byParty[point.partyId];
-          const index = assigned.get(point.partyId) ?? 0;
-          assigned.set(point.partyId, index + 1);
-          const choice = !division ? 'mixed' : index < division.yes ? 'yes' : index < division.yes + division.no ? 'no' : 'abstain';
-          return <circle key={point.index} cx={point.x} cy={point.y} r="3.1" data-vote={choice} />;
-        })}
-        <text x="210" y="165" className="law-hemicycle-count">{totalSeats}</text>
-        <text x="210" y="182" className="law-hemicycle-caption">escaños</text>
-      </svg>
+      <VotingHemicycle seats={seats} count={totalSeats} variant="forecast"
+        label={`Hemiciclo · ${chamberName}. ${vote ? tally(vote) : 'Sin estimación de voto'}.`} />
       <figcaption>
         <ul className="law-vote-legend" aria-label="Votos estimados">
           {choices.map(({ key, label }) => <li key={key} data-vote={vote ? key : 'mixed'}>

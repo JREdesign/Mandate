@@ -37,6 +37,7 @@ export interface Period {
   expense: number;
   balance: number;
   taxes: number;
+  householdConsumption?: number; // Consumo servido a precios de referencia, en miles de millones USD.
   interest: number;
   interestPaid: number;
   issued: number;
@@ -51,6 +52,18 @@ export interface Period {
   commitments: Amounts;
   planned: Amounts;
 }
+
+export interface FinanceOpeningReference {
+  profile: 'espana-2027';
+  nominal: number;
+  debt: number;
+  cash: number;
+}
+
+export type InheritedFinancePeriod = Pick<Period, 'date' | 'months' | 'nominal' | 'debt' | 'income' | 'expense' |
+  'balance' | 'taxes' | 'interest' | 'sources' | 'ministries'> & { inherited: true; cash?: number };
+
+export type FinanceReportPeriod = Period | InheritedFinancePeriod;
 
 export interface Debt {
   id: string;
@@ -73,6 +86,7 @@ export interface Finance {
   current: Period;
   monthly: Period[];
   annual: Period[];
+  openingReference?: FinanceOpeningReference;
   entries: Entry[];
   archive: Entry[];
   funding: Amounts;

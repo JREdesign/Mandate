@@ -1,15 +1,15 @@
 /** Keys are ordinary law IDs. The enacted text is the only mutable tax schedule. */
 export const TAX_BASES: Record<string, string> = {
-  iva: 'Consumo final servido y gasto turístico, ajustados por exenciones y tipos reducidos.',
-  irpf: 'Rentas del trabajo por cualificación. El tipo superior solo grava el tramo alto.',
-  sociedades: 'Beneficio positivo después de exenciones. Puede modificar la inversión y la implantación exterior.',
+  iva: 'Se cobra sobre las compras de hogares y turistas, con tipos reducidos y exenciones.',
+  irpf: 'Se cobra sobre las rentas del trabajo. El tipo superior se aplica al tramo de mayores ingresos.',
+  sociedades: 'Se cobra sobre los beneficios de las empresas tras aplicar las exenciones. Puede influir en sus inversiones.',
   'cotizacion-trabajador': 'Salarios sujetos a cotización. Una subida puede reducir la renta disponible.',
-  'cotizacion-patronal': 'Masa salarial con tope. Modifica costes de contratación y márgenes.',
-  carburantes: 'Toneladas de derivados consumidos en usos finales. Afecta al coste del transporte.',
-  'impuesto-carbono': 'Emisiones sujetas. Puede encarecer la producción intensiva en energía.',
-  patrimonio: 'Estimación de grandes patrimonios a partir del capital empresarial neto privado.',
+  'cotizacion-patronal': 'Aportación de las empresas sobre los salarios, hasta un tope. Afecta al coste de contratar.',
+  carburantes: 'Se cobra por tonelada de combustible consumido. Afecta al coste del transporte.',
+  'impuesto-carbono': 'Se cobra por las emisiones gravadas. Puede encarecer la producción que usa mucha energía.',
+  patrimonio: 'Se calcula sobre el patrimonio privado estimado de las empresas, descontadas sus deudas.',
   tabaco: 'Fracción estimada del consumo final de los hogares destinada al tabaco.',
   alcohol: 'Fracción estimada del consumo final de los hogares destinada a bebidas alcohólicas.',
-  arancel: 'Importaciones extracomunitarias sujetas. El tipo bilateral prevalece sobre la referencia.',
+  arancel: 'Se cobra sobre las importaciones gravadas de fuera de la UE. Si hay un arancel pactado con un país, se aplica el pactado.',
 };
 export const inactiveAtStart = ['tabaco', 'alcohol'];

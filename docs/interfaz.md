@@ -127,11 +127,15 @@ La futura gestión de bienes y fortuna se integrará en la ficha personal. El [d
 
 ## Hacienda y navegación financiera
 
-Tesorería, saldo sobre PIB y deuda sobre PIB abren la cartera de Hacienda. La barra identifica el número de meses cerrados del saldo. Los valores monetarios compactos se expresan en miles de millones USD y las fichas detalladas en millones USD. En anchos reducidos se compactan las etiquetas.
+Tesorería, saldo sobre PIB y deuda sobre PIB abren la cartera de Hacienda. La barra identifica el ejercicio heredado o el número de cierres de campaña usados para el saldo. Los valores monetarios compactos se expresan en miles de millones USD y las fichas detalladas en millones USD.
 
-La ventana movible de Hacienda presenta al ministro como interlocutor de la cartera. Su retrato abre la ficha de personaje y **Solicitar reunión** lleva a la agenda. La valoración y **Consejo rápido** muestran lo que justifican las cuentas y guían hacia los avisos y actuaciones disponibles. Las direcciones siguen existiendo en la simulación.
+La ventana movible de Hacienda usa tres pestañas de igual ancho, con iconos y un marco dorado para la activa. El retrato abre la ficha de personaje y **Solicitar reunión** lleva a la agenda. **Consejo rápido** abre una ventana independiente con el ministro, los hechos destacados, sus posibles consecuencias y los accesos para actuar. La valoración general y los asuntos de atención proceden de la misma evaluación. [Bocetos de resumen](bocetos/hacienda-resumen.html) · [Consejo rápido](bocetos/hacienda-consejo-rapido.html)
 
-**Resumen** combina los cuatro indicadores, la distribución de ingresos y gastos y los asuntos que requieren atención. La previsión, la conciliación, el historial y los desgloses están bajo el resumen. **Legislación** reúne los tributos vigentes, los disponibles para instaurar y las disposiciones de Hacienda. **Financiación** contiene las operaciones y vencimientos del Tesoro y el gasto de cada cartera, con el mismo control administrativo de Presupuesto. Indicadores → Finanzas públicas consulta el mismo libro. En Regiones, el gasto atribuido queda plegado junto a la ficha. [Guía](hacienda-publica.md).
+**Resumen** muestra los cuatro indicadores, los asuntos de atención y la evolución de las cuentas con ventanas de 6 meses, 12 meses y 5 años. La línea discontinua identifica la referencia heredada. Los anillos de ingresos y gastos se abren al entrar y se pueden plegar. Ambos usan el mismo periodo. **Informe financiero completo** reúne la previsión, los movimientos de las arcas públicas, el historial y los desgloses. El selector de periodo permite consultar cada ejercicio conservado.
+
+**Legislación** reúne los tributos vigentes, los disponibles para instaurar y las demás leyes de Hacienda. El nombre de cada medida abre un expediente movible. Incluye la situación al inicio de la partida, el valor vigente, los cambios y las fechas y recuentos de votación. Los impuestos también muestran su recaudación. Los botones a la derecha abren la edición o la propuesta en trámite.
+
+**Financiación** contiene las operaciones del Tesoro, los préstamos y fechas de pago y los controles vigentes de gasto de las carteras. Indicadores → Finanzas públicas consulta el mismo libro. En Regiones, el gasto atribuido queda plegado junto a la ficha. [Guía](hacienda-publica.md)
 
 El acceso a una ley se resuelve por su identificador. El catálogo centralizado previsto y los ministerios compartirán la ficha y las acciones de cada medida.
 
@@ -139,7 +143,9 @@ El acceso a una ley se resuelve por su identificador. El catálogo centralizado 
 
 **Hacienda → Legislación → IVA general** abre una ventana independiente y movible al elegir **Modificar**, **Instaurar**, **Suprimir** o **En trámite**. Los enlaces al IVA abren la misma ficha. El tipo vigente precede al control de propuesta y a su lectura política y fiscal. El hemiciclo muestra un punto por escaño y el desglose señala la postura predominante de cada grupo. La mayoría simple se calcula sobre los síes y noes de la estimación. Los distintivos de Sociedad muestran las reacciones previstas de los colectivos con efectos específicos en la medida. Los grupos y colectivos enlazan con sus representantes.
 
-El botón inferior usa el trámite que permite la Constitución. Al presentar el texto, la ficha muestra la fecha del pleno y permite ir a la votación o retirar la propuesta cuando corresponda. **Historial y recaudación** conserva en la cartera la serie y los textos anteriores del IVA. [Cálculo fiscal](hacienda-publica.md#impuestos).
+El botón inferior usa el trámite que permite la Constitución. Al presentar el texto, la ficha muestra la fecha del pleno y permite ir a la votación o retirar la propuesta cuando corresponda. Durante el plazo de estabilidad muestra un aviso ámbar con la fecha exacta de disponibilidad. El valor propuesto y la estimación siguen siendo consultables. [Estabilidad legislativa](constitucion.md#estabilidad-legislativa)
+
+Al pasar el cursor sobre un escaño de la estimación o del recuento definitivo, aparece un pequeño aviso con el grupo y el sentido de su voto. Se retira cuando el cursor sale del escaño. Las actas del pleno conservan el reparto que tuvo la votación.
 
 Si el borrador coincide con el tipo vigente, la ficha muestra **Sin cambios** y conserva los escaños, los partidos y los colectivos en tonos neutros. La estimación queda en blanco y el botón de presentación se deshabilita. La ventana y sus secciones mantienen su espacio al editar el tipo.
 

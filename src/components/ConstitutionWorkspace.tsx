@@ -11,10 +11,12 @@ import { reformUnavailable } from '../game/constitution/reforms';
 import { currentGovernment, governmentFormLabel, governmentTermEnd, institutionalRules, mandateLimitApplies } from '../game/constitution/rules';
 import { institutionalOfficeTitle, interimGovernmentCandidates, interimStateCandidates } from '../game/constitution/transitions';
 import { affectedArticles, evaluateConstitutionDraft, hasOfficialReligion, hasRecognizedPartyList } from '../game/constitution/validation';
+import { constitutionalWait } from '../game/legislativeStability';
 import { GROUP_BY_ID, SOCIAL_GROUPS } from '../game/organizations';
 import { parliamentaryDefeatRisk } from '../game/parliamentaryDefeats';
 import type { GameState } from '../game/types';
 import { ArchivedReform, ConstitutionalChanges, PendingReformFile, ReformEstimate, ReformSocialEstimate, type ReformFileActions } from './ConstitutionReforms';
+import { LegislativeWaitNotice } from './LegislativeWaitNotice';
 import './constitution.css';
 
 type View = 'texto' | 'borrador' | 'expedientes';
@@ -90,9 +92,9 @@ export function ConstitutionWorkspace({ state, focusId, onSubmit, onInterimState
   const changedArticles = affectedArticles(review);
   const selectedArticles = ARTICLE_IDS.filter(id => id in draft.alternatives);
   const required = p.reforma === 'ejecutiva' ? undefined : requiredReformVotes(p.reforma, state.politics.totalSeats);
-  const overlapping = constitution.pending.some(reform => affectedArticles(reform).some(id => changedArticles.includes(id)));
   const unavailable = reformUnavailable(state);
-  const blocked = unavailable ?? (overlapping ? 'Ya se tramita una reforma de alguno de los artículos seleccionados.' : undefined);
+  const blocked = reformUnavailable(state, changedArticles);
+  const wait = constitutionalWait(state, changedArticles);
 
   useEffect(() => {
     if (!focus || view === 'borrador') return;
@@ -206,13 +208,14 @@ export function ConstitutionWorkspace({ state, focusId, onSubmit, onInterimState
           <p className="parliament-risk">{parliamentaryDefeatRisk('reforma')}</p></>}
       </section>}
       {confirm && <p className="constitution-confirmation" role="status">La confirmación aplica todos los artículos de inmediato y registra la reforma.</p>}
+      {wait && <LegislativeWaitNotice wait={wait} />}
       <div className="bill-submit">
         <button type="button" className="civic-primary" disabled={!!blocked || !!review.errors.length || !changedArticles.length} onClick={submit}>
           {required === undefined ? confirm ? 'Confirmar reforma directa' : 'Revisar aprobación directa' : 'Presentar al Parlamento'}
         </button>
         <button type="button" className="civic-link" onClick={() => { setDraft(emptyDraft()); setConfirm(false); setView('texto'); }}>Cancelar borrador</button>
       </div>
-      {(blocked || notice) && <p className="civic-muted" role="status">{blocked ?? notice}</p>}
+      {!wait && (blocked || notice) && <p className="civic-muted" role="status">{blocked ?? notice}</p>}
     </section>}
     {view === 'expedientes' && <section aria-label="Tramitación e historial constitucional">
       <h4>En tramitación</h4>

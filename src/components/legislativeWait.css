@@ -1,0 +1,19 @@
+.legislative-wait {
+  display: flex;
+  align-items: flex-start;
+  gap: .55rem;
+  padding: .5rem .7rem;
+  border: 1px solid #d5ab614d;
+  border-inline-start: 2px solid #d5ab61;
+  background: #d5ab6114;
+  color: #ebcb92;
+  font-size: .79rem;
+  line-height: 1.35;
+  text-align: start;
+}
+
+.legislative-wait svg { flex: 0 0 auto; margin-block-start: .08rem; }
+.legislative-wait p { display: flex; flex-wrap: wrap; column-gap: .55rem; margin: 0; }
+.legislative-wait p > :last-child { flex-basis: 100%; color: #f0dfc1; }
+.law-dossier-footer .legislative-wait { flex-basis: 100%; }
+.measure-detail > .legislative-wait, .constitution-article > .legislative-wait { margin-block: .4rem; }

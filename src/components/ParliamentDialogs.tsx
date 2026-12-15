@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Landmark } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
-import { computeHemicycleLayout, getGovernmentMajorityStatus } from '../game/politics';
+import { getGovernmentMajorityStatus } from '../game/politics';
 import { lawTitle } from '../game/policies';
-import { parliamentaryMatters } from '../game/parliament';
+import { hemicycleVotes, parliamentaryMatters } from '../game/parliament';
 import { reformTitle, requiredReformVotes } from '../game/constitution/model';
 import { institutionalRules } from '../game/constitution/rules';
 import { ConstitutionalChanges } from './ConstitutionReforms';
 import type { GameState, PoliticalParty, VoteResult } from '../game/types';
 import { useDraggableWindow } from './useDraggableWindow';
+import { VotingHemicycle } from './VotingHemicycle';
 
 function ParliamentaryDialog({ children, heading, labelledBy, cancel }: {
   children: ReactNode; heading: ReactNode; labelledBy: string; cancel?: () => void;
@@ -41,18 +42,10 @@ export function PactWarning({ state, party, onCancel, onConfirm }: { state: Game
   </ParliamentaryDialog>;
 }
 
-const colors = { yes: '#68bc90', no: '#e17979', abstain: '#d8ba78', waiting: '#344859' };
+const colors = { yes: '#68bc90', no: '#e17979', abstain: '#d8ba78' };
 function ChamberCount({ state, vote, outcome, onContinue }: { state: GameState; vote?: VoteResult; outcome?: ReactNode; onContinue: () => void }) {
-  const seats = useMemo(() => {
-    const counted: Record<string, number> = {};
-    return computeHemicycleLayout(state.politics.parties, state.politics.totalSeats).map(point => {
-      const byParty = vote?.byParty[point.partyId];
-      const i = counted[point.partyId] ?? 0;
-      counted[point.partyId] = i + 1;
-      const choice = !byParty ? 'waiting' : i < byParty.yes ? 'yes' : i < byParty.yes + byParty.no ? 'no' : 'abstain';
-      return { ...point, choice } as const;
-    });
-  }, [state.politics.parties, state.politics.totalSeats, vote]);
+  const { parties, totalSeats } = state.politics;
+  const seats = useMemo(() => hemicycleVotes(parties, totalSeats, vote), [parties, totalSeats, vote]);
   const [revealed, setRevealed] = useState(0);
   useEffect(() => {
     if (!vote) return;
@@ -65,14 +58,12 @@ function ChamberCount({ state, vote, outcome, onContinue }: { state: GameState; 
     }, 40);
     return () => window.clearInterval(timer);
   }, [vote, seats.length]);
-  const totals = { yes: 0, no: 0, abstain: 0, waiting: 0 };
+  const totals = { yes: 0, no: 0, abstain: 0, mixed: 0 };
   for (const seat of seats.slice(0, revealed)) totals[seat.choice]++;
   const complete = !!vote && revealed === seats.length;
   return <>
-    <svg viewBox="0 0 420 211" className="roll-call" role="img" aria-label={complete ? `Hemiciclo. ${vote.yes} a favor, ${vote.no} en contra y ${vote.abstain} ${vote.abstain === 1 ? 'abstención' : 'abstenciones'}.` : 'Hemiciclo del Congreso durante la sesión'}>
-      {seats.map(s => <circle key={s.index} cx={s.x} cy={s.y} r={3.5} fill={colors[s.index < revealed ? s.choice : 'waiting']} />)}
-      <text x="210" y="181" textAnchor="middle">{revealed} / {seats.length}</text>
-    </svg>
+    <VotingHemicycle variant="result" seats={seats} revealed={revealed} count={seats.length}
+      label={complete ? `Hemiciclo. ${vote.yes} a favor, ${vote.no} en contra y ${vote.abstain} ${vote.abstain === 1 ? 'abstención' : 'abstenciones'}.` : 'Hemiciclo del Parlamento durante la sesión'} />
     <div className="roll-totals"><span><i style={{ background: colors.yes }} />{totals.yes} sí</span><span><i style={{ background: colors.no }} />{totals.no} no</span><span><i style={{ background: colors.abstain }} />{totals.abstain} abst.</span></div>
     {vote && <div className="session-outcome" aria-live="polite">{complete ? outcome : 'Votación en curso…'}</div>}
     <footer>{vote && !complete ? <button className="civic-link" onClick={() => setRevealed(seats.length)}>Ver resultado</button>
@@ -88,16 +79,18 @@ export function PlenarySession({ state, cast, acknowledge }: { state: GameState;
   const title = 'changes' in text ? reformTitle(text) : lawTitle(text);
   const required = reform && ('requiredVotes' in reform ? reform.requiredVotes
     : reform.procedure !== 'ejecutiva' ? requiredReformVotes(reform.procedure, state.politics.totalSeats) : undefined);
+  const vote = result?.result;
+  const seats = vote ? vote.yes + vote.no + vote.abstain : state.politics.totalSeats;
   const outcome = result ? <>{reform ? 'Reforma constitucional' : 'Ley'} {result.status}
     {result.popularityChange !== undefined && <div className="parliament-risk">
       Popularidad presidencial · {result.popularityChange.toLocaleString('es-ES')} pp
     </div>}</> : undefined;
   return <ParliamentaryDialog labelledBy="plenary-title"
-    heading={<>{state.politics.chamberName} <span>{formatCalendarDateShort(state.currentDate)}</span></>}>
+    heading={<>{state.politics.chamberName} <span>{formatCalendarDateShort(result?.date ?? state.currentDate)}</span></>}>
     <div className="session-body"><h2 id="plenary-title">{result || reform ? title : `La ley «${title}» está a punto de votarse`}</h2>
       {reform && <details className="civic-details"><summary>Artículos de la reforma</summary><ConstitutionalChanges state={state} reform={reform} /></details>}
-      {required !== undefined && <p className="civic-muted">Umbral constitucional · <strong>{required} votos favorables</strong> de {state.politics.totalSeats} escaños.</p>}
-      <ChamberCount key={text.id + (result ? '-recuento' : '-aviso')} state={state} vote={result?.result} outcome={outcome}
+      {required !== undefined && <p className="civic-muted">Umbral constitucional · <strong>{required} votos favorables</strong> de {seats} escaños.</p>}
+      <ChamberCount key={text.id + (result ? '-recuento' : '-aviso')} state={state} vote={vote} outcome={outcome}
         onContinue={() => result ? acknowledge(result.id) : cast(text.id)} />
     </div>
   </ParliamentaryDialog>;

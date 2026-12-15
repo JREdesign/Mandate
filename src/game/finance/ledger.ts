@@ -2,7 +2,7 @@ import { recordMonth, retainAnnual, yearInDate } from '../statisticalHistory';
 import { addMonths } from '../calendar';
 import { latestEconomy } from '../economy/accounts';
 import type { GameState } from '../types';
-import type { Amounts, Debt, Entry, Finance, Period, Posting } from './types';
+import type { Amounts, Debt, Entry, Finance, FinanceOpeningReference, Period, Posting } from './types';
 import { TAX_BASES } from './catalog';
 
 export const nominalGDP = (s: GameState) => s.territorialEconomy
@@ -17,12 +17,13 @@ function opening(date: string, cash: number, debt: number, nominal: number): Per
     lines: {}, regions: {}, works: {}, commitments: {}, planned: {} };
 }
 
-export function startFinance(state: GameState): GameState {
+export function startFinance(state: GameState, openingProfile?: FinanceOpeningReference['profile']): GameState {
   if (state.finance || !state.nations[state.playerNationId]) return state;
   const n = state.nations[state.playerNationId];
   const nominal = nominalGDP(state);
   const debt = nominal * n.debtRatio / 100;
   const date = state.currentDate.slice(0, 7) + '-01';
+  const openingReference = openingProfile && { profile: openingProfile, nominal, debt, cash: n.treasury };
   // Snapshot of outstanding debt. No issue, receipt or fictitious past payments.
   const debts = Array.from({ length: 2 }, (_, i): Debt => ({
     id: 'inicial-' + (i + 1), creditor: i % 2 ? 'exterior' : 'nacional', initial: debt / 2, principal: debt / 2,
@@ -31,6 +32,7 @@ export function startFinance(state: GameState): GameState {
     origin: 'heredada', paidInterest: 0, unpaid: 0, history: [], status: 'vigente',
   }));
   return { ...state, finance: { sequence: 0, current: opening(date, n.treasury, debt, nominal), monthly: [], annual: [],
+    ...(openingReference && { openingReference }),
     entries: [], archive: [], funding: {}, capacity: {}, debts, pending: [], confidence: 78, automatic: true,
     limit: 3, distress: 0, taxPrices: 0 } };
 }
@@ -44,6 +46,9 @@ export function consolidate(periods: Period[]) {
   if (!last) return;
   const a = { ...last, opening: periods[0].opening };
   for (const key of flows) a[key] = periods.reduce((sum, p) => sum + p[key], 0);
+  if (periods.every(p => p.householdConsumption !== undefined)) {
+    a.householdConsumption = periods.reduce((sum, p) => sum + p.householdConsumption!, 0);
+  } else delete a.householdConsumption;
   for (const key of breakdowns) {
     a[key] = {};
     for (const p of periods) for (const [id, v] of Object.entries(p[key])) increment(a[key], id, v);

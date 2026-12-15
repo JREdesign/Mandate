@@ -28,7 +28,7 @@ La revisión de las escrituras de tesorería concentró las operaciones jugables
 
 Se mantienen nueve figuras activas de partida y dos disponibles para crear, tabaco y alcohol. El [catálogo de once figuras](hacienda-publica.md#impuestos) detalla importes, bases, límites y aproximaciones. El editor permite escribir el valor y usar incrementos con unidad. Se muestra el marginal superior del IRPF y la estimación del tipo medio.
 
-La tramitación usa el mismo texto que el Parlamento. El alta, la reforma y la supresión conservan identidad, propuesta, resultado e historial. Se rechazan duplicidades pendientes. El tipo cero puede permanecer vigente, incluida la posibilidad de tipos arancelarios bilaterales. La supresión de la figura desactiva también el cobro bilateral. Se conservan las consecuencias de una derrota y las restricciones del Gobierno y la oposición.
+La tramitación usa el mismo texto que el Parlamento. El alta, la reforma y la supresión conservan identidad, propuesta, resultado e historial. Se rechazan duplicidades pendientes y se conservan las consecuencias de una derrota y las restricciones del Gobierno y la oposición. El criterio original de esta fase permitía un impuesto vigente al 0 %. La decisión D-139 equipara desde la revisión de Hacienda el tipo cero con la supresión, que abarca el cobro de los aranceles bilaterales. [Regla vigente](hacienda-publica.md#impuestos)
 
 ## 4. Gasto ministerial
 

@@ -1,11 +1,9 @@
-import { TAX_BASES } from './finance/catalog';
-import { taxActive } from './policies';
 import { addDays, daysBetween, formatCalendarDateShort } from './calendar';
 import { randomDraw } from './characters';
 import { ISSUES, LAW_BY_ID, lawIssueWeights } from './civicData';
 import { organizationById, organizationsFor } from './organizations';
 import { applyIssueChanges, electoratePolicySignal, evolvePublicOpinion, explainTotal, organizationOpinions, policyPreference, popularityExplanation, positionExplanation, socialPosition, votePreference } from './opinions';
-import { billAxis, billValue, clamp, currentValue, lawTitle, policyChange, policyEffects, policyIntensity, round1, round3, validValue } from './policies';
+import { billAxis, billValue, clamp, currentValue, lawTitle, policyChange, policyEffects, policyIntensity, round1, round3, taxActive, taxProposal, validValue } from './policies';
 import { getGovernmentMajorityStatus, normalizePartyShares } from './politics';
 import { advancePersonnel } from './personnel';
 import { ageCorruption, corruptionIndex } from './integrity';
@@ -18,7 +16,8 @@ import { addDemandImpulse } from './economy/model';
 import { advanceEconomyAndConstruction } from './construction';
 import { reportConstructionMilestones } from './constructionPublicity';
 import { resourceOpinionSignals } from './resources/model';
-import { addParliamentEvent, leadingPartyVotes, parliamentUnavailable, parliamentaryMatters, recordParliamentEvent, splitPartyVote } from './parliament';
+import { addParliamentEvent, leadingPartyVotes, parliamentUnavailable, parliamentaryMatters, recordParliamentEvent, recordVote, splitPartyVote } from './parliament';
+import { legislativeWaitMessage, ordinaryLawWait } from './legislativeStability';
 import { applyParliamentaryDefeat } from './parliamentaryDefeats';
 import { countReformVote, reconcileReforms, submitReform, withdrawReform } from './constitution/reforms';
 import type { ReformDraft } from './constitution/model';
@@ -129,16 +128,17 @@ export function proposalUnavailable(state: GameState, lawId: string, value?: num
   const law = LAW_BY_ID[lawId];
   if (!law || state.phase !== 'playing') return 'Medida no disponible.';
   if (!canExerciseExecutive(state)) return 'La iniciativa corresponde al Gobierno en ejercicio.';
+  const wait = ordinaryLawWait(state, lawId);
+  if (wait) return legislativeWaitMessage(wait);
   if (plenaryOpen(state)) return 'Hay una sesión de votación en curso.';
   if (state.civic.bills.some(b => LAW_BY_ID[b.lawId].policyId === law.policyId)) return 'Esta medida ya se está tramitando.';
-  const fiscal = Object.hasOwn(TAX_BASES, lawId);
   if (repeal && !taxActive(state.civic, lawId)) return 'El impuesto no está vigente.';
-  if (law.legacy && law.affectsRevenue) return 'Consulta la figura vigente en Hacienda.';
+  if (law.legacy && law.affectsRevenue) return 'Consulta el impuesto vigente en Hacienda.';
   const proposed = repeal ? 0 : value ?? law.control?.proposal ?? 1;
   if (law.control && !validValue(lawId, proposed)) return 'Introduce una cantidad válida dentro del intervalo.';
   const conflict = constitutionalLawConflict(state, { lawId, value: proposed, amended: false });
   if (conflict) return conflict.message;
-  if (!repeal && (!fiscal || taxActive(state.civic, lawId)) && Math.abs(proposed - currentValue(state.civic, lawId)) < .0001) return 'Coincide con el valor vigente.';
+  if (Math.abs(proposed - currentValue(state.civic, lawId)) < .0001) return 'Coincide con el valor vigente.';
   if (ordinaryLawRoute(state, lawId) === 'parlamento') return parliamentUnavailable(state);
   if (!canTakeDirectExecutiveDecision(state)) return 'La jefatura que dirige el Ejecutivo debe autorizar esta actuación directa.';
 }
@@ -147,11 +147,10 @@ export function proposeBill(state: GameState, lawId: string, value?: number, rep
   if (proposalUnavailable(state, lawId, value, repeal)) return state;
   const law = LAW_BY_ID[lawId];
   const number = state.civic.billNumber + 1;
-  const bill: PendingBill = {
-    id: `ley-${number}`, lawId, value: repeal ? 0 : value ?? LAW_BY_ID[lawId].control?.proposal, amended: false,
-    taxAction: !Object.hasOwn(TAX_BASES, lawId) ? undefined : repeal ? 'suprimir' : taxActive(state.civic, lawId) ? 'modificar' : 'crear',
+  const bill: PendingBill = taxProposal(state.civic, {
+    id: `ley-${number}`, lawId, value: repeal ? 0 : value ?? law.control?.proposal, amended: false,
     originalValue: currentValue(state.civic, lawId), introduced: state.currentDate, voteDate: addDays(state.currentDate, 7), pledges: [],
-  };
+  });
   if (ordinaryLawRoute(state, lawId) === 'ejecutiva') {
     const numbered = { ...state, civic: { ...state.civic, billNumber: number } };
     const applied = resolveBill(numbered, bill, true);
@@ -205,9 +204,11 @@ function closeBill(civic: CivicState, bill: PendingBill, record: BillRecord): Ci
 }
 
 export function withdrawBill(state: GameState, billId?: string): GameState {
-  const bill = state.civic.bills.find(b => !billId || b.id === billId);
-  if (!bill) return state;
-  const record: BillRecord = { id: bill.id, lawId: bill.lawId, value: bill.value, amended: bill.amended, taxAction: bill.taxAction, date: state.currentDate, status: 'retirada' };
+  const pending = state.civic.bills.find(b => !billId || b.id === billId);
+  if (!pending) return state;
+  const bill = taxProposal(state.civic, pending);
+  const record: BillRecord = { id: bill.id, lawId: bill.lawId, value: bill.value, amended: bill.amended, taxAction: bill.taxAction,
+    previousValue: currentValue(state.civic, bill.lawId), date: state.currentDate, status: 'retirada' };
   return recordParliamentEvent({ ...state, civic: closeBill(state.civic, bill, record) }, bill.id);
 }
 
@@ -221,7 +222,8 @@ export function closeParliamentaryBusiness(state: GameState, reason: string): Ga
   return state.constitution.pending.reduce((next, reform) => withdrawReform(next, reform.id, reason), withoutBills);
 }
 
-function enactOrdinaryBill(civic: CivicState, { lawId, value, amended, taxAction }: BillText): CivicState {
+function enactOrdinaryBill(civic: CivicState, draft: BillText): CivicState {
+  const { lawId, value, amended, taxAction } = taxProposal(civic, draft);
   const law = LAW_BY_ID[lawId];
   const text = { lawId, value, amended, taxAction };
   const effects = policyChange(text, civic.enacted[law.policyId]);
@@ -249,9 +251,10 @@ export function projectOrdinaryApproval(state: GameState, text: BillText & { id?
   return { ...state, civic: received.civic };
 }
 
-function resolveBill(state: GameState, bill: PendingBill, executive = false) {
+function resolveBill(state: GameState, pending: PendingBill, executive = false) {
+  const bill = taxProposal(state.civic, pending);
   const { result: forecast, publicSupport, groups } = billOutlook(state, bill, bill.pledges);
-  const result = executive ? undefined : forecast;
+  const result = executive ? undefined : recordVote(forecast, state.politics.parties);
   const passed = executive || hasSimpleMajority(forecast);
   const law = LAW_BY_ID[bill.lawId];
   const lawReference = { kind: 'law', id: law.id } as const;
@@ -266,7 +269,7 @@ function resolveBill(state: GameState, bill: PendingBill, executive = false) {
   }) : undefined;
   const afterVote = defeat?.state ?? state;
   const record: BillRecord = { id: bill.id, lawId: bill.lawId, value: bill.value, amended: bill.amended, taxAction: bill.taxAction,
-    date: state.currentDate, status: passed ? 'aprobada' : 'rechazada', result,
+    previousValue: currentValue(state.civic, bill.lawId), date: state.currentDate, status: passed ? 'aprobada' : 'rechazada', result,
     ...(defeat ? { popularityChange: defeat.delta } : {}), ...(executive ? { authority: 'ejecutiva' } : {}) };
   const closed = closeBill(afterVote.civic, bill, record);
   const civic = passed ? enactOrdinaryBill(closed, bill) : closed;

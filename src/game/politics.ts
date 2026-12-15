@@ -1090,7 +1090,7 @@ export interface HemicycleSeatPoint {
  * across 7 concentric semicircular rows, sorted strictly left-to-right by ideological axis.
  */
 export function computeHemicycleLayout(
-  parties: PoliticalParty[],
+  parties: readonly Pick<PoliticalParty, 'id' | 'seats' | 'axis' | 'acronym' | 'color'>[],
   totalSeats = CONGRESS_TOTAL_SEATS
 ): HemicycleSeatPoint[] {
   // 7 rows summing to 350 seats (innermost -> outermost)

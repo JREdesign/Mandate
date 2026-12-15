@@ -469,14 +469,18 @@ export interface Division {
   abstain: number;
 }
 
+export type VotingGroup = Pick<PoliticalParty, 'id' | 'name' | 'acronym' | 'axis' | 'color' | 'seats'>;
+
 export interface VoteResult extends Division {
   byParty: Record<string, Division>;
+  groups?: Record<string, Omit<VotingGroup, 'id' | 'seats'>>;
 }
 
 export interface BillRecord extends BillText {
   id: string;
   date: string;
   status: 'aprobada' | 'rechazada' | 'retirada';
+  previousValue?: number;
   result?: VoteResult;
   popularityChange?: number;
   authority?: 'ejecutiva';

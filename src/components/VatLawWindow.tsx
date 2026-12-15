@@ -1,21 +1,21 @@
-import { useEffect, useId, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { ArrowRight, Building2, Coins, HardHat, Landmark, Minus, Plus, ScrollText, ShoppingBasket, Store, UsersRound, X, type LucideIcon } from 'lucide-react';
+import { useId, useMemo, useState } from 'react';
+import { ArrowRight, Building2, Coins, HardHat, Landmark, Minus, Plus, ShoppingBasket, Store, UsersRound, type LucideIcon } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { axisLabel, LAW_BY_ID, stanceLabel } from '../game/civicData';
 import { ordinaryLawRoute } from '../game/constitution/ordinaryLaw';
 import { canExerciseExecutive } from '../game/constitution/rules';
 import { evaluateVatConsequences, vatForecastReference } from '../game/finance/vatConsequences';
 import { billOutlook, proposalUnavailable, type GroupReaction } from '../game/legislation';
+import { ordinaryLawWait } from '../game/legislativeStability';
 import { organizationById } from '../game/organizations';
 import { parliamentaryDefeatRisk } from '../game/parliamentaryDefeats';
-import { billAxis, billValue, clamp, currentValue, round3, taxActive, validValue, valueLabel } from '../game/policies';
+import { billAxis, billValue, clamp, currentValue, round3, taxActive, taxProposal, validValue, valueLabel } from '../game/policies';
 import type { BillText, GameState } from '../game/types';
 import type { LegislationActions } from './CivicWorkspace';
+import { LawDossierDialog } from './LawDossierDialog';
 import { LawVoteForecast } from './LawVoteForecast';
-import { useDraggableWindow } from './useDraggableWindow';
+import { LegislativeWaitNotice } from './LegislativeWaitNotice';
 import { VatLawConsequences } from './VatLawConsequences';
-import './lawDossier.css';
 
 const law = LAW_BY_ID.iva;
 const control = law.control!;
@@ -32,7 +32,7 @@ const reactions = {
 function interpretation(text: BillText, current: number): string {
   const rate = billValue(text);
   if (text.taxAction === 'suprimir') return 'Retira el impuesto general sobre las compras.';
-  if (text.taxAction === 'crear' && rate === 0) return 'Restablece el impuesto con un tipo del 0 %.';
+  if (text.taxAction === 'crear') return 'Vuelve a aplicar el impuesto general sobre las compras.';
   if (rate === current) return 'Mantiene la carga vigente sobre el consumo.';
   return rate < current
     ? 'Alivia la carga fiscal sobre el consumo.'
@@ -70,24 +70,22 @@ function SocialReactions({ civic, groups, onMeet }: {
 type Props = Omit<LegislationActions, 'onArticle'> & { repeal: boolean; onClose: () => void };
 
 export function VatLawWindow({ state, repeal, onClose, onPropose, onWithdraw, onAdvance, onMeet }: Props) {
-  const heading = useId();
   const summary = useId();
   const inputId = useId();
   const readingId = useId();
-  const { windowRef, dragHandle } = useDraggableWindow<HTMLDialogElement>();
   const [edited, setEdited] = useState<number | undefined>(control.proposal);
   const { civic, politics, constitution } = state;
   const pending = civic.bills.find(bill => bill.lawId === law.id);
   const active = taxActive(civic, law.id);
   const current = currentValue(civic, law.id);
-  const taxAction: BillText['taxAction'] = repeal ? 'suprimir' : active ? 'modificar' : 'crear';
+  const currentLabel = active ? valueLabel(law.id, current) : civic.enacted[law.policyId] ? 'Suprimido' : 'Sin instaurar';
   const draftRate = repeal ? 0 : edited ?? NaN;
-  const text = useMemo((): BillText | undefined => pending ?? (validValue(law.id, draftRate)
-    ? { lawId: law.id, amended: false, taxAction, value: draftRate } : undefined), [pending, draftRate, taxAction]);
+  const text = useMemo((): BillText | undefined => pending ? taxProposal(civic, pending) : validValue(law.id, draftRate)
+    ? taxProposal(civic, { lawId: law.id, amended: false, value: draftRate }) : undefined, [pending, draftRate, civic]);
   const rate = text ? billValue(text) : undefined;
   const removesTax = text?.taxAction === 'suprimir';
   const editable = !pending && !repeal;
-  const unchanged = editable && active && rate !== undefined && Math.abs(rate - current) < .0001;
+  const unchanged = editable && rate !== undefined && Math.abs(rate - current) < .0001;
   const canEstimate = !!text && !unchanged && (!repeal || active || !!pending);
   const outlook = useMemo(() => canEstimate && text ? billOutlook({ civic, politics, constitution }, text, pending?.pledges) : undefined,
     [canEstimate, text, civic, politics, constitution, pending]);
@@ -102,27 +100,12 @@ export function VatLawWindow({ state, repeal, onClose, onPropose, onWithdraw, on
   const advisoryVote = !bindingVote && constitution.provisions['poder-legislativo'] === 'consultivo';
   const showParliament = bindingVote || advisoryVote;
   const reason = pending ? undefined : proposalUnavailable(state, law.id, draftRate, repeal);
+  const wait = pending ? undefined : ordinaryLawWait(state, law.id);
   const canSubmit = !pending && !unchanged && !reason;
   const rejectionRisk = bindingVote && state.leader.popularity > 0 && !reason ? parliamentaryDefeatRisk('ley') : undefined;
   const adjust = (delta: number) => setEdited(round3(clamp((text ? draftRate : current) + delta, control.min, control.max)));
 
-  useEffect(() => {
-    const node = windowRef.current;
-    node?.showModal();
-    return () => node?.close();
-  }, [windowRef]);
-
-  return createPortal(<dialog ref={windowRef} className="law-dossier" aria-labelledby={heading} aria-describedby={summary}
-    onCancel={event => { event.preventDefault(); onClose(); }} data-map-ui="true">
-    <header className="law-dossier-header" {...dragHandle}>
-      <span className="law-seal" aria-hidden="true"><ScrollText size={22} strokeWidth={1.5} /></span>
-      <div>
-        <p>Proyecto de ley</p>
-        <h2 id={heading}>{law.title}</h2>
-      </div>
-      <button className="law-close" type="button" aria-label="Cerrar ficha del IVA" onClick={onClose}><X size={21} aria-hidden="true" /></button>
-    </header>
-
+  return <LawDossierDialog title={law.title} label="Proyecto de ley" closeLabel="Cerrar ficha del IVA" describedBy={summary} onClose={onClose}>
     <form className="law-dossier-form" noValidate onSubmit={event => {
       event.preventDefault();
       if (canSubmit) onPropose(law.id, draftRate, repeal);
@@ -131,7 +114,7 @@ export function VatLawWindow({ state, repeal, onClose, onPropose, onWithdraw, on
         <p id={summary} className="law-summary">{law.summary}</p>
         <div className="law-current">
           <span>Tipo vigente</span>
-          <strong>{active ? valueLabel(law.id, current) : 'Sin instaurar'}</strong>
+          <strong>{currentLabel}</strong>
         </div>
 
         <div className="law-briefing">
@@ -154,12 +137,12 @@ export function VatLawWindow({ state, repeal, onClose, onPropose, onWithdraw, on
               {pending && <p className="law-plenary-date" role="status">Pleno del {formatCalendarDateShort(pending.voteDate)}{pending.amended && ' · Texto negociado'}</p>}
             </>}
             <div id={readingId} className="law-reading">
-              {unchanged ? <div className="law-unchanged" role="status"><strong>Sin cambios</strong><span>Este es el valor actual</span></div>
+              {unchanged ? <div className="law-unchanged" role="status"><strong>Sin cambios</strong><span>{active ? 'Este es el valor actual' : 'El IVA sigue sin aplicarse'}</span></div>
                 : text ? <p>{rate !== current && <strong>{axisLabel(billAxis(text, civic))} · </strong>}{interpretation(text, current)}</p>
                 : <p>{`Introduce un tipo entre ${control.min} y ${control.max} %, en incrementos de ${valueLabel(law.id, control.step)}.`}</p>}
             </div>
             <div className="law-impact" aria-live="polite">
-              <span className="law-impact-title"><Coins size={15} aria-hidden="true" /> Impacto fiscal anual estimado</span>
+              <span className="law-impact-title"><Coins size={15} aria-hidden="true" /> Cambio anual de recaudación</span>
               <strong data-vote={impact === undefined || impact === 0 ? 'mixed' : impact > 0 ? 'yes' : 'no'}
                 aria-label={impact === undefined ? 'Sin estimación fiscal' : undefined}>
                 {impact === undefined ? '—' : <>{amount.format(impact * 1000)} <span>millones USD</span></>}
@@ -194,7 +177,7 @@ export function VatLawWindow({ state, repeal, onClose, onPropose, onWithdraw, on
           <button type="button" className="law-secondary" disabled={!canExerciseExecutive(state)} onClick={() => onWithdraw(pending.id)}>Retirar propuesta</button>
           <button type="button" className="law-primary" onClick={() => { onClose(); onAdvance(pending.id); }}>Ir al pleno <ArrowRight size={17} aria-hidden="true" /></button>
         </> : <>
-          {reason && text && !unchanged && <p className="law-blocker" role="status">{reason}</p>}
+          {wait ? <LegislativeWaitNotice wait={wait} /> : reason && text && !unchanged && <p className="law-blocker" role="status">{reason}</p>}
           <button className="law-primary" type="submit" disabled={!canSubmit}>
             <Landmark size={17} aria-hidden="true" />
             {bindingVote ? 'Presentar la propuesta al Parlamento' : 'Aprobar por el Ejecutivo'}
@@ -202,5 +185,5 @@ export function VatLawWindow({ state, repeal, onClose, onPropose, onWithdraw, on
         </>}
       </footer>
     </form>
-  </dialog>, document.body);
+  </LawDossierDialog>;
 }

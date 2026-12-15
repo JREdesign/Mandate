@@ -1029,7 +1029,7 @@ La ficha nacional sirve como punto de entrada a la futura diplomacia entre titul
 
 ## 20. Estabilidad legislativa y plazos de reiteración
 
-**Acordado el 14 de diciembre de 2026. Pendiente de implementación.** Evitar que una misma ley pueda cambiarse repetidamente en pocas semanas, sin tiempo para que sus consecuencias se manifiesten. Detectado durante las pruebas del IVA. Los plazos son convenciones de diseño del juego, no una reproducción de los procedimientos legislativos reales.
+**Acordado el 14 de diciembre de 2026. Implementado en la revisión de Hacienda.** El plazo da tiempo a que se manifiesten las consecuencias de una ley antes de volver a proponer cambios sobre la misma materia. Surgió en las pruebas del IVA. Los intervalos son convenciones de diseño de Mandate.
 
 | Situación | Espera mínima |
 | --- | --- |
@@ -1040,11 +1040,9 @@ La ficha nacional sirve como punto de entrada a la futura diplomacia entre titul
 
 El plazo se cuenta desde la resolución correspondiente en el calendario de campaña. Se aplica a la misma materia legislativa, no a todas las leyes ni a un expediente individual, e impide eludir la espera mediante creación, modificación, supresión o restablecimiento. La medida vigente conserva sus efectos durante la espera.
 
-En la ficha se mostrará el periodo de estabilidad legislativa, la fecha de disponibilidad y un aviso como «Podrás volver a intentar modificar esta ley el 15 de septiembre de 2027». La disponibilidad permite presentar la propuesta, no garantiza su aprobación. El control de presentación permanece deshabilitado durante el plazo; el motor debe verificar la misma restricción. No introducir excepciones de emergencia ni penalizaciones adicionales por ahora.
+La ficha muestra el periodo de estabilidad legislativa y la fecha exacta de disponibilidad. El borrador puede prepararse todo el tiempo. El motor y el botón de presentación permiten presentarlo desde la fecha indicada, con las reglas de autoridad y aprobación vigentes.
 
-**Pendiente de concreción técnica:** identificar las materias y artículos afectados en reformas constitucionales múltiples y conservar los plazos necesarios con el calendario y el guardado. Validar que el IVA no pueda alterarse sucesivamente durante la espera, que no se pueda eludir mediante derogación o reinstauración, que otras materias sigan disponibles y que el plazo expire correctamente incluso con avance acelerado. Calibrar tras pruebas jugables.
-
-Integrar cuando se generalice la legislación centralizada, sin ampliar ahora el prototipo del IVA.
+Las actas guardadas son la fuente del plazo. La materia ordinaria se identifica por su política, y una reforma constitucional protege cada artículo afectado. El plazo sigue la fecha de campaña en los dos modos del reloj. [Reglas vigentes](constitucion.md#estabilidad-legislativa)
 
 ## 21. Presupuestos ministeriales y financiación de políticas públicas
 

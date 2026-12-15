@@ -1,7 +1,8 @@
 import { addDays } from './calendar';
 import { lawTitle, clamp } from './policies';
 import { reformTitle, type PendingReform } from './constitution/model';
-import type { Division, GameState, PendingBill, PoliticalParty, ScheduledEvent, VoteResult } from './types';
+import { computeHemicycleLayout } from './politics';
+import type { Division, GameState, PendingBill, PoliticalParty, ScheduledEvent, VoteResult, VotingGroup } from './types';
 
 export type ParliamentaryMatter = PendingBill | PendingReform;
 
@@ -53,6 +54,35 @@ export function countPartyVotes(byParty: Record<string, Division>): VoteResult {
     (vote, party) => ({ byParty, yes: vote.yes + party.yes, no: vote.no + party.no, abstain: vote.abstain + party.abstain }),
     { byParty, yes: 0, no: 0, abstain: 0 },
   );
+}
+
+/** Preserve the parties represented in this division even after the chamber changes. */
+export function recordVote(result: VoteResult, parties: readonly VotingGroup[]): VoteResult {
+  const groups = parties.filter(party => Object.hasOwn(result.byParty, party.id))
+    .map(({ id, name, acronym, axis, color }) => [id, { name, acronym, axis, color }] as const);
+  return { ...result, groups: Object.fromEntries(groups) };
+}
+
+export function votingGroups(parties: readonly VotingGroup[], result: VoteResult): VotingGroup[] {
+  const current = new Map(parties.map(party => [party.id, party]));
+  return Object.entries(result.byParty).map(([id, division]) => {
+    const identity = result.groups?.[id] ?? current.get(id) ?? { name: id, acronym: id, axis: 0, color: '#667786' };
+    return { ...identity, id, seats: division.yes + division.no + division.abstain };
+  });
+}
+
+export function hemicycleVotes(parties: readonly VotingGroup[], totalSeats: number, result?: VoteResult) {
+  const groups = result ? votingGroups(parties, result) : parties;
+  const names = new Map(groups.map(group => [group.id, group.name]));
+  const placed = new Map<string, number>();
+  const seats = result ? result.yes + result.no + result.abstain : totalSeats;
+  return computeHemicycleLayout(groups, seats).map(point => {
+    const division = result?.byParty[point.partyId];
+    const index = placed.get(point.partyId) ?? 0;
+    placed.set(point.partyId, index + 1);
+    const choice = !division ? 'mixed' : index < division.yes ? 'yes' : index < division.yes + division.no ? 'no' : 'abstain';
+    return { ...point, groupName: names.get(point.partyId)!, choice } as const;
+  });
 }
 
 export function leadingPartyVotes(parties: readonly PoliticalParty[], result: VoteResult) {

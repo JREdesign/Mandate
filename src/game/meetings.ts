@@ -11,7 +11,7 @@ import { getMinistryTitle, MINISTRIES } from './ministries';
 import { appointmentIncompatibility, appointMinister, appointToVacancy, dismissContact } from './personnel';
 import { corruptionIndex, recordCorruption } from './integrity';
 import { explainTotal, policyPreference, relationshipExplanation, socialPosition } from './opinions';
-import { billValue, clamp, currentValue, lawTitle, round1, round2, round3 } from './policies';
+import { billValue, clamp, currentValue, lawTitle, round1, round2, round3, taxProposal } from './policies';
 import { scheduleRepercussion } from './repercussions';
 import { isReformMatter, parliamentaryMatters } from './parliament';
 import { reformPersonalPreference } from './constitution/reformOpinions';
@@ -98,7 +98,7 @@ export function meetingUnavailable(state: GameState, contact: PoliticalContact, 
     if (contact.kind !== 'parlamentario' && contact.kind !== 'ministro' && contact.kind !== 'social') return 'Este interlocutor carece de representación pública sobre la ley.';
     if (contact.kind === 'parlamentario' && state.politics.brokenPactIds.includes(contact.affiliationId)) return 'Su grupo votará en contra tras la ruptura del pacto.';
     if (contact.kind === 'ministro' && state.civic.cabinet[LAW_BY_ID[bill.lawId].ministry] !== contact.id) return 'Este proyecto corresponde al titular de otra cartera.';
-    if (action === 'negociar' && bill.taxAction === 'suprimir') return 'La supresión del impuesto requiere votar el texto íntegro.';
+    if (action === 'negociar' && taxProposal(state.civic, bill).taxAction === 'suprimir') return 'La supresión del impuesto requiere votar el texto íntegro.';
     if (action === 'negociar' && bill.amended) return 'El texto ya incorpora una negociación de alcance.';
     if (action === 'negociar') {
       const intermediate = compromiseValue(state, bill.id);

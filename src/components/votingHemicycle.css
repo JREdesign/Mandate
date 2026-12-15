@@ -1,0 +1,25 @@
+.voting-hemicycle { position: relative; }
+.voting-hemicycle[data-variant="result"] [data-vote="yes"] { fill: #68bc90; }
+.voting-hemicycle[data-variant="result"] [data-vote="no"] { fill: #e17979; }
+.voting-hemicycle[data-variant="result"] [data-vote="abstain"] { fill: #d8ba78; }
+.voting-hemicycle[data-variant="result"] [data-vote="mixed"] { fill: #344859; }
+
+.vote-seat-tooltip {
+  position: absolute;
+  z-index: 3;
+  inline-size: max-content;
+  max-inline-size: 15rem;
+  padding: .25rem .45rem;
+  transform: translate(var(--seat-tooltip-x, -50%), var(--seat-tooltip-y, .32rem));
+  border: 1px solid #8e7754;
+  border-radius: 2px;
+  background: #101b24;
+  color: #f0dfc1;
+  box-shadow: 0 .25rem .65rem #080c12a3;
+  font: 600 .75rem / 1.25 var(--font-sans);
+  pointer-events: none;
+}
+
+.vote-seat-tooltip[data-align="start"] { --seat-tooltip-x: 0%; }
+.vote-seat-tooltip[data-align="end"] { --seat-tooltip-x: -100%; }
+.vote-seat-tooltip[data-above="true"] { --seat-tooltip-y: calc(-100% - .32rem); }

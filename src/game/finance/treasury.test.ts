@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { deserializeCampaign, serializeCampaign } from '../../utils/storage.ts';
 import { addMonths } from '../calendar.ts';
 import { LAWS } from '../civicData.ts';
 import { taxActive } from '../policies.ts';
+import { advanceFastForwardTick, advanceRealTimeMinutes } from '../simulation.ts';
 import type { GameState } from '../types.ts';
 import { createInitialGameState } from '../worldData.ts';
 import { TAX_BASES } from './catalog.ts';
 import { executeDebt, quoteDebt } from './debt.ts';
-import { closePeriod, post } from './ledger.ts';
-import { fiscalRatio, reports } from './reports.ts';
+import { financeHistory, isInheritedFinance } from './history.ts';
+import { closePeriod, post, principal, total } from './ledger.ts';
 import { treasuryLaws, treasuryOverview } from './treasury.ts';
 import type { Posting } from './types.ts';
 
@@ -16,10 +18,11 @@ const start = () => createInitialGameState('playing', 42);
 const sum = (rows: { amount: number }[]) => rows.reduce((total, row) => total + row.amount, 0);
 const near = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} ≠ ${expected}`);
 
-function close(state: GameState, lines: Posting[]) {
+function close(state: GameState, lines: Posting[], consumption?: number) {
   const recorded = post(state, lines);
-  const date = addMonths(recorded.finance!.current.date, 1);
-  return { ...recorded, currentDate: date, finance: closePeriod(recorded.finance!, date) };
+  const f = recorded.finance!;
+  const date = addMonths(f.current.date, 1);
+  return { ...recorded, currentDate: date, finance: closePeriod({ ...f, current: { ...f.current, householdConsumption: consumption } }, date) };
 }
 
 test('Legislación de Hacienda incluye impuestos vigentes e inactivos y todas sus disposiciones', () => {
@@ -32,22 +35,70 @@ test('Legislación de Hacienda incluye impuestos vigentes e inactivos y todas su
   assert.deepEqual(inactive.sort(), ['alcohol', 'tabaco']);
 });
 
-test('el resumen distingue la posición de apertura del gasto ordinario estimado y consulta sin escribir', () => {
+test('el histórico de apertura concilia los repartos y conserva las posiciones iniciales sin movimientos', () => {
   const state = start();
+  const f = state.finance!;
   const snapshot = structuredClone(state);
+  const { monthly, annual } = financeHistory(f, state.currentDate);
   const overview = treasuryOverview(state);
+  assert.deepEqual(annual.map(year => year.date), ['2022-12-01', '2023-12-01', '2024-12-01', '2025-12-01', '2026-12-01']);
+  assert.deepEqual(monthly.map(month => month.date), Array.from({ length: 12 }, (_, i) => addMonths('2026-01-01', i)));
+  const last = monthly.at(-1)!;
+  const year = annual.at(-1)!;
+  for (const period of [...monthly, ...annual]) {
+    assert.ok(isInheritedFinance(period));
+    near(total(period.sources), period.income);
+    near(Object.keys(TAX_BASES).reduce((sum, id) => sum + (period.sources[id] ?? 0), 0), period.taxes);
+    near(total(period.ministries), period.expense);
+    near(period.income - period.expense, period.balance);
+    assert.equal(Object.keys(period.ministries).length, 17);
+  }
+  for (const field of ['income', 'expense', 'balance', 'taxes', 'interest'] as const) {
+    near(monthly.reduce((total, month) => total + month[field], 0), year[field]);
+  }
+  for (const field of ['income', 'expenses'] as const) near(sum(overview[field]), year[field === 'income' ? 'income' : 'expense']);
+  for (const field of ['cash', 'debt', 'nominal'] as const) {
+    assert.equal(last[field], f.current[field]);
+    assert.equal(year[field], f.current[field]);
+  }
+  assert.equal(principal(f.debts), year.debt);
+  assert.equal(monthly[0].cash, undefined);
+  assert.equal(f.current.income, 0);
+  assert.deepEqual([f.monthly, f.annual, f.entries], [[], [], []]);
   assert.equal(overview.cash, state.nations[state.playerNationId].treasury);
-  assert.equal(overview.debt, state.finance!.current.debt);
-  assert.equal(overview.taxChange, undefined);
-  assert.equal(overview.balanceRatio, undefined);
-  assert.equal(sum(overview.income), 0);
-  assert.equal(overview.planned, true);
-  near(sum(overview.expenses), reports(state).expectedExpense / 12);
-  assert.deepEqual(overview.notices, []);
+  assert.equal(overview.comparison?.cadence, 'year');
+  assert.ok(overview.taxChange! > 0);
+  assert.ok(overview.fiscalBalance?.inherited && overview.fiscalBalance.ratio < 0);
+  assert.equal(overview.budget?.date, year.date);
+  assert.deepEqual(overview.advice.map(item => item.id), ['deficit', 'revenue']);
   assert.deepEqual(state, snapshot);
+  const restored = deserializeCampaign(serializeCampaign(state))!;
+  assert.deepEqual(financeHistory(restored.finance!, restored.currentDate), { monthly, annual });
 });
 
-test('los cierres actualizan la recaudación, el saldo y el reparto sin contar emisiones como ingresos', () => {
+test('los dos relojes registran el primer cierre una vez y continúan la serie heredada', () => {
+  const state = { ...start(), currentDate: '2027-01-31' };
+  const normal = advanceRealTimeMinutes(state, 1440).nextState;
+  const fast = advanceFastForwardTick(state, '2027-02-01', 'month').nextState;
+  assert.equal(normal.currentDate, '2027-02-01');
+  assert.deepEqual(normal.finance, fast.finance);
+  const f = normal.finance!;
+  const observed = f.monthly[0];
+  assert.deepEqual(f.monthly.map(month => month.date), ['2027-01-01']);
+  assert.equal(observed.opening, state.finance!.current.cash);
+  assert.ok(observed.householdConsumption! > 0);
+  near(observed.opening + observed.receipts - observed.payments, observed.cash);
+  assert.ok(f.entries.every(entry => entry.date >= '2027-01-01'));
+  const overview = treasuryOverview(normal);
+  assert.equal(overview.history.monthly.length, 13);
+  assert.ok(isInheritedFinance(overview.history.monthly.at(-2)!));
+  assert.equal(overview.history.monthly.at(-1), observed);
+  assert.equal(overview.budget?.date, observed.date);
+  assert.equal(overview.comparison?.previous.date, '2026-01-01');
+  assert.ok(overview.fiscalBalance && !overview.fiscalBalance.inherited);
+});
+
+test('el reparto y el saldo usan periodos conciliados y no cuentan emisiones como ingresos', () => {
   const financed = executeDebt(start(), { kind: 'emisión', creditor: 'nacional', amount: 10 });
   const january = close(financed, [
     { kind: 'ingreso', item: 'iva', amount: 10 },
@@ -62,17 +113,16 @@ test('los cierres actualizan la recaudación, el saldo y el reparto sin contar e
     { kind: 'gasto', ministry: 'sanidad', item: 'Servicios', amount: 20 },
     { kind: 'gasto', ministry: 'transporte', item: 'Obras', amount: 2 },
   ]);
-  assert.equal(treasuryOverview(january).taxChange, undefined);
-  near(treasuryOverview(february).taxChange!, -20);
   const overview = treasuryOverview(march);
-  near(overview.taxChange!, 50);
-  assert.equal(overview.balanceRatio, fiscalRatio(march.finance!));
-  assert.equal(overview.planned, false);
+  assert.equal(overview.comparison?.previous.date, '2026-03-01');
+  near(overview.taxChange!, (12 / overview.comparison!.previous.taxes - 1) * 100);
+  near(overview.fiscalBalance!.ratio, -21 * 100 / march.finance!.current.nominal);
+  assert.equal(overview.budget?.months, 3);
   near(sum(overview.income), 30);
   near(sum(overview.expenses), 51);
-  const warning = overview.notices.find(notice => notice.kind === 'deficit');
-  assert.equal(warning?.balance, -21);
-  assert.deepEqual(warning?.spendingRise, { id: 'sanidad', name: 'Sanidad', increase: 6 });
+  const warning = overview.advice.find(item => item.id === 'deficit');
+  assert.match(warning!.finding, /21\.000 M USD/);
+  assert.deepEqual(warning?.action.target, { kind: 'spending', ministry: 'sanidad' });
 });
 
 test('la caja insuficiente abre solo operaciones con oferta y autoridad vigentes', () => {
@@ -80,24 +130,61 @@ test('la caja insuficiente abre solo operaciones con oferta y autoridad vigentes
   const drained = post(state, [{ kind: 'adquisición', item: 'Activo de control', amount: state.finance!.current.cash - 5 }]);
   const snapshot = structuredClone(drained);
   const view = treasuryOverview(drained);
-  const risk = view.notices.find(notice => notice.kind === 'coverage');
-  assert.ok(risk?.financing);
-  assert.equal(risk.gap, view.due - view.cash);
-  assert.ok(risk.financing.request.amount <= risk.gap);
-  assert.equal(quoteDebt(drained, risk.financing.request).error, '');
+  const risk = view.advice.find(item => item.id === 'liquidity');
+  assert.equal(risk?.title, 'Vencimientos por cubrir');
+  const target = risk?.action.target;
+  assert.ok(target?.kind === 'debt' && target.request);
+  assert.equal(quoteDebt(drained, target.request).error, '');
   const opposition = { ...drained, politics: { ...drained.politics, playerRole: 'oposicion' as const } };
-  const unavailable = treasuryOverview(opposition).notices.find(notice => notice.kind === 'coverage');
+  const unavailable = treasuryOverview(opposition).advice.find(item => item.id === 'liquidity');
   assert.ok(unavailable);
-  assert.equal(unavailable.financing, undefined);
+  assert.deepEqual(unavailable.action.target, { kind: 'debt', request: undefined });
   assert.deepEqual(drained, snapshot);
 });
 
 test('la amortización sugerida depende de caja y saldo y desaparece al perder margen', () => {
   const state = close(start(), [{ kind: 'ingreso', item: 'iva', amount: 20 }, { kind: 'gasto', item: 'Servicios', amount: 10 }]);
-  const opportunity = treasuryOverview(state).notices.find(notice => notice.kind === 'repayment');
-  assert.ok(opportunity);
-  assert.equal(quoteDebt(state, opportunity.review.request).error, '');
-  assert.equal(opportunity.review.request.debtId, 'inicial-2');
+  const opportunity = treasuryOverview(state).advice.find(item => item.id === 'repayment')?.action.target;
+  assert.ok(opportunity?.kind === 'debt' && opportunity.request);
+  assert.equal(quoteDebt(state, opportunity.request).error, '');
+  assert.equal(opportunity.request.debtId, 'inicial-2');
   const drained = post(state, [{ kind: 'adquisición', item: 'Activo de control', amount: state.finance!.current.cash }]);
-  assert.ok(!treasuryOverview(drained).notices.some(notice => notice.kind === 'repayment'));
+  assert.ok(!treasuryOverview(drained).advice.some(item => item.id === 'repayment'));
+});
+
+test('una caída observada de consumo abre la consulta de IVA y una recuperación retira la señal', () => {
+  const january = close(start(), [], 100);
+  const february = close(january, [], 93);
+  const snapshot = structuredClone(february);
+  const warning = treasuryOverview(february).advice.find(item => item.id === 'consumption');
+  assert.match(warning!.finding, /cayó un 7 %/);
+  assert.deepEqual(warning?.action.target, { kind: 'law', lawId: 'iva' });
+  assert.deepEqual(february, snapshot);
+  assert.ok(!treasuryOverview(close(february, [], 101)).advice.some(item => item.id === 'consumption'));
+});
+
+test('un cero registrado se distingue de la falta de cierres en una campaña anterior', () => {
+  const state = start();
+  const legacy = { ...state, finance: { ...state.finance!, openingReference: undefined } };
+  const missing = treasuryOverview(legacy);
+  assert.equal(missing.budget, undefined);
+  assert.equal(missing.taxPeriod, undefined);
+  assert.equal(missing.fiscalBalance, undefined);
+  const registered = treasuryOverview(close(legacy, []));
+  assert.equal(registered.budget?.income, 0);
+  assert.equal(registered.taxPeriod?.taxes, 0);
+  assert.equal(registered.fiscalBalance?.ratio, 0);
+  assert.equal(registered.taxChange, undefined);
+});
+
+test('la serie combinada respeta la ventana de veinticuatro meses sin retener duplicados', () => {
+  let state = start();
+  for (let i = 0; i < 13; i++) state = close(state, [{ kind: 'ingreso', amount: 1, item: 'iva' }]);
+  const history = financeHistory(state.finance!, state.currentDate);
+  assert.equal(history.monthly.length, 24);
+  assert.equal(history.monthly[0].date, '2026-02-01');
+  assert.equal(history.monthly.at(-1)?.date, '2028-01-01');
+  assert.equal(new Set(history.monthly.map(month => month.date)).size, 24);
+  assert.deepEqual(history.annual.map(year => year.date).slice(-2), ['2026-12-01', '2027-12-01']);
+  assert.equal(history.annual.at(-1)?.income, 12);
 });
