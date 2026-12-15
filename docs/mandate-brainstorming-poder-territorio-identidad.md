@@ -43,6 +43,7 @@ No se debe trasladar todo el documento a un único prompt de implementación. Co
 19. [Conservación de históricos e interlocución](#19-conservación-de-históricos-e-interlocución)
 20. [Estabilidad legislativa y plazos de reiteración](#20-estabilidad-legislativa-y-plazos-de-reiteración)
 21. [Presupuestos ministeriales y financiación de políticas públicas](#21-presupuestos-ministeriales-y-financiación-de-políticas-públicas)
+22. [Apoyo militar y crisis institucionales](#22-apoyo-militar-y-crisis-institucionales)
 
 ---
 
@@ -1060,6 +1061,21 @@ La navegación será modular por competencias. Ejemplo indicado por Jorge: **Ind
 **Propuestas para concretar con Jorge:** mostrar el importe monetario y la variación estimada del gasto, no la puntuación abstracta; comparar financiación vigente y propuesta; distinguir reacciones sociales de resultados materiales, que se manifiestan progresivamente según el área, su capacidad y el contexto. Una subida puede ser bien recibida por los beneficiarios y al mismo tiempo deteriorar las cuentas, por lo que no se presupone una ganancia neta automática de popularidad. Valorar límites, rendimientos decrecientes, niveles mínimos y plazos de ajuste sin fijar todavía fórmulas ni categorías.
 
 **Pendiente de integración:** revisar las asignaciones ministeriales actuales de Hacienda (tramo de gestión), decidir su traslado o adaptación al nuevo modelo por áreas, preservar las obligaciones legales y evitar duplicar gastos, asientos y modificadores. Definir los niveles iniciales de cada país y las correspondencias monetarias, el calendario de ejecución, los efectos y las pruebas específicas cuando se diseñe cada cartera. Mantener el libro financiero compartido como punto de contabilización. No implementar ni ampliar el alcance de las tareas actuales a partir de esta nota.
+
+## 22. Apoyo militar y crisis institucionales
+
+**Acordado el 15 de diciembre de 2026. Diseño futuro, pendiente de desarrollo.** Las Fuerzas Armadas deben constituir un colectivo con intereses, preocupaciones y diversas personalidades militares con las que el presidente pueda mantener relaciones favorables o desfavorables. Su respaldo debe tener consecuencias reales sobre la popularidad, la estabilidad y otros sistemas pertinentes. Legislar en contra de sus intereses o acumular una oposición militar importante puede contribuir, en circunstancias extremas, a una crisis de gobierno, una destitución o un conflicto interno. Se trata de resultados abstractos de la simulación ficticia, no de procedimientos operativos.
+
+**Propuestas para concretar con Jorge:**
+
+- Reutilizar los sistemas de personalidades, relaciones, preocupaciones e iniciativas autónomas. Evitar convertir a las Fuerzas Armadas en un bloque homogéneo o añadir un subsistema de relaciones duplicado.
+- Diferenciar el respaldo agregado al gobierno, las relaciones personales con los mandos y el respeto al orden institucional. El desacuerdo político no implica deslealtad institucional ni violencia. La relación con el ministro de Defensa tampoco sustituye al respaldo de las Fuerzas Armadas.
+- Integrar las consecuencias de leyes, financiación de Defensa, condiciones profesionales, situación económica, estabilidad y acontecimientos relevantes mediante los mecanismos compartidos de opinión. Evitar contar dos veces el mismo efecto sobre la popularidad.
+- Presentar en Defensa un resumen comprensible del apoyo y su tendencia, con explicaciones breves de las causas, acceso a las personalidades militares y advertencias contextualizadas del ministro. No mostrar información secreta que el gobierno no pueda conocer.
+- Representar las crisis graves mediante acontecimientos narrativos e institucionales, dependientes de varias circunstancias y no de un umbral de apoyo que provoque automáticamente un golpe o una guerra. Mantener diferencias entre discrepancia profesional, crisis política, destitución constitucional y ruptura del orden institucional.
+- Conectar los desenlaces con la Constitución, la estabilidad, las relaciones, las noticias, los sistemas futuros de Interior y Defensa, los conflictos internos y la sección 18 de este cuaderno. Una derrota electoral ordinaria no equivale automáticamente al final de la partida.
+
+**Pendiente:** determinar las personalidades y colectivos militares, indicadores, ponderaciones, alcance de las interacciones, consecuencias materiales, reglas de crisis y continuidad de partida. Verificar los mecanismos existentes antes de diseñar otros nuevos. No implementar ahora ni ampliar los encargos actuales de Hacienda. No se han acordado cifras, probabilidades ni umbrales.
 
 ## Cierre
 
