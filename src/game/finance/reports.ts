@@ -19,10 +19,15 @@ export function fiscalBalanceReport(f: Finance) {
 }
 
 /** Settle a month at current capacity on a snapshot, for consumption and tax comparisons. */
-export function projectMarketHouseholds(s: GameState) {
+export function projectMarketState(s: GameState) {
   if (!s.territorialEconomy || !s.exchange?.basket) return;
   const snapshot = { ...s, currentDate: addMonths(s.currentDate.slice(0, 7) + '-01', 1) };
-  const market = settleExchange(snapshot, planExchange(snapshot));
+  return settleExchange(snapshot, planExchange(snapshot));
+}
+
+export function projectMarketHouseholds(s: GameState) {
+  const market = projectMarketState(s);
+  if (!market) return;
   const { households, travel } = householdAccounts(market);
   return { households, travel };
 }

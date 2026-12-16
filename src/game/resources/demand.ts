@@ -70,14 +70,15 @@ function activityUse(activityId: string, sector: EconomicSector): EnergyUse {
   return sector === 'servicios' ? 'services' : 'industry';
 }
 
-export function forecastDemand(regions: Record<string, RegionEconomy>, yearFraction: number, season: number): Demand[] {
+export function forecastDemand(regions: Record<string, RegionEconomy>, yearFraction: number, season: number, roadFuel?: Record<string, number>): Demand[] {
   const entries: Demand[] = [];
   for (const region of Object.values(regions)) {
     const population = populationSize(region.population);
+    const fuel = roadFuel?.[region.id] ?? 1;
     entries.push({ regionId: region.id, sector: 'hogares', use: 'residential',
       electricity: population * 1.49 * (1 + .11 * Math.abs(season)) * yearFraction,
       inputs: { gas: population * 1.15 * (1 - season * .53) * yearFraction,
-        derivados: population * .132 * yearFraction, agua: population * 39 * yearFraction } });
+        derivados: population * .132 * yearFraction * (.35 + .65 * fuel), agua: population * 39 * yearFraction } });
     for (const [id, activity] of Object.entries(region.activities)) {
       if (SITE_ACTIVITIES.has(id)) continue;
       const { sector } = ACTIVITY_BY_ID[id];
@@ -89,6 +90,7 @@ export function forecastDemand(regions: Record<string, RegionEconomy>, yearFract
       for (const [resource, quantity] of Object.entries({ ...INPUTS[sector], ...INPUTS_BY_ACTIVITY[id] })) {
         if (quantity > 0) inputs[resource as ResourceId] = quantity * activityScale;
       }
+      if (id === 'transporte-carretera' && inputs.derivados) inputs.derivados *= fuel;
       entries.push({ regionId: region.id, activity: id, sector: use === 'transport' ? 'transporte' : sector, use,
         electricity: (ELECTRICITY_BY_ACTIVITY[id] ?? ELECTRICITY[sector]) * activityScale, inputs });
     }

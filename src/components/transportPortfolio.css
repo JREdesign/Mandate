@@ -1,0 +1,67 @@
+.treasury-window[data-ministry="transporte"] .treasury-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.transport-section { margin-block: .7rem 1.15rem; }
+.transport-section :is(h3, h4) > svg { display: inline-block; vertical-align: middle; color: var(--treasury-gold); }
+.transport-caption { color: var(--treasury-muted, var(--color-mandate-muted)); font-size: .79rem; margin-block: .32rem; }
+.transport-section select, .transport-inventory select, .transport-objective-input input {
+  background: #182934; color: inherit; border: 1px solid #536474; padding: .3rem .48rem; border-radius: 2px;
+}
+.transport-rings {
+  display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: .8rem; margin-block-start: .45rem;
+}
+.transport-rings .treasury-distribution-detail { min-inline-size: 0; }
+.transport-rings .treasury-ring-legend { max-block-size: 15rem; overflow: auto; overscroll-behavior: contain; }
+.transport-advice { display: grid; gap: .5rem; }
+.transport-advice > li { display: flex; align-items: start; gap: .65rem; padding: .6rem 0; border-top: 1px solid var(--treasury-line); }
+.transport-advice h4, .transport-advice p { color: var(--treasury-text); }
+.transport-advice p { font-size: .82rem; }
+.transport-ledger-list { border-block: 1px solid var(--treasury-line); }
+.transport-ledger-list > li {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(7.5rem, auto) auto; gap: .8rem; align-items: center;
+  padding: .55rem .15rem; border-bottom: 1px solid var(--treasury-line);
+}
+.transport-ledger-list li:last-child { border-bottom: 0; }
+.transport-ledger-list small, .transport-goals small { display: block; color: var(--treasury-muted); }
+.transport-ledger-list > li > .explain { text-align: end; }
+.transport-fixed-lines li, .transport-inventory dl > div {
+  display: flex; gap: .58rem; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--treasury-line, var(--color-mandate-border));
+  padding: .28rem 0;
+}
+.transport-inventory { margin-block-start: .5rem; font-size: .81rem; }
+.transport-inventory h4 { margin-block-start: .7rem; font-size: .9rem; color: var(--color-mandate-light); }
+.transport-inventory dd { white-space: nowrap; }
+.transport-inventory-disclosure > summary { cursor: pointer; color: var(--color-mandate-light); }
+.transport-alloc-labels { display: flex; justify-content: space-between; gap: .65rem; margin-block: 1.2rem .48rem; }
+.transport-alloc-labels b { color: var(--treasury-gold); margin-inline-start: .45rem; }
+.transport-alloc-control { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .65rem; }
+.transport-alloc-control > button { padding: .45rem; }
+.transport-alloc-rail { position: relative; block-size: 1.7rem; }
+.transport-alloc-rail:focus-within { outline: 1px solid var(--treasury-gold); outline-offset: .26rem; }
+.transport-alloc-rail > input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+.transport-alloc-segments { display: grid; grid-template-columns: repeat(50, minmax(0, 1fr)); gap: 2px; block-size: 100%; }
+.transport-alloc-segments > i { background: #293943; border-radius: 1px; border-block-end: 2px solid #101b25; }
+.transport-alloc-segments > i[data-funded="true"] { background: linear-gradient(#d5ba85, #9e7946); }
+.transport-alloc-segments > i:nth-child(10n) { margin-inline-end: 2px; }
+.transport-alloc-marker { position: absolute; inset-block: -.28rem; inline-size: 2px; background: #fff3d4; box-shadow: 0 0 .25rem #080c12; pointer-events: none; }
+.transport-alloc-scale { display: grid; grid-template-columns: repeat(5, 1fr); margin: .42rem 2.8rem; gap: .22rem; text-align: center; font-size: .74rem; color: var(--treasury-muted); }
+.transport-budget-costs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; padding-block: .65rem; margin-block: .55rem; border-block: 1px solid var(--treasury-line); }
+.transport-budget-costs dt { font-size: .77rem; color: var(--treasury-muted); }
+.transport-budget-costs dd { font: 600 1rem var(--treasury-display); }
+.transport-budget-dialog {
+  --law-gold: var(--treasury-gold);
+  --law-rule: var(--treasury-line);
+  --law-muted: var(--treasury-muted);
+  --law-yes: var(--treasury-positive);
+  --law-no: var(--treasury-negative);
+  --law-abstain: var(--treasury-warning);
+}
+.transport-budget-dialog .law-consequences { margin-block: .65rem; }
+.transport-budget-dialog .law-consequence-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.transport-strategic { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .4rem; }
+.transport-strategic li { display: grid; align-content: start; text-align: center; gap: .32rem; min-inline-size: 0; color: var(--treasury-muted); font-size: .76rem; }
+.transport-strategic button { justify-content: center; line-height: 1.15; block-size: 100%; }
+.transport-strategic-editor { margin-block: .65rem; padding: .65rem; background: var(--treasury-field); border: 1px solid var(--treasury-line); }
+.transport-goals th, .transport-goals td { padding: .44rem .3rem; }
+.transport-goals th svg { display: inline; vertical-align: middle; color: var(--treasury-gold); }
+.transport-goals td .treasury-action { white-space: nowrap; }
+.transport-objective-input { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-block: .85rem; }
+.transport-objective-input input { inline-size: 10rem; }

@@ -146,6 +146,7 @@ export function loadCampaign(): GameState | null {
       }));
     }
     parsed.civic = migrateCivicState(parsed);
+    parsed.civic.nationId = parsed.playerNationId;
     const nation = parsed.nations[parsed.playerNationId];
     const physical = resourceProfileForNation(nation.id);
     if (parsed.territorialEconomy !== undefined) {

@@ -46,8 +46,10 @@ export interface Period {
   arrears: number;
   overdue: number;
   sources: Amounts;
+  ministryIncome?: Amounts;
   ministries: Amounts;
   lines: Amounts;
+  paidLines?: Amounts;
   regions: Amounts;
   works: Amounts;
   commitments: Amounts;

@@ -41,6 +41,6 @@ export function constitutionalLawConflict(state: GameState, text: BillText): Com
 export function ordinaryLawRoute(state: GameState, lawId: string): 'parlamento' | 'ejecutiva' {
   const power = state.constitution.provisions['poder-legislativo'];
   const law = LAW_BY_ID[lawId];
-  return power === 'pleno' || power === 'compartido' && (law?.budgetAdjustment || law?.affectsRevenue || CHECKS[lawId])
+  return power === 'pleno' || power === 'compartido' && (law?.budgetAdjustment || law?.affectsRevenue || law?.parliamentaryReservation || CHECKS[lawId])
     ? 'parlamento' : 'ejecutiva';
 }

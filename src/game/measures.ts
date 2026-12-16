@@ -11,6 +11,8 @@ export interface MeasureControl {
   /** Effects below apply per this many units above the scenario baseline. */
   effectUnit: number;
   variants?: string[];
+  minimumActive?: number;
+  zeroEquivalent?: number;
 }
 
 export interface LawDefinition {
@@ -20,6 +22,7 @@ export interface LawDefinition {
   issue: CivicIssue;
   relatedIssues?: readonly CivicIssue[];
   budgetAdjustment?: true;
+  parliamentaryReservation?: true;
   title: string;
   summary: string;
   debate: [string, string];

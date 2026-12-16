@@ -149,7 +149,7 @@ export function transportAccessibility(assets: readonly TransportAsset[], accoun
   const raw: Record<string, Access> = {};
   const region = (id: string) => raw[id] ??= { ...NO_ACCESS };
   for (const asset of assets) {
-    if (asset.status !== 'operativa' || isCorridor(asset.kind)) continue;
+    if (asset.status !== 'operativa' || isCorridor(asset.kind) || asset.kind === 'puerto-petrolero') continue;
     const id = asset.points[0].regionId;
     const population = accounts?.[id]?.population ?? SPAIN_REGION_PROFILES[id]?.population ?? 100_000;
     const use = networkTerminalUse(assets, asset, population, accounts?.[id]?.realGdp ?? population * .000026);

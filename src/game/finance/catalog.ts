@@ -11,5 +11,9 @@ export const TAX_BASES: Record<string, string> = {
   tabaco: 'Fracción estimada del consumo final de los hogares destinada al tabaco.',
   alcohol: 'Fracción estimada del consumo final de los hogares destinada a bebidas alcohólicas.',
   arancel: 'Se cobra sobre las importaciones gravadas de fuera de la UE. Si hay un arancel pactado con un país, se aplica el pactado.',
+  peajes: 'Cuota por kilómetro en los tramos directamente sujetos al peaje público.',
+  matriculacion: 'Tipo sobre el valor estimado de las nuevas matriculaciones sujetas al impuesto.',
+  circulacion: 'Cuota anual sobre el parque de vehículos sujeto al impuesto.',
 };
+export const isTaxReceipt = (id: string) => id !== 'peajes' && Object.hasOwn(TAX_BASES, id);
 export const inactiveAtStart = ['tabaco', 'alcohol'];

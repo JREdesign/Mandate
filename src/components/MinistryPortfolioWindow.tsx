@@ -24,6 +24,7 @@ import { ACTIVITIES, ACTIVITY_BY_ID } from '../game/economy/activities';
 import { TransportConstruction } from './TransportConstruction';
 import { LawDossier } from './LawDossier';
 import { TreasuryWindow } from './TreasuryWindow';
+import { TransportWindow } from './TransportWindow';
 
 const TABS = [
   { id: 'legislacion', label: 'Legislación', Icon: FileText },
@@ -112,6 +113,8 @@ export function MinistryPortfolioWindow({ onScheduleMeeting, ...props }: Ministr
       onPropose={onPropose} onWithdraw={onWithdraw} onMeet={onMeet} onAdvance={onAdvance} onArticle={onArticle}
       onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onClose={onClose} businessNavigation={businessNavigation} />;
   }
+  if (props.ministryId === 'transporte' && props.state.playerNationId === '724' && props.state.finance && props.state.territorialEconomy)
+    return <TransportWindow {...props} onScheduleMeeting={onScheduleMeeting} />;
   return <GeneralPortfolioWindow {...props} />;
 }
 
@@ -276,7 +279,7 @@ function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusLawId, onPic
                   const pending = state.civic.bills.some(bill => LAW_BY_ID[bill.lawId]?.policyId === law.policyId);
                   const section = sectionForLaw(ministryId, law.id);
                   return <li key={law.id} ref={law.id === focusLawId ? focusedLaw : undefined}>
-                    <button type="button" className="portfolio-law-button" aria-expanded={expanded} onClick={() => setOpenLawId(expanded ? undefined : law.id)}>
+                    <button type="button" className="portfolio-law-button" aria-haspopup="dialog" onClick={() => setOpenLawId(law.id)}>
                       <FileText size={17} aria-hidden="true" />
                       <span>
                         <strong>{law.title}</strong>
@@ -285,9 +288,9 @@ function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusLawId, onPic
                       {pending && <small className="portfolio-law-status">En trámite</small>}
                       <ChevronDown size={16} aria-hidden="true" />
                     </button>
-                    {expanded && <div className="portfolio-law-editor">
+                    {expanded &&
                       <LawDossier {...actions} lawId={law.id} onClose={() => setOpenLawId(undefined)} />
-                    </div>}
+                    }
                   </li>;
                 })}
               </ul> : <p className="portfolio-note">{currentSection ? 'Esta sección aún no tiene leyes disponibles.' : 'Este ministerio aún no tiene leyes disponibles.'}</p>}

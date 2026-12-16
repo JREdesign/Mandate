@@ -99,9 +99,13 @@ La previsión de aprobación compara las señales fiscales de poder adquisitivo 
 
 Las tasas, rentas y otros ingresos se aproximan por el 7,1 % del consumo servido y el turismo. Quedan fuera de la presión fiscal. El control de incentivos empresariales modifica el gravamen efectivo en Empresas. El IVA y los especiales influyen en precios, demanda y turismo. Los cambios salariales afectan a consumo, movilidad y contratación. Los costes y márgenes alteran progresivamente la inversión y el empleo. El cálculo de PIB conserva la convención de valor añadido de [Economía](economia-territorial.md). La recaudación no se suma de nuevo a la producción.
 
+El libro atribuye a Transporte los peajes públicos y los impuestos sobre matriculación y circulación. Sus importes de apertura se reclasifican desde la agrupación de tasas y otros ingresos. El peaje cuenta como ingreso de servicio. Los dos impuestos de vehículos integran la presión fiscal y mantienen el mismo identificador desde Hacienda y Transporte. [Bases y perfil](transporte.md#presupuestos-y-libro-de-hacienda)
+
 ## Gasto y territorio
 
-Las 17 carteras conservan su orden. El presupuesto resulta de la suma de las leyes, el [plan de servicios](../src/game/finance/spending.ts), la ejecución, las actuaciones y los intereses. No hay votación presupuestaria anual. La autoridad ejecutiva puede ajustar entre 60 y 150 % la parte de gestión de cada ministerio. Cambiar una obligación legal, como la pensión mínima, requiere el procedimiento de su ley.
+Las 17 carteras conservan su orden. El presupuesto resulta de la suma de las leyes, el [plan de servicios](../src/game/finance/spending.ts), la ejecución, las actuaciones y los intereses. No hay votación presupuestaria anual. En las carteras que conservan el tramo general, la autoridad ejecutiva puede ajustar ese componente entre 60 y 150 %. Cambiar una obligación legal, como la pensión mínima, requiere el procedimiento de su ley.
+
+Transporte distribuye su tramo de gestión entre doce áreas. Conserva aparte los gastos fijos y las obligaciones legales y liquida las partidas ejecutables en el mismo libro. Los pagos corrientes identificados por partida proporcionan la capacidad efectiva de los servicios. Las obras mantienen compromisos y desembolsos propios. [Presupuestos de Transporte](transporte.md#presupuestos-y-libro-de-hacienda)
 
 Los valores siguientes son reglas de simulación para sustituir cuando exista más detalle. El índice salarial multiplica los precios por la productividad real por ocupado relativa al inicio elevada a 0,78. Así se comparte parte del aumento de productividad en vez de congelar el poder adquisitivo de los servicios durante décadas.
 

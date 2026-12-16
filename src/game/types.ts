@@ -490,6 +490,7 @@ export interface BillRecord extends BillText {
 export interface CivicState {
   version: 5;
   seed: number;
+  nationId?: string;
   nextPersonNumber: number;
   corruption: { base: number; incidents: OpinionModifier[] };
   plenary: { queue: string[]; result: BillRecord | import('./constitution/model').ReformRecord | null };
@@ -542,6 +543,7 @@ export interface CivicState {
 
 export interface GameState {
   finance?: import('./finance/types').Finance;
+  transport?: import('./transport/services').TransportState;
   exchange?: import('./exchange/types').Exchange;
   phase: GamePhase;
   /** Preserves the random sequence of campaigns saved under older starts. */

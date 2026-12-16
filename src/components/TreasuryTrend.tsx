@@ -107,20 +107,22 @@ export function TreasuryTimeChart({ title, records, series, annual = false, scal
   </figure>;
 }
 
-export function TreasuryTrend({ history }: { history: ReturnType<typeof financeHistory> }) {
+export function TreasuryTrend({ history, title = 'Evolución de las cuentas públicas', series = accountsSeries }: {
+  history: ReturnType<typeof financeHistory>; title?: string; series?: typeof accountsSeries;
+}) {
   const [range, setRange] = useState<(typeof ranges)[number]>(ranges[1]);
   const [date, setDate] = useState<string>();
   const records = history[range.frequency].slice(-range.count);
   const annual = range.frequency === 'annual';
-  return <section className="treasury-trend" aria-label="Evolución de las cuentas públicas">
+  return <section className="treasury-trend" aria-label={title}>
     <div className="treasury-section-head">
-      <h3>Evolución de las cuentas públicas</h3>
+      <h3>{title}</h3>
       <div className="treasury-periods" role="group" aria-label="Horizonte de las cuentas públicas">
         {ranges.map(option => <button key={option.label} type="button" className="treasury-action" aria-pressed={option === range}
           onClick={() => { setRange(option); setDate(undefined); }}>{option.label}</button>)}
       </div>
     </div>
-    <TreasuryTimeChart key={range.label} title={annual ? 'Cierres anuales' : 'Cierres mensuales'} records={records} series={accountsSeries} annual={annual}
+    <TreasuryTimeChart key={range.label} title={annual ? 'Cierres anuales' : 'Cierres mensuales'} records={records} series={series} annual={annual}
       selectedDate={records.find(period => period.date === date)?.date ?? records.at(-1)?.date} onSelect={setDate} />
   </section>;
 }

@@ -2,7 +2,7 @@ import { geoDistance, geoInterpolate } from 'd3-geo';
 import { SPAIN_PROVINCIAL_CAPITALS } from './spainCities';
 import type { Location } from './resources/types';
 
-export type TransportKind = 'autovia' | 'alta-velocidad' | 'puerto' | 'aeropuerto';
+export type TransportKind = 'autovia' | 'alta-velocidad' | 'puerto' | 'puerto-petrolero' | 'aeropuerto';
 export type CorridorKind = 'autovia' | 'alta-velocidad';
 export type TransportNode =
   | { kind: 'city' | 'terminal' | 'facility' | 'junction'; id: string }
@@ -26,13 +26,15 @@ export interface TransportAsset {
 }
 
 export const isCorridor = (kind: TransportKind): kind is CorridorKind => kind === 'autovia' || kind === 'alta-velocidad';
+export const isPort = (kind: TransportKind) => kind === 'puerto' || kind === 'puerto-petrolero';
 export const coordinates = ({ lon, lat }: Location): [number, number] => [lon, lat];
 export const distanceKm = (a: Location, b: Location) => 6371 * geoDistance(coordinates(a), coordinates(b));
 
 export const TRANSPORT_CATALOG: Record<TransportKind, { name: string; unit: string; cost: number; months: number; jobs: number; line: boolean; sizes: number[] }> = {
   autovia: { name: 'Autovía', unit: 'km', cost: 8, months: 32, jobs: 430, line: true, sizes: [] },
   'alta-velocidad': { name: 'Alta velocidad', unit: 'km', cost: 19, months: 52, jobs: 560, line: true, sizes: [] },
-  puerto: { name: 'Puerto', unit: 't/año', cost: .00008, months: 44, jobs: 420, line: false, sizes: [1e6, 3e6, 8e6] },
+  puerto: { name: 'Puerto comercial', unit: 't/año', cost: .00008, months: 44, jobs: 420, line: false, sizes: [1e6, 3e6, 8e6] },
+  'puerto-petrolero': { name: 'Puerto petrolero', unit: 't/año', cost: .00011, months: 47, jobs: 455, line: false, sizes: [1e6, 3e6, 8e6] },
   aeropuerto: { name: 'Aeropuerto', unit: 'pasajeros/año', cost: .00016, months: 48, jobs: 470, line: false, sizes: [1e6, 3e6, 8e6] },
 };
 
@@ -121,7 +123,7 @@ export function transportNetwork(changes?: Record<string, TransportAsset | null>
 }
 
 export function terminalUse(asset: TransportAsset, regionalPopulation: number, regionalOutput: number) {
-  const demand = asset.kind === 'puerto' ? regionalOutput * 420_000 : regionalPopulation * 2.4;
+  const demand = isPort(asset.kind) ? regionalOutput * (asset.kind === 'puerto-petrolero' ? 120_000 : 420_000) : regionalPopulation * 2.4;
   const capacity = asset.status === 'operativa' ? asset.capacity * asset.condition * (.85 + .05 * asset.level) : 0;
   return { demand, capacity, served: Math.min(demand, capacity) };
 }

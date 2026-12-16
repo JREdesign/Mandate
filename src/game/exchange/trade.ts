@@ -15,8 +15,9 @@ import { addMonths } from '../calendar';
 import { DAYS_PER_YEAR, marketPrice } from '../resources/market';
 import { resolveResourceProfile } from '../resources/model';
 import type { Commodity, ExternalMarket } from '../resources/types';
-import { transportNetwork } from '../transportInfrastructure';
 import { transportAccessibility } from '../transportNetwork';
+import { effectiveNetwork, transportAccessChanges, transportServices } from '../transport/services';
+import { transportReceipts } from '../transport/fiscal';
 import type { GameState } from '../types';
 import { operatingCosts, quotation, rankedMarkets } from './pricing';
 import { periodDays, tourismPlan, travelProduct } from './tourism';
@@ -33,16 +34,26 @@ export function planExchange(state: GameState) {
   const previous = latestEconomy(e);
   const profile = physical && resolveResourceProfile(physical);
   const last = new Map(market.products.map(p=>[p.id,p]));
-  const access = profile ? transportAccessibility(transportNetwork(state.construction?.transport ?? {}),previous.regions,physical?.current.facilities) : {};
+  const network = effectiveNetwork(state);
+  const access = profile ? transportAccessibility(network, previous.regions, physical?.current.facilities) : {};
+  const mobility = transportAccessChanges(state);
+  const service = transportServices(state);
+  const receipts = transportReceipts(state);
+  const oilHandling = network.reduce((sum, asset) => sum + (asset.kind === 'puerto-petrolero' && asset.status === 'operativa'
+    ? asset.capacity * asset.condition * (.85 + .05 * asset.level) * (1 - shock(market, 'puerto', asset.points[0]?.regionId)) : 0), 0);
   const regions = Object.values(e.regions);
-  const context: EconomicContext = {access,markets:{},signals:{},priceShift:0,drought:{}};
+  const context: EconomicContext = { access, markets: {}, signals: {}, priceShift: 0, drought: {},
+    roadFuel: Object.fromEntries(Object.entries(mobility).map(([id, figures]) => [id, figures.fuel])) };
   const domestic:Record<string,Domestic> = {};
   const pools = Object.fromEntries(ECONOMIC_SECTORS.map(id=>[id,rankedMarkets(state,id)]));
   const costs = operatingCosts(state);
   const fiscal = fiscalSignals(state);
   let freight = 0;
   for (const r of regions) {
-    const link = access[r.id] ?? {freight:0,passenger:0};
+    const strategic = access[r.id] ?? { freight: 0, passenger: 0 };
+    const change = mobility[r.id];
+    const link = access[r.id] = { freight: clamp(strategic.freight + (change?.freight ?? 0), 0, 1),
+      passenger: clamp(strategic.passenger + (change?.passenger ?? 0), 0, 1) };
     const port = shock(market,'puerto',r.id);
     domestic[r.id] = {...link,freight:link.freight*(1-port),sent:0,received:0,shipping:0,destinations:{}};
     freight += domestic[r.id].freight/regions.length;
@@ -55,7 +66,11 @@ export function planExchange(state: GameState) {
     const sector = physicalSector(key);
     const prior = last.get(key);
     const reference = base.price ?? marketPrice(key);
-    const q = quotation(state,key,sector,pools[sector],freight,reference,prior,{
+    // Dedicated fluid handling reduces route friction on existing deliveries.
+    const liquid = key === 'petroleo' || key === 'derivados';
+    const handling = liquid ? Math.min(.25, oilHandling / Math.max(1,
+      (profile?.market.petroleo?.annualImports ?? 0) + (profile?.market.derivados?.annualImports ?? 0))) : 0;
+    const q = quotation(state,key,sector,pools[sector],clamp(freight + handling, 0, 1),reference,prior,{
       purchases:base.annualImports*reference*usdPerEuro/1e9, sales:base.annualExports*reference*usdPerEuro/1e9,
     });
     quotes.set(key,q);
@@ -85,11 +100,27 @@ export function planExchange(state: GameState) {
     bill += imports;
   }
   context.priceShift = clamp(inflation/Math.max(.1,bill)*3.2,-.25,.25);
+  const roadEconomy = Math.max(.1, regions.reduce((total, region) =>
+    total + ['transporte-carretera', 'logistica'].reduce((sum, id) => sum + (region.activities[id] ? realValueAdded(region.activities[id]) : 0), 0), 0) / 12);
   for (const r of regions) for(const [id,signal] of Object.entries(context.signals[r.id])) {
     const p = last.get('act/'+id);
     const sector = ACTIVITY_BY_ID[id].sector;
     const inputs=inputAccess(id,last);
     signal.cost += inputs.premium + fiscal.energy * (sector === 'industria' || sector === 'energia' ? .009 : .003);
+    if (mobility[r.id]) {
+      if (id === 'transporte-carretera' || id === 'logistica') {
+        signal.cost += clamp(.28 * (receipts?.amount.peajes ?? 0) / roadEconomy, 0, .08) + (1 - service.freight) * .025;
+        signal.productivity += service.automation * .005;
+      }
+      if (id === 'automocion' && receipts) {
+        const burden = receipts.amount.matriculacion - receipts.inherited.matriculacion + receipts.amount.circulacion - receipts.inherited.circulacion;
+        signal.demand -= clamp(burden / Math.max(.1, previous.national.realGdp / 12) * 4, -.045, .12);
+      }
+      if (id === 'transporte-ferroviario' || id === 'transporte-aereo' || id === 'transporte-maritimo') {
+        const mode = id === 'transporte-ferroviario' ? 'ferroviario' : id === 'transporte-aereo' ? 'aereo' : 'maritimo';
+        signal.demand += (service.modes[mode] - 1) * .11;
+      }
+    }
     signal.demand += (fiscal.purchasing - 1) * (sector === 'servicios' ? .24 : .11);
     signal.demand -= (1-inputs.coverage)*.30;
     const local = market.domestic[r.id];

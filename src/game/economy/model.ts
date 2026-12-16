@@ -131,7 +131,8 @@ function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, 
   const previousEnvironment = physical && latestResources(physical).environment.pressure;
   const activeTransport = transport && nation.id === '724' ? transportNetwork(transport) : undefined;
   const access = trade?.access ?? (activeTransport ? transportAccessibility(activeTransport, previous.regions, physical?.current.facilities) : {});
-  const baseline = activeTransport ? transportAccessibility(SPAIN_TRANSPORT, previous.regions, physical?.current.facilities) : {};
+  const baseline = nation.id === '724' && (activeTransport || trade?.access)
+    ? transportAccessibility(SPAIN_TRANSPORT, previous.regions, physical?.current.facilities) : {};
   const attractions = Object.fromEntries(Object.values(economy.regions).map(region => {
     const figures = previous.regions[region.id];
     const opportunity = (unemploymentRate(national) - unemploymentRate(figures)) / 24;
@@ -182,6 +183,7 @@ function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, 
   const start = physical?.history.initial.from;
   const resources = physical && resourceProfile ? closeResourceMonth(physical, trade ? { ...resourceProfile, market: trade.markets } : resourceProfile, regions, {
     drought: trade?.drought,
+      roadFuel: trade?.roadFuel,
     from: start && start > fromDate ? start : fromDate, to: date, seed, technology: nation.technology, constructionOrders: orders,
   }, economy.productTaxRate) : undefined;
 

@@ -9,6 +9,7 @@ import { closePeriod, post, startFinance } from './ledger';
 import { fiscalEvents } from './news';
 import { commitments, spendingSchedule } from './spending';
 import { fiscalSignals, householdAccounts, ordinaryReceipts } from './taxes';
+import { closeTransportServices } from '../transport/services';
 
 export function closeFinance(input: GameState) {
   const s = startFinance(input);
@@ -33,7 +34,8 @@ export function closeFinance(input: GameState) {
     const before = f.capacity[id] ?? 1;
     f.capacity[id] = before+(target-before)*.12;
   }
-  let next = {...paid,finance:f};
+  let next = plans.transporte?.transport ? closeTransportServices({ ...paid, finance: f }, plans.transporte.transport, current.paidLines ?? {})
+    : { ...paid, finance: f };
   const assessment = assessCredit(next);
   if (assessment) {
     f.confidence = assessment.value;

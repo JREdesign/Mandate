@@ -195,7 +195,7 @@ export function createCivicState(
     contacts.push(make(`asesor-${id}`, 'asesor', id, role, player.axis, player.axis, '#839c9a'));
   }
   const civic: CivicState = {
-    version: 5, seed, contacts, cabinet, bills: [], enacted: {}, history: [], billNumber: 0, dossiers: {},
+    version: 5, seed, nationId: nation.id, contacts, cabinet, bills: [], enacted: {}, history: [], billNumber: 0, dossiers: {},
     ...initialSocialOpinion(nation, seed), pendingRepercussions: [], recentRepercussions: [],
     messages: [], nextAppointmentNumber: 1, vacantPosts: {}, policyExecution: {},
     ideology: initialIdeology(politics, politics.legislatureStartDate), ideologyModifiers: [],

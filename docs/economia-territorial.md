@@ -130,6 +130,8 @@ La simulación utiliza un deflactor común y una representación agregada de env
 
 ### Obra pública y conectividad
 
+Las obras ordinarias de Transporte entregadas modifican el inventario regional. Su escala y el servicio efectivo cambian el acceso de pasajeros, el acceso de carga y la demanda de combustible. El comercio, el turismo y los balances físicos consumen esas mismas señales. [Transporte](transporte.md#resultados-iniciativa-y-límites)
+
 La actividad constructiva usa cuadrillas del empleo existente, separadas por cualificación y compartidas entre proyectos. Los kilómetros recorridos por una obra reparten sus necesidades regionales. El gasto y la demanda que llegan a las actividades corresponden al trabajo ejecutado y a los insumos físicos consumidos.
 
 La conectividad usa pares de nodos operativos, alternativas convencionales y tiempos de viaje ponderados por capacidad y conservación. Los datos municipales atribuyen una parte de la población y del PIB regional a los nodos para estimar demanda. Los efectos de carga y pasajeros modulan las actividades ya existentes a partir de la diferencia respecto a la red inicial. Dos caminos que sirven el mismo par tienen un beneficio marginal limitado por la alternativa disponible. Transporte usa esta evaluación para recomendar conexiones con utilidad territorial. [Construcción](construccion-infraestructuras.md) · [Iniciativas](iniciativa-y-demandas.md)

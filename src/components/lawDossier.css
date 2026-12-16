@@ -115,6 +115,11 @@
 .law-current { display: grid; justify-items: center; margin-block: .45rem; }
 .law-current > span { color: var(--law-muted); }
 .law-current strong { font: 600 1.35rem / 1.15 var(--font-mono); }
+.law-option-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: .32rem; margin-block: .28rem; text-align: center; }
+.law-option-controls .law-secondary[aria-pressed="true"] { border-color: var(--law-gold); color: var(--law-gold); background: #ad916b2b; }
+.law-consequence-stack { display: grid; align-content: start; min-inline-size: 0; gap: .42rem; }
+.law-consequence-stack > .explain { padding-inline: .5rem; color: var(--law-muted); }
+.law-party-list li > .explain { display: block; }
 
 .law-proposal {
   display: grid;

@@ -1046,6 +1046,8 @@ Las actas guardadas son la fuente del plazo. La materia ordinaria se identifica 
 
 ## 21. Presupuestos ministeriales y financiación de políticas públicas
 
+**Primera aplicación:** Transporte adoptó el control acordado y el libro compartido el 16 de diciembre de 2026. Las notas siguientes conservan el diseño y sus pendientes originales. [Implementación](transporte.md#presupuestos-y-libro-de-hacienda) · [D-144](decisiones.md)
+
 **Acordado el 15 de diciembre de 2026. Diseño futuro, pendiente de implementación.** No forma parte de los ajustes actuales de Hacienda. Hacienda administra impuestos, cuentas públicas, tesorería, deuda y financiación del Estado y refleja el gasto de las diferentes áreas del país. No tendrá una pestaña de Presupuestos destinada a financiar programas de otras carteras: la gestión del nivel de financiación de cada área se situará en el ministerio competente. Esto no implica borrar los costes administrativos ni las obligaciones públicas existentes.
 
 La navegación será modular por competencias. Ejemplo indicado por Jorge: **Industria → Resumen, Legislación, Presupuestos, Construcción**. Presupuestos será una pestaña propia cuando la cartera disponga de áreas financiables. Hacienda conservará la visión agregada, los informes y la financiación pública. La modificación de un presupuesto ministerial debe trasladarse a las cuentas de Hacienda, no a una contabilidad paralela.

@@ -35,4 +35,5 @@ Ejecuta `npm run clean` y `npm run build` para regenerar `dist/`. El comando de 
 - [Poder, corrupción, Justicia y patrimonio personal](docs/poder-corrupcion-y-patrimonio.md) · diseño futuro
 - [Recursos naturales, energía, instalaciones y medio ambiente](docs/recursos-energia-medioambiente.md)
 - [Construcción e infraestructuras](docs/construccion-infraestructuras.md)
+- [Transporte y modelo ministerial](docs/transporte.md)
 - [Iniciativa de los actores y demandas](docs/iniciativa-y-demandas.md)

@@ -87,13 +87,13 @@ function relatedWork(state: GameState, entry: Initiative) {
     if (objective.kind === 'power') return project.ministry === 'industria' && project.site.kind === 'power' && project.action !== 'desmantelar';
     if (objective.kind === 'material') return project.ministry === 'industria' && project.site.kind === 'extraction'
       && project.site.resource === objective.resource && project.action !== 'desmantelar';
-    if (objective.kind === 'connection') return project.ministry === 'transporte' && project.asset.kind === objective.mode
-      && [objective.from, objective.to].every(target => target.node && project.asset.points.some(vertex => vertex.node
+    if (objective.kind === 'connection') return project.ministry === 'transporte' && project.asset?.kind === objective.mode
+      && [objective.from, objective.to].every(target => target.node && project.asset?.points.some(vertex => vertex.node
         && nodeKey(vertex.node) === nodeKey(target.node!)));
     if (action.kind !== 'evaluate' || !('action' in action.proposal) || project.action !== action.proposal.action) return false;
     const proposal = action.proposal;
     return project.ministry === 'industria' ? 'targetId' in proposal && project.site.id === proposal.targetId
-      : 'transportId' in proposal && project.asset.id === proposal.transportId;
+      : 'transportId' in proposal && project.asset?.id === proposal.transportId;
   }) ?? false;
 }
 

@@ -3,7 +3,7 @@ import { projectProblem } from './constructionWork';
 import { latestEconomy } from './economy/accounts';
 import type { InitiativeObservation, InitiativeObjective } from './initiativeTypes';
 import { linkAnchor, routeOptions, type TransportGeography } from './transportGeography';
-import { distanceKm, isCorridor, transportNetwork, type TransportAsset } from './transportInfrastructure';
+import { distanceKm, isCorridor, isPort, transportNetwork, type TransportAsset } from './transportInfrastructure';
 import { buildTransportGraph, corridorConnection, networkTerminalUse, nodeKey, TRANSPORT_MODES } from './transportNetwork';
 import type { GameState, NewsReference } from './types';
 
@@ -29,7 +29,7 @@ export function terminalMetrics(state: GameState, asset: TransportAsset) {
   if (!figures || isCorridor(asset.kind) || asset.status !== 'operativa') return;
   const network = transportNetwork(state.construction?.transport);
   const { demand, capacity, served } = networkTerminalUse(network, asset, figures.population, figures.realGdp);
-  const modes = asset.kind === 'puerto' ? ['autovia'] as const : TRANSPORT_MODES;
+  const modes = isPort(asset.kind) ? ['autovia'] as const : TRANSPORT_MODES;
   const linked = modes.some(mode => {
     const graph = buildTransportGraph(network, mode);
     const paths = graph.paths(`terminal:${asset.id}`);
@@ -58,7 +58,7 @@ function observeTransportAssets(state: GameState): InitiativeObservation[] {
     } : terminal && terminal.utilization >= .92 && terminal.unmet > terminal.capacity * .05 ? {
       kind: 'recomendación', measure: 'saturation', action: 'ampliar', limit: .95, priority: 59 + Math.min(13, 12 * terminal.unmet / Math.max(1, terminal.capacity)),
       summary: `${asset.name} utiliza el ${pc(terminal.utilization)} % de su capacidad efectiva y queda demanda sin atender. Conviene estudiar una ampliación.`,
-      facts: [{ label: 'Utilización', value: pc(terminal.utilization), unit: '%' }, { label: 'Demanda anual sin cubrir', value: terminal.unmet, unit: asset.kind === 'puerto' ? 't' : 'viajes' }],
+      facts: [{ label: 'Utilización', value: pc(terminal.utilization), unit: '%' }, { label: 'Demanda anual sin cubrir', value: terminal.unmet, unit: isPort(asset.kind) ? 't' : 'viajes' }],
     } : terminal && terminal.utilization < .22 ? {
       kind: 'advertencia', measure: 'underuse', limit: .30, priority: 51,
       summary: `${asset.name} utiliza el ${pc(terminal.utilization)} % de su capacidad efectiva. Conviene revisar su utilización antes de ampliar.`,

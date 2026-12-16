@@ -46,6 +46,8 @@ La población se reparte en cinco tramos por eje económico y social. Las distri
 
 Al cerrar el mes, el motor compara las cuentas públicas, el empleo, los precios y la actividad del país jugable. La presión social sigue al país. La responsabilidad sigue al titular efectivo de la jefatura del Gobierno y toma como referencia lo que recibió al asumir el cargo. Una reelección del mismo titular y los cambios de ministros conservan su valoración. Después de un relevo, la preocupación y la satisfacción conservan su evolución. La nueva jefatura parte de una atribución propia y el jugador en la oposición queda al margen de los modificadores personales del Gobierno. Una partida antigua abre una referencia al cargar y empieza a evaluar los siguientes cierres.
 
+Transporte se incorpora cuando hay tres cierres consecutivos. La observación lee calidad del servicio, cobertura, seguridad y conservación sobre la referencia de apertura. Sus señales alimentan las preocupaciones de transporte, carretera, ferrocarril y accesibilidad mediante la memoria común. Su peso político individual se limita a 2,2 pp adversos y 1,4 pp favorables. [Resultados y límites de Transporte](transporte.md#resultados-iniciativa-y-límites)
+
 Cada ámbito calcula intensidades entre 0 y 1 con rampas lineales entre los umbrales de calibración. Conserva el factor adverso más fuerte de cada ámbito y mide por separado los resultados favorables. Los valores son parámetros del juego.
 
 | Ámbito | Cálculo y umbrales principales |

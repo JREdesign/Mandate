@@ -8,8 +8,9 @@ import type { Finance, FinanceReportPeriod, Period } from '../finance/types';
 import type { MinistryId } from '../ministries';
 import type { CivicIssue, GameState } from '../types';
 import { ramp, type SituationObservation } from './persistence';
+import { transportObservation } from '../transport/services';
 
-export const MANAGEMENT_AREAS = ['finance', 'employment', 'prices', 'activity'] as const;
+export const MANAGEMENT_AREAS = ['finance', 'employment', 'prices', 'activity', 'transport'] as const;
 export type ManagementArea = typeof MANAGEMENT_AREAS[number];
 
 type SituationProfile = {
@@ -29,6 +30,9 @@ export const MANAGEMENT_PROFILES: Record<ManagementArea, SituationProfile> = {
     advice: 'Conviene seguir la evolución de los precios y de la capacidad de compra antes de valorar nuevas medidas.' },
   activity: { subject: 'la actividad económica', ministry: 'economia', issues: { empresas: 1, industria: .55 }, popularity: { loss: 4.2, gain: 3.4 },
     advice: 'Conviene comparar la producción a precios constantes y ver qué sectores explican el cambio.' },
+  transport: { subject: 'los servicios de transporte', ministry: 'transporte',
+    issues: { transporte: .85, 'transporte-terrestre': .65, 'transporte-ferroviario': .55, discapacidad: .35 },
+    popularity: { loss: 2.2, gain: 1.4 }, advice: 'Conviene revisar el servicio prestado, la cobertura y la conservación de las redes.' },
 };
 
 type Signal = { value: number; label: string };
@@ -149,5 +153,6 @@ export function economicObservations(state: GameState, closedOn?: string): Parti
     employment: employmentObservation(latest, previous?.national, snapshot.date),
     ...(!closedOn || inflation !== undefined) && { prices: pricesObservation(inflation ?? nation.inflation, pay, snapshot.date, inflation !== undefined) },
     ...(!closedOn || realGrowth !== undefined) && { activity: activityObservation(realGrowth ?? nation.gdpGrowth, snapshot.date, realGrowth !== undefined) },
+    transport: transportObservation(state, closedOn),
   };
 }

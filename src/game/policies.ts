@@ -1,6 +1,7 @@
 import { inactiveAtStart, TAX_BASES } from './finance/catalog';
 import { LAW_BY_ID } from './civicData';
 import type { BillText, CivicState } from './types';
+import { isTransportLaw, transportOpening } from './transport/profiles';
 
 export const clamp = (n: number, min = 0, max = 100) => Math.min(max, Math.max(min, n));
 export const round1 = (n: number) => (Math.round(n * 10) + 0) / 10;
@@ -35,17 +36,23 @@ export function currentValue(civic: CivicState, lawId: string): number {
   const law = LAW_BY_ID[lawId];
   const text = civic.enacted[law.policyId];
   if (text) return text.lawId === lawId ? billValue(text) : 0;
-  return openingLawValue(lawId);
+  return openingLawValue(lawId, civic.nationId);
 }
 
-export function openingLawValue(lawId: string): number {
+export function openingLawValue(lawId: string, nationId?: string): number {
+  if (isTransportLaw(lawId)) return transportOpening(nationId, lawId);
   return inactiveAtStart.includes(lawId) ? 0 : LAW_BY_ID[lawId].control?.baseline ?? 0;
 }
 
 export function validValue(lawId: string, value: number): boolean {
   const control = LAW_BY_ID[lawId]?.control;
   if (!control || !Number.isFinite(value) || value < control.min || value > control.max) return false;
+  if (value > 0 && control.minimumActive !== undefined && value < control.minimumActive) return false;
   return Math.abs((value - control.min) / control.step - Math.round((value - control.min) / control.step)) < 1e-6;
+}
+
+function policyScaleValue(lawId: string, value: number) {
+  return value === 0 ? LAW_BY_ID[lawId].control?.zeroEquivalent ?? value : value;
 }
 
 export function policyMagnitude(text: BillText): number {
@@ -56,14 +63,19 @@ export function policyMagnitude(text: BillText): number {
 export function billAxis(text: BillText, civic?: CivicState): number {
   const law = LAW_BY_ID[text.lawId];
   const from = civic ? currentValue(civic, law.id) : law.control?.baseline ?? 0;
-  const direction = Math.sign(billValue(text) - from);
+  const direction = policyDirection(text, from);
   return Math.round(law.axis * direction);
+}
+
+export function policyDirection(text: BillText, from?: number) {
+  const law = LAW_BY_ID[text.lawId];
+  return Math.sign(policyScaleValue(law.id, billValue(text)) - policyScaleValue(law.id, from ?? law.control?.baseline ?? 0));
 }
 
 export function policyIntensity(text: BillText, fromValue?: number): number {
   const law = LAW_BY_ID[text.lawId];
   if (!law.control) return Math.min(1.5, billValue(text));
-  const difference = Math.abs(billValue(text) - (fromValue ?? law.control.baseline)) / law.control.effectUnit;
+  const difference = Math.abs(policyScaleValue(law.id, billValue(text)) - policyScaleValue(law.id, fromValue ?? law.control.baseline)) / law.control.effectUnit;
   return Math.min(2.5, Math.sqrt(difference) * .55);
 }
 
@@ -92,6 +104,7 @@ export function policyChange(text: BillText, previous?: BillText) {
 export function valueLabel(lawId: string, value: number): string {
   const control = LAW_BY_ID[lawId].control;
   if (!control) return value < 1 ? 'Aplicación parcial' : 'Aplicación completa';
+  if (value === 0 && control.zeroEquivalent) return lawId === 'itv' ? 'Sin inspección obligatoria' : 'Sin límite general';
   return control.variants?.[value] ?? `${policyNumber.format(value)} ${control.unit}`;
 }
 

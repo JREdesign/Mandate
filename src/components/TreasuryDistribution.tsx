@@ -37,9 +37,9 @@ function ringArc(start: number, share: number) {
   return `M ${onRing(start + gap)} A ${radius} ${radius} 0 ${share - gap * 2 > 50 ? 1 : 0} 1 ${onRing(start + share - gap)}`;
 }
 
-export function TreasuryDistribution({ title, rows, total, kind, scope, interactive = false }: {
+export function TreasuryDistribution({ title, rows, total, kind, scope, interactive = false, totalOrigin }: {
   title: string; rows: Row[]; total: number; kind: TreasuryDistributionKind;
-  scope: ReturnType<typeof fiscalScope>; interactive?: boolean;
+  scope: ReturnType<typeof fiscalScope>; interactive?: boolean; totalOrigin?: string;
 }) {
   const titleId = useId();
   const [selectedId, setSelectedId] = useState<string>();
@@ -90,7 +90,7 @@ export function TreasuryDistribution({ title, rows, total, kind, scope, interact
         </svg>
         <div className="treasury-ring-amount"><Explain title={`Total de ${kind === 'income' ? 'ingresos' : 'gastos'}`} content={<>
           <span className="tooltip-copy"><b>{exactUsd(total)}</b> · {scope.label}.</span>
-          <span className="tooltip-copy">{scope.origin} {kind === 'income' ? 'Suma de las fuentes de ingresos.' : 'Suma del gasto de todas las carteras.'}</span>
+          <span className="tooltip-copy">{scope.origin} {totalOrigin ?? (kind === 'income' ? 'Suma de las fuentes de ingresos.' : 'Suma del gasto de todas las carteras.')}</span>
         </>}><strong>{quantity(total * 1000, 0)}</strong><small>M USD</small></Explain></div>
       </div>
       <ul className="treasury-ring-legend">

@@ -34,7 +34,8 @@ export function resolveResourceProfile(economy: ResourceEconomy): ResourceProfil
 }
 
 type Stocks = Pick<ResourceEconomy, 'facilities' | 'reserves' | 'renewableStocks' | 'conditions'>;
-type MonthContext = { from: string; to: string; technology: number; seed: number; drought?: Record<string, number>; constructionOrders?: Demand[] };
+type MonthContext = { from: string; to: string; technology: number; seed: number; drought?: Record<string, number>;
+  roadFuel?: Record<string, number>; constructionOrders?: Demand[] };
 type Requirements = Partial<Record<ResourceId, number>>;
 const CONSTRUCTION_SCARCE_SHARE = .12;
 
@@ -181,7 +182,7 @@ export function simulateResourceMonth(profile: ResourceProfile, stocks: Stocks, 
   const days = daysBetween(context.from, context.to);
   const fraction = days / DAYS_PER_YEAR;
   const month = Number(context.from.slice(5, 7));
-  const entries = forecastDemand(regions, fraction, -Math.cos((month - 1) * Math.PI / 6)).concat(context.constructionOrders ?? []);
+  const entries = forecastDemand(regions, fraction, -Math.cos((month - 1) * Math.PI / 6), context.roadFuel).concat(context.constructionOrders ?? []);
   let plan = runPass(profile, stocks, regions, context, entries, fraction, 1);
   if (plan.siteDraw > plan.grid.available) {
     plan = runPass(profile, stocks, regions, context, entries, fraction, plan.grid.available / plan.siteDraw * .97);

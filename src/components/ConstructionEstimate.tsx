@@ -3,6 +3,7 @@ import { setConstructionStatus, type ConstructionProject, type evaluateConstruct
 import { isOpenProject, projectInputs, projectRegionShares } from '../game/constructionWork';
 import type { GameState } from '../game/types';
 import type { ConstructionControls } from './ConstructionPanel';
+import { Explain } from './Explain';
 
 export const constructionButton = 'map-control border border-mandate-border px-2 py-1 text-xs disabled:opacity-50';
 export const quantity = (value: number) => value.toLocaleString('es-ES', { maximumFractionDigits: 1 });
@@ -22,7 +23,10 @@ export function ConstructionEstimate({ state, assessment }: { state: GameState; 
   const { project, work, inputs, demand, upkeep, accessDelta } = assessment;
   if (!project || !work || !inputs) return null;
   const territories = projectRegionShares(project);
+  const aggregate = project.ministry === 'transporte' && project.aggregate;
   const gradeLabels = ['sin cualificación', 'cualificación media', 'cualificación alta'];
+  const workforce = project.workers.map((workers, grade) =>
+    `${quantity(work.workersAvailable[grade])} / ${quantity(workers)} de ${gradeLabels[grade]}`).join(' · ');
   return <div className="space-y-2 border-t border-mandate-border pt-3 text-sm">
     <h3>{project.name}</h3>
     <p>{money(project.cost)} · {project.months} meses de referencia{project.workVolume ? ` · ${quantity(project.workVolume)} personas-mes de trabajo` : ''}</p>
@@ -31,9 +35,8 @@ export function ConstructionEstimate({ state, assessment }: { state: GameState; 
       : 'Sin fecha de finalización fiable con los recursos actuales.'}</p>
     {territories.length > 1 && <p>Reparto de obra: {territories.map(({ regionId, share }) =>
       `${state.territorialEconomy?.regions[regionId]?.name ?? regionId} (${quantity(share * 100)} %)`).join(' · ')}</p>}
-    <p>Cuadrilla disponible / necesaria: {project.workers.map((workers, grade) =>
-      `${quantity(work.workersAvailable[grade])} / ${quantity(workers)} de ${gradeLabels[grade]}`).join(' · ')}.</p>
-    <p>Materiales y energía de la obra: {materials(inputs)}.</p>
+    <p>Cuadrilla disponible / necesaria: {aggregate ? <Explain title="Personal por cualificación" content={<span className="tooltip-copy">Cuadrillas de construcción utilizables en los territorios de la obra tras las reservas para proyectos anteriores. La necesidad procede del volumen de trabajo estimado por frente.</span>}>{workforce}</Explain> : workforce}.</p>
+    <p>Materiales y energía de la obra: {aggregate ? <Explain title="Insumos de la obra" content={<span className="tooltip-copy">Insumos de referencia calculados a partir del tamaño y coste. Los cierres limitan el avance a lo entregado en cada frente.</span>}>{materials(inputs)}</Explain> : materials(inputs)}.</p>
     <p>Gestión ministerial al {quantity(work.administration * 100)} %.
       {work.materialSupply < .95 && ` Cobertura indicativa de materiales y electricidad: ${quantity(work.materialSupply * 100)} %.`}
       {work.funding < .95 && ' La tesorería limita el ritmo inicial.'}

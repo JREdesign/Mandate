@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { FileText, ReceiptText } from 'lucide-react';
 import { TAX_BASES } from '../game/finance/catalog';
 import { treasuryLaws } from '../game/finance/treasury';
@@ -8,61 +8,67 @@ import type { LegislationActions } from './CivicWorkspace';
 import type { BusinessNavigation } from './EnterprisePanels';
 import { MinistryMarket } from './ExchangePanels';
 import { LawDossier } from './LawDossier';
+import { Explain } from './Explain';
+import type { LawDefinition } from '../game/measures';
 
-const taxLaws = treasuryLaws.filter(law => Object.hasOwn(TAX_BASES, law.id));
-const otherLaws = treasuryLaws.filter(law => !Object.hasOwn(TAX_BASES, law.id));
 type Selection = { lawId: string; repeal: boolean };
+
+export function LawCatalogue({ focusLawId, onHistory, groups, children, ministry = 'hacienda', ...actions }: LegislationActions & {
+  focusLawId?: string; onHistory: (lawId: string) => void; groups: readonly { label: string; laws: LawDefinition[] }[];
+  children?: ReactNode; ministry?: string;
+}) {
+  const { state } = actions;
+  const [selection, setSelection] = useState<Selection | undefined>(() =>
+    focusLawId && groups.some(group => group.laws.some(law => law.id === focusLawId)) ? { lawId: focusLawId, repeal: false } : undefined);
+
+  function row(law: LawDefinition) {
+    const tax = Object.hasOwn(TAX_BASES, law.id);
+    const active = tax && taxActive(state.civic, law.id);
+    const pending = state.civic.bills.some(bill => bill.lawId === law.id);
+    const Icon = tax ? ReceiptText : FileText;
+    const edit = (repeal: boolean) => setSelection({ lawId: law.id, repeal });
+    const label = pending ? 'En trámite' : tax && !active ? 'Instaurar' : 'Modificar';
+    const status = tax && !active ? (state.civic.enacted[law.policyId] ? 'Suprimido' : 'Sin instaurar')
+      : `Vigente · ${valueLabel(law.id, currentValue(state.civic, law.id))}`;
+    return <li className="treasury-law" key={law.id}>
+      <Icon className="treasury-law-icon" size={19} aria-hidden="true" />
+      <div className="treasury-law-name">
+        <button type="button" className="treasury-law-reference" aria-haspopup="dialog" title="Consultar el expediente"
+          onClick={() => onHistory(law.id)}>{law.title}</button>
+        <small><Explain title="Estado de la ley" content={<span className="tooltip-copy">
+          {state.civic.enacted[law.policyId] ? 'Último texto aprobado.' : 'Referencia de apertura de la campaña.'} {tax ? TAX_BASES[law.id] : law.summary}
+        </span>}>{status}</Explain>{law.ministry !== ministry && ` · ${getMinistryById(law.ministry).name}`}</small>
+      </div>
+      <div className="treasury-actions">
+        <button type="button" className="treasury-action" aria-label={`${label} · ${law.title}`}
+          aria-haspopup="dialog"
+          onClick={() => edit(false)}>{label}</button>
+        {active && !pending && <button type="button" className="treasury-action treasury-action-quiet" aria-label={`Suprimir · ${law.title}`}
+          aria-haspopup="dialog"
+          onClick={() => edit(true)}>Suprimir</button>}
+      </div>
+    </li>;
+  }
+
+  return <div className="treasury-laws">
+    {groups.filter(group => group.laws.length > 0).map(group => <section key={group.label}><h3>{group.label}</h3><ul>{group.laws.map(row)}</ul></section>)}
+    {children}
+    {selection && <LawDossier {...actions} lawId={selection.lawId} repeal={selection.repeal} onClose={() => setSelection(undefined)} />}
+  </div>;
+}
 
 export function FinanceLegislation({ focusLawId, businessNavigation, onHistory, ...actions }: LegislationActions & {
   focusLawId?: string; businessNavigation?: BusinessNavigation; onHistory: (lawId: string) => void;
 }) {
   const { state } = actions;
-  const [selection, setSelection] = useState<Selection | undefined>(() =>
-    focusLawId && treasuryLaws.some(law => law.id === focusLawId) ? { lawId: focusLawId, repeal: false } : undefined);
   const [marketOpen, setMarketOpen] = useState(false);
-  const focusedLaw = useRef<HTMLLIElement>(null);
-  useEffect(() => {
-    if (focusLawId !== 'iva') focusedLaw.current?.scrollIntoView({ block: 'nearest' });
-  }, [focusLawId]);
-
-  function row(law: (typeof treasuryLaws)[number], tax: boolean) {
-    const active = tax && taxActive(state.civic, law.id);
-    const pending = state.civic.bills.some(bill => bill.lawId === law.id);
-    const vat = law.id === 'iva';
-    const open = selection?.lawId === law.id;
-    const Icon = tax ? ReceiptText : FileText;
-    const edit = (repeal: boolean) => setSelection(!vat && open && selection.repeal === repeal ? undefined : { lawId: law.id, repeal });
-    const label = pending ? 'En trámite' : tax && !active ? 'Instaurar' : 'Modificar';
-    const status = tax && !active ? (state.civic.enacted[law.policyId] ? 'Suprimido' : 'Sin instaurar')
-      : `Vigente · ${valueLabel(law.id, currentValue(state.civic, law.id))}`;
-    return <li className="treasury-law" key={law.id} ref={focusLawId === law.id ? focusedLaw : undefined}>
-      <Icon className="treasury-law-icon" size={19} aria-hidden="true" />
-      <div className="treasury-law-name">
-        <button type="button" className="treasury-law-reference" aria-haspopup="dialog" title="Consultar el expediente"
-          onClick={() => onHistory(law.id)}>{law.title}</button>
-        <small>{status}
-          {law.ministry !== 'hacienda' && ` · ${getMinistryById(law.ministry).name}`}</small>
-      </div>
-      <div className="treasury-actions">
-        <button type="button" className="treasury-action" aria-label={`${label} · ${law.title}`}
-          aria-haspopup={vat ? 'dialog' : undefined} aria-expanded={vat ? undefined : open && !selection.repeal}
-          onClick={() => edit(false)}>{label}</button>
-        {active && !pending && <button type="button" className="treasury-action treasury-action-quiet" aria-label={`Suprimir · ${law.title}`}
-          aria-haspopup={vat ? 'dialog' : undefined} aria-expanded={vat ? undefined : open && selection.repeal}
-          onClick={() => edit(true)}>Suprimir</button>}
-      </div>
-      {open && !vat && <div className="treasury-law-editor">
-        <LawDossier {...actions} key={`${law.id}/${selection.repeal}`} lawId={law.id} repeal={selection.repeal} onClose={() => setSelection(undefined)} />
-      </div>}
-    </li>;
-  }
-
-  const active = taxLaws.filter(law => taxActive(state.civic, law.id));
-  const inactive = taxLaws.filter(law => !taxActive(state.civic, law.id));
-  return <div className="treasury-laws">
-    {active.length > 0 && <section><h3>Tributos vigentes</h3><ul>{active.map(law => row(law, true))}</ul></section>}
-    {inactive.length > 0 && <section><h3>Tributos disponibles para instaurar</h3><ul>{inactive.map(law => row(law, true))}</ul></section>}
-    {otherLaws.length > 0 && <section><h3>Otras leyes de Hacienda</h3><ul>{otherLaws.map(law => row(law, false))}</ul></section>}
+  const taxLaws = treasuryLaws.filter(law => Object.hasOwn(TAX_BASES, law.id));
+  const groups = [
+    { label: 'Tributos vigentes', laws: taxLaws.filter(law => taxActive(state.civic, law.id)) },
+    { label: 'Tributos disponibles para instaurar', laws: taxLaws.filter(law => !taxActive(state.civic, law.id)) },
+    { label: 'Otras leyes de Hacienda', laws: treasuryLaws.filter(law => !Object.hasOwn(TAX_BASES, law.id)) },
+  ];
+  return <LawCatalogue {...actions} groups={groups} focusLawId={focusLawId} onHistory={onHistory}>
     {businessNavigation && state.exchange && <details className="treasury-detail" onToggle={event => setMarketOpen(event.currentTarget.open)}>
       <summary>Mercados y acuerdos arancelarios</summary>
       {marketOpen && <div>
@@ -70,6 +76,5 @@ export function FinanceLegislation({ focusLawId, businessNavigation, onHistory, 
         <MinistryMarket state={state} ministry="hacienda" navigation={businessNavigation} />
       </div>}
     </details>}
-    {selection?.lawId === 'iva' && <LawDossier {...actions} lawId="iva" repeal={selection.repeal} onClose={() => setSelection(undefined)} />}
-  </div>;
+  </LawCatalogue>;
 }

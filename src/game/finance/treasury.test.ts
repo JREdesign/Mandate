@@ -33,7 +33,7 @@ test('Legislación de Hacienda incluye impuestos vigentes e inactivos y todas su
   assert.deepEqual(new Set(ids), expected);
   assert.equal(ids.length, expected.size);
   const inactive = ids.filter(id => id in TAX_BASES && !taxActive(state.civic, id));
-  assert.deepEqual(inactive.sort(), ['alcohol', 'tabaco']);
+  assert.deepEqual(inactive.sort(), ['alcohol', 'peajes', 'tabaco']);
 });
 
 test('el histórico de apertura concilia los repartos y conserva las posiciones iniciales sin movimientos', () => {

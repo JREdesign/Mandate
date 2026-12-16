@@ -42,7 +42,7 @@ function TaxReceipts({ state, lawId }: { state: GameState; lawId: string }) {
 export function LawHistoryWindow({ state, lawId, onClose }: { state: GameState; lawId: string; onClose: () => void }) {
   const law = LAW_BY_ID[lawId];
   const tax = Object.hasOwn(TAX_BASES, lawId);
-  const opening = openingLawValue(lawId);
+  const opening = openingLawValue(lawId, state.playerNationId);
   const current = currentValue(state.civic, lawId);
   const wait = ordinaryLawWait(state, lawId);
   const label = (value: number) => value === 0 && tax ? `Sin aplicar · ${valueLabel(lawId, value)}`

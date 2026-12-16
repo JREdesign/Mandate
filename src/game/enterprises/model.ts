@@ -169,6 +169,24 @@ function cloneBooks(previous: EnterpriseState): EnterpriseState {
     measures: previous.measures.map(measure => ({ ...measure } satisfies BusinessMeasure)), credits: previous.credits.map(credit => ({ ...credit })) };
 }
 
+function businessTaxAccounts(state: GameState, before: GameState, enterprises: EnterpriseState, lines: Posting[]) {
+  const { reliefs } = startMeasures(state, enterprises);
+  const payroll = 1 + clamp((currentValue(state.civic, 'smi') - 1100) / 3600 + (currentValue(state.civic, 'cotizacion-patronal') - 30) / 155, -.18, .35);
+  const taxRate = clamp(currentValue(state.civic, 'sociedades') / 100, 0, .50);
+  businessCells(state, before, enterprises, payroll, taxRate, reliefs);
+  return closeCompanyAccounts(state, enterprises, payroll, taxRate, reliefs, lines);
+}
+
+/** Reprice today's activity under the active tax and relief schedules using disposable books. */
+export function companyTaxProjection(state: GameState) {
+  if (!state.territorialEconomy || !state.enterprises) return;
+  const books = cloneBooks(state.enterprises);
+  books.fiscal = openingFiscal();
+  const snapshot = { ...state, enterprises: books, currentDate: addMonths(state.currentDate.slice(0, 7) + '-01', 1) };
+  businessTaxAccounts(snapshot, state, books, []);
+  return books.fiscal.tax;
+}
+
 function accountForIndustrialWorks(state: GameState, before: GameState, enterprises: EnterpriseState) {
   const prior = new Map((before.construction?.projects ?? []).map(project => [project.id, project]));
   for (const project of state.construction?.projects ?? []) {
@@ -214,12 +232,8 @@ export function closeBusinessMonth(state: GameState, before: GameState, plan: Re
     }
   }
   state = commission({...state,enterprises});
-  const { reliefs } = startMeasures(state, enterprises);
-  const payroll = 1 + clamp((currentValue(state.civic, 'smi') - 1100) / 3600 + (currentValue(state.civic, 'cotizacion-patronal') - 30) / 155, -.18, .35);
-  const taxRate = clamp(currentValue(state.civic, 'sociedades') / 100, 0, .50);
-  businessCells(state, before, enterprises, payroll, taxRate, reliefs);
   const lines: Posting[] = [];
-  const companyTax = closeCompanyAccounts(state, enterprises, payroll, taxRate, reliefs, lines);
+  const companyTax = businessTaxAccounts(state, before, enterprises, lines);
   let next = { ...state, enterprises };
   settleBusinessInvestment(next, enterprises, plan);
   accountForIndustrialWorks(next, before, enterprises);

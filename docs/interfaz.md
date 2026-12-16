@@ -145,6 +145,12 @@ La pestaña **Financiación** de una reunión con un representante reúne las ac
 
 El acceso a una ley se resuelve por su identificador. El catálogo centralizado previsto y los ministerios compartirán la ficha y las acciones de cada medida.
 
+### Cartera de Transporte
+
+**Ministerios → Transporte** usa la cabecera de Hacienda y presenta cuatro pestañas. **Resumen** reúne cuentas propias, evolución y previsión. **Legislación** usa la ficha compartida con controles numéricos o de opciones, hemiciclo, sociedad y expediente. **Presupuestos** abre una ficha movible por área con una barra segmentada, marcador vigente, controles de ajuste y coste anual. El importe aumenta en rojo y el ahorro se muestra en verde. La valoración del servicio utiliza sus propios colores y flechas.
+
+**Construcción** reúne las ampliaciones ordinarias por objetivo, los accesos directos al trazado o al emplazamiento estratégico y el botón **Operaciones de infraestructuras**. El directorio territorial conserva los grupos plegados. Las fichas nacionales y regionales muestran el inventario ordinario y sus cortes anuales. [Transporte](transporte.md)
+
 ### Ficha legislativa del IVA
 
 **Hacienda → Legislación → IVA general** abre una ventana independiente y movible al elegir **Modificar**, **Instaurar**, **Suprimir** o **En trámite**. Los enlaces al IVA abren la misma ficha. El tipo vigente precede al control de propuesta y a su lectura política y fiscal. El hemiciclo muestra un punto por escaño y el desglose señala la postura predominante de cada grupo. La mayoría simple se calcula sobre los síes y noes de la estimación. Los distintivos de Sociedad muestran las reacciones previstas de los colectivos con efectos específicos en la medida. Los grupos y colectivos enlazan con sus representantes.
@@ -156,5 +162,7 @@ Al pasar el cursor sobre un escaño de la estimación o del recuento definitivo,
 Si el borrador coincide con el tipo vigente, la ficha muestra **Sin cambios** y conserva los escaños, los partidos y los colectivos en tonos neutros. La estimación queda en blanco y el botón de presentación se deshabilita. La ventana y sus secciones mantienen su espacio al editar el tipo.
 
 **Consecuencias si se aprueba** resume las señales más relevantes de la comparación. El color indica si el efecto favorece, perjudica o introduce incertidumbre. La flecha indica su dirección, como una flecha verde hacia abajo al reducirse la presión sobre los precios. El aviso bajo el hemiciclo identifica por separado el riesgo de perder popularidad si el pleno rechaza el proyecto. [Derrotas parlamentarias](constitucion.md#derrotas-parlamentarias).
+
+La misma composición se usa para los demás tributos y disposiciones. Cuando la medida puede afectar al gasto, la proyección muestra ese importe con semántica de gasto. El nombre del catálogo abre el expediente y **Expediente e historial** permite consultarlo desde una propuesta en preparación.
 
 En un escritorio con poca altura, las consecuencias aparecen junto a la propuesta. En pantallas estrechas, la ficha apila las secciones y deja el botón de presentación fijo al pie.

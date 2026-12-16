@@ -97,6 +97,10 @@ Distinguir la conducta, sus efectos materiales, la información de cada actor y 
 
 En [Hacienda](hacienda-publica.md) una decisión sencilla debe permitir anticipar qué se recauda o compromete, cuándo cambia la caja y qué resultados se pueden observar. Las preferencias de los actores y la eficacia de los servicios se evalúan por vías distintas. Una misma medida puede cambiar la renta disponible y la capacidad de financiar servicios en sentidos opuestos. El presupuesto agrega obligaciones y decisiones durante el ejercicio. Cada ley conserva su procedimiento propio.
 
+## Modelo ministerial común
+
+Legislación establece las reglas, Presupuestos financia los servicios, Construcción transforma el territorio y Resumen explica los resultados. Cada cartera adopta las pestañas de su competencia y comparte identidad visual, interlocución, fichas legislativas y explicaciones contextuales. Una asignación administrativa complementa las obligaciones de la ley y se liquida en el libro de Hacienda. Las obras ordinarias admiten objetivos agregados y las de escala estratégica modifican el mapa mediante el motor común. El inventario, la capacidad efectiva y la valoración del Gobierno evolucionan con lo que entra en servicio. [Transporte](transporte.md) · [D-144](decisiones.md)
+
 ## Revisión de diseño y aceptación
 
 Cada fase de desarrollo debe responder estas preguntas en el diseño y retomarlas al verificar sus criterios de aceptación.

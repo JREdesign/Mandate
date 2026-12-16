@@ -22,12 +22,19 @@ const TRANSPORT_TOPICS: Record<TransportKind, Topic> = {
   autovia: { issue: 'transporte-terrestre', environmental: -.65 },
   'alta-velocidad': { issue: 'transporte-ferroviario', environmental: .5 },
   puerto: { issue: 'transporte', environmental: -.7 },
+  'puerto-petrolero': { issue: 'independencia-energetica', environmental: -.85 },
   aeropuerto: { issue: 'transporte-aereo', environmental: -1 },
 };
 const LOW_EMISSION_GENERATION = new Set(['eolica', 'fotovoltaica', 'termosolar', 'geotermica']);
 
 function projectTopic(project: ConstructionProject): Topic {
-  if (project.ministry === 'transporte') return TRANSPORT_TOPICS[project.asset.kind];
+  if (project.ministry === 'transporte') {
+    if (project.asset) return TRANSPORT_TOPICS[project.asset.kind];
+    const id = project.aggregate.id;
+    if (id === 'red-secundaria') return TRANSPORT_TOPICS.autovia;
+    if (['metro', 'tranvia', 'tren-convencional'].includes(id)) return TRANSPORT_TOPICS['alta-velocidad'];
+    return { issue: id === 'recarga' ? 'energia' : 'transporte', environmental: id === 'terminal-logistica' ? -.3 : .5 };
+  }
   if (project.site.kind !== 'power') return { issue: 'industria', environmental: -.9 };
   const technology = project.site.technology;
   return { issue: 'energia', environmental: LOW_EMISSION_GENERATION.has(technology) ? .78 : technology === 'hidraulica' ? -.35 : -.8 };
@@ -59,6 +66,10 @@ function serviceSignal(state: GameState, project: ConstructionProject) {
   if (project.action === 'desmantelar') return -.55;
   if (project.ministry === 'transporte') {
     const { asset } = project;
+    if (!asset) {
+      const { allocations } = project.aggregate;
+      return clamp(.25 + Math.log1p(allocations.reduce((total, row) => total + row.amount, 0)) * .095, .25, 1.05);
+    }
     const economy = state.territorialEconomy;
     const accounts = economy && latestEconomy(economy).regions;
     const network = transportNetwork(state.construction?.transport);
@@ -154,12 +165,12 @@ function prepareBulletin(state: GameState, project: ConstructionProject, phase: 
   const regions = publicWorkRegions(project, geography).map(regionId => ({
     id: regionId, label: state.territorialEconomy?.regions[regionId]?.name,
   })).filter(region => region.label);
-  const assetReference: NewsReference = project.ministry === 'transporte'
-    ? { kind: 'transport', id: project.asset.id } : { kind: 'facility', id: project.site.id };
+  const assetReference: NewsReference | undefined = project.ministry === 'transporte'
+    ? project.asset && { kind: 'transport', id: project.asset.id } : { kind: 'facility', id: project.site.id };
   const siteAvailable = (phase === 'finalizacion' && project.action !== 'desmantelar') ||
     (phase !== 'finalizacion' && project.action !== 'construir');
   const references: NewsReference[] = [
-    ...(siteAvailable ? [assetReference] : []),
+    ...(siteAvailable && assetReference ? [assetReference] : []),
     { kind: 'project', id: project.id },
     { kind: 'ministry', id: project.ministry },
     { kind: 'issue', id: topic.issue },

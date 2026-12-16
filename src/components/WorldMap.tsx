@@ -558,20 +558,22 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
       if (xy) points.push({ key: target.kind + '/' + target.id, target, name, mode, x: xy[0], y: xy[1], inactive });
     };
     if (showTransport) for (const asset of regionalTransport) {
-      if (!layers[asset.kind] || asset.status === 'cerrada' || !asset.points.length) continue;
+      const markerKind = asset.kind === 'puerto-petrolero' ? 'puerto' : asset.kind;
+      if (!layers[markerKind] || asset.status === 'cerrada' || !asset.points.length) continue;
       const target = { kind: 'transport' as const, id: asset.id };
       const inactive = asset.status === 'inactiva';
       if (isCorridor(asset.kind)) {
         routes.push({ key: 'transport/' + asset.id, target, name: asset.name, mode: asset.kind, line: projectArc(asset.points), inactive });
       } else {
-        addMarker(target, asset.name, asset.kind, asset.points[0], inactive);
+        addMarker(target, asset.name, markerKind as 'puerto' | 'aeropuerto', asset.points[0], inactive);
       }
     }
     if (showTransport && layers.works) for (const project of construction?.projects ?? []) {
       if (project.status === 'finalizado' || project.status === 'cancelado') continue;
+      if (project.ministry === 'transporte' && project.aggregate) continue;
       const target = { kind: 'project' as const, id: project.id };
       const inactive = project.status === 'suspendido';
-      if (project.ministry === 'transporte' && isCorridor(project.asset.kind)) {
+      if (project.ministry === 'transporte' && project.asset && isCorridor(project.asset.kind)) {
         routes.push({ key: 'project/' + project.id, target, name: project.name, mode: 'works', line: projectArc(project.asset.points), inactive });
       } else {
         addMarker(target, project.name, 'works', project.location, inactive);

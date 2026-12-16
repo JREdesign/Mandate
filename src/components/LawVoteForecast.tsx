@@ -4,6 +4,8 @@ import { hasSimpleMajority } from '../game/legislation';
 import { hemicycleVotes } from '../game/parliament';
 import type { Division, PoliticalSystemState, VoteResult } from '../game/types';
 import { VotingHemicycle, voteLabels } from './VotingHemicycle';
+import { Explain, ModifierRows } from './Explain';
+import type { billOutlook } from '../game/legislation';
 
 const choices = (['yes', 'no', 'abstain'] as const).map(key => ({ key, label: voteLabels[key] }));
 
@@ -20,11 +22,12 @@ interface Props {
   vote?: VoteResult;
   binding: boolean;
   rejectionRisk?: string;
+  explanations?: ReturnType<typeof billOutlook>['explanations'];
   representativeFor: (partyId: string) => string | undefined;
   onMeet: (personId: string) => void;
 }
 
-export function LawVoteForecast({ politics, vote, binding, rejectionRisk, representativeFor, onMeet }: Props) {
+export function LawVoteForecast({ politics, vote, binding, rejectionRisk, explanations, representativeFor, onMeet }: Props) {
   const { parties, totalSeats, chamberName } = politics;
   const represented = useMemo(() => parties.filter(party => party.seats > 0).sort((a, b) => b.seats - a.seats), [parties]);
   const seats = useMemo(() => hemicycleVotes(parties, totalSeats, vote), [parties, totalSeats, vote]);
@@ -71,11 +74,13 @@ export function LawVoteForecast({ politics, vote, binding, rejectionRisk, repres
             <span className="law-party-seats">{party.seats}</span>
             <span className="sr-only"> · {description}</span>
           </>;
-          return <li key={party.id}>
-            {spokesperson
-              ? <button className="law-party-row" type="button" title={description} onClick={() => onMeet(spokesperson)}>{content}</button>
-              : <div className="law-party-row" title={description}>{content}</div>}
-          </li>;
+          const factors = explanations?.[party.id];
+          const row = spokesperson
+            ? <button className="law-party-row" type="button" onClick={() => onMeet(spokesperson)}>{content}</button>
+            : <div className="law-party-row">{content}</div>;
+          return <li key={party.id}><Explain title={party.name} focusable={!spokesperson} content={<>
+            <span className="tooltip-copy">{description}</span>{factors && <ModifierRows modifiers={factors} />}
+          </>}>{row}</Explain></li>;
         })}
       </ul>
     </div>

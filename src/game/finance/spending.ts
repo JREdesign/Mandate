@@ -1,6 +1,8 @@
 import { latestResources } from '../resources/history';
 import { LAW_BY_ID } from '../civicData';
 import { projectRegionShares } from '../constructionWork';
+import { transportBudgetPlan, type TransportBudgetPlan } from '../transport/budget';
+import type { TransportLevels } from '../transport/catalog';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
 import { constitutionalLawConflict } from '../constitution/ordinaryLaw';
 import { latestEconomy } from '../economy/accounts';
@@ -38,7 +40,19 @@ const namedServices: Partial<Record<MinistryId,string>> = { interior:'Seguridad'
 const weight = (id: MinistryId) => id===social ? 2 : id==='hacienda' ? 1.6 : id==='trabajo' ? 4 : MINISTRY_PROFILES[id].spendingShare;
 const divisor = sum(MINISTRIES.map(m=>weight(m.id)));
 
-export function ministryPlans(s: GameState) {
+interface MinistryPlan {
+  fixed: Amounts;
+  funding: number;
+  service: number;
+  discretionary: number;
+  executed: number;
+  effectiveness: number;
+  monthly: number;
+  reference: number;
+  transport?: TransportBudgetPlan;
+}
+
+export function ministryPlans(s: GameState, transportDraft?: TransportLevels, closesOn?: string): Record<string, MinistryPlan> {
   const e = s.territorialEconomy!;
   const n = latestEconomy(e).national;
   const prices = e.priceIndex;
@@ -65,21 +79,25 @@ export function ministryPlans(s: GameState) {
   const supply = physical ? 1 - clamp(physical.deficit / Math.max(1,physical.demand),0,.6) : 1;
   const workforce = sum(n.employed) / Math.max(1,sum(n.employed) + sum(n.vacancies));
   const interest = sum((s.finance?.debts ?? []).map(d=>d.principal*d.rate/1200));
-  const upkeep = sum((s.construction?.projects ?? []).filter(p=>p.ministry==='transporte' && p.status==='finalizado'
-    && p.action==='construir' && s.construction?.transport?.[p.asset.id] && s.construction.transport[p.asset.id]?.status!=='cerrada').map(p=>p.cost)) * .025 / 12;
-  return Object.fromEntries(MINISTRIES.map(({id}) => {
+  return Object.fromEntries(MINISTRIES.map(({id}): [MinistryId, MinistryPlan] => {
     const fraction = weight(id) / divisor;
     const funding = s.finance?.funding[id] ?? 100;
     const need = id==='sanidad' ? .65*people+.35*seniors/10.6e6 : id==='educacion' ? .5*people+.5*children/6.7e6 : people;
     const services = profile.monthlyService * fraction * prices * need * realPay ** .78;
-    const fixed: Amounts = { Personal: personnel*fraction, Administración: services*.13,
-      Mantenimiento: services*.14 + (id==='transporte' ? upkeep : 0) };
+    const fixed: Amounts = { Personal: personnel*fraction, Administración: services*.13, Mantenimiento: services*.14 };
     if (id===social) { fixed.Pensiones=pensions; fixed.Prestaciones=profile.otherSupport*people*prices*realPay**.5; }
     if (id==='trabajo') fixed.Desempleo=unemployment;
     const discretionary = services*.35;
     const service = Math.max(0,services*.38 + (adjustment[id] ?? 0)) + discretionary*funding/100;
     const effectiveness = ministryManagement(s.civic,id).effectiveness / 100;
     const ceiling = services*.73 * (effectiveness+.32) * workforce * supply + Math.max(0,adjustment[id] ?? 0);
+    if (id === 'transporte' && s.playerNationId === '724') {
+      const transport = transportBudgetPlan(s, services, Math.max(0, services * .38 + (adjustment[id] ?? 0)), ceiling, prices, people, transportDraft, closesOn);
+      delete fixed.Mantenimiento;
+      Object.assign(fixed, transport.minimum);
+      return [id, { fixed, funding, service: transport.adjustable, discretionary, executed: transport.execution + transport.minimum['Servicios regulados'],
+        effectiveness, monthly: fixed.Personal + fixed.Administración + transport.planned, reference: transport.reference, transport }];
+    }
     const executed = Math.min(service,ceiling);
     const monthly = total(fixed) + service + (id==='hacienda' ? interest : 0);
     return [id,{ fixed, funding, service, discretionary, executed, effectiveness, monthly, reference: services*.73 }];
@@ -87,7 +105,7 @@ export function ministryPlans(s: GameState) {
 }
 
 export function spendingSchedule(s: GameState) {
-  const plans = ministryPlans(s);
+  const plans = ministryPlans(s, undefined, s.currentDate);
   const lines: Posting[] = [];
   const planned: Amounts = {};
   const regions = Object.values(s.territorialEconomy!.regions);
@@ -95,6 +113,10 @@ export function spendingSchedule(s: GameState) {
     const plan = plans[ministry];
     planned[ministry] = plan.monthly;
     for (const [item, amount] of Object.entries(plan.fixed)) lines.push({ ministry, item, amount: Number(amount), kind:'gasto' });
+    if (plan.transport) {
+      for (const line of plan.transport.lines) lines.push({ ministry, item: line.item, amount: line.executable, kind: 'gasto' });
+      continue;
+    }
     const item = namedServices[ministry] ?? 'Servicios';
     const amount = plan.executed;
     if (ministry === 'sanidad' || ministry === 'educacion') {
@@ -108,7 +130,7 @@ export function spendingSchedule(s: GameState) {
 
 export function setFunding(s: GameState,id: MinistryId,value: number) {
   const f = s.finance;
-  if (!f || !canTakeDirectExecutiveDecision(s) || !MINISTRIES.some(m=>m.id===id) || !Number.isInteger(value)
+  if (!f || !canTakeDirectExecutiveDecision(s) || id === 'transporte' && s.playerNationId === '724' || !MINISTRIES.some(m=>m.id===id) || !Number.isInteger(value)
     || value<60 || value>150 || value===(f.funding[id]??100)) return s;
   const plan = ministryPlans(s)[id];
   const change = value - plan.funding;

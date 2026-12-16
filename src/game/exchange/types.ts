@@ -170,4 +170,5 @@ export interface EconomicContext {
   signals: Record<string, Record<string, ProductionSignal>>;
   priceShift: number;
   drought: Record<string, number>;
+  roadFuel?: Record<string, number>;
 }

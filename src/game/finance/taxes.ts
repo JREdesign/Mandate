@@ -5,6 +5,7 @@ import { latestResources } from '../resources/history';
 import type { GameState } from '../types';
 import { SPAIN as profile } from './spain';
 import type { Posting } from './types';
+import { transportPurchasingSignal, transportReceipts } from '../transport/fiscal';
 
 export function fiscalSignals(s: GameState) {
   const change = (id: string, initial: number) => currentValue(s.civic, id) - initial;
@@ -13,7 +14,9 @@ export function fiscalSignals(s: GameState) {
   const prices = change('iva',21) * .42 + energy + currentValue(s.civic,'alcohol') * profile.drinkShare
     + currentValue(s.civic,'tabaco') * profile.tobaccoShare;
   const stress = Math.min(.25, (s.finance?.current.arrears ?? 0) / Math.max(1, s.finance?.current.nominal ?? 1));
-  return { prices, energy, labor, purchasing: clamp(1 - prices * .007 - labor * .008 - stress, .55, 1.4) };
+  const consumption = (s.territorialEconomy ? latestEconomy(s.territorialEconomy).national.nominalGdp : 0) * .045;
+  const mobility = transportPurchasingSignal(s, consumption);
+  return { prices, energy, labor, purchasing: clamp(1 - prices * .007 - labor * .008 - stress - mobility, .55, 1.4) };
 }
 
 export function householdAccounts(s: GameState) {
@@ -45,6 +48,7 @@ export function ordinaryReceipts(s: GameState, accounts = householdAccounts(s)):
   const rate = (id: string) => currentValue(s.civic,id);
   const physical = e.resources && latestResources(e.resources);
   const businesses = s.enterprises;
+  const mobility = transportReceipts(s);
   const wealth = businesses ? sum([...Object.values(businesses.companies).filter(c=>c.status!=='cerrada'),
     ...Object.values(businesses.cells).flatMap(rows=>Object.values(rows))].map(b =>
       (1-b.publicShare) * Math.max(0,b.balance.assets - b.balance.debt))) : 0;
@@ -58,8 +62,9 @@ export function ordinaryReceipts(s: GameState, accounts = householdAccounts(s)):
     tabaco: households * profile.tobaccoShare * rate('tabaco') / 100,
     'impuesto-carbono': (physical?.environment.co2 ?? 0) * profile.taxableCarbon * usdPerEuro * rate('impuesto-carbono') / 1e9,
     carburantes: (physical?.materials.derivados?.finalUse ?? 0) * usdPerEuro * rate('carburantes') / 1e9,
-    'Tasas, rentas y otros ingresos': (households + travel) * profile.serviceIncome,
+    'Tasas, rentas y otros ingresos': Math.max(0, (households + travel) * profile.serviceIncome - sum(Object.values(mobility?.inherited ?? {}))),
   };
-  return Object.entries(bases).map(([item,amount]) => ({ item, amount, kind:'ingreso',
+  const ordinary: Posting[] = Object.entries(bases).map(([item,amount]) => ({ item, amount, kind:'ingreso',
     ministry: item === 'impuesto-carbono' ? 'medio-ambiente' : 'hacienda' }));
+  return [...ordinary, ...Object.entries(mobility?.amount ?? {}).map(([item, amount]): Posting => ({ item, amount, ministry: 'transporte', kind: 'ingreso' }))];
 }

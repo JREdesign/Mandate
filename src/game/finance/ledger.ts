@@ -3,7 +3,7 @@ import { addMonths } from '../calendar';
 import { latestEconomy } from '../economy/accounts';
 import type { GameState } from '../types';
 import type { Amounts, Debt, Entry, Finance, FinanceOpeningReference, Period, Posting } from './types';
-import { TAX_BASES } from './catalog';
+import { isTaxReceipt } from './catalog';
 
 export const nominalGDP = (s: GameState) => s.territorialEconomy
   ? latestEconomy(s.territorialEconomy).national.nominalGdp : s.nations[s.playerNationId].gdp;
@@ -14,7 +14,7 @@ export const increment = (a: Amounts, id: string, value: number) => { a[id] = (a
 function opening(date: string, cash: number, debt: number, nominal: number): Period {
   return { date, opening: cash, cash, debt, nominal, months: 0, receipts: 0, payments: 0, income: 0, expense: 0, balance: 0,
     taxes: 0, interest: 0, interestPaid: 0, issued: 0, repaid: 0, arrears: 0, overdue: 0, sources: {}, ministries: {},
-    lines: {}, regions: {}, works: {}, commitments: {}, planned: {} };
+    lines: {}, paidLines: {}, ministryIncome: {}, regions: {}, works: {}, commitments: {}, planned: {} };
 }
 
 export function startFinance(state: GameState, openingProfile?: FinanceOpeningReference['profile']): GameState {
@@ -54,6 +54,12 @@ export function consolidate(periods: Period[]) {
     a[key] = {};
     for (const p of periods) for (const [id, v] of Object.entries(p[key])) increment(a[key], id, v);
   }
+  for (const key of ['ministryIncome', 'paidLines'] as const) {
+    if (!periods.some(p => p[key])) continue;
+    const amounts: Amounts = {};
+    for (const p of periods) for (const [id, value] of Object.entries(p[key] ?? {})) increment(amounts, id, value);
+    a[key] = amounts;
+  }
   return a;
 }
 
@@ -67,6 +73,8 @@ export function post(input: GameState, postings: Posting[]): GameState {
   const n = s.nations[s.playerNationId];
   const a = { ...f.current };
   for (const key of breakdowns) a[key] = { ...a[key] };
+  a.ministryIncome = { ...a.ministryIncome };
+  a.paidLines = { ...a.paidLines };
   const entries: Entry[] = [];
   let sequence = f.sequence;
   for (const line of postings) {
@@ -84,9 +92,11 @@ export function post(input: GameState, postings: Posting[]): GameState {
     a.payments += Math.max(0, -cash);
     if (kind === 'ingreso') {
       increment(a.sources, item, amount);
+      increment(a.ministryIncome, ministry, amount);
       a.income += amount;
-      if (Object.hasOwn(TAX_BASES, item)) a.taxes += amount;
+      if (isTaxReceipt(item)) a.taxes += amount;
     }
+    if (kind === 'gasto') increment(a.paidLines, ministry + '/' + item, amount);
     if (kind === 'gasto' || kind === 'devengo' || kind === 'ejecución') {
       increment(a.ministries, ministry, amount);
       increment(a.lines, ministry + '/' + item, amount);

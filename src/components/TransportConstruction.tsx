@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { corridorQuote, evaluateConstruction, proposeConstruction, setTransportOperation } from '../game/construction';
-import { isCorridor, routeKm, TRANSPORT_CATALOG, transportNetwork, type TransportKind, type TransportPoint } from '../game/transportInfrastructure';
+import { isCorridor, routeKm, TRANSPORT_CATALOG, type TransportKind, type TransportPoint } from '../game/transportInfrastructure';
+import { effectiveNetwork } from '../game/transport/services';
+import { canExerciseExecutive } from '../game/constitution/rules';
 import { MAX_ROUTE_POINTS, routeOptions, sampleRouteSegment } from '../game/transportGeography';
 import { networkTerminalUse, transportAccess } from '../game/transportNetwork';
 import { latestEconomy } from '../game/economy/accounts';
@@ -10,20 +12,20 @@ import type { ConstructionControls, ConstructionFocus } from './ConstructionPane
 import { ConstructionEstimate, ConstructionProjects, constructionButton as button, money, quantity } from './ConstructionEstimate';
 import type { RouteCursor } from './routeEditing';
 
-export function TransportConstruction({ state, controls, operations, focus }: {
-  state: GameState; controls: ConstructionControls; operations: boolean; focus?: ConstructionFocus;
+export function TransportConstruction({ state, controls, operations, focus, start, showProjects = true }: {
+  state: GameState; controls: ConstructionControls; operations: boolean; focus?: ConstructionFocus; start?: TransportKind; showProjects?: boolean;
 }) {
   const suggested = focus?.proposal;
   const newSite = suggested && 'transportKind' in suggested ? suggested : undefined;
   const operation = suggested && 'transportId' in suggested ? suggested : undefined;
-  const network = useMemo(() => transportNetwork(state.construction?.transport), [state.construction?.transport]);
+  const network = useMemo(() => effectiveNetwork(state), [state.construction?.transport, state.transport?.condition]);
   const initialTarget = focus?.assetId ?? operation?.transportId ?? '';
-  const [kind, setKind] = useState<TransportKind>(newSite?.transportKind ?? network.find(item => item.id === initialTarget)?.kind ?? 'autovia');
+  const [kind, setKind] = useState<TransportKind>(start ?? newSite?.transportKind ?? network.find(item => item.id === initialTarget)?.kind ?? 'autovia');
   const [points, setPoints] = useState<TransportPoint[]>(newSite?.points ?? []);
   const [capacityIndex, setCapacityIndex] = useState(() => Math.max(0, TRANSPORT_CATALOG[kind].sizes.indexOf(newSite?.capacity ?? 0)));
   const [target, setTarget] = useState(initialTarget);
   const [notice, setNotice] = useState('');
-  const [drawing, setDrawing] = useState(false);
+  const [drawing, setDrawing] = useState(!!start && isCorridor(start) && !!controls.geography);
   const [replace, setReplace] = useState<number>();
   const [hover, setHover] = useState<RouteCursor>();
   const { selectPoint, showDraft, editRoute, update, geography } = controls;
@@ -50,6 +52,13 @@ export function TransportConstruction({ state, controls, operations, focus }: {
       ?? stateEconomy?.regions[point.regionId]?.name ?? 'Punto geométrico';
 
   useEffect(() => () => { selectPoint(); showDraft([]); editRoute(); }, [selectPoint, showDraft, editRoute]);
+  const pickSite = useCallback(() => selectPoint(point => {
+    if (point) setPoints([{ ...point.location, regionId: point.regionId }]);
+    setNotice(point ? '' : 'Elige un punto bajo control del país.');
+  }), [selectPoint]);
+  useEffect(() => {
+    if (start && !isCorridor(start)) pickSite();
+  }, [pickSite, start]);
   useEffect(() => showDraft(!operations && corridor ? points : []), [showDraft, operations, corridor, points]);
   function cancelDraft() {
     setDrawing(false);
@@ -113,13 +122,13 @@ export function TransportConstruction({ state, controls, operations, focus }: {
         setDrawing(false); setHover(undefined); setNotice('Trazado listo para confirmar.');
       }}>Revisar trazado</button>
     </div>, toolbar)}
-    <label className="block text-sm">Tipo de infraestructura <select className="bg-mandate-canvas" value={kind} onChange={event => {
+    <label className="block text-sm">Tipo de infraestructura <select aria-label="Tipo de infraestructura" className="bg-mandate-canvas" value={kind} onChange={event => {
       setKind(event.target.value as TransportKind); setCapacityIndex(0); setTarget(''); cancelDraft();
     }}>
       {Object.entries(TRANSPORT_CATALOG).map(([id, item]) => <option value={id} key={id}>{item.name}</option>)}
     </select></label>
     {operations ? <>
-      <label className="block text-sm">Infraestructura <select className="bg-mandate-canvas" value={target} onChange={event => setTarget(event.target.value)}>
+      <label className="block text-sm">Infraestructura <select aria-label="Infraestructura existente" className="bg-mandate-canvas" value={target} onChange={event => setTarget(event.target.value)}>
         <option value="">Selecciona un tramo o emplazamiento</option>
         {network.filter(item => item.kind === kind).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select></label>
@@ -148,10 +157,7 @@ export function TransportConstruction({ state, controls, operations, focus }: {
       <div className="flex flex-wrap gap-2">
         {corridor ? <button type="button" className={button} disabled={!geography} onClick={() => { setNotice(''); setDrawing(true); }}>
           {points.length ? 'Editar trazado' : 'Trazar en el mapa'}</button>
-          : <button type="button" className={button} onClick={() => selectPoint(point => {
-            if (point) setPoints([{ ...point.location, regionId: point.regionId }]);
-            setNotice(point ? '' : 'El punto debe estar bajo control español.');
-          })}>Elegir emplazamiento</button>}
+          : <button type="button" className={button} onClick={pickSite}>Elegir emplazamiento</button>}
         {!!points.length && <button type="button" className={button} onClick={cancelDraft}>Descartar borrador</button>}
       </div>
       {corridor && !!points.length && <ol className="space-y-1">
@@ -166,13 +172,13 @@ export function TransportConstruction({ state, controls, operations, focus }: {
       {assessment?.error && <p className="text-sm text-mandate-muted">{assessment.error}</p>}
       {project && assessment && <>
         <ConstructionEstimate state={state} assessment={assessment} />
-        <button type="button" className={button} onClick={() => {
+        <button type="button" className={button} disabled={!canExerciseExecutive(state)} onClick={() => {
           update(current => proposeConstruction(current, proposal, geography));
           setPoints([]); setNotice('Proyecto aprobado.');
         }}>Aprobar proyecto</button>
       </>}
       {notice && <p role="status">{notice}</p>}
     </>}
-    <ConstructionProjects state={state} update={update} ministry="transporte" focusedId={focus?.projectId} />
+    {showProjects && <ConstructionProjects state={state} update={update} ministry="transporte" focusedId={focus?.projectId} />}
   </div>;
 }

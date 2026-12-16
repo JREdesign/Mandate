@@ -16,7 +16,7 @@ import { clamp } from './policies';
 import type { EconomicContext } from './exchange/types';
 export const isOpenProject = ({ status }: ConstructionProject) => status !== 'finalizado' && status !== 'cancelado';
 export const projectTerritory = (project: ConstructionProject) => project.ministry === 'transporte'
-  ? project.asset.territory ?? project.asset.points
+  ? project.aggregate?.allocations.map(({ regionId }) => ({ regionId })) ?? project.asset!.territory ?? project.asset!.points
   : [{ ...project.location, regionId: project.regionId }];
 
 export function projectProblem(project: ConstructionProject, date: string) {
@@ -27,6 +27,11 @@ export function projectProblem(project: ConstructionProject, date: string) {
 }
 
 export function projectRegionShares(project: ConstructionProject) {
+  if (project.ministry === 'transporte' && project.aggregate) {
+    const allocations = project.aggregate.allocations;
+    const total = allocations.reduce((sum, part) => sum + part.amount, 0);
+    return allocations.map(({ regionId, amount }) => ({ regionId, share: amount / total }));
+  }
   const weights: Record<string, number> = {};
   const territory = projectTerritory(project);
   for (const unit of territory) weights[unit.regionId] = (weights[unit.regionId] ?? 0) + ('km' in unit ? (unit as RouteTerritory).km : 1);
@@ -41,7 +46,8 @@ export const constructionControl = (state: GameState, point: { regionId: string;
 
 export function projectInputs(project: ConstructionProject, progress = 1) {
   const money = project.cost * progress; // Billion USD at reference prices. The ratios are scenario calibration.
-  const civil = project.ministry === 'transporte' && isCorridor(project.asset.kind);
+  const civil = project.ministry === 'transporte' && (project.aggregate
+    ? !['recarga', 'terminal-logistica'].includes(project.aggregate.id) : isCorridor(project.asset!.kind));
   return workInputs(money, civil);
 }
 

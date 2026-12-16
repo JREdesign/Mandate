@@ -5,7 +5,7 @@ import { corruptionIndex } from './integrity';
 import { ideologyMean } from './ideology';
 import { issueBaseline, issueContextPressure } from './issues';
 import { appliedManagementIssue, managementIssueExplanation, managementIssueGoal, managementPopularity, managementRelationship } from './management/influence';
-import { billValue, clamp, currentValue, lawTitle, policyIntensity, round1, sum } from './policies';
+import { clamp, currentValue, lawTitle, policyDirection, policyIntensity, round1, sum } from './policies';
 import type { BillText, CivicIssue, CivicState, GameState, IssueChange, OpinionModifier, PoliticalContact, PoliticalSystemState } from './types';
 
 export interface Explanation {
@@ -26,7 +26,7 @@ export function explainTotal(modifiers: OpinionModifier[], min = 0, max = 100): 
 export function policyPreference(contact: PoliticalContact, text: BillText, civic: CivicState, fromValue?: number): Explanation {
   const law = LAW_BY_ID[text.lawId];
   const org = contact.kind === 'social' ? organizationById(civic, contact.affiliationId) : undefined;
-  const direction = Math.sign(billValue(text) - (fromValue ?? law.control?.baseline ?? 0));
+  const direction = policyDirection(text, fromValue);
   const axis = law.axis * direction;
   const characterAxis = law.dimension === 'social' ? contact.socialAxis : contact.axis;
   const strength = policyIntensity(text, fromValue);
@@ -150,7 +150,7 @@ export function concernExplanation(context: CivicContext, issue: CivicIssue, opi
  */
 export function electoratePolicySignal(context: CivicContext, text: BillText, fromValue?: number): number {
   const law = LAW_BY_ID[text.lawId];
-  const direction = Math.sign(billValue(text) - (fromValue ?? law.control?.baseline ?? 0)) * law.axis;
+  const direction = policyDirection(text, fromValue) * law.axis;
   const intensity = Math.min(1.6, policyIntensity(text, fromValue));
   const values = law.dimension === 'social' ? context.civic.ideology.social : context.civic.ideology.economic;
   return clamp(ideologyMean(values) * direction / 100 * intensity, -100, 100);

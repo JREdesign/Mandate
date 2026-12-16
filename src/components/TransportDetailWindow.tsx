@@ -26,7 +26,7 @@ export function TransportDetailWindow({ asset, network, state, atlas, geography,
   onProject: (id: string) => void;
   onClose: () => void;
 }) {
-  const Icon = TRANSPORT_ICONS[asset.kind];
+  const Icon = TRANSPORT_ICONS[asset.kind === 'puerto-petrolero' ? 'puerto' : asset.kind];
   const corridor = isCorridor(asset.kind);
   const definition = TRANSPORT_CATALOG[asset.kind];
   const position = asset.points[0];
@@ -39,7 +39,7 @@ export function TransportDetailWindow({ asset, network, state, atlas, geography,
   const use = !corridor && region ? networkTerminalUse(network, asset, region.population, region.realGdp) : undefined;
   const resources = economy?.resources;
   const facilities = resources && resolveResourceProfile(resources)?.facilities;
-  const projects = state.construction?.projects.filter(project => project.ministry === 'transporte' && project.asset.id === asset.id) ?? [];
+  const projects = state.construction?.projects.filter(project => project.ministry === 'transporte' && project.asset?.id === asset.id) ?? [];
   const links = corridor ? asset.points.flatMap((point, index) => {
     const node = point.node;
     if (!node) return [];

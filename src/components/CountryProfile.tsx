@@ -14,6 +14,7 @@ import { scenarioGovernmentForm } from '../game/worldData';
 import { CountryMarket } from './ExchangePanels';
 import { Bars, Cards, quantity } from './IndicatorCharts';
 import { NationFlag, RegionFlag } from './NationFlag';
+import { TransportInventory } from './TransportInventory';
 
 const PREVIEW_REGIONS = 9;
 const people = (value: number | undefined, millions = false) => Number.isFinite(value)
@@ -89,6 +90,10 @@ export function CountryProfile({ state, nation, atlas, onRegion, onMeet, onSched
       </div>
     </section>
     <CountryRegions key={nation.id} nationId={nation.id} state={state} atlas={atlas} onRegion={onRegion} />
+    {domestic && economy && nation.id === '724' && <details className="civic-panel transport-inventory-disclosure">
+      <summary>Infraestructuras de transporte</summary>
+      <TransportInventory state={state} />
+    </details>}
     <section className="civic-panel">
       <h3>Responsable ejecutivo</h3>
       {executive ? <>

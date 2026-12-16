@@ -3,7 +3,7 @@ import { feature } from 'topojson-client';
 import { getRegionControllerId, type LoadedWorldAtlas } from './regions';
 import { resolveResourceProfile } from './resources/model';
 import {
-  coordinates, corridorPosition, distanceKm, isCorridor, routeKm, transportNetwork,
+  coordinates, corridorPosition, distanceKm, isCorridor, isPort, routeKm, transportNetwork,
   type CorridorKind, type RouteTerritory, type TransportAsset, type TransportPoint,
 } from './transportInfrastructure';
 import { nodeKey } from './transportNetwork';
@@ -81,8 +81,8 @@ export function routeOptions(state: GameState, geography: TransportGeography, mo
   for (const city of geography.cities) add(city.name, {
     lon: city.lon, lat: city.lat, regionId: city.regionId, provinceId: city.provinceId, node: { kind: 'city', id: city.id },
   });
-  for (const asset of assets) if (asset.status === 'operativa' && (asset.kind === 'aeropuerto' || mode === 'autovia' && asset.kind === 'puerto')) {
-    add(asset.name, { ...asset.points[0], coastal: asset.kind === 'puerto', node: { kind: 'terminal', id: asset.id } });
+  for (const asset of assets) if (asset.status === 'operativa' && (asset.kind === 'aeropuerto' || mode === 'autovia' && isPort(asset.kind))) {
+    add(asset.name, { ...asset.points[0], coastal: isPort(asset.kind), node: { kind: 'terminal', id: asset.id } });
   }
   const resources = state.territorialEconomy?.resources;
   const profile = resources && resolveResourceProfile(resources);
@@ -222,7 +222,7 @@ export function validateCorridor(state: GameState, geography: TransportGeography
   const candidates = [
     ...transportNetwork(state.construction?.transport).filter(asset => asset.kind === mode),
     ...(state.construction?.projects ?? []).flatMap(project => project.ministry === 'transporte' && project.action === 'construir'
-      && !['finalizado', 'cancelado'].includes(project.status) && project.asset.kind === mode ? [project.asset] : []),
+      && !['finalizado', 'cancelado'].includes(project.status) && project.asset?.kind === mode ? [project.asset] : []),
   ];
   const territory: RouteTerritory[] = [];
   let overlap = 0;

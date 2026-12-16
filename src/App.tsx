@@ -57,7 +57,8 @@ import { LeaderBadgeCard } from './components/LeaderBadgeCard';
 import { CountryDetails, RegionDetails } from './components/RegionDetails';
 import type { PhysicalNavigation } from './components/ResourcePanels';
 import type { ConstructionControls, ConstructionFocus } from './components/ConstructionPanel';
-import { isCorridor, transportNetwork, type TransportAsset, type TransportPoint } from './game/transportInfrastructure';
+import { isCorridor, type TransportAsset, type TransportPoint } from './game/transportInfrastructure';
+import { effectiveNetwork } from './game/transport/services';
 import { createTransportGeography, routeOptions } from './game/transportGeography';
 import type { RouteEditor } from './components/routeEditing';
 import { updateInitiative } from './game/initiatives';
@@ -131,7 +132,7 @@ export default function App() {
   const showRegionBorders = mapLayers.borders;
   const resourceState = gameState.territorialEconomy?.resources;
   const resourceProfile = resourceState && resolveResourceProfile(resourceState);
-  const transportAssets = useMemo(() => transportNetwork(gameState.construction?.transport), [gameState.construction?.transport]);
+  const transportAssets = useMemo(() => effectiveNetwork(gameState), [gameState.construction?.transport, gameState.transport?.condition]);
   const selectedTransport = transportAssets.find(asset => asset.id === selectedTransportId);
   const [constructionPoint, setConstructionPoint] = useState<Parameters<ConstructionControls['selectPoint']>[0]>();
   const [constructionDraft, setConstructionDraft] = useState<TransportPoint[]>([]);
@@ -536,7 +537,7 @@ export default function App() {
       case 'site-planning': openConstruction('industria', { tab: 'construccion', planning: action }); break;
       case 'evaluate': {
         const { proposal } = action;
-        const ministry = 'transportKind' in proposal || 'transportId' in proposal ? 'transporte' : 'industria';
+        const ministry = 'transportKind' in proposal || 'transportId' in proposal || 'aggregate' in proposal ? 'transporte' : 'industria';
         openConstruction(ministry, { tab: 'action' in proposal ? 'operaciones' : 'construccion', proposal });
         break;
       }
@@ -798,7 +799,8 @@ export default function App() {
       south: Math.min(box.south, lat), north: Math.max(box.north, lat),
     }), { west: origin.lon, east: origin.lon, south: origin.lat, north: origin.lat });
     const span = Math.max(bounds.east - bounds.west, bounds.north - bounds.south);
-    setMapLayers(previous => previous[asset.kind] ? previous : { ...previous, [asset.kind]: true });
+    const layer = asset.kind === 'puerto-petrolero' ? 'puerto' : asset.kind;
+    setMapLayers(previous => previous[layer] ? previous : { ...previous, [layer]: true });
     setOpenWindow(null);
     setSelectedCityId(null);
     setSelectedRegionId(null);
@@ -1112,7 +1114,7 @@ export default function App() {
             <TransportDetailWindow key={selectedTransport.id} asset={selectedTransport} network={transportAssets} state={gameState}
               atlas={atlas} geography={transportGeography} onClose={() => setSelectedTransportId(undefined)} onRegion={handleOpenRegionInfrastructure}
               onLocate={() => handleLocateTransport(selectedTransport)}
-              onOperations={() => openConstruction('transporte', { tab: 'operaciones', assetId: selectedTransport.id })}
+              onOperations={() => { setSelectedTransportId(undefined); openConstruction('transporte', { tab: 'operaciones', assetId: selectedTransport.id }); }}
               onProject={handleOpenProject} />}
         </Suspense>
         <div id="construction-route-toolbar" className={routeEditor ? 'fixed inset-x-3 top-[calc(var(--hud-bar-height)+1rem)] z-30 mx-auto w-fit max-w-[calc(100%-1.5rem)]' : 'hidden'} />

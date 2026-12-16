@@ -12,5 +12,6 @@ export function transportRegionLengths(asset: TransportAsset, geography?: Transp
 
 export function publicWorkRegions(project: ConstructionProject, geography?: TransportGeography) {
   return project.ministry === 'transporte'
-    ? transportRegionLengths(project.asset, geography).map(region => region.regionId) : [project.regionId];
+    ? project.aggregate?.allocations.map(region => region.regionId) ?? transportRegionLengths(project.asset!, geography).map(region => region.regionId)
+    : [project.regionId];
 }
