@@ -32,7 +32,7 @@ import {
   formatCalendarDateCompact,
   formatCalendarDateLong,
 } from '../game/calendar';
-import { EVENT_CATEGORY_LABELS, formatClockTime } from '../game/simulation';
+import { formatClockTime } from '../game/simulation';
 import {
   getCityControllerId,
   getRegionControllerId,
@@ -243,7 +243,6 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
     return [...cities, ...matches.map(region => ({ region }))].slice(0, 12);
   }, [atlas, regionSearchOpen, regionSearchQuery, regionControllers, nations, player.id]);
 
-  const breakingNation = latestBreakingEvent ? nations[latestBreakingEvent.nationId] : undefined;
 
   return (
     <>

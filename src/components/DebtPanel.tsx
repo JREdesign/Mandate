@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowUpRight, BadgePercent, Banknote, BookOpen, CalendarDays, CalendarPlus, Landmark, Settings2, ShieldCheck, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, BadgePercent, BookOpen, CalendarDays, CalendarPlus, Landmark, Settings2, ShieldCheck, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { isAvailableInterlocutor, isMeetingSlotOpen } from '../game/appointments';
 import { fiscalMonthLabel } from '../game/finance/history';
 import { creditorIds, creditors, representative, type Creditor } from '../game/finance/credit';

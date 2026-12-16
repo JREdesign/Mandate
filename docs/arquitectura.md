@@ -8,6 +8,8 @@ El juego es una aplicación web de TypeScript con React 19 y Tailwind CSS 4. Vit
 
 El mapa usa D3 Geo y TopoJSON sobre Canvas 2D con capas SVG y controles HTML. Lucide React proporciona iconos de interfaz. El atlas conserva sus geometrías e identificadores. Las banderas nacionales y regionales se resuelven desde la biblioteca local y se solicitan al mostrarlas. [Mapa](mapa.md) · [Interfaz](interfaz.md)
 
+Vite publica `public/` en la raíz de la aplicación y lo copia a `dist/` al compilar. El catálogo provincial relaciona identificadores y regiones, y las topologías por países aportan la geometría que se solicita al acercar el mapa. Las banderas se resuelven por ruta territorial, por lo que varios archivos con el mismo dibujo pueden atender identificadores distintos. Los retratos actuales se dibujan como SVG en React. [Atlas y control territorial](mapa.md) · [Biblioteca de banderas](fase-8.1.md#biblioteca-de-banderas)
+
 | Ubicación | Responsabilidad |
 | --- | --- |
 | `src/main.tsx` y `src/index.css` | Montaje de React, tema y estilos comunes. |
@@ -147,11 +149,12 @@ Cada sistema consolida su cierre antes de cortar su serie. Los periodos cerrados
 
 ## Pruebas y compilación
 
-El repositorio usa `node:test` con `tsx` para los archivos `*.test.ts` de `src/game/`. Las pruebas cubren calendario, atlas, ministerios, elecciones, legislaturas, votaciones, varias velocidades del reloj, personas, opinión, repercusiones, retención y campañas largas. La suite económica verifica agregación territorial, restricciones laborales, continuidad al guardar y una campaña de veinte años. `npm run lint` ejecuta el comprobador de tipos sin emitir código. `npm run build` ejecuta Vite.
+El repositorio usa `node:test` con `tsx` para los archivos `*.test.ts` de `src/game/`. Las pruebas cubren calendario, atlas, ministerios, elecciones, legislaturas, votaciones, varias velocidades del reloj, personas, opinión, repercusiones, retención y campañas largas. La suite económica verifica agregación territorial, restricciones laborales, continuidad al guardar y una campaña de veinte años. `npm run lint` comprueba los tipos de `src/`, `scripts/`, el servidor y la configuración de Vite sin emitir código. `npm run clean` elimina solo `dist/` mediante Node.js y `npm run build` vuelve a generar la distribución con Vite. La compilación, las dependencias y los temporales quedan fuera del control de versiones.
 
 ~~~shell
 node --import tsx --test "src/game/*.test.ts" "src/game/**/*.test.ts"
 npm run lint
+npm run clean
 npm run build
 ~~~
 

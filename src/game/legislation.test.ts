@@ -10,7 +10,7 @@ import { holdMeeting } from './meetingTestSupport.ts';
 import { meetingAssessment, meetingUnavailable } from './meetings.ts';
 import { popularityExplanation, policyPreference, relationshipExplanation } from './opinions.ts';
 import { hemicycleVotes } from './parliament.ts';
-import { billValue, policyEffects, round1, validValue } from './policies.ts';
+import { policyEffects, round1, validValue } from './policies.ts';
 import { createInitialPoliticalState } from './politics.ts';
 import { advanceFastForwardTick, advanceRealTimeMinutes, simulateSingleDayStep } from './simulation.ts';
 import { createInitialGameState } from './worldData.ts';

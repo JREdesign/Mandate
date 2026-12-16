@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { addDays, addMonths, daysBetween } from './calendar.ts';
+import { addMonths, daysBetween } from './calendar.ts';
 import { proposeBill, castPlenaryVote, acknowledgeVote } from './legislation.ts';
 import { advanceFastForwardTick, advanceRealTimeMinutes, simulateSingleDayStep } from './simulation.ts';
 import { buildWorldRegionsAtlas, setTerritorialController } from './regions.ts';

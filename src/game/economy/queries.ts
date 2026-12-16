@@ -1,5 +1,5 @@
 import { ACTIVITY_BY_ID, type ActivityDefinition } from './activities';
-import { allocatePeople, count, employment, vacancies } from './labor';
+import { allocatePeople, employment, vacancies } from './labor';
 import { realValueAdded } from './production';
 import { ECONOMIC_SECTORS, GRADES, type Counts, type EconomicSector, type EconomyFigures, type EconomySnapshot, type RegionEconomy } from './types';
 

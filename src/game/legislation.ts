@@ -3,7 +3,7 @@ import { randomDraw } from './characters';
 import { ISSUES, LAW_BY_ID, lawIssueWeights } from './civicData';
 import { organizationById, organizationsFor } from './organizations';
 import { applyIssueChanges, electoratePolicySignal, evolvePublicOpinion, explainTotal, organizationOpinions, policyPreference, popularityExplanation, positionExplanation, socialPosition, votePreference } from './opinions';
-import { billAxis, billValue, clamp, currentValue, lawTitle, policyChange, policyEffects, policyIntensity, round1, round3, taxActive, taxProposal, validValue } from './policies';
+import { billAxis, clamp, currentValue, lawTitle, policyChange, policyIntensity, round1, round3, taxActive, taxProposal, validValue } from './policies';
 import { getGovernmentMajorityStatus, normalizePartyShares } from './politics';
 import { advancePersonnel } from './personnel';
 import { ageCorruption, corruptionIndex } from './integrity';

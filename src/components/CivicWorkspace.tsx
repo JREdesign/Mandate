@@ -11,7 +11,7 @@ import { ordinaryLawWait } from '../game/legislativeStability';
 import { MINISTRIES } from '../game/ministries';
 import { IDEOLOGY_BANDS, ideologyMean } from '../game/ideology';
 import { ministryManagement } from '../game/policyExecution';
-import { concernExplanation, explainTotal, organizationOpinions, popularityExplanation, satisfactionExplanation } from '../game/opinions';
+import { concernExplanation, explainTotal, popularityExplanation, satisfactionExplanation } from '../game/opinions';
 import { billAxis, billValue, currentValue, lawTitle, policyChange, policyEffects, round3, taxActive, taxProposal, valueLabel } from '../game/policies';
 import { normalizeSearchText } from '../game/regions';
 import type { AppointmentTarget, BillText, CivicIssue, Division, GameState, VoteResult } from '../game/types';

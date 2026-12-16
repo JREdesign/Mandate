@@ -6,7 +6,7 @@ import { treasuryLaws, treasuryOverview } from '../game/finance/treasury';
 import type { TreasuryAdviceTarget } from '../game/finance/treasuryAdvice';
 import { getMinistryTitle } from '../game/ministries';
 import { ministryManagement } from '../game/policyExecution';
-import type { AppointmentTarget, GameState } from '../game/types';
+import type { AppointmentTarget } from '../game/types';
 import type { LegislationActions } from './CivicWorkspace';
 import { ContactPortrait } from './ContactPortrait';
 import { DebtPanel } from './DebtPanel';

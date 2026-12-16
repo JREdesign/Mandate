@@ -10,7 +10,9 @@ Las partidas nuevas empiezan en España el **1 de enero de 2027**.
 
 Con Node.js instalado, ejecuta `npm install` y `npm run dev`. El juego estará disponible en [localhost:3000](http://localhost:3000/).
 
-Si npm encuentra un conflicto entre las versiones de Vite y su dependencia opcional de esbuild, el repositorio conserva un [archivo de bloqueo de Bun](bun.lock) para instalar con `bun install --frozen-lockfile`.
+Para reproducir las versiones del [archivo de bloqueo](bun.lock), instala con `bun install --frozen-lockfile`.
+
+Ejecuta `npm run clean` y `npm run build` para regenerar `dist/`. El comando de limpieza funciona en Windows y se limita a ese directorio. `npm run preview` permite comprobar el cliente compilado.
 
 ## Documentación
 
