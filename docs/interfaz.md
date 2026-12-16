@@ -31,6 +31,12 @@ Las nuevas empresas se identifican por su marca y un monograma de una a tres let
 
 Los avisos de mensajes privados están a la izquierda. La papelera se sitúa junto a cada mensaje. El aviso que pausa una partida por una reunión queda centrado y destaca la cita, la hora y la acción para iniciarla. [Presidencia y comunicaciones](presidencia-y-sociedad.md) · [Ventanas movibles](../src/components/useDraggableWindow.ts)
 
+### Criterio de navegación
+
+Primero, comprender. Después, decidir. Finalmente, profundizar si nos interesa. Presentar los datos principales y las acciones relevantes sin saturar la vista. Los iconos y enlaces pueden abrir ventanas independientes cuando el detalle tenga entidad propia (fichas de personajes y territorios, expedientes de leyes, préstamos, calendarios o informes), manteniendo un acceso reconocible y evitando cadenas innecesarias de ventanas.
+
+Los desplegables siguen siendo adecuados para grupos, filtros y detalles breves cuando ahorren espacio o pasos. No abusar de ellos ni de los desplegables anidados; tampoco abusar de ventanas, pestañas o iconos. Elegir según contexto, legibilidad y frecuencia de consulta. La identidad debe ser la de un videojuego de estrategia, no la de un SaaS financiero. No obliga a sustituir los componentes existentes en bloque. [Principio permanente](principios-diseno.md#equilibrio-de-navegación-e-identidad-de-videojuego)
+
 ## Profundidad informativa
 
 Presenta primero lo que el jugador necesita para situarse y actuar. Ante un cambio importante, debe poder identificar qué ocurre, sus causas principales, los territorios o colectivos afectados y las herramientas disponibles. Cuando haya una evaluación, muestra las consecuencias previsibles y las condiciones que pueden cambiar el resultado.

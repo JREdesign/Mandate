@@ -36,6 +36,8 @@ La entrada D-142 incorpora la negociación con acreedores a la agenda y a Financ
 
 La entrada D-143 incorpora la valoración de los resultados sostenidos de la gestión el **16 de diciembre de 2026**.
 
+Las entradas D-144 a D-146 consolidan el **16 de diciembre de 2026** las directrices de navegación, interlocución e independencia tecnológica.
+
 ## Aprobada
 
 | ID | Sistema | Decisión | Justificación | Referencia |
@@ -168,6 +170,9 @@ La entrada D-143 incorpora la valoración de los resultados sostenidos de la ges
 | D-141 | Consulta de Hacienda | El reparto y el informe permanecen visibles. Los desgloses comparten anillos, leyenda y evolución mensual interactivos. Los tooltips explican los cierres y las previsiones del motor. El historial consulta los hitos de los expedientes y la crónica. | Actualiza la presentación de D-137 y aplica el principio de trazabilidad. El libro de D-122 conserva el detalle interno y D-129 rige la conservación estadística. | [Informe financiero](hacienda-publica.md#consulta-del-informe) · [Trazabilidad](principios-diseno.md#trazabilidad-de-los-datos-y-explicaciones-contextuales) |
 | D-142 | Negociación con acreedores | Financiación reúne el crédito del Estado y los accesos a acreedores. Las operaciones extraordinarias se confirman en las citas activas. La relación personal ajusta el tipo negociado de forma acotada. Los fondos de gestión provisionales siguen en Presupuesto de las carteras. | Desarrolla D-125 y D-136 y actualiza los accesos en D-137 y D-141. Las consultas y las ofertas usan el libro de D-122 y la agenda existente. | [Consulta y negociación](hacienda-publica.md#consulta-y-negociación) |
 | D-143 | Resultados sostenidos | El Gobierno responde por la evolución sostenida de las situaciones que gestiona. La gravedad determina el límite de la repercusión, y la mejora permite revertirla. La atribución considera la situación heredada y la continuidad del titular. | Aplica D-074 y complementa las repercusiones de hechos de D-072. La primera aplicación lee Hacienda, empleo, precios y actividad en los cierres de campaña. | [Valoración](presidencia-y-sociedad.md#valoración-de-la-gestión-sostenida) |
+| D-144 | Navegación equilibrada | Elegir desplegables, ventanas independientes, iconos, pestañas y tooltips según el contenido y el contexto, sin abusar de ninguno. Preservar la identidad de videojuego de estrategia. | Directriz permanente, no prohibición de desplegables ni encargo de rediseño global. | [Interfaz](interfaz.md#criterio-de-navegación) |
+| D-145 | Interlocución según el cargo | Compartir fichas, agenda y reuniones; combinar interacciones generales con actuaciones específicas según competencias, intereses y circunstancias del interlocutor. | La negociación con acreedores de D-142 es una aplicación. Las demás actuaciones se concretan por sistema. | [Presidencia](presidencia-y-sociedad.md#agenda-y-comunicaciones) |
+| D-146 | Independencia tecnológica | Mandate no dependerá de APIs externas de IA durante su ejecución. Las herramientas de asistencia al desarrollo son independientes del motor. | La auditoría de limpieza retiró la integración heredada de Gemini. | [Arquitectura](arquitectura.md#tecnologías-y-estructura) |
 
 El calendario y el relevo electoral, los límites operativos de expedientes, los coeficientes de movilidad, las previsiones de voto y los plazos y la calibración de las repercusiones son provisionales. Los intervalos de pérdida inmediata de D-092 son decisiones aprobadas. [Constitución](constitucion.md#alcance-pendiente)
 

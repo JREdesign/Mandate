@@ -10,6 +10,9 @@
 ## Desarrollo
 
 - Conserva la filosofía del proyecto y la coherencia visual y funcional de la interfaz. Reutiliza sistemas, modelos y componentes existentes para resolver cada necesidad una sola vez.
+- Mantén una identidad de videojuego de estrategia. Utiliza desplegables, ventanas independientes, iconos, pestañas y tooltips con moderación y según el contexto; evita el abuso de desplegables anidados sin prohibirlos ni sustituirlos indiscriminadamente. [Navegación](docs/interfaz.md#criterio-de-navegación)
+- Comparte el motor de fichas, agenda y reuniones; las actuaciones específicas dependen del cargo, competencias y circunstancias del interlocutor. Amplíalas solo en el alcance autorizado. [Interlocución](docs/presidencia-y-sociedad.md#agenda-y-comunicaciones)
+- No introduzcas dependencias de APIs externas de inteligencia artificial en la ejecución del juego. Distingue las herramientas de asistencia al desarrollo de las dependencias del motor. [Arquitectura](docs/arquitectura.md#tecnologías-y-estructura)
 - Mantén módulos pequeños con responsabilidades claras. Justifica las refactorizaciones y las dependencias externas por una necesidad de la tarea. Prefiere soluciones sencillas que admitan ampliaciones.
 - Separa los datos de cada país de las reglas compartidas. Usa identificadores estables, deriva los datos de su fuente principal y da a los valores, modificadores y efectos una función verificable en la simulación.
 - Las actuaciones ordinarias deben reutilizar las consultas constitucionales compartidas y respetar las disposiciones vigentes. Distingue legalidad, funcionamiento institucional y cumplimiento efectivo. Los resultados dependen de la simulación y del contexto. [Constitución](docs/constitucion.md)

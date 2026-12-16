@@ -46,6 +46,11 @@ No se debe trasladar todo el documento a un único prompt de implementación. Co
 22. [Apoyo militar y crisis institucionales](#22-apoyo-militar-y-crisis-institucionales)
 23. [Tooltips explicativos y trazabilidad de los indicadores](#23-tooltips-explicativos-y-trazabilidad-de-los-indicadores)
 
+24. [Equilibrio de navegación e identidad de videojuego](#24-equilibrio-de-navegación-e-identidad-de-videojuego)
+25. [Interacciones según el interlocutor y financiación](#25-interacciones-según-el-interlocutor-y-financiación)
+26. [Valoración política de la gestión sostenida](#26-valoración-política-de-la-gestión-sostenida)
+27. [Independencia tecnológica y mantenimiento](#27-independencia-tecnológica-y-mantenimiento)
+
 ---
 
 ## 1. Visión y principios
@@ -1087,6 +1092,30 @@ Ejemplo indicado por Jorge para el apoyo militar: contribución favorable del mi
 **Propuestas de aplicación:** usar el mismo patrón en popularidad, relaciones, estabilidad, economía, empleo, recaudación, capacidad ministerial, arraigo nacional y demás indicadores relevantes cuando sus mecanismos estén disponibles. Los tooltips deberán ser concisos, aparecer junto al dato y desaparecer al retirar el ratón; distinguir visualmente aportes positivos y negativos, unidades y periodo cuando corresponda. Para valores calculados de forma aditiva, incluir la base y los ajustes necesarios para reconciliar el total; para fórmulas ponderadas, multiplicativas, limitadas o dinámicas, explicar su mecanismo real sin inventar una suma de puntos. Distinguir contribuciones al nivel actual de causas de la variación reciente y de previsiones. No confundir dirección numérica con valoración favorable. Las causas no conocidas por el gobierno no deben revelarse por el tooltip.
 
 **Integración pendiente:** reutilizar las explicaciones y datos del propio motor como fuente única; evitar fórmulas paralelas exclusivamente visuales, desgloses ficticios o duplicación de efectos. Cuando un valor no disponga de atribución exacta, mostrar solamente la explicación que pueda justificarse. Establecer un patrón visual y técnico reutilizable, con acceso por teclado cuando corresponda, y extenderlo al trabajar cada sistema. No supone una orden de revisar todas las pantallas de golpe ni de ampliar automáticamente el encargo actual. No se han fijado fórmulas ni magnitudes de los modificadores.
+
+## 24. Equilibrio de navegación e identidad de videojuego
+
+**Acordado.** La profundidad de la información debe conseguirse mediante la navegación y la jerarquía, no mediante la acumulación de contenido en una misma ventana. Las fichas y expedientes que lo merezcan pueden abrirse de forma independiente desde iconos, nombres y otros accesos claros. Los desplegables son útiles para determinados detalles y no se prohíben; evitar su abuso, especialmente el anidamiento. Tampoco sustituir todos los desplegables por ventanas. En las cosas justas está el buen gusto. Mandate debe sentirse como un videojuego de estrategia, no como una aplicación de economía en un SaaS. Aplicar con moderación y criterio artístico, sin rediseño general inmediato. [D-144](decisiones.md) · [Interfaz](interfaz.md#criterio-de-navegación).
+
+## 25. Interacciones según el interlocutor y financiación
+
+**Acordado.** Compartir el sistema de reunión para todas las personalidades, con interacciones generales y actuaciones concretas según el cargo, sus competencias y el contexto. Los personajes también pueden tomar iniciativas relacionadas con su función. No desarrollar todas las categorías en una sola fase.
+
+**Implementado:** en Hacienda, cada entidad acreedora dispone de representante y acceso a sus préstamos, calendario e historial; la negociación de nueva financiación, liquidación y refinanciación se realiza en las reuniones correspondientes. El crédito automático ordinario tiene su configuración propia y no exige una reunión para cada emisión. [D-142 y D-145](decisiones.md) · [Hacienda](hacienda-publica.md#consulta-y-negociación).
+
+**Propuesta pendiente:** al habilitar otros países jugables, adaptar el catálogo de acreedores y representantes al país y su contexto, con entidades nacionales propias e internacionales o bilaterales cuando proceda. No se ha aprobado un catálogo universal ni una fórmula diplomática. La implementación actual se centra en España.
+
+**Presupuestos:** se mantiene el diseño aprobado de la sección 21 y el boceto gráfico correspondiente. Como propuesta para concretar con Jorge, reutilizar los desgloses de ingresos y gastos de Hacienda en los informes de las demás carteras, adaptados a sus partidas y obligaciones. Los posibles ingresos propios (tasas, servicios, multas u otros conceptos) se definirán según cada ministerio y se conciliarán en el mismo libro público, sin duplicar movimientos. Las categorías, costes, efectos y niveles iniciales de cada cartera siguen pendientes; no se autoriza su implementación mediante esta nota.
+
+## 26. Valoración política de la gestión sostenida
+
+**Acordado e implementado en la primera aplicación económica:** [D-143](decisiones.md), commit `0f971b8`. Los resultados bien o mal gestionados de forma persistente tienen consecuencias sobre las preocupaciones sociales, satisfacción, popularidad presidencial y relaciones personales. Los cuatro ámbitos iniciales son finanzas públicas, empleo, precios y actividad económica. La penalización fiscal depende de la situación global, no del número de préstamos.
+
+La repercusión inicial es moderada; los problemas moderados conservan un límite proporcionado y las consecuencias políticas importantes se reservan para crisis graves mantenidas. La recuperación y los resultados favorables sostenidos pueden mejorar la valoración. Distinguir la situación heredada, la responsabilidad del titular y la continuidad tras una reelección. No añadir una obligación de gestión, ni avisos constantes ni indicadores permanentes adicionales. Las explicaciones se integran en los tooltips y canales existentes. Las demás carteras reutilizarán el mecanismo al definir sus resultados medibles. Los parámetros actuales son provisionales y se observarán en partidas largas antes de recalibrar. [Valoración y calibración](presidencia-y-sociedad.md#valoración-de-la-gestión-sostenida).
+
+## 27. Independencia tecnológica y mantenimiento
+
+**Acordado.** El juego no utilizará APIs externas de inteligencia artificial en ejecución. Codex y otras herramientas de IA pueden asistir en el desarrollo sin convertirse en dependencias del juego. La auditoría `6cdf317` retiró restos de Gemini y simplificó la compilación, preservando los recursos cartográficos y las banderas del repositorio. La compatibilidad con otros entornos de desarrollo deberá comprobarse cuando se utilicen. [D-146](decisiones.md) · [Arquitectura](arquitectura.md#tecnologías-y-estructura).
 
 ## Cierre
 
