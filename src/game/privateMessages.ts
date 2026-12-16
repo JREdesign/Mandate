@@ -7,6 +7,7 @@ import { MINISTRIES, getMinistryTitle } from './ministries';
 import { foreignExecutive } from './foreignLeaders';
 import { ministryManagement } from './policyExecution';
 import { getGovernmentMajorityStatus } from './politics';
+import { managementMinisterNote } from './management/communication';
 import { round1, signedPoints } from './policies';
 import type { GameState, NewsReference, PoliticalContact, PrivateMessage } from './types';
 
@@ -48,6 +49,11 @@ export function advancePrivateMessages(state: GameState): GameState {
   };
   const contacts = civic.contacts.filter(isAvailablePerson);
   const chief = contacts.find(person => person.postId === 'asesor-gabinete');
+  const managementNote = managementMinisterNote(state);
+  if (managementNote && !recent(managementNote.topic, 90)) {
+    const minister = contacts.find(person => person.id === civic.cabinet[managementNote.ministry]) ?? chief;
+    if (minister) send(minister, managementNote.topic, managementNote.title, managementNote.body, managementNote.references);
+  }
   const previous = last('gabinete');
   const since = previous?.date ?? addDays(currentDate, -7);
   const popularityDrop = previous?.approval === undefined ? 0 : round1(state.leader.popularity - previous.approval);

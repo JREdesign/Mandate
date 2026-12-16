@@ -200,7 +200,12 @@ export const LeaderBadgeCard: React.FC<LeaderBadgeCardProps> = ({
   const popularity = Math.max(0, Math.min(100, leader.popularity));
   const rating = popularity.toLocaleString('es-ES', { maximumFractionDigits: 1 });
   const tone = getPopularityTone(popularity);
-  const approval = useMemo(() => state && popularityExplanation(state), [state?.civic, state?.currentDate]);
+  const approval = useMemo(() => state && popularityExplanation(state), [state?.civic, state?.politics, state?.constitution, state?.currentDate]);
+  const approvalDetails = approval && <>
+    <span className="tooltip-copy">Popularidad actual {rating} % · objetivo del cálculo diario {approval.value.toLocaleString('es-ES')} %</span>
+    <span className="tooltip-subtitle">Aportaciones al objetivo, en puntos porcentuales</span>
+    <ModifierRows modifiers={approval.modifiers} />
+  </>;
   const recent = state?.civic.recentRepercussions.slice(0, 4) ?? [];
   const party = state?.politics.parties.find(item => item.id === leader.partyId);
 
@@ -241,8 +246,7 @@ export const LeaderBadgeCard: React.FC<LeaderBadgeCardProps> = ({
       <div className="leader-portrait relative h-[104px] w-[84px] shrink-0 overflow-hidden border border-[#315473] bg-mandate-panel shadow-[0_0_22px_rgba(29,91,137,0.28)]">
         {state && approval ? <Explain title={`${person.name} · ${title}`} content={<>
           <span className="tooltip-copy">Carisma {state.civic.president.charisma} · Salud {Math.round(state.civic.president.health)} · Estrés {Math.round(state.civic.president.stress)}</span>
-          <ModifierRows modifiers={approval.modifiers} />
-          <span className="tooltip-copy">Tendencia de popularidad {approval.value} %</span>
+          {approvalDetails}
         </>}>
           <CharacterPortrait person={person} />
         </Explain> : <CharacterPortrait person={person} />}
@@ -269,11 +273,8 @@ export const LeaderBadgeCard: React.FC<LeaderBadgeCardProps> = ({
         </div>
         <div className="mt-1 flex items-baseline justify-between gap-2">
           <span className="text-xs text-mandate-muted">Popularidad</span>
-          <span
-            data-testid="leader-popularity-value"
-            className={`font-mono-num text-sm font-semibold ${tone.textClass}`}
-          >
-            {rating}%
+          <span data-testid="leader-popularity-value" className={`font-mono-num text-sm font-semibold ${tone.textClass}`}>
+            {approval ? <Explain title="Popularidad presidencial" content={approvalDetails}>{rating}%</Explain> : `${rating}%`}
           </span>
         </div>
 

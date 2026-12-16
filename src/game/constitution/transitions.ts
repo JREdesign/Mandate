@@ -1,6 +1,7 @@
 import { getGovernmentMajorityStatus, computeScheduledElectionDate, computeSnapElectionDate } from '../politics';
 import { isForeignContact, partyMembership } from '../affiliations';
 import { addNews, nationalNews } from '../news';
+import { synchronizeManagement } from '../management/model';
 import type { GameState, PoliticalContact, ScheduledEvent } from '../types';
 import type { ConstitutionSetup } from './model';
 import { institutionalGender } from './profiles';
@@ -130,7 +131,7 @@ function endedGovernmentTerms(state: GameState) {
 export function endGovernmentTerm(state: GameState): GameState {
   const head = state.constitution.headOfState;
   const unified = state.constitution.provisions['designacion-gobierno'] === 'unificada';
-  return {
+  return synchronizeManagement({
     ...state,
     leader: { ...state.leader, title: 'Sin cargo ejecutivo' },
     constitution: {
@@ -140,7 +141,7 @@ export function endGovernmentTerm(state: GameState): GameState {
         ? [{ ...head, endedOn: state.currentDate }, ...state.constitution.pastHeadsOfState] : state.constitution.pastHeadsOfState,
     },
     politics: { ...state.politics, playerRole: 'oposicion', coalitionPartyIds: [] },
-  };
+  });
 }
 
 export function startGovernmentTerm(state: GameState, personId: string, interim = false): GameState {
@@ -154,13 +155,13 @@ export function startGovernmentTerm(state: GameState, personId: string, interim 
     ? [{ ...head, endedOn: state.currentDate }, ...state.constitution.pastHeadsOfState] : state.constitution.pastHeadsOfState;
   const governmentTerms = [{ personId, since: state.currentDate, interim: interim ? true as const : undefined },
     ...endedGovernmentTerms(state)];
-  return {
+  return synchronizeManagement({
     ...state,
     leader: { ...state.leader, title: player ? (headOfState?.personId === personId
       ? stateOfficeLabel(p, state.leader.gender) : state.leader.gender === 'f' ? 'Presidenta del Gobierno' : 'Presidente del Gobierno') : 'Sin cargo ejecutivo' },
     constitution: { ...state.constitution, governmentTerms, headOfState, pastHeadsOfState },
     politics: { ...state.politics, playerRole: player ? 'gobierno' : 'oposicion' },
-  };
+  });
 }
 
 /** Electoral designations follow the effective winner under the provisional rules. */

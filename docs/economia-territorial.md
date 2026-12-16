@@ -102,6 +102,8 @@ El factor de impuestos netos sobre los productos mantiene la valoración a preci
 
 ## Reloj, histórico y guardado
 
+Los cierres comparables alimentan la valoración política de la gestión sostenida. El motor contrasta ocupados y activos, calcula la evolución trimestral del PIB real y usa el cociente entre PIB nominal y real para comparar el índice de precios observado. La señal de capacidad de compra usa el salario neto real por ocupado de Hacienda cuando están disponibles ambos cortes. [Valoración de la gestión](presidencia-y-sociedad.md#valoración-de-la-gestión-sostenida)
+
 Las series de economía, población, empleo y desarrollo comparten una ventana de 24 meses y 30 ejercicios cerrados. El corte inicial de cada región mantiene su función de referencia. Los flujos demográficos se suman y la población y el empleo conservan la posición al cierre. [Conservación de históricos](fase-8.1.md#conservación-de-históricos).
 
 La inversión empresarial financiada usa el reparto de insumos y cuadrillas de la campaña. Sus ampliaciones y mejoras de productividad se incorporan al cierre territorial siguiente con los límites de demanda, tecnología y personal. Los balances empresariales conservan sus propios cortes mensuales y anuales.

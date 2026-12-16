@@ -343,8 +343,8 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
     ref: 'expediente-' + contactId, amount: .002, milestone: true }]);
   if (success && reform) next = registerReformPledge(next, reform.id, contactId);
   if (contact.kind === 'parlamentario') {
-    const newRelation = relationshipExplanation(next, civic.contacts.find(c => c.id === contactId)!).value;
-    const ownChange = newRelation - relationshipExplanation(state, contact).value;
+    const newRelation = relationshipExplanation(next, civic.contacts.find(c => c.id === contactId)!, false).value;
+    const ownChange = newRelation - relationshipExplanation(state, contact, false).value;
     next.politics = { ...next.politics, parties: next.politics.parties.map(p => p.id === contact.affiliationId ? {
       ...p, relationWithPlayer: Math.round(reform ? clamp(p.relationWithPlayer + ownChange) : newRelation),
     } : p) };

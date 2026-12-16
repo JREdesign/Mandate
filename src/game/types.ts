@@ -519,6 +519,7 @@ export interface CivicState {
   performance: Pick<Nation, 'inflation' | 'gdpGrowth' | 'stability' | 'debtRatio'> & {
     unemployment?: number; supplyDifficulty?: number; energyDependencyShift?: number; environmentalShift?: number;
   };
+  management?: import('./management/model').ManagementState;
   cabinet: Record<string, string>;
   organizations: Record<string, {
     mobilization: 'calma' | 'protesta' | 'huelga';

@@ -19,6 +19,8 @@ import { resourceOpinionSignals } from './resources/model';
 import { addParliamentEvent, leadingPartyVotes, parliamentUnavailable, parliamentaryMatters, recordParliamentEvent, recordVote, splitPartyVote } from './parliament';
 import { legislativeWaitMessage, ordinaryLawWait } from './legislativeStability';
 import { applyParliamentaryDefeat } from './parliamentaryDefeats';
+import { communicateManagement } from './management/communication';
+import { reviewManagement } from './management/model';
 import { countReformVote, reconcileReforms, submitReform, withdrawReform } from './constitution/reforms';
 import type { ReformDraft } from './constitution/model';
 import { constitutionalLawConflict, ordinaryLawRoute } from './constitution/ordinaryLaw';
@@ -51,7 +53,7 @@ export function billOutlook(state: Pick<GameState, 'politics' | 'civic'> & Parti
     && (!civic.sectorUnions?.[c.affiliationId] || !state.constitution || canActPublicly(state.constitution.provisions, 'sindicato'))).map(contact => {
     const stake = organizationById(civic, contact.affiliationId)?.interests[law.issue] ?? 0;
     const pledged = pledges.includes(contact.id);
-    const { value: score, modifiers } = positionExplanation(contact, text, civic, pledged);
+    const { value: score, modifiers } = positionExplanation(contact, text, state, pledged);
     let reason = law.debate[score >= 0 ? 0 : 1];
     if (law.control) reason = score > 10 ? 'Valora positivamente el cambio propuesto.' : score < -10 ? 'El cambio perjudica sus prioridades.' : 'Mantiene reservas sobre la medida.';
     if (pledged) reason = 'Su representante ha comprometido apoyo público.';
@@ -461,7 +463,9 @@ export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[], 
     if (strikes && next.territorialEconomy) next.territorialEconomy = addDemandImpulse(next.territorialEconomy, -strikes * .015);
   }
   const priorConstruction = next.construction;
-  next = advanceEconomyAndConstruction(next);
+  const management = communicateManagement(reviewManagement(advanceEconomyAndConstruction(next)));
+  next = management.state;
+  if (management.news) news.push(management.news);
   const performance = next.nations[next.playerNationId];
   const economy = next.territorialEconomy;
   const updatedCivic = { ...next.civic, performance: { inflation: performance.inflation, gdpGrowth: performance.gdpGrowth, stability: performance.stability, debtRatio: performance.debtRatio,

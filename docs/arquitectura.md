@@ -128,6 +128,12 @@ El guardado conserva dos meses de detalle corriente más el mes abierto, 24 cier
 
 La apertura española guarda en `Finance.openingReference` el perfil y las magnitudes de apertura. `finance/history.ts` construye la serie de consulta mediante `spainHistory.ts` y la combina con los cierres de campaña dentro de los límites de conservación. El libro mantiene por separado los apuntes y cierres efectivos. El cierre mensual registra el consumo servido a precios de referencia cuando el mercado dispone de esa base. [Histórico y calibración](hacienda-publica.md#histórico-financiero-de-apertura)
 
+### Cierre y valoración de la gestión
+
+Tras el cierre territorial y el libro de Hacienda, `legislation.ts` actualiza la [valoración de la gestión](presidencia-y-sociedad.md#valoración-de-la-gestión-sostenida) antes de evolucionar la opinión del día. `management/economy.ts` transforma las series económicas y fiscales en observaciones. `management/persistence.ts` define la adaptación y la disipación comunes. `management/model.ts` conserva la última fecha revisada, el titular, los agregados por ámbito, los ajustes de los asuntos y los hitos ya comunicados. El calendario comparte esa actualización entre todas las velocidades. La carga inicializa las partidas anteriores sin rellenar cierres políticos pasados.
+
+`management/influence.ts` aporta los modificadores a `opinions.ts`. El valor social se integra como contribución cuantificada en la atención y la satisfacción. La popularidad y las relaciones usan sus agregados atribuibles. `management/communication.ts` entrega los hitos a la crónica y las advertencias a la bandeja mediante las referencias habituales. Para ampliar el sistema, registra el evaluador de la nueva situación, su ámbito, cartera y asuntos, y reutiliza la persistencia, la atribución y las consultas comunes.
+
 ## Fichas y retención estadística
 
 La fecha de reiteración se calcula con meses gregorianos desde cada resolución y usa el mayor plazo vigente de la materia. Las reformas conservan las actas necesarias hasta que expire su plazo. El resultado parlamentario guarda el reparto y la identidad de los grupos de la votación. Para actas de partidas anteriores, el recuento procede del acta y los nombres que faltan se recuperan del catálogo de la partida. [Estabilidad y guardado](constitucion.md#historial-guardado-y-pruebas)

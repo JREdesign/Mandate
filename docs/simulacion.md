@@ -147,6 +147,8 @@ El Gobierno, la agenda, el Parlamento y las elecciones consultan los artículos 
 
 ### Integración política y social
 
+La [valoración de la gestión sostenida](presidencia-y-sociedad.md#valoración-de-la-gestión-sostenida) interpreta la trayectoria de Hacienda, empleo, precios y actividad después de cada cierre. La preocupación y la satisfacción describen la situación del país, mientras que los efectos sobre la popularidad presidencial y las relaciones se atribuyen al mandato ejecutivo correspondiente.
+
 Una decisión puede pasar por propuesta, aprobación, entrada en vigor y aplicación efectiva. En el modelo acordado, la ley ordinaria entra en vigor al aprobarse y su aplicación progresa según sus recursos y las condiciones del país. Una obra puede generar expectativas al aprobarse y cambiar la accesibilidad solo cuando se pone en servicio. Cada cambio material se registra una vez y puede originar distintas lecturas o reacciones.
 
 | Plano | Qué representa |

@@ -60,6 +60,12 @@ Distingue cobertura mediática, reacción inicial, consecuencias materiales, mem
 
 Las noticias ordinarias conservan su ventana de tres meses de calendario. La futura memoria conservará consecuencias relevantes mediante agregados compactos por colectivos, con persistencia propia. Las fórmulas, los plazos y la influencia sobre las elecciones quedan pendientes de diseño. [Presidencia y sociedad](presidencia-y-sociedad.md#memoria-política-pendiente)
 
+## Responsabilidad por los resultados sostenidos
+
+El Gobierno responde políticamente por sus decisiones, por los resultados sostenidos de su gestión y por los problemas que deja sin resolver. El tiempo y la gravedad determinan la valoración. La continuidad de un problema puede desgastar el apoyo, y una mejora real y prolongada puede recuperarlo o aumentar la confianza.
+
+La responsabilidad parte de lo que recibe cada titular y sigue su trayectoria mientras permanezca en el cargo. Las consecuencias se desarrollan gradualmente, tienen límites proporcionales y pueden revertirse con mejoras verificables. El jugador puede ensayar políticas cuyos resultados tarden en manifestarse. Los indicadores y canales habituales explican el deterioro o la recuperación a medida que se conocen. [Valoración de la gestión](presidencia-y-sociedad.md#valoración-de-la-gestión-sostenida)
+
 ## Comprensibilidad y profundidad accesible
 
 El jugador debe poder entender qué está ocurriendo, cuáles son sus causas principales, a quién afecta, qué herramientas tiene y qué puede esperar al usarlas. La información orienta la decisión y deja espacio a prioridades distintas. Señala la incertidumbre de las estimaciones y distingue los datos de las interpretaciones. Identifica los valores ficticios y los coeficientes de equilibrio como parámetros configurables de simulación.

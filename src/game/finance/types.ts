@@ -38,6 +38,7 @@ export interface Period {
   balance: number;
   taxes: number;
   householdConsumption?: number; // Consumo servido a precios de referencia, en miles de millones USD.
+  realTakeHomePay?: number; // Salario neto medio mensual por ocupado en USD a precios de referencia.
   interest: number;
   interestPaid: number;
   issued: number;

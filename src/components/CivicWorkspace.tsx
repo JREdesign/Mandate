@@ -193,7 +193,7 @@ export function PublicOpinion({ state, onMeet, focusId }: Pick<LegislationAction
   const explanation = useMemo(() => issue && {
     attention: concernExplanation(state, issue),
     satisfaction: satisfactionExplanation(state, issue),
-  }, [state.civic, state.politics, state.currentDate, issue]);
+  }, [state.civic, state.politics, state.constitution, state.currentDate, issue]);
   useEffect(() => {
     if (focusId) activeRow.current?.scrollIntoView?.({ block: 'nearest' });
   }, [focusId]);
@@ -284,6 +284,7 @@ function Presidency({ state, onMeet, onPickCandidate, onReference }: Pick<Props,
           <div>
             <dt>Popularidad</dt>
             <dd><Explain title="Popularidad" content={<>
+              <span className="tooltip-subtitle">Aportaciones al objetivo, en puntos porcentuales</span>
               <ModifierRows modifiers={approval.modifiers} onReference={onReference} />
               <span className="tooltip-copy">Objetivo actual {approval.value} %. La valoración pública se acerca a este objetivo cada día.</span>
             </>}>{number.format(leader.popularity)} %</Explain></dd>

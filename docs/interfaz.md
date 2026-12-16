@@ -43,6 +43,8 @@ Los informes de Jefatura de Gabinete y de los ministros, la prensa y las declara
 
 Las fichas muestran cifras, periodos y estimaciones útiles para la partida. Los enlaces a catálogos y las metodologías de obtención de datos se consultan en la documentación técnica. [Atlas y fuentes](mapa.md#datos-y-fuentes) · [Recursos y energía](recursos-energia-medioambiente.md)
 
+Al señalar el porcentaje junto al retrato presidencial se ven el valor actual, el objetivo del cálculo diario y sus contribuciones en puntos porcentuales. Las fichas de personalidades y el panel de Opinión pública explican sus propios efectos de gestión sostenida. El detalle de cada contribución muestra el periodo y las magnitudes de la partida. Los avisos ministeriales y la crónica enlazan las carteras y los asuntos implicados. [Valoración de la gestión](presidencia-y-sociedad.md#valoración-de-la-gestión-sostenida)
+
 ## Navegación principal
 
 Los seis menús se definen en `navigation.ts`. Las secciones de Estado y las carteras se identifican en `ministries.ts`. Amplía las vistas existentes cuando cubran la misma entidad o acción. Los nuevos menús principales requieren una decisión expresa.

@@ -30,6 +30,7 @@
 - Comparte el motor de proyectos entre ministerios. Aplica las mismas reglas a infraestructuras iniciales y nuevas, conserva sus coordenadas geográficas y representa en el mapa los elementos de escala estratégica.
 - Evalúa en el diseño y la aceptación de cada fase la iniciativa autónoma, la repercusión pública, la memoria política y la comprensibilidad. Registra las conexiones con los sistemas actuales y las dependencias futuras. Reutiliza las evaluaciones, el registro de iniciativas y los canales existentes. Fundamenta los avisos en datos de la partida y limita las repeticiones. [Criterios de aceptación](docs/principios-diseno.md#revisión-de-diseño-y-aceptación) · [Iniciativas](docs/iniciativa-y-demandas.md) · [Presidencia y sociedad](docs/presidencia-y-sociedad.md)
 - Limita los cambios al alcance solicitado. Realiza commits, publicaciones en GitHub u operaciones destructivas solo con autorización.
+- Atribuye la valoración de los resultados sostenidos al titular competente. Usa cierres comparables, conserva la referencia heredada y limita los efectos correlacionados. La persistencia y la recuperación deben ser graduales y trazables. [Responsabilidad por los resultados sostenidos](docs/principios-diseno.md#responsabilidad-por-los-resultados-sostenidos)
 
 ## Plataforma objetivo y resolución de pantalla
 

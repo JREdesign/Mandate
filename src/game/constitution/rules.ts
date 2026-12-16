@@ -29,7 +29,7 @@ export function institutionalRules(p: Provisions) {
   };
 }
 
-export function currentGovernment(state: GameState) {
+export function currentGovernment(state: Pick<GameState, 'constitution'>) {
   return state.constitution.governmentTerms.find(term => !term.endedOn);
 }
 

@@ -1,4 +1,5 @@
 import { normalizeSavedStatistics } from '../game/retention';
+import { synchronizeManagement } from '../game/management/model';
 import { startFinance } from '../game/finance/ledger';
 import { startExchange } from '../game/exchange/world';
 import { GameState } from '../game/types';
@@ -229,8 +230,9 @@ export function loadCampaign(): GameState | null {
       parsed.unreadNewsCount = 0;
     }
     parsed.stoppedEarlyForEvent = Boolean(parsed.stoppedEarlyForEvent);
-    const restored = startFinance(startExchange(initializeEnterprises(cancelSelfAppointments(parsed))));
-    normalizeSavedStatistics(restored);
+    const normalized = startFinance(startExchange(initializeEnterprises(cancelSelfAppointments(parsed))));
+    normalizeSavedStatistics(normalized);
+    const restored = synchronizeManagement(normalized);
     if (legacy) {
       try {
         storage.setItem(STORAGE_KEY, serializeCampaign(restored));

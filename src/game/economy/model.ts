@@ -9,7 +9,7 @@ import { createResourceEconomy, closeResourceMonth, materialStress, resolveResou
 import type { ResourceProfile } from '../resources/types';
 import { groupSiteLabor, planSiteLabor, seedSiteLabor } from '../resources/workforce';
 import type { GameState, Nation } from '../types';
-import { latestEconomy, perCapita, projectEconomy, summarizeRegion, takeSnapshot, unemploymentRate } from './accounts';
+import { annualizedGrowth, latestEconomy, perCapita, projectEconomy, summarizeRegion, takeSnapshot, unemploymentRate } from './accounts';
 import { ACTIVITY_BY_ID } from './activities';
 import { EMPTY_FLOWS, evolvePopulation, migrateInternally, mortalityExposure, populationSize, trainWorkers } from './demography';
 import { MOBILITY_FACTORS } from '../constitution/rules';
@@ -20,10 +20,6 @@ import { ECONOMIC_SECTORS, GRADES, type Counts, type EconomicSector, type Econom
 
 import { MONTHLY_HISTORY_LIMIT, recordMonth, retainAnnual, yearAtClose } from '../statisticalHistory';
 const monthNumber = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
-
-function annualizedGrowth(previous: number, current: number, months: number): number {
-  return previous > 0 && months > 0 ? (Math.pow(current / previous, 12 / months) - 1) * 100 : 0;
-}
 
 function developmentTarget(figures: EconomyFigures, technology: number): number {
   const skill = figures.active[2] / Math.max(1, count(figures.active));

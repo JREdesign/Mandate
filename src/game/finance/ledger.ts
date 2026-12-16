@@ -49,6 +49,7 @@ export function consolidate(periods: Period[]) {
   if (periods.every(p => p.householdConsumption !== undefined)) {
     a.householdConsumption = periods.reduce((sum, p) => sum + p.householdConsumption!, 0);
   } else delete a.householdConsumption;
+  if (a.months !== 1) delete a.realTakeHomePay;
   for (const key of breakdowns) {
     a[key] = {};
     for (const p of periods) for (const [id, v] of Object.entries(p[key])) increment(a[key], id, v);

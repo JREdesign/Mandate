@@ -4,6 +4,7 @@ import { organizationById, organizationsWithVoice } from './organizations';
 import { corruptionIndex } from './integrity';
 import { ideologyMean } from './ideology';
 import { issueBaseline, issueContextPressure } from './issues';
+import { appliedManagementIssue, managementIssueExplanation, managementIssueGoal, managementPopularity, managementRelationship } from './management/influence';
 import { billValue, clamp, currentValue, lawTitle, policyIntensity, round1, sum } from './policies';
 import type { BillText, CivicIssue, CivicState, GameState, IssueChange, OpinionModifier, PoliticalContact, PoliticalSystemState } from './types';
 
@@ -12,6 +13,7 @@ export interface Explanation {
   modifiers: OpinionModifier[];
 }
 export type CivicContext = { civic: CivicState; politics: PoliticalSystemState; currentDate?: string; constitution?: GameState['constitution'] };
+type PersonalContext = Pick<CivicContext, 'civic' | 'currentDate' | 'constitution'>;
 
 export function explainTotal(modifiers: OpinionModifier[], min = 0, max = 100): Explanation {
   const result = modifiers.map(m => ({ ...m, value: round1(m.value) })).filter(m => m.value !== 0);
@@ -40,7 +42,7 @@ export function policyPreference(contact: PoliticalContact, text: BillText, civi
   ], -100, 100);
 }
 
-export function relationshipExplanation(context: Pick<CivicContext, 'civic' | 'currentDate'>, contact: PoliticalContact): Explanation {
+function relationshipDrivers(context: PersonalContext, contact: PoliticalContact): OpinionModifier[] {
   const { civic } = context;
   const perf = civic.performance;
   const modifiers: OpinionModifier[] = [
@@ -61,14 +63,20 @@ export function relationshipExplanation(context: Pick<CivicContext, 'civic' | 'c
     if (Math.abs(opinion) >= 1) modifiers.push({ id: `ley-${LAW_BY_ID[text.lawId].policyId}`, label: LAW_BY_ID[text.lawId].title, value: round1(opinion * .17), detail: lawTitle(text) });
   }
   modifiers.push(...contact.modifiers.filter(m => !m.expiresOn || !context.currentDate || m.expiresOn > context.currentDate));
-  return explainTotal(modifiers);
+  return modifiers;
+}
+
+export function relationshipExplanation(context: PersonalContext, contact: PoliticalContact, includeManagement = true): Explanation {
+  const base = relationshipDrivers(context, contact);
+  return explainTotal(includeManagement ? [...base, ...managementRelationship(context, contact)] : base);
 }
 
 export function groupExplanation(context: CivicContext, groupId: string): Explanation {
   const org = organizationById(context.civic, groupId);
   const leader = context.civic.contacts.find(c => c.kind === 'social' && c.affiliationId === groupId && !c.deceased && !c.retiredOn);
   if (!leader || !org) return explainTotal([{ id: 'base', label: 'Representación vacante', value: 50 }]);
-  const personal = relationshipExplanation(context, leader).value;
+  // The institutional score already reads the economy. Personal management credit has its own channel.
+  const personal = relationshipExplanation(context, leader, false).value;
   const publicAffinity = 1 - (Math.abs(leader.axis - ideologyMean(context.civic.ideology.economic))
     + Math.abs(leader.socialAxis - ideologyMean(context.civic.ideology.social))) / 200;
   const rows: OpinionModifier[] = [
@@ -91,9 +99,10 @@ export function groupExplanation(context: CivicContext, groupId: string): Explan
   return explainTotal(rows);
 }
 
-export function positionExplanation(contact: PoliticalContact, text: BillText, civic: CivicState, pledged = false): Explanation {
+export function positionExplanation(contact: PoliticalContact, text: BillText, context: PersonalContext, pledged = false): Explanation {
+  const { civic } = context;
   const preference = policyPreference(contact, text, civic, currentValue(civic, text.lawId));
-  const own = relationshipExplanation({ civic }, contact);
+  const own = relationshipExplanation(context, contact);
   const base = explainTotal([
     ...preference.modifiers.map(m => m.id === 'limite' ? { ...m, id: 'limite-intereses' } : m),
     { id: 'confianza', label: 'Relación con el Presidente', value: round1((own.value - 50) * .28), detail: `Su valoración personal es ${own.value}/100.` },
@@ -106,7 +115,8 @@ export function positionExplanation(contact: PoliticalContact, text: BillText, c
 }
 
 export function socialPosition(contact: PoliticalContact, text: BillText, civic: CivicState): number {
-  return positionExplanation(contact, text, civic).value;
+  // An initiative stores the reaction to its text. The current personal valuation remains a live input elsewhere.
+  return positionExplanation(contact, text, { civic }).value;
 }
 
 export function organizationOpinions(context: CivicContext): Record<string, number> {
@@ -130,7 +140,7 @@ export function concernDrivers(context: CivicContext, issue: CivicIssue, opinion
 }
 
 export function concernExplanation(context: CivicContext, issue: CivicIssue, opinions = organizationOpinions(context)): Explanation {
-  const drivers = concernDrivers(context, issue, opinions);
+  const drivers = [...concernDrivers(context, issue, opinions), managementIssueExplanation(context.civic, issue, 'attention')];
   const difference = context.civic.attention[issue] - sum(drivers.map(d => d.value));
   return explainTotal([...drivers, { id: 'inercia', label: 'Evolución y acontecimientos recientes', value: difference, detail: 'La atención cambia progresivamente. Los acontecimientos relevantes y las reacciones públicas pueden moverla de inmediato.' }]);
 }
@@ -163,7 +173,8 @@ export function enactedIssueSupport(context: CivicContext): Partial<Record<Civic
 function satisfactionDrivers(context: CivicContext, issue: CivicIssue, support: Partial<Record<CivicIssue, number>>): OpinionModifier[] {
   const conditions = clamp(-issueContextPressure(issue, context.civic.performance) * .65, -24, 24);
   const alignment = clamp((support[issue] ?? 0) * .42, -20, 20);
-  const unattended = clamp(Math.max(0, context.civic.attention[issue] - 53) * .55 - Math.max(0, alignment) * .55, 0, 19);
+  const ordinaryAttention = context.civic.attention[issue] - appliedManagementIssue(context.civic, issue).attention;
+  const unattended = clamp(Math.max(0, ordinaryAttention - 53) * .55 - Math.max(0, alignment) * .55, 0, 19);
   return [
     { id: 'partida', label: 'Valoración de referencia', value: 50 },
     { id: 'indicadores', label: 'Indicadores nacionales relacionados', value: round1(conditions), detail: 'Precios, actividad, estabilidad y deuda se usan donde aportan contexto al asunto.' },
@@ -173,7 +184,7 @@ function satisfactionDrivers(context: CivicContext, issue: CivicIssue, support: 
 }
 
 export function satisfactionExplanation(context: CivicContext, issue: CivicIssue, support = enactedIssueSupport(context)): Explanation {
-  const drivers = satisfactionDrivers(context, issue, support);
+  const drivers = [...satisfactionDrivers(context, issue, support), managementIssueExplanation(context.civic, issue, 'satisfaction')];
   return explainTotal([...drivers, {
     id: 'evolucion', label: 'Reacciones recientes y evolución acumulada',
     value: context.civic.satisfaction[issue] - sum(drivers.map(row => row.value)),
@@ -193,6 +204,7 @@ export function applyIssueChanges(civic: CivicState, changes: readonly IssueChan
   const attention = { ...civic.attention };
   const satisfaction = { ...civic.satisfaction };
   const attentionTrend = { ...civic.attentionTrend };
+  const issueAdjustments = { ...civic.management?.issueAdjustments };
   const actual: IssueChange[] = [];
   for (const { issue, attention: concern, satisfaction: approval } of combined.values()) {
     attention[issue] = round1(clamp(attention[issue] + concern));
@@ -201,26 +213,56 @@ export function applyIssueChanges(civic: CivicState, changes: readonly IssueChan
     const satisfactionChange = round1(satisfaction[issue] - civic.satisfaction[issue]);
     attentionTrend[issue] = attentionChange;
     if (attentionChange || satisfactionChange) actual.push({ issue, attention: attentionChange, satisfaction: satisfactionChange });
+    const adjustment = issueAdjustments[issue];
+    if (adjustment) {
+      // An immediate reaction can reach the limit of the indicator and clip the sustained share.
+      const baseConcern = round1(clamp(civic.attention[issue] - adjustment.attention + concern));
+      const baseApproval = round1(clamp(civic.satisfaction[issue] - adjustment.satisfaction + approval));
+      const next = { attention: round1(attention[issue] - baseConcern), satisfaction: round1(satisfaction[issue] - baseApproval) };
+      if (next.attention || next.satisfaction) issueAdjustments[issue] = next;
+      else delete issueAdjustments[issue];
+    }
   }
-  return { civic: { ...civic, attention, satisfaction, attentionTrend }, changes: actual };
+  const management = civic.management && { ...civic.management, issueAdjustments };
+  return { civic: { ...civic, attention, satisfaction, attentionTrend, ...(management && { management }) }, changes: actual };
+}
+
+function easeAdjustment(from: number, to: number, rate: number) {
+  const delta = to - from;
+  return round1(from + Math.sign(delta) * Math.min(Math.abs(delta), Math.max(.1, Math.abs(delta) * rate)));
 }
 
 export function evolvePublicOpinion(context: CivicContext, opinions: Record<string, number>) {
   const { civic } = context;
   const support = enactedIssueSupport(context);
-  return applyIssueChanges(civic, CIVIC_ISSUES.map(issue => ({
-    issue,
-    attention: (clamp(sum(concernDrivers(context, issue, opinions).map(row => row.value))) - civic.attention[issue]) * .085,
-    satisfaction: (clamp(sum(satisfactionDrivers(context, issue, support).map(row => row.value))) - civic.satisfaction[issue]) * .075,
-  })));
+  const issueAdjustments: NonNullable<CivicState['management']>['issueAdjustments'] = {};
+  const changes = CIVIC_ISSUES.map(issue => {
+    const before = appliedManagementIssue(civic, issue);
+    const goal = managementIssueGoal(civic, issue);
+    const concern = civic.attention[issue] - before.attention;
+    const approval = civic.satisfaction[issue] - before.satisfaction;
+    const concernTarget = clamp(sum(concernDrivers(context, issue, opinions).map(row => row.value)));
+    const approvalTarget = clamp(sum(satisfactionDrivers(context, issue, support).map(row => row.value)));
+    const ordinaryConcern = round1(clamp(concern + (concernTarget - concern) * .085));
+    const ordinaryApproval = round1(clamp(approval + (approvalTarget - approval) * .075));
+    const attention = round1(clamp(ordinaryConcern + easeAdjustment(before.attention, goal.attention, .085)));
+    const satisfaction = round1(clamp(ordinaryApproval + easeAdjustment(before.satisfaction, goal.satisfaction, .075)));
+    const extra = { attention: round1(attention - ordinaryConcern), satisfaction: round1(satisfaction - ordinaryApproval) };
+    if (extra.attention || extra.satisfaction) issueAdjustments[issue] = extra;
+    return { issue, attention: attention - civic.attention[issue], satisfaction: satisfaction - civic.satisfaction[issue] };
+  });
+  const result = applyIssueChanges(civic, changes);
+  if (civic.management) result.civic.management = { ...civic.management, issueAdjustments };
+  return result;
 }
 
 export function issueManagementScore(civic: CivicState): number {
   let total = 0;
   let weights = 0;
   for (const issue of CIVIC_ISSUES) {
-    const weight = Math.pow(Math.max(0, civic.attention[issue] - 12) / 88, 2);
-    total += civic.satisfaction[issue] * weight;
+    const applied = appliedManagementIssue(civic, issue);
+    const weight = Math.pow(Math.max(0, civic.attention[issue] - applied.attention - 12) / 88, 2);
+    total += (civic.satisfaction[issue] - applied.satisfaction) * weight;
     weights += weight;
   }
   return weights ? total / weights : 50;
@@ -238,9 +280,10 @@ export function popularityExplanation(context: CivicContext): Explanation {
   }
   return explainTotal([
     { id: 'ciudadanos', label: 'Situación económica y estabilidad · 40 %', value: round1(citizen * .4), detail: 'Responde a los precios, el crecimiento y la estabilidad.' },
-    { id: 'organizaciones', label: 'Personalidades y organizaciones · 35 %', value: round1(total / weights * .35), detail: 'Cada organización pesa según su audiencia, implantación e influencia.' },
-    { id: 'inquietudes', label: 'Gestión de las inquietudes sociales · 25 %', value: round1(issueManagementScore(context.civic) * .25), detail: 'La satisfacción en los asuntos de mayor preocupación tiene más peso.' },
+    { id: 'organizaciones', label: 'Personalidades y organizaciones · 35 %', value: round1((weights ? total / weights : 50) * .35), detail: 'Cada organización pesa según su audiencia, implantación e influencia.' },
+    { id: 'inquietudes', label: 'Gestión de las inquietudes sociales · 25 %', value: round1(issueManagementScore(context.civic) * .25), detail: 'La satisfacción en los asuntos de mayor preocupación pesa más. La gestión sostenida tiene su propio desglose.' },
     { id: 'corrupcion', label: 'Corrupción percibida del Gobierno', value: -round1(Math.max(0, corruptionIndex(context.civic) - 25) * .32) },
+    ...managementPopularity(context),
     ...president.modifiers.filter(m => !m.expiresOn || !context.currentDate || m.expiresOn > context.currentDate),
   ]);
 }

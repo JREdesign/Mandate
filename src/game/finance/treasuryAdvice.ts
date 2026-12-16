@@ -183,6 +183,21 @@ function debtAdvice(state: GameState, quarter: Period | undefined, due: number):
   };
 }
 
+function sustainedFinanceAdvice(state: GameState): Advice | undefined {
+  const situation = state.civic.management?.areas.finance;
+  if (!situation?.observation || Math.abs(situation.level) < .22) return;
+  const improving = situation.level > 0;
+  return {
+    id: 'sustained-finance', tone: improving ? 'opportunity' : 'risk',
+    title: (improving ? situation.favorableLabel : situation.adverseLabel) ?? 'Evolución de las cuentas públicas',
+    finding: situation.observation.detail,
+    consequence: improving ? 'La mejora durante varios cierres reduce la preocupación por las cuentas.'
+      : 'Si la presión continúa, podría pesar más en la satisfacción con la gestión.',
+    recommendation: 'Compara los cierres efectivos en el informe de cuentas públicas.',
+    action: { label: 'Consultar cuentas públicas', target: { kind: 'report', report: 'accounts' } },
+  };
+}
+
 export function treasuryBriefing(state: GameState, report: ReturnType<typeof reports>, comparison: FiscalComparison | undefined) {
   const f = state.finance!;
   const due = dueTotal(f.debts, addMonths(state.currentDate, 3));
@@ -191,7 +206,8 @@ export function treasuryBriefing(state: GameState, report: ReturnType<typeof rep
   const liquidity = liquidityAdvice(state, due, report.ordinaryMonthly);
   const deficit = deficitAdvice(quarter, months, comparison, report);
   const debtReview = !liquidity ? debtAdvice(state, quarter, due) : undefined;
-  const advice = [liquidity, deficit, consumptionAdvice(f.monthly), deficit ? undefined : spendingAdvice(comparison),
+  const sustained = liquidity || deficit ? undefined : sustainedFinanceAdvice(state);
+  const advice = [liquidity, deficit, sustained, consumptionAdvice(f.monthly), deficit ? undefined : spendingAdvice(comparison),
     debtReview?.tone === 'risk' ? debtReview : undefined, revenueAdvice(comparison), debtReview?.tone === 'opportunity' ? debtReview : undefined]
     .filter((item): item is Advice => !!item).slice(0, 4);
   let assessment = 'Hay dinero para los próximos pagos. Conviene revisar los ingresos y gastos del mes antes de asumir nuevos compromisos.';

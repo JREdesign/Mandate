@@ -1,4 +1,5 @@
 import { latestEconomy, unemploymentRate } from '../economy/accounts';
+import { count } from '../economy/labor';
 import { applyIssueChanges } from '../opinions';
 import { clamp } from '../policies';
 import type { GameState } from '../types';
@@ -18,7 +19,11 @@ export function closeFinance(input: GameState) {
   const paid = settleBills(post(s,ordinaryReceipts(s,accounts)),lines);
   const householdConsumption = s.exchange?.products.some(product => product.goods)
     ? accounts.households / s.territorialEconomy.priceIndex : undefined;
-  const current = {...paid.finance!.current,planned,commitments:commitments(s),householdConsumption};
+  const { sources } = paid.finance!.current;
+  const workers = count(latestEconomy(s.territorialEconomy).national.employed);
+  const netPayroll = accounts.gross - (sources.irpf ?? 0) - (sources['cotizacion-trabajador'] ?? 0);
+  const realTakeHomePay = workers > 0 && netPayroll > 0 ? netPayroll * 1e9 / s.territorialEconomy.priceIndex / workers : undefined;
+  const current = {...paid.finance!.current,planned,commitments:commitments(s),householdConsumption,realTakeHomePay};
   const f = closePeriod({...paid.finance!,current},date);
   f.taxPrices = fiscalSignals(s).prices;
   f.capacity = { ...f.capacity };
