@@ -37,7 +37,9 @@ La entrada D-142 incorpora la negociación con acreedores a la agenda y a Financ
 La entrada D-143 incorpora la valoración de los resultados sostenidos de la gestión el **16 de diciembre de 2026**.
 
 La entrada D-144 aprueba el modelo ministerial común y su primera aplicación completa en Transporte el **16 de diciembre de 2026**.
-Las entradas D-144 a D-146 consolidan el **16 de diciembre de 2026** las directrices de navegación, interlocución e independencia tecnológica.
+Las entradas D-145 a D-147 consolidan el **16 de diciembre de 2026** las directrices de navegación, interlocución e independencia tecnológica.
+
+La entrada D-148 recoge el refinamiento de la evaluación de obras de Transporte y su patrón común el **16 de diciembre de 2026**.
 
 ## Aprobada
 
@@ -175,6 +177,7 @@ Las entradas D-144 a D-146 consolidan el **16 de diciembre de 2026** las directr
 | D-145 | Navegación equilibrada | Elegir desplegables, ventanas independientes, iconos, pestañas y tooltips según el contenido y el contexto, sin abusar de ninguno. Preservar la identidad de videojuego de estrategia. | Directriz permanente, no prohibición de desplegables ni encargo de rediseño global. | [Interfaz](interfaz.md#criterio-de-navegación) |
 | D-146 | Interlocución según el cargo | Compartir fichas, agenda y reuniones; combinar interacciones generales con actuaciones específicas según competencias, intereses y circunstancias del interlocutor. | La negociación con acreedores de D-142 es una aplicación. Las demás actuaciones se concretan por sistema. | [Presidencia](presidencia-y-sociedad.md#agenda-y-comunicaciones) |
 | D-147 | Independencia tecnológica | Mandate no dependerá de APIs externas de IA durante su ejecución. Las herramientas de asistencia al desarrollo son independientes del motor. | La auditoría de limpieza retiró la integración heredada de Gemini. | [Arquitectura](arquitectura.md#tecnologías-y-estructura) |
+| D-148 | Evaluación de obras | Las dos modalidades de Transporte comparten una presentación de inversión, plazos, recursos, capacidad y conservación. En la modalidad estratégica una ventana movible conserva el borrador durante la selección en el mapa. Las operaciones constituyen una sección propia de la cartera. | Refina D-144 y aplica D-145 para facilitar la comparación de proyectos y la consulta de sus estados. | [Patrón de evaluación](construccion-infraestructuras.md#patrón-visual-de-evaluación) · [Interfaz](interfaz.md#evaluación-de-obras) |
 
 El calendario y el relevo electoral, los límites operativos de expedientes, los coeficientes de movilidad, las previsiones de voto y los plazos y la calibración de las repercusiones son provisionales. Los intervalos de pérdida inmediata de D-092 son decisiones aprobadas. [Constitución](constitucion.md#alcance-pendiente)
 

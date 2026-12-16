@@ -137,6 +137,7 @@ export default function App() {
   const [constructionPoint, setConstructionPoint] = useState<Parameters<ConstructionControls['selectPoint']>[0]>();
   const [constructionDraft, setConstructionDraft] = useState<TransportPoint[]>([]);
   const [routeEditor, setRouteEditor] = useState<RouteEditor>();
+  const constructionOnMap = !!(constructionPoint || routeEditor);
   const selectConstructionPoint = useCallback<ConstructionControls['selectPoint']>(callback => {
     setConstructionPoint(() => callback);
   }, []);
@@ -1042,7 +1043,7 @@ export default function App() {
 
         <Suspense fallback={<span role="status" className="sr-only">Abriendo sección…</span>}>
           {gameState.phase === 'playing' && openWindow?.menu === 'ministerios' && (
-            <div className={constructionPoint || routeEditor ? 'invisible' : 'contents'}><MinistryPortfolioWindow
+            <div hidden={constructionOnMap} className={constructionOnMap ? undefined : 'contents'}><MinistryPortfolioWindow
               key={openWindow.id + (windowFocusId ?? '') + (constructionFocus?.sequence ?? '')}
               ministryId={openWindow.id}
               onFinanceAction={setGameState}
@@ -1056,7 +1057,7 @@ export default function App() {
               onScheduleMeeting={id => openAppointmentAgenda(id)}
               onPickCandidate={handlePickCandidate}
               onOpenRegionEconomy={handleOpenRegionEconomy}
-              constructionControls={{ update: setGameState, selectPoint: selectConstructionPoint, showDraft: setConstructionDraft,
+              constructionControls={{ update: setGameState, selectPoint: selectConstructionPoint, selectingPoint: !!constructionPoint, showDraft: setConstructionDraft,
                 editRoute: setRouteEditor, geography: transportGeography, openTransport: handleOpenTransport }}
               physicalNavigation={physicalNavigation}
               businessNavigation={businessNavigation}
@@ -1118,8 +1119,9 @@ export default function App() {
               onProject={handleOpenProject} />}
         </Suspense>
         <div id="construction-route-toolbar" className={routeEditor ? 'fixed inset-x-3 top-[calc(var(--hud-bar-height)+1rem)] z-30 mx-auto w-fit max-w-[calc(100%-1.5rem)]' : 'hidden'} />
-        {constructionPoint && <div className="fixed inset-x-0 top-[calc(var(--hud-bar-height)+1rem)] z-30 mx-auto w-fit rounded border border-mandate-accent bg-mandate-panel px-3 py-2 text-sm shadow-lg">
-          Selecciona un punto en el mapa.
+        {constructionPoint && <div className="fixed inset-x-0 top-[calc(var(--hud-bar-height)+1rem)] z-30 mx-auto w-fit rounded border border-mandate-accent bg-mandate-panel px-3 py-2 text-sm shadow-lg"
+          data-map-ui="true" role="region" aria-label="Selección de emplazamiento">
+          <span role="status">Selecciona un punto en el mapa.</span>
           <button type="button" className="map-control ml-3 px-2 py-1" onClick={() => setConstructionPoint(undefined)}>Cancelar selección</button>
         </div>}
 

@@ -1,76 +1,115 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { corridorQuote, evaluateConstruction, proposeConstruction, setTransportOperation } from '../game/construction';
-import { isCorridor, routeKm, TRANSPORT_CATALOG, type TransportKind, type TransportPoint } from '../game/transportInfrastructure';
-import { effectiveNetwork } from '../game/transport/services';
+import { MapPin, Pencil, Route, Trash2, Undo2 } from 'lucide-react';
 import { canExerciseExecutive } from '../game/constitution/rules';
+import { corridorQuote, evaluateConstruction, proposeConstruction } from '../game/construction';
 import { MAX_ROUTE_POINTS, routeOptions, sampleRouteSegment } from '../game/transportGeography';
-import { networkTerminalUse, transportAccess } from '../game/transportNetwork';
-import { latestEconomy } from '../game/economy/accounts';
+import { isCorridor, routeKm, TRANSPORT_CATALOG, type TransportKind, type TransportPoint } from '../game/transportInfrastructure';
+import { strategicInventory } from '../game/transport/inventory';
 import type { GameState } from '../game/types';
+import { ConstructionAssessment, ConstructionMetric } from './ConstructionAssessment';
+import { money, quantity } from './ConstructionEstimate';
 import type { ConstructionControls, ConstructionFocus } from './ConstructionPanel';
-import { ConstructionEstimate, ConstructionProjects, constructionButton as button, money, quantity } from './ConstructionEstimate';
+import { Explain } from './Explain';
 import type { RouteCursor } from './routeEditing';
+import { strategicIcons } from './transportWorksIcons';
+import { TreasuryDialog } from './TreasuryDialog';
 
-export function TransportConstruction({ state, controls, operations, focus, start, showProjects = true }: {
-  state: GameState; controls: ConstructionControls; operations: boolean; focus?: ConstructionFocus; start?: TransportKind; showProjects?: boolean;
+const strategicKinds = ['autovia', 'alta-velocidad', 'aeropuerto', 'puerto', 'puerto-petrolero'] as const;
+const strategicLabel = (kind: TransportKind) => kind === 'autovia' ? 'Autovía principal' : TRANSPORT_CATALOG[kind].name;
+type NewTransport = { transportKind: TransportKind; points: TransportPoint[]; capacity: number };
+
+export function TransportStrategicChoices({ state, controls, focus }: { state: GameState; controls: ConstructionControls; focus?: ConstructionFocus }) {
+  const proposal = focus?.proposal && 'transportKind' in focus.proposal ? focus.proposal : undefined;
+  const [selection, setSelection] = useState<{ kind: TransportKind; initial?: NewTransport } | undefined>(() =>
+    proposal && { kind: proposal.transportKind, initial: proposal });
+  const stock = useMemo(() => strategicInventory(state), [state.construction?.transport, state.territorialEconomy?.nationId, state.playerNationId]);
+  return <>
+    <ul className="construction-strategic-choices">
+      {strategicKinds.map(kind => {
+        const label = strategicLabel(kind);
+        const Icon = strategicIcons[kind];
+        const entry = stock.find(row => row.kind === kind);
+        const unit = isCorridor(kind) ? 'km' : 'unidades';
+        return <li key={kind}>
+          <button type="button" aria-haspopup="dialog" onClick={() => setSelection({ kind })}>
+            <Icon size={20} aria-hidden="true" /><span>{label}</span>
+          </button>
+          <span className="construction-strategic-stock">
+            {entry ? <Explain title={label + ' · inventario'} content={<span className="tooltip-copy">
+              Inventario nacional vigente. Combina la referencia de apertura con altas y bajas de la campaña.
+              El mapa representa {quantity(entry.modelled)} {unit}.
+            </span>}>{quantity(entry.national)} {unit}</Explain> : '—'}
+          </span>
+        </li>;
+      })}
+    </ul>
+    {selection && <TransportConstruction key={selection.kind} state={state} controls={controls} start={selection.kind}
+      initial={selection.initial} close={() => setSelection(undefined)} />}
+  </>;
+}
+
+type RouteEdit = { original: TransportPoint[]; replace?: number };
+
+function TransportConstruction({ state, controls, start, initial, close }: {
+  state: GameState; controls: ConstructionControls; start: TransportKind; initial?: NewTransport; close: () => void;
 }) {
-  const suggested = focus?.proposal;
-  const newSite = suggested && 'transportKind' in suggested ? suggested : undefined;
-  const operation = suggested && 'transportId' in suggested ? suggested : undefined;
-  const network = useMemo(() => effectiveNetwork(state), [state.construction?.transport, state.transport?.condition]);
-  const initialTarget = focus?.assetId ?? operation?.transportId ?? '';
-  const [kind, setKind] = useState<TransportKind>(start ?? newSite?.transportKind ?? network.find(item => item.id === initialTarget)?.kind ?? 'autovia');
-  const [points, setPoints] = useState<TransportPoint[]>(newSite?.points ?? []);
-  const [capacityIndex, setCapacityIndex] = useState(() => Math.max(0, TRANSPORT_CATALOG[kind].sizes.indexOf(newSite?.capacity ?? 0)));
-  const [target, setTarget] = useState(initialTarget);
+  const [kind, setKind] = useState(start);
+  const [points, setPoints] = useState<TransportPoint[]>(initial?.points ?? []);
+  const [capacityIndex, setCapacityIndex] = useState(() => Math.max(0, TRANSPORT_CATALOG[start].sizes.indexOf(initial?.capacity ?? 0)));
   const [notice, setNotice] = useState('');
-  const [drawing, setDrawing] = useState(!!start && isCorridor(start) && !!controls.geography);
-  const [replace, setReplace] = useState<number>();
+  const [editing, setEditing] = useState<RouteEdit>();
   const [hover, setHover] = useState<RouteCursor>();
-  const { selectPoint, showDraft, editRoute, update, geography } = controls;
+  const { selectPoint, selectingPoint, showDraft, editRoute, update, geography } = controls;
   const definition = TRANSPORT_CATALOG[kind];
   const corridor = isCorridor(kind) ? kind : undefined;
-  const physical = state.territorialEconomy?.resources;
-  const stateEconomy = state.territorialEconomy;
+  const Icon = strategicIcons[kind];
   const options = useMemo(() => corridor && geography ? routeOptions(state, geography, corridor) : undefined,
-    [corridor, geography, state.regionControllers, network, physical]);
+    [corridor, geography, state.playerNationId, state.regionControllers, state.nations, state.construction?.transport, state.territorialEconomy?.resources]);
   const proposal = useMemo(() => ({ transportKind: kind, points, capacity: definition.sizes[capacityIndex] ?? 0 }),
     [kind, points, capacityIndex, definition]);
-  const assessment = useMemo(() => !operations && points.length && (!drawing || points.at(-1)?.node)
+  const assessment = useMemo(() => points.length && (!editing || points.at(-1)?.node)
     ? evaluateConstruction(state, proposal, geography) : undefined,
-    [operations, drawing, proposal, geography, state.construction, stateEconomy, state.regionControllers, state.civic.cabinet, state.nations, state.currentDate]);
+    [editing, proposal, geography, state.construction, state.finance, state.territorialEconomy, state.regionControllers,
+      state.civic.cabinet, state.civic.contacts, state.nations, state.playerNationId, state.currentDate, state.enterprises]);
   const project = assessment?.project;
-  const asset = network.find(item => item.id === target);
-  const accounts = stateEconomy && latestEconomy(stateEconomy).regions;
-  const statistics = asset && !definition.line ? accounts?.[asset.points[0].regionId] : undefined;
-  const terminal = asset && statistics ? networkTerminalUse(network, asset, statistics.population, statistics.realGdp) : undefined;
 
-  const nameOf = (point: TransportPoint | undefined) => !point ? 'Por elegir'
-    : options?.anchors.find(anchor => anchor.point.node?.id === point.node?.id)?.name
-      ?? options?.corridors.find(route => route.id === point.node?.id)?.name
-      ?? stateEconomy?.regions[point.regionId]?.name ?? 'Punto geométrico';
+  const regionName = (id: string) => state.territorialEconomy?.regions[id]?.name ?? id;
+  const nameOf = (point: TransportPoint) => options?.anchors.find(anchor => anchor.point.node?.id === point.node?.id)?.name
+    ?? options?.corridors.find(route => route.id === point.node?.id)?.name ?? regionName(point.regionId);
 
-  useEffect(() => () => { selectPoint(); showDraft([]); editRoute(); }, [selectPoint, showDraft, editRoute]);
-  const pickSite = useCallback(() => selectPoint(point => {
-    if (point) setPoints([{ ...point.location, regionId: point.regionId }]);
-    setNotice(point ? '' : 'Elige un punto bajo control del país.');
-  }), [selectPoint]);
-  useEffect(() => {
-    if (start && !isCorridor(start)) pickSite();
-  }, [pickSite, start]);
-  useEffect(() => showDraft(!operations && corridor ? points : []), [showDraft, operations, corridor, points]);
-  function cancelDraft() {
-    setDrawing(false);
-    setReplace(undefined);
-    setHover(undefined);
-    setPoints([]);
+  useEffect(() => () => { selectPoint(); showDraft([]); }, [selectPoint, showDraft]);
+  useEffect(() => showDraft(corridor ? points : []), [showDraft, corridor, points]);
+
+  function pickSite() {
     setNotice('');
-    selectPoint();
+    selectPoint(point => {
+      if (point) setPoints([{ ...point.location, regionId: point.regionId }]);
+      setNotice(point ? '' : 'Elige un punto terrestre bajo control del país.');
+    });
   }
 
+  function beginRoute(replace?: number) {
+    setNotice('');
+    setEditing({ original: points, replace });
+  }
+
+  function discardDraft() {
+    setPoints([]);
+    setNotice('');
+  }
+
+  const cancelEditing = useCallback(() => {
+    if (!editing) return;
+    setPoints(editing.original);
+    setEditing(undefined);
+    setHover(undefined);
+    setNotice('');
+  }, [editing]);
+
   useEffect(() => {
-    if (!drawing || !corridor || !geography) return;
+    if (!editing || !corridor || !geography) return;
+    const { replace, original } = editing;
     const preview = (cursor: RouteCursor) => {
       const index = replace ?? points.length;
       const before = points[index - 1];
@@ -85,7 +124,7 @@ export function TransportConstruction({ state, controls, operations, focus, star
     editRoute({
       kind: corridor,
       onHover: setHover,
-      onCancel: cancelDraft,
+      onCancel: cancelEditing,
       preview,
       onPick: cursor => {
         const { error } = preview(cursor);
@@ -95,90 +134,105 @@ export function TransportConstruction({ state, controls, operations, focus, star
         }
         const point = cursor.point;
         setPoints(previous => replace === undefined ? [...previous, point] : previous.map((saved, index) => index === replace ? point : saved));
-        setReplace(undefined);
+        if (replace !== undefined) setEditing({ original });
         setHover(undefined);
         setNotice('');
       },
     });
     return () => editRoute();
-  }, [drawing, corridor, geography, points, replace, editRoute, selectPoint, state.regionControllers, state.nations, state.territorialEconomy]);
+  }, [editing, corridor, geography, points, editRoute, cancelEditing, state.regionControllers, state.nations, state.territorialEconomy]);
 
-  const toolbar = drawing && corridor ? document.getElementById('construction-route-toolbar') : null;
-  const hoverPoints = hover?.point ? replace === undefined ? [...points, hover.point] : points.map((point, index) => index === replace ? hover.point! : point) : points;
+  const toolbar = editing && corridor ? document.getElementById('construction-route-toolbar') : null;
+  const hoverPoint = hover?.point;
+  const hoverPoints = !hoverPoint ? points : editing?.replace === undefined
+    ? [...points, hoverPoint] : points.map((point, index) => index === editing.replace ? hoverPoint : point);
   const quote = corridor && toolbar ? corridorQuote(corridor, hoverPoints) : undefined;
-  return <div className="space-y-3">
-    {toolbar && quote && createPortal(<div role="region" aria-label="Edición de trazado"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded border border-mandate-accent bg-mandate-panel px-3 py-2 text-sm shadow-lg">
-      <strong>{definition.name}</strong>
-      <span>{quantity(quote.km)} km · {points.length} puntos{hoverPoints.length > 1 && ` · ${money(quote.cost)} · ${quote.months} meses base`}</span>
-      <span>{points.length ? nameOf(points[0]) : 'Selecciona el origen'}{points.length > 1 && points.at(-1)?.node ? ' → ' + nameOf(points.at(-1)) : ''}</span>
-      <span role="status">{notice || hover?.error || (hover?.name ? 'Enlace: ' + hover.name : replace !== undefined ? 'Selecciona el nuevo vértice' :
-        project ? 'Trazado válido' : assessment?.error ?? (points.length ? 'Añade vértices o elige el destino' : 'Ajuste a ciudades, vías e instalaciones'))}</span>
-      <button type="button" className={button} disabled={!points.length} onClick={() => {
-        setPoints(current => current.slice(0, -1)); setReplace(undefined); setNotice('');
-      }}>Deshacer</button>
-      <button type="button" className={button} onClick={cancelDraft}>Cancelar</button>
-      <button type="button" className={button} disabled={!project || replace !== undefined} onClick={() => {
-        setDrawing(false); setHover(undefined); setNotice('Trazado listo para confirmar.');
-      }}>Revisar trazado</button>
-    </div>, toolbar)}
-    <label className="block text-sm">Tipo de infraestructura <select aria-label="Tipo de infraestructura" className="bg-mandate-canvas" value={kind} onChange={event => {
-      setKind(event.target.value as TransportKind); setCapacityIndex(0); setTarget(''); cancelDraft();
-    }}>
-      {Object.entries(TRANSPORT_CATALOG).map(([id, item]) => <option value={id} key={id}>{item.name}</option>)}
-    </select></label>
-    {operations ? <>
-      <label className="block text-sm">Infraestructura <select aria-label="Infraestructura existente" className="bg-mandate-canvas" value={target} onChange={event => setTarget(event.target.value)}>
-        <option value="">Selecciona un tramo o emplazamiento</option>
-        {network.filter(item => item.kind === kind).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select></label>
-      {asset && <>
-        <p>{quantity(corridor ? routeKm(asset.points) : asset.capacity)} {definition.unit} · Nivel {asset.level} · Conservación {quantity(asset.condition * 100)} % · {asset.status}</p>
-        <p>Acceso regional {quantity(100 * transportAccess(network, asset.points[0].regionId, accounts, physical?.current.facilities))} %</p>
-        {terminal && <p>Utilización simulada {quantity(terminal.served)} de {quantity(terminal.capacity)} {definition.unit} · Demanda {quantity(terminal.demand)}</p>}
-        {controls.openTransport && <button type="button" className="civic-link" onClick={() => controls.openTransport?.(asset.id)}>Ver ficha de la infraestructura</button>}
-        {operation?.transportId === asset.id && <ConstructionEstimate state={state} assessment={evaluateConstruction(state, operation, geography)} />}
-        <div className="flex flex-wrap gap-2">
-          {(['ampliar', 'modernizar', 'rehabilitar', 'desmantelar'] as const).map(action => <button key={action} type="button" className={button}
-            disabled={!evaluateConstruction(state, { action, transportId: asset.id }, geography).project}
-            onClick={() => update(current => proposeConstruction(current, { action, transportId: asset.id }, geography))}>{action}</button>)}
-          {asset.status !== 'cerrada' && <>
-            <button type="button" className={button} onClick={() => update(current => setTransportOperation(current, asset.id, asset.status === 'operativa' ? 'inactiva' : 'operativa'))}>
-              {asset.status === 'operativa' ? 'Suspender actividad' : 'Reactivar'}</button>
-            <button type="button" className={button} onClick={() => update(current => setTransportOperation(current, asset.id, 'cerrada'))}>Clausurar</button>
-          </>}
+  const site = !corridor ? points[0] : undefined;
+  const label = strategicLabel(kind);
+
+  return <>
+    {toolbar && quote && editing && createPortal(<div role="region" aria-label="Edición de trazado" data-map-ui="true"
+      className="treasury-surface construction-route-toolbar">
+      <div className="construction-route-caption">
+        <Route size={20} aria-hidden="true" />
+        <div>
+          <strong>{label}</strong>
+          <p>
+            <Explain title="Avance del trazado" content={<span className="tooltip-copy">Los puntos son los ya fijados en el mapa. Longitud y cotización de referencia incluyen la previsualización bajo el cursor cuando está disponible.</span>}>
+              {quantity(quote.km)} km · {points.length} {points.length === 1 ? 'punto' : 'puntos'}
+              {hoverPoints.length > 1 && ` · ${money(quote.cost)} · ${quote.months} meses de referencia`}
+            </Explain>
+          </p>
+          {points.length > 0 && <p>{nameOf(points[0])}{points.length > 1 && points.at(-1)?.node ? ' → ' + nameOf(points[points.length - 1]) : ''}</p>}
         </div>
-      </>}
-    </> : <>
-      {!corridor && <label className="block text-sm">Capacidad <select className="bg-mandate-canvas" value={capacityIndex}
-        onChange={event => setCapacityIndex(Number(event.target.value))}>
-        {definition.sizes.map((value, index) => <option key={value} value={index}>{quantity(value)} {definition.unit}</option>)}
-      </select></label>}
-      <div className="flex flex-wrap gap-2">
-        {corridor ? <button type="button" className={button} disabled={!geography} onClick={() => { setNotice(''); setDrawing(true); }}>
-          {points.length ? 'Editar trazado' : 'Trazar en el mapa'}</button>
-          : <button type="button" className={button} onClick={pickSite}>Elegir emplazamiento</button>}
-        {!!points.length && <button type="button" className={button} onClick={cancelDraft}>Descartar borrador</button>}
       </div>
-      {corridor && !!points.length && <ol className="space-y-1">
-        {points.map((point, index) => <li key={index} className="flex flex-wrap items-center gap-2">
-          <span>{index === 0 ? 'Origen' : index === points.length - 1 ? 'Destino' : point.node ? 'Enlace' : 'Vértice'} · {nameOf(point)}</span>
-          <button type="button" className={button} aria-label={'Mover punto ' + (index + 1)} onClick={() => {
-            setReplace(index); setDrawing(true); setNotice('');
-          }}>Mover</button>
-          <button type="button" className={button} aria-label={'Quitar punto ' + (index + 1)} onClick={() => setPoints(current => current.filter((_, n) => n !== index))}>Quitar</button>
-        </li>)}
-      </ol>}
-      {assessment?.error && <p className="text-sm text-mandate-muted">{assessment.error}</p>}
-      {project && assessment && <>
-        <ConstructionEstimate state={state} assessment={assessment} />
-        <button type="button" className={button} disabled={!canExerciseExecutive(state)} onClick={() => {
+      <p className="construction-route-status" role="status">{notice || hover?.error || (hover?.name ? 'Enlace · ' + hover.name
+        : editing.replace !== undefined ? 'Selecciona el nuevo vértice'
+          : project ? 'Trazado válido' : assessment?.error ?? (points.length ? 'Añade vértices o elige el destino' : 'Selecciona el nodo de origen'))}</p>
+      <div className="treasury-actions">
+        <button type="button" className="treasury-action" disabled={!points.length || editing.replace !== undefined} onClick={() => {
+          setPoints(current => current.slice(0, -1)); setNotice('');
+        }}><Undo2 size={15} aria-hidden="true" /> Deshacer</button>
+        <button type="button" className="treasury-action" onClick={cancelEditing}>Cancelar edición</button>
+        <button type="button" className="treasury-action treasury-primary" disabled={!project || editing.replace !== undefined} onClick={() => {
+          setEditing(undefined); setHover(undefined); setNotice('');
+        }}>Revisar trazado</button>
+      </div>
+    </div>, toolbar)}
+
+    <TreasuryDialog title={label} subtitle="Construcción estratégica" icon={Icon} closeLabel="Cerrar evaluación estratégica"
+      onClose={close} suspended={!!editing || selectingPoint} className="construction-dialog"
+      footer={<>
+        <button type="button" className="treasury-action treasury-action-quiet" onClick={close}>Cerrar</button>
+        <button type="button" className="treasury-action treasury-primary" disabled={!project || !canExerciseExecutive(state)} onClick={() => {
           update(current => proposeConstruction(current, proposal, geography));
-          setPoints([]); setNotice('Proyecto aprobado.');
+          close();
         }}>Aprobar proyecto</button>
-      </>}
-      {notice && <p role="status">{notice}</p>}
-    </>}
-    {showProjects && <ConstructionProjects state={state} update={update} ministry="transporte" focusedId={focus?.projectId} />}
-  </div>;
+      </>}>
+      <div className="construction-controls">
+        <label>Tipo de infraestructura <select value={kind} onChange={event => {
+          setKind(event.target.value as TransportKind); setCapacityIndex(0); discardDraft();
+        }}>
+          {strategicKinds.map(id => <option value={id} key={id}>{strategicLabel(id)}</option>)}
+        </select></label>
+        {!corridor && <label>Capacidad propuesta <select value={capacityIndex} onChange={event => setCapacityIndex(Number(event.target.value))}>
+          {definition.sizes.map((value, index) => <option key={value} value={index}>{quantity(value)} {definition.unit}</option>)}
+        </select></label>}
+      </div>
+      <section className="construction-location">
+        <div className="construction-location-heading">
+          <h3>{corridor ? <Route size={17} aria-hidden="true" /> : <MapPin size={17} aria-hidden="true" />}{corridor ? 'Trazado' : 'Emplazamiento'}</h3>
+          {points.length > 0 && <button type="button" className="treasury-link construction-action-danger" onClick={discardDraft}>
+            <Trash2 size={14} aria-hidden="true" /> Descartar borrador
+          </button>}
+        </div>
+        {site && <dl className="construction-detail-values">
+          <ConstructionMetric label="Punto elegido" explanation="Región y coordenadas del punto seleccionado en el mapa. El motor comprueba su validez para este tipo de infraestructura.">
+            {regionName(site.regionId)} · {site.lat.toFixed(3)}, {site.lon.toFixed(3)}
+          </ConstructionMetric>
+        </dl>}
+        {corridor && points.length > 0 && <>
+          <p className="construction-note"><Explain title="Longitud del trazado" content={<span className="tooltip-copy">Suma de las distancias geográficas de los tramos entre los puntos fijados.</span>}>
+            {quantity(routeKm(points))} km · {points.length} {points.length === 1 ? 'punto' : 'puntos'}
+          </Explain></p>
+          <ol className="construction-route-points">
+            {points.map((point, index) => <li key={index}>
+              <span><small>{index === 0 ? 'Origen' : index === points.length - 1 ? 'Destino' : point.node ? 'Enlace' : 'Vértice'}</small>{nameOf(point)}</span>
+              <button type="button" className="treasury-action" aria-label={'Mover punto ' + (index + 1)} onClick={() => beginRoute(index)} disabled={!geography}>Mover</button>
+              <button type="button" className="treasury-action construction-action-danger" aria-label={'Quitar punto ' + (index + 1)}
+                onClick={() => setPoints(current => current.filter((_, n) => n !== index))}>Quitar</button>
+            </li>)}
+          </ol>
+        </>}
+        <button type="button" className="treasury-action" disabled={!!corridor && !geography} onClick={() => corridor ? beginRoute() : pickSite()}>
+          {corridor ? <Pencil size={15} aria-hidden="true" /> : <MapPin size={15} aria-hidden="true" />}
+          {corridor ? points.length ? 'Editar trazado' : 'Trazar en el mapa' : site ? 'Cambiar emplazamiento' : 'Elegir emplazamiento'}
+        </button>
+        {(notice || assessment?.error) && <p className="construction-note" data-tone="risk" role="status">{notice || assessment?.error}</p>}
+      </section>
+      {project && assessment && <ConstructionAssessment state={state} assessment={assessment}
+        investmentBasis={corridor ? 'La cotización utiliza la longitud, el coste unitario y la complejidad del trazado que calcula el motor.'
+          : 'La cotización utiliza la capacidad propuesta y el coste de referencia por unidad de capacidad.'} />}
+    </TreasuryDialog>
+  </>;
 }

@@ -21,7 +21,9 @@ import './ministryPortfolio.css';
 import { ConstructionPanel, type ConstructionControls, type ConstructionFocus } from './ConstructionPanel';
 import { MinistryBusinesses, type BusinessNavigation } from './EnterprisePanels';
 import { ACTIVITIES, ACTIVITY_BY_ID } from '../game/economy/activities';
-import { TransportConstruction } from './TransportConstruction';
+import { TransportStrategicChoices } from './TransportConstruction';
+import { TransportOperations } from './TransportOperations';
+import { ConstructionProjects } from './ConstructionProjects';
 import { LawDossier } from './LawDossier';
 import { TreasuryWindow } from './TreasuryWindow';
 import { TransportWindow } from './TransportWindow';
@@ -304,8 +306,12 @@ function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusLawId, onPic
               <physical.Panel territorial={state.territorialEconomy} navigation={physicalNavigation} />}
             {(tab === 'construccion' || tab === 'operaciones') && ministryId === 'industria' && constructionControls &&
               <ConstructionPanel state={state} controls={constructionControls} operations={tab === 'operaciones'} focus={constructionFocus} />}
-            {(tab === 'construccion' || tab === 'operaciones') && ministryId === 'transporte' && constructionControls &&
-              <TransportConstruction state={state} controls={constructionControls} operations={tab === 'operaciones'} focus={constructionFocus} />}
+            {(tab === 'construccion' || tab === 'operaciones') && ministryId === 'transporte' && constructionControls && <>
+              {tab === 'operaciones'
+                ? <TransportOperations state={state} controls={constructionControls} focus={constructionFocus} />
+                : <TransportStrategicChoices state={state} controls={constructionControls} focus={constructionFocus} />}
+              <ConstructionProjects state={state} update={constructionControls.update} ministry="transporte" focusedId={constructionFocus?.projectId} />
+            </>}
             {(tab === 'construccion' || tab === 'operaciones') && (ministryId !== 'industria' && ministryId !== 'transporte' || !constructionControls) && <>
               <h3>{tab === 'construccion' ? 'Obras registradas' : 'Operaciones registradas'}</h3>
               {activityRows.length ? <ul className="portfolio-activity">

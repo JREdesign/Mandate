@@ -92,7 +92,7 @@ La capa **Ciudades** incluye las capitales provinciales españolas bajo control 
 
 ## Recursos, energía y medio ambiente
 
-Industria y Transporte incluyen proyectos y actuaciones en **Construcción** y **Operaciones**. Para una vía se abre una barra de edición sobre el mapa con longitud, coste, duración, nodos y validez. Se puede deshacer, cancelar y volver a revisar la obra en la cartera. La aprobación ocurre desde la evaluación final. La botonera controla las capas de obras y de transporte. [Construcción](construccion-infraestructuras.md)
+Industria y Transporte incluyen proyectos y actuaciones de construcción y operación. En Transporte, cada modalidad estratégica abre una ventana movible. Al editar una vía queda disponible el mapa y aparece una barra con longitud, coste, plazo de referencia, nodos y validez. **Revisar trazado** lleva a la evaluación, y **Cancelar edición** o Esc recuperan el trazado previo. La selección de un emplazamiento devuelve al jugador a esa misma ventana después de elegir o cancelar. La botonera controla las capas de obras y de transporte. [Construcción](construccion-infraestructuras.md)
 
 Los iconos cuadrados azul oscuro identifican aeropuertos con un avión y puertos con un ancla. Las autovías usan una calzada con mediana y la alta velocidad usa raíles con traviesas. Pulsar sobre un corredor o terminal abre una ficha movible del estilo de las instalaciones. Si coinciden varios trazados, el mapa permite elegir el que se quiere consultar.
 
@@ -155,7 +155,11 @@ El acceso a una ley se resuelve por su identificador. El catálogo centralizado 
 
 **Ministerios → Transporte** usa la cabecera de Hacienda y presenta cuatro pestañas. **Resumen** reúne cuentas propias, evolución y previsión. **Legislación** usa la ficha compartida con controles numéricos o de opciones, hemiciclo, sociedad y expediente. **Presupuestos** abre una ficha movible por área con una barra segmentada, marcador vigente, controles de ajuste y coste anual. El importe aumenta en rojo y el ahorro se muestra en verde. La valoración del servicio utiliza sus propios colores y flechas.
 
-**Construcción** reúne las ampliaciones ordinarias por objetivo, los accesos directos al trazado o al emplazamiento estratégico y el botón **Operaciones de infraestructuras**. El directorio territorial conserva los grupos plegados. Las fichas nacionales y regionales muestran el inventario ordinario y sus cortes anuales. [Transporte](transporte.md)
+**Construcción** alinea los cinco accesos estratégicos con icono, nombre e inventario nacional. **Operaciones de infraestructuras** tiene un subtítulo propio con los selectores y las acciones del activo elegido. Bajo los objetivos agregados, cada obra muestra el estado, el progreso físico, el coste aprobado, el gasto ejecutado y su calendario. Suspender y cancelar se distinguen de reanudar. Las fichas nacionales y regionales muestran el inventario ordinario y sus cortes anuales. [Transporte](transporte.md)
+
+### Evaluación de obras
+
+Las ventanas de construcción agregada y estratégica comparten una banda de inversión con duración estimada, finalización prevista y plazo de referencia. Los controles de objetivo, emplazamiento o trazado aparecen antes de la evaluación. A continuación se consultan cuadrillas disponibles frente a necesarias, insumos de ejecución, capacidad para avanzar y costes recurrentes. Las conexiones y el reparto territorial aparecen cuando la actuación tiene esos datos. Los tooltips explican factores, periodos y unidades sin ampliar permanentemente el panel. [Patrón de construcción](construccion-infraestructuras.md#patrón-visual-de-evaluación)
 
 ### Ficha legislativa del IVA
 

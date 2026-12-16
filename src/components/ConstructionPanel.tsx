@@ -7,12 +7,14 @@ import { RESOURCES } from '../game/resources/catalog';
 import type { TransportPoint } from '../game/transportInfrastructure';
 import type { TransportGeography } from '../game/transportGeography';
 import type { RouteEditor } from './routeEditing';
-import { ConstructionEstimate, ConstructionProjects, constructionButton as button } from './ConstructionEstimate';
+import { ConstructionEstimate, constructionButton as button } from './ConstructionEstimate';
+import { ConstructionProjects } from './ConstructionProjects';
 
 type Point = { regionId: string; location: Location & { coastal?: boolean } } | null;
 export interface ConstructionControls {
   update: Dispatch<SetStateAction<GameState>>;
   selectPoint: (callback?: (point: Point) => void) => void;
+  selectingPoint: boolean;
   showDraft: (points: TransportPoint[]) => void;
   editRoute: (editor?: RouteEditor) => void;
   geography?: TransportGeography;

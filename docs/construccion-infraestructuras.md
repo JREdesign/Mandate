@@ -56,13 +56,24 @@ La aprobación, un retraso sostenido y la entrega activan repercusiones entre 24
 
 ## Interfaz y límites
 
-Industria tiene directorios en **Construcción** y **Operaciones**. Transporte reúne en **Construcción** los objetivos agregados, las obras estratégicas y el acceso a **Operaciones de infraestructuras**. **Indicadores → Obras públicas** agrupa los proyectos de todas las carteras, con filtros, estado, progreso, gasto, fechas y enlaces a expedientes y cobertura. Las fichas de infraestructura permiten localizar la entidad y abrir sus operaciones. Las fichas regionales incluyen terminales, trazados, redes ordinarias, instalaciones localizadas de energía y gran industria y obras abiertas. Los inventarios conservan un corte anual.
+Industria tiene directorios en **Construcción** y **Operaciones**. Transporte reúne en **Construcción** los objetivos agregados, los accesos a la evaluación estratégica y la sección visible de **Operaciones de infraestructuras**. Su lista de obras distingue estado, avance físico, coste aprobado, pagos y calendario, con detalle por frente y abastecimiento. **Indicadores → Obras públicas** agrupa los proyectos de todas las carteras, con filtros, estado, progreso, gasto, fechas y enlaces a expedientes y cobertura. Las fichas de infraestructura permiten localizar la entidad y abrir sus operaciones. Las fichas regionales incluyen terminales, trazados, redes ordinarias, instalaciones localizadas de energía y gran industria y obras abiertas. Los inventarios conservan un corte anual.
 
-En edición el jugador sigue desplazando y acercando el mapa. La línea provisional muestra el siguiente tramo y señala errores y enlaces. El ajuste visual toma el zoom en cuenta y conserva la referencia del nodo. Se pueden deshacer, mover y quitar puntos; Escape descarta el borrador. El regreso a la cartera permite revisar la evaluación íntegra y confirmar la obra.
+Durante la edición se puede desplazar y acercar el mapa. La línea provisional muestra el siguiente tramo y señala errores y enlaces. El ajuste visual toma el zoom en cuenta y conserva la referencia del nodo. Se pueden deshacer, mover y quitar puntos. **Revisar trazado** abre de nuevo la evaluación estratégica con el trazado resultante. Esc o **Cancelar edición** restauran el trazado previo a esa edición. **Descartar borrador** borra la selección de la evaluación. Al elegir un emplazamiento, el punto y la capacidad se conservan en el borrador hasta confirmarlo o descartarlo.
 
 Se muestrea toda la línea geodésica con celdas de hasta 1,2 km. El atlas provincial permite comprobar el control y estimar el reparto del trabajo. Para la consulta territorial, los trazados anteriores sin un reparto guardado se muestrean al consultar el atlas y conservan sus vértices. El modelo de validación tolera pequeños huecos e introduce un margen portuario en su extremo. Rechaza tramos de menos de un metro, cruces ilícitos detectados en el recorrido, duplicaciones y retrocesos. Los grandes puentes, túneles, relieve, urbanismo y espacios protegidos están pendientes. Los antiguos trazados de campaña conservan geometría y progreso. Los vértices antiguos sin referencia explícita no habilitan acceso por proximidad. Las vías y ferrocarriles ordinarios se representan con la alternativa agregada de cada modo.
 
 La conservación afecta al servicio y la rehabilitación la recupera. El presupuesto de mantenimiento de Transporte modula gradualmente la calidad de la red. El inventario entregado incrementa la necesidad de conservación a partir del periodo siguiente. Los materiales y combustibles de la obra tienen huella en el balance físico. El consumo operativo de transporte forma parte de sus actividades existentes. La conservación periódica por activo, la ocupación de suelo y la logística detallada siguen pendientes. [Transporte](transporte.md#construcción-e-inventario)
+
+### Patrón visual de evaluación
+
+`ConstructionAssessment` recibe la evaluación de `evaluateConstruction` y los nombres territoriales de la campaña. Las ventanas colocan sus controles propios antes de la evaluación y gestionan la autorización y el descarte fuera del componente. El patrón disponible en Transporte reúne:
+
+- Inversión inicial, plazo de referencia, duración estimada y fecha prevista. Los importes inferiores a 0,1 millones se muestran en USD para conservar su sentido.
+- Personas-mes totales y cuadrillas disponibles y necesarias por cualificación. Los materiales y la electricidad de ejecución muestran cantidad total y unidad.
+- Capacidad de gestión, cobertura de tesorería y previsiones de insumos. La evaluación expone las coberturas de material y electricidad del mismo balance y aplica su mínimo al ritmo, tal como en el cálculo común. Las previsiones cambian con el balance y la ejecución efectiva depende de las entregas.
+- Conexiones del corredor y reparto territorial, si están disponibles. Los costes anuales de conservación y operación se muestran por separado cuando el motor los estima.
+
+Las carteras futuras pueden aportar su propio control y reutilizar el mismo patrón cuando dispongan de una evaluación del motor. El detalle de Industria permanece en la consulta compacta.
 
 ## Compromisos y pagos
 
@@ -82,4 +93,4 @@ En un ensayo de 240 cierres mensuales con semilla 42, la autovía Zaragoza–Hue
 
 - `construction.ts`, `constructionWork.ts`, `transportInfrastructure.ts`, `transportGeography.ts` y `transportNetwork.ts` comparten la evaluación, las reglas de ejecución, el catálogo, la validación y la topología.
 - `economy/model.ts`, `resources/model.ts` y `legislation.ts` integran el cierre y sus efectos. `simulation.ts` y `initiatives.ts` revisan los resultados al cambiar de mes.
-- `ConstructionPanel.tsx`, `TransportConstruction.tsx`, `ConstructionEstimate.tsx`, `routeEditing.ts` y `WorldMap.tsx` componen la planificación, la evaluación y el mapa.
+- `ConstructionPanel.tsx`, `TransportWorks.tsx`, `TransportConstruction.tsx`, `TransportOperations.tsx`, `routeEditing.ts` y `WorldMap.tsx` componen la planificación y el mapa. `ConstructionAssessment.tsx` presenta la evaluación compartida y `ConstructionProjects.tsx` muestra los expedientes.

@@ -71,6 +71,33 @@ test('scarce copper is assigned at most once and other inputs are consumed in th
   assert.ok(Math.abs((both.current.constructionMaterials[request.regionId] ?? 0) - 2_500 * delivered.primera) < 1e-8);
 });
 
+test('construction assessment exposes the two supply constraints without changing the limiting rate', () => {
+  const state = structuredClone(start());
+  const record = latestResources(physical(state));
+  const copper = record.materials.cobre;
+  assert.ok(copper);
+  for (const id of ['aridos', 'derivados'] as const) {
+    const balance = record.materials[id];
+    if (balance) Object.assign(balance, { unused: 1e10, exports: 0 });
+  }
+  Object.assign(copper, { unused: 0, exports: 0, imports: 0, demand: 100, served: 72 });
+  Object.assign(record.power, { unused: 0, exports: 0, imports: 0, demand: 100, served: 45 });
+  const first = evaluateConstruction(state, solar);
+  assert.ok(first.work);
+  assert.deepEqual(first.work.supply, { from: record.from, to: record.to, materials: .72, electricity: .45 });
+  assert.equal(first.work.materialSupply, .45);
+  const unservedRate = Math.min(...first.work.fronts.map(front => front.rate));
+  assert.ok(unservedRate > 0);
+  assert.equal(first.work.rate, unservedRate * .45);
+
+  record.power.served = 100;
+  const second = evaluateConstruction(state, solar);
+  assert.ok(second.work);
+  assert.equal(second.work.supply?.electricity, 1);
+  assert.equal(second.work.materialSupply, .72);
+  assert.equal(second.work.rate, unservedRate * .72);
+});
+
 test('zero funding and suspensions preserve progress and never create debt', () => {
   const initial = proposeConstruction(start(), solar);
   const state = { ...initial, nations: { ...initial.nations, '724': { ...initial.nations['724'], treasury: 0 } } };

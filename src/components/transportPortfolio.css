@@ -2,7 +2,7 @@
 .transport-section { margin-block: .7rem 1.15rem; }
 .transport-section :is(h3, h4) > svg { display: inline-block; vertical-align: middle; color: var(--treasury-gold); }
 .transport-caption { color: var(--treasury-muted, var(--color-mandate-muted)); font-size: .79rem; margin-block: .32rem; }
-.transport-section select, .transport-inventory select, .transport-objective-input input {
+.transport-inventory select {
   background: #182934; color: inherit; border: 1px solid #536474; padding: .3rem .48rem; border-radius: 2px;
 }
 .transport-rings {
@@ -56,12 +56,7 @@
 }
 .transport-budget-dialog .law-consequences { margin-block: .65rem; }
 .transport-budget-dialog .law-consequence-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
-.transport-strategic { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .4rem; }
-.transport-strategic li { display: grid; align-content: start; text-align: center; gap: .32rem; min-inline-size: 0; color: var(--treasury-muted); font-size: .76rem; }
-.transport-strategic button { justify-content: center; line-height: 1.15; block-size: 100%; }
-.transport-strategic-editor { margin-block: .65rem; padding: .65rem; background: var(--treasury-field); border: 1px solid var(--treasury-line); }
+.transport-operations-section { padding-block-start: .8rem; border-block-start: 1px solid #536474; }
 .transport-goals th, .transport-goals td { padding: .44rem .3rem; }
 .transport-goals th svg { display: inline; vertical-align: middle; color: var(--treasury-gold); }
 .transport-goals td .treasury-action { white-space: nowrap; }
-.transport-objective-input { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-block: .85rem; }
-.transport-objective-input input { inline-size: 10rem; }

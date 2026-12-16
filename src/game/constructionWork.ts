@@ -205,18 +205,23 @@ export function estimateConstructionWork(state: GameState, project: Construction
     return Math.max(0, Math.min(1, unused || exports ? (unused + exports) / needed
       : demand > 0 ? Math.min(served / demand, imports > 0 ? .8 : 1) : 1));
   };
-  const materialSupply = !record ? 0 : Math.min(coverage(requirement.electricity, record.power.unused, record.power.exports,
-    record.power.imports, record.power.demand, record.power.served), ...(['aridos', 'derivados', 'cobre'] as const).map(id => {
-    const needed = requirement.inputs[id];
-    const flow = record.materials[id];
-    return flow ? coverage(needed, flow.unused, flow.exports, flow.imports, flow.demand, flow.served) : 1;
-  }));
+  const supply = record && {
+    from: record.from,
+    to: record.to,
+    electricity: coverage(requirement.electricity, record.power.unused, record.power.exports,
+      record.power.imports, record.power.demand, record.power.served),
+    materials: Math.min(...(['aridos', 'derivados', 'cobre'] as const).map(id => {
+      const flow = record.materials[id];
+      return flow ? coverage(requirement.inputs[id], flow.unused, flow.exports, flow.imports, flow.demand, flow.served) : 1;
+    })),
+  };
+  const materialSupply = supply ? Math.min(supply.electricity, supply.materials) : 0;
   const potential = Math.min(...allocation.fronts.map(f=>f.rate))*materialSupply;
   const committed = (state.construction?.projects ?? []).filter(item => isOpenProject(item) && item.status !== 'suspendido')
     .reduce((sum, item) => sum + item.cost - item.spent, 0);
   const fundingCoverage = Math.max(0, Math.min(1, (state.nations[state.playerNationId]?.treasury ?? 0) / (committed + project.cost)));
   const rate=fundingCoverage<1 && !project.sponsorCompanyId ? 0 : potential;
-  return { ...allocation, materialSupply, fundingCoverage, rate, months: rate > 1e-8 ? Math.ceil(1 / rate) : undefined };
+  return { ...allocation, materialSupply, supply, fundingCoverage, rate, months: rate > 1e-8 ? Math.ceil(1 / rate) : undefined };
 }
 
 export function settleFronts(project:ConstructionProject,allocation:WorkAllocation,supply:Record<string,number>) {
