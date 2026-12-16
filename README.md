@@ -17,6 +17,7 @@ Ejecuta `npm run clean` y `npm run build` para regenerar `dist/`. El comando de 
 ## Documentación
 
 - [Directrices de desarrollo](AGENTS.md)
+- [Handoff de colaboración y continuidad](docs/handoff.md) · metodología con ChatGPT y Codex, estado revisado y contexto para nuevas conversaciones.
 - [Visión de Mandate](docs/vision.md) y [principios de diseño](docs/principios-diseno.md)
 - [Arquitectura técnica](docs/arquitectura.md) y [modelo de simulación](docs/simulacion.md)
 - [Interfaz y navegación](docs/interfaz.md)

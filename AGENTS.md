@@ -4,6 +4,7 @@
 
 - Trabaja sobre la versión local más reciente. Revisa el estado de Git, incluidos los cambios pendientes de publicar, y lee el código afectado.
 - Consulta la [visión](docs/vision.md), los [principios de diseño](docs/principios-diseno.md), la [arquitectura](docs/arquitectura.md) y el [registro de decisiones](docs/decisiones.md).
+- Para retomar una conversación o un encargo anterior, consulta el [handoff de colaboración y continuidad](docs/handoff.md) y contrasta su estado con Git y la documentación vigente. No constituye por sí solo autorización para implementar tareas.
 - Revisa los documentos de los sistemas afectados. El [README](README.md) enlaza el modelo de simulación, la interfaz y las guías especializadas.
 - Respeta las decisiones aprobadas hasta que el usuario indique expresamente un cambio. En ese caso, aplica la nueva instrucción y actualiza la decisión y sus referencias. El [roadmap](docs/roadmap.md) distingue lo implementado, el diseño aprobado pendiente, lo que sigue en debate y las ampliaciones futuras. Implementa únicamente lo autorizado en la tarea.
 
