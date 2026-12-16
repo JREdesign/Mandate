@@ -50,6 +50,7 @@ No se debe trasladar todo el documento a un único prompt de implementación. Co
 25. [Interacciones según el interlocutor y financiación](#25-interacciones-según-el-interlocutor-y-financiación)
 26. [Valoración política de la gestión sostenida](#26-valoración-política-de-la-gestión-sostenida)
 27. [Independencia tecnológica y mantenimiento](#27-independencia-tecnológica-y-mantenimiento)
+28. [Escenarios procedurales, capacidades militares y consecuencias territoriales](#28-escenarios-procedurales-capacidades-militares-y-consecuencias-territoriales)
 
 ---
 
@@ -1116,6 +1117,76 @@ La repercusión inicial es moderada; los problemas moderados conservan un límit
 ## 27. Independencia tecnológica y mantenimiento
 
 **Acordado.** El juego no utilizará APIs externas de inteligencia artificial en ejecución. Codex y otras herramientas de IA pueden asistir en el desarrollo sin convertirse en dependencias del juego. La auditoría `6cdf317` retiró restos de Gemini y simplificó la compilación, preservando los recursos cartográficos y las banderas del repositorio. La compatibilidad con otros entornos de desarrollo deberá comprobarse cuando se utilicen. [D-146](decisiones.md) · [Arquitectura](arquitectura.md#tecnologías-y-estructura).
+
+## 28. Escenarios procedurales, capacidades militares y consecuencias territoriales
+
+**Acordado conceptualmente el 16 de diciembre de 2026. Diseño futuro, no implementado ni autorizado como parte del encargo de Transporte.** Jorge está desarrollando por separado un pequeño wargame 2D capaz de recibir datos estructurados y generar escenarios procedurales. Su posible integración ampliaría la dimensión militar y de seguridad interior de Mandate sin convertir toda la campaña en un wargame. No se han recibido ni inspeccionado las fuentes de esa herramienta, por lo que su arquitectura, rendimiento, compatibilidad y alcance efectivo deberán verificarse antes de integrarla.
+
+### 28.1. Escala estratégica y escenas opcionales
+
+Mandate conserva el mapa general, el reloj de campaña, las relaciones internacionales, el territorio, las personas y las decisiones de gobierno. Cuando las circunstancias de un conflicto produzcan un enfrentamiento, podrá abrirse una escena 2D independiente, contextualizada por la situación de la campaña. El jugador podrá participar en la resolución o delegarla; ninguna batalla táctica será obligatoria para continuar gobernando.
+
+El desplazamiento de ejércitos por el mapa general, la organización de las fuerzas, la duración de las operaciones y las condiciones de inicio y finalización de enfrentamientos quedan pendientes de diseño. No se adopta todavía un modelo de movimiento por provincias, rutas, frentes o casillas, ni se impone el nivel de detalle de otro videojuego.
+
+### 28.2. Intercambio de datos y generación procedural
+
+**Acordado:** generar escenarios a partir de las condiciones de la partida. Por ejemplo, un enfrentamiento ocurrido en una provincia montañosa podrá generar un entorno montañoso procedural y representar las fuerzas participantes y sus características, en vez de utilizar un escenario genérico sin relación con el territorio.
+
+**Propuesta de arquitectura:** Mandate entrega una descripción JSON con identificador de escena, contexto territorial, semilla, participantes y capacidades efectivas. El motor 2D interpreta esos datos y devuelve un resultado estructurado, tanto si se juega la escena como si se resuelve automáticamente. La semilla permitiría reproducir el escenario; el intercambio no exige una copia exacta del territorio real.
+
+La descripción podrá incluir terreno, vegetación, urbanización, condiciones ambientales y datos agregados de las fuerzas, su tecnología, moral, preparación y mandos. El detalle visual de unidades, uniformes, vehículos y entorno reflejará los datos que la simulación permita representar. Quedan pendientes el formato definitivo, el catálogo gráfico, las escalas espaciales y temporales y las reglas de resolución.
+
+La resolución automática tendrá en cuenta las capacidades y circunstancias de ambos participantes. Como criterio de diseño, evitar que la participación manual sea un requisito para obtener resultados razonables. Mandate seguirá siendo la fuente de verdad de la campaña; validar y aplicar cada resultado una sola vez, conservar las identidades y reconciliar los recursos participantes. No crear un segundo estado nacional independiente en el minijuego.
+
+### 28.3. Seguridad interior y crisis institucionales
+
+**Acordado conceptualmente:** estudiar la reutilización del generador de escenarios 2D para crisis de seguridad interior. Una crisis urbana grave podrá tener representación visual e interactiva opcional, con una resolución automática alternativa. Los resultados podrán afectar a la estabilidad, la seguridad de las personas, los daños materiales y la continuidad institucional.
+
+Distinguir manifestaciones pacíficas, disturbios violentos e insurrecciones. Una protesta o una baja popularidad no implican automáticamente violencia ni un enfrentamiento. Las escenas de seguridad interior tendrán reglas propias y podrán representar de manera abstracta la protección de civiles, la desescalada, las consecuencias humanas y el estado de las instituciones. La pérdida de control de una sede institucional podrá constituir un resultado narrativo y político de una crisis, sin equipararse automáticamente con la caída del Gobierno ni convertir la escena en una recreación operativa de la toma de edificios reales. Conectar con el marco constitucional y con las secciones 18 y 22; quedan pendientes las condiciones concretas de crisis, resolución y continuidad de partida.
+
+### 28.4. Presupuestos, investigación y capacidades efectivas
+
+**Acordado:** los escenarios deben reflejar las capacidades que los países han desarrollado a lo largo de la campaña. La cantidad de efectivos, la preparación, la tecnología, la moral y la condición del material tendrán relación con la gestión previa de los ministerios. No generar fuerzas independientes de la simulación estratégica ni conceder fuerza instantánea por aumentar un presupuesto.
+
+Ámbitos de integración candidatos:
+
+| Sistema | Relación con las capacidades de campaña |
+| --- | --- |
+| Defensa | Dotación de efectivos, formación, modernización, conservación y condiciones del personal. |
+| Interior | Dotación, preparación y recursos de los servicios de seguridad, con reglas y objetivos civiles propios. |
+| Ciencia | Investigación y desarrollo tecnológico, con efectos también en otros sectores civiles. |
+| Industria | Capacidad de producir, adquirir y reponer equipamiento mediante los balances correspondientes. |
+| Transporte | Infraestructuras y disponibilidad logística agregada. |
+| Sanidad | Capacidad asistencial y consecuencias humanas de los conflictos. |
+| Hacienda | Costes, financiación y compromisos registrados en las cuentas públicas. |
+
+Distinguir investigación, disponibilidad tecnológica, producción o adquisición e incorporación efectiva. La investigación por sí sola no entrega material ni la aprobación de un presupuesto produce automáticamente efectivos entrenados. Reutilizar el sistema de presupuestos por áreas y la valoración de resultados sostenidos cuando proceda. No fijar todavía partidas militares concretas, costes, árboles tecnológicos ni multiplicadores de combate. La inversión militar tiene costes de oportunidad frente a otros servicios; ninguna prioridad presupuestaria garantiza el éxito de la campaña.
+
+### 28.5. Evolución militar del resto del mundo
+
+**Acordado:** aplicar la simulación asimétrica también al desarrollo militar. Los países no jugables mantendrán capacidades agregadas que evolucionen durante las décadas de campaña, en función de su economía, ciencia, prioridades y circunstancias. Su tecnología y sus fuerzas no permanecerán congeladas en los valores del escenario inicial.
+
+Como propuesta inicial, conservar magnitudes compactas de gasto militar, efectivos y reservas, tecnología, equipamiento, preparación, moral, capacidad logística e industrial. No simular todas sus unidades, presupuestos detallados o escenas tácticas permanentemente. Los índices, frecuencias, fuentes iniciales y reglas de evolución se concretarán posteriormente.
+
+Cuando un país extranjero intervenga en un conflicto relevante, sus fuerzas podrán representarse con el mismo formato de escenario que las del país jugable, respetando las capacidades disponibles y los compromisos de recursos ya existentes. Las pérdidas, daños y recuperación se reflejarán en los agregados correspondientes; no regenerar fuerzas intactas entre enfrentamientos. Los conflictos entre países extranjeros podrán resolverse por agregados y producir cambios persistentes sin intervención del jugador.
+
+### 28.6. Consecuencias políticas, económicas y territoriales
+
+**Acordado:** los desenlaces de los conflictos podrán producir ganancias y pérdidas territoriales y tendrán consecuencias sobre los demás sistemas. Diferenciar el resultado de una batalla, el control efectivo temporal y el cambio definitivo de soberanía. La victoria en una escena no transfiere automáticamente la propiedad de una provincia. Quedan por diseñar las guerras, acuerdos de paz, condiciones de transferencia y efectos del control provisional.
+
+Cuando corresponda un cambio efectivo de soberanía, reutilizar la arquitectura de transferencia territorial de las secciones 6 a 11. Conservar las identidades, población, empleo, recursos, infraestructuras, empresas, historia y circunstancias de los territorios; actualizar las cuentas, jurisdicciones y agregados nacionales sin duplicar magnitudes. Adquirir una región puede incorporar obligaciones, daños, necesidades sociales y problemas de integración, además de capacidad productiva. Perderla puede reducir recursos e ingresos y tener repercusiones duraderas.
+
+Los resultados militares podrán afectar al prestigio de los mandos, las relaciones personales, el apoyo militar al Gobierno, la opinión pública, la estabilidad, la economía, las noticias y la diplomacia. Reutilizar los mecanismos existentes y evitar duplicar consecuencias. Se conserva el modelo político simplificado de la sección 22: apoyo militar agregado y relaciones personales, sin un tercer indicador de lealtad institucional.
+
+### 28.7. Dependencias y alcance
+
+- Mantener el desarrollo independiente del motor 2D de Jorge hasta disponer de sus fuentes y probar su integración.
+- Concretar Defensa, Interior, Ciencia, los conflictos internacionales y el movimiento estratégico en sus fases correspondientes.
+- Definir el intercambio de escenarios y resultados, el guardado, las identidades, el comportamiento del reloj durante una escena y la resolución automática.
+- Comprobar coherencia de recursos, resultados y transferencias, reproducibilidad procedural, ausencia de duplicidades, rendimiento en campañas largas y libertad de delegar todas las escenas.
+- No modificar ahora el código, el catálogo ministerial, la calibración económica ni el alcance de Transporte por estas ideas.
+
+**Principio de diseño:** los escenarios tácticos de Mandate deben representar las capacidades reales acumuladas por los países durante su historia y devolver sus consecuencias a la misma simulación. No son minijuegos aislados. La menor profundidad de los países extranjeros no implica inmovilidad ni fuerzas desvinculadas de sus recursos.
 
 ## Cierre
 
