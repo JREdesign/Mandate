@@ -54,6 +54,8 @@ Trabajo contrasta vacantes y paro por perfil. Ciencia señala insumos tecnológi
 
 ## Extensiones de diseño aprobadas
 
+La primera aplicación ampliada con Interior (D-150) incorpora interlocución bidireccional, apoyo público, negociación contextual y compromisos verificables. Una oportunidad no obliga a iniciar una comunicación: evaluar intereses, rasgos, contexto, relación y frecuencia con probabilidades reproducibles. El silencio es una respuesta posible. Véase [diseño aprobado, pendiente de implementación](interior-diseno.md#7-interlocución-bidireccional-y-autonomía--aplicación-transversal).
+
 - Sindicatos y asociaciones podrán formular reivindicaciones a partir de sus colectivos, intereses e inquietudes. Sus peticiones podrán competir entre sí.
 - Los representantes territoriales podrán reclamar inversiones y servicios, y la oposición podrá plantear alternativas, críticas y reformas según sus prioridades.
 - Empresas, acreedores, científicos y otros colectivos podrán presentar peticiones, condiciones o propuestas de inversión.

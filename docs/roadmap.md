@@ -53,6 +53,8 @@ El resultado electoral determina el relevo o la continuidad del Gobierno cuando 
 
 ## Diseño aprobado pendiente de implementación
 
+- **Interior (siguiente cartera acordada).** Modelo ministerial, seguridad y migración agregadas, objetivos de agentes/cámaras, presupuestos, construcción ordinaria, indicadores y capas temáticas del país jugable. Primera extensión de interlocución bidireccional contextual, compromisos y apoyo público. [Diseño](interior-diseno.md) · D-149 y D-150. No incluye patrimonio, sobornos monetarios, arrestos individuales ni Justicia autónoma.
+
 - **Poder personal, D-117 a D-120.** Trayectoria, favores y decisiones autónomas, casos de corrupción real y percepción pública diferenciada, Justicia simplificada, fortuna personal, sueldo por ley y bienes en la ficha. La Fase 7.1 documenta el diseño. [Alcance](poder-corrupcion-y-patrimonio.md)
 - **Dependencias técnicas.** El registro de casos enlazará pruebas, competencias, actores, operaciones y conocimiento. Hacienda y la legislación ordinaria deberán soportar nómina, multas y recuperación de fondos. Las resoluciones requerirán reglas de ejecución, memoria y relevos.
 - **Catálogo centralizado de Legislación.** Abrirá las mismas fichas legislativas que los ministerios a partir del identificador de ley. [Interfaz](interfaz.md#hacienda-y-navegación-financiera) · [D-136](decisiones.md)

@@ -41,6 +41,8 @@ Las entradas D-145 a D-147 consolidan el **16 de diciembre de 2026** las directr
 
 La entrada D-148 recoge el refinamiento de la evaluación de obras de Transporte y su patrón común el **16 de diciembre de 2026**.
 
+Las entradas D-149 y D-150 aprueban el **16 de diciembre de 2026** el diseño de Interior y la concreción de la interlocución bidireccional, pendientes de implementación.
+
 ## Aprobada
 
 | ID | Sistema | Decisión | Justificación | Referencia |
@@ -178,6 +180,8 @@ La entrada D-148 recoge el refinamiento de la evaluación de obras de Transporte
 | D-146 | Interlocución según el cargo | Compartir fichas, agenda y reuniones; combinar interacciones generales con actuaciones específicas según competencias, intereses y circunstancias del interlocutor. | La negociación con acreedores de D-142 es una aplicación. Las demás actuaciones se concretan por sistema. | [Presidencia](presidencia-y-sociedad.md#agenda-y-comunicaciones) |
 | D-147 | Independencia tecnológica | Mandate no dependerá de APIs externas de IA durante su ejecución. Las herramientas de asistencia al desarrollo son independientes del motor. | La auditoría de limpieza retiró la integración heredada de Gemini. | [Arquitectura](arquitectura.md#tecnologías-y-estructura) |
 | D-148 | Evaluación de obras | Las dos modalidades de Transporte comparten una presentación de inversión, plazos, recursos, capacidad y conservación. En la modalidad estratégica una ventana movible conserva el borrador durante la selección en el mapa. Las operaciones constituyen una sección propia de la cartera. | Refina D-144 y aplica D-145 para facilitar la comparación de proyectos y la consulta de sus estados. | [Patrón de evaluación](construccion-infraestructuras.md#patrón-visual-de-evaluación) · [Interfaz](interfaz.md#evaluación-de-obras) |
+| D-149 | Interior y seguridad | Modelo ministerial común, criminalidad y migración agregadas, objetivos de dotación e infraestructuras, indicadores sintéticos, tres nuevos colectivos y capas temáticas reutilizables del país jugable. | Diseño aprobado pendiente. Arrestos individuales, Justicia y crisis complejas se aplazan. | [Diseño de Interior](interior-diseno.md) |
+| D-150 | Interlocución bidireccional y orgánica | Reuniones por competencias, iniciativas de ambas partes, acuerdos verificables y apoyo público contextual. No automatizar una reacción por medida ni garantizar popularidad. Simplicidad de controles y autonomía de los personajes. | Primera aplicación con Interior; sobornos monetarios y patrimonio quedan para el sistema de corrupción y Justicia. Refina D-146. | [Diseño de interlocución](interior-diseno.md#7-interlocución-bidireccional-y-autonomía--aplicación-transversal) |
 
 El calendario y el relevo electoral, los límites operativos de expedientes, los coeficientes de movilidad, las previsiones de voto y los plazos y la calibración de las repercusiones son provisionales. Los intervalos de pérdida inmediata de D-092 son decisiones aprobadas. [Constitución](constitucion.md#alcance-pendiente)
 

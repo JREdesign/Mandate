@@ -58,6 +58,8 @@ Una interacción común reutilizará personalidades, relaciones, reuniones, agen
 
 El contexto permitirá distinguir petición legítima, favor personal legal, conflicto de interés, abuso de poder y corrupción. La clasificación dependerá de la actuación concreta y del marco vigente. Poder influir no autoriza a decidir. Las personalidades podrán iniciar intercambios, negarse, cambiar de postura o denunciar. Sus intereses, situación personal, cargo, competencias, necesidades, integridad, relaciones, confianza e influencia determinarán qué intentan. Afinidad, lealtad e integridad tendrán significados distintos. Una persona cercana podrá rechazar una petición corrupta y una corrupta podrá ser desleal. Se conservarán límites de relevancia y frecuencia.
 
+La concreción aprobada con Interior (D-150) permite preparar el mismo cauce para solicitudes y apoyos en ambos sentidos, sin habilitar todavía pagos privados ni sobornos monetarios. La primera aplicación trata compromisos políticos y demandas colectivas verificables; los intercambios indebidos se incorporarán con patrimonio, casos y garantías correspondientes. La reacción del actor no es automática y el apoyo público no garantiza votos ni popularidad. [Interlocución bidireccional](interior-diseno.md#7-interlocución-bidireccional-y-autonomía--aplicación-transversal)
+
 ## Justicia autónoma y simplificada
 
 El futuro Ministerio de Justicia se apoyará en la [Constitución](constitucion.md), en las competencias efectivas y en la independencia de los órganos. La influencia posible y la legalidad se consultarán por separado. El Ejecutivo no controlará automáticamente una decisión judicial por disponer de una cartera ministerial.

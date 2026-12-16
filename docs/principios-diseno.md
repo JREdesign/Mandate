@@ -22,6 +22,8 @@ Al volver a un territorio tras años de partida, el jugador debe poder reconocer
 
 La dificultad surge de gobernar, tomar decisiones y afrontar sus consecuencias. El jugador fija prioridades e interviene con las herramientas del Gobierno. El motor gestiona los parámetros y la operación cotidiana mediante reglas compartidas y agregados adecuados. Los ministerios comparten la ejecución de proyectos, y las instalaciones iniciales y nuevas se rigen por las mismas reglas operativas. [Construcción e infraestructuras](construccion-infraestructuras.md) · [Interfaz](interfaz.md#profundidad-informativa)
 
+La profundidad se mide por las situaciones y consecuencias que produce la simulación, no por el número de controles, indicadores o personajes visibles. Priorizar una lectura inmediata reducida, detalle voluntario y asesoramiento basado en datos; reutilizar colectivos existentes antes de crear nuevos representantes. [Interior, diseño](interior-diseno.md#1-cartera-y-profundidad-informativa)
+
 ## Interconexión de sistemas
 
 La economía, la política, la sociedad, el territorio, los recursos, la tecnología, las instituciones y las relaciones internacionales se influyen mediante causas identificables. Una crisis energética puede elevar costes y reducir producción y empleo, y esos resultados pueden aumentar la preocupación ciudadana. Al conectar sistemas, justifica qué cambia, por qué y en qué plazo. Evita multiplicadores arbitrarios, efectos duplicados y retroalimentaciones descontroladas. [Modelo de simulación](simulacion.md#integración-política-y-social)
@@ -47,6 +49,8 @@ Cada partida genera su trayectoria a partir de las decisiones del jugador, las a
 ## Iniciativa autónoma
 
 Las personalidades, organizaciones, instituciones y países deben poder detectar problemas y oportunidades, defender intereses, proponer, asesorar, pedir, negociar, discrepar y reaccionar ante decisiones o ante la inacción del Gobierno. Una misma situación puede originar iniciativas contrapuestas, fundamentadas en datos de la partida y en la competencia y los intereses de cada actor. Reutiliza el registro y las evaluaciones comunes, dosifica las comunicaciones y comprueba la resolución mediante resultados. La Presidencia elige qué priorizar, estudiar o rechazar. [Iniciativa y demandas](iniciativa-y-demandas.md)
+
+Los personajes son actores autónomos, no herramientas controladas por el jugador. La interlocución es bidireccional y contextual: pueden iniciar peticiones, negociar, expresar apoyo o rechazo, esperar o guardar silencio. Una circunstancia abre oportunidades ponderadas, no una secuencia automática; aplicar probabilidades reproducibles y límites de frecuencia. Separar relaciones privadas, competencias, posiciones públicas y acuerdos; permitir consecuencias y memoria de los compromisos. [Interior, diseño de interlocución](interior-diseno.md#7-interlocución-bidireccional-y-autonomía--aplicación-transversal)
 
 ## Repercusión pública y mediática universal
 
