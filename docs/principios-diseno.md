@@ -76,6 +76,12 @@ El jugador debe poder entender qué está ocurriendo, cuáles son sus causas pri
 
 Los indicadores, las noticias, los históricos, las evaluaciones y el asesoramiento de ministros, Jefatura de Gabinete y otras personalidades explican los resultados con el detalle adecuado a cada decisión. [Interfaz](interfaz.md#profundidad-informativa) · [Presidencia y sociedad](presidencia-y-sociedad.md)
 
+## Equilibrio de navegación e identidad de videojuego
+
+La interfaz de Mandate debe transmitir la sensación de jugar a un videojuego de estrategia, no de utilizar una aplicación administrativa o un panel financiero SaaS. La profundidad de la información se consigue mediante una jerarquía clara y accesos voluntarios al detalle, no mediante la acumulación de contenido en una misma ventana.
+
+Usa con moderación los recursos de navegación según la naturaleza del contenido: desplegables para detalles breves o complementarios cuando faciliten la consulta; iconos y enlaces reconocibles para accesos concretos; ventanas independientes para fichas, expedientes, negociaciones e informes con entidad propia; pestañas para grandes ámbitos; tooltips para explicar datos. Los desplegables son válidos: evita su abuso y el anidamiento excesivo, sin sustituirlos indiscriminadamente por ventanas o iconos. Conserva la coherencia visual, la libertad artística y el acceso claro a las acciones. Aplica este criterio progresivamente al trabajar cada pantalla, sin ordenar un rediseño global. [Interfaz](interfaz.md#criterio-de-navegación)
+
 ## Principios de alcance mundial y temporalidad
 
 - **Simulación asimétrica.** El país controlado concentra el detalle. Los demás mantienen su trayectoria agregada. Las interacciones modifican las posibilidades de ambas partes.
