@@ -40,15 +40,21 @@ Estado: implementado en 3f0db4b y revisado en código y documentación; valoraci
 4. Evaluación estratégica: armonizar con construcción agregada mediante ventana independiente y movible como solución preferente; preservar selección de emplazamiento/trazado sobre mapa, borrador, validaciones, estimación y aprobación. Compartir patrón visual de evaluación sin imponer contenido idéntico. No cambiar fórmulas, costes, plazos, reglas, noticias ni simulación por este encargo.
 5. Validar visualmente a 1920 × 1080 y 1366 × 768, y comprobar recorridos de construcción ordinaria y estratégica, operaciones y regresiones. Actualizar documentación especializada e interfaz según corresponda.
 
-## Último encargo — Interior e interlocución
+## Encargo anterior — Interior e interlocución
 
 La implementación se comprobó el 17/12/2026 en el árbol local sobre `242ef1f`. El diseño D-149 y D-150 aprobados el 16/12/2026 se conserva como referencia. D-151 fija cuatro pestañas por fila en la ventana ministerial común. Interior añade seguridad, migración, emergencias, gestión presupuestaria, obras de cobertura, indicadores, capas territoriales y acuerdos contextuales en la agenda compartida. Los arrestos individuales, Justicia, sobornos monetarios, patrimonio y crisis presidenciales siguen reservados para su fase. [Diseño](interior-diseno.md) · [Implementación y pruebas](interior.md#verificación)
 
-## Próxima fase — Justicia y dimensión personal del poder
+## Último encargo — Ministerio de Justicia
+
+Implementados la cartera de D-153, las diez partidas, el objetivo administrativo de jueces, los juzgados y centros penitenciarios, los resultados agregados, los indicadores, las capas y la interlocución institucional. El cierre usa los pagos de Hacienda y la actividad de Interior. D-160 añade el marco legislativo de organizaciones y D-161 conserva terrorismo como futura categoría de expedientes. Consultar [funcionamiento, datos y comprobaciones](justicia.md).
+
+D-162 aplica la rejilla con retratos al pie del Resumen de Hacienda, Transporte, Interior y Justicia. Reutilizar el patrón al rehacer las demás carteras. [Interfaz ministerial](interfaz.md#personas-vinculadas-a-los-ministerios)
+
+## Próximas etapas — Expedientes y dimensión personal del poder
 
 El HEAD de implementación revisado en GitHub es `697a31936f688992f9d33848f64dc942b30fbb14` (17/12/2026): Interior e interlocución, tres carteras especializadas (Hacienda, Transporte e Interior). La documentación informa de 260 pruebas, diez de Interior, y recorridos de escritorio; ChatGPT revisó código e informes, no ejecutó la suite ni el juego. Jorge ha indicado que el refinamiento local de agrupación de capas y leyenda está hecho pero pendiente de publicar; revisar el árbol local antes de trabajar.
 
-Diseño acordado el 17/12/2026: [Justicia](justicia-diseno.md), [poder, corrupción y patrimonio](poder-corrupcion-y-patrimonio.md), D-153 a D-157. Jorge quiere empezar por la cartera de Justicia, proyectada con Resumen, Legislación, Presupuestos, Construcción y segunda fila Casos judiciales y Personalidades encarceladas; diez áreas, objetivo de jueces y dos tipos de obra agregada. Después conectar casos, corrupción, patrimonio, interlocución y los dos indicadores sociales. No ejecutar toda la fase por este handoff: preparar el prompt del bloque autorizado.
+El diseño aprobado de [casos y relevos](justicia-diseno.md) y [poder, corrupción y patrimonio](poder-corrupcion-y-patrimonio.md) conserva D-154 a D-158. La segunda fila de Justicia mantiene accesos informativos a Casos judiciales y Personalidades encarceladas. Los nuevos bloques de expedientes, corrupción, patrimonio y los dos indicadores sociales requieren sus encargos correspondientes.
 
 Casos: tres fases, libertad/multa/prisión/pena de muerte cuando proceda; autonomía judicial y mediática, responsabilidad atribuida y casos también ajenos al Gobierno. Noticias y pausas relevantes; prisión efectiva o ejecución del jugador terminan la partida. Los representantes presos se sustituyen; liberados pueden retirarse, quedar en reserva o recuperar representación según contexto y semilla; exministros no vuelven automáticamente y recuperar a uno condenado puede tener coste político. Ritmo excepcional, sin oleada inicial, archivo de identidades relevantes y pruebas de partidas largas. Patrimonio neto por persona, inventario de bienes solo del jugador en su ficha, USD completos en importes personales; visibilidad ajena por concretar. Corrupción real/percibida independientes y memoria hasta elecciones, incentivos bidireccionales y situación económica como factor. Libertad y Felicidad separadas de popularidad y estabilidad.
 

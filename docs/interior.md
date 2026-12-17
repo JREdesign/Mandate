@@ -1,5 +1,7 @@
 # Ministerio del Interior
 
+El cierre judicial reutiliza la incidencia, el registro y el esclarecimiento territorial de Interior. En el siguiente corte de Interior, la confianza judicial y la reinserción modulan de forma acotada la denuncia y la incidencia. [Cierre de Justicia](justicia.md#cierre-judicial-y-penitenciario)
+
 España dispone del primer perfil detallado en la campaña de enero de 2027. El [diseño aprobado](interior-diseno.md) conserva el alcance de D-149 y D-150. La cartera comparte la cabecera ministerial, las audiencias y el consejo rápido, las fichas legislativas, la consulta financiera, el control presupuestario y la evaluación de obras.
 
 ## Gobernar desde Interior

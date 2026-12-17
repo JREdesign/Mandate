@@ -8,6 +8,7 @@ import type { GameState, MapRegionMeta } from '../game/types';
 import { ConstructionMetric } from './ConstructionAssessment';
 import { Explain } from './Explain';
 import { Lines, quantity } from './IndicatorCharts';
+import './interior.css';
 
 const recordedBasis = 'Hechos conocidos del periodo por 100.000 habitantes, anualizados. Dependen de la incidencia y de los cambios en denuncia y detección.';
 const estimateBasis = 'Estimación del motor a partir del entorno socioeconómico, prevención, cobertura e incidencia por categorías. Está sujeta a incertidumbre.';

@@ -66,7 +66,7 @@ Interior aplica D-150 a solicitudes en ambos sentidos, apoyo público y compromi
 
 ## Justicia autónoma y simplificada
 
-El futuro Ministerio de Justicia se apoyará en la [Constitución](constitucion.md), en las competencias efectivas y en la independencia de los órganos. La influencia posible y la legalidad se consultarán por separado. El Ejecutivo no controlará automáticamente una decisión judicial por disponer de una cartera ministerial.
+El modelo agregado del Ministerio de Justicia ya aplica las disposiciones constitucionales, la independencia y las garantías al funcionamiento de la cartera. La intervención sobre una causa concreta, la investigación individual y los efectos sobre patrimonio esperan sus propios expedientes y permisos. [Constitución](constitucion.md) · [Justicia agregada](justicia.md)
 
 El [diseño de Justicia](justicia-diseno.md#6-casos-judiciales-individuales) concreta tres fases visibles (instrucción, investigación y sentencia) y cuatro resoluciones (libertad, multa, prisión y pena de muerte excepcional si está habilitada). Las vacantes y otras consecuencias se derivan de la resolución, no son nuevas fases o sentencias. Los casos tienen identidad, origen e historial compactos; no se exige simular procedimientos exhaustivos. La Justicia puede actuar contra cualquier personalidad pertinente, con independencia y recursos efectivos, y los medios investigan según sus libertades. Las condenas ajenas al Gobierno no castigan directamente al jugador. La prisión efectiva o ejecución del personaje jugable terminan la partida. Los relevos, retorno probabilístico y archivo de personajes, los avisos con pausa y las peticiones de indulto se concretan en Justicia.
 

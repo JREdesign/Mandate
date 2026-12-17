@@ -17,7 +17,7 @@ const GRADES = [0, 1, 2] as const;
 import { clamp } from './policies';
 import type { EconomicContext } from './exchange/types';
 export const isOpenProject = ({ status }: ConstructionProject) => status !== 'finalizado' && status !== 'cancelado';
-export const projectTerritory = (project: ConstructionProject) => project.ministry === 'interior'
+export const projectTerritory = (project: ConstructionProject) => project.ministry === 'interior' || project.ministry === 'justicia'
   ? project.aggregate.allocations.map(({ regionId }) => ({ regionId }))
   : project.ministry === 'transporte'
   ? project.aggregate?.allocations.map(({ regionId }) => ({ regionId })) ?? project.asset!.territory ?? project.asset!.points
@@ -152,7 +152,7 @@ export function planConstructionMonth(state: GameState, additional?: Constructio
       : ministryManagement(state.civic, project.ministry).effectiveness / 100 * (state.finance?.capacity[project.ministry] ?? 1);
     const fronts:PlannedFront[]=shares.map(({regionId,share})=>{
       const progress=project.fronts?.find(f=>f.regionId===regionId)?.progress??project.progress;
-      const blocked = project.ministry === 'interior' ? !interiorControl(state, regionId, geography)
+      const blocked = project.ministry === 'interior' || project.ministry === 'justicia' ? !interiorControl(state, regionId, geography)
         : projectTerritory(project).some(unit=>unit.regionId===regionId&&!constructionControl(state,unit));
       if(!capacities.has(regionId)) capacities.set(regionId,constructionCapacity(state,regionId));
       const {available:crew,efficiency}=capacities.get(regionId)!;

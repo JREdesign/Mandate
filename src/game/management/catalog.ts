@@ -1,7 +1,7 @@
 import type { MinistryId } from '../ministries';
 import type { CivicIssue } from '../types';
 
-export const MANAGEMENT_AREAS = ['finance', 'employment', 'prices', 'activity', 'transport', 'interior'] as const;
+export const MANAGEMENT_AREAS = ['finance', 'employment', 'prices', 'activity', 'transport', 'interior', 'justice'] as const;
 export type ManagementArea = typeof MANAGEMENT_AREAS[number];
 
 type SituationProfile = {
@@ -27,4 +27,6 @@ export const MANAGEMENT_PROFILES: Record<ManagementArea, SituationProfile> = {
   interior: { subject: 'la seguridad ciudadana', ministry: 'interior',
     issues: { seguridad: .86, libertades: .37 }, popularity: { loss: 2.1, gain: 1.35 },
     advice: 'Conviene consultar la incidencia estimada, la confianza y la cobertura en el Ministerio del Interior.' },
+  justice: { subject: 'la capacidad de la Justicia', ministry: 'justicia', issues: { justicia: 1, libertades: .20 },
+    popularity: { loss: 1.8, gain: 1.15 }, advice: 'Conviene revisar la carga de tribunales, la dotación y las plazas penitenciarias.' },
 };

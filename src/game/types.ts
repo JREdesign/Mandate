@@ -548,6 +548,7 @@ export interface GameState {
   finance?: import('./finance/types').Finance;
   transport?: import('./transport/services').TransportState;
   interior?: import('./interior/types').InteriorState;
+  justice?: import('./justice/types').JusticeState;
   exchange?: import('./exchange/types').Exchange;
   phase: GamePhase;
   /** Preserves the random sequence of campaigns saved under older starts. */

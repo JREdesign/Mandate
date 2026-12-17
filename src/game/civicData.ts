@@ -2,6 +2,7 @@ import type { CivicIssue, ContactTrait } from './types';
 import { MEASURES, type LawDefinition } from './measures';
 import { TRANSPORT_LAWS } from './transport/laws';
 import { INTERIOR_LAWS } from './interior/laws';
+import { JUSTICE_LAWS } from './justice/laws';
 export { GROUP_BY_ID, SOCIAL_GROUPS, ORGANIZATION_CATEGORIES } from './organizations';
 export type { SocialGroup } from './organizations';
 export type { LawDefinition } from './measures';
@@ -80,7 +81,7 @@ const LEGACY_MINISTRIES: Partial<Record<CivicIssue, LawDefinition['ministry']>> 
   energia: 'medio-ambiente', educacion: 'educacion', pensiones: 'asuntos-sociales',
 };
 
-export const LAWS: LawDefinition[] = [...MEASURES, ...TRANSPORT_LAWS, ...INTERIOR_LAWS, ...LEGACY_LAWS.map(law => {
+export const LAWS: LawDefinition[] = [...MEASURES, ...TRANSPORT_LAWS, ...INTERIOR_LAWS, ...JUSTICE_LAWS, ...LEGACY_LAWS.map(law => {
   const ministry = LEGACY_MINISTRIES[law.issue]!;
   return { ...law, ministry, policyId: law.issue, dimension: 'economica' as const, legacy: true };
 })];

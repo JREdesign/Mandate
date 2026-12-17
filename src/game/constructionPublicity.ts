@@ -29,6 +29,7 @@ const LOW_EMISSION_GENERATION = new Set(['eolica', 'fotovoltaica', 'termosolar',
 
 function projectTopic(project: ConstructionProject): Topic {
   if (project.ministry === 'interior') return { issue: 'seguridad', environmental: 0 };
+  if (project.ministry === 'justicia') return { issue: 'justicia', environmental: 0 };
   if (project.ministry === 'transporte') {
     if (project.asset) return TRANSPORT_TOPICS[project.asset.kind];
     const id = project.aggregate.id;
@@ -65,6 +66,14 @@ export function assessOperation(state:GameState, ref:NewsReference, name:string,
 
 function serviceSignal(state: GameState, project: ConstructionProject) {
   if (project.action === 'desmantelar') return -.55;
+  if (project.ministry === 'justicia') {
+    const need = project.aggregate.allocations.reduce((total, { regionId, amount }) => {
+      const local = state.justice?.regions[regionId];
+      const pressure = local ? project.aggregate!.id === 'prisiones' ? local.prisoners / Math.max(1, local.places) : local.days / 185 : .6;
+      return total + Math.min(1.6, pressure) * amount;
+    }, 0);
+    return clamp(Math.log1p(need) * .32, 0, .85);
+  }
   if (project.ministry === 'interior') {
     const coverage = project.aggregate.allocations.map(({ regionId, amount }) => {
       const local = state.interior?.regions[regionId];

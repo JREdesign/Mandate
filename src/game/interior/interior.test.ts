@@ -194,6 +194,8 @@ test('las capas temáticas respetan provincias, datos ausentes y cambios de cont
   const unitId = atlas.provincesByRegionId[id][0].id;
   const foreign = atlas.regionsByOriginalNation['250'].find(region => !atlas.provincesByRegionId[region.id]?.length)!;
   const normal = thematicView(s, atlas, 'criminalidad')!;
+  assert.equal(normal.nationalValue, recordedRate(interiorCut(s)!.security));
+  assert.equal(thematicView(s, atlas, 'cobertura-policial')!.nationalValue, interiorCut(s)!.security.coverage);
   assert.ok(normal.regions[id].value! > 0);
   assert.equal(normal.regions[foreign.id], undefined);
   assert.equal(normal.regions[unitId], undefined);

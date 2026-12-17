@@ -82,7 +82,11 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
   const conversation: MeetingAction[] = ['escuchar', 'cafe', 'adular', 'condecorar', 'afiliar'];
   if (contact.familyRole) conversation.push('familia');
   if (org?.category === 'medio') conversation.push('entrevista');
-  const contextual = !!active && (topicsForContact(state, contact).length > 0 || contactCommitments(state, contact.id).length > 0);
+  const portfolioTopics = active ? topicsForContact(state, contact) : [];
+  const portfolioAgreements = active ? contactCommitments(state, contact.id) : [];
+  const contextual = portfolioTopics.length > 0 || portfolioAgreements.length > 0;
+  const areas = new Set([...portfolioTopics.map(item => item.ministryId), ...portfolioAgreements.map(item => item.topic.ministryId)]);
+  const subjectsLabel = areas.size > 1 ? 'Asuntos de gobierno' : areas.has('justicia') ? 'Asuntos de Justicia' : 'Asuntos de Interior';
   const allActions: Record<Topic, MeetingAction[]> = {
     conversation, legislation: ['pedir', 'negociar', 'calmar'], financing: creditor ? financeActionIds : [],
     reserved: ['investigar', 'chantajear', 'sobornar'], government: ['nombrar'], interlocucion: [],
@@ -149,7 +153,7 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
         </div>}
       </section>}
       {active && <>
-      <nav className="audience-topics" aria-label="Asunto de la conversación">{([['conversation', 'Conversación'], ['interlocucion', 'Asuntos de Interior'], ['financing', 'Financiación'], ['legislation', 'Política'], ['reserved', 'Reservado'], ['government', 'Gobierno']] as const).filter(([id]) => id === 'interlocucion' ? contextual : actions[id].length).map(([id, label]) =>
+      <nav className="audience-topics" aria-label="Asunto de la conversación">{([['conversation', 'Conversación'], ['interlocucion', subjectsLabel], ['financing', 'Financiación'], ['legislation', 'Política'], ['reserved', 'Reservado'], ['government', 'Gobierno']] as const).filter(([id]) => id === 'interlocucion' ? contextual : actions[id].length).map(([id, label]) =>
         <button type="button" key={id} aria-pressed={currentTopic === id} onClick={() => setTopic(id)}>{label}</button>)}</nav>
       {(currentTopic === 'legislation' || currentTopic === 'reserved' && actions.reserved.includes('sobornar')) && <label className="measure-field">Proyecto que deseas tratar<select className="civic-select" aria-label="Proyecto para negociar" value={subject.billId ?? ''} onChange={e => setBillId(e.target.value)}>
         {!matters.length && <option value="">Sin proyectos en tramitación</option>}{matters.map(matter => <option key={matter.id} value={matter.id}>{matterTitle(matter)}</option>)}</select></label>}
@@ -163,7 +167,7 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
       {currentTopic === 'government' && contact.portfolioId !== subject.portfolioId && (contact.kind === 'asesor' || contact.formerAdvisor || contact.familyRole) && <p className="coalition-status">
         Si acepta, nombrar a alguien de tu círculo personal puede elevar la corrupción percibida hasta {contact.familyRole ? 18 : 12} puntos.
       </p>}
-      {currentTopic === 'interlocucion' ? <InterlocutionMeeting state={state} person={contact} update={update} />
+      {currentTopic === 'interlocucion' ? <InterlocutionMeeting state={state} person={contact} update={update} topics={portfolioTopics} heading={subjectsLabel} />
         : currentTopic === 'financing' ? <div className="audience-actions finance-meeting-actions">{actions.financing.filter(isFinanceAction).map(action => {
         const item = MEETING_ACTIONS[action];
         const Icon = negotiationIcons[action];

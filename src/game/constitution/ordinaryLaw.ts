@@ -1,9 +1,11 @@
 import { LAW_BY_ID } from '../civicData';
-import { billValue } from '../policies';
+import { billValue, currentValue } from '../policies';
+import { organizationById } from '../organizations';
 import type { BillText, GameState } from '../types';
 import type { ArticleId, Provisions } from './catalog';
 import type { CompatibilityIssue } from './validation';
 import { EMERGENCY_EXTENSION } from '../interior/laws';
+import { organizationStatus, partyRecognized } from './rules';
 
 type Rule = { articles: ArticleId[]; compatible: (p: Provisions, value: number) => boolean; message: string };
 
@@ -27,6 +29,36 @@ const CHECKS: Partial<Record<string, Rule>> = {
     compatible: (p, value) => value === 2 ? ['confesional', 'teocratico'].includes(p['estado-religion']) && p.religion !== 'prohibida'
       : p.religion !== 'prohibida' && (value !== 0 || !['confesional', 'teocratico'].includes(p['estado-religion'])),
     message: 'El régimen de culto propuesto contradice la posición religiosa del Estado o la disposición sobre libertad religiosa.',
+  },
+  'independencia-judicial': {
+    articles: ['independencia-judicial'], compatible: (p, value) => p['independencia-judicial'] !== 'independiente' || value > 0,
+    message: 'El nombramiento directo por el Ejecutivo es incompatible con la independencia judicial vigente.',
+  },
+  'pena-capital': {
+    articles: ['pena-muerte'], compatible: (p, value) => value === 0 || p['pena-muerte'] !== 'abolida',
+    message: 'La Constitución debe habilitar expresamente esta pena para poder incorporarla al Código Penal.',
+  },
+  'cadena-perpetua': {
+    articles: ['garantias-judiciales'], compatible: (p, value) => p['garantias-judiciales'] !== 'plenas' || value < 2,
+    message: 'Las garantías judiciales plenas exigen que la pena indefinida pueda revisarse.',
+  },
+  matrimonio: {
+    articles: ['igualdad'], compatible: (p, value) => p.igualdad !== 'universal' || value === 2,
+    message: 'La propuesta de matrimonio civil contradice la igualdad jurídica universal.',
+  },
+  adopcion: {
+    articles: ['igualdad'], compatible: (p, value) => p.igualdad !== 'universal' || value > 0,
+    message: 'La restricción de acceso propuesta contradice la igualdad jurídica universal.',
+  },
+  'regulacion-cultos': {
+    articles: ['religion', 'asociacion'], compatible: (p, value) => value < 2 || (p.religion !== 'garantizada' && p.asociacion !== 'garantizada'),
+    message: 'La inspección administrativa reforzada excede las libertades religiosa y de asociación vigentes.',
+  },
+  'regulacion-organizaciones': {
+    articles: ['pluralidad-politica', 'asociacion', 'garantias-judiciales', 'independencia-judicial', 'control-constitucional'],
+    compatible: (p, value) => value < 2 || p['pluralidad-politica'] !== 'libre' && p.asociacion !== 'garantizada'
+      && p['garantias-judiciales'] !== 'plenas' && p['independencia-judicial'] !== 'independiente' && p['control-constitucional'] !== 'independiente',
+    message: 'La resolución ejecutiva excepcional requiere que las disposiciones constitucionales la permitan.',
   },
   'religion-escuela': {
     articles: ['religion'], compatible: (p, value) => p.religion !== 'prohibida' ? p.religion !== 'garantizada' || value !== 2 : value === 0,
@@ -74,4 +106,16 @@ export function ordinaryLawRoute(state: GameState, lawId: string): 'parlamento' 
   if (lawId === EMERGENCY_EXTENSION && state.constitution.provisions['poderes-extraordinarios'] === 'controlados') return 'parlamento';
   return power === 'pleno' || power === 'compartido' && (law?.budgetAdjustment || law?.affectsRevenue || law?.parliamentaryReservation || CHECKS[lawId])
     ? 'parlamento' : 'ejecutiva';
+}
+
+export function organizationRegulation(state: GameState, id?: string) {
+  const lawId = 'regulacion-organizaciones';
+  const value = currentValue(state.civic, lawId);
+  const compatible = !constitutionalLawConflict(state, { lawId, value, amended: false });
+  const authority = !compatible || value === 0 ? 'judicial' : value === 1 ? 'ejecutiva-con-control-judicial' : 'ejecutiva-excepcional';
+  const organization = id && organizationById(state.civic, id);
+  const generalStatus = organization ? organizationStatus(state.constitution.provisions, organization.category)
+    : id && state.politics.parties.some(party => party.id === id)
+      ? partyRecognized(state.constitution, id) ? 'libre' : 'prohibida' : undefined;
+  return { authority, generalStatus, compatible } as const;
 }

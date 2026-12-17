@@ -1,6 +1,8 @@
 import { normalizeSavedStatistics } from '../game/retention';
 import { synchronizeManagement } from '../game/management/model';
 import { startInterior } from '../game/interior/model';
+import { startJustice } from '../game/justice/model';
+import { withJusticeContacts } from '../game/characters';
 import { startFinance } from '../game/finance/ledger';
 import { startExchange } from '../game/exchange/world';
 import { GameState } from '../game/types';
@@ -232,7 +234,8 @@ export function loadCampaign(): GameState | null {
       parsed.unreadNewsCount = 0;
     }
     parsed.stoppedEarlyForEvent = Boolean(parsed.stoppedEarlyForEvent);
-    const normalized = startInterior(startFinance(startExchange(initializeEnterprises(cancelSelfAppointments(parsed)))));
+    const normalized = startJustice(startInterior(startFinance(startExchange(initializeEnterprises(cancelSelfAppointments(parsed))))));
+    normalized.civic = withJusticeContacts(normalized.civic, normalized.playerNationId);
     normalizeSavedStatistics(normalized);
     const restored = synchronizeManagement(normalized);
     if (legacy) {

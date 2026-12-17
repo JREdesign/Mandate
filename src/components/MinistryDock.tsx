@@ -129,6 +129,7 @@ const sectionIcons: Record<Exclude<GameWindowTarget, { menu: 'ministerios' }>['i
   'obras-publicas': HardHat,
   'seguridad-ciudadana': Landmark,
   'inmigracion': Users,
+  justicia: Landmark,
 };
 
 export function renderMinistryIcon(id: MinistryId, className = 'size-3.5') {

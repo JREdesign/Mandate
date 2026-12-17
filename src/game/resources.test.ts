@@ -337,7 +337,8 @@ test('thirty annual closings retain balanced physical flows, demographic totals 
   assert.ok(national.realGdp > 1_300 && national.realGdp < 5_250);
   assert.ok(unemploymentRate(national) < 30);
   const bytes = Buffer.byteLength(JSON.stringify(state));
-  assert.ok(bytes < 3_000_000);
+  // The full campaign also contains the opening judicial register and its institutional contacts.
+  assert.ok(bytes < 3_025_000, `Campaign size: ${bytes} bytes`);
   t.diagnostic(JSON.stringify({ fecha: state.currentDate, pibReal: national.realGdp,
     paro: unemploymentRate(national), generacionAnualMWh: latest.history.annual.at(-1)!.power.production,
     deficitAnualMWh: latest.history.annual.at(-1)!.power.deficit, dependenciaAnual: energyDependency(latest.history.annual.at(-1)!),

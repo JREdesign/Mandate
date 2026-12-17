@@ -132,6 +132,8 @@
 
 .treasury-pane { display: grid; gap: .98rem; min-width: 0; padding-block: .9rem 1.4rem; }
 .treasury-pane h3, .minister-advice-list h3 { color: var(--treasury-ink); font: 700 1.22rem/1.25 var(--treasury-display); }
+.ministry-people > h3 { margin-bottom: .65rem; }
+.ministry-people .contact-identity { overflow-wrap: anywhere; }
 .treasury-quiet, .treasury-caption { color: var(--treasury-muted); font-size: .79rem; line-height: 1.45; }
 .treasury-caption { text-align: center; }
 

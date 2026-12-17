@@ -7,7 +7,7 @@ import { ConstructionMetric } from './ConstructionAssessment';
 import { constructionButton, constructionMonth, materials, money, projectDeadline, quantity } from './ConstructionEstimate';
 import type { ConstructionControls } from './ConstructionPanel';
 import { Explain } from './Explain';
-import { interiorWorkIcons, ordinaryIcons, strategicIcons } from './transportWorksIcons';
+import { interiorWorkIcons, justiceWorkIcons, ordinaryIcons, strategicIcons } from './transportWorksIcons';
 
 type Props = {
   state: GameState;
@@ -97,6 +97,7 @@ function PublicProject({ project, state, update, focused }: {
   project: Exclude<ConstructionProject, { ministry: 'industria' }>; state: GameState; update: Props['update']; focused: boolean;
 }) {
   const Icon = project.ministry === 'interior' ? interiorWorkIcons[project.aggregate.id]
+    : project.ministry === 'justicia' ? justiceWorkIcons[project.aggregate.id]
     : project.aggregate ? ordinaryIcons[project.aggregate.id] : strategicIcons[project.asset.kind];
   const status = states[project.status];
   const latestStatus = project.history.at(-1)?.date ?? project.approved;

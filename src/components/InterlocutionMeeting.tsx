@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Handshake, MessageSquareText } from 'lucide-react';
 import { levelFactor } from '../game/budgetLevels';
 import { formatCalendarDateShort } from '../game/calendar';
-import { answerCommitment, contactCommitments, dialogueAvailable, dialogueLog, minimumCommitmentPayment, speakAbout, topicsForContact, type DialogueAction } from '../game/interlocution';
+import { answerCommitment, contactCommitments, dialogueAvailable, dialogueLog, minimumCommitmentPayment, speakAbout, type DialogueAction, type DialogueTopic } from '../game/interlocution';
 import type { GameState, PoliticalContact } from '../game/types';
 import { Explain } from './Explain';
 import type { FinanceUpdate } from './PublicFinance';
@@ -11,15 +11,16 @@ const headings: Record<DialogueAction, string> = {
   explicacion: 'Pedir explicaciones', apoyo: 'Solicitar apoyo público', compromiso: 'Proponer compromiso',
 };
 
-export function InterlocutionMeeting({ state, person, update }: { state: GameState; person: PoliticalContact; update: FinanceUpdate }) {
-  const topics = topicsForContact(state, person);
+export function InterlocutionMeeting({ state, person, update, topics, heading }: {
+  state: GameState; person: PoliticalContact; update: FinanceUpdate; topics: DialogueTopic[]; heading: string;
+}) {
   const [selectedId, select] = useState(topics[0]?.id);
   const topic = topics.find(row => row.id === selectedId) ?? topics[0];
   const agreements = contactCommitments(state, person.id).slice(0, 5);
   const response = dialogueLog(state, person.id).filter(row => row.reply).at(-1)?.reply;
   return <section className="interior-interlocution" aria-label="Asuntos de la reunión">
     {topic && <>
-      <header><MessageSquareText size={17} aria-hidden="true" /><h3>Asuntos de Interior</h3></header>
+      <header><MessageSquareText size={17} aria-hidden="true" /><h3>{heading}</h3></header>
       <label className="measure-field">Asunto de la reunión
         <select className="civic-select" value={topic.id} onChange={event => select(event.target.value)}>
           {topics.map(row => <option key={row.id} value={row.id}>{row.title}</option>)}

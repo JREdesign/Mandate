@@ -6,7 +6,9 @@ import { LAW_BY_ID } from './civicData';
 import { canActPublicly, canExerciseExecutive } from './constitution/rules';
 import { interiorTopics } from './interior/interlocution';
 import type { InteriorArea } from './interior/profile';
-import type { MinistryId } from './ministries';
+import { justiceCompetence, justiceTopics } from './justice/interlocution';
+import { isJusticePost, type JusticeArea } from './justice/profile';
+import { getMinistryTitle, type MinistryId } from './ministries';
 import { addNews, nationalNews } from './news';
 import { organizationById } from './organizations';
 import { policyPreference, relationshipExplanation } from './opinions';
@@ -17,6 +19,7 @@ import type { CivicIssue, GameState, MeetingVisibility, NewsReference, Political
 
 type Condition =
   | { kind: 'allocation'; ministryId: 'interior'; area: InteriorArea; threshold: number; label: string }
+  | { kind: 'allocation'; ministryId: 'justicia'; area: JusticeArea; threshold: number; label: string }
   | { kind: 'bill'; billId: string; lawId: string };
 export interface DialogueTopic {
   id: string;
@@ -28,6 +31,7 @@ export interface DialogueTopic {
   references: NewsReference[];
   demand?: Condition;
   billId?: string;
+  justiceArea?: JusticeArea;
 }
 type Status = 'ofrecido' | 'aceptado' | 'rechazado' | 'cumplido' | 'incumplido' | 'sin efecto';
 export interface Commitment {
@@ -59,15 +63,17 @@ const ledger = (s: GameState): InterlocutionState => s.civic.interlocution ?? { 
 const open = (record: Commitment) => record.status === 'ofrecido' || record.status === 'aceptado';
 const validActor = (s: GameState, p: PoliticalContact) => isAvailableInterlocutor(s, p) && !p.foreignOffice && canExerciseExecutive(s);
 const organization = (s: GameState, p: PoliticalContact) => p.kind === 'social' ? organizationById(s.civic, p.affiliationId) : undefined;
+const portfolioTopics = (s: GameState) => [...interiorTopics(s), ...justiceTopics(s)];
 
 function visibleVoice(s: GameState, p: PoliticalContact) {
   const group = organization(s, p);
   return s.constitution.provisions.expresion !== 'controlada'
     && (group ? canActPublicly(s.constitution.provisions, group.category)
-      : p.kind === 'parlamentario' && s.politics.parties.some(party => party.id === p.affiliationId && party.seats > 0));
+      : isJusticePost(p.postId) || p.kind === 'parlamentario' && s.politics.parties.some(party => party.id === p.affiliationId && party.seats > 0));
 }
 
 function stake(s: GameState, p: PoliticalContact, topic: DialogueTopic) {
+  if (topic.ministryId === 'justicia' && isJusticePost(p.postId)) return justiceCompetence(p.postId, topic);
   if (s.civic.cabinet[topic.ministryId] === p.id || p.kind === 'director' && p.affiliationId === topic.ministryId) return .85;
   if (topic.billId && p.kind === 'parlamentario' && visibleVoice(s, p)) return .7;
   const group = organization(s, p);
@@ -78,7 +84,7 @@ function stake(s: GameState, p: PoliticalContact, topic: DialogueTopic) {
 }
 
 export function topicsForContact(s: GameState, p: PoliticalContact) {
-  return validActor(s, p) ? interiorTopics(s).filter(topic => stake(s, p, topic) > .25).sort((a, b) => b.priority - a.priority) : [];
+  return validActor(s, p) ? portfolioTopics(s).filter(topic => stake(s, p, topic) > .25).sort((a, b) => b.priority - a.priority) : [];
 }
 
 export const contactCommitments = (s: GameState, id: string) =>
@@ -113,7 +119,8 @@ function statement(s: GameState, p: PoliticalContact, t: DialogueTopic, positive
   const effect = sign * clamp(relevant * credibility * reach / 50 * t.priority / 65, .05, 2.4);
   const references = [{ kind: 'person' as const, id: p.id }, ...t.references,
     ...(group ? [{ kind: 'organization' as const, id: group.id }] : [])];
-  const headline = p.name + (positive ? ' respalda la actuación de Interior' : ' pide explicaciones a Interior');
+  const ministry = getMinistryTitle(t.ministryId);
+  const headline = p.name + (positive ? ' respalda la actuación del ' : ' pide explicaciones al ') + ministry;
   const id = 'interlocucion-' + sourceId;
   const next = addNews(s, [nationalNews(s, { id, headline, summary: t.title + '. ' + t.summary, category: 'sociedad', references })]);
   return scheduleRepercussion(next, { id, title: headline, kind: 'declaracion', relatedNewsId: id, references,
@@ -194,9 +201,11 @@ function resolve(s: GameState, c: Commitment): { status: Status; result: string 
     if (bill?.status === 'aprobada') return { status: 'cumplido', result: 'El expediente fue aprobado por su procedimiento ordinario.' };
     if (bill?.status === 'rechazada' || bill?.status === 'retirada') return { status: 'incumplido', result: 'El expediente se cerró sin aprobación.' };
   } else {
-    const cut = s.interior?.monthly.at(-1);
-    if (cut && cut.date > c.acceptedOn! && cut.date <= c.deadline && (cut.levels?.[condition.area] ?? 25) >= condition.threshold
-      && (cut.paidAreas?.[condition.area] ?? 0) >= minimumCommitmentPayment(condition.threshold) - .001)
+    const paid = condition.ministryId === 'justicia'
+      ? { date: s.justice?.monthly.at(-1)?.date, level: s.justice?.paidLevels?.[condition.area], ratio: s.justice?.paidAreas?.[condition.area] }
+      : { date: s.interior?.monthly.at(-1)?.date, level: s.interior?.monthly.at(-1)?.levels?.[condition.area], ratio: s.interior?.monthly.at(-1)?.paidAreas?.[condition.area] };
+    if (paid.date && paid.date > c.acceptedOn! && paid.date <= c.deadline && (paid.level ?? 25) >= condition.threshold
+      && (paid.ratio ?? 0) >= minimumCommitmentPayment(condition.threshold) - .001)
       return { status: 'cumplido', result: 'La asignación consta en un cierre mensual ejecutado.' };
   }
   if (c.deadline <= s.currentDate) return { status: 'incumplido', result: 'Venció el plazo sin que se cumpliera la condición registrada.' };
@@ -227,11 +236,11 @@ function settleCommitments(input: GameState): GameState {
 
 export function advanceInterlocution(input: GameState): GameState {
   const state = settleCommitments(input);
-  if (!state.interior || state.dayCount % 7 !== 0 || !canExerciseExecutive(state)) return state;
+  if ((!state.interior && !state.justice) || state.dayCount % 7 !== 0 || !canExerciseExecutive(state)) return state;
   const date = state.currentDate;
-  const topics = interiorTopics(state).filter(topic => topic.priority >= 46);
+  const topics = portfolioTopics(state).filter(topic => topic.priority >= 46);
   const candidates = state.civic.contacts.flatMap(person => {
-    if (person.kind !== 'social' || !validActor(state, person)) return [];
+    if (person.kind !== 'social' && !isJusticePost(person.postId) || !validActor(state, person)) return [];
     const recent = dialogueLog(state, person.id);
     if (recent.some(row => row.action === 'iniciativa' && daysBetween(row.date, date) < 30)) return [];
     return topics.flatMap(topic => {
@@ -241,7 +250,7 @@ export function advanceInterlocution(input: GameState): GameState {
       if (relevant < .34) return [];
       const weight = clamp((topic.priority - 39) * relevant * .36 + person.influence * .09
         + Math.abs(affinity) * .10 + (person.ambition - 50) * .10 + (relation - 50) * .05 + reliability * .08, 1, 38);
-      const key = ['iniciativa-interior', person.id, topic.id, date].join('/');
+      const key = ['iniciativa-' + topic.ministryId, person.id, topic.id, date].join('/');
       const draw = randomDraw(state.civic.seed, key);
       return draw < weight ? [{ person, topic, weight: weight - draw, key, affinity }] : [];
     });

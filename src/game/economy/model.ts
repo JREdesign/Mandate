@@ -14,6 +14,7 @@ import { ACTIVITY_BY_ID } from './activities';
 import { EMPTY_FLOWS, evolvePopulation, migrateInternally, mortalityExposure, populationSize, trainWorkers } from './demography';
 import { migrationPolicy } from '../interior/migration';
 import { policeEmploymentOffset, securityEconomicSignal } from '../interior/model';
+import { judgeEmploymentOffset } from '../justice/model';
 import { emergencyDisruption } from '../interior/emergency';
 import { MOBILITY_FACTORS } from '../constitution/rules';
 import { allocateGrades, count, employment } from './labor';
@@ -184,7 +185,7 @@ function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, 
       sectorImpulses: economy.sectorImpulses, support, research: clamp(policy('investigacion') + ((services.ciencia ?? 1) - 1) * 3, -3, 6),
       laborCost: clamp(policy('smi') * .25 + policy('cotizacion-patronal') * .13, -2.6, 3.8),
       signals: trade?.signals[region.id], workingHours: policy('jornada'), populationChange,
-      policeJobs: state ? policeEmploymentOffset(state, region.id) : 0,
+      additionalPublicJobs: state ? policeEmploymentOffset(state, region.id) + judgeEmploymentOffset(state, region.id) : 0,
     }, month, siteGroups ? planSiteLabor(siteGroups[region.id]) : undefined, investment && (investment[region.id] ?? {}));
     return [region.id, { ...region, activities }];
   }));

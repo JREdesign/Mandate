@@ -116,6 +116,10 @@ Los objetivos de agentes y cámaras y los niveles de control de identidad se con
 
 El estado de emergencia habilita una coordinación temporal ante un suceso grave en curso. El texto vigente determina el plazo inicial y el cauce de prórroga. La prórroga bajo control institucional se tramita en el pleno antes del vencimiento. La caducidad y el fin anticipado se registran en la crónica. Las garantías judiciales conservan efectos propios. [Interior](interior.md#seguridad-migración-y-capacidad-efectiva)
 
+### Justicia penal y organizaciones
+
+Las variantes de nombramiento, pena capital, prisión indefinida, matrimonio, adopción, cultos y regulación de organizaciones consultan sus disposiciones constitucionales aplicables. La pena capital exige habilitación del artículo 28 y una disposición ordinaria expresa. Los indultos individuales y la ejecución pertenecen a los expedientes futuros. El artículo 12 conserva la pluralidad general y D-160 establece la competencia y garantías de una futura actuación sobre una entidad concreta. [Justicia](justicia.md#legislación-y-dotación)
+
 ## Estabilidad legislativa
 
 Cada resolución abre un plazo en el calendario de campaña. Una ley ordinaria aprobada espera seis meses y una reforma constitucional aprobada espera doce. Una propuesta rechazada espera tres meses y una retirada, uno. También cuentan las decisiones directas del Ejecutivo y los expedientes cerrados como retirados al cambiar sus condiciones de tramitación.

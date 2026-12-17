@@ -21,11 +21,6 @@
 .interior-regional dl { margin: 0; }
 .interior-indicator-section { margin: 1rem 0; }
 .interior-chart-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
-.interior-theme-legend { position: absolute; bottom: 1.35rem; right: 1.2rem; z-index: 20; padding: .65rem .85rem;
-  max-width: 19rem; border: 1px solid #ffffff3b; border-radius: .45rem; background: #111b26f0; color: #eeece4; }
-.interior-theme-legend ul { display: flex; gap: .5rem; flex-wrap: wrap; margin: .35rem 0 0; padding: 0; list-style: none; }
-.interior-theme-legend li { display: flex; align-items: center; gap: .27rem; font-size: .72rem; color: #cbd4db; }
-.interior-theme-legend i { width: .72rem; height: .58rem; border: 1px solid #ffffff45; border-radius: .1rem; }
 .interior-interlocution { display: grid; gap: .7rem; margin-block: .65rem; }
 .interior-interlocution header { display: flex; align-items: center; gap: .55rem; }
 .interior-interlocution ul { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; }

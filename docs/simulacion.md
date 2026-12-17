@@ -26,6 +26,8 @@ Los cierres conservan la referencia inicial, las cifras operativas y una ventana
 
 El cierre del país jugable separa incidencia, hechos registrados y esclarecimiento, y distingue confianza, seguridad percibida y libertades. Las funciones policiales usan la plantilla existente y las instalaciones entregadas. Los movimientos exteriores nacen en el mismo cierre demográfico. Interior calcula el estatus administrativo y la presión asistencial por agregados. Los daños de una emergencia se incorporan a la región y al periodo afectados. [Interior](interior.md#seguridad-migración-y-capacidad-efectiva)
 
+Justicia cierra después de Interior. Los expedientes civiles y penales se agregan por región, la resolución consume existencias según capacidad y la población reclusa se concilia con sus movimientos. La confianza y la reinserción del último cierre influyen en Interior en el siguiente. Los pagos efectivos y las plazas entregadas determinan la operación del servicio. [Justicia](justicia.md#cierre-judicial-y-penitenciario)
+
 ## Diseño de destino
 
 El diseño aprobado de [poder, corrupción y patrimonio](poder-corrupcion-y-patrimonio.md) distingue los hechos, su conocimiento público y sus consecuencias. Su aplicación futura dependerá de las competencias constitucionales, las cuentas públicas y los canales de interacción personal. La simulación actual carece del registro de casos y de cuentas patrimoniales personales.

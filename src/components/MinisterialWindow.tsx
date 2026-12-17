@@ -7,6 +7,7 @@ import type { AppointmentTarget, GameState } from '../game/types';
 import { ContactPortrait } from './ContactPortrait';
 import { Explain } from './Explain';
 import { quantity } from './IndicatorCharts';
+import { MinistryPeople } from './MinistryPeople';
 import { useDraggableWindow } from './useDraggableWindow';
 import { VacantPortrait } from './VacantPortrait';
 import './treasury.css';
@@ -17,6 +18,7 @@ type Props<Tab extends string> = {
   ministry: MinistryId;
   icon: ReactNode;
   brief?: { assessment: string; indicators?: ReactNode };
+  institutionalPosts?: Readonly<Record<string, string>>;
   tabs: readonly (readonly [Tab, string, LucideIcon])[];
   active: Tab;
   onTab: (tab: Tab) => void;
@@ -36,7 +38,7 @@ export function ministerIdentity(state: GameState, ministry: MinistryId) {
   return { minister, title, office: title.replace(/^Ministerio/, minister?.gender === 'f' ? 'Ministra' : 'Ministro') };
 }
 
-export function MinisterialWindow<Tab extends string>({ state, ministry, icon, brief, tabs, active, onTab, scroll, tabsStart,
+export function MinisterialWindow<Tab extends string>({ state, ministry, icon, brief, institutionalPosts, tabs, active, onTab, scroll, tabsStart,
   onClose, onMeet, onScheduleMeeting, onPickCandidate, onAdvice, children }: Props<Tab>) {
   const titleId = useId();
   const paneId = useId();
@@ -104,6 +106,8 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
         </nav>
         <section className="treasury-pane" id={paneId} aria-label={tabs.find(([id]) => id === active)?.[1]}>
           {children}
+          {active === 'resumen' && <MinistryPeople state={state} ministry={ministry} institutionalPosts={institutionalPosts}
+            onMeet={onMeet} onPickCandidate={onPickCandidate} />}
         </section>
       </div>
     </section>

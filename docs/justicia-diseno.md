@@ -1,6 +1,6 @@
 # Ministerio de Justicia — diseño acordado
 
-**17 de diciembre de 2026 · Diseño aprobado, pendiente de implementación.** D-153 a D-157 concretan D-117 a D-120 y amplían D-144, D-149, D-150 y D-151. Esta página es la referencia de alcance para Justicia y las conexiones que se desarrollarán por etapas. No acredita código implementado ni autoriza por sí misma ejecutar todos los bloques. Consultar el encargo de Jorge antes de implementar. Los parámetros ilustrativos deberán calibrarse y documentarse.
+**17 de diciembre de 2026 · Diseño aprobado.** La cartera agregada D-153 está [implementada](justicia.md). D-154 a D-157 conservan los siguientes bloques. D-160 incorpora el fundamento legal de la regulación de organizaciones y D-161 concreta la futura categoría judicial de terrorismo. Consultar cada encargo para el alcance de implementación.
 
 ## 1. Objetivo y límites
 
@@ -128,7 +128,11 @@ Validar campañas normales y escenarios de estrés de 5, 10 y 30 años con varia
 
 Propuesta de alcance aceptada para la cartera: presidente del máximo órgano judicial y fiscal general como interlocutores institucionales, y representante de profesionales de Justicia. Reutilizar organizaciones existentes, especialmente derechos civiles, víctimas y empleados públicos; no crear una asociación por cada problema. Las personalidades y portavoces se generan con el motor de nombres y cargos compartido.
 
-Indicadores → Justicia consulta las mismas magnitudes e históricos que la cartera. Dos capas regionales de eficacia judicial y ocupación penitenciaria, reutilizando el registro temático, escalas absolutas, leyenda, desconocidos y control territorial del país jugable. No inventar datos provinciales. Respetar la organización visual vigente de Capas; el refinamiento de agrupación/leyenda indicado por Jorge aún no estaba publicado al redactar esta página. Integrar la versión disponible en el árbol local al implementar.
+Indicadores → Justicia consulta las mismas magnitudes e históricos que la cartera. Las capas regionales de eficacia judicial y ocupación penitenciaria reutilizan el registro temático, escalas absolutas, leyenda y control territorial. [Interfaz implementada](justicia.md#cartera-e-indicadores)
+
+**D-160.** La ilegalización individual podrá afectar a partidos, sindicatos, asociaciones, entidades religiosas y colectivos compatibles. El artículo 12 conserva la pluralidad general. Una organización afectada conservará identidad, apoyos, afiliaciones y relaciones históricas. Su actividad podrá cesar, transformarse, pasar a la clandestinidad o reintegrarse según circunstancias verificables. El procedimiento, su resolución y la evolución posterior esperan al desarrollo de casos y organizaciones.
+
+**D-161.** El terrorismo es una futura categoría judicial grave en el procedimiento común. Los casos podrán dar lugar a sentencias, prisión, indultos y reacciones según hechos, autoridad y garantías. La ilegalización de una organización o la sola afiliación carecen de efectos automáticos sobre esa categoría. Esta etapa agrega el marco de competencias y conserva como futuro el desarrollo de los casos.
 
 ## 12. Conexiones aprobadas para los siguientes bloques
 

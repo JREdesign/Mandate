@@ -38,6 +38,8 @@ Las citas pertinentes habilitan **Asuntos de Interior**. El cargo y las circunst
 
 La bandeja privada agrupa avisos de Jefatura de Gabinete y de otros interlocutores registrados. Los informes utilizan datos de leyes, cargos, opinión, pactos y agenda, y las alertas comparan magnitudes relevantes. Aceptar una propuesta de reunión la registra en la agenda. La papelera retira cada mensaje de la bandeja y de los pendientes, y el borrado se guarda con la partida. El motor conserva el registro hasta la limpieza ordinaria para espaciar los informes. Las citas aceptadas siguen en la agenda.
 
+Justicia incorpora tres interlocutores institucionales mediante los cargos y la generación de identidades existentes. Los temas apropiados reutilizan citas, explicaciones y compromisos. El estado del trámite y el pago efectivo de servicios fundamentan las revisiones. [Interlocución de Justicia](justicia.md#interlocución-iniciativa-y-repercusión)
+
 ## Gestión y opinión pública
 
 Los titulares de Industria y Transporte asesoran por iniciativa propia a partir de balances y obras. La competencia ajusta el umbral práctico de relevancia y la relación con la Presidencia influye en la comunicación. Se conserva el cargo de emisión y el estado del expediente al sustituir al ministro. Las inquietudes, el apoyo al Gobierno y los mensajes siguen siendo registros distintos.

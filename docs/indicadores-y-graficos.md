@@ -45,6 +45,8 @@ En **Indicadores → Comercio** se puede seleccionar un sector, acotar por produ
 
 La ficha regional identifica la especialización principal, los envíos y destinos, recepción, acceso, turismo, implantación de empresas e inversión. La de un país extranjero muestra niveles agregados, crecimiento, capacidad, comercio bilateral, acuerdos y acontecimientos. Se puede llegar a esas fichas desde las comparaciones enlazadas y las noticias. Una iniciativa explica el riesgo detectado con los datos que la originaron. Los ajustes políticos se consultan en los canales de [repercusiones](acontecimientos.md). La consulta de un gráfico carece de efectos sobre el reloj, las cuentas o la opinión.
 
+**Justicia.** Eficacia, espera estimada, confianza y carga judicial. La consulta penitenciaria añade población, plazas físicas, ocupación y flujos. El corte mensual y el ejercicio anual proceden de la cartera, con resultados regionales y los mismos umbrales que utiliza el mapa. [Justicia](justicia.md#cartera-e-indicadores)
+
 ## Comparación sectorial y explicación del cambio
 
 En **Economía** se pueden ver los seis sectores juntos o aislar uno, incluida alta tecnología. Se elige entre peso en el VAB real, VAB real anualizado, empleo, inversión ejecutada, exportaciones e importaciones. El empleo es un nivel en miles de personas. El VAB se expresa a precios constantes. Los tres flujos monetarios se suman en USD corrientes del periodo. Una subida de ventas nominales puede incorporar inflación. Los periodos sin desglose se omiten.

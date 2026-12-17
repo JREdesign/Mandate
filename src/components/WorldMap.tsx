@@ -24,9 +24,7 @@ import { TransportMarkers, TransportRouteChoices, TransportRoutes } from './Tran
 import { placeInfrastructureMarkers, routesAtPoint, type MapInfrastructureTarget,
   type ProjectedInfrastructureMarker, type ProjectedRoute } from './transportMapGeometry';
 import { groupPhysicalPoints, physicalMapPoints, type MapLayers } from '../game/resources/mapLayers';
-import { NO_THEME_DATA, type ThematicMapView } from '../game/thematicLayers';
-import { formatCalendarDateShort } from '../game/calendar';
-import './interior.css';
+import type { ThematicMapView } from '../game/thematicLayers';
 import type { PhysicalTarget, ResourceProfile } from '../game/resources/types';
 import {
   computeIdealZoomForRegion,
@@ -1180,12 +1178,6 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
       )}
 
       {/* Territorial information at the active selection level */}
-      {theme && !placing && <aside className="interior-theme-legend pointer-events-none" aria-label="Leyenda del mapa temático">
-        <strong>{theme.definition.title}</strong>
-        <div className="text-xs text-mandate-muted">{theme.definition.unit} · {theme.opening ? 'Apertura' : theme.date ? formatCalendarDateShort(theme.date) : 'Sin cierre'}</div>
-        <ul>{[...theme.definition.bands, { color: NO_THEME_DATA, label: 'Sin datos' }].map(band =>
-          <li key={band.label}><i style={{ backgroundColor: band.color }} />{band.label}</li>)}</ul>
-      </aside>}
       {!placing && hovered && hoveredItem && hoveredNation && (
         <div
           role="tooltip"

@@ -9,6 +9,7 @@ import type { GameState } from '../types';
 import { ramp, type SituationObservation } from './persistence';
 import { transportObservation } from '../transport/services';
 import { interiorObservation } from '../interior/security';
+import { justiceObservation } from '../justice/observations';
 import type { ManagementArea } from './catalog';
 export { MANAGEMENT_AREAS } from './catalog';
 
@@ -132,5 +133,6 @@ export function economicObservations(state: GameState, closedOn?: string): Parti
     ...(!closedOn || realGrowth !== undefined) && { activity: activityObservation(realGrowth ?? nation.gdpGrowth, snapshot.date, realGrowth !== undefined) },
     transport: transportObservation(state, closedOn),
     interior: interiorObservation(state, closedOn),
+    justice: justiceObservation(state, closedOn),
   };
 }

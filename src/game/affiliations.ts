@@ -2,6 +2,7 @@ import { daysBetween } from './calendar';
 import { organizationById } from './organizations';
 import { partyRecognized } from './constitution/rules';
 import { companyIdFromPost } from './enterprises/queries';
+import { isJusticePost } from './justice/profile';
 import type { CivicState, GameState, NewsReference, PoliticalContact } from './types';
 
 export function organizationMemberships(person: PoliticalContact, civic?: Pick<CivicState, 'sectorUnions'>): string[] {
@@ -31,6 +32,7 @@ export function hasIndependentOffice(person: PoliticalContact): boolean {
   return !!person.postId && (
     !!person.publicProfile?.categories.some(category => category === 'jefes-estado' || category === 'militares')
     || ['personalidad-contraloria', 'personalidad-representacion-europea'].includes(person.postId)
+    || isJusticePost(person.postId) && person.postId !== 'representacion-justicia'
   );
 }
 

@@ -42,7 +42,7 @@ export const ARTICLES = {
   'control-parlamentario': article(8, 'II', 'Control parlamentario del Gobierno', 'jurídico', 'Regula la confianza, los pactos parlamentarios y la moción de censura. Con control limitado puede negociarse el apoyo, con la censura fuera de las atribuciones del Parlamento.', {
     pleno: 'Control parlamentario pleno', limitado: 'Control parlamentario limitado', independiente: 'Gobierno independiente del control parlamentario',
   }),
-  'independencia-judicial': article(9, 'II', 'Independencia judicial', 'pendiente', 'Define la relación jurídica de los jueces con el Ejecutivo. La actuación de los tribunales se desarrollará en Justicia.', {
+  'independencia-judicial': article(9, 'II', 'Independencia judicial', 'jurídico', 'Delimita el nombramiento ordinario y condiciona el funcionamiento judicial agregado.', {
     independiente: 'Poder judicial independiente', parcial: 'Poder judicial parcialmente dependiente del Ejecutivo', subordinado: 'Poder judicial subordinado al Ejecutivo',
   }),
   'control-constitucional': article(10, 'II', 'Control de constitucionalidad', 'jurídico', 'Determina a quién corresponde la supervisión constitucional. Las actuaciones ordinarias están sujetas a la Constitución vigente.', {
@@ -103,7 +103,7 @@ export const ARTICLES = {
   'privacidad': article(27, 'IV', 'Derecho a la privacidad', 'jurídico', 'Acota la vigilancia de comunicaciones y la capacidad admisible de cámaras en espacios públicos.', {
     protegida: 'Privacidad y comunicaciones protegidas', limitada: 'Privacidad limitada por razones de seguridad', vigilancia: 'Amplias facultades estatales de vigilancia',
   }),
-  'pena-muerte': article(28, 'IV', 'Pena de muerte', 'pendiente', 'Establece si la legislación penal puede contemplar la pena capital. Los delitos y procedimientos requieren su propia legislación.', {
+  'pena-muerte': article(28, 'IV', 'Pena de muerte', 'jurídico', 'Establece si la legislación penal puede contemplar la pena capital. Las sentencias individuales se reservan al sistema de casos.', {
     abolida: 'Abolida', excepcional: 'Permitida excepcionalmente', permitida: 'Permitida',
   }),
   'modelo-economico': article(29, 'V', 'Modelo económico', 'jurídico', 'Determina el marco de desarrollo productivo y la predisposición a invertir. La propiedad, la productividad y el crecimiento efectivos dependen de las decisiones, la financiación y la capacidad del tejido existente.', {

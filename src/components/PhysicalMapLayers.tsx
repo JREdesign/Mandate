@@ -5,7 +5,9 @@ import type { PhysicalTarget } from '../game/resources/types';
 import { CityLayerSymbol } from './CityMarkers';
 import { facilityIcon, PHYSICAL_LAYER_ICONS } from './facilityIcon';
 import { TransportLayerSymbol } from './TransportMapLayers';
-import { thematicLayers, type ThematicLayerId } from '../game/thematicLayers';
+import { formatCalendarDateShort } from '../game/calendar';
+import { NO_THEME_DATA, thematicLayerGroups, type ThematicLayerId, type ThematicMapView } from '../game/thematicLayers';
+import { Explain } from './Explain';
 import './physicalMapLayers.css';
 
 function PhysicalGlyph({ icon: Icon, deposit }: { icon: LucideIcon; deposit: boolean }) {
@@ -64,42 +66,77 @@ export function MapLayerSelector({ layers, hasPhysicalLayers, expanded, onToggle
     </button>
     {expanded && <div id={menuId} role="group" aria-label="Capas del mapa"
       className="map-layer-options ministry-subdock atlas-scroll pointer-events-auto grid gap-2">
-      <button type="button" className="ministry-button map-control justify-self-end text-xs font-medium"
-        onClick={() => { setLayers(visibleLayers, !allSelected); if (allSelected) onThematic?.(); }}>
-        {allSelected ? 'Deseleccionar todo' : 'Seleccionar todo'}
-      </button>
-      {onThematic && <fieldset className="space-y-1">
-        <legend className="text-sm font-semibold text-mandate-light">Mapa temático</legend>
-        <label className="map-layer-entry text-xs text-mandate-text">
-          <input type="radio" name={menuId + '-theme'} checked={!thematic} onChange={() => onThematic()} /> Mapa político
+      {onThematic && <section className="map-layer-section" aria-labelledby={menuId + '-themes'}>
+        <h2 id={menuId + '-themes'}>Mapa temático</h2>
+        <label className="map-theme-option">
+          <input type="radio" name={menuId + '-theme'} checked={!thematic} onChange={() => onThematic()} />
+          <span>Mapa político</span>
         </label>
-        {thematicLayers.map(layer => <label key={layer.id} className="map-layer-entry text-xs text-mandate-text">
-          <input type="radio" name={menuId + '-theme'} checked={thematic === layer.id} onChange={() => onThematic(layer.id)} />
-          <span>{layer.title}</span>
-        </label>)}
-      </fieldset>}
-      {groups.map(group => {
-        const checked = group.entries.every(entry => layers[entry.id]);
-        const partial = group.entries.some(entry => layers[entry.id]) && !checked;
-        return <fieldset key={group.id} className="space-y-1">
-          <legend className="text-sm font-semibold text-mandate-light">
-            <label className="flex items-center gap-2">
-              <input type="checkbox" ref={element => { if (element) element.indeterminate = partial; }} checked={checked}
-                onChange={event => setLayers(group.entries.map(entry => entry.id), event.target.checked)} />
-              {group.title}
-            </label>
-          </legend>
-          <div className="map-layer-entries ml-1 grid gap-1">
-            {group.entries.map(({ id, label }) => <label key={id} className="map-layer-entry text-xs text-mandate-text">
-              <input type="checkbox" checked={layers[id]} onChange={event => onChange({ ...layers, [id]: event.target.checked })} />
-              <span className="map-layer-symbol" aria-hidden="true"><MapLayerSymbol layer={id} group={group.id} /></span>
-              <span>{label}</span>
-            </label>)}
-          </div>
-        </fieldset>;
-      })}
+        {thematicLayerGroups.map(group => <fieldset key={group.id}>
+          <legend>{group.title}</legend>
+          {group.layers.map(layer => <label key={layer.id} className="map-theme-option">
+            <input type="radio" name={menuId + '-theme'} checked={thematic === layer.id} onChange={() => onThematic(layer.id)} />
+            <span>{layer.title}</span>
+          </label>)}
+        </fieldset>)}
+      </section>}
+      <section className="map-layer-section" aria-labelledby={menuId + '-features'}>
+        <header className="map-layer-heading">
+          <h2 id={menuId + '-features'}>Elementos del mapa</h2>
+          <button type="button" className="ministry-button map-control text-xs font-medium"
+            onClick={() => { setLayers(visibleLayers, !allSelected); if (allSelected) onThematic?.(); }}>
+            {allSelected ? 'Deseleccionar todo' : 'Seleccionar todo'}
+          </button>
+        </header>
+        {groups.map(group => {
+          const checked = group.entries.every(entry => layers[entry.id]);
+          const partial = group.entries.some(entry => layers[entry.id]) && !checked;
+          return <fieldset key={group.id}>
+            <legend>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" ref={element => { if (element) element.indeterminate = partial; }} checked={checked}
+                  onChange={event => setLayers(group.entries.map(entry => entry.id), event.target.checked)} />
+                {group.title}
+              </label>
+            </legend>
+            <div className="map-layer-entries ml-1 grid gap-1">
+              {group.entries.map(({ id, label }) => <label key={id} className="map-layer-entry text-xs text-mandate-text">
+                <input type="checkbox" checked={layers[id]} onChange={event => onChange({ ...layers, [id]: event.target.checked })} />
+                <span className="map-layer-symbol" aria-hidden="true"><MapLayerSymbol layer={id} group={group.id} /></span>
+                <span>{label}</span>
+              </label>)}
+            </div>
+          </fieldset>;
+        })}
+      </section>
     </div>}
   </>;
+}
+
+const themeNumber = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+
+export function MapThemeLegend({ theme, nation }: { theme: ThematicMapView; nation: string }) {
+  const { definition, date, nationalValue } = theme;
+  const period = theme.opening ? 'Apertura' : date ? 'Cierre · ' + formatCalendarDateShort(date) : 'Sin cierre';
+  return <aside className="map-theme-legend" aria-label="Leyenda del mapa temático" data-map-ui="true">
+    <h2>{definition.title}</h2>
+    <div className="map-theme-summary">
+      <span>{nation} · {period}</span>
+      {nationalValue !== undefined && <Explain title={'Valor nacional · ' + definition.title} content={<span className="tooltip-copy">
+        {definition.explanation} Dato nacional del mismo periodo que el mapa.
+      </span>}><strong className="font-mono-num">{themeNumber.format(nationalValue)}</strong></Explain>}
+    </div>
+    <p>{definition.unit}</p>
+    <ul>
+      {definition.bands.map(({ until, color }, index, bands) => {
+        const from = bands[index - 1]?.until;
+        const label = from === undefined ? `< ${themeNumber.format(until)}` : Number.isFinite(until)
+          ? `${themeNumber.format(from)} a < ${themeNumber.format(until)}` : `≥ ${themeNumber.format(from)}`;
+        return <li key={until}><i style={{ backgroundColor: color }} aria-hidden="true" />{label}</li>;
+      })}
+      <li><i style={{ backgroundColor: NO_THEME_DATA }} aria-hidden="true" />Sin datos</li>
+    </ul>
+  </aside>;
 }
 
 export function PhysicalMapMarkers({ clusters, selected, viewport, onSelect }: {

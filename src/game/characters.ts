@@ -1,6 +1,7 @@
 import { CIVIC_ISSUES, GROUP_BY_ID, SOCIAL_GROUPS } from './civicData';
 import { INTERIOR_ORGANIZATIONS } from './organizations';
 import { interiorProfile } from './interior/profile';
+import { JUSTICE_POSTS, justiceProfile } from './justice/profile';
 import { organizationById } from './organizations';
 import { issueBaseline, issueContextPressure } from './issues';
 import { PERSONALITY_POSTS } from './personalities';
@@ -149,6 +150,20 @@ export function withInteriorRepresentatives(civic: CivicState, nationId: string)
   return { ...civic, organizations, contacts };
 }
 
+export function withJusticeContacts(civic: CivicState, nationId: string): CivicState {
+  if (!justiceProfile(nationId)) return civic;
+  const missing = Object.entries(JUSTICE_POSTS).filter(([id]) => !civic.vacantPosts?.[id]
+    && !civic.contacts.some(person => person.postId === id || person.id === id));
+  if (!missing.length) return civic;
+  const make = characterFactory(civic.seed, new Set(civic.contacts.map(person => person.name)), nationId);
+  const contacts = missing.map(([id, title]) => {
+    const professional = id === 'representacion-justicia';
+    const person = make(id, 'personalidad', professional ? 'publica' : 'justicia', title, 0, -8, '#bda375');
+    return { ...person, competence: Math.max(61, person.competence), organizationIds: professional ? ['publica'] : undefined };
+  });
+  return { ...civic, contacts: [...civic.contacts, ...contacts] };
+}
+
 export function withSectionDirectors(civic: CivicState, politics: PoliticalSystemState): CivicState {
   const posts = new Set(civic.contacts.map(contact => contact.postId));
   const ids = new Set(civic.contacts.map(contact => contact.id));
@@ -225,7 +240,7 @@ export function createCivicState(
     president: { axis: player.axis, socialAxis: player.axis * 1.1, charisma: 65, health: 86, stress: 24, wealth: .8, modifiers: [] },
   };
   const staffed = withPublicPersonalities(civic);
-  const complete = withInteriorRepresentatives(portfolios === MINISTRIES ? withSectionDirectors(staffed, politics) : staffed, nation.id);
+  const complete = withJusticeContacts(withInteriorRepresentatives(portfolios === MINISTRIES ? withSectionDirectors(staffed, politics) : staffed, nation.id), nation.id);
   return { ...complete, contacts: complete.contacts.map(person => ({ ...person, nationId: person.nationId ?? nation.id })) };
 }
 

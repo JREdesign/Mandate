@@ -58,6 +58,7 @@ export const GAME_MENUS = [
     { id: 'obras-publicas', label: 'Obras públicas' },
     { id: 'seguridad-ciudadana', label: 'Seguridad ciudadana' },
     { id: 'inmigracion', label: 'Inmigración' },
+    { id: 'justicia', label: 'Justicia' },
   ]),
 ] as const;
 
@@ -65,7 +66,7 @@ type GameMenu = (typeof GAME_MENUS)[number];
 export type GameMenuId = GameMenu['id'];
 export type GameWindowTarget = GameMenu['sections'][number]['target'];
 export type ReferenceWindowTarget = Exclude<GameWindowTarget, { menu: 'estado' | 'ministerios' }>;
-type ConstructionDestination = { ministry: 'transporte' | 'industria' | 'interior'; entity: 'project'; id: string };
+type ConstructionDestination = { ministry: 'transporte' | 'industria' | 'interior' | 'justicia'; entity: 'project'; id: string };
 
 export function newsReferenceDestination(
   state: GameState, reference: NewsReference,

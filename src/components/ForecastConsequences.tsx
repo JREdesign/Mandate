@@ -1,4 +1,4 @@
-import { Activity, CarFront, ChartNoAxesCombined, Cpu, Factory, Fuel, ShieldCheck, Truck, UserRound, Wallet } from 'lucide-react';
+import { Activity, CarFront, ChartNoAxesCombined, Clock3, Cpu, Factory, Fuel, LockKeyhole, Scale, ShieldCheck, Truck, UserRound, UsersRound, Wallet } from 'lucide-react';
 import { ISSUES } from '../game/civicData';
 import { ACTIVITY_BY_ID } from '../game/economy/activities';
 import type { evaluateLawForecast, ForecastSignal } from '../game/lawForecast';
@@ -27,6 +27,10 @@ const signals = {
   arrivals: ['Entradas migratorias', UserRound, 'aumentar las entradas a igualdad de condiciones', 'reducir las entradas a igualdad de condiciones', true],
   exploitation: ['Exposición a la explotación', ShieldCheck, 'aumentar la exposición a la explotación', 'reducir la exposición a la explotación', false],
   digitalAccess: ['Acceso a Internet', Cpu, 'ampliar el acceso', 'reducir el acceso', true],
+  courtDelay: ['Tiempo de resolución', Clock3, 'alargar la espera de los asuntos', 'acortar la espera de los asuntos', false],
+  prisonOccupancy: ['Ocupación penitenciaria', LockKeyhole, 'aumentar la presión sobre las plazas', 'aliviar la presión sobre las plazas', false],
+  justiceTrust: ['Confianza en la Justicia', Scale, 'reforzar la confianza en el sistema judicial', 'debilitar la confianza en el sistema judicial', true],
+  rehabilitation: ['Reinserción efectiva', UsersRound, 'mejorar la cobertura efectiva de los programas', 'debilitar la cobertura efectiva de los programas', true],
 } as const satisfies Record<ForecastSignal['id'], readonly [string, LawConsequence['Icon'], string, string, boolean]>;
 
 export function ForecastConsequences({ forecast }: { forecast?: ReturnType<typeof evaluateLawForecast> }) {

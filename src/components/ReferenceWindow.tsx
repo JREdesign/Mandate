@@ -2,6 +2,7 @@ import { PublicFinance, RegionalFinance } from './PublicFinance';
 import { AreaMarket, MarketPanel } from './ExchangePanels';
 import { IndicatorTrends } from './IndicatorCharts';
 import { InteriorIndicatorPanel, RegionalSecurity } from './InteriorIndicators';
+import { JusticeIndicatorPanel, RegionalJustice } from './JusticeIndicators';
 import { useId, useMemo, useState } from 'react';
 import { MapPin, Search, X } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
@@ -135,6 +136,7 @@ function RegionDirectory({ state, atlas, focusId, onShowRegion, physicalNavigati
       <h3 className="flex items-center gap-2 font-display text-lg"><RegionFlag region={detail} size="md" /> {detail.name}</h3>
       {state.finance && <RegionalFinance state={state} region={detail.id}/>}
       <RegionalSecurity state={state} region={detail} atlas={atlas} />
+      <RegionalJustice state={state} region={detail} atlas={atlas} />
       <RegionEconomyPanel key={detail.id} economy={economy} regionId={detail.id} geography={geography}
         market={<AreaMarket state={state} id={detail.id}/>}
         businesses={businessNavigation && <BusinessOverview state={state} regionId={detail.id} navigation={businessNavigation} />}
@@ -296,6 +298,7 @@ function Indicators({ id, state, onMeet, focusId, onOpenRegionEconomy, infrastru
   const nation = state.nations[state.playerNationId];
   if(id==='finanzas') return <PublicFinance state={state}/>;
   if (id === 'seguridad-ciudadana' || id === 'inmigracion') return <InteriorIndicatorPanel state={state} kind={id} atlas={atlas} onOpenRegion={onOpenRegionEconomy} />;
+  if (id === 'justicia') return <JusticeIndicatorPanel state={state} atlas={atlas} onOpenRegion={onOpenRegionEconomy} />;
   if(id==='comercio'||id==='turismo'||id==='inversion') return businessNavigation && <MarketPanel key={id} state={state} id={id} navigation={businessNavigation}/>;
   const laborLaws = [
     { label: 'Atención pública al empleo', value: `${formatNumber(state.civic.attention.empleo)}/100` },

@@ -18,6 +18,8 @@ export function normalizeSavedStatistics(state: GameState) {
   if (exchange) exchange.history.annual = retainAnnual(exchange.history.annual, currentDate, yearInDate);
   if (state.interior) state.interior = { ...state.interior,
     monthly: retainMonthly(state.interior.monthly, currentDate), annual: retainAnnual(state.interior.annual, currentDate, yearAtClose) };
+  if (state.justice) state.justice = { ...state.justice,
+    monthly: retainMonthly(state.justice.monthly, currentDate), annual: retainAnnual(state.justice.annual, currentDate, yearAtClose) };
   if (construction?.annual) construction.annual = retainAnnual(construction.annual, currentDate, yearAtClose);
   if (finance) {
     finance.annual = retainAnnual(finance.annual, currentDate, yearInDate);

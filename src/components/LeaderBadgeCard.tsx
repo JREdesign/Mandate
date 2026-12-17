@@ -15,6 +15,7 @@ interface LeaderBadgeCardProps {
   leader: LeaderProfile;
   nation: Nation;
   state?: GameState;
+  mapLegend?: React.ReactNode;
   onOpenNews?: (id: string) => void;
   onOpenGovernment?: () => void;
 }
@@ -191,6 +192,7 @@ export const LeaderBadgeCard: React.FC<LeaderBadgeCardProps> = ({
   leader,
   nation,
   state,
+  mapLegend,
   onOpenNews,
   onOpenGovernment,
 }) => {
@@ -211,29 +213,32 @@ export const LeaderBadgeCard: React.FC<LeaderBadgeCardProps> = ({
 
   return (
     <div className="relative w-full max-w-[18rem]">
-      {recent.length > 0 && <section data-map-ui="true" data-testid="recent-popularity" aria-label="Repercusiones recientes"
-        className="pointer-events-auto absolute inset-x-0 bottom-full mb-2 border-t border-mandate-accent/65 bg-mandate-canvas/95 px-2.5 py-2 shadow-lg">
-        <h2 className="mb-1 text-[10px] font-semibold text-mandate-light">Repercusiones recientes</h2>
-        <ul className="divide-y divide-mandate-border/60">
-          {recent.map(item => {
-            const Icon = item.delta > 0 ? ArrowUp : item.delta < 0 ? ArrowDown : Minus;
-            const color = item.delta > 0 ? 'text-[#73c99c]' : item.delta < 0 ? 'text-[#e88b8b]' : 'text-mandate-muted';
-            const newsId = item.newsId;
-            const className = 'grid min-w-0 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1.5 py-1 text-left text-[10px]';
-            const content = <>
-              <Icon size={13} className={color} aria-hidden="true" />
-              <span className="truncate text-mandate-text" title={item.title}>{item.title}</span>
-              <span className={`font-mono-num ${color}`}>{signedPoints(item.delta)} pp</span>
-              <time dateTime={`${item.date}T${item.time}`} className="col-start-2 text-[9px] text-mandate-muted">
-                {formatCalendarDateShort(item.date)} · {item.time}
-              </time>
-            </>;
-            return <li key={item.id}>{newsId && onOpenNews && state?.newsFeed.some(event => event.id === newsId)
-              ? <button type="button" className={`map-control ${className}`} onClick={() => onOpenNews(newsId)}>{content}</button>
-              : <div className={className}>{content}</div>}</li>;
-          })}
-        </ul>
-      </section>}
+      <div className="absolute inset-x-0 bottom-full mb-2 grid gap-2">
+        {mapLegend}
+        {recent.length > 0 && <section data-map-ui="true" data-testid="recent-popularity" aria-label="Repercusiones recientes"
+          className="pointer-events-auto border-t border-mandate-accent/65 bg-mandate-canvas/95 px-2.5 py-2 shadow-lg">
+          <h2 className="mb-1 text-[10px] font-semibold text-mandate-light">Repercusiones recientes</h2>
+          <ul className="divide-y divide-mandate-border/60">
+            {recent.map(item => {
+              const Icon = item.delta > 0 ? ArrowUp : item.delta < 0 ? ArrowDown : Minus;
+              const color = item.delta > 0 ? 'text-[#73c99c]' : item.delta < 0 ? 'text-[#e88b8b]' : 'text-mandate-muted';
+              const newsId = item.newsId;
+              const className = 'grid min-w-0 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1.5 py-1 text-left text-[10px]';
+              const content = <>
+                <Icon size={13} className={color} aria-hidden="true" />
+                <span className="truncate text-mandate-text" title={item.title}>{item.title}</span>
+                <span className={`font-mono-num ${color}`}>{signedPoints(item.delta)} pp</span>
+                <time dateTime={`${item.date}T${item.time}`} className="col-start-2 text-[9px] text-mandate-muted">
+                  {formatCalendarDateShort(item.date)} · {item.time}
+                </time>
+              </>;
+              return <li key={item.id}>{newsId && onOpenNews && state?.newsFeed.some(event => event.id === newsId)
+                ? <button type="button" className={`map-control ${className}`} onClick={() => onOpenNews(newsId)}>{content}</button>
+                : <div className={className}>{content}</div>}</li>;
+            })}
+          </ul>
+        </section>}
+      </div>
     <button
       type="button"
       data-map-ui="true"

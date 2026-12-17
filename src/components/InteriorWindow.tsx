@@ -18,7 +18,7 @@ import type { ConstructionControls, ConstructionFocus } from './ConstructionPane
 import { Explain } from './Explain';
 import { LawCatalogue } from './FinanceLegislation';
 import { InteriorBudget } from './InteriorBudget';
-import { InteriorWorks } from './InteriorWorks';
+import { ServiceWorks } from './ServiceWorks';
 import { LawDossier } from './LawDossier';
 import { LawHistoryWindow } from './LawHistoryWindow';
 import { AdviceIcon, MinisterAdviceWindow } from './MinisterAdviceWindow';
@@ -217,7 +217,7 @@ export function InteriorWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
         && <LawDossier {...actions} lawId={EMERGENCY_EXTENSION} onClose={() => setSelectedLaw(undefined)} />}
       {tab === 'presupuestos' && overview.plan.interior && <InteriorBudget key={area ?? 'budget'} state={state} plan={overview.plan.interior}
         update={onFinanceAction} initialArea={area} />}
-      {tab === 'construccion' && constructionControls && <InteriorWorks state={state} controls={constructionControls} focus={workFocus} />}
+      {tab === 'construccion' && constructionControls && <ServiceWorks ministry="interior" state={state} controls={constructionControls} focus={workFocus} />}
     </MinisterialWindow>
     {adviceOpen && <MinisterAdviceWindow state={state} minister={minister} office={office} returnLabel="Volver a Interior"
       title={minister ? 'Consejo ' + (minister.gender === 'f' ? 'de la ministra' : 'del ministro') : 'Valoración de Interior'}

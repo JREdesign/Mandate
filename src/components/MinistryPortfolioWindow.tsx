@@ -11,6 +11,7 @@ import type { AppointmentTarget, BillRecord, GameState } from '../game/types';
 import { ministryManagement } from '../game/policyExecution';
 import type { LegislationActions } from './CivicWorkspace';
 import { InteriorWindow } from './InteriorWindow';
+import { JusticeWindow } from './JusticeWindow';
 import { ContactPortrait } from './ContactPortrait';
 import { Explain } from './Explain';
 import { renderMinistryIcon } from './MinistryDock';
@@ -120,6 +121,8 @@ export function MinistryPortfolioWindow({ onScheduleMeeting, ...props }: Ministr
     return <TransportWindow {...props} onScheduleMeeting={onScheduleMeeting} />;
   if (props.ministryId === 'interior' && props.state.interior?.nationId === props.state.playerNationId && props.state.finance && props.state.territorialEconomy)
     return <InteriorWindow {...props} onScheduleMeeting={onScheduleMeeting} />;
+  if (props.ministryId === 'justicia' && props.state.justice?.nationId === props.state.playerNationId && props.state.finance && props.state.territorialEconomy)
+    return <JusticeWindow {...props} onScheduleMeeting={onScheduleMeeting} />;
   return <GeneralPortfolioWindow {...props} />;
 }
 

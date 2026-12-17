@@ -10,7 +10,7 @@ import { interiorControl, interiorInventory, openingInteriorInventory } from './
 import { INTERIOR_AREAS, INTERIOR_BY_AREA, crimeCategories, interiorProfile, SUBSTANCES, substanceIds, type CrimeCategory, type InteriorArea } from './profile';
 import type { CrimeCounts, InteriorCut, InteriorState, SecurityMetrics, SubstanceOutcome } from './types';
 
-type SecurityState = Pick<GameState, 'interior' | 'territorialEconomy' | 'playerNationId' | 'nations' | 'regionControllers'
+type SecurityState = Pick<GameState, 'interior' | 'justice' | 'territorialEconomy' | 'playerNationId' | 'nations' | 'regionControllers'
   | 'construction' | 'constitution' | 'finance' | 'currentDate'>;
 const openingRegions = new WeakMap<InteriorCut, Record<string, SecurityMetrics>>();
 
@@ -180,6 +180,9 @@ export function observeSecurity(state: SecurityState, prior: InteriorState, open
     const demographics = (f.workingAge / Math.max(1, f.population) - start.workingAge / Math.max(1, start.population)) * .45;
     const prevention = ((state.finance?.capacity.educacion ?? 1) - 1) * .11 + ((state.finance?.capacity['asuntos-sociales'] ?? 1) - 1) * .08;
     const exclusion = clamp(burden + demographics - prevention, -.25, .48);
+    const justice = opening ? undefined : state.justice?.regions[id];
+    const reinsertion = clamp(((justice?.rehabilitation ?? 57) - 57) / 650, -.05, .05);
+    const cooperation = clamp(((justice?.trust ?? 61) - 61) * .14, -5, 5);
     const regulation = regulationExposure(prior.regulations, inspection, (before?.trust ?? profile.openingTrust) / profile.openingTrust);
     const categoryPressure: Record<CrimeCategory, number> = {
       violentos: 1 + .75 * exclusion - .17 * (patrol - 1) - .055 * (law('armas-civiles') - 1) - .052 * (serviceStrength('carretera') - 1),
@@ -192,10 +195,11 @@ export function observeSecurity(state: SecurityState, prior: InteriorState, open
     };
     const trust = opening ? profile.openingTrust : ease(before?.trust ?? profile.openingTrust,
       clamp(profile.openingTrust + 9 * (patrol - 1) + 10 * (supervision - 1) - 34 * pressure
-        + 7 * (serviceStrength('menores') - 1) + 4 * (institutional - 1) * (guarantees === 'plenas' ? 1 : -.6), 13, 94), .13);
+        + 7 * (serviceStrength('menores') - 1) + 4 * (institutional - 1) * (guarantees === 'plenas' ? 1 : -.6) + cooperation, 13, 94), .13);
     const crimes = categories(key => {
       const base = profile.recorded[key] * (profile.regionalRate[id] ?? 1) * f.population / 1_200_000;
-      const expected = base / profile.registration[key] * (opening ? 1 : clamp(categoryPressure[key], .56, 1.65));
+      const recidivism = key === 'violentos' || key === 'patrimonio' || key === 'drogas' ? reinsertion : 0;
+      const expected = base / profile.registration[key] * (opening ? 1 : clamp(categoryPressure[key] - recidivism, .56, 1.65));
       const estimated = Math.max(0, Math.round(ease(before ? before.crimes[key].estimated * f.population / Math.max(1, before.population) : expected, expected, .27)));
       const report = clamp(profile.registration[key] * (opening ? 1 : 1 + .37 * (patrol - 1) + .29 * (cameraUse - 1)
         + (trust - profile.openingTrust) * .006 + (key === 'sexuales' ? .26 * (serviceStrength('violencia-sexual') - 1) : 0)), .09, .96);

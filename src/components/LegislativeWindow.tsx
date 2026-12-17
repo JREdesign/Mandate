@@ -3,7 +3,7 @@ import { ArrowRight, Building2, Check, Coins, HardHat, Landmark, Minus, Plus, Sh
 import { formatCalendarDateShort } from '../game/calendar';
 import { axisLabel, LAW_BY_ID, lawIssueWeights, stanceLabel } from '../game/civicData';
 import { articleLabel } from '../game/constitution/catalog';
-import { constitutionalLawConflict, ordinaryLawRoute } from '../game/constitution/ordinaryLaw';
+import { constitutionalLawConflict, ordinaryLawRoute, organizationRegulation } from '../game/constitution/ordinaryLaw';
 import { canExerciseExecutive } from '../game/constitution/rules';
 import { evaluateVatConsequences, vatForecastReference } from '../game/finance/vatConsequences';
 import { TAX_BASES } from '../game/finance/catalog';
@@ -14,6 +14,7 @@ import { organizationById } from '../game/organizations';
 import { parliamentaryDefeatRisk } from '../game/parliamentaryDefeats';
 import { billAxis, billValue, changedProvisions, clamp, currentProvisions, currentValue, round3, taxActive, taxProposal, validValue, valueLabel } from '../game/policies';
 import { EMERGENCY_EXTENSION } from '../game/interior/laws';
+import { JUDGE_GOAL, JUSTICE_FRAMEWORKS } from '../game/justice/laws';
 import { interiorProfile } from '../game/interior/profile';
 import type { BillText, GameState } from '../game/types';
 import type { LegislationActions } from './CivicWorkspace';
@@ -25,6 +26,7 @@ import { VatLawConsequences } from './VatLawConsequences';
 import { ForecastConsequences } from './ForecastConsequences';
 import { Explain, ModifierRows } from './Explain';
 import { InteriorCapacityNotes } from './InteriorCapacityNotes';
+import { CourtStaffNotes } from './JusticeIndicators';
 
 const amount = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1, signDisplay: 'exceptZero' });
 const groupIcons: Partial<Record<string, LucideIcon>> = {
@@ -107,7 +109,8 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
   const summary = useId();
   const inputId = useId();
   const readingId = useId();
-  const [edited, setEdited] = useState<number | undefined>(control?.variants ? undefined : control?.proposal ?? 1);
+  const [edited, setEdited] = useState<number | undefined>(control?.variants ? undefined
+    : law.id === JUDGE_GOAL ? currentValue(state.civic, law.id) : control?.proposal ?? 1);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [provisionEdits, editProvisions] = useState<Record<string, number>>({});
   const { civic, politics, constitution } = state;
@@ -137,7 +140,8 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
   const reference = useMemo(() => vat ? vatForecastReference(state) : undefined, [vat, state.currentDate, state.playerNationId, civic, politics, constitution,
     state.leader, state.nations, state.territorialEconomy, state.exchange, state.finance, state.construction, state.enterprises, state.transport]);
   const generic = useMemo(() => vat ? undefined : lawForecastReference(state, lawId), [vat, lawId, state.currentDate, state.playerNationId, civic, politics,
-    constitution, state.leader, state.nations, state.territorialEconomy, state.exchange, state.finance, state.construction, state.enterprises, state.transport]);
+    constitution, state.leader, state.nations, state.territorialEconomy, state.exchange, state.finance, state.construction, state.enterprises, state.transport,
+    state.interior, state.justice, state.regionControllers]);
   const originalValue = pending?.originalValue ?? current;
   const forecast = useMemo(() => reference && text && outlook ? evaluateVatConsequences(reference, text, outlook, originalValue) : undefined,
     [reference, text, outlook, originalValue]);
@@ -154,6 +158,7 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
   const wait = pending || law.administrative || law.id === EMERGENCY_EXTENSION ? undefined : ordinaryLawWait(state, law.id);
   const canSubmit = !pending && !unchanged && !reason;
   const rejectionRisk = bindingVote && state.leader.popularity > 0 && !reason ? parliamentaryDefeatRisk('ley') : undefined;
+  const organizationAuthority = law.id === 'regulacion-organizaciones' ? organizationRegulation(state).authority : undefined;
   const meet = (id: string) => { onClose(); onMeet(id); };
   const adjust = (direction: number) => {
     if (!control) return;
@@ -241,6 +246,12 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
         </div>
 
         {law.ministry === 'interior' && <InteriorCapacityNotes state={state} lawId={law.id} proposed={rate} />}
+        {law.id === JUDGE_GOAL && <CourtStaffNotes state={state} proposed={rate} />}
+        {organizationAuthority && <p className="law-summary">
+          Competencia vigente · {organizationAuthority === 'judicial' ? 'Autoridad judicial'
+            : organizationAuthority === 'ejecutiva-con-control-judicial' ? 'Iniciativa ejecutiva con control judicial' : 'Autoridad ejecutiva excepcional'}.
+        </p>}
+        {JUSTICE_FRAMEWORKS[law.id] && <p className="law-summary">{JUSTICE_FRAMEWORKS[law.id]}</p>}
         <section className="law-vote-section" aria-label="Votación parlamentaria">
           <h3>{advisoryVote ? 'Posición consultiva del Parlamento' : showParliament ? 'Estimación de voto en el Parlamento' : 'Trámite legislativo'}</h3>
           {!showParliament ? <p className="law-empty">La Constitución permite la aprobación directa por el Ejecutivo.</p>

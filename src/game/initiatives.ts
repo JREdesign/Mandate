@@ -17,6 +17,7 @@ import { buildTransportGraph, corridorConnection, nodeKey } from './transportNet
 import { projectProblem } from './constructionWork';
 import { observeProjects, terminalMetrics, transportInitiatives } from './transportInitiatives';
 import { interiorTopics } from './interior/interlocution';
+import { justiceConcerns } from './justice/observations';
 import type { GameState, PoliticalContact, PrivateMessage } from './types';
 import { constitutionArticle } from './constitution/model';
 import { governmentTermEnd } from './constitution/rules';
@@ -81,6 +82,14 @@ const DETECTORS = [
       action: { kind: 'reference', reference: { kind: 'ministry', id: 'interior' } },
     })),
   ]),
+  ministry('justicia', state => [
+    ...observeProjects(state, 'justicia'),
+    ...justiceConcerns(state).filter(topic => topic.priority >= 59).map((topic): InitiativeObservation => ({
+      situationId: topic.id, kind: 'recomendación', objective: { kind: 'justicia', topicId: topic.id }, title: topic.title,
+      summary: topic.summary, priority: topic.priority, persistence: 2, facts: [], references: [{ kind: 'ministry', id: 'justicia' }],
+      action: { kind: 'reference', reference: { kind: 'ministry', id: 'justicia' } },
+    })),
+  ]),
   { observe: businessInitiatives, issuers: businessInitiativeIssuers } satisfies Detector];
 const empty = (): InitiativeState => ({ entries: [], signals: {}, recent: {}, lastChannel: {} });
 export const activeInitiative = (entry: Initiative) => !entry.closedOn;
@@ -117,6 +126,10 @@ function review(state: GameState, entry: Initiative, geography?: TransportGeogra
   const record = resources && latestResources(resources);
   const ongoing = relatedWork(state, entry);
   switch (objective.kind) {
+    case 'justicia':
+      if (!justiceConcerns(state).some(topic => topic.id === objective.topicId && topic.priority >= 59))
+        return resolved('El último cierre ya no registra la necesidad que motivó el aviso.');
+      break;
     case 'interior':
       if (!interiorTopics(state).some(topic => topic.id === objective.topicId && topic.priority >= 59))
         return resolved('El último cierre ya no registra la necesidad que motivó el aviso.');

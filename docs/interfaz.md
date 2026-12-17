@@ -31,6 +31,10 @@ Las nuevas empresas se identifican por su marca y un monograma de una a tres let
 
 Los avisos de mensajes privados están a la izquierda. La papelera se sitúa junto a cada mensaje. El aviso que pausa una partida por una reunión queda centrado y destaca la cita, la hora y la acción para iniciarla. [Presidencia y comunicaciones](presidencia-y-sociedad.md) · [Ventanas movibles](../src/components/useDraggableWindow.ts)
 
+### Personas vinculadas a los ministerios
+
+Las personas vinculadas a una cartera aparecen al final de **Resumen** en una rejilla con el retrato, el nombre y el cargo. Cada tarjeta abre la ficha personal. Las vacantes muestran la silueta y ofrecen buscar un candidato cuando el nombramiento corresponde al Ejecutivo. Hacienda, Transporte, Interior y Justicia usan este patrón, que se aplicará al rehacer las demás carteras. [Decisión D-162](decisiones.md)
+
 ### Criterio de navegación
 
 Primero, comprender. Después, decidir. Finalmente, profundizar si nos interesa. Presentar los datos principales y las acciones relevantes sin saturar la vista. Los iconos y enlaces pueden abrir ventanas independientes cuando el detalle tenga entidad propia (fichas de personajes y territorios, expedientes de leyes, préstamos, calendarios o informes), manteniendo un acceso reconocible y evitando cadenas innecesarias de ventanas.
@@ -86,7 +90,7 @@ En España, la ficha del mapa muestra población, PIB y desempleo del corte vige
 
 Al evolucionar la simulación, el mapa deberá mostrar cambios de ciudades, desarrollo regional, actividad económica, recursos, infraestructuras y control territorial. La representación debe permitir leer cómo se ha transformado un territorio. [Visión](vision.md) · [Modelo de simulación](simulacion.md)
 
-**Capas** comparte la botonera inferior y el estilo translúcido de los desplegables principales. Permite cambiar la visibilidad de todas las capas, de un grupo o de una categoría individual. Cada capa tiene su símbolo en color en la leyenda, con un espacio fijo junto a la casilla. Los marcadores de instalaciones aparecen al acercarse y una agrupación permite elegir un emplazamiento concreto. Las fichas y los directorios comparten el acceso a la localización y al detalle físico. [Atlas y capas](mapa.md)
+**Capas** comparte la botonera inferior y el estilo translúcido de los desplegables principales. **Mapa temático** organiza los indicadores por área. La leyenda del indicador activo aparece sobre **Repercusiones recientes** cuando hay avisos y sobre la ficha presidencial cuando la lista está vacía. Sigue visible al cerrar el selector. **Elementos del mapa** permite cambiar la visibilidad de todas las capas, de un grupo o de un tipo individual. Los símbolos de los elementos aparecen junto a sus casillas. Los marcadores de instalaciones aparecen al acercarse y una agrupación permite elegir un emplazamiento concreto. [Atlas y capas](mapa.md#capas-temáticas-y-de-instalaciones)
 
 La capa **Ciudades** incluye las capitales provinciales españolas bajo control del jugador y su tamaño refleja la población municipal de referencia. Las ciudades tienen prioridad visual y de clic cuando coinciden con marcadores físicos. A 640× se pueden pulsar por separado las instalaciones que comparten coordenadas. Las referencias de superficie de las fichas territoriales de campaña se consultan en la documentación del atlas. [Atlas y fuentes](mapa.md)
 
@@ -189,9 +193,11 @@ La misma composición se usa para los demás tributos y disposiciones. Cuando la
 
 En un escritorio con poca altura, las consecuencias aparecen junto a la propuesta. En pantallas estrechas, la ficha apila las secciones y deja el botón de presentación fijo al pie.
 
-## Justicia y patrimonio — diseño pendiente
+## Justicia y próximos expedientes
 
-Justicia aplica la botonera de D-151: primera fila Resumen, Legislación, Presupuestos y Construcción; segunda fila Casos judiciales y Personalidades encarceladas, sin rellenar espacios vacíos. Consultas de casos compactas de tres fases, acceso a ficha personal, situación judicial y actuaciones según autoridad; no mostrar datos ocultos ni progreso ficticio. Los sucesos importantes usan la pausa existente. El inventario y adquisición de bienes personales se integran solo en la ficha del jugador, con USD completos. El patrimonio ajeno es agregado y su visibilidad exacta sigue por concretar. [Diseño de Justicia](justicia-diseno.md) · [Patrimonio](poder-corrupcion-y-patrimonio.md#fortuna-remuneración-y-propiedades)
+Justicia aplica la botonera de D-151 con Resumen, Legislación, Presupuestos y Construcción en la primera fila. Casos judiciales y Personalidades encarceladas ocupan las dos primeras posiciones de la segunda fila e indican que los expedientes individuales están pendientes. Los indicadores y el mapa comparten los datos de la cartera. La leyenda temática se muestra encima de Repercusiones recientes. [Justicia](justicia.md#cartera-e-indicadores) · [Mapa](mapa.md)
+
+Los futuros casos tendrán tres fases, acceso a ficha personal y actuaciones según autoridad. Los sucesos importantes usarán la pausa existente. La adquisición y el inventario de bienes personales se integrarán en la ficha del jugador con USD completos. La visibilidad exacta del patrimonio ajeno sigue por concretar. [Diseño de Justicia](justicia-diseno.md) · [Patrimonio](poder-corrupcion-y-patrimonio.md#fortuna-remuneración-y-propiedades)
 
 ### Remuneración presidencial — diseño pendiente
 

@@ -12,11 +12,15 @@ import { projectedRegulation, transportServices, transportState } from './transp
 import { migrationPolicy, nextRegulation } from './interior/migration';
 import { combineSecurity, estimatedRate, observeSecurity, regulationExposure, substanceOutcomes } from './interior/security';
 import { EMERGENCY_EXTENSION } from './interior/laws';
+import { constitutionalLawConflict } from './constitution/ordinaryLaw';
+import { compareJusticeOutlook } from './justice/forecast';
+import { JUDGE_GOAL, JUSTICE_FRAMEWORKS } from './justice/laws';
 import type { BillText, GameState } from './types';
 
 type ImpactId = 'purchase' | 'prices' | 'employmentCost' | 'growth' | 'stability' | 'technology' | 'opinion'
   | 'safety' | 'coverage' | 'freight' | 'road' | 'fuel' | 'automation' | 'fleet'
-  | 'incidence' | 'trust' | 'problemUse' | 'illegalMarket' | 'arrivals' | 'exploitation' | 'digitalAccess';
+  | 'incidence' | 'trust' | 'problemUse' | 'illegalMarket' | 'arrivals' | 'exploitation' | 'digitalAccess'
+  | 'courtDelay' | 'prisonOccupancy' | 'justiceTrust' | 'rehabilitation';
 export interface ForecastSignal {
   id: ImpactId;
   change: number;
@@ -37,12 +41,17 @@ export function evaluateLawForecast(reference: ReturnType<typeof lawForecastRefe
   const id = text.lawId;
   const law = LAW_BY_ID[id];
   const proposed = projectOrdinaryApproval(state, text, original, outlook.publicSupport);
+  const judicial = law.ministry === 'justicia' && !constitutionalLawConflict(state, text);
   const tax = Object.hasOwn(TAX_BASES, id);
   let revenue: number | undefined;
   let spending: number | undefined;
   let fiscalDetail: string | undefined;
   if (state.territorialEconomy) {
-    if (id === 'sociedades' || id === RELIEF_LAW) {
+    if (id === JUDGE_GOAL) {
+      const salary = ministryPlans(state).justicia.justice?.judgePay;
+      if (salary !== undefined) spending = (billValue(text) - original) * salary * 12;
+      fiscalDetail = 'Diferencia entre objetivos al completar las incorporaciones o las bajas, anualizada con el coste unitario actual.';
+    } else if (id === 'sociedades' || id === RELIEF_LAW) {
       const before = companyTaxProjection(state);
       const after = companyTaxProjection(proposed);
       if (before !== undefined && after !== undefined) revenue = (after - before) * 12;
@@ -63,7 +72,7 @@ export function evaluateLawForecast(reference: ReturnType<typeof lawForecastRefe
         const unit = id === 'peajes' ? 'vehículo-km mensuales sujetos' : id === 'matriculacion' ? 'EUR de base mensual' : 'vehículos sujetos, cuota anual';
         fiscalDetail += ' Base aproximada de ' + new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(base) + ' ' + unit + '.';
       }
-    } else if (law.budget || law.parliamentaryReservation || id === 'salario-publico' || id === 'camaras-publicas') {
+    } else if (law.ministry !== 'justicia' && (law.budget || law.parliamentaryReservation || id === 'salario-publico' || id === 'camaras-publicas')) {
       const read = (snapshot: GameState) => sum(Object.values(ministryPlans(snapshot)).map(plan => plan.monthly));
       spending = (read(proposed) - read(state)) * 12;
       fiscalDetail = isTransportLaw(id)
@@ -80,6 +89,21 @@ export function evaluateLawForecast(reference: ReturnType<typeof lawForecastRefe
   const before = fiscalSignals(state), after = fiscalSignals(proposed);
   signal('purchase', after.purchasing - before.purchasing, 'Diferencia entre las señales de poder adquisitivo del motor, con la misma actividad.');
   signal('prices', after.prices - before.prices, 'Diferencia de presión fiscal en el canal de precios. No equivale a una previsión anual de inflación.', .05);
+
+  if (judicial && !Object.hasOwn(JUSTICE_FRAMEWORKS, id)) {
+    const result = compareJusticeOutlook(state, proposed);
+    if (result) {
+      const detail = `Comparación tras ${result.months} cierres con la misma actividad, financiación, instalaciones y criminalidad.`;
+      signal('courtDelay', result.delay, detail + ' El índice relaciona asuntos pendientes y resoluciones.', 1);
+      signal('prisonOccupancy', result.occupancy, detail + ' La población reclusa evoluciona con las entradas y salidas.', .1);
+      signal('justiceTrust', result.trust, detail + ' Influyen la resolución, las garantías, la independencia y la saturación.', .1);
+      signal('rehabilitation', result.rehabilitation, detail + ' El índice recoge programas efectivos y presión sobre las plazas.', .1);
+      if (Math.abs(result.annualCustody) >= .00001 && spending === undefined) {
+        spending = result.annualCustody;
+        fiscalDetail = detail + ' Diferencia del coste mensual de custodia, anualizado.';
+      }
+    }
+  }
 
   if (state.interior && law.ministry === 'interior' && id !== EMERGENCY_EXTENSION) {
     const current = state.interior;

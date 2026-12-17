@@ -12,10 +12,11 @@ import { fiscalSignals, householdAccounts, ordinaryReceipts } from './taxes';
 import { closeTransportServices } from '../transport/services';
 import { CAMERA_ACQUISITION } from '../interior/budget';
 import { closeInterior, startInterior } from '../interior/model';
+import { closeJustice, startJustice } from '../justice/model';
 import type { TransportGeography } from '../transportGeography';
 
 export function closeFinance(input: GameState, geography?: TransportGeography) {
-  const s = startInterior(startFinance(input));
+  const s = startJustice(startInterior(startFinance(input)));
   const date = s.currentDate;
   if (!s.territorialEconomy || !date.endsWith('-01') || date<=s.finance!.current.date) return s;
   const { lines, planned, plans } = spendingSchedule(s);
@@ -43,6 +44,7 @@ export function closeFinance(input: GameState, geography?: TransportGeography) {
     const oldCameraArrears = sum(s.finance!.pending.filter(row => row.ministry === 'interior' && row.item === CAMERA_ACQUISITION).map(row => row.amount));
     next = closeInterior(next, plans.interior.interior, current.paidLines ?? {}, oldCameraArrears, geography);
   }
+  if (plans.justicia?.justice) next = closeJustice(next, plans.justicia.justice, current.paidLines ?? {}, geography);
   const assessment = assessCredit(next);
   if (assessment) {
     f.confidence = assessment.value;
