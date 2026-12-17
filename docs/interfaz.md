@@ -188,3 +188,7 @@ Si el borrador coincide con el tipo vigente, la ficha muestra **Sin cambios** y 
 La misma composición se usa para los demás tributos y disposiciones. Cuando la medida puede afectar al gasto, la proyección muestra ese importe con semántica de gasto. El nombre del catálogo abre el expediente y **Expediente e historial** permite consultarlo desde una propuesta en preparación.
 
 En un escritorio con poca altura, las consecuencias aparecen junto a la propuesta. En pantallas estrechas, la ficha apila las secciones y deja el botón de presentación fijo al pie.
+
+## Justicia y patrimonio — diseño pendiente
+
+Justicia aplica la botonera de D-151: primera fila Resumen, Legislación, Presupuestos y Construcción; segunda fila Casos judiciales y Personalidades encarceladas, sin rellenar espacios vacíos. Consultas de casos compactas de tres fases, acceso a ficha personal, situación judicial y actuaciones según autoridad; no mostrar datos ocultos ni progreso ficticio. Los sucesos importantes usan la pausa existente. El inventario y adquisición de bienes personales se integran solo en la ficha del jugador, con USD completos. El patrimonio ajeno es agregado y su visibilidad exacta sigue por concretar. [Diseño de Justicia](justicia-diseno.md) · [Patrimonio](poder-corrupcion-y-patrimonio.md#fortuna-remuneración-y-propiedades)

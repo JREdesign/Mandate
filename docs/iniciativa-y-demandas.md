@@ -57,6 +57,10 @@ Trabajo contrasta vacantes y paro por perfil. Ciencia señala insumos tecnológi
 
 Interior aplica D-150 a las conversaciones contextuales, el apoyo público y los compromisos verificables. Los intereses, los rasgos, la situación, la relación, la semilla y el intervalo entre contactos condicionan si el interlocutor envía un mensaje, pide una cita, formula una oferta, emite una declaración o guarda silencio. El acuerdo conserva la condición y el plazo. Al alcanzar la fecha se revisan hechos de la partida. [Interior](interior.md#consulta-territorial-y-acuerdos)
 
+## Casos, favores y patrimonio — diseño pendiente
+
+Los casos judiciales relevantes pueden originar peticiones, citas, declaraciones, indultos, demandas legislativas y otras negociaciones de familiares, organizaciones, medios o personalidades. No generar reacciones por obligación en cada fase; usar relevancia, intereses, relaciones, competencias, conocimiento y semilla. Una sentencia capital origina oposición y petición de indulto antes de su ejecución, según canales y libertades. El motor de interlocución compartido admitirá ofertas legítimas o corruptas en ambos sentidos, vinculadas a hechos y transferencias reales cuando se implemente patrimonio. Las personalidades encarceladas mantienen contactos compatibles con su situación. [Justicia](justicia-diseno.md) · [Poder](poder-corrupcion-y-patrimonio.md)
+
 ## Extensiones de diseño aprobadas
 
 - Sindicatos y asociaciones podrán formular reivindicaciones a partir de sus colectivos, intereses e inquietudes. Sus peticiones podrán competir entre sí.

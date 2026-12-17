@@ -109,6 +109,8 @@ Los cambios de estado de una obra o del servicio de una infraestructura pasan po
 
 El [diseño de poder, corrupción, Justicia y patrimonio](poder-corrupcion-y-patrimonio.md) reutilizará personas, relaciones, reuniones y expedientes. Un favor podrá ser legítimo, generar un conflicto de interés o constituir un abuso. Las repercusiones públicas dependerán del conocimiento del hecho. Las cuentas privadas, el sueldo, los bienes personales y la investigación judicial siguen pendientes.
 
+Los casos judiciales públicos relevantes y las respuestas del Gobierno conservarán atribución e historial más allá de la crónica. Destituir a un ministro implicado puede aliviar percepción sin borrar responsabilidad; unas elecciones anticipadas no extinguen el caso. Un nombramiento posterior de un exministro condenado puede reactivar memoria y controversia. Los casos sin relación efectiva con el Gobierno no penalizan directamente su popularidad. La Justicia y los medios tendrán autonomía según su marco; sucesos de especial relevancia pausarán la partida con el mecanismo existente. [Diseño de Justicia](justicia-diseno.md)
+
 ## Memoria política pendiente
 
 La limpieza diaria actual aplica una ventana móvil de tres meses de calendario a noticias, mensajes, avisos, reuniones cerradas y respuestas ordinarias. También retira los modificadores vencidos. Se conservan los hitos históricos, las citas y repercusiones pendientes, el estado territorial, las relaciones y las reformas. El histórico electoral mantiene hasta ocho convocatorias. Las personalidades retiradas con afiliación política o referencias vigentes mantienen su ficha.

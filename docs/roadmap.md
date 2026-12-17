@@ -56,10 +56,12 @@ El resultado electoral determina el relevo o la continuidad del Gobierno cuando 
 
 ## Diseño aprobado pendiente de implementación
 
-- **Poder personal, D-117 a D-120.** Trayectoria, favores y decisiones autónomas, casos de corrupción real y percepción pública diferenciada, Justicia simplificada, fortuna personal, sueldo por ley y bienes en la ficha. La Fase 7.1 documenta el diseño. [Alcance](poder-corrupcion-y-patrimonio.md)
+- **Siguiente cartera: Justicia, D-153 a D-155.** Primero el ministerio, legislación, presupuesto, dotación, construcción y actividad agregada; después casos de tres fases y cuatro resultados, arrestos, relevos, medios y pausas según el alcance de cada encargo. [Diseño acordado](justicia-diseno.md)
+- **Poder personal, D-117 a D-120 y D-156.** Corrupción real y percibida, memoria pública, iniciativa bidireccional, patrimonio neto de cada personalidad, sueldo presidencial y bienes solo del jugador en su ficha. Conectar por etapas con Justicia; no activar pagos sin contabilidad real. [Alcance](poder-corrupcion-y-patrimonio.md)
+- **Libertad y Felicidad, D-157.** Indicadores sociales sintéticos, efectivos y diferenciados de estabilidad y popularidad; conexión con Justicia y los sistemas actuales y futuros. [Diseño](poder-corrupcion-y-patrimonio.md#libertad-y-felicidad)
 - **Dependencias técnicas.** El registro de casos enlazará pruebas, competencias, actores, operaciones y conocimiento. Hacienda y la legislación ordinaria deberán soportar nómina, multas y recuperación de fondos. Las resoluciones requerirán reglas de ejecución, memoria y relevos.
 - **Catálogo centralizado de Legislación.** Abrirá las mismas fichas legislativas que los ministerios a partir del identificador de ley. [Interfaz](interfaz.md#hacienda-y-navegación-financiera) · [D-136](decisiones.md)
-- **Extensión de presupuestos por áreas.** Transporte implementa el primer catálogo. Las demás carteras mantienen su control provisional hasta definir sus catálogos y efectos. [Presupuestos ministeriales](mandate-brainstorming-poder-territorio-identidad.md#21-presupuestos-ministeriales-y-financiación-de-políticas-públicas)
+- **Extensión de presupuestos por áreas.** Transporte e Interior implementan los primeros catálogos. Las demás carteras mantienen su control provisional hasta definir sus catálogos y efectos. [Presupuestos ministeriales](mandate-brainstorming-poder-territorio-identidad.md#21-presupuestos-ministeriales-y-financiación-de-políticas-públicas)
 
 - **Alcance mundial.** Ampliar el perfil español y preparar perfiles nacionales adicionales. Activar el detalle tras incorporar territorios.
 - **Regiones y ciudades.** Representantes territoriales, ciudades dinámicas y visualización gradual de la transformación económica y demográfica en el mapa.

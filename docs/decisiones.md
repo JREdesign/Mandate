@@ -43,6 +43,8 @@ La entrada D-148 recoge el refinamiento de la evaluación de obras de Transporte
 
 Las entradas D-149 y D-150 aprueban el **16 de diciembre de 2026** el diseño de Interior y la interlocución bidireccional. D-151 y D-152 fijan el reparto de las pestañas de cartera y la presentación de los controles comunes el **17 de diciembre de 2026**.
 
+Las entradas D-153 a D-157, **17 de diciembre de 2026**, concretan Justicia, casos judiciales, renovación de personalidades, corrupción, patrimonio e indicadores sociales. Su implementación se realizará por encargos sucesivos.
+
 ## Aprobada
 
 | ID | Sistema | Decisión | Justificación | Referencia |
@@ -186,6 +188,12 @@ Las entradas D-149 y D-150 aprueban el **16 de diciembre de 2026** el diseño de
 | D-152 | Financiación y variantes | Las asignaciones ajustables muestran una escala común de menor a mayor financiación. Los expedientes con variantes las apilan y abren con la opción vigente marcada y seleccionada. | Amplía la presentación de D-144. Los marcadores distinguen la propuesta del valor vigente. | [Controles comunes](interfaz.md#controles-comunes-de-presupuestos-y-legislación) |
 
 El calendario y el relevo electoral, los límites operativos de expedientes, los coeficientes de movilidad, las previsiones de voto y los plazos y la calibración de las repercusiones son provisionales. Los intervalos de pérdida inmediata de D-092 son decisiones aprobadas. [Constitución](constitucion.md#alcance-pendiente)
+
+| D-153 | Ministerio de Justicia | Cartera común con cuatro pestañas habituales y una segunda fila con Casos judiciales y Personalidades encarceladas. Diez partidas, objetivo de jueces, juzgados y prisiones agregados, legislación y resultados judiciales ordinarios. | Diseño aprobado pendiente; primera prioridad ministerial. Amplía D-119, D-144, D-149 y D-151. | [Diseño](justicia-diseno.md) |
+| D-154 | Casos y responsabilidad judicial | Tres fases: instrucción, investigación y sentencia. Cuatro resultados: libertad, multa, prisión y pena de muerte cuando esté habilitada. Casos autónomos fundados, también ajenos al Gobierno; avisos bloqueantes relevantes, indultos y fin de partida por prisión efectiva o ejecución del jugador. | Pendiente; no equivale a proceso exhaustivo ni a castigo automático del Gobierno por delitos ajenos. | [Casos](justicia-diseno.md#6-casos-judiciales-individuales) |
+| D-155 | Relevos y equilibrio judicial | Casos individuales excepcionales y contextuales. Encarcelados pierden representación; tras liberación pueden retirarse, quedar en reserva o recuperar cargo según probabilidad y competencia. Exministros nunca vuelven automáticamente; su recuperación polémica tiene coste contextual. Archivo de identidades históricas sin crecimiento activo ilimitado. | Pesos 50/35/15, 2–5 casos/año ordinario y dos años de reserva son referencias provisionales, no cuotas. Validar partidas largas. | [Relevos](justicia-diseno.md#9-relevos-y-retorno-de-las-personalidades) |
+| D-156 | Corrupción, incentivos y patrimonio | Dos índices independientes, memoria pública persistente, actuaciones reales, conocimiento limitado y ofertas en ambas direcciones. Patrimonio neto persistente por persona, situación económica como factor contextual; propiedades solo para jugador en su ficha, USD completos. | Concreta D-117, D-118, D-120 y D-150. Pendiente tras la cartera; visibilidad exacta de patrimonio ajeno y calibración abiertas. | [Poder](poder-corrupcion-y-patrimonio.md) |
+| D-157 | Libertad y Felicidad | Dos indicadores sociales sintéticos de derechos efectivos y bienestar, distintos de estabilidad y popularidad. Afectan confianza, cooperación e iniciativa sin determinar culpabilidad. | Diseño aprobado pendiente. Utilizar sistemas existentes y añadir factores cuando estén disponibles. | [Indicadores sociales](poder-corrupcion-y-patrimonio.md#libertad-y-felicidad) |
 
 ## Pendiente de debate
 
