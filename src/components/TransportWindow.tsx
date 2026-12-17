@@ -18,6 +18,7 @@ import type { FinanceUpdate } from './PublicFinance';
 import { TransportBudget } from './TransportBudget';
 import { TransportIndicators, TransportOverview } from './TransportOverview';
 import { TransportWorks } from './TransportWorks';
+import { isTerritorialService } from '../game/territory/orders';
 import './transportPortfolio.css';
 
 const tabs = [
@@ -85,7 +86,13 @@ export function TransportWindow({ focusLawId, onFinanceAction, onScheduleMeeting
       </details>}
     </>}
     {tab === 'legislacion' && <LawCatalogue {...actions} focusLawId={lawFocus} groups={lawGroups} ministry="transporte" onHistory={setHistoryLawId} />}
-    {tab === 'presupuestos' && overview.plan.transport && <TransportBudget key={area ?? 'budget'} state={state} plan={overview.plan.transport} update={onFinanceAction} initialArea={area} />}
+    {tab === 'presupuestos' && overview.plan.transport && <>
+        {constructionControls?.openTerritorial && <button type="button" className="treasury-action" aria-haspopup="dialog" onClick={() => {
+          const scoped = 'transporte/' + (area ?? '');
+          constructionControls.openTerritorial?.({ ministry: 'transporte', service: isTerritorialService(scoped) ? scoped : undefined });
+        }}>Actuación territorial</button>}
+        <TransportBudget key={area ?? 'budget'} state={state} plan={overview.plan.transport} update={onFinanceAction} initialArea={area} />
+      </>}
     {tab === 'construccion' && constructionControls && <TransportWorks state={state} controls={constructionControls} focus={workFocus} />}
   </MinisterialWindow>
     {adviceOpen && <MinisterAdviceWindow state={state} minister={minister} office={office} returnLabel="Volver a Transporte"

@@ -27,6 +27,7 @@ import type { FinanceUpdate } from './PublicFinance';
 import { ServiceWorks } from './ServiceWorks';
 import { TreasuryDistribution } from './TreasuryDistribution';
 import { TreasuryTrend } from './TreasuryTrend';
+import { isTerritorialService } from '../game/territory/orders';
 import './transportPortfolio.css';
 
 const tabs = [
@@ -143,7 +144,13 @@ export function JusticeWindow({ focusLawId, onFinanceAction, onScheduleMeeting, 
         <JusticeAccounts accounts={accounts} />
       </>}
       {tab === 'legislacion' && <LawCatalogue {...actions} groups={groups} focusLawId={focusLawId} ministry="justicia" onHistory={setHistoryId} />}
-      {tab === 'presupuestos' && accounts.plan.justice && <JusticeBudget key={area ?? 'budget'} state={state} plan={accounts.plan.justice} update={onFinanceAction} initialArea={area} />}
+      {tab === 'presupuestos' && accounts.plan.justice && <>
+        {constructionControls?.openTerritorial && <button type="button" className="treasury-action" aria-haspopup="dialog" onClick={() => {
+          const scoped = 'justicia/' + (area ?? '');
+          constructionControls.openTerritorial?.({ ministry: 'justicia', service: isTerritorialService(scoped) ? scoped : undefined });
+        }}>Actuación territorial</button>}
+        <JusticeBudget key={area ?? 'budget'} state={state} plan={accounts.plan.justice} update={onFinanceAction} initialArea={area} />
+      </>}
       {tab === 'construccion' && constructionControls && <ServiceWorks ministry="justicia" state={state} controls={constructionControls} focus={constructionFocus} />}
       {tab === 'casos' && <section className="transport-section"><h3>Casos judiciales</h3><p className="treasury-caption">Pendiente del sistema de expedientes individuales.</p></section>}
       {tab === 'encarceladas' && <section className="transport-section"><h3>Personalidades encarceladas</h3><p className="treasury-caption">Pendiente del sistema de sentencias y cumplimiento individual.</p></section>}

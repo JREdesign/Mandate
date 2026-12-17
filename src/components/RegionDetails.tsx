@@ -21,6 +21,7 @@ interface RegionDetailsProps {
   onOpenRegion: (id: string) => void;
   infrastructureNavigation: InfrastructureNavigation;
   onOpenPhysical: (target: PhysicalTarget) => void;
+  onTerritorial?: () => void;
   onClose: () => void;
 }
 
@@ -83,7 +84,7 @@ export function CountryDetails({ country, onOpenCountry, onClose }: {
   </TerritoryWindow>;
 }
 
-export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenRegion, infrastructureNavigation, onOpenPhysical, onClose }: RegionDetailsProps) {
+export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenRegion, infrastructureNavigation, onOpenPhysical, onTerritorial, onClose }: RegionDetailsProps) {
   const { nations } = state;
   const country = nations[region.nationId];
   const children = atlas.provincesByRegionId[region.id] ?? [];
@@ -124,6 +125,7 @@ export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenRegio
           <button key={id} type="button" className="entity-link mt-2 block" onClick={() => onOpenCountry(id)}>Ver país controlador · {nations[id]?.name ?? id}</button>
         ))}
         {figures && <button className="entity-link mt-3 block" type="button" onClick={() => onOpenRegion(region.id)}>Ver ficha completa de la región</button>}
+        {onTerritorial && <button className="entity-link mt-2 block" type="button" aria-haspopup="dialog" onClick={onTerritorial}>Actuación territorial</button>}
         <RegionalSecurity state={state} region={region} atlas={atlas} compact />
         <RegionInfrastructure key={region.id} state={state} regionId={region.id} navigation={infrastructureNavigation} onPhysical={onOpenPhysical} compact />
     </TerritoryWindow>

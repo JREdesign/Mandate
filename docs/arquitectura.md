@@ -162,6 +162,10 @@ El selector y la leyenda consumen el catálogo por área de `thematicLayers.ts`.
 
 Las obras de Interior y Justicia comparten `ServiceWorks.tsx` y la evaluación de obras nacionales. `JusticeWindow.tsx` usa el marco ministerial, la asignación y el catálogo legislativo existentes. Los indicadores y `thematicLayers.ts` consultan la misma lectura. `organizationRegulation` expone la competencia vigente y el estado constitucional de entidades consultadas. Los expedientes individuales esperan sus propios registros. [Justicia](justicia.md)
 
+## Gestión territorial compartida
+
+`territory/orders.ts` valida autoridad y conserva los objetivos vigentes de cada servicio. `needs.ts` trae las necesidades de los inventarios y cierres existentes; `roster.ts` distribuye altas, bajas y reasignaciones con un límite mensual común. El ámbito regional usa el mismo evaluador y los mismos frentes de construcción. `territory/budget.ts` desglosa las compras ordinarias y adicionales para el cierre de Hacienda. El pago efectivo alimenta los mecanismos de cada cartera; `decisions.ts` calcula la misma liquidación sobre una copia para el expediente común. `initiatives.ts` y `outcomes.ts` enlazan sus resultados al canal habitual con identificadores de servicio y región. [Modelo territorial](gestion-territorial.md)
+
 ## Fichas y retención estadística
 
 La fecha de reiteración se calcula con meses gregorianos desde cada resolución y usa el mayor plazo vigente de la materia. Las reformas conservan las actas necesarias hasta que expire su plazo. El resultado parlamentario guarda el reparto y la identidad de los grupos de la votación. Para actas de partidas anteriores, el recuento procede del acta y los nombres que faltan se recuperan del catálogo de la partida. [Estabilidad y guardado](constitucion.md#historial-guardado-y-pruebas)

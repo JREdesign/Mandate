@@ -112,14 +112,16 @@ export function configureCredit(s: GameState, automatic: boolean, limit: number)
 }
 
 /** Cash priority is enforced for the entire batch before recording it. */
-export function settleBills(s: GameState, bills: Posting[]) {
+export function settleBills(s: GameState, bills: Posting[], onTerritorialPayment?: (bill: Posting, amount: number) => void) {
   const date = s.currentDate;
   const f: Finance = {...s.finance!,debts:s.finance!.debts.map(d=>({...d})).sort(byDue),pending:[]};
   const lines: Posting[] = [];
   let cash = s.nations[s.playerNationId].treasury;
   const payments = new Map<string,number>();
   const accruals = f.debts.map(debt => monthlyDebtInterest(debt.principal, debt.rate));
-  const needed = sum([...s.finance!.pending,...bills].map(b=>b.amount)) + dueTotal(f.debts,date)
+  const optional = bills.filter(bill => bill.territorialPurchase === 'adicional');
+  const ordinary = bills.filter(bill => bill.territorialPurchase !== 'adicional');
+  const needed = sum([...s.finance!.pending,...ordinary].map(b=>b.amount)) + dueTotal(f.debts,date)
     + sum(accruals) + sum(f.debts.map(d=>d.unpaid));
   const offer = creditTerms(s, 'nacional');
   const draw = Math.min(needed-cash+Math.min(needed*.25,nominalGDP(s)*.008),offer.limit,nominalGDP(s)*f.limit/100);
@@ -132,10 +134,11 @@ export function settleBills(s: GameState, bills: Posting[]) {
     cash-=paid;
     return paid;
   };
-  const settle = (line: Posting, old = false) => {
-    const amount = pay(line.amount);
+  const settle = (line: Posting, old = false, coverage = 1) => {
+    const amount = pay(line.amount * coverage);
     const rest = line.amount - amount;
     if (amount) lines.push({...line,amount,kind:old?'atrasos':'gasto'});
+    if (!old && line.territorialPurchase) onTerritorialPayment?.(line, amount);
     if (rest>1e-9) {
       if (!old) lines.push({...line,amount:rest,kind:'devengo'});
       f.pending.push({...line,amount:rest});
@@ -143,7 +146,7 @@ export function settleBills(s: GameState, bills: Posting[]) {
   };
   const essential = (p: Posting) => ['Pensiones','Personal','Prestaciones','Desempleo','Nómina policial'].includes(p.item)
     || p.ministry === 'transporte' && ['Dotación legal de radares', 'Compensación de tarifas'].includes(p.item);
-  for (const line of bills.filter(essential)) settle(line);
+  for (const line of ordinary.filter(essential)) settle(line);
   for (const line of s.finance!.pending) settle(line,true);
   for (const [i,d] of f.debts.entries()) {
     const meta = {item:'Intereses',entity:d.creditor,ref:d.id};
@@ -157,7 +160,32 @@ export function settleBills(s: GameState, bills: Posting[]) {
     payments.set(d.id,interest+old);
   }
   for (const d of f.debts) paid(d,date,pay(matured(d,date)),payments.get(d.id)!,lines);
-  for (const bill of bills.filter(p=>!essential(p))) settle(bill);
+  const byService = new Map<string, Posting[]>();
+  const serviceKey = (bill: Posting) => bill.ministry + '/' + bill.item;
+  for (const bill of ordinary) if (bill.territorialPurchase === 'ordinaria') {
+    const key = serviceKey(bill);
+    const group = byService.get(key);
+    if (group) group.push(bill);
+    else byService.set(key, [bill]);
+  }
+  for (const bill of ordinary.filter(p => !essential(p))) {
+    if (bill.territorialPurchase !== 'ordinaria') settle(bill);
+    else {
+      const key = serviceKey(bill);
+      const group = byService.get(key);
+      if (!group) continue;
+      byService.delete(key);
+      const coverage = Math.min(1, cash / Math.max(1e-10, sum(group.map(row => row.amount))));
+      for (const row of group) settle(row, false, coverage);
+    }
+  }
+  // Additional service purchases use remaining cash. A purchase not made creates no liability or credit draw.
+  const optionalCoverage = Math.min(1, cash / Math.max(1e-10, sum(optional.map(bill => bill.amount))));
+  for (const bill of optional) {
+    const amount = pay(bill.amount * optionalCoverage);
+    if (amount) lines.push({ ...bill, amount });
+    onTerritorialPayment?.(bill, amount);
+  }
   const grouped = new Map<string,Posting>();
   for (const line of f.pending) {
     const key = [line.ministry,line.item,line.region].join('/');

@@ -75,6 +75,7 @@ export interface InteriorState {
   nationId: string;
   levels: InteriorLevels;
   delivered: InteriorLevels;
+  localDelivery?: import('../territory/budget').LocalDelivery;
   officers: number;
   training: { graduatesOn: string; people: number }[];
   staffing: { entry: number; exit: number; capacity: number };

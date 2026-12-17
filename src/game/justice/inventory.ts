@@ -2,6 +2,7 @@ import { latestEconomy } from '../economy/accounts';
 import { allocatePeople } from '../economy/labor';
 import { interiorControl } from '../interior/inventory';
 import { clamp } from '../policies';
+import { worksPriority } from '../territory/orders';
 import type { TransportGeography } from '../transportGeography';
 import type { GameState } from '../types';
 import { JUSTICE_FACILITIES, justiceProfile, type JusticeFacilityId } from './profile';
@@ -43,7 +44,8 @@ export function justiceInventoryPosition(state: GameState, id: JusticeFacilityId
 
 export function distributeJusticeExpansion(state: GameState, id: JusticeFacilityId, amount: number,
   stock: ReturnType<typeof justiceInventory>, geography?: TransportGeography) {
-  if (!state.territorialEconomy) return [];
+  const profile = justiceProfile(state.playerNationId);
+  if (!state.territorialEconomy || !profile) return [];
   const entries = Object.entries(latestEconomy(state.territorialEconomy).regions).filter(([regionId, row]) =>
     stock[regionId] && row.sectors.construccion.employed > 0 && interiorControl(state, regionId, geography));
   const reserved: Record<string, number> = {};
@@ -54,9 +56,13 @@ export function distributeJusticeExpansion(state: GameState, id: JusticeFacility
   const weights = entries.map(([regionId, row]) => {
     const local = state.justice?.regions[regionId];
     const reservedHere = reserved[regionId] ?? 0;
-    const need = id === 'prisiones' ? (local?.prisoners ?? stock[regionId].prisoners) / Math.max(1, stock[regionId].places + reservedHere * 760)
-      : (local?.days ?? 185) / 185 / (1 + reservedHere / Math.max(1, stock[regionId].juzgados));
-    return Math.sqrt(row.population) * clamp(need, .1, 3);
+    const occupants = local?.prisoners ?? stock[regionId].prisoners;
+    const volume = local ? local.civil + local.penal : row.population / 80;
+    const capacity = (local?.capacity ?? volume) + reservedHere * profile.monthlyCases / profile.buildings.juzgados;
+    const courtPressure = (.65 * volume + .055 * (local?.pending ?? volume * 6)) / Math.max(1, capacity);
+    const prisonPressure = occupants / Math.max(1, stock[regionId].places + reservedHere * profile.placesPerPrison);
+    const need = id === 'prisiones' ? prisonPressure : courtPressure;
+    return Math.sqrt(1 + (id === 'prisiones' ? occupants : volume)) * clamp(need, .02, 3) * worksPriority(state, id, regionId);
   });
   return allocatePeople(amount, weights).map((count, index) => ({ regionId: entries[index][0], amount: count })).filter(part => part.amount > 0);
 }

@@ -14,6 +14,8 @@ export interface Posting {
   source?: string;
   destination?: string;
   milestone?: boolean;
+  /** Current procurement split. Additional purchases are made only when paid. */
+  territorialPurchase?: 'ordinaria' | 'adicional';
 }
 export interface Entry extends Posting {
   id: string;

@@ -18,6 +18,7 @@ import { projectProblem } from './constructionWork';
 import { observeProjects, terminalMetrics, transportInitiatives } from './transportInitiatives';
 import { interiorTopics } from './interior/interlocution';
 import { justiceConcerns } from './justice/observations';
+import { territorialInitiativeReview, territorialObservations } from './territory/initiatives';
 import type { GameState, PoliticalContact, PrivateMessage } from './types';
 import { constitutionArticle } from './constitution/model';
 import { governmentTermEnd } from './constitution/rules';
@@ -73,17 +74,19 @@ const DETECTORS = [
   ministry('ciencia', state => dossierSignals(state, 'technology')),
   ministry('economia', state => dossierSignals(state, 'export')),
   ministry('industria', state => dossierSignals(state, 'discovery')),
-  ministry('economia', state=>marketSignals(state,true)), ministry('exteriores',state=>marketSignals(state,false)), ministry('industria', industryInitiatives), ministry('transporte', transportInitiatives), institutional,
-  ministry('interior', state => [
-    ...observeProjects(state, 'interior'),
+  ministry('economia', state=>marketSignals(state,true)), ministry('exteriores',state=>marketSignals(state,false)), ministry('industria', industryInitiatives), ministry('transporte', (state, geography) => [
+    ...transportInitiatives(state, geography), ...territorialObservations(state, 'transporte', geography),
+  ]), institutional,
+  ministry('interior', (state, geography) => [
+    ...observeProjects(state, 'interior'), ...territorialObservations(state, 'interior', geography),
     ...interiorTopics(state).filter(topic => topic.priority >= 59 && !topic.billId).map((topic): InitiativeObservation => ({
       situationId: 'interior/' + topic.id, kind: 'recomendación', objective: { kind: 'interior', topicId: topic.id },
       title: topic.title, summary: topic.summary, priority: topic.priority, persistence: 2, facts: [], references: topic.references,
       action: { kind: 'reference', reference: { kind: 'ministry', id: 'interior' } },
     })),
   ]),
-  ministry('justicia', state => [
-    ...observeProjects(state, 'justicia'),
+  ministry('justicia', (state, geography) => [
+    ...observeProjects(state, 'justicia'), ...territorialObservations(state, 'justicia', geography),
     ...justiceConcerns(state).filter(topic => topic.priority >= 59).map((topic): InitiativeObservation => ({
       situationId: topic.id, kind: 'recomendación', objective: { kind: 'justicia', topicId: topic.id }, title: topic.title,
       summary: topic.summary, priority: topic.priority, persistence: 2, facts: [], references: [{ kind: 'ministry', id: 'justicia' }],
@@ -126,6 +129,13 @@ function review(state: GameState, entry: Initiative, geography?: TransportGeogra
   const record = resources && latestResources(resources);
   const ongoing = relatedWork(state, entry);
   switch (objective.kind) {
+    case 'territorial-service': {
+      const status = territorialInitiativeReview(state, objective, geography);
+      if (status === 'no disponible') return withdrawn('El Gobierno ya no dispone de este servicio territorial.');
+      if (status === 'resuelta') return resolved('El indicador del servicio ha vuelto por debajo del umbral de presión.');
+      if (status === 'en ejecución') return { status };
+      break;
+    }
     case 'justicia':
       if (!justiceConcerns(state).some(topic => topic.id === objective.topicId && topic.priority >= 59))
         return resolved('El último cierre ya no registra la necesidad que motivó el aviso.');
@@ -289,7 +299,8 @@ export function advanceInitiatives(state: GameState, geography?: TransportGeogra
       if (recent[key] && recent[key] > repeatSince || !original && entries.some(entry =>
         scopeOf(entry) === scopeId && entry.situationId === observation.situationId && entry.closedOn === date)) return [];
       return [{ actor, person, scopeId, key, observation, original, priority }];
-    }))).sort((a, b) => b.priority - a.priority || a.key.localeCompare(b.key));
+    }))).sort((a, b) => Number(a.observation.objective.kind === 'territorial-service') - Number(b.observation.objective.kind === 'territorial-service')
+      || b.priority - a.priority || a.key.localeCompare(b.key));
   for (const [index, entry] of entries.entries()) {
     if (activeInitiative(entry)) entries[index] = refreshed.get(entry.id) ?? { ...entry, unavailable: true };
   }
@@ -300,7 +311,9 @@ export function advanceInitiatives(state: GameState, geography?: TransportGeogra
     if (lastChannel[scopeId] && daysBetween(lastChannel[scopeId], date) < INITIATIVE_RULES.minChannelDays) continue;
     if(!original && (open>=INITIATIVE_RULES.activeLimit || (open>=INITIATIVE_RULES.activeLimit-2 && priority<73))) continue;
     if(priority<60 && sent.length) continue;
-    const occupied = entries.filter(entry => scopeOf(entry) === scopeId && activeInitiative(entry)).length;
+    const inScope = entries.filter(entry => scopeOf(entry) === scopeId && activeInitiative(entry));
+    const occupied = inScope.length;
+    if (!original && observation.objective.kind === 'territorial-service' && inScope.some(entry => entry.objective.kind === 'territorial-service')) continue;
     if (!original && occupied >= INITIATIVE_RULES.activePerActorScope && priority < 78) continue;
     if (!original && occupied >= INITIATIVE_RULES.activePerActorScope + 1) continue;
     const tone = toneFor(state, person, priority);

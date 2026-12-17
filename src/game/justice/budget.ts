@@ -38,7 +38,8 @@ export function justiceBudgetPlan(state: GameState, input: {
     const level = draft?.[id] ?? justiceLevel(state, id);
     const base = services * .35 * weight / 100;
     const planned = base * levelFactor(level);
-    return { id, name, level, item: 'Justicia · ' + name, base, planned, executable: Math.min(planned, base * delivery * 1.3) };
+    const capacity = base * delivery * 1.3;
+    return { id, name, level, item: 'Justicia · ' + name, base, planned, capacity, executable: Math.min(planned, capacity) };
   });
   const custodyBase = protectedServices * .18;
   const custodyCost = custodyBase * (latest?.prisoners ?? profile.prisoners) / profile.prisoners;

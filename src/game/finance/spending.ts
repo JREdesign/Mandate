@@ -15,6 +15,9 @@ import { MINISTRY_PROFILES } from '../ministrySections';
 import { clamp, currentValue, policyEffects, sum } from '../policies';
 import { ministryManagement } from '../policyExecution';
 import { usdPerEuro } from '../exchange/profiles';
+import { territorialBudget, territorialPostings, type RegionalBudget, type TerritorialBudgetLines } from '../territory/budget';
+import { isTerritorialService, territorialServiceIds, territorialServices, type TerritorialService } from '../territory/orders';
+import type { TransportGeography } from '../transportGeography';
 import type { GameState } from '../types';
 import { increment, total } from './ledger';
 import { financeNews } from './news';
@@ -129,22 +132,42 @@ export function ministryPlans(s: GameState, transportDraft?: TransportLevels, cl
   }));
 }
 
-export function spendingSchedule(s: GameState) {
+export function territorialBudgetLines(plans: ReturnType<typeof ministryPlans>): TerritorialBudgetLines {
+  return Object.fromEntries(territorialServiceIds.flatMap(service => {
+    const { ministry, area } = territorialServices[service];
+    const plan = plans[ministry];
+    const lines = plan.transport?.lines ?? plan.interior?.lines ?? plan.justice?.lines;
+    const line = lines?.find(row => row.id === area);
+    return line ? [[service, line]] : [];
+  }));
+}
+
+export function spendingSchedule(s: GameState, geography?: TransportGeography) {
   const plans = ministryPlans(s, undefined, s.currentDate);
   const lines: Posting[] = [];
   const planned: Amounts = {};
+  const territorialLines = territorialBudgetLines(plans);
+  const distribution: Partial<Record<TerritorialService, RegionalBudget[]>> = {};
   const regions = Object.values(s.territorialEconomy!.regions);
   for (const { id: ministry } of MINISTRIES) {
     const plan = plans[ministry];
     planned[ministry] = plan.monthly;
     for (const [item, amount] of Object.entries(plan.fixed)) lines.push({ ministry, item, amount: Number(amount), kind:'gasto' });
-    if (plan.transport) {
-      for (const line of plan.transport.lines) lines.push({ ministry, item: line.item, amount: line.executable, kind: 'gasto' });
-      continue;
-    }
-    const allocations = plan.interior?.lines ?? plan.justice?.lines;
+    const allocations = plan.transport?.lines ?? plan.interior?.lines ?? plan.justice?.lines;
     if (allocations) {
-      for (const line of allocations) lines.push({ ministry, item: line.item, amount: line.executable, kind: 'gasto' });
+      for (const line of allocations) {
+        const service = `${ministry}/${line.id}`;
+        if (isTerritorialService(service)) {
+          const rows = territorialBudget(s, service, line, s.currentDate, geography);
+          if (rows.length) {
+            distribution[service] = rows;
+            planned[ministry] += sum(rows.map(row => row.order?.mode === 'adicional' ? row.requested : 0));
+            lines.push(...territorialPostings(service, line.item, rows));
+            continue;
+          }
+        }
+        lines.push({ ministry, item: line.item, amount: line.executable, kind: 'gasto' });
+      }
       continue;
     }
     const item = namedServices[ministry] ?? 'Servicios';
@@ -155,7 +178,7 @@ export function spendingSchedule(s: GameState) {
       regions.forEach((r,i)=>lines.push({ ministry, item, amount: amount*weights[i]/base, kind:'gasto', region:r.id }));
     } else lines.push({ ministry, item, amount, kind:'gasto' });
   }
-  return { lines, planned, plans };
+  return { lines, planned, plans, territorialLines, distribution };
 }
 
 export function setFunding(s: GameState,id: MinistryId,value: number) {

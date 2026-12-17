@@ -3,6 +3,7 @@ import type { MinistryId } from './ministries';
 import type { CorridorKind, TransportPoint } from './transportInfrastructure';
 import type { ResourceId } from './resources/catalog';
 import type { NewsReference } from './types';
+import type { TerritorialTarget } from './territory/orders';
 
 export type InitiativeStatus = 'pendiente' | 'en consideración' | 'en ejecución' | 'resuelta' | 'rechazada' | 'retirada' | 'caducada';
 export type InitiativeTone = 'técnico' | 'colaborador' | 'cordial' | 'preocupado' | 'crítico' | 'exigente' | 'confrontativo';
@@ -18,6 +19,7 @@ export interface InitiativeActor {
 export type InitiativeObjective =
   | { kind: 'interior'; topicId: string }
   | { kind: 'justicia'; topicId: string }
+  | ({ kind: 'territorial-service' } & TerritorialTarget)
   | { kind: 'finance'; actor: string; id: string }
   | { kind: 'power'; measure: 'deficit' | 'dependence' | 'margin'; limit: number }
   | { kind: 'material'; resource: ResourceId; measure: 'deficit' | 'dependence'; limit: number }

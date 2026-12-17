@@ -32,7 +32,9 @@ import { acceptCounterOffer, acceptMessageInvitation, activeAppointment, beginAp
 import { appointmentPost, dismissContact } from './game/personnel';
 import { enactBusinessIntervention } from './game/enterprises/interventions';
 import { featuredCompanies } from './game/enterprises/queries';
-import { CONSTRUCTION_CATALOG, type SiteKind } from './game/construction';
+import { aggregateConstructionPosition, CONSTRUCTION_CATALOG, type SiteKind } from './game/construction';
+import { controlsServiceRegion } from './game/territory/orders';
+import type { OpenTerritorial, TerritorialFocus } from './components/TerritorialDecision';
 import type { BusinessNavigation } from './components/EnterprisePanels';
 import { MINISTRIES } from './game/ministries';
 import { deletePrivateMessage, inboxMessages, readPrivateMessage } from './game/privateMessages';
@@ -87,6 +89,9 @@ const CalendarAgendaPanel = lazy(async () => ({
 }));
 const NewsChroniclePanel = lazy(async () => ({
   default: (await import('./components/NewsChroniclePanel')).NewsChroniclePanel,
+}));
+const TerritorialDecision = lazy(async () => ({
+  default: (await import('./components/TerritorialDecision')).TerritorialDecision,
 }));
 const PhysicalDetailWindow = lazy(async () => ({
   default: (await import('./components/PhysicalDetailWindow')).PhysicalDetailWindow,
@@ -173,6 +178,11 @@ export default function App() {
   const [openWindow, setOpenWindow] = useState<GameWindowTarget | null>(null);
   const [windowFocusId, setWindowFocusId] = useState<string>();
   const [constructionFocus, setConstructionFocus] = useState<ConstructionFocus & { sequence: number }>();
+  const [territorialFocus, setTerritorialFocus] = useState<TerritorialFocus>();
+  const openTerritorial: OpenTerritorial = focus => {
+    soundEngine.playSelect();
+    setTerritorialFocus(focus);
+  };
   const portfolioSequence = useRef(0);
   const closeCalendar = useCallback(() => {
     setCalendarOpen(false);
@@ -204,6 +214,9 @@ export default function App() {
 
   const player = gameState.nations[LOCKED_PLAYABLE_NATION_ID] ?? gameState.nations[gameState.playerNationId];
   const selectedTerritory = selectedRegionId ? atlas?.regionsById[selectedRegionId] : undefined;
+  const mapServiceRegionId = selectedTerritory?.parentRegionId ?? selectedTerritory?.id;
+  const mapService = thematicId === 'eficacia-judicial' ? 'justicia/tribunales' : thematicId === 'ocupacion-penitenciaria'
+    ? 'justicia/prisiones' : thematicId ? 'interior/publica' : undefined;
   const mapSelection = selectedTerritory && !selectedCityId
     ? resolveMapTerritory(selectedTerritory, mapZoom, gameState.regionControllers, gameState.nations) : undefined;
   const selectedCountry = mapSelection?.kind === 'nation' ? gameState.nations[mapSelection.id] : undefined;
@@ -256,7 +269,7 @@ export default function App() {
   // Continuous Real-Time Clock & Animated Fast-Forward Loop
   const inPlenary = plenaryOpen(gameState);
   const simPausedByModal =
-    gameState.phase !== 'playing' || !!audience || !!personSelection || (calendarOpen && !!agendaDraft) || !!breakParty || inPlenary;
+    gameState.phase !== 'playing' || !!audience || !!personSelection || (calendarOpen && !!agendaDraft) || !!breakParty || !!territorialFocus || inPlenary;
 
   useEffect(() => {
     if (simPausedByModal) return;
@@ -526,6 +539,9 @@ export default function App() {
       handleOpenPhysical(destination.physical);
     } else if ('transportId' in destination) {
       handleOpenTransport(destination.transportId);
+    } else if ('territorial' in destination) {
+      setNewsOpen(false);
+      openTerritorial(destination.territorial);
     } else if ('construction' in destination) {
       const { ministry, id } = destination.construction;
       openConstruction(ministry, { tab: 'construccion', projectId: id });
@@ -922,6 +938,8 @@ export default function App() {
               onOpenRegion={handleOpenRegionEconomy}
               onOpenPhysical={handleOpenPhysical}
               infrastructureNavigation={infrastructureNavigation}
+              onTerritorial={mapServiceRegionId && controlsServiceRegion(gameState, mapServiceRegionId, transportGeography)
+                ? () => openTerritorial({ regionId: mapServiceRegionId, service: mapService }) : undefined}
               onClose={() => setSelectedRegionId(null)}
             />)
         )}
@@ -1064,7 +1082,7 @@ export default function App() {
               onPickCandidate={handlePickCandidate}
               onOpenRegionEconomy={handleOpenRegionEconomy}
               constructionControls={{ update: setGameState, selectPoint: selectConstructionPoint, selectingPoint: !!constructionPoint, showDraft: setConstructionDraft,
-                editRoute: setRouteEditor, geography: transportGeography, openTransport: handleOpenTransport }}
+                editRoute: setRouteEditor, geography: transportGeography, openTransport: handleOpenTransport, openTerritorial }}
               physicalNavigation={physicalNavigation}
               businessNavigation={businessNavigation}
               onAdvance={handleAdvanceToVote}
@@ -1111,9 +1129,19 @@ export default function App() {
               infrastructureNavigation={infrastructureNavigation}
               businessNavigation={businessNavigation}
               initialRegionSection={initialRegionSection}
+              onTerritorial={id => {
+                if (controlsServiceRegion(gameState, id, transportGeography)) openTerritorial({ regionId: id });
+              }}
               onClose={() => setOpenWindow(null)}
             />
           )}
+          {gameState.phase === 'playing' && territorialFocus && <TerritorialDecision focus={territorialFocus} state={gameState}
+            geography={transportGeography} update={setGameState} close={() => setTerritorialFocus(undefined)}
+            onWorks={(ministry, id, regionId) => {
+              const { target } = aggregateConstructionPosition(gameState, id, transportGeography, regionId);
+              setTerritorialFocus(undefined);
+              openConstruction(ministry, { tab: 'construccion', proposal: { aggregate: id, target, regionId } });
+            }} />}
           {gameState.phase === 'playing' && selectedPhysical && gameState.territorialEconomy?.resources &&
             <PhysicalDetailWindow key={selectedPhysical.kind + selectedPhysical.id} target={selectedPhysical} atlas={atlas}
               territorial={gameState.territorialEconomy} navigation={physicalNavigation} onClose={() => setSelectedPhysical(undefined)} />}

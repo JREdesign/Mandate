@@ -64,8 +64,8 @@ export function transportBudgetPlan(state: GameState, services: number, regulate
     const level = proposed?.[id] ?? transportBudgetLevel(state, id);
     const base = services * .35 * SPAIN_TRANSPORT_BUDGET[id];
     const planned = base * levelFactor(level);
-    const executable = Math.min(planned, base * delivery * 1.30);
-    return { id, level, base, planned, executable, item: transportBudgetItem(id) };
+    const capacity = base * delivery * 1.30;
+    return { id, level, base, planned, capacity, executable: Math.min(planned, capacity), item: transportBudgetItem(id) };
   });
   const execution = sum(lines.map(line => line.executable));
   const adjustable = sum(lines.map(line => line.planned));

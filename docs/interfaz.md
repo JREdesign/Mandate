@@ -177,6 +177,10 @@ La escala de financiación aparece debajo del importe de cada asignación ajusta
 
 El selector de régimen de una sola disposición muestra una opción por fila. **Vigente** identifica la disposición aplicada y esa opción queda seleccionada al abrir una propuesta. Al elegir otra, la ficha muestra la previsión y mantiene visible la marca de vigencia. Volver a la disposición vigente recupera el estado **Sin cambios**. [Decisión D-152](decisiones.md)
 
+### Actuación territorial
+
+Mapa, ficha regional y Presupuestos reutilizan una ficha común sin nuevo menú principal. El contexto preselecciona región o servicio. Se muestran prioridad vigente y controles de refuerzo; la previsión aparece al solicitarla, y los factores y regiones aportantes quedan en explicaciones contextuales. La misma evaluación de obras agregadas ofrece destino nacional o territorial. [Modelo y trazabilidad](gestion-territorial.md)
+
 ### Ficha legislativa del IVA
 
 **Hacienda → Legislación → IVA general** abre una ventana independiente y movible al elegir **Modificar**, **Instaurar**, **Suprimir** o **En trámite**. Los enlaces al IVA abren la misma ficha. El tipo vigente precede al control de propuesta y a su lectura política y fiscal. El hemiciclo muestra un punto por escaño y el desglose señala la postura predominante de cada grupo. La mayoría simple se calcula sobre los síes y noes de la estimación. Los distintivos de Sociedad muestran las reacciones previstas de los colectivos con efectos específicos en la medida. Los grupos y colectivos enlazan con sus representantes.

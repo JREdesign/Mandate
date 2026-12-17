@@ -4,11 +4,14 @@ import { latestEconomy } from '../economy/accounts';
 import { addNews, nationalNews } from '../news';
 import { clamp, sum } from '../policies';
 import { recordMonth, retainAnnual, yearAtClose } from '../statisticalHistory';
+import { advanceLocalDelivery, type LocalDelivery } from '../territory/budget';
+import { deploymentWeight, territorialNeeds } from '../territory/needs';
+import { deployRoster } from '../territory/roster';
 import type { TransportGeography } from '../transportGeography';
 import type { GameState } from '../types';
 import { CAMERA_ACQUISITION, CAMERA_UPKEEP, INTERIOR_OPERATION, INTERIOR_UPKEEP, POLICE_PAY, officerTarget, trainingCapacity, type InteriorBudgetPlan } from './budget';
 import { interiorRegulations, nextRegulation, openingMigration, settleMigration } from './migration';
-import { combineSecurity, effectiveService, estimatedRate, observeSecurity, recordedRate, substanceOutcomes } from './security';
+import { combineSecurity, effectiveService, estimatedRate, interiorRegions, observeSecurity, recordedRate, referencePoliceDeployment, substanceOutcomes } from './security';
 import { interiorProfile } from './profile';
 import type { InteriorCut, InteriorState, MigrationCut } from './types';
 
@@ -63,7 +66,7 @@ function annualCut(rows: InteriorCut[], latest: InteriorCut): InteriorCut {
 }
 
 export function closeInterior(state: GameState, plan: InteriorBudgetPlan, paidLines: Record<string, number>,
-  oldCameraArrears: number, geography?: TransportGeography): GameState {
+  oldCameraArrears: number, geography?: TransportGeography, local: LocalDelivery = {}): GameState {
   const { currentDate: date, territorialEconomy } = state;
   const prior = state.interior;
   const profile = interiorProfile(state.playerNationId);
@@ -91,14 +94,22 @@ export function closeInterior(state: GameState, plan: InteriorBudgetPlan, paidLi
   const readiness = clamp(lawfulStock * (privacy === 'protegida' ? .92 : 1.04) * cameraTarget * Math.min(1.13, delivered.ciberseguridad), 0, 1.18);
   const fixedFacilityCost = plan.requirements[INTERIOR_UPKEEP] + plan.requirements[INTERIOR_OPERATION];
   const facilityReadiness = fixedFacilityCost > 0 ? clamp((paid(INTERIOR_UPKEEP) + paid(INTERIOR_OPERATION)) / fixedFacilityCost, 0, 1) : 1;
-  const stocks: InteriorState = { ...prior, ...camera, cameraReady: prior.cameraReady + (readiness - prior.cameraReady) * .19,
-    facilityReadiness,
+  const localDelivery = advanceLocalDelivery(prior.localDelivery, {
+    'interior/publica': local['interior/publica'], 'interior/bomberos': local['interior/bomberos'], 'interior/112': local['interior/112'],
+  });
+  const previousRegions = interiorRegions(state);
+  const roster = deployRoster(territorialNeeds(state, 'interior/publica', geography).map(row => ({
+    regionId: row.regionId, present: previousRegions[row.regionId]?.officers ?? 0, weight: deploymentWeight(state, 'interior/publica', row),
+  })), prior.officers, trained.exits, trained.entries);
+  const { localDelivery: previousLocal, ...ordinary } = prior;
+  const stocks: InteriorState = { ...ordinary, ...camera, cameraReady: prior.cameraReady + (readiness - prior.cameraReady) * .19,
+    facilityReadiness, ...(localDelivery && { localDelivery }),
     officers: trained.active, training: trained.pending,
     staffing: { entry: trained.entries, exit: trained.exits, capacity: intake }, delivered, regulations: regulation };
   const migration = settleMigration(state, (prior.monthly.at(-1) ?? prior.opening).migration, figures.flows, figures.population,
     regulation, clamp(.65 * delivered.migratoria + .21 * delivered.fronteras + .14 * delivered.proteccion, 0, 1.5), delivered.fronteras);
   const substances = substanceOutcomes(state, stocks, figures.population);
-  const regions = observeSecurity(state, { ...stocks, substances }, false, geography);
+  const regions = observeSecurity(state, { ...stocks, substances }, false, geography, roster);
   const cut = { date, months: 1, security: combineSecurity(Object.values(regions)), migration,
     problemUse: sum(Object.values(substances).map(row => row.problem)),
     levels: Object.fromEntries(plan.lines.map(line => [line.id, line.level])),
@@ -133,12 +144,8 @@ function reportSecurityTrend(state: GameState): GameState {
 
 /** Split existing administration for the working roster, then let the ordinary labour matcher fill posts. */
 export function policeEmploymentOffset(s: GameState, regionId: string) {
-  const opening = s.territorialEconomy?.history.initial;
-  const i = s.interior;
-  const baseline = interiorProfile(s.playerNationId)?.officers;
-  if (!opening || !i || !baseline || !i.regions[regionId]) return 0;
-  const share = (opening.regions[regionId]?.population ?? 0) / Math.max(1, opening.national.population);
-  return Math.round((i.officers - baseline) * share);
+  const officers = s.interior?.regions[regionId]?.officers;
+  return officers === undefined ? 0 : officers - (referencePoliceDeployment(s)[regionId] ?? 0);
 }
 
 export function securityEconomicSignal(state: GameState, regionId: string) {

@@ -79,6 +79,10 @@ Las carteras futuras pueden aportar su propio control y reutilizar el mismo patr
 
 Las comisarías, parques de bomberos y centros 112 se encargan por objetivos de dotación con el mismo evaluador de obras agregadas que Transporte. El reparto usa la cobertura de cada territorio, la necesidad y los proyectos ya activos. La entrega actualiza el inventario de la región y aporta capacidad al cierre ordinario de Interior. El seguimiento y los desembolsos usan las obras públicas y Hacienda. [Interior](interior.md#seguridad-migración-y-capacidad-efectiva)
 
+### Ámbito de las obras agregadas
+
+La evaluación de Transporte, Interior y Justicia empieza en modo nacional. Se puede seleccionar una región compatible si se quiere encargar allí toda la ampliación; las cantidades regionales siguen formando parte de las metas nacionales. El reparto automático pondera necesidades, obra pendiente y prioridades según el recurso. Los costes, frentes, desembolsos y entrega usan el motor compartido en ambos ámbitos. [Gestión territorial](gestion-territorial.md#qué-puede-hacer-el-jugador)
+
 ## Compromisos y pagos
 
 La autorización pública registra el coste por frente como compromiso. En cada cierre [Hacienda](hacienda-publica.md) contabiliza el avance financiado y su destino territorial. La suspensión conserva la obligación y la cancelación libera el resto sin reembolsar obra entregada. El plan de trabajo protege caja para atrasos y necesidades recientes antes de reservar recursos. Las obras con promotor empresarial se pagan desde la empresa.

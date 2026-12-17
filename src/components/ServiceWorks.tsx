@@ -22,8 +22,8 @@ export function ServiceWorks({ ministry, state, controls, focus }: {
   const icons = { ...interiorWorkIcons, ...justiceWorkIcons };
   type Facility = InteriorInventoryId | JusticeFacilityId;
   const requested = focus?.proposal && 'aggregate' in focus.proposal && (ids as readonly string[]).includes(focus.proposal.aggregate)
-    ? { id: focus.proposal.aggregate as Facility, target: focus.proposal.target } : undefined;
-  const [objective, setObjective] = useState<{ id: Facility; target?: number } | undefined>(requested);
+    ? { id: focus.proposal.aggregate as Facility, target: focus.proposal.target, regionId: focus.proposal.regionId } : undefined;
+  const [objective, setObjective] = useState<{ id: Facility; target?: number; regionId?: string } | undefined>(requested);
   const directory = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!focus?.projectId) return;
@@ -35,7 +35,7 @@ export function ServiceWorks({ ministry, state, controls, focus }: {
   return <>
     <section className="transport-section">
       <h3>Construcción agregada</h3>
-      <p className="transport-caption">Fija un objetivo nacional. Los frentes se distribuyen por población, inventario, necesidades y capacidad local de obra.</p>
+      <p className="transport-caption">Fija un objetivo nacional con reparto por necesidades o encarga una ampliación en una región. Se evalúan con el mismo motor de obras.</p>
       <ul className="transport-ledger-list interior-goals">{ids.map(id => {
         const { existing, committed, target } = id === 'juzgados' || id === 'prisiones'
           ? justiceInventoryPosition(state, id, justiceStock, controls.geography) : interiorInventoryPosition(state, id, interiorStock, controls.geography);
@@ -57,6 +57,6 @@ export function ServiceWorks({ ministry, state, controls, focus }: {
       <div className="treasury-section-head"><h3><HardHat size={17} aria-hidden="true" /> Obras de {justice ? 'Justicia' : 'Interior'}</h3></div>
       <ConstructionProjects state={state} update={controls.update} ministry={ministry} focusedId={focus?.projectId} />
     </section>
-    {objective && <AggregateWorkDecision key={objective.id} state={state} id={objective.id} initialTarget={objective.target} controls={controls} close={() => setObjective(undefined)} />}
+    {objective && <AggregateWorkDecision key={objective.id} state={state} id={objective.id} initialTarget={objective.target} initialRegionId={objective.regionId} controls={controls} close={() => setObjective(undefined)} />}
   </>;
 }

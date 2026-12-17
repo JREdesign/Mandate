@@ -152,6 +152,8 @@ La Fase 6 incorpora operaciones compensadas sobre la propiedad, inversión, inst
 
 El artículo 7 se consulta al presentar y resolver cada alta, cambio, supresión o reinstauración de un impuesto. La vía parlamentaria usa el pleno común, el calendario y las consecuencias de derrota. La vía ejecutiva exige dirección competente. El tramo administrativo de financiación y las operaciones de crédito comprueban la autoridad ejecutiva. La oposición conserva sus consultas, sin poder ordenar esos cambios. [Hacienda](hacienda-publica.md).
 
+Las decisiones de actuación territorial exigen competencias ejecutivas y control efectivo de la unidad regional. El mecanismo de consulta es el punto de extensión de las competencias derivadas del artículo 5; no habilita por sí solo gobiernos o presupuestos autonómicos. [Gestión territorial](gestion-territorial.md#autoridad-iniciativa-y-guardado)
+
 ## Historial, guardado y pruebas
 
 Cada expediente cerrado guarda alternativas anteriores y propuestas, procedimiento, autor, legislatura, fechas y, si se votó, recuento y umbral. Las nuevas votaciones guardan también la identidad de los grupos de ese pleno. La campaña conserva todas las reformas aprobadas, las 48 más recientes con otro resultado y cualquier acta que siga determinando un plazo activo. La crónica conserva sus noticias ordinarias tres meses. Los identificadores de artículo y expediente permiten recuperar referencias al texto vigente o al hecho histórico. La historia puede servir de fuente para el futuro sistema de memoria política.

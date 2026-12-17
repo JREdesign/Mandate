@@ -1,6 +1,8 @@
 import { addMonths } from '../calendar';
-import { clamp, currentValue } from '../policies';
+import { clamp, currentValue, sum } from '../policies';
 import { recordMonth, retainAnnual, yearAtClose } from '../statisticalHistory';
+import type { LocalDelivery } from '../territory/budget';
+import { regionalNetworkKm } from '../territory/needs';
 import type { GameState } from '../types';
 import type { TransportBudgetPlan } from './budget';
 import { transportAreas, transportInventories, type TransportArea, type TransportInventory, type TransportLevels } from './catalog';
@@ -29,6 +31,7 @@ export interface TransportState {
   effective: TransportLevels;
   regulation: Regulations;
   condition: Conditions;
+  regionalCondition?: Record<string, Conditions>;
   monthly: ServiceCut[];
   annual: InventoryCut[];
   lastBudgetNotice?: string;
@@ -92,16 +95,16 @@ export function projectedRegulation(state: GameState) {
   return Object.fromEntries(regulatory.map(id => [id, regulationValue(id, currentValue(state.civic, id))])) as Regulations;
 }
 
-export function serviceTargets(plan: TransportBudgetPlan, paid: (item: string, amount: number) => number) {
+export function serviceTargets(plan: TransportBudgetPlan, paid: (item: string, amount: number) => number, deviations?: Conditions) {
   const targets = Object.fromEntries(plan.lines.map(line => {
     const effective = line.base > 0 ? paid(line.item, line.executable) / line.base : 0;
     return [line.id, clamp(effective, .35, 1.45)];
   })) as Record<TransportArea, number>;
   const upkeep = plan.upkeep;
   const maintenance = paid('Conservación ordinaria de referencia', plan.baseMaintenance) / Math.max(.001, plan.baseMaintenance);
-  const network = (id: 'conservacion-viaria' | 'conservacion-ferroviaria', amount: number, item: string) => {
+  const network = (id: 'conservacion-viaria' | 'conservacion-ferroviaria', amount: number, item: string, deviation = 0) => {
     const coverage = (plan.baseMaintenance * .5 * maintenance + paid(item, amount)) / Math.max(.001, plan.baseMaintenance * .5 + amount);
-    return clamp((coverage * .73 + targets[id] * .27) * Math.min(1, plan.delivery / .9), .55, 1.08);
+    return clamp((coverage * .73 + clamp(targets[id] + deviation, .35, 1.45) * .27) * Math.min(1, plan.delivery / .9), .55, 1.08);
   };
   const legallyFunded = paid('Compensación de tarifas', plan.minimum['Compensación de tarifas']);
   const fareRequirement = plan.minimum['Compensación de tarifas'];
@@ -109,26 +112,43 @@ export function serviceTargets(plan: TransportBudgetPlan, paid: (item: string, a
   const radarRequirement = plan.minimum['Dotación legal de radares'];
   if (radarRequirement > 0) targets.seguridad = Math.max(.35, targets.seguridad * (.65 + .35 * clamp(paid('Dotación legal de radares', radarRequirement) / radarRequirement, 0, 1)));
   return { effective: targets, condition: {
-    road: network('conservacion-viaria', upkeep.road, 'Conservación viaria de ampliaciones'),
-    rail: network('conservacion-ferroviaria', upkeep.rail, 'Conservación ferroviaria de ampliaciones'),
+    road: network('conservacion-viaria', upkeep.road, 'Conservación viaria de ampliaciones', deviations?.road),
+    rail: network('conservacion-ferroviaria', upkeep.rail, 'Conservación ferroviaria de ampliaciones', deviations?.rail),
   } };
 }
 
-export function closeTransportServices(state: GameState, plan: TransportBudgetPlan, paidLines: Record<string, number>): GameState {
+export function closeTransportServices(state: GameState, plan: TransportBudgetPlan, paidLines: Record<string, number>, local: LocalDelivery = {}): GameState {
   if (state.playerNationId !== '724' || !state.territorialEconomy) return state;
   const prior = transportState(state);
   const date = state.currentDate;
   if ((prior.monthly.at(-1)?.date ?? '') >= date) return state;
-  const targets = serviceTargets(plan, item => paidLines['transporte/' + item] ?? 0);
+  const paid = (item: string) => paidLines['transporte/' + item] ?? 0;
+  const targets = serviceTargets(plan, paid);
   const easing = (from: number, to: number, speed: number) => from + (to - from) * speed;
   const effective = Object.fromEntries(transportAreas.map(id => [id, easing(prior.effective[id] ?? 1, targets.effective[id], .15)]));
   const condition = { road: easing(prior.condition.road, targets.condition.road, .055), rail: easing(prior.condition.rail, targets.condition.rail, .055) };
+  const road = local['transporte/conservacion-viaria'], rail = local['transporte/conservacion-ferroviaria'];
+  const regionalCondition: Record<string, Conditions> = {};
+  for (const id of new Set([...Object.keys(prior.regionalCondition ?? {}), ...Object.keys(road ?? {}), ...Object.keys(rail ?? {})])) {
+    const previous = prior.regionalCondition?.[id] ?? prior.condition;
+    const target = serviceTargets(plan, paid, { road: road?.[id] ?? 0, rail: rail?.[id] ?? 0 }).condition;
+    const regional = { road: easing(previous.road, target.road, .055), rail: easing(previous.rail, target.rail, .055) };
+    if (Math.abs(regional.road - condition.road) >= .0001 || Math.abs(regional.rail - condition.rail) >= .0001) regionalCondition[id] = regional;
+  }
   const aimed = projectedRegulation(state);
   const regulation = Object.fromEntries(regulatory.map(id => [id, easing(prior.regulation[id] ?? regulationValue(id, transportOpening(state.playerNationId, id)),
     aimed[id] ?? 0, .30 * Math.min(1, plan.delivery))]));
-  const material = { ...prior, effective, condition, regulation };
-  const measured = transportServices(state, material);
-  const monthly = recordMonth(prior.monthly, { date, quality: measured.quality, safety: measured.safety, access: measured.access, condition });
+  const hasLocalConditions = Object.keys(regionalCondition).length > 0;
+  const { regionalCondition: previousLocal, ...ordinary } = prior;
+  const material = { ...ordinary, effective, condition, regulation, ...(hasLocalConditions && { regionalCondition }) };
+  const km = hasLocalConditions ? Object.entries(regionalNetworkKm(state)) : [];
+  const average = (mode: keyof Conditions) => {
+    const total = sum(km.map(([, local]) => local[mode]));
+    return total ? sum(km.map(([id, local]) => local[mode] * (regionalCondition[id] ?? condition)[mode])) / total : condition[mode];
+  };
+  const national = { road: average('road'), rail: average('rail') };
+  const measured = transportServices(state, { ...material, condition: national });
+  const monthly = recordMonth(prior.monthly, { date, quality: measured.quality, safety: measured.safety, access: measured.access, condition: national });
   const annual = date.endsWith('-01-01') ? retainAnnual([...prior.annual, {
     date, regions: ordinaryInventory(state), strategic: strategicInventory(state),
   }], date, yearAtClose) : prior.annual;
@@ -137,16 +157,24 @@ export function closeTransportServices(state: GameState, plan: TransportBudgetPl
 
 export function effectiveNetwork(state: GameState) {
   const network = transportNetwork(state.construction?.transport);
-  const condition = state.transport?.condition;
-  if (!condition) return network;
-  return network.map(asset => asset.kind === 'autovia' || asset.kind === 'alta-velocidad'
-    ? { ...asset, condition: clamp(asset.condition * (asset.kind === 'autovia' ? condition.road : condition.rail), 0, 1) } : asset);
+  const transport = state.transport;
+  if (!transport) return network;
+  return network.map(asset => {
+    if (asset.kind !== 'autovia' && asset.kind !== 'alta-velocidad') return asset;
+    const mode = asset.kind === 'autovia' ? 'road' : 'rail';
+    const parts = asset.territory?.length ? asset.territory : asset.points.map(point => ({ regionId: point.regionId, km: 1 }));
+    const weight = sum(parts.map(part => part.km));
+    const condition = weight ? sum(parts.map(part => part.km * (transport.regionalCondition?.[part.regionId] ?? transport.condition)[mode])) / weight
+      : transport.condition[mode];
+    return { ...asset, condition: clamp(asset.condition * condition, 0, 1) };
+  });
 }
 
 export function transportAccessChanges(state: GameState) {
   const economy = state.territorialEconomy;
   if (!economy || state.playerNationId !== '724') return {};
-  const effects = transportServices(state);
+  const transport = transportState(state);
+  const national = transportServices(state, transport);
   const stock = ordinaryInventory(state);
   const initial = openingInventory(state);
   const figures = latestEconomy(economy);
@@ -156,6 +184,8 @@ export function transportAccessChanges(state: GameState) {
   const air = new Set(network.filter(asset => asset.status === 'operativa' && asset.kind === 'aeropuerto').map(asset => asset.points[0].regionId));
   const sea = new Set(network.filter(asset => asset.status === 'operativa' && isPort(asset.kind)).map(asset => asset.points[0].regionId));
   return Object.fromEntries(Object.entries(figures.regions).map(([id, f]) => {
+    const local = transport.regionalCondition?.[id];
+    const effects = local ? transportServices(state, { ...transport, condition: local }) : national;
     const urban = clamp(.25 + Math.log1p(regionDensity(id, f.population) / 80) * .45, .25, 1);
     const roads = ratio(id, 'red-secundaria', 500);
     const rail = ratio(id, 'tren-convencional', 80);

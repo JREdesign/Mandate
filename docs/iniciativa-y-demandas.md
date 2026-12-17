@@ -61,6 +61,10 @@ Interior aplica D-150 a las conversaciones contextuales, el apoyo público y los
 
 Los balances judiciales, la dotación, la saturación, el acceso y la ejecución pueden abrir interlocución o iniciativas contextualizadas. La cartera reutiliza el cupo de avisos y la revisión de necesidades. Un compromiso de financiación necesita un cierre con ejecución verificable. [Justicia](justicia.md#interlocución-iniciativa-y-repercusión)
 
+## Necesidades de servicios territoriales
+
+Los titulares de Transporte, Interior y Justicia pueden señalar problemas persistentes en regiones concretas. El detector usa medidas de conservación, cobertura y capacidad del mismo cierre de servicios. El enlace abre la actuación común; la revisión distingue necesidad, ejecución con pagos efectivos y recuperación del servicio. Las recomendaciones regionales son secundarias ante los avisos generales y comparten su frecuencia y retención. [Gestión territorial](gestion-territorial.md#autoridad-iniciativa-y-guardado)
+
 ## Casos, favores y patrimonio — diseño pendiente
 
 Los casos judiciales relevantes pueden originar peticiones, citas, declaraciones, indultos, demandas legislativas y otras negociaciones de familiares, organizaciones, medios o personalidades. No generar reacciones por obligación en cada fase; usar relevancia, intereses, relaciones, competencias, conocimiento y semilla. Una sentencia capital origina oposición y petición de indulto antes de su ejecución, según canales y libertades. El motor de interlocución compartido admitirá ofertas legítimas o corruptas en ambos sentidos, vinculadas a hechos y transferencias reales cuando se implemente patrimonio. Las personalidades encarceladas mantienen contactos compatibles con su situación. [Justicia](justicia-diseno.md) · [Poder](poder-corrupcion-y-patrimonio.md)

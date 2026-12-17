@@ -13,6 +13,7 @@ import { MAP_CITIES } from './geography';
 import { transportNetwork } from './transportInfrastructure';
 import { articleLabel, isArticle } from './constitution/catalog';
 import { findReform, reformTitle } from './constitution/model';
+import { parseTerritorialKey, territorialServices } from './territory/orders';
 
 export function addNews(state: GameState, items: SimulatedNewsEvent[]): GameState {
   if (!items.length) return state;
@@ -69,6 +70,11 @@ export function newsReferenceLabel(state: GameState, reference: NewsReference): 
     }
     case 'nation': return state.nations[reference.id]?.name;
     case 'region': return state.territorialEconomy?.regions[reference.id]?.name;
+    case 'territorial-service': {
+      const target = parseTerritorialKey(reference.id);
+      const region = target && state.territorialEconomy?.regions[target.regionId];
+      return target && region ? territorialServices[target.service].name + ' · ' + region.name : undefined;
+    }
     case 'city': return SPAIN_PROVINCIAL_CAPITALS.find(([, id]) => id === reference.id)?.[2] ?? MAP_CITIES.find(city => city.id === reference.id)?.name;
     case 'transport': return transportNetwork(state.construction?.transport).find(asset => asset.id === reference.id)?.name;
     case 'project': return state.construction?.projects.find(project => project.id === reference.id)?.name;

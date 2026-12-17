@@ -55,6 +55,7 @@ El resultado electoral determina el relevo o la continuidad del Gobierno cuando 
 | Persistencia, limpieza y pruebas | Autoguardado local con aviso de error. Hasta 24 cierres mensuales y 30 ejercicios. Las entidades, obligaciones y los hitos políticos conservan sus referencias. | Campañas con dos semillas hasta 50 años y una extensión a 100. [Pruebas](fase-8.1.md#campañas-prolongadas) · [Arquitectura](arquitectura.md) |
 | Ministerio de Justicia | Diez áreas presupuestarias, objetivo administrativo de jueces, dos inventarios de construcción, legislación, actividad judicial y penitenciaria agregada, indicadores y capas de eficacia y ocupación. | España tiene el perfil detallado. Interlocución, iniciativa y gestión sostenida usan los cortes y el libro compartidos. [Justicia](justicia.md). |
 | Personas vinculadas a los ministerios | Rejilla con retratos, cargos y acceso a la ficha personal al final del Resumen de Hacienda, Transporte, Interior y Justicia. | D-162 fija el patrón para el rediseño de las demás carteras. [Interfaz](interfaz.md#personas-vinculadas-a-los-ministerios) |
+| Gestión territorial compartida | Selección regional de obras, prioridades y refuerzos con evaluación y pagos efectivos en Transporte, Interior y Justicia. | D-163: reparto nacional automático, sin administraciones regionales paralelas. [Modelo y límites](gestion-territorial.md) |
 
 ## Diseño aprobado pendiente de implementación
 

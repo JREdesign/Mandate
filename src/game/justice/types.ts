@@ -29,6 +29,7 @@ export interface JusticeState {
   nationId: string;
   levels: JusticeLevels;
   delivered: Partial<Record<JusticeArea, number>>;
+  localDelivery?: import('../territory/budget').LocalDelivery;
   paidAreas?: Partial<Record<JusticeArea, number>>;
   paidLevels?: JusticeLevels;
   training: TrainingCohort[];

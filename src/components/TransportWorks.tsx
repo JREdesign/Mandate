@@ -16,9 +16,9 @@ import { ordinaryIcons } from './transportWorksIcons';
 export function TransportWorks({ state, controls, focus }: { state: GameState; controls: ConstructionControls; focus?: ConstructionFocus }) {
   const stock = useMemo(() => ordinaryInventory(state), [state.construction?.projects, state.territorialEconomy?.history.initial]);
   const aggregate = focus?.proposal && 'aggregate' in focus.proposal ? focus.proposal : undefined;
-  const [objective, setObjective] = useState<{ aggregate: TransportInventoryId; target?: number } | undefined>(
+  const [objective, setObjective] = useState<{ aggregate: TransportInventoryId; target?: number; regionId?: string } | undefined>(
     aggregate && Object.hasOwn(TRANSPORT_INVENTORIES, aggregate.aggregate)
-      ? { aggregate: aggregate.aggregate as TransportInventoryId, target: aggregate.target } : undefined);
+      ? { aggregate: aggregate.aggregate as TransportInventoryId, target: aggregate.target, regionId: aggregate.regionId } : undefined);
   const operations = useRef<HTMLElement>(null);
   const directory = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -71,7 +71,7 @@ export function TransportWorks({ state, controls, focus }: { state: GameState; c
       <div className="treasury-section-head"><h3><HardHat size={17} aria-hidden="true" /> Obras de Transporte</h3></div>
       <ConstructionProjects state={state} update={controls.update} ministry="transporte" focusedId={focus?.projectId} />
     </section>
-    {objective && <AggregateWorkDecision key={objective.aggregate} state={state} id={objective.aggregate} initialTarget={objective.target}
+    {objective && <AggregateWorkDecision key={objective.aggregate} state={state} id={objective.aggregate} initialTarget={objective.target} initialRegionId={objective.regionId}
       controls={controls} close={() => setObjective(undefined)} />}
   </div>;
 }

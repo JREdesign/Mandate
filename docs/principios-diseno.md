@@ -16,6 +16,8 @@ El tooltip será breve, legible, coherente con la estética del juego y accesibl
 
 ## Transformación territorial
 
+Toda actuación pública susceptible de aplicarse territorialmente debe admitir una gestión nacional automática basada en necesidades y, cuando corresponda, intervención territorial expresa. Ambas modalidades comparten recursos, reglas, costes y consecuencias. La evolución histórica se aprecia en los estados y capacidades actuales; no hace falta conservar cada operación si no aporta valor a la simulación, la consulta o la memoria política. [D-163 · Gestión territorial](gestion-territorial.md)
+
 Al volver a un territorio tras años de partida, el jugador debe poder reconocer cómo han cambiado sus ciudades, industrias, infraestructuras, economía, población y sociedad. Representa las transformaciones acumuladas en el mapa y las series históricas con el detalle adecuado a cada entidad. Las obras de escala estratégica tienen una localización y las ordinarias se reflejan en los agregados territoriales. [Visión](vision.md) · [Atlas](mapa.md)
 
 ## Profundidad en la simulación, sencillez en la gestión

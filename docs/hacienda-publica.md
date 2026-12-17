@@ -123,6 +123,8 @@ Los valores siguientes son reglas de simulación para sustituir cuando exista m�
 
 Las diez partidas de Justicia se imputan al libro común según ejecución. La apertura separa la nómina de jueces de Personal y la custodia del gasto protegido. Las obras conservan sus compromisos y las ampliaciones entregadas generan obligaciones de operación y conservación en el cierre siguiente. [Presupuestos y obras de Justicia](justicia.md#presupuestos-y-obras)
 
+Los refuerzos territoriales desglosan el reparto de las compras ordinarias futuras o añaden compras pagadas con caja sobrante. El asiento de Hacienda guarda región y referencia sin duplicar la partida. Los impagos ordinarios conservan su cauce; una compra adicional sin liquidez no genera deuda ni atraso. [Financiación territorial](gestion-territorial.md#cómo-lo-paga-hacienda)
+
 ## Crédito y crisis
 
 Las condiciones son ficticias. Cada deuda pertenece a una entidad. La categoría única **Personalidades → Acreedores** permite encontrar a sus representantes. Al retirarse o cambiar la persona, el principal se conserva. La deuda heredada se divide a partes iguales entre dos carteras privadas, nacional al 2,2 % y exterior al 2,6 %. Esta distribución diversifica los vencimientos y aproxima un coste medio del 2,4 %. No pretende reconstruir la titularidad española. Las fechas iniciales son convenciones de cartera. Cada una tiene 30 cuotas cuatrimestrales con vencimientos alternos, desde los meses dos y cuatro hasta el mes 120. Los anticipos cubren primero las cuotas más próximas.

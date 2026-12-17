@@ -29,6 +29,7 @@ import { TreasuryDialog } from './TreasuryDialog';
 import { TreasuryDistribution } from './TreasuryDistribution';
 import { fiscalScope } from './treasuryFigures';
 import { TreasuryTrend } from './TreasuryTrend';
+import { isTerritorialService } from '../game/territory/orders';
 import './transportPortfolio.css';
 import './interior.css';
 
@@ -215,8 +216,14 @@ export function InteriorWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
       </LawCatalogue>}
       {tab === 'legislacion' && selectedLaw === EMERGENCY_EXTENSION
         && <LawDossier {...actions} lawId={EMERGENCY_EXTENSION} onClose={() => setSelectedLaw(undefined)} />}
-      {tab === 'presupuestos' && overview.plan.interior && <InteriorBudget key={area ?? 'budget'} state={state} plan={overview.plan.interior}
-        update={onFinanceAction} initialArea={area} />}
+      {tab === 'presupuestos' && overview.plan.interior && <>
+        {constructionControls?.openTerritorial && <button type="button" className="treasury-action" aria-haspopup="dialog" onClick={() => {
+          const scoped = 'interior/' + (area ?? '');
+          constructionControls.openTerritorial?.({ ministry: 'interior', service: isTerritorialService(scoped) ? scoped : undefined });
+        }}>Actuación territorial</button>}
+        <InteriorBudget key={area ?? 'budget'} state={state} plan={overview.plan.interior}
+        update={onFinanceAction} initialArea={area} />
+      </>}
       {tab === 'construccion' && constructionControls && <ServiceWorks ministry="interior" state={state} controls={constructionControls} focus={workFocus} />}
     </MinisterialWindow>
     {adviceOpen && <MinisterAdviceWindow state={state} minister={minister} office={office} returnLabel="Volver a Interior"

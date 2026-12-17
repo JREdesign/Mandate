@@ -8,6 +8,9 @@ import { interiorRegions } from '../interior/security';
 import { addNews, nationalNews } from '../news';
 import { clamp, currentValue, round2, sum } from '../policies';
 import { recordMonth, retainAnnual, yearAtClose } from '../statisticalHistory';
+import { advanceLocalDelivery, type LocalDelivery } from '../territory/budget';
+import { deploymentWeight, territorialNeeds } from '../territory/needs';
+import { deployRoster } from '../territory/roster';
 import type { TransportGeography } from '../transportGeography';
 import type { GameState } from '../types';
 import { JUDGE_PAY, JUSTICE_OPERATION, JUSTICE_UPKEEP, PRISON_CUSTODY, judgeIntake, judgeTarget, type JusticeBudgetPlan } from './budget';
@@ -127,7 +130,8 @@ function processCourts({ state, prior, volume, police, facilities, judges, servi
     admissions, trustTarget, judges };
 }
 
-export function closeJustice(state: GameState, plan: JusticeBudgetPlan, paidLines: Record<string, number>, geography?: TransportGeography, announce = true): GameState {
+export function closeJustice(state: GameState, plan: JusticeBudgetPlan, paidLines: Record<string, number>, geography?: TransportGeography,
+  announce = true, local: LocalDelivery = {}): GameState {
   const prior = state.justice;
   const profile = justiceProfile(state.playerNationId);
   const { currentDate: date, territorialEconomy } = state;
@@ -141,6 +145,13 @@ export function closeJustice(state: GameState, plan: JusticeBudgetPlan, paidLine
     return [line.id, round2(before + .19 * (clamp(ratios[line.id], 0, 1.48) - before))];
   }));
   const service = (id: JusticeArea) => delivered[id] ?? 1;
+  const localDelivery = advanceLocalDelivery(prior.localDelivery, {
+    'justicia/tribunales': local['justicia/tribunales'], 'justicia/prisiones': local['justicia/prisiones'],
+  });
+  const serviceIn = (regionId: string, id: JusticeArea) => {
+    const difference = id === 'tribunales' || id === 'prisiones' ? localDelivery?.[`justicia/${id}`]?.[regionId] ?? 0 : 0;
+    return clamp(service(id) + difference, 0, 1.48);
+  };
   const intake = judgeIntake(state, service('tribunales'), funded(JUDGE_PAY));
   const trained = advanceCapacity(date, justiceCut(state)!.judges, judgeTarget(state), prior.training,
     { monthlyIntake: intake, deployable: intake, trainingMonths: profile.trainingMonths, turnover: profile.turnover });
@@ -159,24 +170,27 @@ export function closeJustice(state: GameState, plan: JusticeBudgetPlan, paidLine
   const baselineRate = profile.monthlyCases / profile.judges * clamp(1 + .30 * (productivity - 1), .82, 1.6);
   const localPolice = interiorRegions(state);
   const entries = Object.entries(economy.regions).filter(([id]) => inventory[id] && prior.regions[id] && interiorControl(state, id, geography));
-  const allocated = allocatePeople(trained.active, entries.map(([id]) => initial.regions[id]?.population ?? 0));
-  const work = entries.map(([id, row], index) => {
+  const allocated = deployRoster(territorialNeeds(state, 'justicia/tribunales', geography).map(row => ({
+    regionId: row.regionId, present: prior.regions[row.regionId].judges, weight: deploymentWeight(state, 'justicia/tribunales', row),
+  })), justiceCut(state)!.judges, trained.exits, trained.entries);
+  const custody = funded(PRISON_CUSTODY);
+  const work = entries.map(([id, row]) => {
     const economicLoad = .68 * row.population / Math.max(1, initial.national.population)
       + .32 * row.realGdp / Math.max(1, initial.national.realGdp);
     const courts = processCourts({ state, prior: prior.regions[id], volume: profile.monthlyCivil * economicLoad, police: localPolice[id],
-      facilities: inventory[id].juzgados * (.8 + .2 * readiness), judges: allocated[index],
-      service, regulation, guarantees, independence, baselineRate });
-    return { id, courts };
+      facilities: inventory[id].juzgados * (.8 + .2 * readiness), judges: allocated[id] ?? 0,
+      service: area => serviceIn(id, area), regulation, guarantees, independence, baselineRate });
+    const places = inventory[id].places;
+    const effectivePlaces = Math.floor(places * clamp(Math.sqrt(serviceIn(id, 'prisiones')) * (.66 + .18 * readiness + .16 * custody), .25, 1));
+    return { id, courts, places, effectivePlaces };
   });
   const retained = work.map(({ courts }) => Math.round(courts.admissions * .72));
-  const shared = allocatePeople(sum(work.map(({ courts }) => courts.admissions)) - sum(retained), work.map(({ id }) => inventory[id].places));
-  const regions = { ...prior.regions };
-  const counts = work.map(({ id, courts }, index) => {
+  const shared = allocatePeople(sum(work.map(({ courts }) => courts.admissions)) - sum(retained),
+    work.map(({ id, places, effectivePlaces }) => Math.max(0, effectivePlaces - prior.regions[id].prisoners) + .1 * places));
+  const regions = Object.fromEntries(Object.entries(prior.regions).map(([id, figures]) => [id, { ...figures, judges: 0 }]));
+  const counts = work.map(({ id, courts, places, effectivePlaces }, index) => {
     const { trustTarget, ...court } = courts;
     const before = prior.regions[id];
-    const places = inventory[id].places;
-    const custody = funded(PRISON_CUSTODY);
-    const effectivePlaces = Math.floor(places * clamp(Math.sqrt(service('prisiones')) * (.66 + .18 * readiness + .16 * custody), .25, 1));
     const pressure = clamp(before.prisoners / Math.max(1, effectivePlaces) - .91, 0, 2);
     const rehabilitation = round2(clamp(57 + 20 * (service('reinsercion') - 1) + 9 * (regulation['reinsercion-penal'] - 1)
       + 7 * (guarantees - 1) - 21 * pressure, 5, 90));
@@ -199,7 +213,8 @@ export function closeJustice(state: GameState, plan: JusticeBudgetPlan, paidLine
   const cut = { ...combine(counts), judges: trained.active, date, months: 1 };
   const monthly = recordMonth(prior.monthly, cut);
   const annual = date.endsWith('-01-01') ? retainAnnual([...prior.annual, annualCut(monthly.slice(-12), cut)], date, yearAtClose) : prior.annual;
-  const next = { ...state, justice: { ...prior, regions, delivered, regimes: regulation, monthly, annual, training: trained.pending,
+  const { localDelivery: previousLocal, ...ordinary } = prior;
+  const next = { ...state, justice: { ...ordinary, regions, delivered, ...(localDelivery && { localDelivery }), regimes: regulation, monthly, annual, training: trained.pending,
     staffing: { entry: trained.entries, exit: trained.exits, capacity: intake }, paidLevels: Object.fromEntries(plan.lines.map(line => [line.id, line.level])), paidAreas: ratios } };
   return announce ? reportJustice(next) : next;
 }
@@ -227,7 +242,9 @@ function reportJustice(state: GameState): GameState {
 export function judgeEmploymentOffset(state: GameState, regionId: string) {
   const initial = state.territorialEconomy?.history.initial;
   const profile = justiceProfile(state.playerNationId);
-  const actual = justiceCut(state)?.judges;
+  const actual = state.justice?.regions[regionId]?.judges;
   if (!initial || !profile || actual === undefined) return 0;
-  return Math.round((actual - profile.judges) * (initial.regions[regionId]?.population ?? 0) / Math.max(1, initial.national.population));
+  const regions = Object.keys(initial.regions);
+  const baseline = allocatePeople(profile.judges, regions.map(id => initial.regions[id].population));
+  return actual - (baseline[regions.indexOf(regionId)] ?? 0);
 }

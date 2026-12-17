@@ -50,6 +50,8 @@ Las futuras capas temáticas usarán colores o intensidades en regiones. El dise
 
 Los depósitos descubiertos en campaña se integran en la capa de yacimientos con ubicación aproximada. La empresa que estudia instalarse conserva una ficha sin marcador. Al abrir y alcanzar relevancia muestra el mismo maletín blanco sobre morado en su sede local. El origen se consulta en la ficha. Las rutas comerciales se consultan desde las regiones y los indicadores. [Implantación](inversion-extranjera.md) · [Acontecimientos](acontecimientos.md)
 
+La selección de una región bajo control ofrece **Actuación territorial** sin sumar una capa permanente al mapa. Preselecciona la región agregada incluso al partir de una provincia y orienta el servicio si se consulta una capa temática de Justicia o Seguridad. No atribuye indicadores regionales a provincias. [Expediente común](gestion-territorial.md)
+
 ## Datos y fuentes
 
 - Las 50 provincias españolas usan límites del IGN e identificadores basados en sus códigos INE. Ceuta y Melilla conservan sus identificadores. [Capa de provincias del IGN](https://services1.arcgis.com/nCKYwcSONQTkPA4K/ArcGIS/rest/services/Prov/FeatureServer) · [Metadatos y licencia](https://www.arcgis.com/home/item.html?id=503ef1cb832f4e8bb4be7fc024ad9aa2)

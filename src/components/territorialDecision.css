@@ -1,0 +1,24 @@
+.territory-dialog { --treasury-dialog-width: 46rem; }
+.territory-dialog .treasury-dialog-body { display: grid; gap: .9rem; }
+.territory-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; align-items: end; }
+.territory-funding { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.territory-fields label, .territory-work-scope label { display: grid; gap: .25rem; font-size: .79rem; color: var(--treasury-muted); }
+.territory-fields select, .territory-work-scope select {
+  min-width: 0; width: 100%; padding: .38rem .5rem; border: 1px solid var(--treasury-line);
+  border-radius: 3px; background: var(--treasury-field); color: var(--treasury-text); font-size: .82rem;
+}
+.territory-work-scope { margin-block: .6rem; }
+.territory-section { display: grid; gap: .52rem; border-top: 1px solid var(--treasury-line); padding-top: .75rem; }
+.territory-section :is(h3, h4) { font-family: var(--treasury-display); color: var(--treasury-gold); font-weight: 600; }
+.territory-section h3 svg, .territory-works svg { display: inline-block; vertical-align: text-bottom; color: var(--treasury-gold); }
+.territory-section p, .territory-works p { color: var(--treasury-muted); font-size: .8rem; }
+.territory-priority, .territory-order { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem 1rem; }
+.territory-priority .territory-fields { grid-template-columns: 1fr auto; }
+.territory-order { align-items: center; justify-content: space-between; font-size: .8rem; }
+.territory-quote { display: grid; gap: .6rem; padding: .65rem .8rem; border-left: 2px solid var(--treasury-gold); background: var(--treasury-field); }
+.territory-quote-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .65rem; }
+.territory-dialog dl dt { color: var(--treasury-muted); font-size: .72rem; }
+.territory-dialog dl dd { font-variant-numeric: tabular-nums; font-size: .83rem; }
+.territory-dialog .treasury-action { justify-self: start; }
+.territory-works button { margin: .4rem .3rem 0 0; }
+.territory-tooltip-line { display: block; }

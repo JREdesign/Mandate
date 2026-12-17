@@ -5,6 +5,7 @@ import { organizationById, type OrganizationCategory } from './organizations';
 import { ACTIVITY_BY_ID } from './economy/activities';
 import type { GameState, NewsReference } from './types';
 import type { PhysicalTarget } from './resources/types';
+import { parseTerritorialKey, type TerritorialTarget } from './territory/orders';
 
 export const SOCIETY_SECTIONS = [
   { id: 'personalidades', label: 'Personalidades', category: undefined },
@@ -71,7 +72,7 @@ type ConstructionDestination = { ministry: 'transporte' | 'industria' | 'interio
 export function newsReferenceDestination(
   state: GameState, reference: NewsReference,
 ): { contactId: string } | { window: GameWindowTarget; focusId?: string } | { physical: PhysicalTarget } |
-  { transportId: string } | { construction: ConstructionDestination } | undefined {
+  { transportId: string } | { construction: ConstructionDestination } | { territorial: TerritorialTarget } | undefined {
   if (!newsReferenceLabel(state, reference)) return;
   const { id } = reference;
   switch (reference.kind) {
@@ -94,6 +95,10 @@ export function newsReferenceDestination(
     }
     case 'nation': return { window: { menu: 'internacional', id: 'paises' }, focusId: id };
     case 'region': return { window: { menu: 'territorio', id: 'regiones' }, focusId: id };
+    case 'territorial-service': {
+      const territorial = parseTerritorialKey(id);
+      return territorial && { territorial };
+    }
     case 'city': return { window: { menu: 'territorio', id: 'ciudades' }, focusId: id };
     case 'transport': return { transportId: id };
     case 'project': {

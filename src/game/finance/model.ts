@@ -14,14 +14,19 @@ import { CAMERA_ACQUISITION } from '../interior/budget';
 import { closeInterior, startInterior } from '../interior/model';
 import { closeJustice, startJustice } from '../justice/model';
 import type { TransportGeography } from '../transportGeography';
+import { captureTerritorialPayment, paidTerritorialServices, type TerritorialPayments } from '../territory/budget';
+import { pruneTerritorialReinforcements } from '../territory/orders';
+import { reportTerritorialBalance } from '../territory/outcomes';
 
 export function closeFinance(input: GameState, geography?: TransportGeography) {
   const s = startJustice(startInterior(startFinance(input)));
   const date = s.currentDate;
   if (!s.territorialEconomy || !date.endsWith('-01') || date<=s.finance!.current.date) return s;
-  const { lines, planned, plans } = spendingSchedule(s);
+  const { lines, planned, plans, territorialLines, distribution } = spendingSchedule(s, geography);
   const accounts = householdAccounts(s);
-  const paid = settleBills(post(s,ordinaryReceipts(s,accounts)),lines);
+  const regionalPayments: TerritorialPayments = new Map();
+  const paid = settleBills(post(s,ordinaryReceipts(s,accounts)), lines, (bill, amount) => captureTerritorialPayment(regionalPayments, bill, amount));
+  const { extraByLine, deviations } = paidTerritorialServices(territorialLines, distribution, regionalPayments);
   const householdConsumption = s.exchange?.products.some(product => product.goods)
     ? accounts.households / s.territorialEconomy.priceIndex : undefined;
   const { sources } = paid.finance!.current;
@@ -38,13 +43,15 @@ export function closeFinance(input: GameState, geography?: TransportGeography) {
     const before = f.capacity[id] ?? 1;
     f.capacity[id] = before+(target-before)*.12;
   }
-  let next = plans.transporte?.transport ? closeTransportServices({ ...paid, finance: f }, plans.transporte.transport, current.paidLines ?? {})
+  const paidOrdinary = { ...current.paidLines };
+  for (const [item, extra] of Object.entries(extraByLine)) paidOrdinary[item] = Math.max(0, (paidOrdinary[item] ?? 0) - extra);
+  let next = plans.transporte?.transport ? closeTransportServices({ ...paid, finance: f }, plans.transporte.transport, paidOrdinary, deviations)
     : { ...paid, finance: f };
   if (plans.interior?.interior) {
     const oldCameraArrears = sum(s.finance!.pending.filter(row => row.ministry === 'interior' && row.item === CAMERA_ACQUISITION).map(row => row.amount));
-    next = closeInterior(next, plans.interior.interior, current.paidLines ?? {}, oldCameraArrears, geography);
+    next = closeInterior(next, plans.interior.interior, paidOrdinary, oldCameraArrears, geography, deviations);
   }
-  if (plans.justicia?.justice) next = closeJustice(next, plans.justicia.justice, current.paidLines ?? {}, geography);
+  if (plans.justicia?.justice) next = closeJustice(next, plans.justicia.justice, paidOrdinary, geography, true, deviations);
   const assessment = assessCredit(next);
   if (assessment) {
     f.confidence = assessment.value;
@@ -61,5 +68,5 @@ export function closeFinance(input: GameState, geography?: TransportGeography) {
     })));
     next = {...next,civic,nations:{...next.nations,[n.id]:{...n,stability:clamp(n.stability-stress*.65,5,100)}}};
   }
-  return fiscalEvents(next, s.finance!.distress > 0);
+  return fiscalEvents(pruneTerritorialReinforcements(reportTerritorialBalance(s, next, geography), date), s.finance!.distress > 0);
 }

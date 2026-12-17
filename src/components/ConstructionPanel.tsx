@@ -7,6 +7,7 @@ import { RESOURCES } from '../game/resources/catalog';
 import type { TransportPoint } from '../game/transportInfrastructure';
 import type { TransportGeography } from '../game/transportGeography';
 import type { RouteEditor } from './routeEditing';
+import type { OpenTerritorial } from './TerritorialDecision';
 import { ConstructionEstimate, constructionButton as button } from './ConstructionEstimate';
 import { ConstructionProjects } from './ConstructionProjects';
 
@@ -19,6 +20,7 @@ export interface ConstructionControls {
   editRoute: (editor?: RouteEditor) => void;
   geography?: TransportGeography;
   openTransport?: (id: string) => void;
+  openTerritorial?: OpenTerritorial;
 }
 
 export interface ConstructionFocus {

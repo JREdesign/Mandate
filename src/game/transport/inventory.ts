@@ -2,7 +2,9 @@ import { latestEconomy } from '../economy/accounts';
 import type { EconomySnapshot } from '../economy/types';
 import { clamp } from '../policies';
 import { SPAIN_REGION_PROFILES } from '../regionProfiles';
+import { worksPriority } from '../territory/orders';
 import { transportNetwork, SPAIN_TRANSPORT, type TransportKind } from '../transportInfrastructure';
+import { accessScore, transportAccessibility } from '../transportNetwork';
 import type { GameState } from '../types';
 import { transportInventories, type TransportAllocation, type TransportInventory, type TransportInventoryId } from './catalog';
 import { SPAIN_ORDINARY_NETWORK, SPAIN_STRATEGIC_REFERENCE, urbanNetworks } from './profiles';
@@ -25,6 +27,9 @@ function geographicWeight(id: TransportInventoryId, region: string, people: numb
   if (urbanNetworks.includes(id)) return people / 1e6 * clamp(Math.sqrt(density / 90), .3, 3.2);
   return people / 1e6 * .6 + output / 60;
 }
+
+export const supportsOrdinaryNetwork = (id: TransportInventoryId, regionId: string, population: number, output: number) =>
+  geographicWeight(id, regionId, population, output) > 0;
 
 /** Reconcile whole units exactly, using the largest fractional remainders for the final units. */
 function allocate(total: number, items: { regionId: string; weight: number }[]): TransportAllocation[] {
@@ -86,6 +91,7 @@ export function distributeExpansion(state: GameState, id: TransportInventoryId, 
   if (!economy) return [];
   const current = latestEconomy(economy);
   const opening = openingInventory(state);
+  const access = transportAccessibility(transportNetwork(state.construction?.transport), current.regions, economy.resources?.current.facilities);
   const booked: Record<string, number> = {};
   for (const project of state.construction?.projects ?? []) {
     if (project.ministry !== 'transporte' || project.aggregate?.id !== id || project.status === 'cancelado' || project.status === 'finalizado') continue;
@@ -95,9 +101,13 @@ export function distributeExpansion(state: GameState, id: TransportInventoryId, 
     const reference = opening[regionId]?.[id] ?? 0;
     const inPlace = (stock[regionId]?.[id] ?? 0) + (booked[regionId] ?? 0);
     const workforce = figures.sectors.construccion.employed;
-    const need = clamp((reference + 1) / (inPlace + 1) * (figures.population / (economy.history.initial.regions[regionId]?.population || figures.population)), .2, 1.8);
+    const openingRegion = economy.history.initial.regions[regionId];
+    const demand = .55 * figures.population / (openingRegion?.population || figures.population)
+      + .45 * figures.realGdp / Math.max(1e-8, openingRegion?.realGdp || figures.realGdp);
+    const need = clamp((reference + 1) / (inPlace + 1) * demand, .03, 1.8);
     const geography = geographicWeight(id, regionId, figures.population, figures.realGdp);
-    return { regionId, weight: geography * need * clamp(Math.sqrt(workforce / 25_000), 0, 2) };
+    const connectionGap = 1.35 - .55 * accessScore(access[regionId]);
+    return { regionId, weight: geography * need * connectionGap * clamp(Math.sqrt(workforce / 25_000), 0, 2) * worksPriority(state, id, regionId) };
   }));
 }
 

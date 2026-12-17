@@ -75,6 +75,18 @@ export function effectiveService(interior: Pick<InteriorState, 'delivered'>, id:
   return interior.delivered[id] ?? 1;
 }
 
+const spread = (profile: NonNullable<ReturnType<typeof interiorProfile>>, id: string, f: EconomyFigures) =>
+  Math.sqrt((profile.regionalRate[id] ?? 1) * Math.max(.4, f.development / 80));
+
+export function referencePoliceDeployment(state: SecurityState) {
+  const profile = interiorProfile(state.playerNationId);
+  const initial = state.territorialEconomy?.history.initial;
+  if (!initial || !profile) return {};
+  const regions = Object.entries(initial.regions);
+  const roster = allocatePeople(profile.officers, regions.map(([id, f]) => f.population * (.55 + .45 * spread(profile, id, f))));
+  return Object.fromEntries(regions.map(([id], index) => [id, roster[index]]));
+}
+
 // Each police mission receives a share of the same workforce. Funding can affect
 // the usable capacity of a share without assigning an officer to a second post.
 export function serviceStaff(interior: InteriorState) {
@@ -126,7 +138,8 @@ export function regulationExposure(laws: Record<string, number>, inspection: num
   return { voluntaryVisible, exploitationRisk, gamblingHarm, digitalAccess };
 }
 
-export function observeSecurity(state: SecurityState, prior: InteriorState, opening = false, geography?: TransportGeography) {
+export function observeSecurity(state: SecurityState, prior: InteriorState, opening = false, geography?: TransportGeography,
+  roster?: Record<string, number>) {
   const economy = state.territorialEconomy;
   const profile = interiorProfile(state.playerNationId);
   if (!economy || !profile) return {};
@@ -137,9 +150,8 @@ export function observeSecurity(state: SecurityState, prior: InteriorState, open
   const stock = opening ? inherited : interiorInventory(state);
   const service = (id: InteriorArea) => opening ? 1 : effectiveService(prior, id);
   const law = (id: string) => prior.regulations[id] ?? profile.openingLaws[id] ?? 0;
-  const spread = (id: string, f: EconomyFigures) => Math.sqrt((profile.regionalRate[id] ?? 1) * Math.max(.4, f.development / 80));
-  const assigned = allocatePeople(prior.officers, figures.map(([id, f]) => f.population * (.55 + .45 * spread(id, f))));
-  const cameraUnits = allocatePeople(prior.cameras, figures.map(([id, f]) => f.population * spread(id, f) ** 2));
+  const assigned = roster ?? referencePoliceDeployment(state);
+  const cameraUnits = allocatePeople(prior.cameras, figures.map(([id, f]) => f.population * spread(profile, id, f) ** 2));
   const mission = serviceStaff(prior);
   const policeWeight = INTERIOR_AREAS.slice(0, 15).reduce((total, row) => total + row[2], 0);
   const serviceStrength = (id: InteriorArea) => influence(service(id) * (mission[id] ?? 0)
@@ -151,7 +163,7 @@ export function observeSecurity(state: SecurityState, prior: InteriorState, open
   return Object.fromEntries(figures.map(([id, f], i) => {
     const before = opening ? undefined : prior.regions[id];
     const start = initial.regions[id] ?? f;
-    const officers = assigned[i], cameras = cameraUnits[i];
+    const officers = assigned[id] ?? 0, cameras = cameraUnits[i];
     const staffRatio = officers / Math.max(1, f.population * profile.officers / initial.national.population);
     const buildings = (key: keyof typeof profile.infrastructure) => {
       const reference = inherited[id]?.[key] ?? 0;
@@ -162,7 +174,10 @@ export function observeSecurity(state: SecurityState, prior: InteriorState, open
     const publicAdministration = opening ? clamp(f.sectors.servicios.employed / Math.max(1, f.population * .38), .5, 1.18)
       : publicPosts ? count(employment(publicPosts)) / Math.max(1, f.population * .061) : 0;
     const facility = influence(buildings('comisarias'));
-    const patrol = Math.min(influence(staffRatio) * 1.12, (.6 * serviceStrength('publica') + .4 * serviceStrength('local')) * (1 + .25 * (facility - 1)));
+    const localService = (area: 'publica' | 'bomberos' | '112') => clamp(service(area) + (prior.localDelivery?.[`interior/${area}`]?.[id] ?? 0), 0, 1.48);
+    const policeEquipment = influence(localService('publica') * (mission.publica ?? 0)
+      / Math.max(1, prior.officers * INTERIOR_BY_AREA.publica[2] / policeWeight));
+    const patrol = Math.min(influence(staffRatio) * 1.12, (.6 * policeEquipment + .4 * serviceStrength('local')) * (1 + .25 * (facility - 1)));
     const cameraUse = influence(cameras / Math.max(1, f.population * profile.cameras / initial.national.population)
       * prior.cameraReady * Math.min(1, .6 + .4 * serviceStrength('ciberseguridad')));
     const clearance = influence(staffRatio) * (.54 * serviceStrength('investigacion') + .30 * serviceStrength('financiera') + .16 * serviceStrength('ciberseguridad'));
@@ -172,7 +187,7 @@ export function observeSecurity(state: SecurityState, prior: InteriorState, open
       + .13 * law('vigilancia') + .08 * Math.max(0, cameraUse - 1) + .09 * Math.max(0, law('manifestaciones') - 1)
       + .06 * law('acceso-internet') + (guarantees === 'plenas' ? 0 : .10 * institutional)
       - .22 * (supervision - 1), 0, .95);
-    const response = clamp(73 * Math.min(influence(publicAdministration) * (.55 * service('bomberos') + .25 * service('proteccion') + .2 * service('112')),
+    const response = clamp(73 * Math.min(influence(publicAdministration) * (.55 * localService('bomberos') + .25 * service('proteccion') + .2 * localService('112')),
       .53 * influence(buildings('parques')) + .47 * influence(buildings('centrales'))) + (hazard ? 6 : 0), 0, 100);
     const emergency = opening ? response : ease(before?.emergency ?? response, response, .23);
     const burden = clamp((unemploymentRate(f) - unemploymentRate(start)) / 55

@@ -64,8 +64,8 @@ export function interiorBudgetPlan(state: GameState, inputs: {
     const level = draft?.[id] ?? interiorLevel(state, id);
     const base = services * .35 * share / INTERIOR_AREA_WEIGHT;
     const planned = base * levelFactor(level);
-    const executable = Math.min(planned, base * delivery * 1.3);
-    return { id, name: areaName(state, id), item: 'Interior · ' + name, level, base, planned, executable };
+    const capacity = base * delivery * 1.3;
+    return { id, name: areaName(state, id), item: 'Interior · ' + name, level, base, planned, capacity, executable: Math.min(planned, capacity) };
   });
   return { lines, requirements, delivery, officerPay, cameraPrice, purchase, installCapacity, reference: services * .73,
     execution: sum(lines.map(line => line.executable)) + protectedServices,

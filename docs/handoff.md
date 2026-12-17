@@ -44,15 +44,19 @@ Estado: implementado en 3f0db4b y revisado en código y documentación; valoraci
 
 La implementación se comprobó el 17/12/2026 en el árbol local sobre `242ef1f`. El diseño D-149 y D-150 aprobados el 16/12/2026 se conserva como referencia. D-151 fija cuatro pestañas por fila en la ventana ministerial común. Interior añade seguridad, migración, emergencias, gestión presupuestaria, obras de cobertura, indicadores, capas territoriales y acuerdos contextuales en la agenda compartida. Los arrestos individuales, Justicia, sobornos monetarios, patrimonio y crisis presidenciales siguen reservados para su fase. [Diseño](interior-diseno.md) · [Implementación y pruebas](interior.md#verificación)
 
-## Último encargo — Ministerio de Justicia
+## Encargo anterior — Ministerio de Justicia
 
 Implementados la cartera de D-153, las diez partidas, el objetivo administrativo de jueces, los juzgados y centros penitenciarios, los resultados agregados, los indicadores, las capas y la interlocución institucional. El cierre usa los pagos de Hacienda y la actividad de Interior. D-160 añade el marco legislativo de organizaciones y D-161 conserva terrorismo como futura categoría de expedientes. Consultar [funcionamiento, datos y comprobaciones](justicia.md).
 
 D-162 aplica la rejilla con retratos al pie del Resumen de Hacienda, Transporte, Interior y Justicia. Reutilizar el patrón al rehacer las demás carteras. [Interfaz ministerial](interfaz.md#personas-vinculadas-a-los-ministerios)
 
+## Último encargo — Gestión territorial compartida
+
+Sobre `fbed02b`, la ampliación D-163 conserva la gestión automática y añade obras con ámbito regional, prioridad por servicio y refuerzos con previsión y pago efectivo. El acceso desde regiones, mapa y presupuestos abre el mismo expediente. Se reutilizan Hacienda, obras, inventarios, iniciativas y retención existentes. [Funcionamiento, verificaciones y límites](gestion-territorial.md). No se implementaron autoridades autonómicas ni se adelantaron nuevos casos o patrimonio.
+
 ## Próximas etapas — Expedientes y dimensión personal del poder
 
-El HEAD de implementación revisado en GitHub es `697a31936f688992f9d33848f64dc942b30fbb14` (17/12/2026): Interior e interlocución, tres carteras especializadas (Hacienda, Transporte e Interior). La documentación informa de 260 pruebas, diez de Interior, y recorridos de escritorio; ChatGPT revisó código e informes, no ejecutó la suite ni el juego. Jorge ha indicado que el refinamiento local de agrupación de capas y leyenda está hecho pero pendiente de publicar; revisar el árbol local antes de trabajar.
+La cartera de Justicia y los ajustes de capas y personas vinculadas ya estaban incorporados en `fbed02b`, la base de D-163. No reutilizar como estado vigente los encargos anteriores a ese commit; contrastar siempre con el árbol local y GitHub.
 
 El diseño aprobado de [casos y relevos](justicia-diseno.md) y [poder, corrupción y patrimonio](poder-corrupcion-y-patrimonio.md) conserva D-154 a D-158. La segunda fila de Justicia mantiene accesos informativos a Casos judiciales y Personalidades encarceladas. Los nuevos bloques de expedientes, corrupción, patrimonio y los dos indicadores sociales requieren sus encargos correspondientes.
 

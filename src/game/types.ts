@@ -157,6 +157,7 @@ export interface SimulatedNewsEvent {
 
 export type NewsReference =
   | { kind: 'person' | 'organization' | 'party' | 'ministry' | 'nation' | 'law' | 'region' | 'facility' | 'deposit' | 'resource' | 'city' | 'transport' | 'project' | 'constitutional-article' | 'constitutional-reform' | 'company' | 'economic-activity'; id: string }
+  | { kind: 'territorial-service'; id: string }
   | { kind: 'issue'; id: CivicIssue };
 
 export interface IssueChange {
@@ -549,6 +550,7 @@ export interface GameState {
   transport?: import('./transport/services').TransportState;
   interior?: import('./interior/types').InteriorState;
   justice?: import('./justice/types').JusticeState;
+  territorialManagement?: import('./territory/orders').TerritorialManagement;
   exchange?: import('./exchange/types').Exchange;
   phase: GamePhase;
   /** Preserves the random sequence of campaigns saved under older starts. */

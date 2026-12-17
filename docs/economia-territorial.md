@@ -132,6 +132,8 @@ La simulación utiliza un deflactor común y una representación agregada de env
 
 ### Obra pública y conectividad
 
+Las obras agregadas pueden asignarse por necesidad automáticamente o concentrarse en una región indicada por el Gobierno. Comparten la oferta territorial de trabajadores, materiales y financiación. Los refuerzos graduales de servicios se reflejan en cobertura, actividad y costes a través de los modelos existentes, sin crear producción o empleo por decreto. [Gestión territorial](gestion-territorial.md)
+
 Las obras ordinarias de Transporte entregadas modifican el inventario regional. Su escala y el servicio efectivo cambian el acceso de pasajeros, el acceso de carga y la demanda de combustible. El comercio, el turismo y los balances físicos consumen esas mismas señales. [Transporte](transporte.md#resultados-iniciativa-y-límites)
 
 La actividad constructiva usa cuadrillas del empleo existente, separadas por cualificación y compartidas entre proyectos. Los kilómetros recorridos por una obra reparten sus necesidades regionales. El gasto y la demanda que llegan a las actividades corresponden al trabajo ejecutado y a los insumos físicos consumidos.

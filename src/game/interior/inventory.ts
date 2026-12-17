@@ -1,25 +1,14 @@
 import { latestEconomy } from '../economy/accounts';
 import { allocatePeople } from '../economy/labor';
 import { clamp } from '../policies';
-import { getRegionControllerId } from '../regions';
 import type { TransportGeography } from '../transportGeography';
 import type { GameState } from '../types';
+import { controlsServiceRegion as interiorControl, worksPriority } from '../territory/orders';
 import { interiorInventoryIds, interiorProfile, INTERIOR_INFRASTRUCTURES, type InteriorInventoryId } from './profile';
 
 type Stock = Record<string, Partial<Record<InteriorInventoryId, number>>>;
 type InventoryState = Pick<GameState, 'construction' | 'territorialEconomy' | 'playerNationId'>;
-type ControlState = Pick<GameState, 'territorialEconomy' | 'playerNationId' | 'regionControllers' | 'nations'>;
-
-export function interiorControl(state: ControlState, regionId: string, geography?: TransportGeography): boolean {
-  if (!state.territorialEconomy?.regions[regionId]) return false;
-  const region = geography?.regions[regionId] ?? { id: regionId, nationId: state.territorialEconomy.nationId };
-  const controller = (meta: typeof region) => getRegionControllerId(meta, state.regionControllers, state.nations);
-  if (geography && Object.keys(state.regionControllers).length) {
-    const units = Object.values(geography.regions).filter(unit => unit.parentRegionId === regionId);
-    if (units.length) return units.every(unit => controller(unit) === state.playerNationId);
-  }
-  return controller(region) === state.playerNationId;
-}
+export { interiorControl };
 
 export function openingInteriorInventory(state: InventoryState): Stock {
   const initial = state.territorialEconomy?.history.initial;
@@ -81,7 +70,9 @@ export function distributeInteriorExpansion(state: GameState, id: InteriorInvent
     const weak = state.interior?.regions[regionId];
     const observed = id === 'comisarias' ? weak?.coverage : weak?.emergency;
     return interiorFacilityWeight(id, f.population, profile.regionalRate[regionId] ?? 1)
-      * clamp(shortage, .1, 2) * (observed === undefined ? 1 : 1.65 - observed / 100);
+      * clamp(shortage, .1, 2) * (observed === undefined ? 1 : 1.65 - observed / 100)
+      * (id === 'comisarias' || state.interior?.incident?.regionId !== regionId ? 1 : 1 + .2 * state.interior.incident.severity)
+      * worksPriority(state, id, regionId);
   });
   return allocatePeople(amount, weights).map((value, index) => ({ regionId: entries[index][0], amount: value })).filter(row => row.amount > 0);
 }
