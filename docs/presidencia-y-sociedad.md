@@ -111,6 +111,8 @@ El [diseño de poder, corrupción, Justicia y patrimonio](poder-corrupcion-y-pat
 
 Los casos judiciales públicos relevantes y las respuestas del Gobierno conservarán atribución e historial más allá de la crónica. Destituir a un ministro implicado puede aliviar percepción sin borrar responsabilidad; unas elecciones anticipadas no extinguen el caso. Un nombramiento posterior de un exministro condenado puede reactivar memoria y controversia. Los casos sin relación efectiva con el Gobierno no penalizan directamente su popularidad. La Justicia y los medios tendrán autonomía según su marco; sucesos de especial relevancia pausarán la partida con el mecanismo existente. [Diseño de Justicia](justicia-diseno.md)
 
+La futura ley de remuneración presidencial en Hacienda (D-158) generará oposición parlamentaria y repercusión pública progresivas según la magnitud del cambio y el contexto: habitualmente desfavorables al aumentar y favorables al reducir. Distinguir aprobación legal de corrupción real, percepción de abuso y ahorro efectivo; no recompensar repetidamente el mismo cambio ni duplicar efectos de noticias y votación. [Diseño en Hacienda](hacienda-publica.md#remuneración-presidencial--diseño-pendiente).
+
 ## Memoria política pendiente
 
 La limpieza diaria actual aplica una ventana móvil de tres meses de calendario a noticias, mensajes, avisos, reuniones cerradas y respuestas ordinarias. También retira los modificadores vencidos. Se conservan los hitos históricos, las citas y repercusiones pendientes, el estado territorial, las relaciones y las reformas. El histórico electoral mantiene hasta ocho convocatorias. Las personalidades retiradas con afiliación política o referencias vigentes mantienen su ficha.

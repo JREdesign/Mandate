@@ -45,6 +45,8 @@ Las entradas D-149 y D-150 aprueban el **16 de diciembre de 2026** el diseño de
 
 Las entradas D-153 a D-157, **17 de diciembre de 2026**, concretan Justicia, casos judiciales, renovación de personalidades, corrupción, patrimonio e indicadores sociales. Su implementación se realizará por encargos sucesivos.
 
+D-158, **17 de diciembre de 2026**, concreta la ley de remuneración presidencial prevista en D-120. Su implementación queda pendiente del patrimonio personal.
+
 ## Aprobada
 
 | ID | Sistema | Decisión | Justificación | Referencia |
@@ -194,6 +196,8 @@ El calendario y el relevo electoral, los límites operativos de expedientes, los
 | D-155 | Relevos y equilibrio judicial | Casos individuales excepcionales y contextuales. Encarcelados pierden representación; tras liberación pueden retirarse, quedar en reserva o recuperar cargo según probabilidad y competencia. Exministros nunca vuelven automáticamente; su recuperación polémica tiene coste contextual. Archivo de identidades históricas sin crecimiento activo ilimitado. | Pesos 50/35/15, 2–5 casos/año ordinario y dos años de reserva son referencias provisionales, no cuotas. Validar partidas largas. | [Relevos](justicia-diseno.md#9-relevos-y-retorno-de-las-personalidades) |
 | D-156 | Corrupción, incentivos y patrimonio | Dos índices independientes, memoria pública persistente, actuaciones reales, conocimiento limitado y ofertas en ambas direcciones. Patrimonio neto persistente por persona, situación económica como factor contextual; propiedades solo para jugador en su ficha, USD completos. | Concreta D-117, D-118, D-120 y D-150. Pendiente tras la cartera; visibilidad exacta de patrimonio ajeno y calibración abiertas. | [Poder](poder-corrupcion-y-patrimonio.md) |
 | D-157 | Libertad y Felicidad | Dos indicadores sociales sintéticos de derechos efectivos y bienestar, distintos de estabilidad y popularidad. Afectan confianza, cooperación e iniciativa sin determinar culpabilidad. | Diseño aprobado pendiente. Utilizar sistemas existentes y añadir factores cuando estén disponibles. | [Indicadores sociales](poder-corrupcion-y-patrimonio.md#libertad-y-felicidad) |
+
+| D-158 | Remuneración presidencial | Hacienda → Legislación → Retribuciones públicas. Importe anual en USD completos, desde cero y sin máximo artificial, editable directamente y con manejadores de incremento y reducción. Ley votada con oposición y repercusiones progresivas y asimétricas según la variación y el contexto: normalmente mayor oposición y valoración negativa al subir, menor oposición y valoración favorable al reducir. | Concreta D-120 y D-156. Pago periódico único al titular efectivo, ahorro/gasto público real, acceso al mismo expediente desde ficha personal. Pendiente del patrimonio; calibrar importe inicial, pasos y efectos. | [Hacienda](hacienda-publica.md#remuneración-presidencial--diseño-pendiente) · [Patrimonio](poder-corrupcion-y-patrimonio.md#fortuna-remuneración-y-propiedades) |
 
 ## Pendiente de debate
 

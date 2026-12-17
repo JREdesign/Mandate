@@ -192,3 +192,7 @@ En un escritorio con poca altura, las consecuencias aparecen junto a la propuest
 ## Justicia y patrimonio — diseño pendiente
 
 Justicia aplica la botonera de D-151: primera fila Resumen, Legislación, Presupuestos y Construcción; segunda fila Casos judiciales y Personalidades encarceladas, sin rellenar espacios vacíos. Consultas de casos compactas de tres fases, acceso a ficha personal, situación judicial y actuaciones según autoridad; no mostrar datos ocultos ni progreso ficticio. Los sucesos importantes usan la pausa existente. El inventario y adquisición de bienes personales se integran solo en la ficha del jugador, con USD completos. El patrimonio ajeno es agregado y su visibilidad exacta sigue por concretar. [Diseño de Justicia](justicia-diseno.md) · [Patrimonio](poder-corrupcion-y-patrimonio.md#fortuna-remuneración-y-propiedades)
+
+### Remuneración presidencial — diseño pendiente
+
+En Hacienda → Legislación → Retribuciones públicas, el expediente de remuneración presidencial usa edición directa de USD anuales completos y manejadores de aumento/disminución, sin máximo artificial y con mínimo cero. Muestra cuantía vigente/propuesta, diferencia absoluta y relativa cuando exista base, ahorro o incremento anual de gasto y equivalente mensual. La previsión parlamentaria y social reutiliza el expediente común y explica los factores efectivos; no garantiza resultados. La ficha del jugador enlaza el mismo expediente. [D-158 y diseño en Hacienda](hacienda-publica.md#remuneración-presidencial--diseño-pendiente).
