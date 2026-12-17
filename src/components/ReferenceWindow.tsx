@@ -1,6 +1,7 @@
 import { PublicFinance, RegionalFinance } from './PublicFinance';
 import { AreaMarket, MarketPanel } from './ExchangePanels';
 import { IndicatorTrends } from './IndicatorCharts';
+import { InteriorIndicatorPanel, RegionalSecurity } from './InteriorIndicators';
 import { useId, useMemo, useState } from 'react';
 import { MapPin, Search, X } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
@@ -133,6 +134,7 @@ function RegionDirectory({ state, atlas, focusId, onShowRegion, physicalNavigati
       </div>
       <h3 className="flex items-center gap-2 font-display text-lg"><RegionFlag region={detail} size="md" /> {detail.name}</h3>
       {state.finance && <RegionalFinance state={state} region={detail.id}/>}
+      <RegionalSecurity state={state} region={detail} atlas={atlas} />
       <RegionEconomyPanel key={detail.id} economy={economy} regionId={detail.id} geography={geography}
         market={<AreaMarket state={state} id={detail.id}/>}
         businesses={businessNavigation && <BusinessOverview state={state} regionId={detail.id} navigation={businessNavigation} />}
@@ -287,12 +289,13 @@ function International({ id, state, focusId, atlas, onMeet, onSchedule, onShowRe
   );
 }
 
-function Indicators({ id, state, onMeet, focusId, onOpenRegionEconomy, infrastructureNavigation, businessNavigation }:
-  Pick<ReferenceWindowProps, 'state' | 'onMeet' | 'focusId' | 'onOpenRegionEconomy' | 'infrastructureNavigation' | 'businessNavigation'> & {
+function Indicators({ id, state, onMeet, focusId, onOpenRegionEconomy, infrastructureNavigation, businessNavigation, atlas }:
+  Pick<ReferenceWindowProps, 'state' | 'onMeet' | 'focusId' | 'onOpenRegionEconomy' | 'infrastructureNavigation' | 'businessNavigation' | 'atlas'> & {
   id: Extract<ReferenceWindowTarget, { menu: 'indicadores' }>['id'];
 }) {
   const nation = state.nations[state.playerNationId];
   if(id==='finanzas') return <PublicFinance state={state}/>;
+  if (id === 'seguridad-ciudadana' || id === 'inmigracion') return <InteriorIndicatorPanel state={state} kind={id} atlas={atlas} onOpenRegion={onOpenRegionEconomy} />;
   if(id==='comercio'||id==='turismo'||id==='inversion') return businessNavigation && <MarketPanel key={id} state={state} id={id} navigation={businessNavigation}/>;
   const laborLaws = [
     { label: 'Atención pública al empleo', value: `${formatNumber(state.civic.attention.empleo)}/100` },
@@ -394,7 +397,7 @@ export function ReferenceWindow({ target, focusId, state, atlas, selection, onMe
           {target.menu === 'internacional' && <International id={target.id} state={state} focusId={focusId} atlas={atlas}
             onMeet={onMeet} onSchedule={onSchedule} onShowRegion={onShowRegion} />}
           {target.menu === 'indicadores' && !['comercio','turismo','inversion'].includes(target.id)&&<IndicatorTrends key={target.id} id={target.id} state={state}/>}
-          {target.menu === 'indicadores' && <Indicators id={target.id} state={state} onMeet={onMeet} focusId={focusId}
+          {target.menu === 'indicadores' && <Indicators id={target.id} state={state} onMeet={onMeet} focusId={focusId} atlas={atlas}
             onOpenRegionEconomy={onOpenRegionEconomy} infrastructureNavigation={infrastructureNavigation} businessNavigation={businessNavigation} />}
         </div>
       </section>

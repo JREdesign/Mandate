@@ -6,6 +6,7 @@ import type { GameState } from '../types';
 import { SPAIN as profile } from './spain';
 import type { Posting } from './types';
 import { transportPurchasingSignal, transportReceipts } from '../transport/fiscal';
+import { migrationReceipts } from '../interior/model';
 
 export function fiscalSignals(s: GameState) {
   const change = (id: string, initial: number) => currentValue(s.civic, id) - initial;
@@ -52,9 +53,12 @@ export function ordinaryReceipts(s: GameState, accounts = householdAccounts(s)):
   const wealth = businesses ? sum([...Object.values(businesses.companies).filter(c=>c.status!=='cerrada'),
     ...Object.values(businesses.cells).flatMap(rows=>Object.values(rows))].map(b =>
       (1-b.publicShare) * Math.max(0,b.balance.assets - b.balance.debt))) : 0;
+  const generalFees = Math.max(0, (households + travel) * profile.serviceIncome - sum(Object.values(mobility?.inherited ?? {})));
+  const interior = migrationReceipts(s, generalFees);
+  const antifraud = s.interior ? clamp(((s.interior.delivered.financiera ?? 1) - 1) * .0035, -.0015, .0015) : 0;
   const bases: Record<string,number> = {
     iva: vatReceipts(households + travel, rate('iva')),
-    irpf: incomeTax,
+    irpf: incomeTax * (1 + antifraud),
     'cotizacion-trabajador': covered * rate('cotizacion-trabajador') / 100,
     'cotizacion-patronal': covered * rate('cotizacion-patronal') / 100,
     patrimonio: wealth * profile.wealthyShare * rate('patrimonio') / 1200,
@@ -62,9 +66,11 @@ export function ordinaryReceipts(s: GameState, accounts = householdAccounts(s)):
     tabaco: households * profile.tobaccoShare * rate('tabaco') / 100,
     'impuesto-carbono': (physical?.environment.co2 ?? 0) * profile.taxableCarbon * usdPerEuro * rate('impuesto-carbono') / 1e9,
     carburantes: (physical?.materials.derivados?.finalUse ?? 0) * usdPerEuro * rate('carburantes') / 1e9,
-    'Tasas, rentas y otros ingresos': Math.max(0, (households + travel) * profile.serviceIncome - sum(Object.values(mobility?.inherited ?? {}))),
+    'Tasas, rentas y otros ingresos': generalFees - interior.reclassified,
   };
   const ordinary: Posting[] = Object.entries(bases).map(([item,amount]) => ({ item, amount, kind:'ingreso',
     ministry: item === 'impuesto-carbono' ? 'medio-ambiente' : 'hacienda' }));
-  return [...ordinary, ...Object.entries(mobility?.amount ?? {}).map(([item, amount]): Posting => ({ item, amount, ministry: 'transporte', kind: 'ingreso' }))];
+  return [...ordinary, ...Object.entries(mobility?.amount ?? {}).map(([item, amount]): Posting => ({ item, amount, ministry: 'transporte', kind: 'ingreso' })),
+    { item: 'Tasas administrativas de Interior', amount: interior.reclassified, kind: 'ingreso', ministry: 'interior' },
+    { item: 'Licencias de mercado regulado', amount: interior.licensing, kind: 'ingreso', ministry: 'interior' }];
 }

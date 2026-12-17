@@ -28,6 +28,8 @@ La proyección usa una copia de la situación vigente. En Hacienda consulta las 
 
 El 35 % ajustable de los servicios del ministerio se reparte entre las doce áreas con pesos que suman el 100 %. Son asignaciones de simulación. La posición interna de apertura es 25 en una escala 1–50. Cada paso añade dos puntos porcentuales respecto a la asignación base del área. Una partida anterior recupera el nivel discreto más cercano a su porcentaje general de gestión.
 
+El listado representa esa dotación debajo del importe previsto. En el editor, la misma escala muestra el nivel vigente y el propuesto. [Controles comunes](interfaz.md#controles-comunes-de-presupuestos-y-legislación)
+
 | Área | Peso | Servicio que gobierna |
 | --- | ---: | --- |
 | Transporte público | 23 % | Oferta colectiva y cobertura de usuarios. |

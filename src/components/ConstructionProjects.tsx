@@ -7,7 +7,7 @@ import { ConstructionMetric } from './ConstructionAssessment';
 import { constructionButton, constructionMonth, materials, money, projectDeadline, quantity } from './ConstructionEstimate';
 import type { ConstructionControls } from './ConstructionPanel';
 import { Explain } from './Explain';
-import { ordinaryIcons, strategicIcons } from './transportWorksIcons';
+import { interiorWorkIcons, ordinaryIcons, strategicIcons } from './transportWorksIcons';
 
 type Props = {
   state: GameState;
@@ -38,7 +38,7 @@ const delayAdvice: Record<string, string> = {
 };
 
 function ProjectDetails({ project, state, focused }: { project: ConstructionProject; state: GameState; focused: boolean }) {
-  const transport = project.ministry === 'transporte';
+  const transport = project.ministry !== 'industria';
   return <>
     {!!project.delays.length && (transport
       ? <p className="construction-project-delays"><TriangleAlert size={14} aria-hidden="true" />
@@ -76,7 +76,7 @@ function ProjectDetails({ project, state, focused }: { project: ConstructionProj
 
 function ProjectActions({ project, update }: { project: ConstructionProject; update: Props['update'] }) {
   if (!isOpenProject(project)) return null;
-  const styled = project.ministry === 'transporte';
+  const styled = project.ministry !== 'industria';
   const paused = project.status === 'suspendido';
   const Icon = paused ? Play : Pause;
   const setStatus = (status: 'planificado' | 'suspendido' | 'cancelado') =>
@@ -93,10 +93,11 @@ function ProjectActions({ project, update }: { project: ConstructionProject; upd
   return styled ? <div className="construction-project-actions">{buttons}</div> : buttons;
 }
 
-function TransportProject({ project, state, update, focused }: {
-  project: Extract<ConstructionProject, { ministry: 'transporte' }>; state: GameState; update: Props['update']; focused: boolean;
+function PublicProject({ project, state, update, focused }: {
+  project: Exclude<ConstructionProject, { ministry: 'industria' }>; state: GameState; update: Props['update']; focused: boolean;
 }) {
-  const Icon = project.aggregate ? ordinaryIcons[project.aggregate.id] : strategicIcons[project.asset.kind];
+  const Icon = project.ministry === 'interior' ? interiorWorkIcons[project.aggregate.id]
+    : project.aggregate ? ordinaryIcons[project.aggregate.id] : strategicIcons[project.asset.kind];
   const status = states[project.status];
   const latestStatus = project.history.at(-1)?.date ?? project.approved;
   const deadlineLabel = project.status === 'finalizado' ? 'Entrega' : project.status === 'cancelado' ? 'Cancelación' : 'Finalización prevista';
@@ -143,13 +144,13 @@ function TransportProject({ project, state, update, focused }: {
 
 export function ConstructionProjects({ state, update, ministry, focusedId }: Props) {
   const projects = (state.construction?.projects ?? []).filter(project => project.ministry === ministry);
-  if (!projects.length) return ministry === 'transporte'
-    ? <p className="construction-note">Todavía no hay obras de Transporte aprobadas.</p> : null;
-  return <ul className={ministry === 'transporte' ? 'construction-projects' : 'portfolio-activity'}>
+  if (!projects.length) return ministry !== 'industria'
+    ? <p className="construction-note">Todavía no hay obras aprobadas para esta cartera.</p> : null;
+  return <ul className={ministry !== 'industria' ? 'construction-projects' : 'portfolio-activity'}>
     {projects.map(project => {
       const focused = focusedId === project.id;
-      return project.ministry === 'transporte'
-        ? <TransportProject key={project.id} project={project} state={state} update={update} focused={focused} />
+      return project.ministry !== 'industria'
+        ? <PublicProject key={project.id} project={project} state={state} update={update} focused={focused} />
         : <li key={project.id} data-project-id={project.id} className={focused ? 'outline outline-mandate-accent' : undefined}>
           <h4>{project.name} · {project.action}</h4>
           <p>{project.status} · {quantity(project.progress * 100)} % · {money(project.spent)} de {money(project.cost)}</p>

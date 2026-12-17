@@ -7,6 +7,8 @@ import { reports } from '../game/finance/reports';
 import { commitments, ministryPlans, setFunding } from '../game/finance/spending';
 import type { GameState } from '../game/types';
 import type { Amounts } from '../game/finance/types';
+import { BudgetFundingScale } from './BudgetAllocationControl';
+import { Explain } from './Explain';
 import { Cards, quantity, usd } from './IndicatorCharts';
 import './finance.css';
 
@@ -48,7 +50,11 @@ export function RegionalFinance({state,region}:{state:GameState;region:string}) 
 export function Funding({state,id,update}:{state:GameState;id:MinistryId;update?:FinanceUpdate}) {
   const plan=ministryPlans(state)[id];
   const [value,setValue]=useState(String(plan.funding));
-  const delta=(+value-plan.funding)*plan.discretionary/100;
+  const min = 60;
+  const max = 150;
+  const proposed = Number(value);
+  const valid = Number.isInteger(proposed) && proposed >= min && proposed <= max;
+  const delta = (proposed - plan.funding) * plan.discretionary / 100;
   const f=state.finance!;
   const p=f.monthly.at(-1);
   const allowed=canTakeDirectExecutiveDecision(state);
@@ -60,12 +66,20 @@ export function Funding({state,id,update}:{state:GameState;id:MinistryId;update?
       ['Gestión',quantity(plan.effectiveness*100,0)+' %','Capacidad del titular'],
       ['Recursos efectivos',quantity((f.capacity[id]??1)*100)+' %','Evolucionan con el tiempo · base 100']]}/>
     <div className="fin-tools">
-      <label>Fondos de gestión · vigente {plan.funding} % <input type="number" min={60} max={150} value={value}
-        disabled={!allowed} onChange={e=>setValue(e.target.value)}/> %</label>
-      <button className="civic-primary" disabled={!update||!allowed||!Number.isInteger(+value)||+value<60||+value>150||!delta}
-        onClick={()=>update?.(s=>setFunding(s,id,+value))}>Aplicar</button>
+      <div>
+        <label>Fondos de gestión · vigente {plan.funding} % <input type="number" min={min} max={max} value={value}
+          disabled={!allowed} onChange={e=>setValue(e.target.value)}/> %</label>
+        <Explain title="Escala de los fondos de gestión" content={<span className="tooltip-copy">
+          Muestra el porcentaje del tramo de gestión respecto de su financiación ordinaria. Al editar, la línea fina señala el valor vigente del {plan.funding} %.
+        </span>}>
+          <BudgetFundingScale value={valid ? proposed : plan.funding} current={valid && proposed !== plan.funding ? plan.funding : undefined}
+            min={min} max={max} compact />
+        </Explain>
+      </div>
+      <button className="civic-primary" disabled={!update||!allowed||!valid||!delta}
+        onClick={()=>update?.(s=>setFunding(s,id,proposed))}>Aplicar</button>
     </div>
-    <small>{allowed?'Entre 60 y 150 %. Cambio mensual previsto '+sign(delta)+'.':'Este ajuste requiere autorización del Ejecutivo.'} El ajuste afecta al funcionamiento del ministerio. Los pagos fijados por ley se mantienen.</small>
+    <small>{allowed?`Entre ${min} y ${max} %. Cambio mensual previsto ${sign(delta)}.`:'Este ajuste requiere autorización del Ejecutivo.'} El ajuste afecta al funcionamiento del ministerio. Los pagos fijados por ley se mantienen.</small>
     {p&&<details><summary>Partidas del periodo · {usd(p.ministries[id]??0)}</summary>
       {Object.entries(p.lines).filter(([key])=>key.startsWith(id+'/')).map(([key,v])=>
         <div key={key} className="fin-pair"><span>{expenseName(key.split('/')[1])}</span><b>{usd(v)}</b></div>)}

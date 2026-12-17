@@ -28,7 +28,7 @@ export const MINISTRY_PROFILES: Record<MinistryId, MinistryProfile> = {
   ] },
   interior: { spendingShare: 3.2, sections: [
     { id: 'policia', name: 'Policía', spendingShare: 58, laws: ['plantilla-policia'] },
-    { id: 'servicio-secreto', name: 'Servicio Secreto', spendingShare: 14, laws: ['vigilancia'] },
+    { id: 'servicio-secreto', name: 'Seguridad institucional', spendingShare: 14, laws: ['vigilancia'] },
     { id: 'inmigracion', name: 'Inmigración', spendingShare: 18 },
     { id: 'estupefacientes', name: 'Estupefacientes', spendingShare: 10 },
   ] },

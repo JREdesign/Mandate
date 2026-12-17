@@ -29,6 +29,7 @@ export function LawCatalogue({ focusLawId, onHistory, groups, children, ministry
     const edit = (repeal: boolean) => setSelection({ lawId: law.id, repeal });
     const label = pending ? 'En trámite' : tax && !active ? 'Instaurar' : 'Modificar';
     const status = tax && !active ? (state.civic.enacted[law.policyId] ? 'Suprimido' : 'Sin instaurar')
+      : law.provisions ? 'Vigente · ' + law.provisions.length + ' disposiciones'
       : `Vigente · ${valueLabel(law.id, currentValue(state.civic, law.id))}`;
     return <li className="treasury-law" key={law.id}>
       <Icon className="treasury-law-icon" size={19} aria-hidden="true" />

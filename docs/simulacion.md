@@ -22,6 +22,10 @@ Los cobros y pagos explican la variación de caja. El saldo incluye los interese
 
 Los cierres conservan la referencia inicial, las cifras operativas y una ventana ordinaria de hasta 24 meses y 30 ejercicios. Las series se recortan tras consolidar flujos y saldos. Los mandatos, reformas, contratos, instalaciones y otros hechos y referencias persistentes siguen sus propias reglas. [Conservación de históricos](fase-8.1.md#conservación-de-históricos).
 
+### Seguridad, servicios y migración
+
+El cierre del país jugable separa incidencia, hechos registrados y esclarecimiento, y distingue confianza, seguridad percibida y libertades. Las funciones policiales usan la plantilla existente y las instalaciones entregadas. Los movimientos exteriores nacen en el mismo cierre demográfico. Interior calcula el estatus administrativo y la presión asistencial por agregados. Los daños de una emergencia se incorporan a la región y al periodo afectados. [Interior](interior.md#seguridad-migración-y-capacidad-efectiva)
+
 ## Diseño de destino
 
 El diseño aprobado de [poder, corrupción y patrimonio](poder-corrupcion-y-patrimonio.md) distingue los hechos, su conocimiento público y sus consecuencias. Su aplicación futura dependerá de las competencias constitucionales, las cuentas públicas y los canales de interacción personal. La simulación actual carece del registro de casos y de cuentas patrimoniales personales.

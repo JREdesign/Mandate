@@ -6,7 +6,7 @@ import { financeHistory, fiscalMonthLabel, isInheritedFinance } from '../game/fi
 import { householdAccounts } from '../game/finance/taxes';
 import type { FinanceReportPeriod } from '../game/finance/types';
 import { ordinaryLawWait } from '../game/legislativeStability';
-import { billValue, currentValue, openingLawValue, valueLabel } from '../game/policies';
+import { billValue, changedProvisions, currentProvisions, currentValue, openingLawValue, valueLabel } from '../game/policies';
 import type { GameState } from '../game/types';
 import { Lines, quantity, usd } from './IndicatorCharts';
 import { LawDossierDialog } from './LawDossierDialog';
@@ -44,7 +44,7 @@ export function LawHistoryWindow({ state, lawId, onClose }: { state: GameState; 
   const tax = Object.hasOwn(TAX_BASES, lawId);
   const opening = openingLawValue(lawId, state.playerNationId);
   const current = currentValue(state.civic, lawId);
-  const wait = ordinaryLawWait(state, lawId);
+  const wait = law.administrative ? undefined : ordinaryLawWait(state, lawId);
   const label = (value: number) => value === 0 && tax ? `Sin aplicar · ${valueLabel(lawId, value)}`
     : value === 0 && !law.control ? 'Sin medida promulgada' : valueLabel(lawId, value);
   let inForce = opening;
@@ -59,17 +59,20 @@ export function LawHistoryWindow({ state, lawId, onClose }: { state: GameState; 
   return <LawDossierDialog title={law.title} label="Expediente legislativo" closeLabel="Cerrar expediente" className="law-history-dossier" onClose={onClose}>
     <div className="law-dossier-body atlas-scroll">
       <p className="law-summary">{law.summary}</p>
-      <dl className="law-history-values">
+      {law.provisions ? <dl className="law-history-values">{law.provisions.map(row => <div key={row.id}><dt>{row.label}</dt>
+        <dd>{row.options[currentProvisions(state.civic, lawId)[row.id]]}</dd></div>)}</dl> : <dl className="law-history-values">
         <div><dt>Situación vigente</dt><dd>{label(current)}</dd></div>
         <div><dt>Al comenzar la partida</dt><dd>{label(opening)}</dd></div>
-      </dl>
+      </dl>}
       {wait && <LegislativeWaitNotice wait={wait} />}
       <section className="law-history-section">
         <h3>Historial</h3>
         {history.length ? <ol className="law-history-timeline">
           {history.map(({ record, before, proposed, after }) => <li key={record.id} data-status={record.status}>
             <header><strong>{verdicts[record.status]}</strong><time dateTime={record.date}>{formatCalendarDateShort(record.date)}</time></header>
-            {record.status === 'aprobada' ? <p className="law-history-change">
+            {record.provisions ? <ul>{changedProvisions(record).map(row => <li key={row.id}>
+              {row.label} · {row.options[record.previousProvisions?.[row.id] ?? row.baseline]} → {row.options[record.provisions![row.id]]}
+            </li>)}</ul> : record.status === 'aprobada' ? <p className="law-history-change">
               <span><span className="sr-only">Antes </span>{label(before)}</span><ArrowRight size={14} aria-hidden="true" />
               <b><span className="sr-only">Después </span>{label(after)}</b>
             </p> : <p>Se propuso {label(proposed)}. Siguió vigente {label(before)}.</p>}

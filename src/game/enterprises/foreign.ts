@@ -6,6 +6,7 @@ import { count, employment, staffingRatio } from '../economy/labor';
 import { blocked } from '../exchange/policy';
 import { operatingCosts, rankedMarkets } from '../exchange/pricing';
 import { shock } from '../exchange/world';
+import { securityEconomicSignal } from '../interior/model';
 import { generateCompanyName } from '../naming/companies';
 import { clamp } from '../policies';
 import { randomDraw } from '../random';
@@ -76,8 +77,9 @@ export function considerEntry(state:GameState) {
         if(available<estimated*.4) continue;
       }
       if(estimated<rules.emergence.minimumEmployment || returnRate<.04 || budget<rules.emergence.minimumAssets) continue;
+      const localConfidence = 1 + .26 * securityEconomicSignal(state, regionId).confidence;
       const score = framework.confidence*staffingRatio(row)*(row.supplyFactor??1)*clamp(row.demand/row.capacity,.3,1.1)*
-        (.6+(reach??0)*.35+Math.min(.4,returnRate)-costs)*clamp(home.stability/75,.4,1.1);
+        (.6+(reach??0)*.35+Math.min(.4,returnRate)-costs)*clamp(home.stability/75,.4,1.1)*localConfidence;
       if(score>.39) candidates.push({activityId,regionId,budget,score:score*(.6+draw(regionId+activityId)*.65)});
     }
   }

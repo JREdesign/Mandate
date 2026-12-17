@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react';
-import { ArrowRight, Building2, Coins, HardHat, Landmark, Minus, Plus, ShoppingBasket, Store, UsersRound, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Building2, Check, Coins, HardHat, Landmark, Minus, Plus, ShoppingBasket, Store, UsersRound, type LucideIcon } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { axisLabel, LAW_BY_ID, lawIssueWeights, stanceLabel } from '../game/civicData';
 import { articleLabel } from '../game/constitution/catalog';
@@ -12,7 +12,9 @@ import { billOutlook, proposalUnavailable, type GroupReaction } from '../game/le
 import { ordinaryLawWait } from '../game/legislativeStability';
 import { organizationById } from '../game/organizations';
 import { parliamentaryDefeatRisk } from '../game/parliamentaryDefeats';
-import { billAxis, billValue, clamp, currentValue, round3, taxActive, taxProposal, validValue, valueLabel } from '../game/policies';
+import { billAxis, billValue, changedProvisions, clamp, currentProvisions, currentValue, round3, taxActive, taxProposal, validValue, valueLabel } from '../game/policies';
+import { EMERGENCY_EXTENSION } from '../game/interior/laws';
+import { interiorProfile } from '../game/interior/profile';
 import type { BillText, GameState } from '../game/types';
 import type { LegislationActions } from './CivicWorkspace';
 import { LawDossierDialog } from './LawDossierDialog';
@@ -22,6 +24,7 @@ import { LegislativeWaitNotice } from './LegislativeWaitNotice';
 import { VatLawConsequences } from './VatLawConsequences';
 import { ForecastConsequences } from './ForecastConsequences';
 import { Explain, ModifierRows } from './Explain';
+import { InteriorCapacityNotes } from './InteriorCapacityNotes';
 
 const amount = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1, signDisplay: 'exceptZero' });
 const groupIcons: Partial<Record<string, LucideIcon>> = {
@@ -96,26 +99,37 @@ type Props = LegislationActions & { lawId: string; repeal: boolean; onClose: () 
 export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, onWithdraw, onAdvance, onMeet, onArticle }: Props) {
   const law = LAW_BY_ID[lawId];
   const control = law.control;
+  const composite = law.provisions;
+  const indexToAgents = law.id === 'plantilla-policia' ? (interiorProfile(state.playerNationId)?.officers ?? 100) / 100 : 1;
+  const controlUnit = law.id === 'plantilla-policia' ? 'agentes' : control?.unit;
   const vat = lawId === 'iva';
   const tax = Object.hasOwn(TAX_BASES, lawId);
   const summary = useId();
   const inputId = useId();
   const readingId = useId();
-  const [edited, setEdited] = useState<number | undefined>(control?.proposal ?? 1);
+  const [edited, setEdited] = useState<number | undefined>(control?.variants ? undefined : control?.proposal ?? 1);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [provisionEdits, editProvisions] = useState<Record<string, number>>({});
   const { civic, politics, constitution } = state;
   const pending = civic.bills.find(bill => bill.lawId === law.id);
   const active = taxActive(civic, law.id);
   const current = currentValue(civic, law.id);
-  const currentLabel = tax && !active ? civic.enacted[law.policyId] ? 'Suprimido' : 'Sin instaurar'
+  const currentOptions = useMemo(() => composite ? currentProvisions(civic, law.id) : undefined, [civic, composite, law.id]);
+  const currentLabel = composite ? composite.length + ' disposiciones vigentes'
+    : indexToAgents !== 1 ? (current * indexToAgents).toLocaleString('es-ES') + ' agentes de objetivo'
+    : tax && !active ? civic.enacted[law.policyId] ? 'Suprimido' : 'Sin instaurar'
     : !control && current === 0 ? 'Sin medida promulgada' : valueLabel(law.id, current);
-  const draftRate = repeal ? 0 : edited ?? NaN;
-  const text = useMemo((): BillText | undefined => pending ? taxProposal(civic, pending) : !control || validValue(law.id, draftRate)
-    ? taxProposal(civic, { lawId: law.id, amended: false, value: draftRate }) : undefined, [pending, draftRate, civic, control, law.id]);
+  const proposed = control?.variants ? edited ?? current : edited;
+  const draftRate = repeal ? 0 : proposed ?? NaN;
+  const text = useMemo((): BillText | undefined => {
+    if (pending) return taxProposal(civic, pending);
+    if (currentOptions) return { lawId: law.id, amended: false, provisions: { ...currentOptions, ...provisionEdits }, previousProvisions: currentOptions };
+    return !control || validValue(law.id, draftRate) ? taxProposal(civic, { lawId: law.id, amended: false, value: draftRate }) : undefined;
+  }, [pending, draftRate, civic, control, law.id, currentOptions, provisionEdits]);
   const rate = text ? billValue(text) : undefined;
   const removesTax = text?.taxAction === 'suprimir';
   const editable = !pending && !repeal;
-  const unchanged = editable && rate !== undefined && Math.abs(rate - current) < .0001;
+  const unchanged = editable && !!text && (composite ? changedProvisions(text).length === 0 : rate !== undefined && Math.abs(rate - current) < .0001);
   const canEstimate = !!text && !unchanged && (!repeal || active || !!pending);
   const outlook = useMemo(() => canEstimate && text ? billOutlook({ civic, politics, constitution }, text, pending?.pledges) : undefined,
     [canEstimate, text, civic, politics, constitution, pending]);
@@ -134,10 +148,10 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
   const conflict = text && constitutionalLawConflict(state, text);
   const execution = civic.policyExecution[law.policyId];
   const bindingVote = !!pending || ordinaryLawRoute(state, law.id) === 'parlamento';
-  const advisoryVote = !bindingVote && constitution.provisions['poder-legislativo'] === 'consultivo';
+  const advisoryVote = !law.administrative && !bindingVote && constitution.provisions['poder-legislativo'] === 'consultivo';
   const showParliament = bindingVote || advisoryVote;
-  const reason = pending ? undefined : proposalUnavailable(state, law.id, draftRate, repeal);
-  const wait = pending ? undefined : ordinaryLawWait(state, law.id);
+  const reason = pending ? undefined : proposalUnavailable(state, law.id, composite ? undefined : draftRate, repeal, text?.provisions);
+  const wait = pending || law.administrative || law.id === EMERGENCY_EXTENSION ? undefined : ordinaryLawWait(state, law.id);
   const canSubmit = !pending && !unchanged && !reason;
   const rejectionRisk = bindingVote && state.leader.popularity > 0 && !reason ? parliamentaryDefeatRisk('ley') : undefined;
   const meet = (id: string) => { onClose(); onMeet(id); };
@@ -150,10 +164,10 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
     setEdited(round3(clamp(from + direction * control.step, control.min, control.max)));
   };
 
-  return <><LawDossierDialog title={law.title} label="Proyecto de ley" closeLabel={vat ? 'Cerrar ficha del IVA' : 'Cerrar ficha legislativa'} describedBy={summary} onClose={onClose}>
+  return <><LawDossierDialog title={law.title} label={law.administrative ? 'Actuación administrativa' : 'Proyecto de ley'} closeLabel={vat ? 'Cerrar ficha del IVA' : 'Cerrar ficha legislativa'} describedBy={summary} onClose={onClose}>
     <form className="law-dossier-form" noValidate onSubmit={event => {
       event.preventDefault();
-      if (canSubmit) onPropose(law.id, draftRate, repeal);
+      if (canSubmit) onPropose(law.id, composite ? undefined : draftRate, repeal, text?.provisions);
     }}>
       <div className="law-dossier-body atlas-scroll">
         <p id={summary} className="law-summary">{law.summary}</p>
@@ -167,19 +181,33 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
 
         <div className="law-briefing">
           <section className="law-proposal" aria-label="Propuesta">
-            {editable && control?.variants ? <fieldset className="law-option-controls">
+            {composite ? <fieldset className="interior-provisions">
+              <legend className="law-proposal-label">{pending ? 'Disposiciones en trámite' : 'Régimen por sustancia'}</legend>
+              {composite.map(row => <label className="interior-provision" key={row.id}><span>{row.label}
+                <small>Vigente · {row.options[currentOptions?.[row.id] ?? row.baseline]}</small></span>
+                <select className="civic-select" aria-label={'Régimen de ' + row.label} disabled={!editable}
+                  value={text?.provisions?.[row.id] ?? row.baseline}
+                  onChange={event => editProvisions(values => ({ ...values, [row.id]: Number(event.target.value) }))}>
+                  {row.options.map((option, index) => <option key={option} value={index}>{option}</option>)}
+                </select>
+              </label>)}
+              {pending && <p className="law-plenary-date" role="status">Pleno del {formatCalendarDateShort(pending.voteDate)}</p>}
+            </fieldset> : editable && control?.variants ? <fieldset className="law-option-controls">
               <legend className="law-proposal-label">Régimen propuesto</legend>
-              {control.variants.map((variant, index) => <button key={variant} type="button" className="law-secondary"
-                aria-pressed={edited === index} onClick={() => setEdited(index)}>{variant}</button>)}
+              {control.variants.map((variant, index) => <label key={variant} className="law-option">
+                <input type="radio" name={inputId} value={index} checked={draftRate === index} onChange={() => setEdited(index)} />
+                <span>{variant}</span>
+                {current === index && <span className="law-option-current"><Check size={14} aria-hidden="true" />Vigente</span>}
+              </label>)}
             </fieldset> : editable && control ? <>
               <label htmlFor={inputId} className="law-proposal-label">{tax ? 'Tipo propuesto' : 'Valor propuesto'}</label>
               <div className="law-rate-controls">
                 <button type="button" aria-label={vat ? 'Reducir el IVA' : 'Reducir el valor propuesto'} disabled={rate === control.min} onClick={() => adjust(-1)}><Minus size={17} aria-hidden="true" /></button>
                 <div className="law-rate">
-                  <input id={inputId} type="number" inputMode="decimal" min={control.min} max={control.max} step={control.step}
-                    value={edited ?? ''} aria-invalid={!text || undefined} aria-describedby={readingId}
-                    onChange={event => setEdited(event.currentTarget.value === '' ? undefined : event.currentTarget.valueAsNumber)} />
-                  <span aria-hidden="true">{control.unit}</span>
+                  <input id={inputId} type="number" inputMode="decimal" min={control.min * indexToAgents} max={control.max * indexToAgents} step={control.step * indexToAgents}
+                    value={edited === undefined ? '' : edited * indexToAgents} aria-invalid={!text || undefined} aria-describedby={readingId}
+                    onChange={event => setEdited(event.currentTarget.value === '' ? undefined : event.currentTarget.valueAsNumber / indexToAgents)} />
+                  <span aria-hidden="true">{controlUnit}</span>
                 </div>
                 <button type="button" aria-label={vat ? 'Aumentar el IVA' : 'Aumentar el valor propuesto'} disabled={rate === control.max} onClick={() => adjust(1)}><Plus size={17} aria-hidden="true" /></button>
               </div>
@@ -190,8 +218,9 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
             </>}
             <div id={readingId} className="law-reading">
               {unchanged ? <div className="law-unchanged" role="status"><strong>Sin cambios</strong><span>{!tax || active ? 'Este es el valor actual' : vat ? 'El IVA sigue sin aplicarse' : 'El tributo sigue sin aplicarse'}</span></div>
+                : composite && text ? <p>{changedProvisions(text).length} de {composite.length} disposiciones cambiarían con el mismo expediente.</p>
                 : text ? <p>{rate !== current && <strong>{axisLabel(billAxis(text, civic))} · </strong>}{interpretation(text, current)}</p>
-                : control && <p>Admite {control.minimumActive ? `cero o valores entre ${control.minimumActive}` : `valores entre ${control.min}`} y {control.max} {control.unit}, en pasos de {control.step}.</p>}
+                : control && <p>Admite {control.minimumActive ? `cero o valores entre ${control.minimumActive}` : `valores entre ${control.min * indexToAgents}`} y {control.max * indexToAgents} {controlUnit}, en pasos de {control.step * indexToAgents}.</p>}
             </div>
             <div className="law-impact" aria-live="polite">
               <span className="law-impact-title"><Coins size={15} aria-hidden="true" /> {spending ? 'Cambio anual de gasto' : tax || impact !== undefined ? 'Cambio anual de recaudación' : 'Impacto fiscal directo'}</span>
@@ -211,6 +240,7 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
           {vat ? <VatLawConsequences forecast={forecast} /> : <ForecastConsequences forecast={impactForecast} />}
         </div>
 
+        {law.ministry === 'interior' && <InteriorCapacityNotes state={state} lawId={law.id} proposed={rate} />}
         <section className="law-vote-section" aria-label="Votación parlamentaria">
           <h3>{advisoryVote ? 'Posición consultiva del Parlamento' : showParliament ? 'Estimación de voto en el Parlamento' : 'Trámite legislativo'}</h3>
           {!showParliament ? <p className="law-empty">La Constitución permite la aprobación directa por el Ejecutivo.</p>
@@ -238,7 +268,7 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
             onClick={() => { onClose(); onArticle?.(id); }}>{articleLabel(id)}</button>)}
           <button className="law-primary" type="submit" disabled={!canSubmit}>
             <Landmark size={17} aria-hidden="true" />
-            {bindingVote ? 'Presentar la propuesta al Parlamento' : 'Aprobar por el Ejecutivo'}
+            {bindingVote ? 'Presentar la propuesta al Parlamento' : law.administrative ? 'Confirmar actuación' : 'Aprobar por el Ejecutivo'}
           </button>
         </>}
       </footer>

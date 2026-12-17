@@ -15,7 +15,8 @@ import { groundPoint, type TransportGeography } from './transportGeography';
 import { transportNetwork } from './transportInfrastructure';
 import { buildTransportGraph, corridorConnection, nodeKey } from './transportNetwork';
 import { projectProblem } from './constructionWork';
-import { terminalMetrics, transportInitiatives } from './transportInitiatives';
+import { observeProjects, terminalMetrics, transportInitiatives } from './transportInitiatives';
+import { interiorTopics } from './interior/interlocution';
 import type { GameState, PoliticalContact, PrivateMessage } from './types';
 import { constitutionArticle } from './constitution/model';
 import { governmentTermEnd } from './constitution/rules';
@@ -72,6 +73,14 @@ const DETECTORS = [
   ministry('economia', state => dossierSignals(state, 'export')),
   ministry('industria', state => dossierSignals(state, 'discovery')),
   ministry('economia', state=>marketSignals(state,true)), ministry('exteriores',state=>marketSignals(state,false)), ministry('industria', industryInitiatives), ministry('transporte', transportInitiatives), institutional,
+  ministry('interior', state => [
+    ...observeProjects(state, 'interior'),
+    ...interiorTopics(state).filter(topic => topic.priority >= 59 && !topic.billId).map((topic): InitiativeObservation => ({
+      situationId: 'interior/' + topic.id, kind: 'recomendación', objective: { kind: 'interior', topicId: topic.id },
+      title: topic.title, summary: topic.summary, priority: topic.priority, persistence: 2, facts: [], references: topic.references,
+      action: { kind: 'reference', reference: { kind: 'ministry', id: 'interior' } },
+    })),
+  ]),
   { observe: businessInitiatives, issuers: businessInitiativeIssuers } satisfies Detector];
 const empty = (): InitiativeState => ({ entries: [], signals: {}, recent: {}, lastChannel: {} });
 export const activeInitiative = (entry: Initiative) => !entry.closedOn;
@@ -108,6 +117,10 @@ function review(state: GameState, entry: Initiative, geography?: TransportGeogra
   const record = resources && latestResources(resources);
   const ongoing = relatedWork(state, entry);
   switch (objective.kind) {
+    case 'interior':
+      if (!interiorTopics(state).some(topic => topic.id === objective.topicId && topic.priority >= 59))
+        return resolved('El último cierre ya no registra la necesidad que motivó el aviso.');
+      break;
     case 'finance':
       if (!fiscalSignalsForActors(state).some(o=>o.situationId===entry.situationId))
         return resolved('El último cierre ya no reúne las condiciones de la solicitud.');

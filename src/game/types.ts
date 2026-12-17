@@ -454,6 +454,8 @@ export interface BillText {
   amended: boolean;
   /** Amount or variant index. Omitted in saves created before adjustable measures. */
   value?: number;
+  provisions?: Record<string, number>;
+  previousProvisions?: Record<string, number>;
 }
 
 export interface PendingBill extends BillText {
@@ -521,6 +523,7 @@ export interface CivicState {
     unemployment?: number; supplyDifficulty?: number; energyDependencyShift?: number; environmentalShift?: number;
   };
   management?: import('./management/model').ManagementState;
+  interlocution?: import('./interlocution').InterlocutionState;
   cabinet: Record<string, string>;
   organizations: Record<string, {
     mobilization: 'calma' | 'protesta' | 'huelga';
@@ -544,6 +547,7 @@ export interface CivicState {
 export interface GameState {
   finance?: import('./finance/types').Finance;
   transport?: import('./transport/services').TransportState;
+  interior?: import('./interior/types').InteriorState;
   exchange?: import('./exchange/types').Exchange;
   phase: GamePhase;
   /** Preserves the random sequence of campaigns saved under older starts. */

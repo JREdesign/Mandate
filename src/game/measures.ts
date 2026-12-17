@@ -15,6 +15,14 @@ export interface MeasureControl {
   zeroEquivalent?: number;
 }
 
+export interface LawProvision {
+  id: string;
+  label: string;
+  options: readonly string[];
+  baseline: number;
+  weight: number;
+}
+
 export interface LawDefinition {
   id: string;
   policyId: string;
@@ -23,6 +31,7 @@ export interface LawDefinition {
   relatedIssues?: readonly CivicIssue[];
   budgetAdjustment?: true;
   parliamentaryReservation?: true;
+  administrative?: true;
   title: string;
   summary: string;
   debate: [string, string];
@@ -37,6 +46,7 @@ export interface LawDefinition {
   stability: number;
   technology?: number;
   control?: MeasureControl;
+  provisions?: readonly LawProvision[];
   groupEffects?: Record<string, number>;
   legacy?: boolean;
 }
@@ -115,10 +125,11 @@ export const MEASURES: LawDefinition[] = [
   measure({ id: 'servicio-militar', ministry: 'defensa', issue: 'defensa', relatedIssues: ['servicio-nacional'], title: 'Servicio militar', summary: 'Régimen de incorporación a las fuerzas armadas.',
     axis: 68, dimension: 'social', budget: -.14, growth: -.03, inflation: 0, stability: -.25,
     control: variants(['Ejército profesional', 'Servicio voluntario incentivado', 'Servicio obligatorio'], 0, 1), groupEffects: { veteranos: 1, estudiantes: -1, derechos: -.8 } }),
-  measure({ id: 'plantilla-policia', ministry: 'interior', issue: 'seguridad', relatedIssues: ['sector-publico'], title: 'Efectivos policiales', summary: 'Índice de dotación policial respecto al comienzo del escenario.',
-    axis: 35, budget: -.07, growth: .005, inflation: .005, stability: .12, control: amount(100, 105, 50, 160, 5, 'índice', 5) }),
+  measure({ id: 'plantilla-policia', ministry: 'interior', issue: 'seguridad', relatedIssues: ['sector-publico'], title: 'Objetivo de efectivos policiales',
+    summary: 'Fija la dotación nacional en relación con la apertura. Las incorporaciones requieren disponibilidad laboral, formación y financiación.',
+    axis: 23, budget: 0, growth: 0, inflation: 0, stability: 0, administrative: true, control: amount(100, 105, 50, 160, 1, '% de referencia', 5) }),
   measure({ id: 'vigilancia', ministry: 'interior', issue: 'libertades', relatedIssues: ['privacidad', 'seguridad'], title: 'Poderes de vigilancia', summary: 'Control judicial y límites a la vigilancia de las comunicaciones.',
-    axis: 74, dimension: 'social', budget: -.04, growth: 0, inflation: 0, stability: .1,
+    axis: 74, dimension: 'social', budget: 0, growth: 0, inflation: 0, stability: 0,
     control: variants(['Autorización judicial individual', 'Autorización administrativa', 'Vigilancia generalizada'], 0, 1),
     groupEffects: { derechos: -1, digital: -1, 'diario-progreso': -.8, veteranos: .6 } }),
   measure({ id: 'independencia-judicial', ministry: 'justicia', issue: 'libertades', relatedIssues: ['justicia'], title: 'Independencia judicial', summary: 'Procedimiento de nombramiento y autonomía de los órganos judiciales.',

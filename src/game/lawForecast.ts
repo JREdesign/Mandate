@@ -9,10 +9,14 @@ import { billValue, policyEffects, sum } from './policies';
 import { transportReceipts } from './transport/fiscal';
 import { isTransportLaw } from './transport/profiles';
 import { projectedRegulation, transportServices, transportState } from './transport/services';
+import { migrationPolicy, nextRegulation } from './interior/migration';
+import { combineSecurity, estimatedRate, observeSecurity, regulationExposure, substanceOutcomes } from './interior/security';
+import { EMERGENCY_EXTENSION } from './interior/laws';
 import type { BillText, GameState } from './types';
 
 type ImpactId = 'purchase' | 'prices' | 'employmentCost' | 'growth' | 'stability' | 'technology' | 'opinion'
-  | 'safety' | 'coverage' | 'freight' | 'road' | 'fuel' | 'automation' | 'fleet';
+  | 'safety' | 'coverage' | 'freight' | 'road' | 'fuel' | 'automation' | 'fleet'
+  | 'incidence' | 'trust' | 'problemUse' | 'illegalMarket' | 'arrivals' | 'exploitation' | 'digitalAccess';
 export interface ForecastSignal {
   id: ImpactId;
   change: number;
@@ -59,7 +63,7 @@ export function evaluateLawForecast(reference: ReturnType<typeof lawForecastRefe
         const unit = id === 'peajes' ? 'vehículo-km mensuales sujetos' : id === 'matriculacion' ? 'EUR de base mensual' : 'vehículos sujetos, cuota anual';
         fiscalDetail += ' Base aproximada de ' + new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(base) + ' ' + unit + '.';
       }
-    } else if (law.budget || law.parliamentaryReservation || id === 'salario-publico') {
+    } else if (law.budget || law.parliamentaryReservation || id === 'salario-publico' || id === 'camaras-publicas') {
       const read = (snapshot: GameState) => sum(Object.values(ministryPlans(snapshot)).map(plan => plan.monthly));
       spending = (read(proposed) - read(state)) * 12;
       fiscalDetail = isTransportLaw(id)
@@ -76,6 +80,29 @@ export function evaluateLawForecast(reference: ReturnType<typeof lawForecastRefe
   const before = fiscalSignals(state), after = fiscalSignals(proposed);
   signal('purchase', after.purchasing - before.purchasing, 'Diferencia entre las señales de poder adquisitivo del motor, con la misma actividad.');
   signal('prices', after.prices - before.prices, 'Diferencia de presión fiscal en el canal de precios. No equivale a una previsión anual de inflación.', .05);
+
+  if (state.interior && law.ministry === 'interior' && id !== EMERGENCY_EXTENSION) {
+    const current = state.interior;
+    const population = state.territorialEconomy?.history.monthly.at(-1)?.national.population ?? current.opening.security.population;
+    const project = (snapshot: GameState) => {
+      const regulations = nextRegulation(snapshot, current, ministryPlans(snapshot).interior.interior?.delivery ?? 1);
+      const substances = substanceOutcomes(snapshot, current, population);
+      const interior = { ...current, substances, regulations };
+      return { security: combineSecurity(Object.values(observeSecurity(snapshot, interior))), substances,
+        migration: migrationPolicy({ ...snapshot, interior }), regulation: regulationExposure(regulations, current.delivered.antivicio ?? 1, 1) };
+    };
+    const a = project(state), b = project(proposed);
+    signal('incidence', estimatedRate(b.security) - estimatedRate(a.security),
+      'Comparación de un cierre de seguridad con igual población, actividad, financiación y dotación. La cifra registrada puede variar en otro sentido.', .3);
+    signal('trust', b.security.trust - a.security.trust, 'Diferencia en la confianza prevista a partir de los controles, la supervisión y la capacidad del servicio.', .015);
+    signal('problemUse', sum(Object.values(b.substances).map(row => row.problem)) - sum(Object.values(a.substances).map(row => row.problem)),
+      'Estimación comparada de casos por sustancia con iguales servicios sanitarios. Una persona puede figurar en varias sustancias.', 5);
+    signal('illegalMarket', sum(Object.values(b.substances).map(row => row.illegal)) - sum(Object.values(a.substances).map(row => row.illegal)),
+      'Demanda estimada de canales no regulados, según el régimen por sustancia y la capacidad de inspección.', 100);
+    signal('arrivals', b.migration.entries - a.migration.entries, 'Cambios en el factor administrativo de entradas. El empleo y la evolución internacional pueden modificar el resultado.', .002);
+    signal('exploitation', b.regulation.exploitationRisk - a.regulation.exploitationRisk, 'La simulación separa visibilidad del ejercicio voluntario y exposición a explotación. El índice depende de inspección y cooperación.', .002);
+    signal('digitalAccess', b.regulation.digitalAccess - a.regulation.digitalAccess, 'Acceso esperado según límites legales y ritmo de aplicación de la medida.', .001);
+  }
 
   if (id === 'cotizacion-patronal') signal('employmentCost', billValue(text) - original, 'Variación de la cotización aplicada a la masa salarial cubierta.');
   if (isTransportLaw(id)) {

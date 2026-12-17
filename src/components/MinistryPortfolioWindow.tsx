@@ -10,6 +10,7 @@ import { directorPostId, MINISTRY_PROFILES, sectionForLaw } from '../game/minist
 import type { AppointmentTarget, BillRecord, GameState } from '../game/types';
 import { ministryManagement } from '../game/policyExecution';
 import type { LegislationActions } from './CivicWorkspace';
+import { InteriorWindow } from './InteriorWindow';
 import { ContactPortrait } from './ContactPortrait';
 import { Explain } from './Explain';
 import { renderMinistryIcon } from './MinistryDock';
@@ -117,6 +118,8 @@ export function MinistryPortfolioWindow({ onScheduleMeeting, ...props }: Ministr
   }
   if (props.ministryId === 'transporte' && props.state.playerNationId === '724' && props.state.finance && props.state.territorialEconomy)
     return <TransportWindow {...props} onScheduleMeeting={onScheduleMeeting} />;
+  if (props.ministryId === 'interior' && props.state.interior?.nationId === props.state.playerNationId && props.state.finance && props.state.territorialEconomy)
+    return <InteriorWindow {...props} onScheduleMeeting={onScheduleMeeting} />;
   return <GeneralPortfolioWindow {...props} />;
 }
 

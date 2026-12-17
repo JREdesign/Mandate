@@ -1,6 +1,6 @@
 # Mandate — Handoff de colaboración y continuidad
 
-Fecha de referencia: 16 de diciembre de 2026. Este documento es un punto de partida para otra conversación de ChatGPT, no sustituye al repositorio ni certifica que los cambios posteriores estén implementados.
+Fecha de referencia: 17 de diciembre de 2026. Este documento orienta la continuidad. Comprueba los últimos cambios en el repositorio.
 
 ## Proyecto y responsabilidades
 
@@ -10,7 +10,7 @@ Repositorio: https://github.com/JREdesign/Mandate (rama main). Consultar el esta
 
 ## Fuentes de verdad
 
-Leer AGENTS.md y, según el alcance, docs/vision.md, docs/principios-diseno.md, docs/arquitectura.md, docs/simulacion.md, docs/interfaz.md, docs/decisiones.md y docs/roadmap.md. El cuaderno docs/mandate-brainstorming-poder-territorio-identidad.md recoge ideas previas, acuerdos y cuestiones abiertas. Para las carteras actuales consultar docs/hacienda-publica.md, docs/transporte.md, docs/construccion-infraestructuras.md y docs/presidencia-y-sociedad.md. Distinguir lo implementado de lo aprobado pendiente y lo que sigue en debate.
+Leer AGENTS.md y, según el alcance, docs/vision.md, docs/principios-diseno.md, docs/arquitectura.md, docs/simulacion.md, docs/interfaz.md, docs/decisiones.md y docs/roadmap.md. El cuaderno docs/mandate-brainstorming-poder-territorio-identidad.md recoge ideas previas, acuerdos y cuestiones abiertas. Para las carteras actuales consultar docs/hacienda-publica.md, docs/transporte.md, docs/interior.md, docs/construccion-infraestructuras.md y docs/presidencia-y-sociedad.md. Distinguir lo implementado de lo aprobado pendiente y lo que sigue en debate.
 
 ## Forma de trabajar con Jorge
 
@@ -40,9 +40,9 @@ Estado: implementado en 3f0db4b y revisado en código y documentación; valoraci
 4. Evaluación estratégica: armonizar con construcción agregada mediante ventana independiente y movible como solución preferente; preservar selección de emplazamiento/trazado sobre mapa, borrador, validaciones, estimación y aprobación. Compartir patrón visual de evaluación sin imponer contenido idéntico. No cambiar fórmulas, costes, plazos, reglas, noticias ni simulación por este encargo.
 5. Validar visualmente a 1920 × 1080 y 1366 × 768, y comprobar recorridos de construcción ordinaria y estratégica, operaciones y regresiones. Actualizar documentación especializada e interfaz según corresponda.
 
-## Encargo actual — Interior e interlocución
+## Último encargo — Interior e interlocución
 
-Diseño aprobado por Jorge el 16/12/2026, pendiente de implementación. Véase [Interior, seguridad e interlocución bidireccional](interior-diseno.md), D-149 y D-150. Cuatro pestañas, simulación agregada de seguridad y migración, pocos indicadores y colectivos, mapa temático reusable del país jugable. Interlocución específica según cargo, iniciativa en ambos sentidos, apoyo público, negociación de demandas y compromisos con memoria básica y respuestas no automáticas. Simular más de lo que se muestra. Dejar arrestos individuales, sobornos monetarios, patrimonio y Justicia para su fase; diseñar integración sin fingir efectos. No consta resultado de Codex para Interior.
+La implementación se comprobó el 17/12/2026 en el árbol local sobre `242ef1f`. El diseño D-149 y D-150 aprobados el 16/12/2026 se conserva como referencia. D-151 fija cuatro pestañas por fila en la ventana ministerial común. Interior añade seguridad, migración, emergencias, gestión presupuestaria, obras de cobertura, indicadores, capas territoriales y acuerdos contextuales en la agenda compartida. Los arrestos individuales, Justicia, sobornos monetarios, patrimonio y crisis presidenciales siguen reservados para su fase. [Diseño](interior-diseno.md) · [Implementación y pruebas](interior.md#verificación)
 
 ## Al abrir una nueva conversación
 

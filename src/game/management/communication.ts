@@ -1,7 +1,7 @@
 import { hasExecutiveOffice } from '../constitution/rules';
 import { nationalNews, newsOutlet } from '../news';
 import type { CivicIssue, GameState, NewsReference } from '../types';
-import { MANAGEMENT_AREAS, MANAGEMENT_PROFILES, type ManagementArea } from './economy';
+import { MANAGEMENT_AREAS, MANAGEMENT_PROFILES, type ManagementArea } from './catalog';
 import { canAnnounceManagement, nextManagementMilestone, type ManagementMilestone, type ManagementSituation } from './model';
 
 const priority: Record<ManagementMilestone, number> = { watch: 1, favorable: 2, persistent: 3, recovery: 4, severe: 5 };

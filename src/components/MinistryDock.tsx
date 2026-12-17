@@ -45,6 +45,7 @@ import type { MinistryId } from '../game/ministries';
 import { GAME_MENUS, type GameMenuId, type GameWindowTarget } from '../game/navigation';
 import type { MapLayers } from '../game/resources/mapLayers';
 import { MapLayerSelector } from './PhysicalMapLayers';
+import type { ThematicLayerId } from '../game/thematicLayers';
 
 export type DockMenuId = GameMenuId | 'capas';
 
@@ -56,6 +57,8 @@ interface MinistryDockProps {
   mapLayers: MapLayers;
   hasPhysicalLayers: boolean;
   onChangeMapLayers: (layers: MapLayers) => void;
+  thematic?: ThematicLayerId;
+  onThematic?: (id?: ThematicLayerId) => void;
 }
 
 const menuIcons: Record<GameMenuId, LucideIcon> = {
@@ -124,6 +127,8 @@ const sectionIcons: Record<Exclude<GameWindowTarget, { menu: 'ministerios' }>['i
   corrupcion: ShieldAlert,
   'opinion-publica': MessageCircle,
   'obras-publicas': HardHat,
+  'seguridad-ciudadana': Landmark,
+  'inmigracion': Users,
 };
 
 export function renderMinistryIcon(id: MinistryId, className = 'size-3.5') {
@@ -137,7 +142,7 @@ export function renderGameSectionIcon(target: GameWindowTarget, className = 'siz
   return <Icon className={className} aria-hidden="true" />;
 }
 
-export function MinistryDock({ activeMenu, openWindow, onSelectMenu, onSelectWindow, mapLayers, hasPhysicalLayers, onChangeMapLayers }: MinistryDockProps) {
+export function MinistryDock({ activeMenu, openWindow, onSelectMenu, onSelectWindow, mapLayers, hasPhysicalLayers, onChangeMapLayers, thematic, onThematic }: MinistryDockProps) {
   const dockId = useId();
 
   return (
@@ -197,7 +202,7 @@ export function MinistryDock({ activeMenu, openWindow, onSelectMenu, onSelectWin
         );
       })}
       <MapLayerSelector layers={mapLayers} hasPhysicalLayers={hasPhysicalLayers} expanded={activeMenu === 'capas'}
-        onToggle={() => onSelectMenu(activeMenu === 'capas' ? null : 'capas')} onChange={onChangeMapLayers} />
+        onToggle={() => onSelectMenu(activeMenu === 'capas' ? null : 'capas')} onChange={onChangeMapLayers} thematic={thematic} onThematic={onThematic} />
     </nav>
   );
 }

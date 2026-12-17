@@ -101,7 +101,7 @@
   top: 0;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--ministerial-tab-columns, 3), minmax(0, 1fr));
   gap: .45rem;
   padding-block: .3rem .55rem;
   border-bottom: 1px solid var(--treasury-line);

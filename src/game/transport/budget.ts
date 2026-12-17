@@ -6,13 +6,9 @@ import { TRANSPORT_AREAS, TRANSPORT_INVENTORIES, transportAreas, type TransportA
 import { transportObligations } from './fiscal';
 import { SPAIN_TRANSPORT_BUDGET } from './profiles';
 
-export const MIN_LEVEL = 1;
-export const MAX_LEVEL = 50;
-export const OPENING_LEVEL = 25;
-export const levelLabels = ['Muy baja', 'Baja', 'Ordinaria', 'Reforzada', 'Muy reforzada'];
-export const budgetLevelLabel = (level: number) => levelLabels[Math.floor((level - MIN_LEVEL) / 10)];
+import { MIN_LEVEL, MAX_LEVEL, OPENING_LEVEL, levelFactor } from '../budgetLevels';
+export { MIN_LEVEL, MAX_LEVEL, OPENING_LEVEL, levelFactor, budgetLevelLabel, levelLabels } from '../budgetLevels';
 export const transportBudgetItem = (id: TransportArea) => 'Transporte · ' + TRANSPORT_AREAS[id].name;
-export const levelFactor = (level: number) => 1 + .02 * (level - OPENING_LEVEL);
 
 export function transportBudgetLevel(state: GameState, id: TransportArea) {
   const prior = state.finance?.funding.transporte;

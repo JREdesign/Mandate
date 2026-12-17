@@ -5,7 +5,7 @@ import { currentGovernment } from '../constitution/rules';
 import { organizationById } from '../organizations';
 import { round1 } from '../policies';
 import type { CivicIssue, CivicState, GameState, OpinionModifier, PoliticalContact } from '../types';
-import { MANAGEMENT_AREAS, MANAGEMENT_PROFILES, type ManagementArea } from './economy';
+import { MANAGEMENT_AREAS, MANAGEMENT_PROFILES, type ManagementArea } from './catalog';
 import type { IssueAdjustment, ManagementSituation } from './model';
 
 type ExecutiveContext = Pick<GameState, 'civic'> & Partial<Pick<GameState, 'constitution'>>;

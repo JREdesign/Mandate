@@ -24,6 +24,9 @@ import { TransportMarkers, TransportRouteChoices, TransportRoutes } from './Tran
 import { placeInfrastructureMarkers, routesAtPoint, type MapInfrastructureTarget,
   type ProjectedInfrastructureMarker, type ProjectedRoute } from './transportMapGeometry';
 import { groupPhysicalPoints, physicalMapPoints, type MapLayers } from '../game/resources/mapLayers';
+import { NO_THEME_DATA, type ThematicMapView } from '../game/thematicLayers';
+import { formatCalendarDateShort } from '../game/calendar';
+import './interior.css';
 import type { PhysicalTarget, ResourceProfile } from '../game/resources/types';
 import {
   computeIdealZoomForRegion,
@@ -64,6 +67,7 @@ interface WorldMapProps {
   focusTarget: MapFocusTarget | null;
   showRegionBorders: boolean;
   layers: MapLayers;
+  theme?: ThematicMapView;
   resourceProfile?: ResourceProfile;
   companies?: readonly Company[];
   onSelectCompany?: (id: string) => void;
@@ -128,6 +132,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
     focusTarget,
     showRegionBorders,
     layers,
+    theme,
     resourceProfile,
     companies,
     onSelectCompany,
@@ -679,7 +684,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
       const controllerId = getRegionControllerId(item.meta, regionControllers, nations);
       const isPlayerRegion = controllerId === playerNationId;
       const sovereign = nations[controllerId];
-      const fill = sovereign ? sovereign.color : '#1c2b3a';
+      const fill = theme?.regions[item.meta.id]?.color ?? sovereign?.color ?? '#1c2b3a';
 
       ctx.globalAlpha = isPlayerRegion ? 0.94 : 0.87;
       ctx.fillStyle = fill;
@@ -708,7 +713,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
         for (const item of group.items) {
           const controller = getRegionControllerId(item.meta, regionControllers, nations);
           if (item.path2D && controller !== parentController) {
-            ctx.fillStyle = nations[controller]?.color ?? '#1c2b3a';
+            ctx.fillStyle = theme?.regions[regionId]?.color ?? nations[controller]?.color ?? '#1c2b3a';
             ctx.fill(item.path2D);
           }
         }
@@ -786,6 +791,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
     sovereignBorderMesh2D,
     playerBorderMesh2D,
     selectedNationBorder2D,
+    theme,
   ]);
 
   const clientToMapCoords = useCallback(
@@ -1174,6 +1180,12 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
       )}
 
       {/* Territorial information at the active selection level */}
+      {theme && !placing && <aside className="interior-theme-legend pointer-events-none" aria-label="Leyenda del mapa temático">
+        <strong>{theme.definition.title}</strong>
+        <div className="text-xs text-mandate-muted">{theme.definition.unit} · {theme.opening ? 'Apertura' : theme.date ? formatCalendarDateShort(theme.date) : 'Sin cierre'}</div>
+        <ul>{[...theme.definition.bands, { color: NO_THEME_DATA, label: 'Sin datos' }].map(band =>
+          <li key={band.label}><i style={{ backgroundColor: band.color }} />{band.label}</li>)}</ul>
+      </aside>}
       {!placing && hovered && hoveredItem && hoveredNation && (
         <div
           role="tooltip"
@@ -1205,6 +1217,11 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
           {regionLevel && hoveredController && hoveredController.id !== hoveredNation.id && (
             <p className="mt-1 truncate text-[11px] text-mandate-muted">Control territorial · {hoveredController.name}</p>
           )}
+          {theme && theme.regions[hoveredItem.meta.id] && <div className="mt-1 text-[11px] text-mandate-text">
+            <strong>{theme.definition.title} · {theme.regions[hoveredItem.meta.id].value === undefined ? 'Sin datos'
+              : theme.regions[hoveredItem.meta.id].value!.toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' ' + theme.definition.unit}</strong>
+            <p className="text-mandate-muted">{theme.definition.explanation}</p>
+          </div>}
           <div className="mt-1 flex items-center justify-between gap-1.5 text-[11px] text-mandate-muted">
             <span className="truncate">
               {hoveredNation.region} · {hoveredNation.bloc}

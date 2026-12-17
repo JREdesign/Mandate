@@ -2,7 +2,7 @@
 
 El menú **Indicadores** permite ver qué ha cambiado, desde cuándo y a quién afecta. La primera lectura combina tarjetas, líneas y barras. El detalle se consulta en los desplegables y en las fichas enlazadas. Las fuentes son las mismas que utilizan los ministerios. La pantalla no genera proyecciones ni observaciones de demostración. [Decisión D-112](decisiones.md) · [Interfaz](interfaz.md)
 
-## Lectura de las diez secciones
+## Lectura de las secciones
 
 | Sección | Evolución | Consulta del último cierre o dato disponible |
 | --- | --- | --- |
@@ -16,6 +16,8 @@ El menú **Indicadores** permite ver qué ha cambiado, desde cuándo y a quién 
 | Corrupción | Índice de percepción | Ficha y antecedentes disponibles |
 | Opinión pública | Popularidad y media de satisfacción de los temas sociales | Asuntos, valoraciones y evolución política disponibles. La popularidad mide la valoración actual del Gobierno |
 | Obras públicas | Gasto ejecutado, proyectos en curso y finalizados | Listado nacional y enlaces a los proyectos |
+| Seguridad ciudadana | Delitos registrados e incidencia estimada por 100.000 habitantes al año, con series mensuales y anuales | Categorías, esclarecimiento, agentes, percepción, confianza, emergencias, consumo problemático estimado y consulta regional |
+| Inmigración | Entradas, salidas, saldo y población extranjera | Flujos regulares e irregulares estimados, solicitudes de asilo y cambios de estatus dentro del mismo total de residentes |
 
 La clasificación distingue agricultura, industria convencional, alta tecnología, comercio y servicios, energía y construcción. El peso de cada sector es su VAB real dividido por la suma de los VAB reales. El PIB incluye además los impuestos netos del modelo. La cobertura comercial es el cociente entre ventas y compras al exterior. Si no hay importaciones se indica expresamente. Cada variación compara dos cierres consecutivos antes de redondear.
 

@@ -12,6 +12,9 @@ import { facilityIcon } from './facilityIcon';
 import type { InfrastructureNavigation } from './PublicWorksPanel';
 import { TRANSPORT_ICONS } from './TransportMapLayers';
 import { TransportInventory } from './TransportInventory';
+import { interiorControl, interiorInventory } from '../game/interior/inventory';
+import { INTERIOR_INFRASTRUCTURES, interiorInventoryIds } from '../game/interior/profile';
+import { Explain } from './Explain';
 
 function InventoryGroup({ title, children }: { title: string; children: React.ReactNode }) {
   return <details className="border-t border-mandate-border/55 py-1.5">
@@ -21,7 +24,7 @@ function InventoryGroup({ title, children }: { title: string; children: React.Re
 }
 
 export function RegionInfrastructure({ state, regionId, navigation, onPhysical, compact }: {
-  state: Pick<GameState, 'construction' | 'territorialEconomy' | 'transport' | 'playerNationId'>;
+  state: Pick<GameState, 'construction' | 'territorialEconomy' | 'transport' | 'playerNationId' | 'interior' | 'regionControllers' | 'nations'>;
   regionId: string;
   navigation: InfrastructureNavigation;
   onPhysical?: (target: PhysicalTarget) => void;
@@ -42,7 +45,8 @@ export function RegionInfrastructure({ state, regionId, navigation, onPhysical, 
   const kinds = ['aeropuerto', 'puerto', 'puerto-petrolero', 'autovia', 'alta-velocidad'] as const;
   const labels = { aeropuerto: 'Aeropuertos', puerto: 'Puertos comerciales', 'puerto-petrolero': 'Puertos petroleros', autovia: 'Autovías', 'alta-velocidad': 'Alta velocidad' };
   const ordinary = knownRegion && state.playerNationId === '724';
-  if (!assets.length && !facilities.length && !projects.length && !ordinary) {
+  const localInterior = state.interior && interiorControl(state, regionId, navigation.geography) ? interiorInventory(state)[regionId] : undefined;
+  if (!assets.length && !facilities.length && !projects.length && !ordinary && !localInterior) {
     return compact ? null : <p className="civic-muted">No hay infraestructuras localizadas ni obras abiertas en esta región.</p>;
   }
   return <section aria-label="Inventario regional de infraestructuras" className={compact ? 'mt-3' : ''}>
@@ -65,6 +69,14 @@ export function RegionInfrastructure({ state, regionId, navigation, onPhysical, 
     {ordinary && <details className="border-t border-mandate-border/55 py-1.5 transport-inventory-disclosure">
       <summary>Redes ordinarias</summary><TransportInventory key={regionId} state={state} regionId={regionId} />
     </details>}
+    {localInterior && <InventoryGroup title="Instalaciones de Interior">
+      {interiorInventoryIds.map(id => <li key={id} className="flex items-center justify-between gap-2 py-1">
+        <span>{INTERIOR_INFRASTRUCTURES[id].name}</span>
+        <Explain title="Inventario regional" content={<span className="tooltip-copy">Unidades de apertura más obras entregadas. Su capacidad depende de la dotación, el equipamiento y la financiación.</span>}>
+          {quantity(localInterior[id] ?? 0)}
+        </Explain>
+      </li>)}
+    </InventoryGroup>}
     {!!projects.length && <InventoryGroup title={`Obras abiertas (${projects.length})`}>
       {projects.map(project => <li key={project.id} className="py-1">
         <button type="button" className="entity-link inline-flex items-center gap-1.5 text-left" onClick={() => navigation.openProject(project.id)}>

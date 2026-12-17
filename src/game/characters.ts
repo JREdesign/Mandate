@@ -1,4 +1,6 @@
 import { CIVIC_ISSUES, GROUP_BY_ID, SOCIAL_GROUPS } from './civicData';
+import { INTERIOR_ORGANIZATIONS } from './organizations';
+import { interiorProfile } from './interior/profile';
 import { organizationById } from './organizations';
 import { issueBaseline, issueContextPressure } from './issues';
 import { PERSONALITY_POSTS } from './personalities';
@@ -130,6 +132,23 @@ export function createMinister(
   return assignMinisterialPost(person, portfolio);
 }
 
+export function withInteriorRepresentatives(civic: CivicState, nationId: string): CivicState {
+  if (!interiorProfile(nationId)) return civic;
+  const missing = INTERIOR_ORGANIZATIONS.filter(group => !civic.organizations[group.id]
+    || !civic.contacts.some(person => person.kind === 'social' && person.affiliationId === group.id));
+  if (!missing.length) return civic;
+  const make = characterFactory(civic.seed, new Set(civic.contacts.map(person => person.name)), nationId);
+  const organizations = { ...civic.organizations };
+  const contacts = [...civic.contacts];
+  for (const group of missing) {
+    organizations[group.id] ??= { mobilization: 'calma' };
+    const id = 'social-' + group.id;
+    if (!contacts.some(person => person.id === id || person.kind === 'social' && person.affiliationId === group.id))
+      contacts.push(make(id, 'social', group.id, 'Representante', group.axis, group.socialAxis, group.color));
+  }
+  return { ...civic, organizations, contacts };
+}
+
 export function withSectionDirectors(civic: CivicState, politics: PoliticalSystemState): CivicState {
   const posts = new Set(civic.contacts.map(contact => contact.postId));
   const ids = new Set(civic.contacts.map(contact => contact.id));
@@ -162,7 +181,8 @@ export function createCivicState(
 ): CivicState {
   const make = characterFactory(seed, new Set(politics.parties.map(party => party.leaderName)), nation.id);
   const player = politics.parties.find(p => p.id === politics.playerPartyId)!;
-  const contacts = SOCIAL_GROUPS.map(g => make(`social-${g.id}`, 'social', g.id, g.category === 'medio' ? 'Dirección editorial' : 'Representante', g.axis, g.socialAxis, g.color));
+  const foundingOrganizations = SOCIAL_GROUPS.filter(group => !INTERIOR_ORGANIZATIONS.includes(group));
+  const contacts = foundingOrganizations.map(g => make(`social-${g.id}`, 'social', g.id, g.category === 'medio' ? 'Dirección editorial' : 'Representante', g.axis, g.socialAxis, g.color));
   for (const p of politics.parties) {
     contacts.push(make(`parlamentario-${p.id}`, 'parlamentario', p.id, 'Dirección del grupo parlamentario', p.axis, p.axis * 1.15, p.color));
     contacts.push(make(`diputado-${p.id}`, 'parlamentario', p.id, 'Diputado del grupo', p.axis, p.axis * 1.15, p.color));
@@ -200,12 +220,12 @@ export function createCivicState(
     messages: [], nextAppointmentNumber: 1, vacantPosts: {}, policyExecution: {},
     ideology: initialIdeology(politics, politics.legislatureStartDate), ideologyModifiers: [],
     nextPersonNumber: 1, corruption: { base: 12 + randomDraw(seed, 'corrupcion-inicial', 9), incidents: [] }, plenary: { queue: [], result: null },
-    organizations: Object.fromEntries(SOCIAL_GROUPS.map(g => [g.id, { mobilization: 'calma' as const }])),
+    organizations: Object.fromEntries(foundingOrganizations.map(g => [g.id, { mobilization: 'calma' as const }])),
     performance: { inflation: nation.inflation, gdpGrowth: nation.gdpGrowth, stability: nation.stability, debtRatio: nation.debtRatio },
     president: { axis: player.axis, socialAxis: player.axis * 1.1, charisma: 65, health: 86, stress: 24, wealth: .8, modifiers: [] },
   };
   const staffed = withPublicPersonalities(civic);
-  const complete = portfolios === MINISTRIES ? withSectionDirectors(staffed, politics) : staffed;
+  const complete = withInteriorRepresentatives(portfolios === MINISTRIES ? withSectionDirectors(staffed, politics) : staffed, nation.id);
   return { ...complete, contacts: complete.contacts.map(person => ({ ...person, nationId: person.nationId ?? nation.id })) };
 }
 

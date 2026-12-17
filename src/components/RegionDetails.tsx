@@ -11,11 +11,12 @@ import { transportAccess } from '../game/transportNetwork';
 import type { PhysicalTarget } from '../game/resources/types';
 import type { InfrastructureNavigation } from './PublicWorksPanel';
 import { RegionInfrastructure } from './RegionInfrastructure';
+import { RegionalSecurity } from './InteriorIndicators';
 
 interface RegionDetailsProps {
   region: MapRegionMeta;
   atlas: LoadedWorldAtlas;
-  state: Pick<GameState, 'nations' | 'playerNationId' | 'regionControllers' | 'territorialEconomy' | 'construction'>;
+  state: GameState;
   onOpenCountry: (id: string) => void;
   onOpenRegion: (id: string) => void;
   infrastructureNavigation: InfrastructureNavigation;
@@ -123,6 +124,7 @@ export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenRegio
           <button key={id} type="button" className="entity-link mt-2 block" onClick={() => onOpenCountry(id)}>Ver país controlador · {nations[id]?.name ?? id}</button>
         ))}
         {figures && <button className="entity-link mt-3 block" type="button" onClick={() => onOpenRegion(region.id)}>Ver ficha completa de la región</button>}
+        <RegionalSecurity state={state} region={region} atlas={atlas} compact />
         <RegionInfrastructure key={region.id} state={state} regionId={region.id} navigation={infrastructureNavigation} onPhysical={onOpenPhysical} compact />
     </TerritoryWindow>
   );

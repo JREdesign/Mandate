@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
+import { contactCommitments, dialogueActionsToday, topicsForContact } from '../game/interlocution';
 import { formatCalendarDateShort, formatClockTime } from '../game/calendar';
 import { contactOrganization, contactRole, personalPriority, PLAYER_CHARACTER_NOTE } from '../game/characters';
 import { axisLabel, ISSUES, TRAITS } from '../game/civicData';
@@ -22,6 +23,8 @@ import { Explain, ModifierRows } from './Explain';
 import { ContactPortrait } from './ContactPortrait';
 import { DebtNegotiation, negotiationIcons } from './DebtNegotiation';
 import { useDraggableWindow } from './useDraggableWindow';
+import { InterlocutionMeeting } from './InterlocutionMeeting';
+import type { FinanceUpdate } from './PublicFinance';
 import './presidency.css';
 
 interface Props {
@@ -36,10 +39,11 @@ interface Props {
   onDismiss: () => void;
   onClose: () => void;
   onReference: (reference: NewsReference) => void;
+  update: FinanceUpdate;
 }
-type Topic = 'conversation' | 'legislation' | 'reserved' | 'government' | 'financing';
+type Topic = 'conversation' | 'legislation' | 'reserved' | 'government' | 'financing' | 'interlocucion';
 
-export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, onSchedule, onBegin, onAccept, onCancelMeeting, onDismiss, onClose, onReference }: Props) {
+export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, onSchedule, onBegin, onAccept, onCancelMeeting, onDismiss, onClose, onReference, update }: Props) {
   const { windowRef: dialog, dragHandle } = useDraggableWindow<HTMLDialogElement>();
   const isPlayer = contact.id === state.constitution.playerPersonId;
   const active = activeAppointment(state, contact.id);
@@ -78,13 +82,14 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
   const conversation: MeetingAction[] = ['escuchar', 'cafe', 'adular', 'condecorar', 'afiliar'];
   if (contact.familyRole) conversation.push('familia');
   if (org?.category === 'medio') conversation.push('entrevista');
+  const contextual = !!active && (topicsForContact(state, contact).length > 0 || contactCommitments(state, contact.id).length > 0);
   const allActions: Record<Topic, MeetingAction[]> = {
     conversation, legislation: ['pedir', 'negociar', 'calmar'], financing: creditor ? financeActionIds : [],
-    reserved: ['investigar', 'chantajear', 'sobornar'], government: ['nombrar'],
+    reserved: ['investigar', 'chantajear', 'sobornar'], government: ['nombrar'], interlocucion: [],
   };
   const actions = Object.fromEntries(Object.entries(allActions).map(([id, entries]) =>
     [id, entries.filter(action => meetingActionOffered(state, contact, action))])) as Record<Topic, MeetingAction[]>;
-  const currentTopic = actions[topic].length ? topic : 'conversation';
+  const currentTopic = actions[topic].length || topic === 'interlocucion' && contextual ? topic : 'conversation';
   const affiliations = organizationMemberships(contact, state.civic).map(id => organizationById(state.civic, id)?.name);
   const companyVacancy = target?.postId && companyIdFromPost(target.postId) ? appointmentPost(state, target.postId) : undefined;
   const party = state.politics.parties.find(item => item.id === partyMembership(contact));
@@ -144,7 +149,7 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
         </div>}
       </section>}
       {active && <>
-      <nav className="audience-topics" aria-label="Asunto de la conversación">{([['conversation', 'Conversación'], ['financing', 'Financiación'], ['legislation', 'Política'], ['reserved', 'Reservado'], ['government', 'Gobierno']] as const).filter(([id]) => actions[id].length).map(([id, label]) =>
+      <nav className="audience-topics" aria-label="Asunto de la conversación">{([['conversation', 'Conversación'], ['interlocucion', 'Asuntos de Interior'], ['financing', 'Financiación'], ['legislation', 'Política'], ['reserved', 'Reservado'], ['government', 'Gobierno']] as const).filter(([id]) => id === 'interlocucion' ? contextual : actions[id].length).map(([id, label]) =>
         <button type="button" key={id} aria-pressed={currentTopic === id} onClick={() => setTopic(id)}>{label}</button>)}</nav>
       {(currentTopic === 'legislation' || currentTopic === 'reserved' && actions.reserved.includes('sobornar')) && <label className="measure-field">Proyecto que deseas tratar<select className="civic-select" aria-label="Proyecto para negociar" value={subject.billId ?? ''} onChange={e => setBillId(e.target.value)}>
         {!matters.length && <option value="">Sin proyectos en tramitación</option>}{matters.map(matter => <option key={matter.id} value={matter.id}>{matterTitle(matter)}</option>)}</select></label>}
@@ -158,7 +163,8 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
       {currentTopic === 'government' && contact.portfolioId !== subject.portfolioId && (contact.kind === 'asesor' || contact.formerAdvisor || contact.familyRole) && <p className="coalition-status">
         Si acepta, nombrar a alguien de tu círculo personal puede elevar la corrupción percibida hasta {contact.familyRole ? 18 : 12} puntos.
       </p>}
-      {currentTopic === 'financing' ? <div className="audience-actions finance-meeting-actions">{actions.financing.filter(isFinanceAction).map(action => {
+      {currentTopic === 'interlocucion' ? <InterlocutionMeeting state={state} person={contact} update={update} />
+        : currentTopic === 'financing' ? <div className="audience-actions finance-meeting-actions">{actions.financing.filter(isFinanceAction).map(action => {
         const item = MEETING_ACTIONS[action];
         const Icon = negotiationIcons[action];
         const unavailable = meetingUnavailable(state, contact, action);
@@ -187,7 +193,7 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
       {contact.interactions.length > 0 && <section className="conversation-log" aria-label="Respuestas de la audiencia" aria-live="polite">
         {contact.interactions.slice(-3).map((entry, i) => <div className="audience-reply" key={`${entry.date}-${entry.action}-${i}`}><small>{formatCalendarDateShort(entry.date)} · {MEETING_ACTIONS[entry.action].title}</small><p>«{entry.reply}»</p></div>)}
       </section>}
-      {active && <div className="audience-footer"><small>{today.length} de 6 intervenciones hoy</small><button type="button" className="civic-primary" onClick={onClose}>Terminar reunión</button></div>}
+      {active && <div className="audience-footer"><small>{today.length + dialogueActionsToday(state, contact.id)} de 6 intervenciones hoy</small><button type="button" className="civic-primary" onClick={onClose}>Terminar reunión</button></div>}
     </div>
     {active && financeAction && <DebtNegotiation state={state} person={contact} action={financeAction} meetingId={active.id}
       confirm={onFinanceConfirm} onClose={() => setFinanceAction(undefined)} />}

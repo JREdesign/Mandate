@@ -153,13 +153,25 @@ El acceso a una ley se resuelve por su identificador. El catálogo centralizado 
 
 ### Cartera de Transporte
 
-**Ministerios → Transporte** usa la cabecera de Hacienda y presenta cuatro pestañas. **Resumen** reúne cuentas propias, evolución y previsión. **Legislación** usa la ficha compartida con controles numéricos o de opciones, hemiciclo, sociedad y expediente. **Presupuestos** abre una ficha movible por área con una barra segmentada, marcador vigente, controles de ajuste y coste anual. El importe aumenta en rojo y el ahorro se muestra en verde. La valoración del servicio utiliza sus propios colores y flechas.
+**Ministerios → Transporte** usa la cabecera de Hacienda y presenta cuatro pestañas. **Resumen** reúne cuentas propias, evolución y previsión. **Legislación** usa la ficha compartida con controles numéricos o de opciones, hemiciclo, sociedad y expediente. **Presupuestos** abre una ficha movible por área con la escala común, controles de ajuste y coste anual. El importe aumenta en rojo y el ahorro se muestra en verde. La valoración del servicio utiliza sus propios colores y flechas.
 
 **Construcción** alinea los cinco accesos estratégicos con icono, nombre e inventario nacional. **Operaciones de infraestructuras** tiene un subtítulo propio con los selectores y las acciones del activo elegido. Bajo los objetivos agregados, cada obra muestra el estado, el progreso físico, el coste aprobado, el gasto ejecutado y su calendario. Suspender y cancelar se distinguen de reanudar. Las fichas nacionales y regionales muestran el inventario ordinario y sus cortes anuales. [Transporte](transporte.md)
 
 ### Evaluación de obras
 
 Las ventanas de construcción agregada y estratégica comparten una banda de inversión con duración estimada, finalización prevista y plazo de referencia. Los controles de objetivo, emplazamiento o trazado aparecen antes de la evaluación. A continuación se consultan cuadrillas disponibles frente a necesarias, insumos de ejecución, capacidad para avanzar y costes recurrentes. Las conexiones y el reparto territorial aparecen cuando la actuación tiene esos datos. Los tooltips explican factores, periodos y unidades sin ampliar permanentemente el panel. [Patrón de construcción](construccion-infraestructuras.md#patrón-visual-de-evaluación)
+
+### Cartera del Interior
+
+La ventana ministerial común muestra hasta cuatro pestañas en una fila. Las pestañas siguientes ocupan filas de cuatro. Interior presenta **Resumen, Legislación, Presupuestos y Construcción** en una sola línea en las resoluciones de escritorio de referencia.
+
+Resumen reúne la lectura de seguridad y las cuentas. En Legislación se abren expedientes ordinarios, actuaciones administrativas y la declaración extraordinaria. Un mismo expediente permite elegir el régimen de cada sustancia. Presupuestos usa el control segmentado común y Construcción abre el evaluador de objetivos agregados y las fichas de seguimiento. En una audiencia pertinente se habilita **Asuntos de Interior**. El control **Capas** permite escoger la magnitud temática y volver al mapa político. [Interior](interior.md) · [Mapa](mapa.md)
+
+### Controles comunes de Presupuestos y Legislación
+
+La escala de financiación aparece debajo del importe de cada asignación ajustable. Va de menor a mayor dotación con rojos, ámbar y verdes apagados. En **Ajustar**, la línea clara señala la dotación vigente y el marcador ancho sigue la propuesta. El tooltip expresa el nivel como porcentaje de la financiación ordinaria de la partida. Las carteras con un único ajuste muestran la escala junto a sus fondos de gestión.
+
+El selector de régimen de una sola disposición muestra una opción por fila. **Vigente** identifica la disposición aplicada y esa opción queda seleccionada al abrir una propuesta. Al elegir otra, la ficha muestra la previsión y mantiene visible la marca de vigencia. Volver a la disposición vigente recupera el estado **Sin cambios**. [Decisión D-152](decisiones.md)
 
 ### Ficha legislativa del IVA
 

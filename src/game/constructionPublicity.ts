@@ -28,6 +28,7 @@ const TRANSPORT_TOPICS: Record<TransportKind, Topic> = {
 const LOW_EMISSION_GENERATION = new Set(['eolica', 'fotovoltaica', 'termosolar', 'geotermica']);
 
 function projectTopic(project: ConstructionProject): Topic {
+  if (project.ministry === 'interior') return { issue: 'seguridad', environmental: 0 };
   if (project.ministry === 'transporte') {
     if (project.asset) return TRANSPORT_TOPICS[project.asset.kind];
     const id = project.aggregate.id;
@@ -64,6 +65,13 @@ export function assessOperation(state:GameState, ref:NewsReference, name:string,
 
 function serviceSignal(state: GameState, project: ConstructionProject) {
   if (project.action === 'desmantelar') return -.55;
+  if (project.ministry === 'interior') {
+    const coverage = project.aggregate.allocations.map(({ regionId, amount }) => {
+      const local = state.interior?.regions[regionId];
+      return amount * (1 - (project.aggregate.id === 'comisarias' ? local?.coverage ?? 76 : local?.emergency ?? 73) / 100);
+    });
+    return clamp(Math.log1p(coverage.reduce((total, value) => total + value, 0)) * .42, 0, .85);
+  }
   if (project.ministry === 'transporte') {
     const { asset } = project;
     if (!asset) {
@@ -166,7 +174,7 @@ function prepareBulletin(state: GameState, project: ConstructionProject, phase: 
     id: regionId, label: state.territorialEconomy?.regions[regionId]?.name,
   })).filter(region => region.label);
   const assetReference: NewsReference | undefined = project.ministry === 'transporte'
-    ? project.asset && { kind: 'transport', id: project.asset.id } : { kind: 'facility', id: project.site.id };
+    ? project.asset && { kind: 'transport', id: project.asset.id } : project.ministry === 'industria' ? { kind: 'facility', id: project.site.id } : undefined;
   const siteAvailable = (phase === 'finalizacion' && project.action !== 'desmantelar') ||
     (phase !== 'finalizacion' && project.action !== 'construir');
   const references: NewsReference[] = [

@@ -1,7 +1,7 @@
 import { latestEconomy, unemploymentRate } from '../economy/accounts';
 import { count } from '../economy/labor';
 import { applyIssueChanges } from '../opinions';
-import { clamp } from '../policies';
+import { clamp, sum } from '../policies';
 import type { GameState } from '../types';
 import { assessCredit } from './credit';
 import { settleBills } from './debt';
@@ -10,9 +10,12 @@ import { fiscalEvents } from './news';
 import { commitments, spendingSchedule } from './spending';
 import { fiscalSignals, householdAccounts, ordinaryReceipts } from './taxes';
 import { closeTransportServices } from '../transport/services';
+import { CAMERA_ACQUISITION } from '../interior/budget';
+import { closeInterior, startInterior } from '../interior/model';
+import type { TransportGeography } from '../transportGeography';
 
-export function closeFinance(input: GameState) {
-  const s = startFinance(input);
+export function closeFinance(input: GameState, geography?: TransportGeography) {
+  const s = startInterior(startFinance(input));
   const date = s.currentDate;
   if (!s.territorialEconomy || !date.endsWith('-01') || date<=s.finance!.current.date) return s;
   const { lines, planned, plans } = spendingSchedule(s);
@@ -36,6 +39,10 @@ export function closeFinance(input: GameState) {
   }
   let next = plans.transporte?.transport ? closeTransportServices({ ...paid, finance: f }, plans.transporte.transport, current.paidLines ?? {})
     : { ...paid, finance: f };
+  if (plans.interior?.interior) {
+    const oldCameraArrears = sum(s.finance!.pending.filter(row => row.ministry === 'interior' && row.item === CAMERA_ACQUISITION).map(row => row.amount));
+    next = closeInterior(next, plans.interior.interior, current.paidLines ?? {}, oldCameraArrears, geography);
+  }
   const assessment = assessCredit(next);
   if (assessment) {
     f.confidence = assessment.value;

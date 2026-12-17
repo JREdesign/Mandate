@@ -1,6 +1,6 @@
 import { retainDebtPayments } from './finance/ledger';
 import { retainInactiveBusinessHistory } from './enterprises/accounts';
-import { MONTHLY_HISTORY_LIMIT, retainAnnual, yearAtClose, yearFromStart, yearInDate } from './statisticalHistory';
+import { MONTHLY_HISTORY_LIMIT, retainAnnual, retainMonthly, yearAtClose, yearFromStart, yearInDate } from './statisticalHistory';
 import { addMonths } from './calendar';
 import { isAvailablePerson, MEETING_SLOTS } from './appointments';
 import { partyMembership } from './affiliations';
@@ -16,6 +16,8 @@ export function normalizeSavedStatistics(state: GameState) {
     if (resources) resources.history.annual = retainAnnual(resources.history.annual, currentDate, yearFromStart);
   }
   if (exchange) exchange.history.annual = retainAnnual(exchange.history.annual, currentDate, yearInDate);
+  if (state.interior) state.interior = { ...state.interior,
+    monthly: retainMonthly(state.interior.monthly, currentDate), annual: retainAnnual(state.interior.annual, currentDate, yearAtClose) };
   if (construction?.annual) construction.annual = retainAnnual(construction.annual, currentDate, yearAtClose);
   if (finance) {
     finance.annual = retainAnnual(finance.annual, currentDate, yearInDate);

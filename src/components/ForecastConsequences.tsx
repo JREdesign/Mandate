@@ -20,13 +20,20 @@ const signals = {
   fuel: ['Demanda de combustible', Fuel, 'aumentar el uso de derivados en carretera', 'reducir el uso de derivados en carretera', false],
   automation: ['Automatización', Cpu, 'facilitar la incorporación de vehículos autónomos', 'retrasar la incorporación de vehículos autónomos', true],
   fleet: ['Automoción', CarFront, 'favorecer la demanda de vehículos', 'reducir la demanda de vehículos', true],
+  incidence: ['Incidencia delictiva', ShieldCheck, 'elevar la incidencia estimada', 'reducir la incidencia estimada', false],
+  trust: ['Confianza policial', UserRound, 'reforzar la confianza ciudadana', 'debilitar la confianza ciudadana', true],
+  problemUse: ['Consumo problemático', Activity, 'elevar la presión asistencial', 'aliviar la presión asistencial', false],
+  illegalMarket: ['Mercado ilegal', ShieldCheck, 'favorecer los canales ilícitos', 'reducir el peso del mercado ilegal', false],
+  arrivals: ['Entradas migratorias', UserRound, 'aumentar las entradas a igualdad de condiciones', 'reducir las entradas a igualdad de condiciones', true],
+  exploitation: ['Exposición a la explotación', ShieldCheck, 'aumentar la exposición a la explotación', 'reducir la exposición a la explotación', false],
+  digitalAccess: ['Acceso a Internet', Cpu, 'ampliar el acceso', 'reducir el acceso', true],
 } as const satisfies Record<ForecastSignal['id'], readonly [string, LawConsequence['Icon'], string, string, boolean]>;
 
 export function ForecastConsequences({ forecast }: { forecast?: ReturnType<typeof evaluateLawForecast> }) {
   const items = forecast?.effects.map(({ id, change, detail }): LawConsequence => {
     const [title, Icon, upwards, downwards, upGood] = signals[id];
     const rises = change > 0;
-    return { id, title, Icon, direction: rises ? 'up' : 'down', tone: rises === upGood ? 'favorable' : 'unfavorable',
+    return { id, title, Icon, direction: rises ? 'up' : 'down', tone: id === 'arrivals' ? 'risk' : rises === upGood ? 'favorable' : 'unfavorable',
       detail: 'Podría ' + (rises ? upwards : downwards) + '.', explanation: detail };
   });
   const activities = [...new Set(forecast?.effects.flatMap(effect => effect.activities ?? []))];

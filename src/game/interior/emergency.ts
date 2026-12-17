@@ -1,0 +1,127 @@
+import { addDays, daysBetween } from '../calendar';
+import { canTakeDirectExecutiveDecision } from '../constitution/rules';
+import { latestEconomy } from '../economy/accounts';
+import { addNews, nationalNews } from '../news';
+import { clamp } from '../policies';
+import { randomDraw } from '../random';
+import { scheduleRepercussion } from '../repercussions';
+import { transportServices } from '../transport/services';
+import type { TransportGeography } from '../transportGeography';
+import type { GameState } from '../types';
+import { interiorControl } from './inventory';
+import { interiorRegions } from './security';
+
+export function emergencyDuration(state: GameState) {
+  const power = state.constitution.provisions['poderes-extraordinarios'];
+  return power === 'controlados' ? 15 : power === 'amplios' ? 24 : 30;
+}
+
+export function activeEmergency(state: GameState) {
+  const mandate = state.interior?.emergency;
+  return mandate && !mandate.endedOn && mandate.endsOn > state.currentDate ? mandate : undefined;
+}
+
+export function emergencyExtensionUnavailable(state: GameState) {
+  const mandate = activeEmergency(state);
+  if (!mandate || mandate.renewed) return 'Se requiere una declaración vigente que todavía pueda prorrogarse.';
+  if (state.interior?.incident?.id !== mandate.incidentId || state.interior.incident.endsOn <= state.currentDate)
+    return 'Ya no subsiste la situación material que justificó la declaración.';
+}
+
+export function emergencyStartUnavailable(state: GameState) {
+  if (state.phase !== 'playing' || !canTakeDirectExecutiveDecision(state)) return 'La declaración corresponde al Ejecutivo competente.';
+  if (!state.interior) return 'No existe un perfil de Interior para la partida.';
+  if (activeEmergency(state)) return 'Ya hay una declaración vigente.';
+  const event = state.interior.incident;
+  if (!event || event.endsOn <= state.currentDate || event.severity < .68) return 'Hace falta una emergencia grave y vigente.';
+  if (state.interior.emergency?.incidentId === event.id) return 'La emergencia ya tuvo una declaración. Solo se puede prorrogar durante su vigencia.';
+}
+
+function emergencyNews(state: GameState, action: 'declaracion' | 'fin', label: string) {
+  const record = state.interior!.emergency!;
+  const id = 'interior-' + action + '-' + record.incidentId + '-' + state.currentDate;
+  return addNews(state, [nationalNews(state, { id, headline: label, category: 'seguridad',
+    summary: action === 'fin' ? 'Concluye la coordinación extraordinaria. Los servicios vuelven al funcionamiento ordinario.'
+      : 'Se habilita la coordinación de emergencias hasta el ' + record.endsOn + '. Las libertades y las garantías judiciales conservan su régimen.',
+    references: [{ kind: 'ministry', id: 'interior' }, { kind: 'constitutional-article', id: 'poderes-extraordinarios' }],
+  })]);
+}
+
+export function declareEmergency(state: GameState): GameState {
+  if (emergencyStartUnavailable(state)) return state;
+  const interior = state.interior!;
+  const incident = interior.incident!;
+  const emergency = { started: state.currentDate, endsOn: addDays(state.currentDate, emergencyDuration(state)), incidentId: incident.id, renewed: false };
+  const next = emergencyNews({ ...state, interior: { ...interior, emergency } }, 'declaracion', 'El Gobierno activa la coordinación extraordinaria');
+  const need = incident.severity * (1 - incident.response / 100);
+  const discretion = state.constitution.provisions['poderes-extraordinarios'] !== 'controlados';
+  return scheduleRepercussion(next, { id: 'reaccion-' + incident.id, kind: 'declaracion', title: 'Reacción a la declaración de emergencia',
+    references: [{ kind: 'ministry', id: 'interior' }],
+    changes: [{ issue: 'seguridad', attention: 1.8, satisfaction: clamp(need * 5 - .7, -1.5, 2) },
+      { issue: 'libertades', attention: discretion ? 2 : .8, satisfaction: discretion ? -1.8 : -.3 }],
+  });
+}
+
+export function extendEmergency(state: GameState): GameState {
+  if (emergencyExtensionUnavailable(state)) return state;
+  const interior = state.interior!;
+  const emergency = { ...interior.emergency!, endsOn: addDays(interior.emergency!.endsOn, 15), renewed: true };
+  return { ...state, interior: { ...interior, emergency } };
+}
+
+export function endEmergency(state: GameState, voluntary = true): GameState {
+  const previous = state.interior?.emergency;
+  if (!previous || previous.endedOn || (voluntary && !canTakeDirectExecutiveDecision(state))) return state;
+  if (!voluntary && previous.endsOn > state.currentDate) return state;
+  const emergency = { ...previous, endedOn: state.currentDate };
+  return emergencyNews({ ...state, interior: { ...state.interior!, emergency } }, 'fin', 'Termina el estado de emergencia');
+}
+
+export function emergencyDisruption(state: GameState, regionId: string, from: string, to: string) {
+  const event = state.interior?.incident;
+  if (!event || event.regionId !== regionId) return 0;
+  if (event.date === to) return event.disruption;
+  const start = event.date > from ? event.date : from;
+  const finish = event.endsOn < to ? event.endsOn : to;
+  const duration = Math.max(0, daysBetween(start, finish));
+  const e = state.interior?.emergency;
+  let mobilized = 0;
+  if (e?.incidentId === event.id) {
+    const begin = e.started > start ? e.started : start;
+    const end = e.endedOn ?? e.endsOn;
+    mobilized = Math.max(0, daysBetween(begin, end < finish ? end : finish));
+  }
+  // Initial damage and each following interval of recovery are accounted for separately.
+  return event.disruption * .46 * (duration - mobilized * .32) / Math.max(1, daysBetween(from, to));
+}
+
+/** One opportunity per closed month. Damage is consumed by that month's territorial close. */
+export function prepareInteriorIncident(state: GameState, geography?: TransportGeography): GameState {
+  const { interior, territorialEconomy } = state;
+  if (!interior || !territorialEconomy || !state.currentDate.endsWith('-01')) return state;
+  if (interior.incident && interior.incident.endsOn > state.currentDate) return state;
+  const month = Number(state.currentDate.slice(5, 7));
+  const seed = state.civic.seed;
+  const key = 'interior/incidente/' + state.currentDate;
+  const hot = month >= 6 && month <= 9;
+  const targets = Object.entries(interiorRegions(state)).filter(([id]) => interiorControl(state, id, geography));
+  if (!targets.length || randomDraw(seed, key) > (hot ? 32 : 20)) return state;
+  const risk = ([, row]: typeof targets[number]) => Math.sqrt(row.population) * (1.45 - row.emergency / 120);
+  let draw = randomDraw(seed, key + '/region', 10_000) / 10_000 * targets.reduce((sum, row) => sum + risk(row), 0);
+  const [regionId, regional] = targets.find(row => (draw -= risk(row)) <= 0) ?? targets[0];
+  const kind = hot ? 'incendio' : randomDraw(seed, key + '/tipo') < 52 ? 'siniestro' : 'temporal';
+  const severity = .38 + randomDraw(seed, key + '/gravedad', 61) / 100;
+  const safety = kind === 'siniestro' ? transportServices(state).safety * (.84 + .16 * (interior.delivered.carretera ?? 1)) : 1;
+  const response = clamp(regional.emergency + (activeEmergency(state) ? 6 : 0), 0, 100);
+  const residual = severity * (1 - response / 130) / Math.max(.62, safety);
+  const inhabitants = latestEconomy(territorialEconomy).regions[regionId]?.population ?? 0;
+  const incident = { id: key, date: state.currentDate, regionId, kind, severity, response, deaths: Math.ceil(inhabitants / 1e6 * residual * 3.8),
+    disruption: Math.min(.38, residual * .55), endsOn: addDays(state.currentDate, 20 + Math.round(30 * severity)) } as const;
+  const next = { ...state, interior: { ...interior, incident } };
+  const name = territorialEconomy.regions[regionId]?.name ?? regionId;
+  return addNews(next, [nationalNews(next, { id: key, category: 'seguridad',
+    headline: (kind === 'incendio' ? 'Un incendio moviliza a Protección Civil en ' : kind === 'temporal' ? 'El temporal activa a los servicios de emergencia en ' : 'Los servicios de emergencia intervienen en ') + name,
+    summary: 'El cierre territorial incorpora ' + incident.deaths + ' víctimas mortales y una interrupción temporal de actividad. La respuesta efectiva alcanzó el ' + Math.round(response) + ' %.',
+    references: [{ kind: 'region', id: regionId }, { kind: 'ministry', id: 'interior' }],
+  })]);
+}

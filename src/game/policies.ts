@@ -2,6 +2,7 @@ import { inactiveAtStart, TAX_BASES } from './finance/catalog';
 import { LAW_BY_ID } from './civicData';
 import type { BillText, CivicState } from './types';
 import { isTransportLaw, transportOpening } from './transport/profiles';
+import { interiorOpening } from './interior/profile';
 
 export const clamp = (n: number, min = 0, max = 100) => Math.min(max, Math.max(min, n));
 export const round1 = (n: number) => (Math.round(n * 10) + 0) / 10;
@@ -41,7 +42,24 @@ export function currentValue(civic: CivicState, lawId: string): number {
 
 export function openingLawValue(lawId: string, nationId?: string): number {
   if (isTransportLaw(lawId)) return transportOpening(nationId, lawId);
-  return inactiveAtStart.includes(lawId) ? 0 : LAW_BY_ID[lawId].control?.baseline ?? 0;
+  return inactiveAtStart.includes(lawId) ? 0 : interiorOpening(nationId, lawId) ?? LAW_BY_ID[lawId].control?.baseline ?? 0;
+}
+
+export function currentProvisions(civic: CivicState, lawId: string): Record<string, number> {
+  const law = LAW_BY_ID[lawId];
+  return civic.enacted[law.policyId]?.provisions ?? Object.fromEntries((law.provisions ?? []).map(row => [row.id, row.baseline]));
+}
+
+export function validProvisions(lawId: string, values?: Record<string, number>) {
+  const rows = LAW_BY_ID[lawId]?.provisions;
+  if (!rows) return values === undefined;
+  return !!values && Object.keys(values).length === rows.length && rows.every(row => Object.hasOwn(values, row.id)
+    && Number.isInteger(values[row.id]) && values[row.id] >= 0 && values[row.id] < row.options.length);
+}
+
+export function changedProvisions(text: BillText) {
+  return (LAW_BY_ID[text.lawId].provisions ?? []).filter(row => text.provisions
+    && text.provisions[row.id] !== (text.previousProvisions?.[row.id] ?? row.baseline));
 }
 
 export function validValue(lawId: string, value: number): boolean {
@@ -69,11 +87,19 @@ export function billAxis(text: BillText, civic?: CivicState): number {
 
 export function policyDirection(text: BillText, from?: number) {
   const law = LAW_BY_ID[text.lawId];
+  if (text.provisions) {
+    return Math.sign(sum(changedProvisions(text).map(row =>
+      (text.provisions![row.id] - (text.previousProvisions?.[row.id] ?? row.baseline)) * row.weight)));
+  }
   return Math.sign(policyScaleValue(law.id, billValue(text)) - policyScaleValue(law.id, from ?? law.control?.baseline ?? 0));
 }
 
 export function policyIntensity(text: BillText, fromValue?: number): number {
   const law = LAW_BY_ID[text.lawId];
+  if (text.provisions) {
+    return Math.min(2.5, Math.sqrt(sum(changedProvisions(text).map(row =>
+      Math.abs(text.provisions![row.id] - (text.previousProvisions?.[row.id] ?? row.baseline)) * row.weight * 3))) * .75);
+  }
   if (!law.control) return Math.min(1.5, billValue(text));
   const difference = Math.abs(policyScaleValue(law.id, billValue(text)) - policyScaleValue(law.id, fromValue ?? law.control.baseline)) / law.control.effectUnit;
   return Math.min(2.5, Math.sqrt(difference) * .55);
@@ -109,6 +135,7 @@ export function valueLabel(lawId: string, value: number): string {
 }
 
 export function lawTitle(text: BillText): string {
+  if (text.provisions) return LAW_BY_ID[text.lawId].title;
   if (text.taxAction === 'suprimir' || Object.hasOwn(TAX_BASES, text.lawId) && billValue(text) === 0) {
     return 'Supresión · ' + LAW_BY_ID[text.lawId].title;
   }

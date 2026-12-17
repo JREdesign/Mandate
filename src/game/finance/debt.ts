@@ -141,7 +141,7 @@ export function settleBills(s: GameState, bills: Posting[]) {
       f.pending.push({...line,amount:rest});
     }
   };
-  const essential = (p: Posting) => ['Pensiones','Personal','Prestaciones','Desempleo'].includes(p.item)
+  const essential = (p: Posting) => ['Pensiones','Personal','Prestaciones','Desempleo','Nómina policial'].includes(p.item)
     || p.ministry === 'transporte' && ['Dotación legal de radares', 'Compensación de tarifas'].includes(p.item);
   for (const line of bills.filter(essential)) settle(line);
   for (const line of s.finance!.pending) settle(line,true);

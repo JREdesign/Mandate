@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { HardHat } from 'lucide-react';
-import { canExerciseExecutive } from '../game/constitution/rules';
-import { aggregateConstructionQuote, evaluateConstruction, proposeConstruction } from '../game/construction';
+import { aggregateConstructionQuote } from '../game/construction';
 import { TRANSPORT_INVENTORIES, transportInventories, type TransportInventoryId } from '../game/transport/catalog';
 import { inventoryPosition, ordinaryInventory } from '../game/transport/inventory';
 import type { GameState } from '../game/types';
-import { ConstructionAssessment, ConstructionMetric } from './ConstructionAssessment';
+import { AggregateWorkDecision } from './AggregateWorkDecision';
 import { money, quantity } from './ConstructionEstimate';
 import type { ConstructionControls, ConstructionFocus } from './ConstructionPanel';
 import { ConstructionProjects } from './ConstructionProjects';
@@ -13,56 +12,13 @@ import { Explain } from './Explain';
 import { TransportStrategicChoices } from './TransportConstruction';
 import { TransportOperations } from './TransportOperations';
 import { ordinaryIcons } from './transportWorksIcons';
-import { TreasuryDialog } from './TreasuryDialog';
-
-function AggregateDecision({ state, id, initialTarget, update, close }: {
-  state: GameState; id: TransportInventoryId; initialTarget?: number; update: ConstructionControls['update']; close: () => void;
-}) {
-  const definition = TRANSPORT_INVENTORIES[id];
-  const position = inventoryPosition(state, id);
-  const [target, setTarget] = useState(initialTarget ?? position.target);
-  const draft = useMemo(() => evaluateConstruction(state, { aggregate: id, target }),
-    [id, target, state.currentDate, state.construction, state.finance, state.territorialEconomy, state.regionControllers,
-      state.civic.cabinet, state.civic.contacts, state.nations, state.playerNationId, state.enterprises]);
-  const quantityToBuild = draft.project?.ministry === 'transporte'
-    ? draft.project.aggregate?.allocations.reduce((sum, row) => sum + row.amount, 0) : undefined;
-  const canSave = canExerciseExecutive(state) && !draft.error && (target !== position.target || !!draft.project);
-  return <TreasuryDialog title={definition.name} subtitle="Construcción agregada" icon={ordinaryIcons[id]} closeLabel="Cerrar objetivo de construcción"
-    onClose={close} className="construction-dialog" footer={<>
-      <button type="button" className="treasury-action treasury-action-quiet" onClick={close}>Cancelar</button>
-      <button type="button" className="treasury-action treasury-primary" disabled={!canSave} onClick={() => {
-        update(previous => proposeConstruction(previous, { aggregate: id, target }));
-        close();
-      }}>{draft.project ? 'Aprobar ampliación' : 'Guardar objetivo'}</button>
-    </>}>
-    <dl className="construction-objective-totals">
-      <ConstructionMetric label="En servicio" explanation="Referencia de apertura más las ampliaciones públicas completamente entregadas.">
-        {quantity(position.existing)} {definition.unit}
-      </ConstructionMetric>
-      <ConstructionMetric label="En cartera" explanation="Volumen completo encargado en obras abiertas, incluidas las suspendidas. Se incorpora al inventario tras la entrega.">
-        {quantity(position.committed)} {definition.unit}
-      </ConstructionMetric>
-      <ConstructionMetric label="Ampliación nueva" explanation="Del objetivo se resta lo que está en servicio y el volumen ya comprometido. El expediente incorpora el reparto territorial que resulta de la evaluación.">
-        {draft.error ? '—' : `${quantity(quantityToBuild ?? 0)} ${definition.unit}`}
-      </ConstructionMetric>
-    </dl>
-    <div className="construction-objective-control">
-      <label htmlFor="construction-national-target">Objetivo nacional ({definition.unit})</label>
-      <input id="construction-national-target" type="number" step={1} min={position.existing}
-        aria-invalid={!!draft.error} value={Number.isFinite(target) ? target : ''} onChange={event => setTarget(event.currentTarget.valueAsNumber)} />
-    </div>
-    {draft.error && <p className="construction-note" role="status" data-tone="risk">{draft.error}</p>}
-    {draft.project && <ConstructionAssessment state={state} assessment={draft} investmentBasis={
-      `${money(definition.cost / 1000)} por ${definition.unit === 'km' ? 'kilómetro' : 'unidad'} de referencia, multiplicado por el volumen pendiente de encargar.`
-    } />}
-    {!draft.project && !draft.error && <p className="construction-note">El inventario y las obras en cartera cubren el objetivo.</p>}
-  </TreasuryDialog>;
-}
 
 export function TransportWorks({ state, controls, focus }: { state: GameState; controls: ConstructionControls; focus?: ConstructionFocus }) {
   const stock = useMemo(() => ordinaryInventory(state), [state.construction?.projects, state.territorialEconomy?.history.initial]);
   const aggregate = focus?.proposal && 'aggregate' in focus.proposal ? focus.proposal : undefined;
-  const [objective, setObjective] = useState<{ aggregate: TransportInventoryId; target?: number } | undefined>(aggregate);
+  const [objective, setObjective] = useState<{ aggregate: TransportInventoryId; target?: number } | undefined>(
+    aggregate && Object.hasOwn(TRANSPORT_INVENTORIES, aggregate.aggregate)
+      ? { aggregate: aggregate.aggregate as TransportInventoryId, target: aggregate.target } : undefined);
   const operations = useRef<HTMLElement>(null);
   const directory = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -115,7 +71,7 @@ export function TransportWorks({ state, controls, focus }: { state: GameState; c
       <div className="treasury-section-head"><h3><HardHat size={17} aria-hidden="true" /> Obras de Transporte</h3></div>
       <ConstructionProjects state={state} update={controls.update} ministry="transporte" focusedId={focus?.projectId} />
     </section>
-    {objective && <AggregateDecision key={objective.aggregate} state={state} id={objective.aggregate} initialTarget={objective.target}
-      update={controls.update} close={() => setObjective(undefined)} />}
+    {objective && <AggregateWorkDecision key={objective.aggregate} state={state} id={objective.aggregate} initialTarget={objective.target}
+      controls={controls} close={() => setObjective(undefined)} />}
   </div>;
 }

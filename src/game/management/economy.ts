@@ -5,35 +5,12 @@ import type { EconomyFigures } from '../economy/types';
 import { inheritedFinanceYear } from '../finance/history';
 import { consolidate } from '../finance/ledger';
 import type { Finance, FinanceReportPeriod, Period } from '../finance/types';
-import type { MinistryId } from '../ministries';
-import type { CivicIssue, GameState } from '../types';
+import type { GameState } from '../types';
 import { ramp, type SituationObservation } from './persistence';
 import { transportObservation } from '../transport/services';
-
-export const MANAGEMENT_AREAS = ['finance', 'employment', 'prices', 'activity', 'transport'] as const;
-export type ManagementArea = typeof MANAGEMENT_AREAS[number];
-
-type SituationProfile = {
-  subject: string;
-  ministry: MinistryId;
-  issues: Partial<Record<CivicIssue, number>>;
-  popularity: { loss: number; gain: number };
-  advice: string;
-};
-
-export const MANAGEMENT_PROFILES: Record<ManagementArea, SituationProfile> = {
-  finance: { subject: 'las cuentas públicas', ministry: 'hacienda', issues: { fiscalidad: 1, 'sector-publico': .55 }, popularity: { loss: 5.8, gain: 3.4 },
-    advice: 'Conviene comprobar qué parte de la presión viene del saldo, los intereses y los próximos pagos en Hacienda.' },
-  employment: { subject: 'el mercado laboral', ministry: 'trabajo', issues: { empleo: 1 }, popularity: { loss: 5.5, gain: 3.8 },
-    advice: 'Conviene comparar los ocupados y los activos en el indicador de Empleo para ver si el cambio se mantiene.' },
-  prices: { subject: 'los precios y el poder adquisitivo', ministry: 'economia', issues: { 'poder-adquisitivo': 1 }, popularity: { loss: 5, gain: 3.1 },
-    advice: 'Conviene seguir la evolución de los precios y de la capacidad de compra antes de valorar nuevas medidas.' },
-  activity: { subject: 'la actividad económica', ministry: 'economia', issues: { empresas: 1, industria: .55 }, popularity: { loss: 4.2, gain: 3.4 },
-    advice: 'Conviene comparar la producción a precios constantes y ver qué sectores explican el cambio.' },
-  transport: { subject: 'los servicios de transporte', ministry: 'transporte',
-    issues: { transporte: .85, 'transporte-terrestre': .65, 'transporte-ferroviario': .55, discapacidad: .35 },
-    popularity: { loss: 2.2, gain: 1.4 }, advice: 'Conviene revisar el servicio prestado, la cobertura y la conservación de las redes.' },
-};
+import { interiorObservation } from '../interior/security';
+import type { ManagementArea } from './catalog';
+export { MANAGEMENT_AREAS } from './catalog';
 
 type Signal = { value: number; label: string };
 const strongest = (signals: Signal[]) => signals.reduce((best, item) => item.value > best.value ? item : best);
@@ -154,5 +131,6 @@ export function economicObservations(state: GameState, closedOn?: string): Parti
     ...(!closedOn || inflation !== undefined) && { prices: pricesObservation(inflation ?? nation.inflation, pay, snapshot.date, inflation !== undefined) },
     ...(!closedOn || realGrowth !== undefined) && { activity: activityObservation(realGrowth ?? nation.gdpGrowth, snapshot.date, realGrowth !== undefined) },
     transport: transportObservation(state, closedOn),
+    interior: interiorObservation(state, closedOn),
   };
 }

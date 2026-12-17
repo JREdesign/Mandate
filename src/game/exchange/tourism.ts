@@ -6,6 +6,7 @@ import { realValueAdded } from '../economy/production';
 import { clamp } from '../policies';
 import type { Demand } from '../resources/demand';
 import type { GameState } from '../types';
+import { securityEconomicSignal } from '../interior/model';
 import { destinations, routeProfile, winterSun } from './profiles';
 import { blocked } from './policy';
 import { nearby, shock } from './world';
@@ -52,8 +53,9 @@ export function tourismPlan(state: GameState, context: EconomicContext) {
     const transient = shock(market,'festival',id)*12 + shock(market,'hallazgo',id)*5;
     const pressure = economy.resources?.current.regions[id]?.environment.pressure ?? 0;
     const access = context.access[id]?.passenger ?? 0;
+    const safety = securityEconomicSignal(state, id).confidence;
     const target = clamp(14+weight*.85 + region.development*.21 + access*16 + home.stability*.2 +
-      staff*10 - pressure*.18 - home.inflation*.52 + transient + (market.landmarks[id] ?? 0) -
+      staff*10 - pressure*.18 - home.inflation*.52 + transient + (market.landmarks[id] ?? 0) + safety * 14 -
       shock(market,'incendio',id)*13 - (market.tourism?.regions[id]?.saturation ?? 0)*.07,8,98);
     const previous = market.tourism?.regions[id]?.appeal ?? target;
     const appeal = previous+(target-previous)*.19;

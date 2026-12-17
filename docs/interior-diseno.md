@@ -1,6 +1,6 @@
 # Interior, seguridad e interlocución bidireccional — diseño aprobado
 
-**Estado:** diseño acordado con Jorge el 16 de diciembre de 2026, pendiente de implementación. No constituye un informe de pruebas. Consultar el estado de Git antes de comenzar. El encargo de Interior reutiliza el modelo ministerial común (D-144), el patrón de obras (D-148), la interlocución según el cargo (D-146) y los principios permanentes. Las cifras de los bocetos conversacionales son ilustrativas y no datos de apertura.
+**Estado:** diseño acordado con Jorge el 16 de diciembre de 2026. La [implementación y sus comprobaciones](interior.md) documentan la primera aplicación. El encargo reutiliza el modelo ministerial común (D-144), el patrón de obras (D-148), la interlocución según el cargo (D-146) y los principios permanentes. Las cifras de los bocetos conversacionales son ilustrativas.
 
 ## 1. Cartera y profundidad informativa
 

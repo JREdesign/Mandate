@@ -110,6 +110,12 @@ La potestad ordinaria y la constituyente se consultan por separado. Un Parlament
 
 Las comprobaciones de la Fase 5 vinculan las variantes existentes sobre prensa, huelga, vigilancia, régimen de cultos y religión en la escuela con los artículos pertinentes. Un texto incompatible se explica con enlaces y se bloquea al presentar, revisar o resolver. Cuando una reforma deja una medida anterior fuera de marco, se detienen su aplicación futura y sus efectos fiscales aplicables. Se conservan el registro de lo ocurrido y los efectos materiales ya producidos. El control de constitucionalidad, el cumplimiento efectivo y sus futuras vulneraciones serán procesos distinguibles, con causas y expedientes propios. [Compatibilidad ordinaria](../src/game/constitution/ordinaryLaw.ts) · [Aplicación de leyes](../src/game/policyExecution.ts)
 
+### Actuaciones de Interior y poderes extraordinarios
+
+Los objetivos de agentes y cámaras y los niveles de control de identidad se confirman por la autoridad administrativa competente. Las leyes de seguridad, libertades, inmigración y regulación social pasan por la vía ordinaria. Un expediente puede agrupar varias disposiciones. Los artículos 11, 24, 26 y 27 se consultan junto con las libertades de expresión, asociación y empresa para delimitar los actos pertinentes.
+
+El estado de emergencia habilita una coordinación temporal ante un suceso grave en curso. El texto vigente determina el plazo inicial y el cauce de prórroga. La prórroga bajo control institucional se tramita en el pleno antes del vencimiento. La caducidad y el fin anticipado se registran en la crónica. Las garantías judiciales conservan efectos propios. [Interior](interior.md#seguridad-migración-y-capacidad-efectiva)
+
 ## Estabilidad legislativa
 
 Cada resolución abre un plazo en el calendario de campaña. Una ley ordinaria aprobada espera seis meses y una reforma constitucional aprobada espera doce. Una propuesta rechazada espera tres meses y una retirada, uno. También cuentan las decisiones directas del Ejecutivo y los expedientes cerrados como retirados al cambiar sus condiciones de tramitación.

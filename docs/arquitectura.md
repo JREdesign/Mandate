@@ -140,9 +140,17 @@ Tras el cierre territorial y el libro de Hacienda, `legislation.ts` actualiza la
 
 `MinisterialWindow` comparte cabecera, interlocutor, consejo, arrastre y navegación. Cada cartera aporta sus consultas y acciones. `LawDossier` abre `LegislativeWindow` por identificador y conserva el IVA como referencia. Las previsiones comparan instantáneas usando el motor legislativo y las funciones de liquidación. El expediente se comparte con las listas de Hacienda, Transporte y los enlaces de campaña.
 
+`BudgetAllocationControl` comparte la escala de financiación con el listado de asignaciones y el ajuste general de las carteras. La posición usa los límites de cada control y la explicación de los niveles por área usa su factor presupuestario. `LegislativeWindow` toma la variante vigente de la campaña como valor inicial de un borrador de opciones.
+
 `transport/profiles.ts` separa la apertura de las reglas. `transport/budget.ts` prepara el reparto de los gastos, que el libro registra por partida. `transport/services.ts` lee los pagos del periodo, actualiza la capacidad efectiva y entrega al siguiente cierre las señales de acceso, combustible y gestión. Los ingresos atribuidos a la cartera y los pagos actuales por línea se agregan en el mismo cierre financiero. `construction.ts` entrega las obras agregadas junto al resto de proyectos. `transport/inventory.ts` deriva el stock de la referencia regional y de los frentes entregados; la serie anual conserva 30 ejercicios. Las partidas anteriores conservan sus obras y empiezan el nuevo histórico en los cierres posteriores a la carga. [Transporte](transporte.md)
 
 `ConstructionAssessment` comparte la vista de `evaluateConstruction` entre las dos modalidades de Transporte. `TransportWorks` y `TransportConstruction` conservan sus entradas y llaman al mismo cauce de aprobación. La ventana estratégica mantiene el borrador local al suspender el diálogo nativo y cede la entrada al selector del mapa. El borrador pasa al registro persistente al aprobar la actuación. [Patrón de evaluación](construccion-infraestructuras.md#patrón-visual-de-evaluación)
+
+### Cierre de Interior
+
+`interior/profile.ts` reúne el catálogo, las referencias de apertura y los coeficientes de campaña. En el cierre mensual, el reloj puede preparar una emergencia antes de la demografía y del balance productivo. Después de liquidar obra, actividad y Hacienda, `interior/model.ts` convierte pagos y obligaciones en prestación. Añade un corte de seguridad y migración. La valoración del Gobierno consulta esos mismos cierres. Las capas temáticas se resuelven desde el atlas y el estado territorial mediante `thematicLayers.ts`. Las cifras regionales de apertura se derivan de la economía inicial. Tras un cierre se guarda solo el balance regional vigente y las series agregadas.
+
+`interlocution.ts` comparte citas, mensajes, referencias, repercusiones y revisión de compromisos. `interior/interlocution.ts` aporta asuntos y condiciones para la cartera. La ordenación presupuestaria y la evaluación de obras se consolidan en componentes reutilizados por Transporte e Interior. [Interior](interior.md) · [Presidencia](presidencia-y-sociedad.md#agenda-y-comunicaciones)
 
 ## Fichas y retención estadística
 

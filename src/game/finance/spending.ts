@@ -2,6 +2,8 @@ import { latestResources } from '../resources/history';
 import { LAW_BY_ID } from '../civicData';
 import { projectRegionShares } from '../constructionWork';
 import { transportBudgetPlan, type TransportBudgetPlan } from '../transport/budget';
+import { interiorBudgetPlan, type InteriorBudgetPlan } from '../interior/budget';
+import { interiorProfile, type InteriorLevels } from '../interior/profile';
 import type { TransportLevels } from '../transport/catalog';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
 import { constitutionalLawConflict } from '../constitution/ordinaryLaw';
@@ -50,9 +52,10 @@ interface MinistryPlan {
   monthly: number;
   reference: number;
   transport?: TransportBudgetPlan;
+  interior?: InteriorBudgetPlan;
 }
 
-export function ministryPlans(s: GameState, transportDraft?: TransportLevels, closesOn?: string): Record<string, MinistryPlan> {
+export function ministryPlans(s: GameState, transportDraft?: TransportLevels, closesOn?: string, interiorDraft?: InteriorLevels): Record<string, MinistryPlan> {
   const e = s.territorialEconomy!;
   const n = latestEconomy(e).national;
   const prices = e.priceIndex;
@@ -98,6 +101,15 @@ export function ministryPlans(s: GameState, transportDraft?: TransportLevels, cl
       return [id, { fixed, funding, service: transport.adjustable, discretionary, executed: transport.execution + transport.minimum['Servicios regulados'],
         effectiveness, monthly: fixed.Personal + fixed.Administración + transport.planned, reference: transport.reference, transport }];
     }
+    if (id === 'interior') {
+      const interior = interiorBudgetPlan(s, { services, protectedServices: Math.max(0, services * .38 + (adjustment[id] ?? 0)),
+        payroll: fixed.Personal, indexedPay: index * value('salario-publico') / 100, ceiling, prices }, interiorDraft, closesOn);
+      if (interior) {
+        Object.assign(fixed, interior.requirements);
+        return [id, { fixed, funding, service: interior.adjustable, discretionary, executed: interior.execution,
+          effectiveness, monthly: total(fixed) + interior.adjustable, reference: interior.reference, interior }];
+      }
+    }
     const executed = Math.min(service,ceiling);
     const monthly = total(fixed) + service + (id==='hacienda' ? interest : 0);
     return [id,{ fixed, funding, service, discretionary, executed, effectiveness, monthly, reference: services*.73 }];
@@ -117,6 +129,10 @@ export function spendingSchedule(s: GameState) {
       for (const line of plan.transport.lines) lines.push({ ministry, item: line.item, amount: line.executable, kind: 'gasto' });
       continue;
     }
+    if (plan.interior) {
+      for (const line of plan.interior.lines) lines.push({ ministry, item: line.item, amount: line.executable, kind: 'gasto' });
+      continue;
+    }
     const item = namedServices[ministry] ?? 'Servicios';
     const amount = plan.executed;
     if (ministry === 'sanidad' || ministry === 'educacion') {
@@ -130,7 +146,8 @@ export function spendingSchedule(s: GameState) {
 
 export function setFunding(s: GameState,id: MinistryId,value: number) {
   const f = s.finance;
-  if (!f || !canTakeDirectExecutiveDecision(s) || id === 'transporte' && s.playerNationId === '724' || !MINISTRIES.some(m=>m.id===id) || !Number.isInteger(value)
+  if (!f || !canTakeDirectExecutiveDecision(s) || id === 'transporte' && s.playerNationId === '724'
+    || id === 'interior' && interiorProfile(s.playerNationId) || !MINISTRIES.some(m=>m.id===id) || !Number.isInteger(value)
     || value<60 || value>150 || value===(f.funding[id]??100)) return s;
   const plan = ministryPlans(s)[id];
   const change = value - plan.funding;

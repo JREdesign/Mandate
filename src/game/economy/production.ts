@@ -61,6 +61,7 @@ export interface ProductionConditions {
   laborCost: number;
   workingHours: number;
   populationChange: number;
+  policeJobs?: number;
 }
 
 const SECTOR_TRENDS: Record<EconomicSector, number> = {
@@ -91,8 +92,9 @@ function updateActivity(activity: ActivityState, definition: ActivityDefinition,
   const capacity = Math.max(.00001, activity.capacity - (signal?.remove ?? 0) + (financed ? Math.min(0, adjustment) + financed.capacity : adjustment));
   const productivityRate = .47 + technicalRoom * .43 + conditions.research * researchExposure * .42 - (1 - staffed) * 1.45;
   const productivity = clamp(activity.productivity + clamp(productivityRate, -2, 3) / 1200 + (financed?.productivity ?? 0) + (signal?.productivity ?? 0), .60, 2.25);
-  const jobs = allocateGrades(Math.max(1, Math.round(Math.min(capacity, demand) * activity.workersPerUnit
-    * (1 - inputScarcity * .48) * (1 + clamp(financed?.employment ?? 0, 0, .18)) / (Math.sqrt(productivity) * hours))), workforce);
+  const standardJobs = Math.max(1, Math.round(Math.min(capacity, demand) * activity.workersPerUnit
+    * (1 - inputScarcity * .48) * (1 + clamp(financed?.employment ?? 0, 0, .18)) / (Math.sqrt(productivity) * hours)));
+  const jobs = allocateGrades(Math.max(1, standardJobs + (definition.id === 'administracion-publica' ? conditions.policeJobs ?? 0 : 0)), workforce);
   const idleMonths = staffed < .31 && realValueAdded(activity) < .035 ? activity.idleMonths + 1 : 0;
   return { ...activity, capacity, demand, productivity, jobs, idleMonths, unsoldShare: 0,
     ...(signal && { baseDemand, inputPremium: signal.cost }) };

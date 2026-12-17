@@ -1,4 +1,5 @@
 import { post } from './finance/ledger';
+import { dialogueActionsToday } from './interlocution';
 import { executeDebt } from './finance/debt';
 import { financeActionOffered, financeMeetingActions, isFinanceAction, negotiationQuote, sameNegotiatedQuote,
   type FinanceConfirmation } from './finance/negotiation';
@@ -89,7 +90,7 @@ export function meetingUnavailable(state: GameState, contact: PoliticalContact, 
   if (state.civic.plenary.queue.length || state.civic.plenary.result) return 'El Presidente está en el pleno.';
   const today = contact.interactions.filter(i => i.date === state.currentDate);
   const matter = BILL_ACTIONS.includes(action) ? selectedMatter(state, subject) : undefined;
-  if (today.length >= 6) return 'Ha concluido el tiempo disponible para hoy. Podréis hablar mañana.';
+  if (today.length + dialogueActionsToday(state, contact.id) >= 6) return 'Ha concluido el tiempo disponible para hoy. Podréis hablar mañana.';
   if (today.some(i => i.action === action && (!BILL_ACTIONS.includes(action) || i.billId === matter?.id))) return 'Ya habéis tratado este asunto hoy.';
   if (isFinanceAction(action) && !canTakeDirectExecutiveDecision(state)) return 'Esta actuación requiere competencias ejecutivas.';
   if (BILL_ACTIONS.includes(action)) {
@@ -101,6 +102,10 @@ export function meetingUnavailable(state: GameState, contact: PoliticalContact, 
       return pendingReformUnavailable(state, matter);
     }
     const bill = matter;
+    if (LAW_BY_ID[bill.lawId].ministry === 'interior' && (action === 'chantajear' || action === 'sobornar'))
+      return 'Este expediente admite únicamente la interlocución y los compromisos políticos ordinarios.';
+    if (action === 'negociar' && LAW_BY_ID[bill.lawId].provisions)
+      return 'El expediente contiene disposiciones independientes. Puedes discutir el texto o solicitar respaldo sin cambiarlo en la reunión.';
     if (contact.kind !== 'parlamentario' && contact.kind !== 'ministro' && contact.kind !== 'social') return 'Este interlocutor carece de representación pública sobre la ley.';
     if (contact.kind === 'parlamentario' && state.politics.brokenPactIds.includes(contact.affiliationId)) return 'Su grupo votará en contra tras la ruptura del pacto.';
     if (contact.kind === 'ministro' && state.civic.cabinet[LAW_BY_ID[bill.lawId].ministry] !== contact.id) return 'Este proyecto corresponde al titular de otra cartera.';

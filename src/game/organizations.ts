@@ -36,12 +36,12 @@ function group(id: string, name: string, category: OrganizationCategory, axis: n
 export const SOCIAL_GROUPS: SocialGroup[] = [
   group('trabajo', 'Unión del Trabajo', 'sindicato', -49, -30, 1.1, 82, 'Central sindical de trabajadores de industria y servicios.', { empleo: -1, pensiones: -.8, fiscalidad: -.5, vivienda: -.4, industria: -.72, 'poder-adquisitivo': -.82 }),
   group('sindicato-libre', 'Confederación Sindical Libre', 'sindicato', -24, -12, .8, 75, 'Sindicato reformista con implantación en grandes empresas.', { empleo: -.8, pensiones: -.6, sanidad: -.4, 'poder-adquisitivo': -.6 }),
-  group('funcionarios', 'Federación de Empleados Públicos', 'sindicato', -25, -8, .48, 68, 'Defiende los salarios y el empleo de las administraciones.', { empleo: -.8, fiscalidad: -.4, sanidad: -.6, educacion: -.6, 'sector-publico': -1 }),
+  group('funcionarios', 'Federación de Empleados Públicos', 'sindicato', -25, -8, .48, 68, 'Defiende los salarios y el empleo de las administraciones.', { empleo: -.8, fiscalidad: -.4, sanidad: -.6, educacion: -.6, 'sector-publico': -1, integracion: -.35 }),
   group('docentes', 'Unión de Docentes', 'sindicato', -45, -56, .26, 64, 'Representa al profesorado y reclama más recursos educativos.', { educacion: -1, empleo: -.6, religion: -.6, laicismo: -.65, jovenes: -.7 }),
   group('sanitarios', 'Coordinadora de Profesionales Sanitarios', 'sindicato', -20, -25, .22, 66, 'Personal sanitario que negocia financiación y condiciones laborales.', { sanidad: -1, empleo: -.6, cancer: -.55, sida: -.45, tabaco: -.35 }),
   group('transporte', 'Unión de Transportistas', 'sindicato', 3, 15, .18, 60, 'Organiza a conductores y personal del transporte.', { empleo: -.7, energia: .6, fiscalidad: .5, transporte: -1, 'transporte-terrestre': -.85, 'transporte-ferroviario': -.45 }),
-  group('empresas', 'Círculo Empresarial', 'patronal', 48, 15, .3, 88, 'Asociación de grandes empresas con capacidad de presión económica.', { fiscalidad: 1, empleo: 1, energia: .65, vivienda: .5, pensiones: .4, empresas: .95, industria: .8 }),
-  group('pymes', 'Confederación de Pymes', 'patronal', 28, 7, 1.4, 77, 'Empresas pequeñas que priorizan costes, crédito y demanda interna.', { fiscalidad: .8, empleo: .7, energia: -.3, empresas: .9, digital: .45 }),
+  group('empresas', 'Círculo Empresarial', 'patronal', 48, 15, .3, 88, 'Asociación de grandes empresas con capacidad de presión económica.', { fiscalidad: 1, empleo: 1, energia: .65, vivienda: .5, pensiones: .4, empresas: .95, industria: .8, seguridad: .42 }),
+  group('pymes', 'Confederación de Pymes', 'patronal', 28, 7, 1.4, 77, 'Empresas pequeñas que priorizan costes, crédito y demanda interna.', { fiscalidad: .8, empleo: .7, energia: -.3, empresas: .9, digital: .45, seguridad: .35 }),
   group('autonomos', 'Federación de Autónomos', 'patronal', 14, 4, .65, 69, 'Trabajadores por cuenta propia y pequeños comercios.', { fiscalidad: .8, empleo: .4, pensiones: -.4, empresas: .7 }),
   group('agricultores', 'Unión del Campo', 'asociacion', 21, 25, .32, 66, 'Agricultores y ganaderos pendientes de costes y ayudas agrarias.', { energia: .5, fiscalidad: .4, empleo: .2, vivienda: -.2, agricultura: -.95, medioambiente: .45 }),
   group('inquilinos', 'Plataforma de Inquilinos', 'asociacion', -34, -37, .8, 74, 'Moviliza a hogares afectados por el precio del alquiler.', { vivienda: -1, empleo: -.4, energia: -.35, jovenes: -.5, 'poder-adquisitivo': -.7 }),
@@ -52,7 +52,7 @@ export const SOCIAL_GROUPS: SocialGroup[] = [
   group('escuela', 'Foro por la Escuela Laica', 'asociacion', -38, -80, .2, 57, 'Plataforma por una educación pública aconfesional.', { educacion: -1, religion: -1, fiscalidad: -.3, laicismo: -1 }),
   group('estudiantes', 'Coordinadora de Estudiantes', 'asociacion', -51, -67, .45, 64, 'Reclama becas, acceso universitario y vivienda estudiantil.', { educacion: -1, vivienda: -.8, libertades: -1, jovenes: -1, investigacion: -.7 }),
   group('familias', 'Foro de Familias', 'asociacion', 26, 58, .36, 63, 'Organizaciones de padres y madres con orientación tradicional.', { educacion: .8, religion: .6, libertades: .7, pensiones: -.3, familia: .8, infancia: -.8, 'valores-conservadores': .8 }),
-  group('igualdad', 'Red por la Igualdad', 'asociacion', -48, -78, .24, 65, 'Asociaciones feministas y de igualdad de derechos.', { libertades: -1, empleo: -.5, sanidad: -.5, 'derechos-mujer': -1, 'derechos-lgtb': -.85, aborto: -.65, 'adopcion-homoparental': -.7 }),
+  group('igualdad', 'Red por la Igualdad', 'asociacion', -48, -78, .24, 65, 'Asociaciones feministas y de igualdad de derechos.', { libertades: -1, empleo: -.5, sanidad: -.5, 'derechos-mujer': -1, 'derechos-lgtb': -.85, aborto: -.65, 'adopcion-homoparental': -.7, seguridad: .28, infancia: -.66 }),
   group('derechos', 'Liga de Derechos Civiles', 'asociacion', -15, -82, .21, 66, 'Defiende garantías judiciales y libertades individuales.', { libertades: -1, seguridad: -.8, medios: -1, religion: -.5, justicia: -.8, privacidad: -1, 'restriccion-armas': -.55, 'pena-de-muerte': -.8 }),
   group('migrantes', 'Mesa de Comunidades Migrantes', 'asociacion', -24, -42, .5, 54, 'Representación plural de comunidades de origen extranjero.', { libertades: -.8, empleo: -.6, vivienda: -.7, religion: -.3, integracion: -1, 'inmigracion-controlada': -.6, humanitario: -.5 }),
   group('veteranos', 'Hermandad de Veteranos', 'asociacion', 48, 65, .12, 52, 'Antiguos miembros de las fuerzas armadas y sus familias.', { defensa: 1, seguridad: .6, pensiones: -.6, 'servicio-nacional': .75, 'retirada-tropas': -.6 }),
@@ -77,6 +77,16 @@ export const SOCIAL_GROUPS: SocialGroup[] = [
   group('sendero', 'Círculo del Sendero Interior', 'secta', 17, 22, .012, 18, 'Comunidad espiritual ficticia con organización propia.', { religion: .8, educacion: .3, 'lucha-sectas': .65 }, 'Sendero Interior'),
 ];
 
+export const INTERIOR_ORGANIZATIONS = [
+  group('fuerzas-seguridad', 'Federación de Fuerzas de Seguridad', 'sindicato', 9, 21, .075, 49,
+    'Representa necesidades de personal, formación y equipamiento en seguridad pública.', { seguridad: .96, 'sector-publico': -.62, justicia: -.48 }),
+  group('victimas-seguridad', 'Federación de Víctimas y Protección Ciudadana', 'asociacion', -10, -13, .14, 53,
+    'Defiende la asistencia a las víctimas, la prevención y una respuesta proporcionada.', { seguridad: .87, justicia: -.68, 'derechos-mujer': -.72, infancia: -.57 }),
+  group('bomberos-emergencias', 'Federación de Bomberos y Emergencias', 'sindicato', -18, -6, .033, 45,
+    'Agrupa a profesionales de bomberos, protección civil y emergencias.', { seguridad: .67, 'sector-publico': -.75, medioambiente: -.48 }),
+];
+SOCIAL_GROUPS.push(...INTERIOR_ORGANIZATIONS);
+
 export const GROUP_BY_ID: Record<string, SocialGroup> = Object.fromEntries(SOCIAL_GROUPS.map(g => [g.id, g]));
 
 export interface SectorUnion extends SocialGroup {
@@ -90,8 +100,9 @@ export function organizationById(civic: Pick<CivicState, 'sectorUnions'>, id: st
   return civic.sectorUnions?.[id] ?? GROUP_BY_ID[id];
 }
 
-export function organizationsFor(civic: Pick<CivicState, 'sectorUnions'>): SocialGroup[] {
-  return civic.sectorUnions ? [...SOCIAL_GROUPS, ...Object.values(civic.sectorUnions)] : SOCIAL_GROUPS;
+export function organizationsFor(civic: Pick<CivicState, 'sectorUnions'> & Partial<Pick<CivicState, 'organizations'>>): SocialGroup[] {
+  const active = civic.organizations ? SOCIAL_GROUPS.filter(group => !INTERIOR_ORGANIZATIONS.includes(group) || civic.organizations![group.id]) : SOCIAL_GROUPS;
+  return civic.sectorUnions ? [...active, ...Object.values(civic.sectorUnions)] : active;
 }
 
 export function organizationsWithVoice(civic: Pick<CivicState, 'sectorUnions'>, provisions?: Provisions): SocialGroup[] {

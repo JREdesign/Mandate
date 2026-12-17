@@ -24,6 +24,8 @@ El catálogo español incluye las **50 capitales provinciales**, además de Ceut
 
 ## Capas temáticas y de instalaciones
 
+**Mapa temático** selecciona una sola magnitud entre criminalidad registrada y cobertura policial efectiva. El periodo, la unidad y las bandas de escala se muestran en la leyenda. El color sigue intervalos absolutos y el cursor explica su procedencia. El gris indica datos ausentes en una jurisdicción del país jugable. Las regiones con jurisdicción dividida conservan la representación política y las provincias mantienen sus divisiones sin recibir una cifra regional como si fuera propia. La selección de la región abre su ficha de seguridad con los mismos datos. [Interior](interior.md#consulta-territorial-y-acuerdos)
+
 La capa **Empresas destacadas** usa un maletín blanco sobre fondo morado por sede. Cada marcador se centra en las coordenadas de la sede, se puede superponer con otros símbolos y abre la ficha empresarial compartida. [Empresas](empresas.md#interfaz-guardado-y-límites)
 
 El botón **Capas** está en la botonera inferior. Su desplegable permite seleccionar o deseleccionar todas las capas disponibles y ofrece casillas por grupo y por tipo. Cada entrada de la leyenda muestra un símbolo en el color de su familia cartográfica. Las capas que reúnen varios tipos de marcador muestran un símbolo representativo. **Política y territorio** controla divisiones, capitales y ciudades. El botón de divisiones de la barra superior comparte ese ajuste. Las capitales con tamaño registrado usan el icono del tamaño de su ciudad, como Madrid, Barcelona y Valencia en la categoría grande.

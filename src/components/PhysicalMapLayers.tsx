@@ -5,6 +5,7 @@ import type { PhysicalTarget } from '../game/resources/types';
 import { CityLayerSymbol } from './CityMarkers';
 import { facilityIcon, PHYSICAL_LAYER_ICONS } from './facilityIcon';
 import { TransportLayerSymbol } from './TransportMapLayers';
+import { thematicLayers, type ThematicLayerId } from '../game/thematicLayers';
 import './physicalMapLayers.css';
 
 function PhysicalGlyph({ icon: Icon, deposit }: { icon: LucideIcon; deposit: boolean }) {
@@ -37,12 +38,14 @@ function MapLayerSymbol({ layer, group }: { layer: MapLayer; group: (typeof MAP_
   }
 }
 
-export function MapLayerSelector({ layers, hasPhysicalLayers, expanded, onToggle, onChange }: {
+export function MapLayerSelector({ layers, hasPhysicalLayers, expanded, onToggle, onChange, thematic, onThematic }: {
   layers: MapLayers;
   hasPhysicalLayers: boolean;
   expanded: boolean;
   onToggle: () => void;
   onChange: (layers: MapLayers) => void;
+  thematic?: ThematicLayerId;
+  onThematic?: (id?: ThematicLayerId) => void;
 }) {
   const menuId = useId();
   const groups = hasPhysicalLayers ? MAP_LAYER_GROUPS : MAP_LAYER_GROUPS.slice(0, 1);
@@ -62,9 +65,19 @@ export function MapLayerSelector({ layers, hasPhysicalLayers, expanded, onToggle
     {expanded && <div id={menuId} role="group" aria-label="Capas del mapa"
       className="map-layer-options ministry-subdock atlas-scroll pointer-events-auto grid gap-2">
       <button type="button" className="ministry-button map-control justify-self-end text-xs font-medium"
-        onClick={() => setLayers(visibleLayers, !allSelected)}>
+        onClick={() => { setLayers(visibleLayers, !allSelected); if (allSelected) onThematic?.(); }}>
         {allSelected ? 'Deseleccionar todo' : 'Seleccionar todo'}
       </button>
+      {onThematic && <fieldset className="space-y-1">
+        <legend className="text-sm font-semibold text-mandate-light">Mapa temático</legend>
+        <label className="map-layer-entry text-xs text-mandate-text">
+          <input type="radio" name={menuId + '-theme'} checked={!thematic} onChange={() => onThematic()} /> Mapa político
+        </label>
+        {thematicLayers.map(layer => <label key={layer.id} className="map-layer-entry text-xs text-mandate-text">
+          <input type="radio" name={menuId + '-theme'} checked={thematic === layer.id} onChange={() => onThematic(layer.id)} />
+          <span>{layer.title}</span>
+        </label>)}
+      </fieldset>}
       {groups.map(group => {
         const checked = group.entries.every(entry => layers[entry.id]);
         const partial = group.entries.some(entry => layers[entry.id]) && !checked;

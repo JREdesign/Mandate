@@ -64,6 +64,7 @@ import type { RouteEditor } from './components/routeEditing';
 import { updateInitiative } from './game/initiatives';
 import type { Initiative } from './game/initiativeTypes';
 import { DEFAULT_MAP_LAYERS, physicalMapLocation } from './game/resources/mapLayers';
+import { thematicView, type ThematicLayerId } from './game/thematicLayers';
 import { resolveResourceProfile } from './game/resources/model';
 import type { PhysicalTarget } from './game/resources/types';
 import type { InfrastructureNavigation } from './components/PublicWorksPanel';
@@ -129,6 +130,9 @@ export default function App() {
   const focusSequence = useRef(0);
   const [mapZoom, setMapZoom] = useState(1.18);
   const [mapLayers, setMapLayers] = useState(DEFAULT_MAP_LAYERS);
+  const [thematicId, setThematicId] = useState<ThematicLayerId>();
+  const thematic = useMemo(() => atlas && thematicId && gameState.phase === 'playing' ? thematicView(gameState, atlas, thematicId) : undefined,
+    [atlas, thematicId, gameState.phase, gameState.playerNationId, gameState.regionControllers, gameState.nations, gameState.interior]);
   const showRegionBorders = mapLayers.borders;
   const resourceState = gameState.territorialEconomy?.resources;
   const resourceProfile = resourceState && resolveResourceProfile(resourceState);
@@ -428,9 +432,9 @@ export default function App() {
     setInboxOpen(false);
   }, []);
 
-  const handleProposeBill = (lawId: string, value?: number, repeal?: boolean) => {
+  const handleProposeBill = (lawId: string, value?: number, repeal?: boolean, provisions?: Record<string, number>) => {
     soundEngine.playOrderAdd();
-    setGameState(prev => proposeBill(prev, lawId, value, repeal));
+    setGameState(prev => proposeBill(prev, lawId, value, repeal, provisions));
   };
 
   const handleWithdrawBill = (billId: string) => {
@@ -491,7 +495,7 @@ export default function App() {
     setGameState(prev => deletePrivateMessage(prev, id));
   };
 
-  const openConstruction = (ministry: 'industria' | 'transporte', focus: ConstructionFocus) => {
+  const openConstruction = (ministry: 'industria' | 'transporte' | 'interior', focus: ConstructionFocus) => {
     handleSelectWindow({ menu: 'ministerios', id: ministry });
     setConstructionFocus({ ...focus, sequence: ++portfolioSequence.current });
   };
@@ -875,6 +879,7 @@ export default function App() {
           focusTarget={focusTarget}
           showRegionBorders={showRegionBorders}
           layers={mapLayers}
+          theme={thematic}
           selectedPhysical={selectedPhysical}
           selectedTransportId={selectedTransportId}
           resourceProfile={resourceProfile}
@@ -1141,7 +1146,7 @@ export default function App() {
           />
         </Suspense>}
 
-        {gameState.phase === 'playing' && audience && <Suspense fallback={null}><PoliticalAudience key={audience.id} state={gameState} contact={audience}
+        {gameState.phase === 'playing' && audience && <Suspense fallback={null}><PoliticalAudience key={audience.id} state={gameState} contact={audience} update={setGameState}
           onReference={reference => { setAudienceId(null); handleNewsReference(reference); }}
           onAction={(action, subject) => { soundEngine.playSelect(); setGameState(prev => holdMeeting(prev, audience.id, action, subject)); }}
           onFinanceConfirm={confirmation => {
@@ -1188,6 +1193,8 @@ export default function App() {
               onSelectMenu={handleSelectMenu}
               onSelectWindow={handleSelectWindow}
               mapLayers={mapLayers}
+              thematic={thematicId}
+              onThematic={gameState.interior ? setThematicId : undefined}
               hasPhysicalLayers={!!resourceProfile}
               onChangeMapLayers={setMapLayers}
             />

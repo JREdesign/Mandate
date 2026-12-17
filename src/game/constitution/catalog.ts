@@ -48,7 +48,7 @@ export const ARTICLES = {
   'control-constitucional': article(10, 'II', 'Control de constitucionalidad', 'jurídico', 'Determina a quién corresponde la supervisión constitucional. Las actuaciones ordinarias están sujetas a la Constitución vigente.', {
     independiente: 'Órgano constitucional independiente', gobierno: 'Control constitucional dependiente del Gobierno', ausente: 'Ausencia de control constitucional efectivo',
   }),
-  'poderes-extraordinarios': article(11, 'II', 'Poderes extraordinarios del Gobierno', 'pendiente', 'Fija el marco de las futuras declaraciones de emergencia y sus controles.', {
+  'poderes-extraordinarios': article(11, 'II', 'Poderes extraordinarios del Gobierno', 'jurídico', 'Fija la duración, el control institucional y el cauce de prórroga de la coordinación extraordinaria de emergencias.', {
     controlados: 'Poderes extraordinarios sujetos a control institucional', amplios: 'Amplios poderes de emergencia', sin_control: 'Poderes extraordinarios sin control institucional',
   }),
   'pluralidad-politica': article(12, 'III', 'Pluralidad política', 'jurídico', 'Determina qué partidos pueden actuar legalmente. Las organizaciones, afiliaciones y mandatos ya existentes conservan su identidad.', {
@@ -97,10 +97,10 @@ export const ARTICLES = {
   'igualdad': article(25, 'IV', 'Igualdad ante la ley', 'pendiente', 'Fija el marco de igualdad jurídica. Las excepciones concretas requieren legislación que identifique a quién y a qué se aplican.', {
     universal: 'Igualdad jurídica universal', excepciones: 'Igualdad jurídica con excepciones institucionales', diferenciada: 'Diferenciación jurídica entre colectivos',
   }),
-  'garantias-judiciales': article(26, 'IV', 'Garantías judiciales', 'pendiente', 'Establece las garantías jurídicas frente a la actuación de las autoridades. Su tramitación corresponde a los futuros sistemas de Justicia e Interior.', {
+  'garantias-judiciales': article(26, 'IV', 'Garantías judiciales', 'jurídico', 'Limita controles de identidad y potestades de seguridad ciudadana. La tramitación judicial individual queda para Justicia.', {
     plenas: 'Garantías judiciales plenas', limitadas: 'Garantías judiciales limitadas', suspendidas: 'Garantías judiciales suspendidas',
   }),
-  'privacidad': article(27, 'IV', 'Derecho a la privacidad', 'pendiente', 'Delimita las futuras actuaciones de seguridad, inteligencia e investigación sobre la vida privada y las comunicaciones.', {
+  'privacidad': article(27, 'IV', 'Derecho a la privacidad', 'jurídico', 'Acota la vigilancia de comunicaciones y la capacidad admisible de cámaras en espacios públicos.', {
     protegida: 'Privacidad y comunicaciones protegidas', limitada: 'Privacidad limitada por razones de seguridad', vigilancia: 'Amplias facultades estatales de vigilancia',
   }),
   'pena-muerte': article(28, 'IV', 'Pena de muerte', 'pendiente', 'Establece si la legislación penal puede contemplar la pena capital. Los delitos y procedimientos requieren su propia legislación.', {

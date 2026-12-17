@@ -6,7 +6,7 @@ Las personalidades y organizaciones pueden detectar problemas, identificar oport
 
 Un detector consulta los resultados de la simulación y devuelve una situación con identificador estable, hechos, ámbito, prioridad, persistencia y objetivo verificable. El sistema elige emisores elegibles y registra su identidad, cargo y organización representada en la fecha del aviso. La competencia ajusta moderadamente la prioridad y la relación personal y la gravedad modulan el tono. Las magnitudes del balance se conservan en su fuente y se cita un resumen cuantitativo en la iniciativa.
 
-El modelo común admite información, advertencias, oportunidades, recomendaciones, peticiones, reivindicaciones, negociaciones, propuestas de acuerdo, exigencias, ultimátums y reconocimientos. El registro conserva referencias a entidades y un historial breve de cambios de estado. Los canales se integran en la bandeja privada existente. La crónica y la agenda quedan disponibles para los futuros pronunciamientos públicos y las solicitudes de reunión de estos actores.
+El modelo común admite información, advertencias, oportunidades, recomendaciones, peticiones, reivindicaciones, negociaciones, propuestas de acuerdo, exigencias, ultimátums y reconocimientos. El registro conserva referencias a entidades y un historial breve de cambios de estado. La bandeja privada, la agenda y la crónica acogen las comunicaciones, las solicitudes de reunión y los pronunciamientos según su visibilidad.
 
 ## Recomendaciones ministeriales
 
@@ -14,7 +14,8 @@ El modelo común admite información, advertencias, oportunidades, recomendacion
 | --- | --- | --- |
 | Industria | Déficit eléctrico, margen de generación frente al crecimiento de demanda, dependencia energética, escasez o dependencia de materiales, reservas próximas al agotamiento, conservación y modernización de instalaciones. | Consultar balances, estudiar un emplazamiento, evaluar una ampliación, una nueva explotación, una rehabilitación o una modernización. |
 | Transporte | Accesibilidad con alternativas convencionales, conexiones nuevas y enlaces entre redes separadas, utilización y acceso estratégico de puertos y aeropuertos, conservación y nivel del equipo. | Revisar un corredor propuesto o abrir una ficha y evaluar una mejora. |
-| Ambas | Obras con retrasos persistentes, cuellos de botella o suspensión significativa. | Abrir el proyecto y consultar su último cierre. |
+| Interior | Incidencia y confianza, cobertura policial y de emergencias, presión migratoria y continuidad de servicios. | Consultar la cartera y sus territorios, revisar asignaciones y abrir una actuación disponible. |
+| Industria, Transporte e Interior | Obras con retrasos persistentes, cuellos de botella o suspensión significativa. | Abrir el proyecto y consultar su último cierre. |
 
 La selección de corredores combina ciudades o redes próximas, población, actividad, alternativas y demanda adicional por unidad de coste. El análisis compara solo un conjunto reducido de candidatos. Industria compara fuentes y emplazamientos de referencia mediante potencial, producción, dependencia de combustible, presión, capacidad de obra y coste. Las oportunidades de nueva generación requieren elegir el emplazamiento concreto. El motor de construcción entrega la misma evaluación a los detectores y a las carteras. La aprobación es una acción explícita en Construcción u Operaciones. [Evaluación de obra](construccion-infraestructuras.md)
 
@@ -52,9 +53,11 @@ Trabajo contrasta vacantes y paro por perfil. Ciencia señala insumos tecnológi
 
 [signals.ts](../src/game/finance/signals.ts) aporta vencimientos, atrasos, déficit persistente, margen de amortización y carencias de recursos. Hacienda y otros titulares comparten el registro con los representantes acreedores y las demandas políticas y sociales. El alcance corresponde a la cartera o entidad y el mensaje conserva autor y cifras originales. La revisión actualiza prioridad, datos y portavoz, y retira el motivo al desaparecer las condiciones. La consulta abre [Hacienda](hacienda-publica.md). Los acuerdos financieros se confirman allí.
 
-## Extensiones de diseño aprobadas
+## Interlocución bidireccional de Interior
 
-La primera aplicación ampliada con Interior (D-150) incorpora interlocución bidireccional, apoyo público, negociación contextual y compromisos verificables. Una oportunidad no obliga a iniciar una comunicación: evaluar intereses, rasgos, contexto, relación y frecuencia con probabilidades reproducibles. El silencio es una respuesta posible. Véase [diseño aprobado, pendiente de implementación](interior-diseno.md#7-interlocución-bidireccional-y-autonomía--aplicación-transversal).
+Interior aplica D-150 a las conversaciones contextuales, el apoyo público y los compromisos verificables. Los intereses, los rasgos, la situación, la relación, la semilla y el intervalo entre contactos condicionan si el interlocutor envía un mensaje, pide una cita, formula una oferta, emite una declaración o guarda silencio. El acuerdo conserva la condición y el plazo. Al alcanzar la fecha se revisan hechos de la partida. [Interior](interior.md#consulta-territorial-y-acuerdos)
+
+## Extensiones de diseño aprobadas
 
 - Sindicatos y asociaciones podrán formular reivindicaciones a partir de sus colectivos, intereses e inquietudes. Sus peticiones podrán competir entre sí.
 - Los representantes territoriales podrán reclamar inversiones y servicios, y la oposición podrá plantear alternativas, críticas y reformas según sus prioridades.

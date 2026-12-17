@@ -1,4 +1,4 @@
-import { assignMinisterialPost, characterFactory, createCivicState, createMinister, initialSocialOpinion, withPublicPersonalities, withSectionDirectors } from './characters';
+import { assignMinisterialPost, characterFactory, createCivicState, createMinister, initialSocialOpinion, withInteriorRepresentatives, withPublicPersonalities, withSectionDirectors } from './characters';
 import { LAW_BY_ID } from './civicData';
 import { MINISTRIES, type MinistryId } from './ministries';
 import { hashSeed } from './politics';
@@ -118,15 +118,15 @@ export function migrateCivicState(state: GameState): CivicState {
     contacts: previous.contacts.map(person => ({ ...person, organizationIds: organizationMemberships(person), nationId: person.nationId ?? state.playerNationId })),
   };
   if (civic.attentionTrend && civic.satisfaction && civic.opinionWeek && civic.pendingRepercussions && civic.recentRepercussions) {
-    return withPublicPersonalities(civic);
+    return withInteriorRepresentatives(withPublicPersonalities(civic), state.playerNationId);
   }
   const initial = initialSocialOpinion(civic.performance, civic.seed);
   const attention = { ...initial.attention, ...civic.attention };
   const satisfaction = { ...initial.satisfaction, ...civic.satisfaction };
-  return withPublicPersonalities({
+  return withInteriorRepresentatives(withPublicPersonalities({
     ...civic, attention, satisfaction, attentionTrend: { ...initial.attentionTrend, ...civic.attentionTrend },
     opinionWeek: civic.opinionWeek ?? { attention, satisfaction },
     pendingRepercussions: civic.pendingRepercussions ?? [],
     recentRepercussions: civic.recentRepercussions ?? [],
-  });
+  }), state.playerNationId);
 }

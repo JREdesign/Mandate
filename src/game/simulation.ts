@@ -24,6 +24,7 @@ import { applyIssueChanges } from './opinions';
 import { resolveRepercussions, scheduleRepercussion } from './repercussions';
 import { advancePrivateMessages } from './privateMessages';
 import { advanceInitiatives } from './initiatives';
+import { advanceInterlocution } from './interlocution';
 import type { TransportGeography } from './transportGeography';
 import { expireTemporaryRecords } from './retention';
 import { foreignExecutive } from './foreignLeaders';
@@ -878,7 +879,7 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
     generatedEvents.push(...physicalReport.news);
   }
   return {
-    nextState: advancePrivateMessages(advanceInitiatives(expireTemporaryRecords(addNews(next, generatedEvents)), geography)),
+    nextState: advancePrivateMessages(advanceInterlocution(advanceInitiatives(expireTemporaryRecords(addNews(next, generatedEvents)), geography))),
     hitBlockingEvent: hitBlockingEvent || plenaryOpen(day.state),
     hitElection,
     generatedEvents,

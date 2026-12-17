@@ -1,7 +1,8 @@
 import { addMonths } from '../calendar';
 import { currentGovernment } from '../constitution/rules';
 import type { CivicIssue, GameState } from '../types';
-import { economicObservations, MANAGEMENT_AREAS, type ManagementArea } from './economy';
+import { economicObservations } from './economy';
+import { MANAGEMENT_AREAS, type ManagementArea } from './catalog';
 import { fullMonthsSince, reviewSituation, startSituation, type SituationMemory } from './persistence';
 
 export type ManagementMilestone = 'watch' | 'persistent' | 'severe' | 'recovery' | 'favorable';

@@ -105,7 +105,11 @@ El libro atribuye a Transporte los peajes públicos y los impuestos sobre matric
 
 Las 17 carteras conservan su orden. El presupuesto resulta de la suma de las leyes, el [plan de servicios](../src/game/finance/spending.ts), la ejecución, las actuaciones y los intereses. No hay votación presupuestaria anual. En las carteras que conservan el tramo general, la autoridad ejecutiva puede ajustar ese componente entre 60 y 150 %. Cambiar una obligación legal, como la pensión mínima, requiere el procedimiento de su ley.
 
+La escala de fondos de gestión muestra el porcentaje dentro de ese tramo y permite comparar el nivel vigente con el importe propuesto. [Controles comunes](interfaz.md#controles-comunes-de-presupuestos-y-legislación)
+
 Transporte distribuye su tramo de gestión entre doce áreas. Conserva aparte los gastos fijos y las obligaciones legales y liquida las partidas ejecutables en el mismo libro. Los pagos corrientes identificados por partida proporcionan la capacidad efectiva de los servicios. Las obras mantienen compromisos y desembolsos propios. [Presupuestos de Transporte](transporte.md#presupuestos-y-libro-de-hacienda)
+
+Interior distribuye su tramo de gestión entre dieciocho áreas y sustituye la fracción policial del gasto de personal previo. El mismo libro registra la nómina, la conservación, la compra y el mantenimiento de cámaras. Interior consulta los pagos ejecutados y los atrasos al calcular la prestación efectiva. [Presupuestos de Interior](interior.md#gobernar-desde-interior)
 
 Los valores siguientes son reglas de simulación para sustituir cuando exista más detalle. El índice salarial multiplica los precios por la productividad real por ocupado relativa al inicio elevada a 0,78. Así se comparte parte del aumento de productividad en vez de congelar el poder adquisitivo de los servicios durante décadas.
 

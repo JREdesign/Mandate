@@ -8,6 +8,8 @@ import type { Demand } from './resources/demand';
 import { latestResources } from './resources/history';
 import { isCorridor, type RouteTerritory } from './transportInfrastructure';
 import type { GameState } from './types';
+import { interiorControl } from './interior/inventory';
+import type { TransportGeography } from './transportGeography';
 import { companyDirector, underPublicControl } from './enterprises/queries';
 import { privateFramework } from './enterprises/rules';
 
@@ -15,7 +17,9 @@ const GRADES = [0, 1, 2] as const;
 import { clamp } from './policies';
 import type { EconomicContext } from './exchange/types';
 export const isOpenProject = ({ status }: ConstructionProject) => status !== 'finalizado' && status !== 'cancelado';
-export const projectTerritory = (project: ConstructionProject) => project.ministry === 'transporte'
+export const projectTerritory = (project: ConstructionProject) => project.ministry === 'interior'
+  ? project.aggregate.allocations.map(({ regionId }) => ({ regionId }))
+  : project.ministry === 'transporte'
   ? project.aggregate?.allocations.map(({ regionId }) => ({ regionId })) ?? project.asset!.territory ?? project.asset!.points
   : [{ ...project.location, regionId: project.regionId }];
 
@@ -27,7 +31,7 @@ export function projectProblem(project: ConstructionProject, date: string) {
 }
 
 export function projectRegionShares(project: ConstructionProject) {
-  if (project.ministry === 'transporte' && project.aggregate) {
+  if (project.ministry !== 'industria' && project.aggregate) {
     const allocations = project.aggregate.allocations;
     const total = allocations.reduce((sum, part) => sum + part.amount, 0);
     return allocations.map(({ regionId, amount }) => ({ regionId, share: amount / total }));
@@ -124,7 +128,7 @@ export function constructionDemand(state:GameState,context:EconomicContext,reque
 }
 
 /** Reserve the maximum executable work once, in approval order. Scarce inputs settle afterwards. */
-export function planConstructionMonth(state: GameState, additional?: ConstructionProject) {
+export function planConstructionMonth(state: GameState, additional?: ConstructionProject, geography?: TransportGeography) {
   const previous = state.finance?.monthly.at(-1);
   const buffer = previous ? previous.arrears + previous.overdue + Math.max(0, -previous.balance) : 0;
   let funds = Math.max(0, (state.nations[state.playerNationId]?.treasury ?? 0) - buffer);
@@ -148,7 +152,8 @@ export function planConstructionMonth(state: GameState, additional?: Constructio
       : ministryManagement(state.civic, project.ministry).effectiveness / 100 * (state.finance?.capacity[project.ministry] ?? 1);
     const fronts:PlannedFront[]=shares.map(({regionId,share})=>{
       const progress=project.fronts?.find(f=>f.regionId===regionId)?.progress??project.progress;
-      const blocked=projectTerritory(project).some(unit=>unit.regionId===regionId&&!constructionControl(state,unit));
+      const blocked = project.ministry === 'interior' ? !interiorControl(state, regionId, geography)
+        : projectTerritory(project).some(unit=>unit.regionId===regionId&&!constructionControl(state,unit));
       if(!capacities.has(regionId)) capacities.set(regionId,constructionCapacity(state,regionId));
       const {available:crew,efficiency}=capacities.get(regionId)!;
       const pool=pools.get(regionId)??crew;
@@ -194,8 +199,8 @@ export function planConstructionMonth(state: GameState, additional?: Constructio
   return { allocations, orders, pools, requests };
 }
 
-export function estimateConstructionWork(state: GameState, project: ConstructionProject) {
-  const allocation = planConstructionMonth(state, project).allocations.at(-1)!;
+export function estimateConstructionWork(state: GameState, project: ConstructionProject, geography?: TransportGeography) {
+  const allocation = planConstructionMonth(state, project, geography).allocations.at(-1)!;
   const resources = state.territorialEconomy?.resources;
   const record = resources && latestResources(resources);
   const requirement = projectInputs(project, allocation.work);

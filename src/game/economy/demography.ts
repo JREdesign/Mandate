@@ -57,13 +57,14 @@ export function transferInternalResidents(origin: RegionEconomy, destination: Re
 }
 
 export function evolvePopulation(region: RegionEconomy, attraction: number, retirementShift: number, externalMobility = 1,
-  openingResidents=populationSize(region.population), jobProspects=0): RegionEconomy {
+  openingResidents=populationSize(region.population), jobProspects=0, policyExits = 1, incidentDeaths = 0): RegionEconomy {
   const { population, active } = region;
-  const survival: PopulationStock = {
+  const natural: PopulationStock = {
     children: population.children - Math.round(population.children * .00035 * region.mortalityScale / 12),
     adults: population.adults - Math.round(population.adults * .0024 * region.mortalityScale / 12),
     seniors: population.seniors - Math.round(population.seniors * .036 * region.mortalityScale / 12),
   };
+  const survival = incidentDeaths ? addPopulation(natural, takePopulation(natural, incidentDeaths), -1) : natural;
   const births = Math.round(survival.adults * region.birthRate / 12);
   const ofAge = Math.round(survival.children / (16 * 12));
   const older = Math.round(survival.adults / (49 * 12));
@@ -71,7 +72,7 @@ export function evolvePopulation(region: RegionEconomy, attraction: number, reti
   // Immigration starts from a flow at origin, not a forever-compounding share of the destination.
   const pull=clamp(attraction*.21+jobProspects,-.68,.42);
   const immigration = Math.round(openingResidents*region.immigrationRate*(1+pull)*externalMobility/12);
-  const emigration = Math.round(populationSize(population)*region.emigrationRate*(1-pull*.45)*externalMobility/12);
+  const emigration = Math.round(populationSize(population)*region.emigrationRate*(1-pull*.45)*externalMobility*policyExits/12);
   const departed = takePopulation(aged, emigration);
   const [children, adults, seniors] = allocateGrades(immigration, [.14, .80, .06]);
   const nextPopulation = addPopulation(addPopulation(aged, departed, -1), { children, adults, seniors });

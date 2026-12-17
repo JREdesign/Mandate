@@ -115,11 +115,46 @@
 .law-current { display: grid; justify-items: center; margin-block: .45rem; }
 .law-current > span { color: var(--law-muted); }
 .law-current strong { font: 600 1.35rem / 1.15 var(--font-mono); }
-.law-option-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: .32rem; margin-block: .28rem; text-align: center; }
-.law-option-controls .law-secondary[aria-pressed="true"] { border-color: var(--law-gold); color: var(--law-gold); background: #ad916b2b; }
+.law-option-controls { display: grid; inline-size: 100%; min-inline-size: 0; gap: .3rem; padding-block-start: .35rem; }
+.law-option-controls legend { margin-inline: auto; }
+.law-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .6rem;
+  min-block-size: 2.15rem;
+  padding: .3rem .6rem;
+  border: 1px solid var(--law-rule);
+  border-radius: 2px;
+  background: #192833;
+  color: #d3dbe0;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.law-option input {
+  appearance: none;
+  inline-size: .9rem;
+  block-size: .9rem;
+  margin: 0;
+  border: 1px solid #8797a2;
+  border-radius: 50%;
+  background: #111d26;
+  cursor: inherit;
+}
+.law-option input:checked { border-color: var(--law-gold); background: radial-gradient(circle, var(--law-gold) 0 34%, #111d26 38%); }
+.law-option input:focus-visible { outline: none; }
+.law-option:hover { border-color: #9c8565; }
+.law-option:has(> input:checked) { border-color: var(--law-gold); background: #383b36; color: #fff3da; }
+.law-option:has(> input:focus-visible) { outline: 1px solid var(--law-gold); outline-offset: 2px; }
+.law-option-current { display: inline-flex; align-items: center; gap: .25rem; color: var(--law-yes); font-size: .72rem; white-space: nowrap; }
 .law-consequence-stack { display: grid; align-content: start; min-inline-size: 0; gap: .42rem; }
 .law-consequence-stack > .explain { padding-inline: .5rem; color: var(--law-muted); }
 .law-party-list li > .explain { display: block; }
+
+@media (forced-colors: active) {
+  .law-option input { appearance: auto; }
+}
 
 .law-proposal {
   display: grid;

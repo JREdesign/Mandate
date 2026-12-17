@@ -29,7 +29,7 @@ import './presidency.css';
 
 export interface LegislationActions {
   state: GameState;
-  onPropose: (lawId: string, value?: number, repeal?: boolean) => void;
+  onPropose: (lawId: string, value?: number, repeal?: boolean, provisions?: Record<string, number>) => void;
   onWithdraw: (billId: string) => void;
   onMeet: (contactId: string) => void;
   onAdvance: (billId: string) => void;

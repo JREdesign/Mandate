@@ -1,5 +1,6 @@
 import { startFinance } from './finance/ledger';
 import { synchronizeManagement } from './management/model';
+import { startInterior } from './interior/model';
 import {
   DiplomaticBloc,
   GameState,
@@ -454,6 +455,6 @@ export function createInitialGameState(
     newsFeed: openingNews,
     unreadNewsCount: 0,
   });
-  return phase === 'playing' ? synchronizeManagement(startFinance(startExchange(initializeEnterprises(state)),
-    playerNationId === '724' && CAMPAIGN_START_DATE === '2027-01-01' ? 'espana-2027' : undefined)) : state;
+  return phase === 'playing' ? synchronizeManagement(startInterior(startFinance(startExchange(initializeEnterprises(state)),
+    playerNationId === '724' && CAMPAIGN_START_DATE === '2027-01-01' ? 'espana-2027' : undefined))) : state;
 }

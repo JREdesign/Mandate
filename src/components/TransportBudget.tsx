@@ -1,7 +1,7 @@
-import { useId, useState } from 'react';
-import { Check, Gauge, Minus, Plus, UsersRound, Wallet } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Gauge, UsersRound, Wallet } from 'lucide-react';
 import { canTakeDirectExecutiveDecision } from '../game/constitution/rules';
-import { budgetLevelLabel, levelLabels, MAX_LEVEL, MIN_LEVEL, transportBudgetLevel, type TransportBudgetPlan } from '../game/transport/budget';
+import { transportBudgetLevel, type TransportBudgetPlan } from '../game/transport/budget';
 import { TRANSPORT_AREAS, transportAreas, type TransportArea } from '../game/transport/catalog';
 import { quoteTransportBudget, setTransportBudget, transportMoney } from '../game/transport/portfolio';
 import type { GameState } from '../game/types';
@@ -10,9 +10,9 @@ import { quantity } from './IndicatorCharts';
 import { LawConsequences, type LawConsequence } from './LawConsequences';
 import type { FinanceUpdate } from './PublicFinance';
 import { TreasuryDialog } from './TreasuryDialog';
+import { BudgetAllocationAmount, BudgetAllocationControl } from './BudgetAllocationControl';
 
 function BudgetDecision({ state, area, update, close }: { state: GameState; area: TransportArea; update?: FinanceUpdate; close: () => void }) {
-  const control = useId();
   const current = transportBudgetLevel(state, area);
   const [level, setLevel] = useState(current);
   const quote = quoteTransportBudget(state, area, level)!;
@@ -40,8 +40,6 @@ function BudgetDecision({ state, area, update, close }: { state: GameState; area
     explanation: publicNotice ? 'La repercusión del anuncio procede de la diferencia de servicio que estima el motor. Los resultados materiales siguen los cierres posteriores.'
       : 'El motor reserva la repercusión propia para cambios relevantes y separa los avisos de presupuesto por un mes.',
   };
-  const step = (direction: number) => setLevel(value => Math.min(MAX_LEVEL, Math.max(MIN_LEVEL, value + direction)));
-  const percent = (value: number) => (value - .5) / MAX_LEVEL * 100;
   return <TreasuryDialog title={definition.name} icon={Wallet} subtitle="Presupuestos · Transporte" closeLabel="Cerrar asignación"
     className="transport-budget-dialog" onClose={close} footer={<>
       <button type="button" className="treasury-action" onClick={close}>Cancelar</button>
@@ -51,27 +49,7 @@ function BudgetDecision({ state, area, update, close }: { state: GameState; area
       }}><Check size={16} aria-hidden="true" />Confirmar financiación</button>
     </>}>
     <p>{definition.scope}</p>
-    <div className="transport-alloc-labels">
-      <span>Vigente <b>{budgetLevelLabel(current)}</b></span>
-      <label htmlFor={control}>Propuesta <b>{budgetLevelLabel(level)}</b></label>
-    </div>
-    <div className="transport-alloc-control">
-      <button type="button" className="treasury-action" aria-label="Reducir financiación" onClick={() => step(-1)} disabled={level === MIN_LEVEL}><Minus size={19} /></button>
-      <div className="transport-alloc-rail">
-        <div className="transport-alloc-segments" aria-hidden="true">
-          {Array.from({ length: MAX_LEVEL }, (_, index) => <i key={index} data-funded={index < level} />)}
-        </div>
-        <div className="transport-alloc-marker" aria-hidden="true" style={{ left: percent(current) + '%' }} />
-        <input id={control} type="range" min={MIN_LEVEL} max={MAX_LEVEL} step={1} value={level}
-          aria-label="Nivel de financiación propuesto" aria-valuetext={budgetLevelLabel(level) + ' · ' + transportMoney(after.planned * 12) + ' al año'}
-          onChange={event => setLevel(event.currentTarget.valueAsNumber)} />
-      </div>
-      <button type="button" className="treasury-action" aria-label="Aumentar financiación" onClick={() => step(1)} disabled={level === MAX_LEVEL}><Plus size={19} /></button>
-    </div>
-    <div className="transport-alloc-scale" aria-hidden="true">{levelLabels.map(label => <span key={label}>{label}</span>)}</div>
-    <p className="transport-caption"><Explain title="Referencia vigente" content={<span className="tooltip-copy">La marca clara indica la asignación que figura en el presupuesto al abrir la ficha.</span>}>
-      │ Financiación vigente
-    </Explain></p>
+    <BudgetAllocationControl current={current} level={level} annual={transportMoney(after.planned * 12)} onChange={setLevel} />
     <dl className="transport-budget-costs">
       <div><dt>Coste anual vigente</dt><dd><Explain title="Coste vigente" content={<span className="tooltip-copy">Doce mensualidades a precios y necesidades actuales.</span>}>{transportMoney(before.planned * 12)}</Explain></dd></div>
       <div><dt>Coste anual propuesto</dt><dd><Explain title="Coste de la asignación propuesta" content={<span className="tooltip-copy">Plan anual de esta partida. La capacidad estimada permite ejecutar {transportMoney(after.executable * 12)} al ritmo actual.</span>}>{transportMoney(after.planned * 12)}</Explain></dd></div>
@@ -101,9 +79,9 @@ export function TransportBudget({ state, plan, update, initialArea }: { state: G
         const definition = TRANSPORT_AREAS[line.id];
         return <li key={line.id}>
           <div><strong>{definition.name}</strong><small>{definition.scope}</small></div>
-          <Explain title="Asignación anual de gestión" content={<span className="tooltip-copy">Asignación de la cartera a precios y necesidades actuales. Ejecución estimada de {transportMoney(line.executable * 12)} al año con capacidad y suministros actuales.</span>}>
-            <b>{transportMoney(line.planned * 12)}</b><small>{budgetLevelLabel(line.level)}</small>
-          </Explain>
+          <BudgetAllocationAmount level={line.level} annual={transportMoney(line.planned * 12)} explanation={
+            <>Asignación de la cartera a precios y necesidades actuales. Ejecución estimada de {transportMoney(line.executable * 12)} al año con capacidad y suministros actuales.</>
+          } />
           <button type="button" className="treasury-action" aria-label={'Ajustar ' + definition.name} aria-haspopup="dialog" onClick={() => setArea(line.id)}>Ajustar</button>
         </li>;
       })}

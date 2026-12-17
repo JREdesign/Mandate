@@ -3,6 +3,7 @@ import { billValue } from '../policies';
 import type { BillText, GameState } from '../types';
 import type { ArticleId, Provisions } from './catalog';
 import type { CompatibilityIssue } from './validation';
+import { EMERGENCY_EXTENSION } from '../interior/laws';
 
 type Rule = { articles: ArticleId[]; compatible: (p: Provisions, value: number) => boolean; message: string };
 
@@ -31,9 +32,37 @@ const CHECKS: Partial<Record<string, Rule>> = {
     articles: ['religion'], compatible: (p, value) => p.religion !== 'prohibida' ? p.religion !== 'garantizada' || value !== 2 : value === 0,
     message: 'La enseñanza confesional propuesta es incompatible con la libertad religiosa vigente.',
   },
+  'controles-identidad': {
+    articles: ['garantias-judiciales'], compatible: (p, value) => p['garantias-judiciales'] !== 'plenas' || value < 2,
+    message: 'Los controles generalizados requieren un marco judicial que los permita.',
+  },
+  'camaras-publicas': {
+    articles: ['privacidad'], compatible: (p, value) => p.privacidad !== 'protegida' || value <= 90_000,
+    message: 'El objetivo supera el límite de vigilancia en espacios públicos con la protección de privacidad vigente.',
+  },
+  'seguridad-ciudadana': {
+    articles: ['garantias-judiciales'], compatible: (p, value) => p['garantias-judiciales'] !== 'plenas' || value < 2,
+    message: 'Las facultades reforzadas propuestas exceden las garantías judiciales vigentes.',
+  },
+  manifestaciones: {
+    articles: ['expresion', 'asociacion'], compatible: (p, value) => (p.expresion !== 'garantizada' && p.asociacion !== 'garantizada') || value < 2,
+    message: 'La autorización previa contradice la protección constitucional de la expresión y la asociación.',
+  },
+  'acceso-internet': {
+    articles: ['expresion', 'privacidad'], compatible: (p, value) => p.expresion !== 'garantizada' || value < 2,
+    message: 'El bloqueo generalizado contradice la libertad de expresión vigente.',
+  },
+  extranjeria: {
+    articles: ['circulacion'], compatible: (p, value) => p.circulacion !== 'garantizada' || value < 2,
+    message: 'La variante restringe también la movilidad protegida por la Constitución.',
+  },
 };
 
 export function constitutionalLawConflict(state: GameState, text: BillText): CompatibilityIssue | undefined {
+  if (text.lawId === 'estupefacientes' && Object.values(text.provisions ?? {}).includes(2)
+    && state.constitution.provisions['libertad-empresa'] === 'prohibida') {
+    return { articles: ['libertad-empresa'], message: 'El mercado privado regulado requiere un marco constitucional que permita la actividad empresarial.' };
+  }
   const rule = CHECKS[text.lawId];
   if (rule && !rule.compatible(state.constitution.provisions, billValue(text))) return { articles: rule.articles, message: rule.message };
 }
@@ -41,6 +70,8 @@ export function constitutionalLawConflict(state: GameState, text: BillText): Com
 export function ordinaryLawRoute(state: GameState, lawId: string): 'parlamento' | 'ejecutiva' {
   const power = state.constitution.provisions['poder-legislativo'];
   const law = LAW_BY_ID[lawId];
+  if (law?.administrative) return 'ejecutiva';
+  if (lawId === EMERGENCY_EXTENSION && state.constitution.provisions['poderes-extraordinarios'] === 'controlados') return 'parlamento';
   return power === 'pleno' || power === 'compartido' && (law?.budgetAdjustment || law?.affectsRevenue || law?.parliamentaryReservation || CHECKS[lawId])
     ? 'parlamento' : 'ejecutiva';
 }

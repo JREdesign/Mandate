@@ -31,6 +31,11 @@ import { distributeExpansion, inventoryPosition, ordinaryInventory } from './tra
 import { TRANSPORT_INVENTORIES, type AggregateTransportWork, type TransportInventory, type TransportInventoryId } from './transport/catalog';
 import { SPAIN_PROVINCIAL_CAPITALS } from './spainCities';
 import { SPAIN_REGION_PROFILES } from './regionProfiles';
+import { CAPITAL_LOCATIONS } from './capitalLocations';
+import { distributeInteriorExpansion, interiorInventory, interiorInventoryPosition } from './interior/inventory';
+import { INTERIOR_INFRASTRUCTURES, interiorProfile, type InteriorInventoryId } from './interior/profile';
+import { prepareInteriorIncident } from './interior/emergency';
+import { startInterior } from './interior/model';
 
 type Action = 'construir' | 'ampliar' | 'modernizar' | 'rehabilitar' | 'desmantelar';
 export type SiteKind = 'eolica' | 'fotovoltaica' | 'ciclo' | 'hidraulica' | 'mina' | 'cantera';
@@ -75,14 +80,16 @@ interface ProjectBase {
 }
 type ConstructionAsset = { ministry: 'industria'; site: Facility }
   | { ministry: 'transporte'; asset: TransportAsset; aggregate?: never }
-  | { ministry: 'transporte'; aggregate: AggregateTransportWork; asset?: never };
+  | { ministry: 'transporte'; aggregate: AggregateTransportWork; asset?: never }
+  | { ministry: 'interior'; aggregate: { id: InteriorInventoryId; allocations: AggregateTransportWork['allocations'] }; asset?: never };
 export type ConstructionProject = ProjectBase & ConstructionAsset;
+export type AggregateInventoryId = TransportInventoryId | InteriorInventoryId;
 
 export interface ConstructionState {
   sequence: number;
   lastMonth?: string;
   projects: ConstructionProject[];
-  goals?: TransportInventory;
+  goals?: TransportInventory & Partial<Record<InteriorInventoryId, number>>;
   transport?: Record<string, TransportAsset | null>;
   operations?: { id: string; date: string; status: string }[];
   annual?: { date: string; roadKm: number; railKm: number; portCapacity: number; airportCapacity: number;
@@ -92,7 +99,7 @@ export interface ConstructionState {
 export type ConstructionProposal = { kind: SiteKind; capacity: number; regionId: string; location: Location; depositId?: string }
   | { action: Exclude<Action, 'construir'>; targetId: string }
   | { transportKind: TransportKind; points: TransportPoint[]; capacity: number }
-  | { aggregate: TransportInventoryId; target: number }
+  | { aggregate: AggregateInventoryId; target: number }
   | { action: Exclude<Action, 'construir'>; transportId: string };
 
 const isOpen = isOpenProject;
@@ -189,28 +196,36 @@ const SPAIN_COASTAL_REGIONS = new Set([
   'ES-ISLAS_CANARIAS', 'ES-PAIS_VASCO', 'ES-PRINCIPADO_DE_ASTU', 'ES-REGION_DE_MURCIA', 'ES-CE', 'ES-ML',
 ]);
 
-export function aggregateConstructionQuote(state: GameState, id: TransportInventoryId, target: number): {
+export function aggregateConstructionQuote(state: GameState, id: AggregateInventoryId, target: number, geography?: TransportGeography): {
   project?: ConstructionProject; remaining?: number; error?: string;
 } {
-  const definition = TRANSPORT_INVENTORIES[id];
-  if (!definition || state.playerNationId !== '724' || !state.territorialEconomy || !Number.isSafeInteger(target))
+  const interiorId = Object.hasOwn(INTERIOR_INFRASTRUCTURES, id) ? id as InteriorInventoryId : undefined;
+  const transportId = interiorId ? undefined : id as TransportInventoryId;
+  const definition = interiorId ? INTERIOR_INFRASTRUCTURES[interiorId] : TRANSPORT_INVENTORIES[transportId!];
+  if (!definition || !(interiorId ? interiorProfile(state.playerNationId) : state.playerNationId === '724')
+    || !state.territorialEconomy || !Number.isSafeInteger(target) || (interiorId && target > 10_000))
     return { error: 'Introduce un objetivo entero para una red disponible.', project: undefined };
-  const stock = ordinaryInventory(state);
-  const { existing, committed } = inventoryPosition(state, id, stock);
+  const transportStock = transportId ? ordinaryInventory(state) : {};
+  const interiorStock = interiorId ? interiorInventory(state) : {};
+  const { existing, committed } = interiorId ? interiorInventoryPosition(state, interiorId, interiorStock, geography)
+    : inventoryPosition(state, transportId!, transportStock);
   if (target < existing) return { error: 'El objetivo no puede retirar infraestructura que ya está en servicio.', project: undefined };
   const amount = Math.max(0, target - existing - committed);
   if (!amount) return { remaining: 0, project: undefined };
-  const allocations = distributeExpansion(state, id, amount, stock, regionId => constructionControl(state, { regionId }));
+  const allocations = interiorId ? distributeInteriorExpansion(state, interiorId, amount, interiorStock, geography)
+    : distributeExpansion(state, transportId!, amount, transportStock, regionId => constructionControl(state, { regionId }));
   if (!allocations.length) return { error: 'No hay regiones disponibles con capacidad de construcción para esta ampliación.', project: undefined };
   const largest = allocations.reduce((a, b) => a.amount > b.amount ? a : b);
-  const aggregate = { id, allocations };
   const work = Math.ceil(amount * definition.work);
   const crew = Math.ceil(Math.sqrt(work) * 2.3);
   const months = Math.max(3, Math.ceil(work / crew));
   const cost = amount * definition.cost / 1_000;
   const seat = SPAIN_PROVINCIAL_CAPITALS.find(city => city[2] === SPAIN_REGION_PROFILES[largest.regionId]?.seat);
+  const national = CAPITAL_LOCATIONS.find(([nationId]) => nationId === state.playerNationId);
   const project = draftProject(state, { name: definition.name + ' · ampliación nacional', regionId: largest.regionId,
-    location: { lon: seat?.[4] ?? -3.70, lat: seat?.[5] ?? 40.41 }, action: 'construir', ministry: 'transporte', aggregate }, cost, months, crew);
+    location: { lon: seat?.[4] ?? (interiorId && national ? national[3] : -3.70), lat: seat?.[5] ?? (interiorId && national ? national[4] : 40.41) }, action: 'construir',
+    ...(interiorId ? { ministry: 'interior' as const, aggregate: { id: interiorId, allocations } }
+      : { ministry: 'transporte' as const, aggregate: { id: transportId!, allocations } }) }, cost, months, crew);
   return { remaining: amount, project };
 }
 
@@ -270,7 +285,7 @@ function draftIndustryProject(state: GameState, proposal: Extract<ConstructionPr
 
 function prepareConstruction(state: GameState, proposal: ConstructionProposal, geography?: TransportGeography, companyId?: string) {
   if ('aggregate' in proposal) return companyId ? { project: undefined, error: 'Esta actuación corresponde a la Administración.' }
-    : aggregateConstructionQuote(state, proposal.aggregate, proposal.target);
+    : aggregateConstructionQuote(state, proposal.aggregate, proposal.target, geography);
   if ('transportKind' in proposal || 'transportId' in proposal) return draftTransportProject(state, proposal, geography);
   const project = draftIndustryProject(state, proposal);
   if (project?.ministry === 'industria' && companyId) {
@@ -287,7 +302,7 @@ export function evaluateConstruction(state: GameState, proposal: ConstructionPro
   const draft = prepareConstruction(state, proposal, geography, companyId);
   if (!draft.project) return { error: draft.error, project: undefined };
   const project = draft.project;
-  const work = estimateConstructionWork(state, project);
+  const work = estimateConstructionWork(state, project, geography);
   project.due = workDue(state.currentDate, 1, work.rate);
   const figures = state.territorialEconomy && latestEconomy(state.territorialEconomy).regions;
   const industrial = state.territorialEconomy?.resources?.current.facilities;
@@ -302,7 +317,9 @@ export function evaluateConstruction(state: GameState, proposal: ConstructionPro
   ]).filter(([, delta]) => Math.abs(delta as number) >= .0005)) as Record<string, number> : undefined;
   const upkeep = project.ministry === 'transporte' && project.action === 'construir'
     ? project.aggregate ? { annualMaintenance: project.cost * TRANSPORT_INVENTORIES[project.aggregate.id].maintenance, annualOperation: 0 }
-      : { annualMaintenance: project.cost * .018, annualOperation: project.cost * .007 } : undefined;
+      : { annualMaintenance: project.cost * .018, annualOperation: project.cost * .007 }
+    : project.ministry === 'interior' ? { annualMaintenance: project.cost * INTERIOR_INFRASTRUCTURES[project.aggregate.id].maintenance,
+      annualOperation: project.cost * INTERIOR_INFRASTRUCTURES[project.aggregate.id].operation } : undefined;
   return { project, work, demand, accessDelta, inputs: projectInputs(project), upkeep, error: undefined };
 }
 
@@ -322,7 +339,7 @@ export function proposeConstruction(state: GameState, proposal: ConstructionProp
   const goal = 'aggregate' in proposal && !error ? { ...construction.goals, [proposal.aggregate]: proposal.target } : construction.goals;
   if (!project) return goal !== construction.goals && 'aggregate' in proposal && goal?.[proposal.aggregate] !== construction.goals?.[proposal.aggregate]
     ? { ...state, construction: { ...construction, goals: goal } } : state;
-  project.due = workDue(state.currentDate, 1, estimateConstructionWork(state, project).rate);
+  project.due = workDue(state.currentDate, 1, estimateConstructionWork(state, project, geography).rate);
   return announceConstruction({
     ...recordCommitment(state, project, 'compromiso'),
     construction: { ...construction, ...(goal && { goals: goal }), sequence: construction.sequence + 1, projects: [...construction.projects, project] },
@@ -393,7 +410,7 @@ export function setConstructionStatus(state: GameState, id: string, status: 'pla
   const changed = { ...project, status, due: undefined, delays: [], history: [...project.history, { date: state.currentDate, status }] };
   const next = status === 'cancelado' ? recordCommitment(state, project, 'liberación') : state;
   return assessOperation({ ...next, construction: { ...construction, projects: construction.projects.map(item => item.id === id ? changed : item) } },
-    {kind:'project',id},project.name,status,project.ministry==='transporte'?'transporte':'industria');
+    {kind:'project',id},project.name,status,project.ministry==='transporte'?'transporte':project.ministry==='interior'?'seguridad':'industria');
 }
 
 export function advanceConstructionMonth(state: GameState, plan = planConstructionMonth(state)): GameState {
@@ -481,15 +498,15 @@ export function advanceConstructionMonth(state: GameState, plan = planConstructi
     territorialEconomy: { ...economy, resources: profile ? reconcileResourceFacilities(next, profile) : next } }, payments);
 }
 
-export function advanceEconomyAndConstruction(state: GameState) {
+export function advanceEconomyAndConstruction(state: GameState, geography?: TransportGeography) {
   if ((!state.construction && !state.enterprises) || !state.currentDate.endsWith('-01') ||
     !state.territorialEconomy || state.territorialEconomy.lastProcessedDate >= state.currentDate) return advanceTerritorialDay(state);
-  const prepared = planPrivateSiteWork(evolveWorld(startExchange(state)));
+  const prepared = planPrivateSiteWork(evolveWorld(startExchange(prepareInteriorIncident(startInterior(state), geography))));
   const exchange = planExchange(prepared);
-  const plan = planConstructionMonth(prepared);
+  const plan = planConstructionMonth(prepared, undefined, geography);
   const businesses = planBusinessMonth(prepared, plan.pools);
   constructionDemand(prepared,exchange.context,plan.requests);
   const produced = advanceTerritorialDay(prepared, [...exchange.extra, ...plan.orders, ...businesses.orders], exchange.context);
   const economy = settleExchange(produced, exchange);
-  return closeFinance(marketReactions(recordExchange(closeBusinessMonth(advanceConstructionMonth(economy, plan), prepared, businesses),prepared)));
+  return closeFinance(marketReactions(recordExchange(closeBusinessMonth(advanceConstructionMonth(economy, plan), prepared, businesses),prepared)), geography);
 }

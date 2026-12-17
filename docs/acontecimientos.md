@@ -34,6 +34,8 @@ Las dos primeras filas comparten además un intervalo de tres meses entre suceso
 
 El perfil de [recursos](recursos-energia-medioambiente.md) combina el catálogo y los cambios de campaña por identificador, sin modificar los datos para las partidas posteriores. El hallazgo arqueológico permite que crezca la demanda con las plazas disponibles. Una obra de acceso o una ampliación de alojamiento pueden cambiar su aprovechamiento.
 
+El cierre mensual puede iniciar una emergencia de Interior vinculada a un territorio. La semilla, el plazo desde la anterior y la cobertura operativa condicionan la aparición y los daños. La demografía y la economía reciben las consecuencias en su periodo. El expediente conserva su enlace en la crónica y puede habilitar una declaración extraordinaria si el marco constitucional y la gravedad lo permiten. [Emergencias](interior.md#seguridad-migración-y-capacidad-efectiva)
+
 ## Catálogo internacional
 
 La interrupción selecciona un proveedor con compras observadas. Las demás clases sortean mercados extranjeros con población superior a tres millones en el escenario. Se enlaza el país y se emplean los mismos [agregados económicos](comercio-y-economia-mundial.md) que en un mes ordinario.
