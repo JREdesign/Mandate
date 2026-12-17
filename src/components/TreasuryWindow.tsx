@@ -46,7 +46,7 @@ export function TreasuryWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
   const [historyLawId, setHistoryLawId] = useState<string>();
   const { finance, currentDate, civic, constitution, politics, territorialEconomy, nations, construction, enterprises, exchange } = state;
   const overview = useMemo(() => treasuryOverview(state),
-    [finance, currentDate, civic, constitution, politics, territorialEconomy, nations, construction, enterprises, exchange, state.phase, state.playerNationId]);
+    [finance, currentDate, civic, constitution, politics, territorialEconomy, nations, construction, enterprises, exchange, state.phase, state.playerNationId, state.territorialManagement, state.regionControllers, state.transport, state.interior, state.justice]);
   const { minister, office } = ministerIdentity(state, 'hacienda');
 
   useEffect(() => {

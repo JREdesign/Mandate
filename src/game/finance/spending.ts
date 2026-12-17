@@ -1,3 +1,4 @@
+import { addMonths } from '../calendar';
 import { latestResources } from '../resources/history';
 import { LAW_BY_ID } from '../civicData';
 import { projectRegionShares } from '../constructionWork';
@@ -15,7 +16,7 @@ import { MINISTRY_PROFILES } from '../ministrySections';
 import { clamp, currentValue, policyEffects, sum } from '../policies';
 import { ministryManagement } from '../policyExecution';
 import { usdPerEuro } from '../exchange/profiles';
-import { territorialBudget, territorialPostings, type RegionalBudget, type TerritorialBudgetLines } from '../territory/budget';
+import { territorialBudget, territorialPostings, type RegionalBudget, type ServiceBudgetLine, type TerritorialBudgetLines } from '../territory/budget';
 import { isTerritorialService, territorialServiceIds, territorialServices, type TerritorialService } from '../territory/orders';
 import type { TransportGeography } from '../transportGeography';
 import type { GameState } from '../types';
@@ -56,6 +57,8 @@ interface MinistryPlan {
   effectiveness: number;
   monthly: number;
   reference: number;
+  /** Common administrative service lines. New detailed portfolios expose these once. */
+  serviceLines?: readonly (ServiceBudgetLine & { id: string })[];
   transport?: TransportBudgetPlan;
   interior?: InteriorBudgetPlan;
   justice?: JusticeBudgetPlan;
@@ -106,7 +109,7 @@ export function ministryPlans(s: GameState, transportDraft?: TransportLevels, cl
       delete fixed.Mantenimiento;
       Object.assign(fixed, transport.minimum);
       return [id, { fixed, funding, service: transport.adjustable, discretionary, executed: transport.execution + transport.minimum['Servicios regulados'],
-        effectiveness, monthly: fixed.Personal + fixed.Administración + transport.planned, reference: transport.reference, transport }];
+        effectiveness, monthly: fixed.Personal + fixed.Administración + transport.planned, reference: transport.reference, serviceLines: transport.lines, transport }];
     }
     if (id === 'interior') {
       const interior = interiorBudgetPlan(s, { services, protectedServices: Math.max(0, services * .38 + (adjustment[id] ?? 0)),
@@ -114,7 +117,7 @@ export function ministryPlans(s: GameState, transportDraft?: TransportLevels, cl
       if (interior) {
         Object.assign(fixed, interior.requirements);
         return [id, { fixed, funding, service: interior.adjustable, discretionary, executed: interior.execution,
-          effectiveness, monthly: total(fixed) + interior.adjustable, reference: interior.reference, interior }];
+          effectiveness, monthly: total(fixed) + interior.adjustable, reference: interior.reference, serviceLines: interior.lines, interior }];
       }
     }
     if (id === 'justicia') {
@@ -123,7 +126,7 @@ export function ministryPlans(s: GameState, transportDraft?: TransportLevels, cl
       if (justice) {
         Object.assign(fixed, justice.requirements);
         return [id, { fixed, funding, service: justice.adjustable, discretionary, executed: justice.executed,
-          effectiveness, monthly: total(fixed) + justice.adjustable, reference: justice.reference, justice }];
+          effectiveness, monthly: total(fixed) + justice.adjustable, reference: justice.reference, serviceLines: justice.lines, justice }];
       }
     }
     const executed = Math.min(service,ceiling);
@@ -136,10 +139,35 @@ export function territorialBudgetLines(plans: ReturnType<typeof ministryPlans>):
   return Object.fromEntries(territorialServiceIds.flatMap(service => {
     const { ministry, area } = territorialServices[service];
     const plan = plans[ministry];
-    const lines = plan.transport?.lines ?? plan.interior?.lines ?? plan.justice?.lines;
-    const line = lines?.find(row => row.id === area);
+    const line = plan?.serviceLines?.find(row => row.id === area);
     return line ? [[service, line]] : [];
   }));
+}
+
+/**
+ * Additional purchases at today's prices, capacity and regional needs, for each
+ * remaining monthly close. No future cash or execution is guaranteed. Ordinary
+ * expenditure (including redistributions) is already in the portfolio plan.
+ */
+export function territorialExtraForecast(s: GameState, months: number, plans = ministryPlans(s),
+  geography?: TransportGeography): Amounts {
+  const result: Amounts = {};
+  const orders = s.territorialManagement?.reinforcements ?? [];
+  if (months <= 0 || !orders.some(order => order.mode === 'adicional')) return result;
+  const lines = territorialBudgetLines(plans);
+  const first = s.currentDate.slice(0, 7) + '-01';
+  const services = new Set(orders.filter(order => order.mode === 'adicional').map(order => order.service));
+  for (let month = 1; month <= months; month++) {
+    const date = addMonths(first, month);
+    for (const service of services) {
+      const line = lines[service];
+      if (!line || !orders.some(order => order.service === service && order.mode === 'adicional'
+        && order.startsOn <= date && (!order.expiresOn || date < order.expiresOn))) continue;
+      const amount = sum(territorialBudget(s, service, line, date, geography).map(row => row.extra));
+      if (amount > 0) increment(result, territorialServices[service].ministry, amount);
+    }
+  }
+  return result;
 }
 
 export function spendingSchedule(s: GameState, geography?: TransportGeography) {
@@ -153,7 +181,7 @@ export function spendingSchedule(s: GameState, geography?: TransportGeography) {
     const plan = plans[ministry];
     planned[ministry] = plan.monthly;
     for (const [item, amount] of Object.entries(plan.fixed)) lines.push({ ministry, item, amount: Number(amount), kind:'gasto' });
-    const allocations = plan.transport?.lines ?? plan.interior?.lines ?? plan.justice?.lines;
+    const allocations = plan.serviceLines;
     if (allocations) {
       for (const line of allocations) {
         const service = `${ministry}/${line.id}`;

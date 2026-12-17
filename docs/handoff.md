@@ -54,6 +54,10 @@ D-162 aplica la rejilla con retratos al pie del Resumen de Hacienda, Transporte,
 
 Sobre `fbed02b`, la ampliación D-163 conserva la gestión automática y añade obras con ámbito regional, prioridad por servicio y refuerzos con previsión y pago efectivo. El acceso desde regiones, mapa y presupuestos abre el mismo expediente. Se reutilizan Hacienda, obras, inventarios, iniciativas y retención existentes. [Funcionamiento, verificaciones y límites](gestion-territorial.md). No se implementaron autoridades autonómicas ni se adelantaron nuevos casos o patrimonio.
 
+## Consolidación — D-164
+
+Jorge confirma que toda nueva cartera especializada debe incorporar desde el primer encargo la gestión territorial de sus servicios, dotaciones e instalaciones compatibles. El contrato común queda en AGENTS.md y [gestión territorial](gestion-territorial.md#incorporar-una-nueva-cartera-o-servicio). Se corrigen la previsión de refuerzos, la atribución regional ordinaria y la consulta nacional de conservación. Se añadieron regresiones; revisión estática sobre `55f795d`, sin poder clonar ni ejecutar build, suite o navegador en el entorno de ChatGPT. Repetir las comprobaciones sobre el nuevo HEAD antes de cerrar esta fase. No se adelantaron Sanidad, patrimonio ni competencias autonómicas.
+
 ## Próximas etapas — Expedientes y dimensión personal del poder
 
 La cartera de Justicia y los ajustes de capas y personas vinculadas ya estaban incorporados en `fbed02b`, la base de D-163. No reutilizar como estado vigente los encargos anteriores a ese commit; contrastar siempre con el árbol local y GitHub.

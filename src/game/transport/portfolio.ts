@@ -1,7 +1,7 @@
 import { addMonths } from '../calendar';
 import { TAX_BASES } from '../finance/catalog';
 import { consolidate } from '../finance/ledger';
-import { commitments, ministryPlans } from '../finance/spending';
+import { commitments, ministryPlans, territorialExtraForecast } from '../finance/spending';
 import type { Amounts, Period } from '../finance/types';
 import type { MinisterAdvice } from '../finance/treasuryAdvice';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
@@ -83,13 +83,15 @@ export type TransportAdviceTarget = { tab: 'presupuestos'; area?: TransportArea 
 export function transportOverview(state: GameState) {
   const f = state.finance!;
   const year = state.currentDate.slice(0, 4);
-  const plan = ministryPlans(state).transporte;
+  const plans = ministryPlans(state);
+  const plan = plans.transporte;
   const plannedRows: Amounts = { ...plan.fixed };
   for (const line of plan.transport?.lines ?? []) plannedRows[TRANSPORT_AREAS[line.id].name] = line.planned;
   const closed = f.monthly.filter(period => period.date.startsWith(year));
   const current = transportPeriod(consolidate([...closed, f.current])!);
   const currentReceipts: Amounts = transportReceipts(state)?.amount ?? {};
   const upcoming = 12 - closed.length;
+  const territorialExtra = territorialExtraForecast(state, upcoming, plans).transporte ?? 0;
   const recent = f.monthly.slice(-3).map(transportPeriod);
   const workRate = recent.length === 3 ? sum(recent.map(period => period.lines.Obras ?? 0)) / 3 : undefined;
   const committed = commitments(state).transporte ?? 0;
@@ -125,7 +127,7 @@ export function transportOverview(state: GameState) {
     history: { monthly: f.monthly.map(transportPeriod), annual: f.annual.map(transportPeriod) },
     forecast: upcoming ? { income: current.income + sum(Object.values(currentReceipts)) * upcoming,
       expense: current.expense + (plan.monthly - plan.service + (plan.transport?.execution ?? plan.service)) * upcoming
-        + Math.min(committed, (workRate ?? 0) * upcoming), workRate } : undefined,
+        + Math.min(committed, (workRate ?? 0) * upcoming) + territorialExtra, workRate, territorialExtra } : undefined,
     incomeLabels: Object.fromEntries(Object.keys(currentReceipts).map(id => [id, TAX_BASES[id]])),
   };
 }

@@ -3,7 +3,7 @@ import { planExchange, settleExchange } from '../exchange/trade';
 import type { GameState } from '../types';
 import { inheritedFinanceYear } from './history';
 import { consolidate, total } from './ledger';
-import { commitments, ministryPlans } from './spending';
+import { commitments, ministryPlans, territorialExtraForecast } from './spending';
 import { householdAccounts } from './taxes';
 import type { Finance } from './types';
 
@@ -51,13 +51,15 @@ export function reports(s: GameState) {
   const remainingMonths = 12 - ytd.months;
   const averageIncome = recent ? recent.income / recent.months : undefined;
   const estimatedIncome = averageIncome === undefined ? undefined : averageIncome * remainingMonths;
-  const estimatedExpense = ordinary * remainingMonths;
+  const territorialExtra = total(territorialExtraForecast(s, remainingMonths, plans));
+  const estimatedExpense = ordinary * remainingMonths + territorialExtra;
   const expectedIncome = estimatedIncome === undefined ? undefined : ytd.income + estimatedIncome;
   const expectedExpense = ytd.expense + estimatedExpense;
   const forecast = {
     year, remainingMonths, incomeSampleMonths: recent?.months ?? 0,
     income: { recorded: ytd.income, monthly: averageIncome, estimated: estimatedIncome, total: expectedIncome },
-    expense: { recorded: ytd.expense, monthly: ordinary, estimated: estimatedExpense, total: expectedExpense },
+    expense: { recorded: ytd.expense, monthly: remainingMonths > 0 ? estimatedExpense / remainingMonths : ordinary,
+      estimated: estimatedExpense, total: expectedExpense, territorialExtra },
     balance: expectedIncome === undefined ? undefined : expectedIncome - expectedExpense,
   };
   return { latest:f.monthly.at(-1), ytd, previous:f.annual.at(-1), recent, forecast,

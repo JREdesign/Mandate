@@ -83,7 +83,7 @@ export function TransportOverview({ overview, date, onAdvice, onAction, onLaw }:
       <dl className="transport-budget-costs">
         <div><dt>Comprometido en obras</dt><dd><Explain title="Compromisos de obra" content={<span className="tooltip-copy">Presupuesto menos avance ya desembolsado para las obras abiertas de Transporte.</span>}>{transportMoney(overview.committed)}</Explain></dd></div>
         <div><dt>Ingresos al cierre</dt><dd>{f ? <Explain title="Previsión de ingresos" content={<span className="tooltip-copy">Registro del año más {overview.upcoming} mensualidades con los tipos y bases vigentes.</span>}>{transportMoney(f.income)}</Explain> : '—'}</dd></div>
-        <div><dt>Gasto al cierre</dt><dd>{f ? <Explain title="Previsión de gasto" content={<span className="tooltip-copy">Devengado del año más los servicios ejecutables y las obligaciones de los meses restantes.
+        <div><dt>Gasto al cierre</dt><dd>{f ? <Explain title="Previsión de gasto" content={<span className="tooltip-copy">Devengado del año más los servicios ejecutables y las obligaciones de los meses restantes. Refuerzos adicionales: hasta {transportMoney(f.territorialExtra)} según vigencia y capacidad actual, sujetos a caja.
           {f.workRate === undefined ? ' El ritmo futuro de obras se incorpora tras tres cierres.' : ` El ritmo de obra de los últimos tres cierres es de ${transportMoney(f.workRate)} al mes, limitado por el compromiso pendiente.`}
         </span>}>{transportMoney(f.expense)}</Explain> : '—'}</dd></div>
       </dl>

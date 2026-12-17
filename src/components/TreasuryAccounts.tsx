@@ -33,7 +33,7 @@ export function TreasuryForecast({ forecast }: { forecast: Forecast }) {
               <span className="treasury-tooltip-row">Total previsto <b>{exactUsd(values.total!)}</b></span>
               <span className="tooltip-copy">{id === 'income'
                 ? `La media de ${incomeSampleMonths} ${incomeSampleMonths === 1 ? 'cierre reciente' : 'cierres recientes'} aporta ${exactUsd(values.monthly!)} por mes sin cierre.`
-                : `El plan ordinario vigente aporta ${exactUsd(values.monthly!)} por mes sin cierre. Incluye los intereses al ritmo actual. El gasto extraordinario se incorpora cuando se registra.`}</span>
+                : `El plan vigente y los refuerzos territoriales adicionales estiman ${exactUsd(values.monthly!)} de media por mes sin cierre. Incluye los intereses al ritmo actual y hasta ${exactUsd(expense.territorialExtra)} de refuerzos según vigencia y capacidad actual, sujetos a caja. Los demás gastos extraordinarios se incorporan al registrarse.`}</span>
               <span className="tooltip-copy">El mes abierto cuenta entre los meses pendientes. Lo que ya se ha registrado en él forma parte del primer importe.</span>
             </>}
           </>}>

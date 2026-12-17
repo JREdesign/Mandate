@@ -58,7 +58,7 @@ export function TransportWindow({ focusLawId, onFinanceAction, onScheduleMeeting
   const tabsStart = useRef<HTMLDivElement>(null);
   const { minister, office } = ministerIdentity(state, 'transporte');
   const overview = useMemo(() => transportOverview(state), [state.finance, state.construction, state.transport, state.territorialEconomy,
-    state.civic, state.currentDate, state.nations, state.enterprises, state.exchange]);
+    state.civic, state.currentDate, state.nations, state.enterprises, state.exchange, state.territorialManagement, state.regionControllers, state.interior, state.justice]);
   function show(next: Tab, target?: TransportAdviceTarget) {
     if (scroll.current && tabsStart.current && scroll.current.scrollTop > tabsStart.current.offsetTop)
       scroll.current.scrollTop = tabsStart.current.offsetTop;

@@ -50,8 +50,21 @@ function regulationValue(id: TransportLawId, value: number) {
   return value;
 }
 
-/** Bounded service indices. Use effective funding and rules; drafts can supply targets without writing state. */
-export function transportServices(state: GameState, transport = transportState(state), regulations = transport.regulation) {
+/** Ordinary condition is the fallback for regions without an override, not the national result. */
+export function nationalTransportCondition(state: GameState, transport = transportState(state)): Conditions {
+  if (!Object.keys(transport.regionalCondition ?? {}).length) return transport.condition;
+  const km = Object.entries(regionalNetworkKm(state));
+  const average = (mode: keyof Conditions) => {
+    const total = sum(km.map(([, local]) => local[mode]));
+    return total ? sum(km.map(([id, local]) => local[mode] *
+      (transport.regionalCondition?.[id] ?? transport.condition)[mode])) / total : transport.condition[mode];
+  };
+  return { road: average('road'), rail: average('rail') };
+}
+
+/** Bounded service indices. Default to the national aggregate; explicit snapshots may represent a local region or a draft. */
+export function transportServices(state: GameState,
+  transport = { ...transportState(state), condition: nationalTransportCondition(state) }, regulations = transport.regulation) {
   const baseline = (id: TransportLawId) => regulationValue(id, transportOpening(state.playerNationId, id));
   const delta = (id: Regulation) => (regulations[id] ?? baseline(id)) - baseline(id);
   const service = (id: TransportArea) => transport.effective[id] ?? 1;
@@ -141,12 +154,7 @@ export function closeTransportServices(state: GameState, plan: TransportBudgetPl
   const hasLocalConditions = Object.keys(regionalCondition).length > 0;
   const { regionalCondition: previousLocal, ...ordinary } = prior;
   const material = { ...ordinary, effective, condition, regulation, ...(hasLocalConditions && { regionalCondition }) };
-  const km = hasLocalConditions ? Object.entries(regionalNetworkKm(state)) : [];
-  const average = (mode: keyof Conditions) => {
-    const total = sum(km.map(([, local]) => local[mode]));
-    return total ? sum(km.map(([id, local]) => local[mode] * (regionalCondition[id] ?? condition)[mode])) / total : condition[mode];
-  };
-  const national = { road: average('road'), rail: average('rail') };
+  const national = nationalTransportCondition(state, material);
   const measured = transportServices(state, { ...material, condition: national });
   const monthly = recordMonth(prior.monthly, { date, quality: measured.quality, safety: measured.safety, access: measured.access, condition: national });
   const annual = date.endsWith('-01-01') ? retainAnnual([...prior.annual, {
@@ -174,7 +182,8 @@ export function transportAccessChanges(state: GameState) {
   const economy = state.territorialEconomy;
   if (!economy || state.playerNationId !== '724') return {};
   const transport = transportState(state);
-  const national = transportServices(state, transport);
+  // Regions without an override retain ordinary conservation, not the national weighted aggregate.
+  const ordinaryServices = transportServices(state, transport);
   const stock = ordinaryInventory(state);
   const initial = openingInventory(state);
   const figures = latestEconomy(economy);
@@ -185,7 +194,7 @@ export function transportAccessChanges(state: GameState) {
   const sea = new Set(network.filter(asset => asset.status === 'operativa' && isPort(asset.kind)).map(asset => asset.points[0].regionId));
   return Object.fromEntries(Object.entries(figures.regions).map(([id, f]) => {
     const local = transport.regionalCondition?.[id];
-    const effects = local ? transportServices(state, { ...transport, condition: local }) : national;
+    const effects = local ? transportServices(state, { ...transport, condition: local }) : ordinaryServices;
     const urban = clamp(.25 + Math.log1p(regionDensity(id, f.population) / 80) * .45, .25, 1);
     const roads = ratio(id, 'red-secundaria', 500);
     const rail = ratio(id, 'tren-convencional', 80);

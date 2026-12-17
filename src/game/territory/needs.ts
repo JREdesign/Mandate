@@ -56,7 +56,7 @@ export function territorialNeeds(state: GameState, service: TerritorialService, 
   if (!economy || economy.nationId !== state.playerNationId) return [];
   const current = latestEconomy(economy);
   const rows = Object.entries(current.regions).filter(([id]) => controlsServiceRegion(state, id, geography));
-  if (service.startsWith('transporte/')) {
+  if (service === 'transporte/conservacion-viaria' || service === 'transporte/conservacion-ferroviaria') {
     if (state.playerNationId !== '724') return [];
     const mode = service === 'transporte/conservacion-viaria' ? 'road' : 'rail';
     const networks = regionalNetworkKm(state);
@@ -99,6 +99,8 @@ export function territorialNeeds(state: GameState, service: TerritorialService, 
         ] }];
     });
   }
+  // Do not silently interpret a future service as emergency response.
+  if (service !== 'interior/publica' && service !== 'interior/bomberos' && service !== 'interior/112') return [];
   const profile = interiorProfile(state.playerNationId);
   if (!profile || !state.interior) return [];
   if (service === 'interior/publica') {

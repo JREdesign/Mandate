@@ -5,10 +5,13 @@ import { addMonths } from '../calendar';
 import { advanceEconomyAndConstruction, aggregateConstructionPosition, evaluateConstruction, proposeConstruction } from '../construction';
 import { settleBills } from '../finance/debt';
 import { closeFinance } from '../finance/model';
-import { ministryPlans, spendingSchedule, territorialBudgetLines } from '../finance/spending';
+import { reports } from '../finance/reports';
+import { ministryPlans, spendingSchedule, territorialBudgetLines, territorialExtraForecast } from '../finance/spending';
 import { interiorRegions } from '../interior/security';
 import { justiceInventory } from '../justice/inventory';
 import { justiceCut } from '../justice/model';
+import { nationalTransportCondition, transportServices, transportState } from '../transport/services';
+import { regionalNetworkKm } from './needs';
 import { newsReferenceDestination } from '../navigation';
 import { sum } from '../policies';
 import { advanceFastForwardTick, advanceRealTimeMinutes } from '../simulation';
@@ -192,4 +195,51 @@ test('referencia e iniciativa leen las necesidades existentes; el refuerzo cruza
   const observation = territorialObservations(notPaid, 'justicia').find(row => row.situationId.endsWith(territorialKey(court)));
   assert.equal(observation?.action.kind, 'reference');
   if (observation?.action.kind === 'reference') assert.deepEqual(newsReferenceDestination(notPaid, observation.action.reference), { territorial: court });
+});
+
+
+test('la atribución ordinaria a regiones es comparable sin órdenes y no altera el gasto total al redistribuir', () => {
+  const opening = start();
+  const date = nextTerritorialClose(opening.currentDate);
+  const scenario = { ...opening, currentDate: date };
+  const line = territorialBudgetLines(ministryPlans(scenario))[court.service]!;
+  const rows = territorialBudget(scenario, court.service, line, date);
+  assert.ok(rows.length > 1 && rows.every(row => !row.order && row.extra === 0 && row.redistributed === 0));
+  closeEnough(sum(rows.map(row => row.ordinary)), line.executable);
+  const ordinary = close(opening);
+  const entry = ordinary.finance!.entries.find(row => row.date === date && row.kind === 'gasto'
+    && row.region === regionId && row.item === line.item && row.ministry === 'justicia');
+  assert.ok(entry && entry.amount > 0);
+  const local = close(authorizeReinforcement(opening, proposal('redistribucion')));
+  closeEnough(ordinary.finance!.monthly.at(-1)!.ministries.justicia, local.finance!.monthly.at(-1)!.ministries.justicia);
+  closeEnough(ordinary.finance!.current.cash, local.finance!.current.cash);
+});
+
+test('la previsión de refuerzos respeta vigencia, capacidad, redistribución y no modifica la campaña', () => {
+  const opening = start();
+  const funded = authorizeReinforcement(opening, proposal('adicional', 3));
+  const snapshot = serializeCampaign(funded);
+  const one = territorialExtraForecast(funded, 1).justicia!;
+  assert.ok(one > 0);
+  closeEnough(territorialExtraForecast(funded, 12).justicia!, 3 * one);
+  closeEnough(reports(funded).forecast.expense.total - reports(opening).forecast.expense.total, 3 * one);
+  assert.equal(territorialExtraForecast(authorizeReinforcement(opening, proposal('redistribucion')), 12).justicia, undefined);
+  assert.equal(territorialExtraForecast(removeTerritorialReinforcement(funded, court), 12).justicia, undefined);
+  assert.equal(serializeCampaign(funded), snapshot);
+});
+
+test('la conservación nacional ponderada coincide con la consulta y el histórico sin extender el refuerzo a otras regiones', () => {
+  const opening = start();
+  const baseline = transportState(opening);
+  const state = { ...opening, transport: { ...baseline, regionalCondition: { [regionId]: { road: .8, rail: .9 } } } };
+  const km = Object.entries(regionalNetworkKm(state));
+  const expected = sum(km.map(([id, row]) => row.road * (id === regionId ? .8 : baseline.condition.road))) /
+    sum(km.map(([, row]) => row.road));
+  closeEnough(nationalTransportCondition(state).road, expected);
+  closeEnough(transportServices(state).modes['conservacion-viaria'], expected);
+  closeEnough(transportServices(state, baseline).modes['conservacion-viaria'], baseline.condition.road);
+  const closed = close(state);
+  const latest = closed.transport!.monthly.at(-1)!;
+  closeEnough(latest.condition.road, nationalTransportCondition(closed).road);
+  closeEnough(latest.quality, transportServices(closed).quality);
 });

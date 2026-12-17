@@ -128,7 +128,7 @@ function InteriorAccounts({ state, overview }: { state: GameState; overview: Ret
         <ConstructionMetric label="Ingresos previstos al cierre" explanation={'Tasas y licencias al volumen del último cierre durante ' + overview.upcoming + ' meses restantes. Requiere un cierre comparable.'}>
           {forecast?.income === undefined ? '—' : money(forecast.income)}
         </ConstructionMetric>
-        <ConstructionMetric label="Gasto previsto al cierre" explanation={'Devengado acumulado más ' + overview.upcoming + ' mensualidades al ritmo ejecutable. El ritmo de obra se estima tras tres cierres.'}>
+        <ConstructionMetric label="Gasto previsto al cierre" explanation={'Devengado acumulado más ' + overview.upcoming + ' mensualidades al ritmo ejecutable. El ritmo de obra se estima tras tres cierres. Incluye hasta ' + money(forecast?.territorialExtra ?? 0) + ' de refuerzos adicionales según vigencia y capacidad actual, sujetos a caja.'}>
           {forecast ? money(forecast.expense) : '—'}
         </ConstructionMetric>
       </dl>
@@ -173,7 +173,7 @@ export function InteriorWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
   const scroll = useRef<HTMLDivElement>(null), tabsStart = useRef<HTMLDivElement>(null);
   const { minister, office } = ministerIdentity(state, 'interior');
   const overview = useMemo(() => interiorOverview(state), [state.finance, state.construction, state.interior, state.territorialEconomy,
-    state.civic, state.currentDate, state.nations, state.enterprises, state.exchange]);
+    state.civic, state.currentDate, state.nations, state.enterprises, state.exchange, state.territorialManagement, state.regionControllers, state.justice, state.transport]);
   function show(next: Tab) {
     if (scroll.current && tabsStart.current && scroll.current.scrollTop > tabsStart.current.offsetTop)
       scroll.current.scrollTop = tabsStart.current.offsetTop;

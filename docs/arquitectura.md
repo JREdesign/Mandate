@@ -197,3 +197,7 @@ npm run build
 ~~~
 
 [Pruebas del reloj](../src/game/simulation.test.ts) · [Pruebas de Presidencia](../src/game/presidency.test.ts) · [Pruebas de campañas largas](../src/game/longCampaign.test.ts) · [Pruebas económicas](../src/game/economy.test.ts) · [Pruebas constitucionales](../src/game/constitution.test.ts)
+
+### Extensión de la gestión territorial
+
+Cada cartera especializada expone sus partidas administrativas en `MinistryPlan.serviceLines`. El registro territorial selecciona las compatibles y reutiliza presupuesto, liquidación, evaluación y atribución; no se añade una contabilidad ni un motor de refuerzos por cartera. Los adaptadores de necesidad, medida y efectos deben acompañar la implementación del servicio. [Contrato D-164](gestion-territorial.md#incorporar-una-nueva-cartera-o-servicio).

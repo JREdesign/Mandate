@@ -1,5 +1,5 @@
 import { consolidate } from '../finance/ledger';
-import { commitments, ministryPlans } from '../finance/spending';
+import { commitments, ministryPlans, territorialExtraForecast } from '../finance/spending';
 import { financeNews } from '../finance/news';
 import type { Period } from '../finance/types';
 import { type MinisterAdvice } from '../finance/treasuryAdvice';
@@ -94,13 +94,15 @@ export function interiorPeriod(period: Period): Period {
 
 export function interiorOverview(state: GameState) {
   const f = state.finance!;
-  const plan = ministryPlans(state).interior;
+  const plans = ministryPlans(state);
+  const plan = plans.interior;
   const cut = interiorCut(state)!;
   const advice = interiorAdvice(state);
   const closed = f.monthly.filter(period => period.date.startsWith(state.currentDate.slice(0, 4)));
   const current = interiorPeriod(consolidate([...closed, f.current])!);
   const history = { monthly: f.monthly.map(interiorPeriod), annual: f.annual.map(interiorPeriod) };
   const upcoming = 12 - closed.length;
+  const territorialExtra = territorialExtraForecast(state, upcoming, plans).interior ?? 0;
   const recent = history.monthly.slice(-3);
   const committed = commitments(state).interior ?? 0;
   const workRate = recent.length === 3 ? sum(recent.map(period => period.lines.Obras ?? 0)) / 3 : undefined;
@@ -113,7 +115,7 @@ export function interiorOverview(state: GameState) {
       : 'Los últimos cierres sitúan la seguridad y la capacidad de respuesta dentro de los márgenes de seguimiento.'),
     forecast: upcoming > 0 ? { income: recent.length ? current.income + (receipts.reclassified + receipts.licensing) * upcoming : undefined,
       expense: current.expense + (plan.monthly - plan.service + sum(plan.interior?.lines.map(line => line.executable) ?? [])) * upcoming
-        + Math.min(committed, (workRate ?? 0) * upcoming), workRate } : undefined,
+        + Math.min(committed, (workRate ?? 0) * upcoming) + territorialExtra, workRate, territorialExtra } : undefined,
   };
 }
 

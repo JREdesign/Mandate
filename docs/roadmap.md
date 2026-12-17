@@ -147,3 +147,5 @@ La vulnerabilidad política, la protección presidencial, la retirada de apoyo d
 - Desarrollar las mecánicas militares y territoriales previstas cuando se apruebe su alcance.
 
 [Visión](vision.md) · [Decisiones vigentes](decisiones.md)
+
+**Consolidación D-164:** las siguientes carteras especializadas incorporarán desde su primera implementación los servicios, dotaciones y obras regionalizables al motor común. Previsiones de refuerzos, atribución ordinaria y consulta nacional de Transporte revisadas; quedan por ejecutar las nuevas regresiones y la comprobación completa en navegador. [Contrato](gestion-territorial.md#incorporar-una-nueva-cartera-o-servicio).

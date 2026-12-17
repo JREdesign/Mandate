@@ -23,6 +23,7 @@ export function territorialMeasure(state: GameState, { service, regionId }: Terr
     const condition = state.transport?.regionalCondition?.[regionId]?.[field] ?? state.transport?.condition[field] ?? 1;
     return { label: 'Estado de conservación', unit: '%', value: condition * 100, concern: clamp((.85 - condition) / .25, 0, 1), higherIsBetter: true };
   }
+  if (service !== 'interior/publica' && service !== 'interior/bomberos' && service !== 'interior/112') return;
   const row = interiorRegions(state)[regionId];
   if (!row) return;
   return service === 'interior/publica'

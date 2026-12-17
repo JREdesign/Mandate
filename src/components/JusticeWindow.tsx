@@ -3,7 +3,7 @@ import { BookOpen, Clock3, ClipboardList, HardHat, Landmark, LockKeyhole, Scale,
 import { LAW_BY_ID } from '../game/civicData';
 import { formatCalendarDateShort } from '../game/calendar';
 import { consolidate } from '../game/finance/ledger';
-import { commitments, ministryPlans } from '../game/finance/spending';
+import { commitments, ministryPlans, territorialExtraForecast } from '../game/finance/spending';
 import type { MinisterAdvice } from '../game/finance/treasuryAdvice';
 import type { Period } from '../game/finance/types';
 import { JUSTICE_ADMINISTRATION, JUSTICE_CIVIL, JUSTICE_PENAL, JUSTICE_TRANSPARENCY, ORGANIZATION_REGULATION } from '../game/justice/laws';
@@ -55,7 +55,8 @@ function justicePeriod(period: Period): Period {
 
 function financeOverview(state: GameState) {
   const finance = state.finance!;
-  const plan = ministryPlans(state).justicia;
+  const plans = ministryPlans(state);
+  const plan = plans.justicia;
   const closed = finance.monthly.filter(period => period.date.startsWith(state.currentDate.slice(0, 4)));
   const current = justicePeriod(consolidate([...closed, finance.current])!);
   const history = { monthly: finance.monthly.map(justicePeriod), annual: finance.annual.map(justicePeriod) };
@@ -64,7 +65,9 @@ function financeOverview(state: GameState) {
   const last = history.monthly.slice(-3);
   const rate = last.length === 3 ? sum(last.map(row => row.lines.Obras ?? 0)) / 3 : 0;
   const ordinary = sum(Object.values(plan.fixed)) + sum(plan.justice?.lines.map(line => line.executable) ?? []);
-  return { plan, current, history, committed, months, expense: current.expense + months * ordinary + Math.min(committed, months * rate),
+  const territorialExtra = territorialExtraForecast(state, months, plans).justicia ?? 0;
+  return { plan, current, history, committed, months, territorialExtra,
+    expense: current.expense + months * ordinary + Math.min(committed, months * rate) + territorialExtra,
     income: current.income + (last.at(-1)?.income ?? 0) * months };
 }
 
@@ -77,7 +80,7 @@ function JusticeAccounts({ accounts }: { accounts: ReturnType<typeof financeOver
     <dl className="construction-objective-totals">
       <ConstructionMetric label="Gasto registrado" explanation="Gastos y obras imputados a Justicia en el libro de Hacienda del ejercicio en curso.">{money(accounts.current.expense)}</ConstructionMetric>
       <ConstructionMetric label="Ingresos atribuidos" explanation="Cobros del ejercicio registrados como tasas judiciales. Los ingresos generales se consultan en Hacienda.">{money(accounts.current.income)}</ConstructionMetric>
-      <ConstructionMetric label="Gasto previsto al cierre" explanation={`Gasto registrado más ${accounts.months} meses al ritmo ejecutable. La previsión acota la obra al saldo comprometido.`}>{money(accounts.expense)}</ConstructionMetric>
+      <ConstructionMetric label="Gasto previsto al cierre" explanation={`Gasto registrado más ${accounts.months} meses al ritmo ejecutable. La previsión acota la obra al saldo comprometido e incluye hasta ${money(accounts.territorialExtra)} de refuerzos adicionales vigentes según su duración y capacidad actual, sujetos a caja.`}>{money(accounts.expense)}</ConstructionMetric>
       <ConstructionMetric label="Ingresos previstos al cierre" explanation="Ingresos atribuidos más la recaudación del último mes al mismo ritmo.">{money(accounts.income)}</ConstructionMetric>
       <ConstructionMetric label="Compromisos de obra" explanation="Desembolsos pendientes de los proyectos vigentes de Justicia.">{money(accounts.committed)}</ConstructionMetric>
     </dl>
@@ -102,7 +105,7 @@ export function JusticeWindow({ focusLawId, onFinanceAction, onScheduleMeeting, 
   const [adviceOpen, setAdviceOpen] = useState(false);
   const scroll = useRef<HTMLDivElement>(null), tabsStart = useRef<HTMLDivElement>(null);
   const accounts = useMemo(() => financeOverview(state), [state.finance, state.justice, state.civic, state.currentDate,
-    state.territorialEconomy, state.construction, state.enterprises, state.exchange, state.constitution]);
+    state.territorialEconomy, state.construction, state.enterprises, state.exchange, state.constitution, state.territorialManagement, state.regionControllers, state.interior, state.transport]);
   const cut = justiceCut(state)!;
   const concerns = justiceConcerns(state);
   const advice: MinisterAdvice<Destination>[] = concerns.slice(0, 4).map(item => ({

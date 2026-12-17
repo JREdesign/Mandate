@@ -8,7 +8,7 @@ import { governmentOpinionStep, projectOrdinaryApproval, type GroupReaction } fr
 import { billValue, policyEffects, sum } from './policies';
 import { transportReceipts } from './transport/fiscal';
 import { isTransportLaw } from './transport/profiles';
-import { projectedRegulation, transportServices, transportState } from './transport/services';
+import { nationalTransportCondition, projectedRegulation, transportServices, transportState } from './transport/services';
 import { migrationPolicy, nextRegulation } from './interior/migration';
 import { combineSecurity, estimatedRate, observeSecurity, regulationExposure, substanceOutcomes } from './interior/security';
 import { EMERGENCY_EXTENSION } from './interior/laws';
@@ -130,7 +130,7 @@ export function evaluateLawForecast(reference: ReturnType<typeof lawForecastRefe
 
   if (id === 'cotizacion-patronal') signal('employmentCost', billValue(text) - original, 'Variación de la cotización aplicada a la masa salarial cubierta.');
   if (isTransportLaw(id)) {
-    const snapshot = transportState(state);
+    const snapshot = { ...transportState(state), condition: nationalTransportCondition(state) };
     const a = transportServices(state, snapshot, projectedRegulation(state));
     const b = transportServices(proposed, snapshot, projectedRegulation(proposed));
     signal('safety', b.safety - a.safety, 'Índice de seguridad vial con las normas propuestas y la capacidad actual de supervisión.');

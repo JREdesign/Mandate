@@ -206,6 +206,8 @@ D-162, **17 de diciembre de 2026**, fija la presentación común de las personas
 
 El calendario y el relevo electoral, los límites operativos de expedientes, los coeficientes de movilidad, las previsiones de voto y los plazos y la calibración de las repercusiones son provisionales. Los intervalos de pérdida inmediata de D-092 son decisiones aprobadas. [Constitución](constitucion.md#alcance-pendiente)
 
+| D-164 | Contrato de extensión y conciliación territorial | Cada nueva cartera especializada integra desde su desarrollo los servicios, obras y dotaciones regionalizables mediante D-163. Las líneas presupuestarias se exponen al motor común; las previsiones incluyen refuerzos adicionales según vigencia y capacidad, el reparto ordinario conserva atribución regional y Transporte comparte la consulta nacional ponderada. | Consolida D-163. Revisión estática y pruebas de regresión añadidas; ejecución independiente pendiente. No introduce presupuestos autonómicos ni nuevos históricos. | [Gestión territorial](gestion-territorial.md#incorporar-una-nueva-cartera-o-servicio) |
+
 ## Pendiente de debate
 
 | ID | Sistema | Cuestión abierta | Motivo | Referencia |

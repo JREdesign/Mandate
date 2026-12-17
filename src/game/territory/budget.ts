@@ -30,7 +30,9 @@ export function territorialBudget(state: GameState, service: TerritorialService,
   geography?: TransportGeography): RegionalBudget[] {
   const active = state.territorialManagement?.reinforcements.filter(order => order.service === service
     && order.startsOn <= date && (!order.expiresOn || date < order.expiresOn)) ?? [];
-  if (!active.length || line.base <= 0) return [];
+  // Attribute ordinary purchases consistently, even without an intervention.
+  // The regional rows are transient and use the existing bounded fiscal ledger.
+  if (line.base <= 0) return [];
   const needs = territorialNeeds(state, service, geography);
   const weight = sum(needs.map(needWeight));
   if (!weight) return [];
@@ -45,7 +47,7 @@ export function territorialBudget(state: GameState, service: TerritorialService,
     return { regionId: need.regionId, base, ordinary, order, requested, headroom,
       redistributed: 0, extra: order?.mode === 'adicional' ? Math.min(headroom, requested) : 0 };
   });
-  if (!rows.some(row => row.order)) return [];
+  if (!rows.some(row => row.order)) return rows;
   const offers = rows.map(row => row.order ? 0 : Math.max(0, row.ordinary - Math.max(row.ordinary * donorShareFloor, row.base * donorReferenceFloor)));
   const claims = rows.map(row => row.order?.mode === 'redistribucion' ? Math.min(row.headroom, row.requested) : 0);
   const available = sum(offers), needed = sum(claims);

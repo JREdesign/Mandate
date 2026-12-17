@@ -178,3 +178,7 @@ D-158 concreta D-120: la ley **Remuneración del presidente** se ubicará en **H
 Para incorporar una figura hay que definir la ley y su base, identificar el sistema que la liquida, añadir la vía de consulta y probar alta, modificación, baja y conciliación. Una nueva actuación debe aportar su referencia y separar compromiso, caja y resultado. Los valores ficticios son sustituibles y no hay servicios externos en campaña.
 
 Los identificadores y contrapartidas admiten más adelante sueldo presidencial, multas, sanciones, recuperaciones, desvíos y costes públicos vinculados a corrupción. [La cuenta personal](poder-corrupcion-y-patrimonio.md) seguirá separada. Quedan fuera de esta fase esas operaciones, el sistema bancario, la política monetaria detallada, la administración regional completa y los [riesgos personales y finales de partida](mandate-brainstorming-poder-territorio-identidad.md#18-vulnerabilidad-protección-presidencial-y-final-de-partida).
+
+### Refuerzos territoriales y previsión
+
+D-164: las compras ordinarias de servicios regionalizables se atribuyen con la misma regla exista o no refuerzo. Las previsiones de Hacienda y las carteras incorporan las compras adicionales que admitiría la capacidad actual durante los cierres pendientes según vigencia, sin duplicar la redistribución ni garantizar caja. Consultar [conciliación territorial](gestion-territorial.md#conciliación-de-consultas-y-previsiones-d-164). Los cortes anteriores no se reescriben.
