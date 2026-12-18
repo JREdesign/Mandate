@@ -1025,7 +1025,7 @@ El jugador y su familia podrían verse afectados por situaciones de inseguridad.
 
 Interior y los servicios de inteligencia podrían ofrecer protección presidencial que reduzca los riesgos sin garantizar invulnerabilidad. Ministros y responsables de seguridad podrían advertir de peligros. Ignorar sus advertencias reiteradamente podría tener consecuencias. Estos acontecimientos se relacionarán con las noticias, los personajes, las instituciones, la estabilidad y las relaciones.
 
-El fallecimiento del personaje o una destitución definitiva podrían cerrar la partida. Se conservan las campañas desde la oposición. Quedan por definir las fórmulas y probabilidades, la protección concreta, los riesgos familiares, las condiciones definitivas de derrota, la diferencia entre perder elecciones, permanecer en la oposición y ser destituido definitivamente, así como la sucesión y la continuidad. [Decisión D-126](decisiones.md).
+D-167 concreta que, tras perder las elecciones y la Presidencia, el jugador puede finalizar la partida o continuar en oposición con popularidad y apoyo muy bajos. El asesinato por un grupo terrorista y la prisión efectiva por sentencia son finales de partida. Se conserva la ejecución ya prevista en D-154 cuando corresponda. Otras causas de fallecimiento o pérdida del cargo siguen pendientes de definición, así como las fórmulas, la protección, los riesgos familiares y la sucesión. [Partido, oposición y final de partida](partido-oposicion-y-final.md) · [Decisiones D-126, D-154 y D-167](decisiones.md).
 
 ## 19. Conservación de históricos e interlocución
 

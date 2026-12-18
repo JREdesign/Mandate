@@ -131,7 +131,7 @@ El orden posterior a la Fase 8.1 sigue abierto. Siguen abiertos ciencia e invest
 
 ## Futuras ampliaciones
 
-La vulnerabilidad política, la protección presidencial, la retirada de apoyo del partido y las posibles condiciones de final de partida quedan como [diseño futuro](mandate-brainstorming-poder-territorio-identidad.md#18-vulnerabilidad-protección-presidencial-y-final-de-partida). Se mantiene la continuidad en oposición.
+La vulnerabilidad política, la protección presidencial y la retirada de apoyos siguen pendientes de desarrollo. D-165 a D-167 recogen la ficha y financiación del partido, la oposición jugable a largo plazo y las condiciones de continuidad o final de partida. El inicio en oposición permanece desactivado; la fase presidencial sigue siendo la prioridad. [Diseño de partido, oposición y final](partido-oposicion-y-final.md) · [Vulnerabilidad](mandate-brainstorming-poder-territorio-identidad.md#18-vulnerabilidad-protección-presidencial-y-final-de-partida).
 
 - Ampliar repertorios y convenciones para los países que se incorporen. Estudiar reglas propias para asociaciones, sindicatos, partidos, medios, instituciones, organizaciones internacionales o clandestinas y localidades. [Identidades](generacion-de-identidades.md#ampliación-y-límites)
 
