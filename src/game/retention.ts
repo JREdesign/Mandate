@@ -3,7 +3,7 @@ import { retainInactiveBusinessHistory } from './enterprises/accounts';
 import { MONTHLY_HISTORY_LIMIT, retainAnnual, retainMonthly, yearAtClose, yearFromStart, yearInDate } from './statisticalHistory';
 import { addMonths } from './calendar';
 import { canAttendAppointment, MEETING_SLOTS } from './appointments';
-import { retainedJudicialCases } from './justice/cases/queries';
+import { retainJudicialHistory } from './justice/cases/memory';
 import { partyMembership } from './affiliations';
 import { newsReferenceLabel } from './news';
 import type { GameState, OpinionModifier, ScheduledEvent } from './types';
@@ -45,11 +45,12 @@ export function expireTemporaryRecords(state: GameState): GameState {
   const cutoff = addMonths(currentDate, -3);
   const unexpired = (modifier: OpinionModifier) => !modifier.expiresOn || modifier.expiresOn > currentDate;
   const contactById = new Map(civic.contacts.map(person => [person.id, person]));
-  const judicialCases = retainedJudicialCases(state);
+  const judicialHistory = retainJudicialHistory(state);
   const news = state.newsFeed.filter(event => event.historical || event.date >= cutoff);
   const newsIds = new Set(news.map(event => event.id));
   const historyReferences = new Set<string>();
-  for (const row of judicialCases ?? []) historyReferences.add(row.lead.personId);
+  for (const row of judicialHistory.judicialCases ?? []) historyReferences.add(row.lead.personId);
+  for (const record of judicialHistory.judicialMemory ?? []) historyReferences.add(record.personId);
   historyReferences.add(state.constitution.playerPersonId);
   if (state.constitution.headOfState) historyReferences.add(state.constitution.headOfState.personId);
   for (const term of state.constitution.pastHeadsOfState) historyReferences.add(term.personId);
@@ -104,7 +105,7 @@ export function expireTemporaryRecords(state: GameState): GameState {
   const dueEventsToday = state.dueEventsToday.map(event => agendaById.get(event.id)).filter((event): event is ScheduledEvent =>
     !!event && event.status !== 'cancelled' && (event.closedOn ?? event.date) >= cutoff);
   const next = {
-    ...state, judicialCases, agenda, dueEventsToday, stoppedEarlyForEvent: state.stoppedEarlyForEvent && dueEventsToday.length > 0,
+    ...state, ...judicialHistory, agenda, dueEventsToday, stoppedEarlyForEvent: state.stoppedEarlyForEvent && dueEventsToday.length > 0,
     unreadNewsCount: Math.min(state.unreadNewsCount, news.length),
     civic: {
       ...civic, contacts, messages, ideologyModifiers: civic.ideologyModifiers.filter(unexpired),

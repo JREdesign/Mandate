@@ -29,6 +29,7 @@ import type { ReformDraft } from './game/constitution/model';
 import { appointInterimStateHolder, confirmInterimGovernment } from './game/constitution/transitions';
 import { changeGovernmentPact, dissolveParliament } from './game/governance';
 import { acceptCounterOffer, acceptMessageInvitation, activeAppointment, beginAppointment, cancelAppointment, canRequestAppointmentWith, finishAppointment, nextAppointment, requestAppointment } from './game/appointments';
+import { archivedJudicialCase } from './game/justice/cases/memory';
 import { acknowledgeJudicialNotice, knownJudicialCase } from './game/justice/cases/queries';
 import { JudicialCampaignEnd, JudicialCaseWindow, JudicialPauseNotice, type JudicialNavigation } from './components/JudicialCases';
 import { appointmentPost, dismissContact } from './game/personnel';
@@ -542,7 +543,7 @@ export default function App() {
   };
 
   const openJudicialCase = (id: string) => {
-    if (!knownJudicialCase(gameState, id)) return;
+    if (!knownJudicialCase(gameState, id) && !archivedJudicialCase(gameState, id)) return;
     soundEngine.playSelect();
     setJudicialFocus(id);
   };

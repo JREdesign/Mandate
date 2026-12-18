@@ -6,19 +6,24 @@ import { addDays, addMonths } from '../../calendar';
 import { capitalSentenceAllowed } from '../../constitution/individualJustice';
 import { canExerciseExecutive } from '../../constitution/rules';
 import { closeFinance } from '../../finance/model';
-import { holdMeeting } from '../../meetings';
+import { proposeBill } from '../../legislation';
+import { holdMeeting, meetingAssessment, meetingUnavailable, type MeetingSubject } from '../../meetings';
 import { newsReferenceDestination } from '../../navigation';
+import { dismissContact } from '../../personnel';
+import { randomDraw } from '../../random';
+import { resolveRepercussions } from '../../repercussions';
 import { expireTemporaryRecords } from '../../retention';
 import { advanceFastForwardTick, advanceRealTimeMinutes } from '../../simulation';
-import type { GameState } from '../../types';
+import type { GameState, MeetingAction } from '../../types';
 import { createInitialGameState } from '../../worldData';
 import { justiceCut } from '../model';
 import { enactJudicialAction, judicialActionUnavailable } from './actions';
 import { releaseJudicialCustody, startJudicialCustody } from './custody';
+import { archivedJudicialCase, knownAppointmentControversy } from './memory';
 import { advanceJudicialCases, registerJudicialLead } from './model';
-import { judicialDraw } from './origins';
+import { dossierJudicialLeads, judicialDraw, ordinaryJudicialLead } from './origins';
 import { reappointmentReaction } from './publicity';
-import { acknowledgeJudicialNotice, currentCustody, custodyMovement, judicialNoticePending, knownAppointmentControversy,
+import { acknowledgeJudicialNotice, currentCustody, custodyMovement, judicialNoticePending,
   knownJudicialCase, writeJudicialCase } from './queries';
 import type { JudicialCase, JudicialLead } from './types';
 
@@ -36,6 +41,31 @@ function lead(state: GameState, overrides: Partial<JudicialLead> = {}) {
   return registerJudicialLead(state, { id: 'prueba', personId: 'social-trabajo', regionId,
     category: 'patrimonio', source: 'denuncia', occurred: true, reason: 'Una denuncia documenta una posible irregularidad.',
     trace: .97, severity: .74, ...overrides });
+}
+
+function olderPlayerCase(state: GameState, overrides: Partial<JudicialLead>) {
+  const opened = lead(state, { ...overrides, personId: state.constitution.playerPersonId, occurred: false });
+  const row = first(opened);
+  const legacy = { ...row, lead: { ...row.lead, occurred: true } };
+  const loaded = deserializeCampaign(serializeCampaign(writeJudicialCase(opened, legacy)));
+  assert.deepEqual(first(loaded), JSON.parse(JSON.stringify(legacy)));
+  return loaded;
+}
+
+function audienceFor(state: GameState, target: string, action: MeetingAction, subject: MeetingSubject, success: boolean) {
+  for (let offset = 1; offset <= 28; offset++) {
+    const date = addDays(state.currentDate, offset);
+    const booking = requestAppointment(state, target, { date, slot: 'manana', visibility: 'discreta',
+      target: subject.portfolioId ? { portfolioId: subject.portfolioId } : undefined });
+    if (booking.status !== 'accepted' || !booking.event) continue;
+    const meeting = beginAppointment({ ...booking.state, currentDate: date, minutesOfDay: 700 }, booking.event.id);
+    const contact = person(meeting, target);
+    if (!meeting.agenda.some(event => event.id === booking.event!.id && event.status === 'active')
+      || meetingUnavailable(meeting, contact, action, subject)) continue;
+    const roll = randomDraw(meeting.civic.seed, `audiencia/${target}/${date}/${action}/${subject.billId ?? ''}`);
+    if ((roll < meetingAssessment(meeting, contact, action, subject).value) === success) return meeting;
+  }
+  assert.fail('No se encontró una cita con el resultado esperado');
 }
 
 function walk(state: GameState, stop: (next: GameState) => boolean, max = 500) {
@@ -62,6 +92,94 @@ test('a lead starts one case, remains private without disclosure and traverses e
   assert.equal(closed.civic.pendingRepercussions.filter(row => row.id.includes('caso-prueba')).length, 0);
 });
 
+test('ordinary reviews and dossiers can suspect the player while autonomous personalities can commit crimes', () => {
+  const initial = start();
+  const player = initial.constitution.playerPersonId;
+  const other = 'social-trabajo';
+  const civic = { ...initial.civic, contacts: [person(initial, player), person(initial, other)] };
+  const sponsor = initial.politics.parties.find(party => !initial.politics.coalitionPartyIds.includes(party.id) && party.seats > 0)!;
+  const politics = { ...initial.politics, censure: { sponsorId: sponsor.id, date: initial.currentDate } };
+  const ordinary: JudicialLead[] = [];
+  const dossiers: JudicialLead[] = [];
+  for (let month = 3; month < 300; month++) {
+    const firstOfMonth = addMonths(initial.currentDate, month);
+    const currentDate = addDays(firstOfMonth, 6 + randomDraw(civic.seed, `turno-judicial/${firstOfMonth.slice(0, 7)}`, 17));
+    const dossier = { status: 'completo' as const, dueDate: currentDate, leverage: 56 };
+    const snapshot = { ...initial, currentDate, dayCount: 100, politics, civic: { ...civic, dossiers: { [player]: dossier, [other]: dossier } } };
+    const generated = ordinaryJudicialLead(snapshot);
+    if (generated) ordinary.push(generated);
+    dossiers.push(...dossierJudicialLeads(snapshot));
+  }
+  for (const list of [ordinary, dossiers]) {
+    const playerLeads = list.filter(item => item.personId === player);
+    assert.ok(playerLeads.length > 10);
+    assert.ok(playerLeads.every(item => !item.occurred && !item.conduct));
+    assert.ok(list.some(item => item.personId === other && item.occurred));
+  }
+  assert.ok(ordinary.some(item => item.personId === player && item.source === 'denuncia'));
+  assert.ok(ordinary.some(item => item.personId === player && item.source === 'auditoria'));
+  assert.equal(lead(initial, { personId: player }), initial);
+});
+
+test('an unfounded public accusation can affect opinion before exoneration without becoming real misconduct', () => {
+  const state = start();
+  const player = state.constitution.playerPersonId;
+  const pressDay = addDays(state.currentDate, 5);
+  const id = Array.from({ length: 60 }, (_, i) => `diligencias-${i}`)
+    .find(id => judicialDraw(state, `caso-${id}/prensa/${pressDay}`) < .20)!;
+  const filed = lead(state, { id, personId: player, occurred: false, trace: .65, severity: .82, category: 'integridad-publica' });
+  assert.ok(judicialNoticePending(filed));
+  assert.ok(!filed.civic.pendingRepercussions.length);
+  const press = walk(filed, next => !!first(next).publicOn, 18);
+  const reaction = press.civic.pendingRepercussions.find(item => item.id === `noticia-caso-${id}-apertura`)!;
+  assert.ok(reaction.changes![0].satisfaction < 0);
+  const covered = resolveRepercussions({ ...press, currentDate: reaction.date, minutesOfDay: reaction.minute }).state;
+  assert.ok(covered.newsFeed.find(item => item.id === reaction.relatedNewsId)?.reaction);
+  assert.deepEqual(covered.civic.corruption, state.civic.corruption);
+  const closed = walk(covered, next => !!first(next).verdict);
+  assert.equal(first(closed).lead.occurred, false);
+  assert.equal(first(closed).accusationOn, undefined);
+  assert.equal(first(closed).detention, undefined);
+  assert.deepEqual(first(closed).verdict, { kind: 'libertad', reason: 'exoneracion', date: closed.currentDate });
+  assert.ok(closed.civic.pendingRepercussions.some(item => item.id === `noticia-caso-${id}-sentencia` && item.changes![0].satisfaction > 0));
+  assert.equal(closed.campaignEnd, undefined);
+  assert.equal(knownAppointmentControversy(closed, player), undefined);
+  const archive = expireTemporaryRecords({ ...closed, currentDate: addMonths(closed.currentDate, 40) });
+  assert.equal(archive.judicialCases?.length, 0);
+  assert.equal(archivedJudicialCase(archive, first(closed).id)?.outcome, 'exoneracion');
+});
+
+test('a documented player action can be investigated alongside an unfounded case and cannot be replayed as another act', () => {
+  const initial = start();
+  const player = initial.constitution.playerPersonId;
+  const interlocutor = 'parlamentario-pp';
+  const suspicion = dismiss(lead(initial, { personId: player, occurred: false }));
+  const proposed = proposeBill(suspicion, 'iva', 22);
+  const subject = { billId: proposed.civic.bills[0].id };
+  const withDossier = { ...proposed, civic: { ...proposed.civic, dossiers: { [interlocutor]: {
+    status: 'completo' as const, dueDate: proposed.currentDate, leverage: 47,
+  } } } };
+  const active = audienceFor(withDossier, interlocutor, 'chantajear', subject, false);
+  const meeting = active.agenda.find(event => event.status === 'active')!;
+  const fixture = { id: 'presiones-inventadas', personId: player, category: 'integridad-publica' as const,
+    conduct: { kind: 'audiencia' as const, meetingId: meeting.id, contactId: interlocutor, date: active.currentDate,
+      matterId: subject.billId, action: 'chantajear' as const } };
+  assert.equal(lead(active, fixture), active, 'Tener una cita confirmada no acredita haber actuado');
+  const next = holdMeeting(active, interlocutor, 'chantajear', subject);
+  const verified = next.judicialCases?.find(row => row.lead.occurred)!;
+  assert.ok(verified);
+  assert.equal(next.judicialCases?.length, 2);
+  assert.deepEqual(verified.lead.conduct, fixture.conduct);
+  assert.equal(next.judicialCases?.[0].lead.occurred, false);
+  assert.ok(judicialNoticePending(next));
+  const closed = walk(next, state => !!state.judicialCases?.find(row => row.id === verified.id)?.verdict);
+  assert.equal(knownJudicialCase(closed, verified.id)?.verdict?.kind, 'multa');
+  assert.equal(lead(closed, fixture), closed, 'El mismo acto conserva un único expediente aunque cambie la referencia de la denuncia');
+  assert.equal(lead(closed, { ...fixture, conduct: { ...fixture.conduct, action: 'sobornar' } }), closed);
+  assert.equal(lead(closed, { ...fixture, conduct: { ...fixture.conduct, matterId: 'otro-proyecto' } }), closed);
+  assert.deepEqual(knownJudicialCase(deserializeCampaign(serializeCampaign(closed)), verified.id)?.lead.conduct, fixture.conduct);
+});
+
 test('effective Justice funding changes the pace, while low funding still permits a ruling', () => {
   const state = lead(start());
   const starved = { ...state, justice: { ...state.justice!, delivered: { tribunales: 0, fiscalia: 0 } } };
@@ -72,8 +190,7 @@ test('effective Justice funding changes the pace, while low funding still permit
 
 test('a fine creates a pending personal obligation without posting public income or ending the campaign', () => {
   const state = start();
-  const player = state.constitution.playerPersonId;
-  const filed = lead(state, { personId: player, severity: .25 });
+  const filed = olderPlayerCase(state, { severity: .25 });
   assert.ok(judicialNoticePending(filed));
   assert.ok(knownJudicialCase(filed, 'caso-prueba'));
   const next = walk(filed, step => !!first(step).verdict);
@@ -138,7 +255,7 @@ test('prison replaces an organizational spokesperson once and uses the ordinary 
 
 test('only effective prison closes the campaign and normal and fast clocks observe the same judicial pause', () => {
   const state = start();
-  const filed = lead(state, { personId: state.constitution.playerPersonId, severity: .78 });
+  const filed = olderPlayerCase(state, { severity: .78 });
   const ordinaryBlocked = advanceRealTimeMinutes(filed, 1440);
   const fastBlocked = advanceFastForwardTick(filed, addDays(filed.currentDate, 7), 'week');
   assert.ok(ordinaryBlocked.shouldPause && fastBlocked.shouldPause);
@@ -163,7 +280,7 @@ test('capital eligibility, waiting period, public petition, legal review and exe
   assert.equal(capitalSentenceAllowed(permitted, 'delito-economico', 1), false);
   assert.ok(capitalSentenceAllowed(permitted, 'terrorismo', 1));
   const id = Array.from({ length: 90 }, (_, i) => 'capital-' + i).find(id => judicialDraw(permitted, `caso-${id}/capital`) < .27)!;
-  const accused = lead(permitted, { id, personId: initial.constitution.playerPersonId, category: 'contra-personas', severity: .998 });
+  const accused = olderPlayerCase(permitted, { id, category: 'contra-personas', severity: .998 });
   const sentenced = walk(accused, next => !!first(next).verdict);
   assert.equal(first(sentenced).verdict?.kind, 'pena de muerte');
   assert.equal(sentenced.campaignEnd, undefined);
@@ -192,12 +309,101 @@ test('a public conviction is contextual on reappointment and survives retention 
   assert.ok(lock);
   assert.ok(knownAppointmentControversy(known, record.lead.personId));
   assert.equal(knownAppointmentControversy(known, 'social-trabajo'), undefined);
-  const appointment = reappointmentReaction(known, record, record.personName);
+  const candidate = person(known, record.lead.personId);
+  const appointment = reappointmentReaction(known, candidate);
   assert.ok(appointment.newsFeed.some(event => event.headline.includes('regreso')));
-  assert.equal(reappointmentReaction(appointment, record, record.personName).civic.pendingRepercussions.length, appointment.civic.pendingRepercussions.length);
+  assert.equal(reappointmentReaction(appointment, candidate), appointment);
   assert.ok(expireTemporaryRecords({ ...known, currentDate: addMonths(known.currentDate, 47) }).judicialCases?.some(row => row.id === record.id));
   const provisional = startJudicialCustody(lead(state), first(lead(state)), 'provisional', addDays(state.currentDate, 5));
   assert.equal(person(provisional, 'social-trabajo').postId, person(state, 'social-trabajo').postId);
+});
+
+test('a lawful reappointment after 36 months uses the same public history and its weight keeps fading after archival', () => {
+  const initial = start();
+  const candidateId = initial.civic.cabinet.interior;
+  const dismissed = dismissContact(initial, candidateId);
+  assert.ok(person(dismissed, candidateId).formerMinister);
+  const filed = lead(dismissed, { personId: candidateId, severity: .76 });
+  const record: JudicialCase = { ...first(filed), phase: 'sentencia', publicOn: filed.currentDate,
+    verdict: { kind: 'prision', date: filed.currentDate, months: 3, eligibleForReview: true } };
+  const resolved = writeJudicialCase(filed, record);
+  const initialWeight = knownAppointmentControversy(resolved, candidateId)!.weight;
+  const asOf = (months: number) => ({ ...resolved, currentDate: addMonths(record.verdict!.date, months) });
+  const archived = expireTemporaryRecords(asOf(48));
+  assert.equal(knownJudicialCase(archived, record.id), undefined);
+  const archive = archivedJudicialCase(archived, record.id)!;
+  assert.deepEqual(archive, { id: record.id, personId: candidateId, category: record.lead.category, severity: record.lead.severity,
+    outcome: 'prision', date: record.verdict!.date });
+  const reference = { kind: 'judicial-case' as const, id: record.id };
+  assert.deepEqual(newsReferenceDestination(archived, reference), { judicialCaseId: record.id });
+  const restored = deserializeCampaign(serializeCampaign(archived));
+  assert.deepEqual(restored.judicialMemory, archived.judicialMemory);
+  assert.deepEqual(knownAppointmentControversy(restored, candidateId), knownAppointmentControversy(asOf(48), candidateId));
+  const archivedWeight = knownAppointmentControversy(restored, candidateId)!.weight;
+  const laterWeight = knownAppointmentControversy({ ...restored, currentDate: asOf(72).currentDate }, candidateId)!.weight;
+  assert.ok(initialWeight > archivedWeight && archivedWeight > laterWeight && laterWeight > 0);
+  const subject = { portfolioId: 'interior' };
+  const meeting = audienceFor(restored, candidateId, 'nombrar', subject, true);
+  const appointed = holdMeeting(meeting, candidateId, 'nombrar', subject);
+  assert.equal(appointed.civic.cabinet.interior, candidateId);
+  const controversy = appointed.civic.pendingRepercussions.find(item => item.id.includes('nuevo-cargo'))!;
+  assert.ok(controversy.changes![0].satisfaction < 0);
+  assert.ok(appointed.newsFeed.some(item => item.id === controversy.relatedNewsId && item.headline.includes('regreso')));
+  assert.deepEqual(appointed.judicialMemory, restored.judicialMemory);
+  const expired = expireTemporaryRecords({ ...restored, currentDate: asOf(96).currentDate });
+  assert.equal(expired.judicialMemory, undefined);
+  assert.equal(knownAppointmentControversy(expired, candidateId), undefined);
+  assert.equal(newsReferenceDestination(expired, reference), undefined);
+});
+
+test('only public outcomes affect an appointment, with clemency, uncertainty, time and public context reducing the weight', () => {
+  const state = lead(start(), { severity: .82 });
+  const row = first(state);
+  const { personId } = row.lead;
+  const date = state.currentDate;
+  const candidate = person(state, personId);
+  const prison = { kind: 'prision' as const, date, months: 6, eligibleForReview: true };
+  const secret = writeJudicialCase(state, { ...row, phase: 'sentencia', informedOn: date, verdict: prison });
+  assert.equal(reappointmentReaction(secret, candidate), secret);
+  const published = { ...first(secret), publicOn: date };
+  const weight = (record: JudicialCase, context = state) => knownAppointmentControversy(writeJudicialCase(context, record), personId)?.weight ?? 0;
+  const publicWeight = weight(published);
+  assert.ok(publicWeight > 0);
+  assert.equal(weight({ ...published, lead: { ...published.lead, occurred: false, trace: 0 }, evidence: 0 }), publicWeight);
+  assert.ok(weight({ ...published, clemency: { date, action: 'indultar', authority: 'estado' } }) < publicWeight);
+  const fine = weight({ ...published, verdict: { kind: 'multa', date, amountUSD: 10_000, outstandingUSD: 0 } });
+  const inquiry = weight({ ...published, phase: 'investigacion', verdict: undefined });
+  const dismiss = weight({ ...published, verdict: { kind: 'libertad', date, reason: 'insuficiencia' } });
+  const cleared = writeJudicialCase(state, { ...published, verdict: { kind: 'libertad', date, reason: 'exoneracion' } });
+  assert.ok(publicWeight > fine && fine > inquiry && inquiry > dismiss && dismiss > 0);
+  assert.equal(reappointmentReaction(cleared, candidate), cleared);
+  const lowerAttention = { ...state, civic: { ...state.civic, attention: { ...state.civic.attention, justicia: 0 } } };
+  const restrictedPress = { ...state, constitution: { ...state.constitution, provisions: { ...state.constitution.provisions, prensa: 'restringida' as const } } };
+  assert.ok(weight(published, lowerAttention) < publicWeight);
+  assert.ok(weight(published, restrictedPress) < publicWeight);
+});
+
+test('retention keeps only public, relevant references and protects retired identities for as long as needed', () => {
+  const state = lead(start(), { severity: .76 });
+  const row = first(state);
+  const { personId } = row.lead;
+  const date = state.currentDate;
+  const retired = { ...state, civic: { ...state.civic, contacts: state.civic.contacts.map(contact => contact.id === personId
+    ? { ...contact, kind: 'personalidad' as const, postId: null, partyId: undefined, retiredOn: date } : contact) } };
+  const verdict = { kind: 'prision' as const, date, months: 3, eligibleForReview: true };
+  const closed = writeJudicialCase(retired, { ...row, publicOn: date, phase: 'sentencia', verdict });
+  const secret = writeJudicialCase(closed, { ...row, id: 'caso-privado', informedOn: date, phase: 'sentencia', verdict });
+  const incidental = writeJudicialCase(secret, { ...row, id: 'caso-menor', publicOn: date, phase: 'sentencia',
+    lead: { ...row.lead, severity: .26 }, verdict: { kind: 'libertad', reason: 'exoneracion', date } });
+  const archived = expireTemporaryRecords({ ...incidental, currentDate: addMonths(date, 40) });
+  assert.equal(archived.judicialCases?.length, 0);
+  assert.deepEqual(archived.judicialMemory?.map(record => record.id), [row.id]);
+  assert.equal(person(archived, personId).retiredOn, date);
+  assert.equal(archivedJudicialCase(archived, 'caso-privado'), undefined);
+  assert.equal(newsReferenceDestination(archived, { kind: 'judicial-case', id: 'caso-privado' }), undefined);
+  const elapsed = expireTemporaryRecords({ ...archived, currentDate: addMonths(date, 96) });
+  assert.equal(elapsed.judicialMemory, undefined);
+  assert.equal(person(elapsed, personId), undefined);
 });
 
 test('ordinary justice withholds clemency authority and the broad regime can release a former minister without reinstatement', () => {

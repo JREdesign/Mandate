@@ -1,4 +1,3 @@
-import { addMonths } from '../../calendar';
 import type { GameState, PoliticalContact } from '../../types';
 import type { JudicialCase, JudicialCustody } from './types';
 
@@ -42,15 +41,9 @@ export function pendingFine(row: JudicialCase) {
 }
 
 export function historicalJudicialCase(row: JudicialCase, playerId: string) {
-  return row.lead.personId === playerId || row.verdict?.kind === 'pena de muerte'
-    || !!row.publicOn && row.accountableGovernment && row.lead.severity >= .77 && row.verdict?.kind !== 'libertad';
-}
-
-export function retainedJudicialCases(state: GameState) {
-  const cutoff = addMonths(state.currentDate, -36);
-  const rows = state.judicialCases;
-  return rows?.filter(row => activeJudicialCase(row) || pendingFine(row) > 0 || historicalJudicialCase(row, state.constitution.playerPersonId)
-    || (row.custody.at(-1)?.end ?? row.verdict?.date ?? row.openedOn) >= cutoff);
+  if (!row.verdict || row.verdict.kind === 'libertad') return false;
+  return row.lead.personId === playerId || row.verdict.kind === 'pena de muerte'
+    || !!row.publicOn && row.accountableGovernment && row.lead.severity >= .77;
 }
 
 export function custodyMovement(rows: readonly JudicialCase[], from: string, to: string) {
@@ -68,11 +61,4 @@ export function custodyMovement(rows: readonly JudicialCase[], from: string, to:
     }
   }
   return movement;
-}
-
-export function knownAppointmentControversy(state: GameState, personId: string) {
-  const cutoff = addMonths(state.currentDate, -96);
-  return state.judicialCases?.filter(row => row.lead.personId === personId && row.publicOn && row.publicOn >= cutoff
-    && (row.verdict ? row.verdict.kind !== 'libertad' : row.lead.severity >= .72 && !!row.accusationOn))
-    .sort((a, b) => b.lead.severity - a.lead.severity)[0];
 }

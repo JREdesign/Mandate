@@ -22,7 +22,7 @@ Los dos ritmos serán independientes. El cese de las conductas puede reducir rel
 
 ## Un registro común de casos
 
-El futuro registro permitirá seguir un hecho desde la actuación inicial hasta sus consecuencias. Esta estructura orienta la implementación posterior. No obliga a simular expedientes procesales completos.
+El expediente judicial ya permite seguir una denuncia desde la actuación registrada hasta el fallo. Las sospechas autónomas sobre el jugador tienen su propio origen y no acreditan una conducta real. Para futuros sistemas, la entrada verifica la acción en su registro de origen y conserva su referencia. El diseño del registro completo de corrupción mantiene su fase propia. [Responsabilidad judicial](justicia-casos.md#hechos-expedientes-y-publicidad)
 
 | Grupo | Datos que deberá poder conservar |
 | --- | --- |
@@ -68,7 +68,7 @@ Interior aplica D-150 a solicitudes en ambos sentidos, apoyo público y compromi
 
 Los expedientes, la custodia y los relevos ya están implementados. Una multa conserva su obligación en USD hasta que el futuro patrimonio permita liquidarla y registrar el ingreso efectivo. [Funcionamiento de Justicia](justicia-casos.md)
 
-El modelo agregado del Ministerio de Justicia ya aplica las disposiciones constitucionales, la independencia y las garantías al funcionamiento de la cartera. La intervención sobre una causa concreta, la investigación individual y los efectos sobre patrimonio esperan sus propios expedientes y permisos. [Constitución](constitucion.md) · [Justicia agregada](justicia.md)
+El modelo agregado del Ministerio de Justicia aplica las disposiciones constitucionales, la independencia y las garantías. El motor individual aplica ese mismo marco a cada causa y mantiene un resumen de resoluciones públicas relevantes para los nombramientos. Los efectos sobre patrimonio esperan su propio sistema. [Constitución](constitucion.md) · [Justicia agregada](justicia.md) · [Memoria judicial](justicia-casos.md#memoria-pública-y-nombramientos)
 
 El [diseño de Justicia](justicia-diseno.md#6-casos-judiciales-individuales) concreta tres fases visibles (instrucción, investigación y sentencia) y cuatro resoluciones (libertad, multa, prisión y pena de muerte excepcional si está habilitada). Las vacantes y otras consecuencias se derivan de la resolución, no son nuevas fases o sentencias. Los casos tienen identidad, origen e historial compactos; no se exige simular procedimientos exhaustivos. La Justicia puede actuar contra cualquier personalidad pertinente, con independencia y recursos efectivos, y los medios investigan según sus libertades. Las condenas ajenas al Gobierno no castigan directamente al jugador. La prisión efectiva o ejecución del personaje jugable terminan la partida. Los relevos, retorno probabilístico y archivo de personajes, los avisos con pausa y las peticiones de indulto se concretan en Justicia.
 

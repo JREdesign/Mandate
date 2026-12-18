@@ -58,9 +58,13 @@ Sobre `fbed02b`, la ampliación D-163 conserva la gestión automática y añade 
 
 Jorge confirma que toda nueva cartera especializada incorpora desde el primer encargo la gestión territorial de sus servicios, dotaciones e instalaciones compatibles. La consolidación `4632ee2` corrige la previsión de refuerzos, la atribución ordinaria y la consulta nacional de conservación. Se ejecutaron sus regresiones con la etapa judicial y se actualizó el ensayo de Transporte para sumar todos los pagos de una partida. [Contrato de extensión](gestion-territorial.md#incorporar-una-nueva-cartera-o-servicio)
 
-## Último encargo — Expedientes judiciales y personalidades
+## Expedientes judiciales y personalidades
 
 Sobre `d3e5b19`, D-154 y D-155 activan los expedientes, custodia, pausas, indultos, relevos y retorno de las personalidades. Los finales de prisión por sentencia y ejecución judicial de D-167 quedan operativos. Las dos pestañas de Justicia, Interior, Agenda y la crónica consultan fichas compartidas. D-161 habilita la categoría de terrorismo para hechos que lleguen al motor en fases futuras. [Implementación y pruebas](justicia-casos.md)
+
+## Último encargo — Responsabilidad del jugador y memoria judicial
+
+Sobre `659a820`, D-168 vincula las conductas reales del jugador a actos registrados y conserva las sospechas autónomas como indicios. D-169 mantiene una referencia pública compacta para los nombramientos tras el archivo ordinario. La exoneración neutraliza su peso y el paso del tiempo reduce el del resto de resoluciones. Las futuras conexiones de patrimonio y corrupción pueden usar la entrada de casos verificando su propio registro de acciones. [Implementación y verificación](justicia-casos.md)
 
 ## Próximas etapas — Dimensión personal del poder
 

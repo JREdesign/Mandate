@@ -201,9 +201,11 @@ En un escritorio con poca altura, las consecuencias aparecen junto a la propuest
 
 Justicia aplica la botonera de D-151 con Resumen, Legislación, Presupuestos y Construcción en la primera fila. Casos judiciales y Personalidades encarceladas ocupan las dos primeras posiciones de la segunda fila. El retrato abre el expediente común con la fase, los hechos comunicados, la resolución y las actuaciones legalmente disponibles. Las causas resueltas se pueden desplegar y las visitas penitenciarias se agendan desde el expediente o la ficha de la persona.
 
+Al archivar una causa pública relevante, la ficha personal y los enlaces vigentes de la crónica abren la resolución resumida en la ventana judicial. La propuesta de nombramiento ministerial muestra el posible debate y permite consultar sus factores mediante el tooltip común. [Memoria pública](justicia-casos.md#memoria-pública-y-nombramientos)
+
 La crónica, la agenda, los mensajes, Interior y las fichas de personas enlazan al mismo expediente. Los avisos judiciales que detienen el reloj usan una ventana centrada con acceso directo a la causa. El final guarda y muestra su motivo con la trayectoria disponible. Los indicadores y la leyenda del mapa comparten los datos agregados de la cartera. [Casos judiciales](justicia-casos.md) · [Mapa](mapa.md)
 
-Los futuros casos tendrán tres fases, acceso a ficha personal y actuaciones según autoridad. Los sucesos importantes usarán la pausa existente. La adquisición y el inventario de bienes personales se integrarán en la ficha del jugador con USD completos. La visibilidad exacta del patrimonio ajeno sigue por concretar. [Diseño de Justicia](justicia-diseno.md) · [Patrimonio](poder-corrupcion-y-patrimonio.md#fortuna-remuneración-y-propiedades)
+La adquisición y el inventario de bienes personales están previstos para la ficha del jugador, con importes en USD completos. La visibilidad exacta del patrimonio ajeno sigue por concretar. [Patrimonio](poder-corrupcion-y-patrimonio.md#fortuna-remuneración-y-propiedades)
 
 ### Remuneración presidencial — diseño pendiente
 

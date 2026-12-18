@@ -13,6 +13,16 @@ export const phaseLabels: Record<JudicialPhase, string> = {
   instruccion: 'Instrucción', investigacion: 'Investigación', sentencia: 'Sentencia judicial',
 };
 
+/** References the original action in the system that recorded it. */
+export interface PlayerJudicialConduct {
+  kind: 'audiencia';
+  meetingId: string;
+  contactId: string;
+  matterId: string;
+  date: string;
+  action: 'chantajear' | 'sobornar';
+}
+
 /** An allegation can have an identifiable source without the underlying conduct having occurred. */
 export interface JudicialLead {
   id: string;
@@ -24,6 +34,7 @@ export interface JudicialLead {
   severity: number;
   trace: number;
   occurred: boolean;
+  conduct?: PlayerJudicialConduct;
   references?: NewsReference[];
 }
 
@@ -50,6 +61,26 @@ export interface JudicialCustody {
 
 export type JudicialAction = 'detener' | 'liberar' | 'indultar' | 'conmutar' | 'pedir-clemencia';
 export interface ClemencyDecision { action: 'liberar' | 'indultar' | 'conmutar'; date: string; authority: 'gobierno' | 'estado' | 'revision' }
+
+export const judicialPublicOutcomes = {
+  investigacion: 'Investigación pública',
+  insuficiencia: 'Causa cerrada por falta de prueba',
+  exoneracion: 'Exoneración',
+  multa: 'Condena a multa',
+  prision: 'Condena a prisión',
+  'pena de muerte': 'Condena capital',
+} as const;
+
+/** Public facts used by appointments and preserved in place of expired case detail. */
+export interface JudicialPublicRecord {
+  id: string;
+  personId: string;
+  category: JudicialCategory;
+  severity: number;
+  outcome: keyof typeof judicialPublicOutcomes;
+  date: string;
+  clemency?: { action: 'indultar' | 'conmutar'; date: string };
+}
 
 export interface JudicialCase {
   id: string;

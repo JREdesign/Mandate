@@ -24,9 +24,20 @@ export function judicialRegion(state: GameState, person: PoliticalContact, geogr
   return candidates.find(id => id && controlsServiceRegion(state, id, geography));
 }
 
-export function availableForJudicialLead(state: GameState, person: PoliticalContact) {
+export function availableForJudicialLead(state: GameState, person: PoliticalContact, verifiedConduct = false) {
   return !person.deceased && !isForeignContact(state, person) && person.age >= 18
-    && !state.judicialCases?.some(row => row.lead.personId === person.id && activeJudicialCase(row));
+    && !state.judicialCases?.some(row => row.lead.personId === person.id && activeJudicialCase(row)
+      && (!verifiedConduct || row.lead.occurred || row.verdict || row.detention));
+}
+
+export function verifiedPlayerConduct(state: GameState, lead: JudicialLead) {
+  const conduct = lead.conduct;
+  if (conduct?.kind !== 'audiencia' || lead.category !== 'integridad-publica' || conduct.date > state.currentDate
+    || (conduct.action !== 'chantajear' && conduct.action !== 'sobornar')) return false;
+  const meeting = state.agenda.find(event => event.id === conduct.meetingId);
+  if (meeting?.meeting?.personId !== conduct.contactId || meeting.date !== conduct.date) return false;
+  return state.civic.contacts.some(person => person.id === conduct.contactId && person.interactions.some(entry =>
+    entry.meetingId === conduct.meetingId && entry.date === conduct.date && entry.action === conduct.action && entry.billId === conduct.matterId));
 }
 
 export function ordinaryJudicialLead(state: GameState, geography?: TransportGeography): JudicialLead | undefined {
@@ -39,10 +50,11 @@ export function ordinaryJudicialLead(state: GameState, geography?: TransportGeog
   if (judicialDraw(state, `${month}/denuncia`) >= likelihood) return;
   const recent = addMonths(state.currentDate, -18);
   const office = currentGovernment(state)?.personId;
+  const playerId = state.constitution.playerPersonId;
   const cabinet = new Set(Object.values(state.civic.cabinet));
   const suspects = state.civic.contacts.filter(person => isAvailablePerson(person) && availableForJudicialLead(state, person)
-    && !person.familyRole && !person.publicProfile?.categories.includes('jefes-estado')
-    && (person.id === office || person.id === state.constitution.playerPersonId || person.postId || person.formerMinister)
+    && !person.familyRole && (person.id === playerId || !person.publicProfile?.categories.includes('jefes-estado')
+      && (person.id === office || person.postId || person.formerMinister))
     && !state.judicialCases?.some(row => row.lead.personId === person.id && row.openedOn >= recent));
   const chosen = suspects.map(person => ({ person, rank: -Math.log(Math.max(.0001, judicialDraw(state, `${month}/persona/${person.id}`)))
     / (.35 + person.influence / 100 + (person.id === office ? .9 : cabinet.has(person.id) ? .4 : 0)) }))
@@ -53,6 +65,16 @@ export function ordinaryJudicialLead(state: GameState, geography?: TransportGeog
   const id = `ordinario-${month}-${chosen.id}`;
   const severityDraw = judicialDraw(state, id + '/gravedad');
   const severity = .18 + .82 * severityDraw ** 1.65;
+  const trace = .26 + .73 * judicialDraw(state, id + '/rastro');
+  if (chosen.id === playerId) {
+    const parliamentaryConflict = !!state.politics.censure || state.politics.parties.some(party => party.seats > 0
+      && !state.politics.coalitionPartyIds.includes(party.id) && party.relationWithPlayer < 40);
+    const politicalComplaint = parliamentaryConflict && judicialDraw(state, id + '/denuncia-politica') < .55;
+    return { id, personId: chosen.id, regionId, category: 'integridad-publica', occurred: false, severity, trace,
+      source: politicalComplaint ? 'denuncia' : 'auditoria',
+      reason: politicalComplaint ? 'Una denuncia en medio de un conflicto parlamentario cuestiona su gestión. La Fiscalía debe contrastar las alegaciones.'
+        : 'Una revisión de su gestión señala posibles irregularidades que todavía deben contrastarse.' };
+  }
   const company = companyIdFromPost(chosen.postId);
   const executive = chosen.id === office || cabinet.has(chosen.id) || chosen.formerMinister;
   const violentCases = interiorRegions(state)[regionId]?.crimes.violentos.recorded ?? 0;
@@ -64,7 +86,7 @@ export function ordinaryJudicialLead(state: GameState, geography?: TransportGeog
   const opportunity = executive || company ? .57 : .49;
   const conduct = policeReport ? .72 : opportunity + (50 - chosen.integrity) / 350 + (chosen.ambition - 50) / 800;
   return { id, personId: chosen.id, regionId, ...scope, severity, occurred: judicialDraw(state, id + '/hecho') < conduct,
-    trace: .26 + .73 * judicialDraw(state, id + '/rastro'), references: company && !policeReport ? [{ kind: 'company', id: company }] : undefined };
+    trace, references: company && !policeReport ? [{ kind: 'company', id: company }] : undefined };
 }
 
 export function dossierJudicialLeads(state: GameState, geography?: TransportGeography): JudicialLead[] {
@@ -76,7 +98,7 @@ export function dossierJudicialLeads(state: GameState, geography?: TransportGeog
     const id = `dossier-${personId}-${dossier.dueDate}`;
     if (judicialDraw(state, id + '/fiscalia') >= .44) return [];
     return [{ id, personId, regionId, category: 'delito-economico', source: 'dossier', severity: .38,
-      occurred: judicialDraw(state, id + '/hecho') < .39, trace: .37,
+      occurred: personId !== state.constitution.playerPersonId && judicialDraw(state, id + '/hecho') < .39, trace: .37,
       reason: 'La Fiscalía admite a examen una comunicación sobre posibles irregularidades de financiación. La información necesita verificación independiente.' }];
   });
 }

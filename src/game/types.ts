@@ -557,6 +557,7 @@ export interface GameState {
   interior?: import('./interior/types').InteriorState;
   justice?: import('./justice/types').JusticeState;
   judicialCases?: import('./justice/cases/types').JudicialCase[];
+  judicialMemory?: import('./justice/cases/types').JudicialPublicRecord[];
   judicialReviewOn?: string;
   campaignEnd?: import('./campaignEnd').CampaignEnd;
   territorialManagement?: import('./territory/orders').TerritorialManagement;

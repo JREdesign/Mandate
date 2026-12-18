@@ -57,6 +57,7 @@ El resultado electoral determina el relevo o la continuidad del Gobierno cuando 
 | Personas vinculadas a los ministerios | Rejilla con retratos, cargos y acceso a la ficha personal al final del Resumen de Hacienda, Transporte, Interior y Justicia. | D-162 fija el patrón para el rediseño de las demás carteras. [Interfaz](interfaz.md#personas-vinculadas-a-los-ministerios) |
 | Gestión territorial compartida | Selección regional de obras, prioridades y refuerzos con evaluación y pagos efectivos en Transporte, Interior y Justicia. | D-163: reparto nacional automático, sin administraciones regionales paralelas. [Modelo y límites](gestion-territorial.md) |
 | Casos judiciales y trayectorias | Tres fases, cuatro resoluciones, detención, custodia, clemencia, relevos, visitas y avisos en ambos relojes. El ingreso efectivo por condena o la ejecución judicial del jugador termina la campaña. | D-154, D-155, D-161 y parte judicial de D-167. Las multas permanecen como obligaciones pendientes. [Modelo y verificación](justicia-casos.md) |
+| Responsabilidad del jugador y memoria judicial pública | Las causas por conductas reales del jugador requieren una actuación registrada. Las sospechas pueden investigarse por el mismo cauce. Los nombramientos consideran los antecedentes públicos aun después de archivar el expediente. | D-168 y D-169. El alcance político decae hasta los 96 meses. [Reglas y consulta](justicia-casos.md#memoria-pública-y-nombramientos) |
 
 ## Diseño aprobado pendiente de implementación
 

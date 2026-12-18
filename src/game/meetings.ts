@@ -24,7 +24,7 @@ import { constitutionalLawConflict } from './constitution/ordinaryLaw';
 import { canExerciseExecutive, canTakeDirectExecutiveDecision } from './constitution/rules';
 import { registerJudicialLead } from './justice/cases/model';
 import { judicialRegion } from './justice/cases/origins';
-import { knownAppointmentControversy, knownCustody } from './justice/cases/queries';
+import { knownCustody } from './justice/cases/queries';
 import { reappointmentReaction } from './justice/cases/publicity';
 import type { GameState, MeetingAction, MeetingEntry, NewsReference, OpinionModifier, PoliticalContact } from './types';
 
@@ -373,8 +373,9 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
     const headline = `${contact.name} denuncia ${action === 'sobornar' ? 'un intento de soborno' : 'presiones del Gobierno'}`;
     const player = civic.contacts.find(person => person.id === state.constitution.playerPersonId);
     const regionId = player && judicialRegion(next, player);
-    if (player && regionId) next = registerJudicialLead(next, { id: 'presiones-' + id, personId: player.id, regionId,
+    if (player && regionId && matter && (action === 'sobornar' || action === 'chantajear')) next = registerJudicialLead(next, { id: 'presiones-' + id, personId: player.id, regionId,
       source: 'denuncia', category: 'integridad-publica', trace: .83, occurred: true, severity: action === 'sobornar' ? .61 : .46,
+      conduct: { kind: 'audiencia', meetingId: appointment.id, contactId, matterId: matter.id, date: state.currentDate, action },
       reason: 'Una de las partes denuncia un intento de condicionar su actuación durante una audiencia oficial.', references });
     return scheduleRepercussion(next, {
       id, kind: 'escandalo', title: headline, references,
@@ -426,8 +427,7 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
     const ministry = MINISTRIES.find(item => item.id === subject.portfolioId);
     if (ministry && next.civic.cabinet[ministry.id] === contactId) {
       const title = `Nombramiento de ${contact.name}`;
-      const controversy = knownAppointmentControversy(state, contact.id);
-      if (controversy) next = reappointmentReaction(next, controversy, contact.name);
+      next = reappointmentReaction(next, contact);
       return scheduleRepercussion(next, {
         id, kind: 'reunion', title, references: [...references, { kind: 'ministry', id: ministry.id }],
         publicity: { id: `nombramiento-${ministry.id}`, value: round1((contact.competence - 55) * contact.influence / 3900), days: 14 },

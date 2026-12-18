@@ -9,7 +9,8 @@ import type { GameState } from '../../types';
 import { justiceCut, justiceService } from '../model';
 import { applyClemency, commutedMonths, detentionLawful, enforceDetention, invalidatedCapitalSentence, makeClemencyPetition } from './actions';
 import { closeCaseOnDeath, initialSentenceEntry, judicialExecution, pruneJudicialReserve, releaseJudicialCustody, startJudicialCustody } from './custody';
-import { availableForJudicialLead, dossierJudicialLeads, judicialDraw, ordinaryJudicialLead } from './origins';
+import { judicialPublicContext } from './memory';
+import { availableForJudicialLead, dossierJudicialLeads, judicialDraw, ordinaryJudicialLead, verifiedPlayerConduct } from './origins';
 import { notifyJudicial, pressDiscoversCase, reportJudicialStage } from './publicity';
 import { activeJudicialCase, currentCustody, historicalJudicialCase, knowsJudicialCase, writeJudicialCase } from './queries';
 import { judicialCategories, type JudicialCase, type JudicialLead, type JudicialVerdict } from './types';
@@ -19,8 +20,13 @@ export function registerJudicialLead(state: GameState, lead: JudicialLead, geogr
     || !Number.isFinite(lead.severity) || !Number.isFinite(lead.trace) || !controlsServiceRegion(state, lead.regionId, geography)) return state;
   const person = state.civic.contacts.find(item => item.id === lead.personId);
   const id = `caso-${lead.id}`;
-  if (!person || !availableForJudicialLead(state, person) || state.judicialCases?.some(row => row.id === id)) return state;
-  const player = person.id === state.constitution.playerPersonId;
+  const player = lead.personId === state.constitution.playerPersonId;
+  const conduct = lead.conduct;
+  const verified = player && lead.occurred && verifiedPlayerConduct(state, lead);
+  if ((conduct || (player && lead.occurred)) && !verified) return state;
+  if (!person || !availableForJudicialLead(state, person, verified) || state.judicialCases?.some(row => row.id === id
+    || (conduct && row.lead.conduct?.meetingId === conduct.meetingId && row.lead.conduct.action === conduct.action
+      && row.lead.conduct.matterId === conduct.matterId))) return state;
   const government = person.id === currentGovernment(state)?.personId || Object.values(state.civic.cabinet).includes(person.id);
   const accountableGovernment = government && (player || lead.category === 'integridad-publica');
   const record: JudicialCase = { id, lead: { ...lead, severity: clamp(lead.severity, 0, 1), trace: clamp(lead.trace, 0, 1) },
@@ -71,7 +77,8 @@ function resolveJudicialCase(state: GameState, row: JudicialCase) {
     entryDue: custodial ? initialSentenceEntry(date) : undefined,
     executionDue: verdict.kind === 'pena de muerte' ? addDays(date, 42) : undefined,
     detention: row.detention && !row.detention.effectiveOn ? { ...row.detention, endedOn: date } : row.detention };
-  const summary = verdict.kind === 'libertad' ? 'El tribunal dicta libertad al no quedar acreditada la responsabilidad penal.'
+  const summary = verdict.kind === 'libertad' ? verdict.reason === 'exoneracion' ? 'El tribunal exonera a la persona investigada tras revisar los indicios.'
+    : 'El tribunal cierra la causa por falta de prueba suficiente.'
     : verdict.kind === 'multa' ? 'El tribunal impone una multa. La obligación queda pendiente de liquidación.'
     : verdict.kind === 'prision' ? 'El tribunal impone prisión. Se notificará el ingreso efectivo.'
     : 'El tribunal dicta pena de muerte y fija un plazo previo a su ejecución en el que pueden presentarse peticiones de clemencia.';
@@ -81,9 +88,11 @@ function resolveJudicialCase(state: GameState, row: JudicialCase) {
   const player = row.lead.personId === state.constitution.playerPersonId;
   if (knowsJudicialCase(next, record) && (player || row.accountableGovernment))
     next = notifyJudicial(next, record, 'sentencia', headline, summary, player);
+  const governmentDelta = verdict.kind === 'libertad' ? row.publicOn
+    ? (verdict.reason === 'exoneracion' ? .55 : .22) * judicialPublicContext(state).weight : undefined : -.85 - row.lead.severity;
   return reportJudicialStage(next, record, 'sentencia', headline, summary,
     { historical: historicalJudicialCase(record, state.constitution.playerPersonId), critical: player || verdict.kind === 'pena de muerte',
-      governmentDelta: row.accountableGovernment ? verdict.kind === 'libertad' ? .55 : -.85 - row.lead.severity : undefined });
+      governmentDelta: row.accountableGovernment ? governmentDelta : undefined });
 }
 
 function nextInvestigation(state: GameState, row: JudicialCase) {
@@ -96,10 +105,13 @@ function nextInvestigation(state: GameState, row: JudicialCase) {
   if (press) {
     const headline = `Sale a la luz la investigación sobre ${row.personName}`;
     const significant = record.accountableGovernment && record.lead.severity >= .75;
+    const player = row.lead.personId === state.constitution.playerPersonId;
+    const governmentDelta = record.accountableGovernment && player
+      ? -(.22 + .83 * row.lead.severity) * judicialPublicContext(state).weight : significant ? -.95 : undefined;
     next = reportJudicialStage(writeJudicialCase(next, record), record, 'apertura', headline,
       `La redacción confirma que se han abierto diligencias. ${row.lead.reason}`, { outlet: press, critical: significant,
-        governmentDelta: significant ? -.95 : undefined });
-    if (significant && row.lead.personId !== state.constitution.playerPersonId)
+        governmentDelta });
+    if (significant && !player)
       next = notifyJudicial(next, record, 'prensa', headline, 'La cobertura vincula la investigación con el ejercicio del cargo.', true);
   }
   if (record.phase === 'instruccion') {

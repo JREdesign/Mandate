@@ -11,7 +11,9 @@ import { financeActionIds, isFinanceAction, type FinanceConfirmation, type Finan
 import { MEETING_ACTIONS, meetingActionOffered, meetingAssessment, meetingUnavailable, type MeetingSubject } from '../game/meetings';
 import { MINISTRIES } from '../game/ministries';
 import { activeAppointment, canRequestAppointmentWith, isMeetingSlotOpen, MEETING_SLOTS, nextAppointment } from '../game/appointments';
-import { knownAppointmentControversy, knownCustody, knowsJudicialCase } from '../game/justice/cases/queries';
+import { archivedJudicialCasesFor, knownAppointmentControversy } from '../game/justice/cases/memory';
+import { knownCustody, knowsJudicialCase } from '../game/justice/cases/queries';
+import { judicialPublicOutcomes } from '../game/justice/cases/types';
 import { organizationMemberships, partyMembership } from '../game/affiliations';
 import { appointmentIncompatibility, appointmentPost, canDismiss } from '../game/personnel';
 import { relationshipExplanation } from '../game/opinions';
@@ -51,6 +53,12 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
   const custody = knownCustody(state, contact);
   const controversy = knownAppointmentControversy(state, contact.id);
   const cases = (state.judicialCases ?? []).filter(row => row.lead.personId === contact.id && knowsJudicialCase(state, row));
+  const archivedCases = archivedJudicialCasesFor(state, contact.id);
+  const appointmentWarning = controversy && <Explain title="Antecedente público y nombramiento" content={<>
+    <span className="tooltip-copy">{judicialPublicOutcomes[controversy.record.outcome]} · {formatCalendarDateShort(controversy.record.date)}</span>
+    <span className="tooltip-copy">La reacción depende de la gravedad conocida, el tiempo transcurrido, la libertad de prensa y la atención actual a Justicia.</span>
+    {controversy.record.clemency && <span className="tooltip-copy">La clemencia posterior reduce el peso de la condena.</span>}
+  </>}>El nombramiento podría reabrir el debate sobre sus antecedentes públicos.</Explain>;
   const creditor = representedCreditor(state, contact.id);
   const pending = state.agenda.find(event => event.meeting?.personId === contact.id && event.status === 'pending');
   const counterOffer = state.agenda.find(event => event.meeting?.personId === contact.id && event.status === 'proposed'
@@ -130,11 +138,14 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
         {affiliations.length > 0 && <div><dt>Organizaciones</dt><dd>{affiliations.join(' · ')}</dd></div>}
         {priorities && <div><dt>Prioridades de la organización</dt><dd>{priorities}</dd></div>}</dl>}
       {contact.dismissal && <div className="audience-reply" aria-live="polite"><small>Respuesta al cese · {formatCalendarDateShort(contact.dismissal.date)}</small><p>«{contact.dismissal.reply}»</p></div>}
-      {!active && cases.length > 0 && <section className="appointment-form"><h3>Expedientes judiciales</h3>
+      {!active && (cases.length > 0 || archivedCases.length > 0) && <section className="appointment-form"><h3>{cases.length ? 'Expedientes judiciales' : 'Antecedentes judiciales'}</h3>
         {custody && <p>{custody.kind === 'provisional' ? 'Detención provisional' : 'Bajo custodia por sentencia'}</p>}
-        {controversy && <p>Un nombramiento en el Gobierno podría reabrir el debate sobre sus antecedentes públicos.</p>}
+        {appointmentWarning && <p>{appointmentWarning}</p>}
         <div className="agenda-options">{cases.map(row => <button key={row.id} type="button" className="civic-link"
-          onClick={() => onReference({ kind: 'judicial-case', id: row.id })}>Consultar expediente · {formatCalendarDateShort(row.openedOn)}</button>)}</div>
+          onClick={() => onReference({ kind: 'judicial-case', id: row.id })}>Consultar expediente · {formatCalendarDateShort(row.openedOn)}</button>)}
+          {archivedCases.map(record => <button key={record.id} type="button" className="civic-link"
+            onClick={() => onReference({ kind: 'judicial-case', id: record.id })}>{judicialPublicOutcomes[record.outcome]} · {formatCalendarDateShort(record.date)}</button>)}
+        </div>
       </section>}
       {!active && canDismiss(state, contact) && <div className="staff-dismiss">
         {confirmDismissal ? <><p>¿Confirmas la destitución de {contact.name}? Su puesto queda vacante.</p>
@@ -174,6 +185,7 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
       </select></label>}
       {currentTopic === 'reserved' && <div className="dossier-summary"><h4>Expediente de inteligencia</h4>{dossier ? <><p>{dossier.status === 'pendiente' ? `Entrega prevista el ${formatCalendarDateShort(dossier.dueDate)}.` : dossier.finding}</p>
         {dossier.status === 'completo' && <small>Integridad {contact.integrity}/100 · Ambición {contact.ambition}/100 · Fuerza de las pruebas {dossier.leverage}/100</small>}</> : <p>Puedes encargar un informe sobre su perfil y posibles irregularidades.</p>}</div>}
+      {currentTopic === 'government' && ministry && appointmentWarning && <p className="coalition-status">{appointmentWarning}</p>}
       {currentTopic === 'government' && contact.portfolioId !== subject.portfolioId && (contact.kind === 'asesor' || contact.formerAdvisor || contact.familyRole) && <p className="coalition-status">
         Si acepta, nombrar a alguien de tu círculo personal puede elevar la corrupción percibida hasta {contact.familyRole ? 18 : 12} puntos.
       </p>}

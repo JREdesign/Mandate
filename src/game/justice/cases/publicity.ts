@@ -1,43 +1,63 @@
-import { addDays, daysBetween } from '../../calendar';
+import { addDays, formatCalendarDateShort } from '../../calendar';
 import { addNews, nationalNews, newsOutlet } from '../../news';
 import { canActPublicly } from '../../constitution/rules';
 import { organizationById } from '../../organizations';
 import { scheduleRepercussion } from '../../repercussions';
-import type { GameState, NewsReference, ScheduledEvent } from '../../types';
+import type { GameState, NewsReference, PoliticalContact, ScheduledEvent } from '../../types';
+import { knownAppointmentControversy } from './memory';
 import { judicialDraw } from './origins';
-import { knowsJudicialCase } from './queries';
-import type { JudicialCase } from './types';
+import { judicialPublicOutcomes, type JudicialCase } from './types';
 
-export function caseReferences(row: JudicialCase): NewsReference[] {
-  return [{ kind: 'judicial-case', id: row.id }, { kind: 'person', id: row.lead.personId }, { kind: 'ministry', id: 'justicia' }];
+interface CaseSubject { id: string; personId: string }
+const caseSubject = (row: JudicialCase): CaseSubject => ({ id: row.id, personId: row.lead.personId });
+
+function caseReferences(subject: CaseSubject): NewsReference[] {
+  return [{ kind: 'judicial-case', id: subject.id }, { kind: 'person', id: subject.personId }, { kind: 'ministry', id: 'justicia' }];
 }
 
-export function notifyJudicial(state: GameState, row: JudicialCase, stage: string, title: string, body: string, pause: boolean, senderId?: string) {
-  const id = `${row.id}/${stage}`;
+function sendJudicialNotice(state: GameState, subject: CaseSubject, stage: string, title: string, body: string, pause: boolean, senderId?: string) {
+  const id = `${subject.id}/${stage}`;
   const sender = senderId ?? state.civic.contacts.find(person => person.postId === 'fiscalia-general')?.id
     ?? state.civic.contacts.find(person => person.postId === 'asesor-gabinete')?.id ?? 'justicia';
-  const message = { id, senderId: sender, topic: 'Justicia', date: state.currentDate, title, body, references: caseReferences(row) };
+  const message = { id, senderId: sender, topic: 'Justicia', date: state.currentDate, title, body, references: caseReferences(subject) };
   const next = state.civic.messages.some(item => item.id === id) ? state : { ...state,
     civic: { ...state.civic, messages: [message, ...state.civic.messages] } };
   if (!pause || next.agenda.some(event => event.id === id)) return next;
-  const notice: ScheduledEvent = { id, title, kind: 'evento', judicialCaseId: row.id, linkedEntityId: row.id, notes: body,
+  const notice: ScheduledEvent = { id, title, kind: 'evento', judicialCaseId: subject.id, linkedEntityId: subject.id, notes: body,
     date: state.currentDate, pauseOnReach: true, status: 'completed', closedOn: state.currentDate };
   return { ...next, agenda: [...next.agenda, notice], dueEventsToday: [...next.dueEventsToday, notice], stoppedEarlyForEvent: true };
 }
 
-export function reportJudicialStage(state: GameState, row: JudicialCase, stage: string, headline: string, summary: string,
-  options: { historical?: boolean; critical?: boolean; governmentDelta?: number; outlet?: string } = {}) {
-  if (!row.publicOn) return state;
-  const id = `noticia-${row.id}-${stage}`;
-  const references = caseReferences(row);
+export function notifyJudicial(state: GameState, row: JudicialCase, stage: string, title: string, body: string, pause: boolean, senderId?: string) {
+  return sendJudicialNotice(state, caseSubject(row), stage, title, body, pause, senderId);
+}
+
+interface JudicialCoverage {
+  historical?: boolean;
+  critical?: boolean;
+  governmentDelta?: number;
+  attention?: number;
+  outlet?: string;
+}
+
+function publishJudicialStage(state: GameState, subject: CaseSubject, stage: string, headline: string, summary: string,
+  options: JudicialCoverage) {
+  const id = `noticia-${subject.id}-${stage}`;
+  const references = caseReferences(subject);
   const story = nationalNews(state, { id, category: 'seguridad', headline, summary, references,
-    sourceOrganizationId: options.outlet ?? row.pressSourceId,
+    sourceOrganizationId: options.outlet,
     priority: options.critical ? 'alta' : undefined, historical: options.historical });
   const next = addNews(state, [story]);
   if (next === state || !options.governmentDelta || state.politics.playerRole !== 'gobierno') return next;
   return scheduleRepercussion(next, { id, relatedNewsId: id, title: headline, kind: 'escandalo', references,
-    changes: [{ issue: 'justicia', attention: 1.2, satisfaction: options.governmentDelta }],
-    publicity: { id: row.id, value: options.governmentDelta * .45, days: 45 } });
+    changes: [{ issue: 'justicia', attention: options.attention ?? 1.2, satisfaction: options.governmentDelta }],
+    publicity: { id: subject.id, value: options.governmentDelta * .45, days: 45 } });
+}
+
+export function reportJudicialStage(state: GameState, row: JudicialCase, stage: string, headline: string, summary: string,
+  options: JudicialCoverage = {}) {
+  if (!row.publicOn) return state;
+  return publishJudicialStage(state, caseSubject(row), stage, headline, summary, { ...options, outlet: options.outlet ?? row.pressSourceId });
 }
 
 export function pressDiscoversCase(state: GameState, row: JudicialCase) {
@@ -57,13 +77,19 @@ export function publicClemencyAdvocate(state: GameState) {
     && state.constitution.provisions.prensa !== 'estatal' };
 }
 
-export function reappointmentReaction(state: GameState, former: JudicialCase, name: string) {
-  if (!knowsJudicialCase(state, former) || !former.publicOn) return state;
-  const age = daysBetween(former.verdict?.date ?? former.publicOn, state.currentDate);
-  const weight = former.lead.severity * Math.max(.18, 1 - age / (7 * 365));
-  const title = `El regreso de ${name} al Gobierno abre un debate`;
-  const next = reportJudicialStage(state, former, `nuevo-cargo-${state.currentDate}`, title,
-    'La oposición y las organizaciones piden explicaciones por los antecedentes públicos del nuevo titular.',
-    { critical: weight > .55, governmentDelta: -weight * 2.2 });
-  return weight > .55 ? notifyJudicial(next, former, 'nuevo-cargo-' + next.currentDate, title, 'La polémica se refiere al expediente conocido y al nuevo nombramiento.', true) : next;
+export function reappointmentReaction(state: GameState, person: PoliticalContact) {
+  const controversy = knownAppointmentControversy(state, person.id);
+  if (!controversy) return state;
+  const { record, weight } = controversy;
+  const stage = `nuevo-cargo-${state.currentDate}`;
+  const returnToGovernment = person.formerMinister || person.kind === 'ministro';
+  const title = returnToGovernment ? `El regreso de ${person.name} al Gobierno reabre el debate`
+    : `El nombramiento de ${person.name} reaviva un asunto judicial`;
+  const summary = record.outcome === 'investigacion' ? 'El nombramiento vuelve a poner en el debate público una investigación todavía abierta.'
+    : `El nombramiento vuelve a poner en el debate público la resolución del ${formatCalendarDateShort(record.date)}. ${judicialPublicOutcomes[record.outcome]}.`;
+  const correction = record.clemency ? ` Posteriormente se publicó ${record.clemency.action === 'indultar' ? 'un indulto' : 'una conmutación'}.` : '';
+  const critical = weight > .55;
+  const next = publishJudicialStage(state, record, stage, title, summary + correction,
+    { critical, governmentDelta: -weight * 2.2, attention: weight * 1.2 });
+  return critical && next !== state ? sendJudicialNotice(next, record, stage, title, summary + correction, true) : next;
 }
