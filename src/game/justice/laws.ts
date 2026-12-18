@@ -59,10 +59,10 @@ export const ORGANIZATION_REGULATION = justiceLaw('regulacion-organizaciones', '
   options(['Procedimiento judicial', 'Iniciativa ejecutiva con control judicial', 'Resolución ejecutiva excepcional'], 0), 57, { derechos: -.9, trabajo: -.6, publica: -.4 });
 
 export const JUSTICE_FRAMEWORKS: Partial<Record<string, string>> = {
-  'pena-capital': 'El texto regula la habilitación legal. Las sentencias y su cumplimiento corresponden a los futuros expedientes individuales.',
-  'ley-anticorrupcion': 'El texto fija los controles y competencias. Las investigaciones y sanciones individuales están pendientes.',
+  'pena-capital': 'El texto regula la habilitación legal. Los expedientes individuales comprueban también la Constitución, la gravedad acreditada y las peticiones de clemencia.',
+  'ley-anticorrupcion': 'El texto fija los controles y competencias. Justicia puede tramitar indicios individuales. El sistema completo de corrupción conserva su propia fase.',
   'transparencia-patrimonial': 'El texto fija el régimen de declaración. Las declaraciones de patrimonio están pendientes.',
-  'proteccion-denunciantes': 'El texto fija las garantías. La tramitación de denuncias individuales está pendiente.',
+  'proteccion-denunciantes': 'El texto fija las garantías. La protección efectiva del denunciante queda vinculada al futuro sistema de denuncias y corrupción.',
   'regulacion-organizaciones': 'Los expedientes sobre organizaciones concretas están pendientes. El artículo 12 conserva el régimen general de pluralidad.',
 };
 

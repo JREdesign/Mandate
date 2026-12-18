@@ -28,7 +28,9 @@ import { parliamentaryMatters } from './game/parliament';
 import type { ReformDraft } from './game/constitution/model';
 import { appointInterimStateHolder, confirmInterimGovernment } from './game/constitution/transitions';
 import { changeGovernmentPact, dissolveParliament } from './game/governance';
-import { acceptCounterOffer, acceptMessageInvitation, activeAppointment, beginAppointment, cancelAppointment, finishAppointment, nextAppointment, requestAppointment } from './game/appointments';
+import { acceptCounterOffer, acceptMessageInvitation, activeAppointment, beginAppointment, cancelAppointment, canRequestAppointmentWith, finishAppointment, nextAppointment, requestAppointment } from './game/appointments';
+import { acknowledgeJudicialNotice, knownJudicialCase } from './game/justice/cases/queries';
+import { JudicialCampaignEnd, JudicialCaseWindow, JudicialPauseNotice, type JudicialNavigation } from './components/JudicialCases';
 import { appointmentPost, dismissContact } from './game/personnel';
 import { enactBusinessIntervention } from './game/enterprises/interventions';
 import { featuredCompanies } from './game/enterprises/queries';
@@ -179,6 +181,7 @@ export default function App() {
   const [windowFocusId, setWindowFocusId] = useState<string>();
   const [constructionFocus, setConstructionFocus] = useState<ConstructionFocus & { sequence: number }>();
   const [territorialFocus, setTerritorialFocus] = useState<TerritorialFocus>();
+  const [judicialFocus, setJudicialFocus] = useState<string>();
   const openTerritorial: OpenTerritorial = focus => {
     soundEngine.playSelect();
     setTerritorialFocus(focus);
@@ -249,7 +252,7 @@ export default function App() {
       setSaveResult(result);
       if (result === 'saved') setSavedCampaign(campaign);
     }
-  }, [persistSignature, gameState.civic, gameState.constitution, gameState.agenda, gameState.dueEventsToday, gameState.territorialEconomy, gameState.construction, gameState.initiatives, gameState.enterprises, gameState.exchange, gameState.finance]);
+  }, [persistSignature, gameState.civic, gameState.constitution, gameState.agenda, gameState.dueEventsToday, gameState.territorialEconomy, gameState.construction, gameState.initiatives, gameState.enterprises, gameState.exchange, gameState.finance, gameState.judicialCases, gameState.campaignEnd]);
 
   // Surface newest simulated news event cleanly as a live breaking-news strip
   const prevTopNewsIdRef = useRef<string | null>(gameState.newsFeed[0]?.id ?? null);
@@ -268,8 +271,17 @@ export default function App() {
 
   // Continuous Real-Time Clock & Animated Fast-Forward Loop
   const inPlenary = plenaryOpen(gameState);
+  const judicialNotice = !gameState.campaignEnd && gameState.dueEventsToday.find(event => event.judicialCaseId && event.pauseOnReach);
   const simPausedByModal =
-    gameState.phase !== 'playing' || !!audience || !!personSelection || (calendarOpen && !!agendaDraft) || !!breakParty || !!territorialFocus || inPlenary;
+    gameState.phase !== 'playing' || !!audience || !!personSelection || (calendarOpen && !!agendaDraft) || !!breakParty || !!territorialFocus
+    || inPlenary || !!gameState.campaignEnd || !!judicialNotice || !!judicialFocus;
+
+  useEffect(() => {
+    if (gameState.campaignEnd || judicialNotice) {
+      setFastForward(null);
+      setSimSpeed(0);
+    }
+  }, [gameState.campaignEnd, judicialNotice]);
 
   useEffect(() => {
     if (simPausedByModal) return;
@@ -366,6 +378,7 @@ export default function App() {
     setSimSpeed(0);
     setGameState(createInitialGameState());
     setInboxOpen(false);
+    setJudicialFocus(undefined);
     setPersonSelection(undefined);
     setAudienceId(null);
     setSelectedRegionId(null);
@@ -475,10 +488,11 @@ export default function App() {
   const handlePickCandidate = (target: AppointmentTarget) => setPersonSelection({ target });
 
   const openAppointmentAgenda = (personId: string, existing?: ScheduledEvent, target?: AppointmentTarget, slot?: AgendaSlot) => {
-    if (personId === gameState.constitution.playerPersonId) return;
+    const person = gameState.civic.contacts.find(item => item.id === personId);
+    if (!canRequestAppointmentWith(gameState, person)) return;
     const appointment = existing?.meeting;
     setAgendaDraft({
-      personId, target: target ?? appointment?.target, replacesId: existing?.id, visibility: appointment?.visibility,
+      personId, target: target ?? appointment?.target, replacesId: existing?.id, visibility: person.custodyCaseId ? 'discreta' : appointment?.visibility,
       preferredSlot: slot ?? (existing && appointment ? { date: existing.date, slot: appointment.slot } : undefined),
     });
     setPersonSelection(undefined);
@@ -527,6 +541,22 @@ export default function App() {
     if (project) openConstruction(project.ministry, { tab: 'construccion', projectId: id });
   };
 
+  const openJudicialCase = (id: string) => {
+    if (!knownJudicialCase(gameState, id)) return;
+    soundEngine.playSelect();
+    setJudicialFocus(id);
+  };
+
+  const acknowledgeJudicial = (id: string) => setGameState(previous => acknowledgeJudicialNotice(previous, id));
+
+  const judicialNavigation: JudicialNavigation = {
+    open: openJudicialCase,
+    person: id => { setJudicialFocus(undefined); handleMeet(id); },
+    schedule: id => { setJudicialFocus(undefined); openAppointmentAgenda(id); },
+    update: setGameState,
+    geography: transportGeography,
+  };
+
   const handleNewsReference = (reference: NewsReference) => {
     const destination = newsReferenceDestination(gameState, reference);
     if (!destination) return;
@@ -542,6 +572,9 @@ export default function App() {
     } else if ('territorial' in destination) {
       setNewsOpen(false);
       openTerritorial(destination.territorial);
+    } else if ('judicialCaseId' in destination) {
+      setNewsOpen(false);
+      openJudicialCase(destination.judicialCaseId);
     } else if ('construction' in destination) {
       const { ministry, id } = destination.construction;
       openConstruction(ministry, { tab: 'construccion', projectId: id });
@@ -976,7 +1009,7 @@ export default function App() {
             unreadNewsCount={gameState.unreadNewsCount}
             newsFeed={gameState.newsFeed}
             latestBreakingEvent={inPlenary ? null : latestBreakingEvent}
-            dueEventsToday={inPlenary ? [] : gameState.dueEventsToday}
+            dueEventsToday={inPlenary || judicialNotice || gameState.campaignEnd ? [] : gameState.dueEventsToday}
             stoppedEarlyForEvent={gameState.stoppedEarlyForEvent}
             onBackToTitle={handleBackToTitle}
             onToggleRegionBorders={() => setMapLayers(previous => ({ ...previous, borders: !previous.borders }))}
@@ -1050,6 +1083,7 @@ export default function App() {
             onRemoveEvent={handleRemoveEvent}
             onOpenLegislation={() => handleSelectWindow({ menu: 'estado', id: 'legislacion' })}
             onOpenConstitution={handleOpenConstitution}
+            onOpenJudicialCase={openJudicialCase}
             onClose={closeCalendar}
           />
         )}
@@ -1071,6 +1105,7 @@ export default function App() {
               key={openWindow.id + (windowFocusId ?? '') + (constructionFocus?.sequence ?? '')}
               ministryId={openWindow.id}
               onFinanceAction={setGameState}
+              judicialNavigation={judicialNavigation}
               focusLawId={windowFocusId}
               constructionFocus={constructionFocus}
               state={gameState}
@@ -1231,6 +1266,16 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {gameState.phase === 'playing' && judicialNotice && !judicialFocus && <JudicialPauseNotice key={judicialNotice.id} event={judicialNotice}
+        acknowledge={() => acknowledgeJudicial(judicialNotice.id)} open={() => {
+          acknowledgeJudicial(judicialNotice.id);
+          openJudicialCase(judicialNotice.judicialCaseId!);
+        }} />}
+      {gameState.phase === 'playing' && gameState.campaignEnd && <JudicialCampaignEnd state={gameState} onTitle={handleBackToTitle}
+        onCase={() => openJudicialCase(gameState.campaignEnd!.caseId)} suspended={!!judicialFocus} />}
+      {gameState.phase === 'playing' && judicialFocus && <JudicialCaseWindow key={judicialFocus} state={gameState} id={judicialFocus}
+        close={() => setJudicialFocus(undefined)} navigation={judicialNavigation} />}
 
       {/* Title Screen Overlay over Live World Map */}
       {gameState.phase === 'title' && (

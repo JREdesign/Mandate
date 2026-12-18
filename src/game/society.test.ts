@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { acknowledgeJudicialNotice, judicialNoticePending } from './justice/cases/queries';
 import test from 'node:test';
 import { MINUTES_PER_DAY, addDays, daysBetween, formatClockTime } from './calendar.ts';
 import { CIVIC_ISSUES, ISSUES, LAW_BY_ID, lawIssueWeights } from './civicData.ts';
@@ -239,7 +240,9 @@ test('private meetings are neutral and a public corruption complaint is delayed 
   assert.equal(attempt.leader.popularity, proposed.leader.popularity);
   assert.deepEqual(attempt.newsFeed, proposed.newsFeed);
   const pending = attempt.civic.pendingRepercussions.find(item => item.scandal)!;
-  const after = advanceRealTimeMinutes(attempt, minutesUntil(attempt, pending)).nextState;
+  assert.ok(judicialNoticePending(attempt));
+  const acknowledged = attempt.dueEventsToday.reduce((current, notice) => acknowledgeJudicialNotice(current, notice.id), attempt);
+  const after = advanceRealTimeMinutes(acknowledged, minutesUntil(acknowledged, pending)).nextState;
   assert.equal(after.civic.corruption.incidents.filter(incident => incident.id === pending.id).length, 1);
   const complaint = after.newsFeed.find(item => item.id === after.civic.recentRepercussions[0].newsId)!;
   assert.ok(complaint.headline.includes('intento de soborno'));

@@ -1,6 +1,6 @@
 # Ministerio de Justicia
 
-Justicia es la cuarta cartera especializada. España dispone de un perfil detallado en la campaña de enero de 2027. El ministerio utiliza el modelo común de ventanas, expedientes, asignaciones y obras. La primera fila ofrece Resumen, Legislación, Presupuestos y Construcción. La segunda aloja Casos judiciales y Personalidades encarceladas, reservadas para los expedientes individuales de [D-154 y D-155](decisiones.md).
+Justicia es la cuarta cartera especializada. España dispone de un perfil detallado en la campaña de enero de 2027. El ministerio utiliza el modelo común de ventanas, expedientes, asignaciones y obras. La primera fila ofrece Resumen, Legislación, Presupuestos y Construcción. La segunda reúne Casos judiciales y Personalidades encarceladas. [Expedientes y trayectorias](justicia-casos.md)
 
 ## Cartera e indicadores
 
@@ -80,4 +80,4 @@ La comprobación en navegador cubre la ventana ministerial, las dos filas de pes
 
 Con 184 días y el 86 % de ocupación al abrir, ambas campañas ordinarias empiezan estables. El aumento de carga termina elevando la demora al mantener los mismos 5.650 jueces durante décadas. El recorte sostenido reduce las condenas ejecutadas por menor capacidad de tramitación, de modo que la menor ocupación coincide con un atasco grave. El ensayo de severidad máxima supera el 100 % de ocupación a partir del segundo año. También se ensayan libertad condicional, reinserción, garantías, independencia, escasez de personal, mayor criminalidad y entrega de juzgados y prisiones.
 
-El siguiente bloque desarrollará expedientes de instrucción, investigación y sentencia, con libertad, multa, prisión y pena capital si procede. Incluye posibles condenas sin fecha ordinaria de liberación, indultos individuales, prisión de personalidades y relevos. Los acuerdos sobre actuaciones contra organizaciones y terrorismo como futura categoría judicial se conservan en el [diseño aprobado](justicia-diseno.md#11-organizaciones-indicadores-y-capas). Patrimonio, corrupción individual, salario presidencial, Libertad y Felicidad permanecen en sus etapas correspondientes.
+Los expedientes individuales reutilizan la capacidad financiada de Justicia y la coordinación con Interior. El cierre concilia los ingresos y salidas identificados con los flujos penitenciarios. El catálogo de casos admite terrorismo cuando reciba un hecho válido. Las actuaciones sobre organizaciones, el patrimonio, la corrupción material, el salario presidencial, Libertad y Felicidad conservan sus fases propias. [Motor individual, alcance y pruebas](justicia-casos.md)

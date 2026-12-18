@@ -18,6 +18,7 @@ import type { ConstructionControls, ConstructionFocus } from './ConstructionPane
 import { Explain } from './Explain';
 import { LawCatalogue } from './FinanceLegislation';
 import { InteriorBudget } from './InteriorBudget';
+import { JudicialDirectory, type JudicialNavigation } from './JudicialCases';
 import { ServiceWorks } from './ServiceWorks';
 import { LawDossier } from './LawDossier';
 import { LawHistoryWindow } from './LawHistoryWindow';
@@ -45,6 +46,7 @@ const groups = [
 ];
 
 type Props = LegislationActions & {
+  judicialNavigation?: JudicialNavigation;
   focusLawId?: string;
   onFinanceAction?: FinanceUpdate;
   onScheduleMeeting: (id: string) => void;
@@ -163,7 +165,7 @@ function EmergencyActions({ state, update, onExtension }: { state: GameState; up
 }
 
 export function InteriorWindow({ focusLawId, onFinanceAction, onScheduleMeeting, onPickCandidate, onClose,
-  constructionControls, constructionFocus, ...actions }: Props) {
+  constructionControls, constructionFocus, judicialNavigation, ...actions }: Props) {
   const { state, onMeet } = actions;
   const [tab, setTab] = useState<Tab>(constructionFocus ? 'construccion' : focusLawId ? 'legislacion' : 'resumen');
   const [destination, setDestination] = useState<InteriorDestination>();
@@ -206,13 +208,9 @@ export function InteriorWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
       {tab === 'legislacion' && <LawCatalogue {...actions} focusLawId={selectedLaw} groups={groups} ministry="interior" onHistory={setHistoryId}
         key={selectedLaw ?? 'catalogue'}>
         <EmergencyActions state={state} update={onFinanceAction} onExtension={() => setSelectedLaw(EMERGENCY_EXTENSION)} />
-        <section className="transport-section"><h3>Garantías judiciales</h3>
-          <div className="interior-pending-action"><span>Proceder al arresto de una personalidad</span>
-            <Explain title="Pendiente de Justicia" content="Esta actuación requiere investigaciones individuales y garantías judiciales.">
-              <button type="button" className="treasury-action" disabled>No disponible</button>
-            </Explain>
-          </div>
-        </section>
+        {judicialNavigation && <details className="treasury-detail"><summary>Órdenes de detención</summary>
+          <JudicialDirectory state={state} navigation={judicialNavigation} mode="detenciones" />
+        </details>}
       </LawCatalogue>}
       {tab === 'legislacion' && selectedLaw === EMERGENCY_EXTENSION
         && <LawDossier {...actions} lawId={EMERGENCY_EXTENSION} onClose={() => setSelectedLaw(undefined)} />}

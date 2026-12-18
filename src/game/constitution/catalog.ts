@@ -97,13 +97,13 @@ export const ARTICLES = {
   'igualdad': article(25, 'IV', 'Igualdad ante la ley', 'pendiente', 'Fija el marco de igualdad jurídica. Las excepciones concretas requieren legislación que identifique a quién y a qué se aplican.', {
     universal: 'Igualdad jurídica universal', excepciones: 'Igualdad jurídica con excepciones institucionales', diferenciada: 'Diferenciación jurídica entre colectivos',
   }),
-  'garantias-judiciales': article(26, 'IV', 'Garantías judiciales', 'jurídico', 'Limita controles de identidad y potestades de seguridad ciudadana. La tramitación judicial individual queda para Justicia.', {
+  'garantias-judiciales': article(26, 'IV', 'Garantías judiciales', 'jurídico', 'Limita los controles de identidad, las potestades de detención y la duración de la custodia provisional. Condiciona la valoración de la prueba.', {
     plenas: 'Garantías judiciales plenas', limitadas: 'Garantías judiciales limitadas', suspendidas: 'Garantías judiciales suspendidas',
   }),
   'privacidad': article(27, 'IV', 'Derecho a la privacidad', 'jurídico', 'Acota la vigilancia de comunicaciones y la capacidad admisible de cámaras en espacios públicos.', {
     protegida: 'Privacidad y comunicaciones protegidas', limitada: 'Privacidad limitada por razones de seguridad', vigilancia: 'Amplias facultades estatales de vigilancia',
   }),
-  'pena-muerte': article(28, 'IV', 'Pena de muerte', 'jurídico', 'Establece si la legislación penal puede contemplar la pena capital. Las sentencias individuales se reservan al sistema de casos.', {
+  'pena-muerte': article(28, 'IV', 'Pena de muerte', 'jurídico', 'Establece cuándo puede habilitarse la pena capital en el Código Penal. Justicia comprueba el marco vigente al sentenciar y al ejecutar.', {
     abolida: 'Abolida', excepcional: 'Permitida excepcionalmente', permitida: 'Permitida',
   }),
   'modelo-economico': article(29, 'V', 'Modelo económico', 'jurídico', 'Determina el marco de desarrollo productivo y la predisposición a invertir. La propiedad, la productividad y el crecimiento efectivos dependen de las decisiones, la financiación y la capacidad del tejido existente.', {

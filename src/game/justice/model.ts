@@ -17,6 +17,7 @@ import { JUDGE_PAY, JUSTICE_OPERATION, JUSTICE_UPKEEP, PRISON_CUSTODY, judgeInta
 import { justiceInventory } from './inventory';
 import { justiceProfile, type JusticeArea } from './profile';
 import type { JusticeCut, JusticeFigures, JusticeState } from './types';
+import { custodyMovement } from './cases/queries';
 
 const flows = ['civil', 'penal', 'resolved', 'capacity', 'admissions', 'releases'] as const;
 const stocks = ['pending', 'pendingPenal', 'judges', 'prisoners', 'life', 'places', 'effectivePlaces'] as const;
@@ -187,6 +188,7 @@ export function closeJustice(state: GameState, plan: JusticeBudgetPlan, paidLine
   const retained = work.map(({ courts }) => Math.round(courts.admissions * .72));
   const shared = allocatePeople(sum(work.map(({ courts }) => courts.admissions)) - sum(retained),
     work.map(({ id, places, effectivePlaces }) => Math.max(0, effectivePlaces - prior.regions[id].prisoners) + .1 * places));
+  const named = custodyMovement(state.judicialCases ?? [], justiceCut(state)!.date, date);
   const regions = Object.fromEntries(Object.entries(prior.regions).map(([id, figures]) => [id, { ...figures, judges: 0 }]));
   const counts = work.map(({ id, courts, places, effectivePlaces }, index) => {
     const { trustTarget, ...court } = courts;
@@ -196,14 +198,19 @@ export function closeJustice(state: GameState, plan: JusticeBudgetPlan, paidLine
       + 7 * (guarantees - 1) - 21 * pressure, 5, 90));
     const stay = round2(profile.stayMonths * clamp(1 + .14 * (regulation['severidad-penal'] - 2) - .11 * (regulation['libertad-condicional'] - 1)
       - .025 * (regulation['regimen-indultos'] - 1) - .0009 * (rehabilitation - 57), .50, 1.65));
-    const admissions = retained[index] + shared[index];
+    const distinct = named[id];
+    // Named cases occupy existing flows first. Reconcile only the excess and retain the actual named occupants.
+    const admissions = Math.max(retained[index] + shared[index], distinct?.entries ?? 0,
+      (distinct?.present ?? 0) + (distinct?.exits ?? 0) - before.prisoners);
     const sentenced = Math.min(admissions, Math.round(admissions * .0045 * Math.max(0, regulation['cadena-perpetua'] - .5)));
     const withoutReview = before.lifeWithoutReview ?? 0;
     const reviewable = Math.max(0, before.life - withoutReview);
     const reviewed = Math.min(reviewable, Math.round(reviewable * .0035 * (.6 + .4 * regulation['libertad-condicional'])));
-    const releases = Math.min(before.prisoners - before.life, Math.round((before.prisoners - before.life) / stay)) + reviewed;
-    const life = before.life + sentenced - reviewed;
-    const lifeWithoutReview = withoutReview + (lifeWithoutReviewAllowed ? sentenced : 0);
+    const ordinaryReleases = Math.min(before.prisoners - before.life, Math.round((before.prisoners - before.life) / stay)) + reviewed;
+    const releases = Math.min(before.prisoners + admissions - (distinct?.present ?? 0), Math.max(ordinaryReleases, distinct?.exits ?? 0));
+    const prisoners = before.prisoners + admissions - releases;
+    const life = Math.min(prisoners, Math.max(before.life + sentenced - reviewed, distinct?.indefinite ?? 0));
+    const lifeWithoutReview = Math.min(life, withoutReview + (lifeWithoutReviewAllowed ? sentenced : 0));
     const trust = round2(before.trust + .09 * (clamp(trustTarget - 9 * pressure, 5, 95) - before.trust));
     const row = { ...court, places, effectivePlaces, admissions, releases, life, lifeWithoutReview, stay, rehabilitation, trust,
       prisoners: before.prisoners + admissions - releases };

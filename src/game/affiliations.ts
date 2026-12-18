@@ -38,7 +38,7 @@ export function hasIndependentOffice(person: PoliticalContact): boolean {
 
 export function recruitmentUnavailable(state: GameState, person: PoliticalContact): string | undefined {
   if (!partyRecognized(state.constitution, state.politics.playerPartyId)) return 'El partido carece de reconocimiento para realizar afiliaciones.';
-  if (isForeignContact(state, person) || hasIndependentOffice(person)) return 'Su cargo es incompatible con la afiliación.';
+  if (person.custodyCaseId || isForeignContact(state, person) || hasIndependentOffice(person)) return 'Su situación es incompatible con la afiliación.';
   if (partyMembership(person) === state.politics.playerPartyId) return 'Ya pertenece a tu partido.';
   if (person.kind === 'parlamentario') return 'Su mandato parlamentario está vinculado a otro grupo.';
   if (person.lastPartyInvite && daysBetween(person.lastPartyInvite, state.currentDate) < 60) return 'Ya recibió una invitación en los últimos dos meses.';

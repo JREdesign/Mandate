@@ -2,6 +2,8 @@
 
 El cierre judicial reutiliza la incidencia, el registro y el esclarecimiento territorial de Interior. En el siguiente corte de Interior, la confianza judicial y la reinserción modulan de forma acotada la denuncia y la incidencia. [Cierre de Justicia](justicia.md#cierre-judicial-y-penitenciario)
 
+**Legislación → Órdenes de detención** abre los expedientes conocidos de Justicia. La orden y su ejecución se registran por separado y las garantías y competencias se verifican en el mismo motor. [Procedimiento individual](justicia-casos.md#procedimiento-y-autoridad)
+
 España dispone del primer perfil detallado en la campaña de enero de 2027. El [diseño aprobado](interior-diseno.md) conserva el alcance de D-149 y D-150. La cartera comparte la cabecera ministerial, las audiencias y el consejo rápido, las fichas legislativas, la consulta financiera, el control presupuestario y la evaluación de obras.
 
 ## Gobernar desde Interior
@@ -40,7 +42,7 @@ Cada compromiso conserva las partes, el asunto, condición, plazo, visibilidad y
 - **Drogas.** Cannabis y cocaína se calibran con órdenes de uso anual de EDADES en edades de 15 a 64 años. Los pesos relativos de otras sustancias, costes, oferta legal y reacciones son provisionales. El indicador de consumo problemático suma casos estimados por sustancia y admite solapamientos. [EDADES](https://pnsd.sanidad.gob.es/profesionales/sistemasInformacion/sistemaInformacion/encuestas_EDADES.htm)
 - **Procedimiento.** La Constitución de campaña es la fuente de las competencias y libertades del juego. El BOE sirve de referencia para separar temporalidad, autorización y garantías. El catálogo inicial y sus rutas son convenciones de simulación. [Ley Orgánica 4/1981](https://www.boe.es/buscar/act.php?id=BOE-A-1981-12774)
 
-Las cuantías, el número de cámaras y edificios, la confianza de apertura y los coeficientes del perfil se documentan a partir de `src/game/interior/profile.ts`. Las unidades monetarias siguen los miles de millones USD del libro y se muestran como importes legibles según su escala. Los indicadores describen estimaciones de la partida. Se reserva al diseño futuro la Justicia individual, el expediente de arresto de personalidades, las prisiones, la inteligencia operativa, el patrimonio, los pagos privados, la corrupción material y las crisis presidenciales.
+Las cuantías, el número de cámaras y edificios, la confianza de apertura y los coeficientes del perfil se documentan a partir de `src/game/interior/profile.ts`. Las unidades monetarias siguen los miles de millones USD del libro y se muestran como importes legibles según su escala. Los indicadores describen estimaciones de la partida. La inteligencia operativa, el patrimonio, los pagos privados, la corrupción material y las crisis presidenciales conservan sus propios encargos.
 
 ## Verificación
 

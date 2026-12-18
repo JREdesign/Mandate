@@ -50,21 +50,21 @@ Implementados la cartera de D-153, las diez partidas, el objetivo administrativo
 
 D-162 aplica la rejilla con retratos al pie del Resumen de Hacienda, Transporte, Interior y Justicia. Reutilizar el patrón al rehacer las demás carteras. [Interfaz ministerial](interfaz.md#personas-vinculadas-a-los-ministerios)
 
-## Último encargo — Gestión territorial compartida
+## Gestión territorial compartida
 
 Sobre `fbed02b`, la ampliación D-163 conserva la gestión automática y añade obras con ámbito regional, prioridad por servicio y refuerzos con previsión y pago efectivo. El acceso desde regiones, mapa y presupuestos abre el mismo expediente. Se reutilizan Hacienda, obras, inventarios, iniciativas y retención existentes. [Funcionamiento, verificaciones y límites](gestion-territorial.md). No se implementaron autoridades autonómicas ni se adelantaron nuevos casos o patrimonio.
 
 ## Consolidación — D-164
 
-Jorge confirma que toda nueva cartera especializada debe incorporar desde el primer encargo la gestión territorial de sus servicios, dotaciones e instalaciones compatibles. El contrato común queda en AGENTS.md y [gestión territorial](gestion-territorial.md#incorporar-una-nueva-cartera-o-servicio). Se corrigen la previsión de refuerzos, la atribución regional ordinaria y la consulta nacional de conservación. Se añadieron regresiones; revisión estática sobre `55f795d`, sin poder clonar ni ejecutar build, suite o navegador en el entorno de ChatGPT. Repetir las comprobaciones sobre el nuevo HEAD antes de cerrar esta fase. No se adelantaron Sanidad, patrimonio ni competencias autonómicas.
+Jorge confirma que toda nueva cartera especializada incorpora desde el primer encargo la gestión territorial de sus servicios, dotaciones e instalaciones compatibles. La consolidación `4632ee2` corrige la previsión de refuerzos, la atribución ordinaria y la consulta nacional de conservación. Se ejecutaron sus regresiones con la etapa judicial y se actualizó el ensayo de Transporte para sumar todos los pagos de una partida. [Contrato de extensión](gestion-territorial.md#incorporar-una-nueva-cartera-o-servicio)
 
-## Próximas etapas — Expedientes y dimensión personal del poder
+## Último encargo — Expedientes judiciales y personalidades
 
-La cartera de Justicia y los ajustes de capas y personas vinculadas ya estaban incorporados en `fbed02b`, la base de D-163. No reutilizar como estado vigente los encargos anteriores a ese commit; contrastar siempre con el árbol local y GitHub.
+Sobre `d3e5b19`, D-154 y D-155 activan los expedientes, custodia, pausas, indultos, relevos y retorno de las personalidades. Los finales de prisión por sentencia y ejecución judicial de D-167 quedan operativos. Las dos pestañas de Justicia, Interior, Agenda y la crónica consultan fichas compartidas. D-161 habilita la categoría de terrorismo para hechos que lleguen al motor en fases futuras. [Implementación y pruebas](justicia-casos.md)
 
-El diseño aprobado de [casos y relevos](justicia-diseno.md) y [poder, corrupción y patrimonio](poder-corrupcion-y-patrimonio.md) conserva D-154 a D-158. La segunda fila de Justicia mantiene accesos informativos a Casos judiciales y Personalidades encarceladas. Los nuevos bloques de expedientes, corrupción, patrimonio y los dos indicadores sociales requieren sus encargos correspondientes.
+## Próximas etapas — Dimensión personal del poder
 
-Casos: tres fases, libertad/multa/prisión/pena de muerte cuando proceda; autonomía judicial y mediática, responsabilidad atribuida y casos también ajenos al Gobierno. Noticias y pausas relevantes; prisión efectiva o ejecución del jugador terminan la partida. Los representantes presos se sustituyen; liberados pueden retirarse, quedar en reserva o recuperar representación según contexto y semilla; exministros no vuelven automáticamente y recuperar a uno condenado puede tener coste político. Ritmo excepcional, sin oleada inicial, archivo de identidades relevantes y pruebas de partidas largas. Patrimonio neto por persona, inventario de bienes solo del jugador en su ficha, USD completos en importes personales; visibilidad ajena por concretar. Corrupción real/percibida independientes y memoria hasta elecciones, incentivos bidireccionales y situación económica como factor. Libertad y Felicidad separadas de popularidad y estabilidad.
+El diseño de D-156 a D-158 conserva patrimonio, remuneración, corrupción, Libertad y Felicidad para sus propios encargos. El patrimonio es individual y los importes se expresan en USD completos. El inventario de bienes se prevé para la ficha del jugador. Las multas judiciales esperan al patrimonio para liquidar su saldo pendiente y registrar el cobro real en Hacienda. [Poder, corrupción y patrimonio](poder-corrupcion-y-patrimonio.md)
 
 D-158 concreta la remuneración presidencial: Hacienda → Legislación → Retribuciones públicas, acceso al mismo expediente desde la ficha del jugador, importe anual en USD completos, cero permitido, sin máximo artificial y manejadores numéricos. Votación ordinaria; oposición y consecuencias progresivas, normalmente adversas al subir y favorables al reducir, contextualizadas y acotadas. Pago mensual conciliado con patrimonio y Hacienda. [Diseño](hacienda-publica.md#remuneración-presidencial--diseño-pendiente). Se implementará con patrimonio personal, no en el primer encargo de Justicia. El importe inicial, pasos y coeficientes del boceto son provisionales.
 

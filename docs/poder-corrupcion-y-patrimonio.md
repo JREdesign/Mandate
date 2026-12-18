@@ -66,6 +66,8 @@ Interior aplica D-150 a solicitudes en ambos sentidos, apoyo público y compromi
 
 ## Justicia autónoma y simplificada
 
+Los expedientes, la custodia y los relevos ya están implementados. Una multa conserva su obligación en USD hasta que el futuro patrimonio permita liquidarla y registrar el ingreso efectivo. [Funcionamiento de Justicia](justicia-casos.md)
+
 El modelo agregado del Ministerio de Justicia ya aplica las disposiciones constitucionales, la independencia y las garantías al funcionamiento de la cartera. La intervención sobre una causa concreta, la investigación individual y los efectos sobre patrimonio esperan sus propios expedientes y permisos. [Constitución](constitucion.md) · [Justicia agregada](justicia.md)
 
 El [diseño de Justicia](justicia-diseno.md#6-casos-judiciales-individuales) concreta tres fases visibles (instrucción, investigación y sentencia) y cuatro resoluciones (libertad, multa, prisión y pena de muerte excepcional si está habilitada). Las vacantes y otras consecuencias se derivan de la resolución, no son nuevas fases o sentencias. Los casos tienen identidad, origen e historial compactos; no se exige simular procedimientos exhaustivos. La Justicia puede actuar contra cualquier personalidad pertinente, con independencia y recursos efectivos, y los medios investigan según sus libertades. Las condenas ajenas al Gobierno no castigan directamente al jugador. La prisión efectiva o ejecución del personaje jugable terminan la partida. Los relevos, retorno probabilístico y archivo de personajes, los avisos con pausa y las peticiones de indulto se concretan en Justicia.

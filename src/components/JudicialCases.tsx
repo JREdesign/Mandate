@@ -1,0 +1,156 @@
+import { CalendarDays, Clock3, FileText, Gavel, LockKeyhole, Scale } from 'lucide-react';
+import { formatCalendarDateLong, formatCalendarDateShort } from '../game/calendar';
+import { canRequestAppointmentWith } from '../game/appointments';
+import { enactJudicialAction, judicialActionUnavailable } from '../game/justice/cases/actions';
+import { activeJudicialCase, currentCustody, knownJudicialCase, knowsJudicialCase } from '../game/justice/cases/queries';
+import { judicialCategories, phaseLabels, type JudicialAction, type JudicialCase } from '../game/justice/cases/types';
+import type { TransportGeography } from '../game/transportGeography';
+import type { GameState, ScheduledEvent } from '../game/types';
+import { ContactPortrait } from './ContactPortrait';
+import { Explain } from './Explain';
+import type { FinanceUpdate } from './PublicFinance';
+import { TreasuryDialog } from './TreasuryDialog';
+import './judicialCases.css';
+
+export interface JudicialNavigation {
+  open: (id: string) => void;
+  person: (id: string) => void;
+  schedule: (id: string) => void;
+  update: FinanceUpdate;
+  geography?: TransportGeography;
+}
+
+const verdictNames = { libertad: 'Libertad', multa: 'Multa económica', prision: 'Prisión', 'pena de muerte': 'Pena de muerte' } as const;
+const custodyNames = { provisional: 'Detención provisional', prision: 'En cumplimiento de condena', capital: 'En custodia por condena capital' } as const;
+const actions: Record<JudicialAction, string> = {
+  detener: 'Tramitar detención', liberar: 'Levantar detención', indultar: 'Conceder indulto', conmutar: 'Conmutar la pena', 'pedir-clemencia': 'Solicitar clemencia',
+};
+const personalMoney = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
+const usd = (value: number) => personalMoney.format(value) + ' USD';
+
+function JudicialPortrait({ state, row }: { state: GameState; row: JudicialCase }) {
+  const person = state.civic.contacts.find(item => item.id === row.lead.personId);
+  return <span className="judicial-portrait">{person ? <ContactPortrait person={person} state={state} /> : <FileText size={23} aria-hidden="true" />}</span>;
+}
+
+function RecordRow({ state, row, open, current }: { state: GameState; row: JudicialCase; open: () => void; current?: boolean }) {
+  const custody = currentCustody(row);
+  const status = current && custody ? custodyNames[custody.kind] : row.verdict ? verdictNames[row.verdict.kind] : phaseLabels[row.phase];
+  const date = current && custody?.expectedEnd ? `Salida prevista · ${formatCalendarDateShort(custody.expectedEnd)}` : formatCalendarDateShort(row.openedOn);
+  return <button type="button" className="judicial-record" onClick={open} aria-label={`Abrir expediente de ${row.personName}`}>
+    <JudicialPortrait state={state} row={row} />
+    <span className="judicial-record-person"><strong>{row.personName}</strong><small>{row.roleAtOpening}</small><span>{judicialCategories[row.lead.category]}</span></span>
+    <span className="judicial-record-status"><strong>{status}</strong><small>{date}</small></span>
+  </button>;
+}
+
+export function JudicialDirectory({ state, mode, navigation }: {
+  state: GameState; mode: 'casos' | 'encarceladas' | 'detenciones'; navigation: JudicialNavigation;
+}) {
+  const rows = [...(state.judicialCases ?? [])].filter(row => knowsJudicialCase(state, row)).sort((a, b) => b.openedOn.localeCompare(a.openedOn));
+  const selected = rows.filter(row => mode === 'encarceladas' ? !!currentCustody(row) : mode === 'detenciones' ? row.phase === 'investigacion' && !row.verdict : activeJudicialCase(row));
+  const previous = mode === 'casos' ? rows.filter(row => !activeJudicialCase(row)) : [];
+  const heading = mode === 'encarceladas' ? 'Personalidades bajo custodia' : mode === 'detenciones' ? 'Actuaciones de detención' : 'Expedientes en curso';
+  const empty = mode === 'encarceladas' ? 'No hay personalidades bajo custodia en los expedientes conocidos.'
+    : mode === 'detenciones' ? 'No hay investigaciones conocidas para consultar una orden de detención.' : 'No hay expedientes en curso conocidos.';
+  return <section className="transport-section judicial-directory">
+    <h3>{heading}</h3>
+    {selected.length ? <div className="judicial-register">{selected.map(row => <RecordRow key={row.id} state={state} row={row} current={mode === 'encarceladas'} open={() => navigation.open(row.id)} />)}</div>
+      : <p className="treasury-caption">{empty}</p>}
+    {!!previous.length && <details className="treasury-detail"><summary>Expedientes resueltos</summary>
+      <div className="judicial-register">{previous.map(row => <RecordRow key={row.id} state={state} row={row} open={() => navigation.open(row.id)} />)}</div>
+    </details>}
+  </section>;
+}
+
+function caseInformation(row: JudicialCase) {
+  if (row.executedOn) return 'La autoridad judicial confirma el cumplimiento de la sentencia capital.';
+  if (row.verdict?.kind === 'libertad') return row.verdict.reason === 'fallecimiento' ? 'El expediente se archiva por fallecimiento.'
+    : 'La causa concluye sin responsabilidad penal acreditada.';
+  if (row.verdict) return row.clemency ? 'El expediente conserva la sentencia y la revisión posterior de su cumplimiento.' : 'La autoridad judicial ha comunicado la resolución.';
+  if (row.detention?.endedOn) return 'La detención ha terminado. Las diligencias siguen su curso.';
+  if (row.accusationOn) return 'La Fiscalía ha formalizado la acusación. El tribunal aún debe resolver.';
+  return row.phase === 'instruccion' ? 'La autoridad judicial comprueba los indicios que motivaron la apertura.' : 'Continúan las diligencias y el contraste de la información disponible.';
+}
+
+export function JudicialCaseWindow({ state, id, close, navigation }: { state: GameState; id: string; close: () => void; navigation: JudicialNavigation }) {
+  const row = knownJudicialCase(state, id);
+  if (!row) return null;
+  const contact = state.civic.contacts.find(person => person.id === row.lead.personId);
+  const custody = currentCustody(row);
+  const verdict = row.verdict;
+  const region = state.territorialEconomy?.regions[row.lead.regionId]?.name;
+  const pendingCapital = !!row.executionDue && verdict?.kind === 'pena de muerte';
+  const prisonSentence = verdict?.kind === 'prision';
+  const custodyVisit = !!custody && canRequestAppointmentWith(state, contact);
+  const choices: JudicialAction[] = [];
+  if (!verdict && row.phase === 'investigacion' && !custody && !row.detention?.endedOn) choices.push('detener');
+  if (custody?.kind === 'provisional' && row.detention?.authority === 'ejecutiva') choices.push('liberar');
+  if (pendingCapital && !row.petition) choices.push('pedir-clemencia');
+  if (custody?.kind === 'prision' || custody?.kind === 'capital' || row.entryDue) choices.push('indultar');
+  if (pendingCapital || prisonSentence && verdict.months === undefined && custody?.kind === 'prision' && row.clemency?.action !== 'conmutar') choices.push('conmutar');
+  return <TreasuryDialog title="Expediente judicial" subtitle={judicialCategories[row.lead.category]} icon={Scale}
+    closeLabel="Cerrar expediente judicial" onClose={close} className="judicial-dialog"
+    footer={custodyVisit && <button className="treasury-action treasury-primary" type="button" onClick={() => navigation.schedule(row.lead.personId)}><CalendarDays size={16} aria-hidden="true" /> Solicitar visita</button>}>
+    <div className="judicial-subject"><JudicialPortrait state={state} row={row} /><div>
+      <h3>{contact ? <button className="treasury-link" type="button" onClick={() => navigation.person(contact.id)}>{row.personName}</button> : row.personName}</h3>
+      <p>{row.roleAtOpening}</p><small>{region && region + ' · '}Apertura {formatCalendarDateShort(row.openedOn)}</small>
+    </div></div>
+    <ol className="judicial-phases" aria-label="Fases del expediente">
+      {Object.entries(phaseLabels).map(([key, label]) => <li key={key} aria-current={row.phase === key ? 'step' : undefined}>{label}</li>)}
+    </ol>
+    <section className="judicial-section"><h3>Motivo de la causa</h3><p>{row.lead.reason}</p><p className="treasury-caption">{caseInformation(row)}</p></section>
+    {(verdict || row.detention) && <section className="judicial-section judicial-outcome">
+      <h3>{verdict ? verdictNames[verdict.kind] : custody?.kind === 'provisional' ? custodyNames.provisional : 'Orden de detención'}</h3>
+      {verdict && <small>Resolución del {formatCalendarDateShort(verdict.date)}</small>}
+      {row.detention && !row.detention.endedOn && <p>
+        {row.detention.effectiveOn ? `Detención efectiva desde el ${formatCalendarDateShort(row.detention.effectiveOn)}.`
+          : `Orden ${row.detention.authority === 'judicial' ? 'judicial' : 'ejecutiva'} pendiente desde el ${formatCalendarDateShort(row.detention.date)}.`}
+      </p>}
+      {row.detention?.endedOn && !verdict && <p>La custodia provisional o su orden han terminado.</p>}
+      {row.entryDue && <p>Ingreso previsto · {formatCalendarDateLong(row.entryDue)}</p>}
+      {custody?.expectedEnd && <p><Explain title="Fecha prevista de salida" content="Fecha vigente según la resolución y el inicio efectivo de la custodia. Una revisión puede cambiarla.">
+        Salida prevista · {formatCalendarDateLong(custody.expectedEnd)}
+      </Explain></p>}
+      {prisonSentence && <p><Explain title="Duración de la pena" content="La sentencia original considera la gravedad acreditada y las reglas penales vigentes al resolver.">
+        {verdict.months === undefined ? verdict.eligibleForReview ? 'Pena indefinida revisable' : 'Pena indefinida sin revisión ordinaria' : `${verdict.months} meses de pena`}
+      </Explain></p>}
+      {row.executionDue && <p>Fecha prevista de ejecución · {formatCalendarDateLong(row.executionDue)}</p>}
+      {row.petition && <p>{row.petition.decidedOn ? 'Petición revisada' : 'Petición de clemencia en revisión'} · {formatCalendarDateShort(row.petition.date)}</p>}
+      {row.clemency && <p>Actuación posterior · {row.clemency.action === 'conmutar' ? 'Conmutación' : row.clemency.action === 'indultar' ? 'Indulto' : 'Liberación'} el {formatCalendarDateShort(row.clemency.date)}</p>}
+      {verdict?.kind === 'multa' && <p><Explain title="Obligación económica" content="Importe de la resolución en USD completos. La obligación permanece pendiente hasta que exista liquidación con patrimonio efectivo.">
+        {usd(verdict.amountUSD)} · Pendiente {usd(verdict.outstandingUSD)}
+      </Explain></p>}
+    </section>}
+    {!!choices.length && !state.campaignEnd && <section className="judicial-section"><h3>Actuaciones</h3><div className="judicial-actions">{choices.map(action => {
+      const restriction = judicialActionUnavailable(state, row, action, navigation.geography);
+      const label = action === 'detener' && row.detention ? 'Ejecutar orden de detención' : actions[action];
+      return restriction ? <Explain key={action} title={label} content={restriction}><button type="button" className="treasury-action" disabled>{label}</button></Explain>
+        : <button key={action} type="button" className="treasury-action" onClick={() => navigation.update(previous => enactJudicialAction(previous, id, action, navigation.geography))}>{label}</button>;
+    })}</div></section>}
+  </TreasuryDialog>;
+}
+
+export function JudicialPauseNotice({ event, acknowledge, open }: { event: ScheduledEvent; acknowledge: () => void; open: () => void }) {
+  return <TreasuryDialog title={event.title} subtitle="Partida pausada · Justicia" icon={Gavel} closeLabel="Reconocer aviso judicial" onClose={acknowledge}
+    className="judicial-dialog" footer={<>
+      <button className="treasury-action" type="button" onClick={acknowledge}>Cerrar aviso</button>
+      <button className="treasury-action treasury-primary" type="button" onClick={open}>Ver expediente</button>
+    </>}><p className="judicial-notice-copy">{event.notes}</p></TreasuryDialog>;
+}
+
+export function JudicialCampaignEnd({ state, onTitle, onCase, suspended }: { state: GameState; onTitle: () => void; onCase: () => void; suspended: boolean }) {
+  const end = state.campaignEnd!;
+  const caseRow = knownJudicialCase(state, end.caseId);
+  const mandates = state.constitution.governmentTerms.filter(term => term.personId === end.personId);
+  const party = state.politics.parties.find(item => item.id === state.politics.playerPartyId);
+  return <TreasuryDialog title="Fin de partida" subtitle={formatCalendarDateLong(end.date)} icon={LockKeyhole} closeLabel="Volver al menú principal"
+    onClose={onTitle} suspended={suspended} className="judicial-dialog" footer={<>
+      {caseRow && <button className="treasury-action" type="button" onClick={onCase}>Ver sentencia</button>}
+      <button className="treasury-action treasury-primary" type="button" onClick={onTitle}>Menú principal</button>
+    </>}>
+    <h3 className="judicial-end-reason">{end.cause === 'prision-judicial' ? 'Ingreso efectivo en prisión' : 'Ejecución de la sentencia judicial'}</h3>
+    <p>{caseRow?.personName ?? state.leader.name} · {state.nations[state.playerNationId]?.name}{party && ' · ' + party.acronym}</p>
+    <p className="judicial-end-trail"><Clock3 size={16} aria-hidden="true" /> {state.dayCount.toLocaleString('es-ES')} {state.dayCount === 1 ? 'día' : 'días'} de campaña{mandates.length > 0 && ` · ${mandates.length} ${mandates.length === 1 ? 'mandato' : 'mandatos'} del Gobierno`}</p>
+  </TreasuryDialog>;
+}

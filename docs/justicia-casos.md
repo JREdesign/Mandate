@@ -1,0 +1,52 @@
+# Casos judiciales y trayectorias personales
+
+La segunda fila de Justicia reúne **Casos judiciales** y **Personalidades encarceladas**. Interior ofrece **Órdenes de detención** en Legislación. La agenda, la ficha personal, los mensajes y la crónica enlazan el mismo expediente. La lista agrupa las causas abiertas y permite consultar las resueltas que siguen conservadas. La sección de custodia distingue detención provisional, prisión efectiva y custodia por condena capital.
+
+## Hechos, expedientes y publicidad
+
+`justice/cases/` registra un hecho o indicio con identidad, ámbito y persona, conserva el cargo asociado y distingue la conducta interna, el rastro, la prueba acumulada, la acusación y las fechas en que la información llega al jugador y a la prensa. La información comunicada describe diligencias y resoluciones mediante hechos conocidos. La interfaz mantiene reservadas las probabilidades, la verdad interna y los desgloses probatorios. Las fichas de personas, los enlaces y los avisos comparten la misma comprobación de conocimiento.
+
+El origen autónomo consulta el perfil judicial del país jugable, la actividad de la persona y, para atestados de delitos contra las personas, el registro territorial de Interior. Auditorías de cargos públicos, inspecciones, denuncias y atestados de campaña generan situaciones ficticias fundadas en el contexto. Una comunicación reservada o una denuncia surgida de la interlocución puede entrar como indicio con su referencia. La oportunidad, la trazabilidad y la semilla condicionan la conducta y los indicios. La integridad es un factor de conducta entre varios. La Justicia valora las pruebas acumuladas.
+
+La primera revisión ordinaria se habilita el día 75. Cada mes tiene un día reproducible entre el 7 y el 23 para observar una oportunidad. En condiciones estables la posibilidad mensual ronda el 27–30 %, con variación por independencia y estabilidad. Una persona con expediente activo queda fuera de otra apertura ordinaria y la selección respeta un margen de 18 meses desde su última apertura. Las denuncias fundadas vinculadas a otros sistemas conservan su propio origen. El catálogo incluye terrorismo para cuando un sistema aporte hechos de esa categoría. La afiliación o ilegalización carecen de efectos automáticos sobre el catálogo de causas.
+
+La prensa puede descubrir una causa en dos oportunidades, a los 5 y 18 días, según el alcance de su rastro, la relevancia y la libertad de prensa. Las sentencias de prisión y capital se comunican públicamente. La cobertura identifica la redacción cuando procede. Las repercusiones iniciales del Gobierno requieren un vínculo con el titular o con el ejercicio del cargo. Las actuaciones ejecutivas tienen su propia repercusión contextual. Las publicaciones y avisos usan referencias estables y un único efecto por etapa.
+
+## Procedimiento y autoridad
+
+El reloj diario avanza las tres fases visibles **Instrucción**, **Investigación** y **Sentencia judicial**. La capacidad del corte regional, los recursos de tribunales y Fiscalía y la independencia moderan el avance. Se usan también los refuerzos territoriales efectivos de D-163 y D-164. La instrucción requiere entre 7 y 16 unidades de trabajo y la investigación entre 25 y 107 según el hecho. El avance diario se acota entre 0,24 y 1,36. Una reducción de financiación puede dilatar diligencias conservando los hechos, la prueba ya reunida y el expediente. Las garantías afectan el umbral probatorio.
+
+La resolución puede ser libertad, multa, prisión o pena de muerte. El archivo, la absolución o el fallecimiento previo a sentencia se representan mediante el resultado de libertad con su motivo. La multa se expresa en USD completos y conserva el saldo pendiente en la resolución. El cobro se integrará con patrimonio personal y el libro de Hacienda cuando exista ese mecanismo.
+
+La orden de detención precede a su ejecución. Interior puede adelantar la ejecución de una orden judicial vigente. La orden ejecutiva excepcional requiere garantías suspendidas, independencia judicial distinta de plena, facultades reforzadas vigentes de seguridad ciudadana, acusación ya formalizada y la competencia ejecutiva efectiva. La custodia provisional judicial se limita a 14, 24 o 36 días según garantías. La ejecutiva se limita a 7 días y puede levantarse si persiste la autoridad. Un cambio normativo puede acortar o extinguir esa custodia.
+
+Las penas de prisión combinan gravedad y severidad legal. El ingreso ordinario está previsto a tres días de la sentencia. Las penas indefinidas solo proceden según su marco vigente y la ficha señala si existe revisión. La pena capital requiere el artículo 28, ley penal expresa, categoría grave elegible y prueba suficiente, y se comprueba de nuevo antes de ejecutar. Hay un plazo inicial de 42 días y se genera una petición de conmutación. Su revisión dispone de un margen propio y las restricciones a la difusión determinan si se comunica también en público. El régimen ampliado de indulto permite la actuación de la autoridad ejecutiva competente. El régimen reglado conserva su revisión institucional. La ficha explica los requisitos de las actuaciones bloqueadas.
+
+## Cargos, custodia y continuidad
+
+La detención provisional suspende actuaciones incompatibles. Al ingresar por condena o fallecer, la identidad abandona los cargos incompatibles y conserva su ficha histórica. El motor de personal cubre representaciones y deja vacantes los puestos de nombramiento ejecutivo. Las jefaturas usan las transiciones constitucionales. Las direcciones empresariales siguen su relevo ordinario y las agendas y compromisos se concilian según disponibilidad y competencia.
+
+Las visitas penitenciarias reutilizan la agenda discreta y la acción personal de escucha. Las reservas se validan de nuevo al llegar el turno. Una vez en libertad tras cumplir condena se sortea un único resultado reproducible entre retirada, reserva y recuperación de una representación elegible. Los pesos iniciales 50/35/15 cambian con la edad, ambición, gravedad, relaciones e influencia. Los cargos ministeriales vuelven a cubrirse por nombramiento. Los antecedentes públicos relevantes pueden reavivar una controversia si se nombra de nuevo a la persona.
+
+Los avisos de investigación o sentencia contra el jugador, escándalos graves del Gobierno y peticiones relevantes de clemencia usan la agenda y pausan los dos modos de reloj. El ingreso efectivo en prisión por sentencia y la ejecución del personaje cierran la campaña. Se guarda el motivo y se muestra la trayectoria disponible. La condena capital en espera conserva un margen para actuar. La continuidad electoral sigue su diseño propio. [Partido, oposición y final](partido-oposicion-y-final.md)
+
+## Conciliación y guardado
+
+La actividad judicial individual usa una parte de la capacidad ordinaria. En el cierre penitenciario las entradas y salidas identificadas se cubren primero dentro de los flujos agregados. Si los superan se concilia la diferencia y se preserva el número de personas que siguen bajo custodia. Una custodia continua que cambia de régimen se registra como una sola entrada y una sola salida. Las plazas físicas, la dotación y los servicios comparten los inventarios y cuentas de Justicia. No se retienen series nuevas por persona.
+
+El guardado conserva expedientes activos, ocupantes, obligaciones pendientes y casos históricos relevantes. Las causas ordinarias cerradas se retienen 36 meses. La reserva sin actividad se revisa tras 24 meses. El registro de personal conserva las identidades necesarias para referencias, vínculos y procedimientos pendientes. Los contactos retirados quedan fuera de la simulación diaria de cargos y relaciones. Los guardados anteriores empiezan sin expedientes inventados.
+
+## Verificación
+
+Las [pruebas de casos](../src/game/justice/cases/cases.test.ts) recorren las fases, las resoluciones, la autoridad, los relevos, la agenda, ambos relojes y la persistencia. El [ensayo de campaña](../scripts/check-judicial-campaign.mjs) recorre días reales del motor, reconoce los avisos y registra puntos a los 5, 10 y 30 años. Registra frecuencia, resoluciones, custodia, relevos, pausas, registros y tamaño de guardado.
+
+TypeScript, la compilación y las 285 pruebas de la suite completa pasaron, incluidas las regresiones de D-164.
+
+| Semilla | Aperturas a 5, 10 y 30 años | Máximo activo | Expedientes retenidos al año 30 | Tamaño judicial al año 30 | Guardado comprimido |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 42 | 15 · 34 · 98 | 9 | 52 | 41.467 bytes | 2.915.447 bytes |
+| 731 | 15 · 31 · 131 | 14 | 48 | 39.043 bytes | 2.918.995 bytes |
+
+El primer expediente apareció el 15 de octubre de 2027 para la semilla 42 y el 17 de marzo de 2027 para la semilla 731. A 30 años hubo 37 y 65 resultados de libertad, 34 y 31 multas, y 26 y 34 sentencias de prisión. La pena capital carece de habilitación en la apertura. Los escenarios dirigidos comprobaron la sentencia excepcional, el margen de petición, la reforma que impide su ejecución y los dos cierres judiciales de campaña. El elenco activo total al año 30 era de 724 y 695 personas. Incluye la evolución de los sistemas de personal y empresas de la campaña.
+
+En Chromium a 1366 × 768 y 1920 × 1080 se comprobaron las dos pestañas, los retratos, la reserva de información, la consulta desde Interior, la agenda de visitas, el aviso con pausa y la pantalla de fin de partida recuperada del guardado.

@@ -10,7 +10,8 @@ import { representedCreditor } from '../game/finance/credit';
 import { financeActionIds, isFinanceAction, type FinanceConfirmation, type FinanceMeetingAction } from '../game/finance/negotiation';
 import { MEETING_ACTIONS, meetingActionOffered, meetingAssessment, meetingUnavailable, type MeetingSubject } from '../game/meetings';
 import { MINISTRIES } from '../game/ministries';
-import { activeAppointment, isAvailableInterlocutor, isMeetingSlotOpen, MEETING_SLOTS, nextAppointment } from '../game/appointments';
+import { activeAppointment, canRequestAppointmentWith, isMeetingSlotOpen, MEETING_SLOTS, nextAppointment } from '../game/appointments';
+import { knownAppointmentControversy, knownCustody, knowsJudicialCase } from '../game/justice/cases/queries';
 import { organizationMemberships, partyMembership } from '../game/affiliations';
 import { appointmentIncompatibility, appointmentPost, canDismiss } from '../game/personnel';
 import { relationshipExplanation } from '../game/opinions';
@@ -47,6 +48,9 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
   const { windowRef: dialog, dragHandle } = useDraggableWindow<HTMLDialogElement>();
   const isPlayer = contact.id === state.constitution.playerPersonId;
   const active = activeAppointment(state, contact.id);
+  const custody = knownCustody(state, contact);
+  const controversy = knownAppointmentControversy(state, contact.id);
+  const cases = (state.judicialCases ?? []).filter(row => row.lead.personId === contact.id && knowsJudicialCase(state, row));
   const creditor = representedCreditor(state, contact.id);
   const pending = state.agenda.find(event => event.meeting?.personId === contact.id && event.status === 'pending');
   const counterOffer = state.agenda.find(event => event.meeting?.personId === contact.id && event.status === 'proposed'
@@ -100,7 +104,7 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
   const country = state.nations[contact.nationId ?? ''];
   const priorities = org && Object.entries(org.interests).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3).map(([id]) => ISSUES[id as CivicIssue]).join(' · ');
   return <dialog ref={dialog} className="civic audience-dialog" aria-labelledby="audience-name" onCancel={event => { event.preventDefault(); onClose(); }}>
-    <header className="audience-top" {...dragHandle}><span>{active ? `Presidencia · Reunión ${active.meeting?.visibility === 'publica' ? 'pública' : 'discreta'}` : 'Ficha de personalidad'}</span><button type="button" aria-label="Cerrar ficha" onClick={onClose} autoFocus><X size={17} /></button></header>
+    <header className="audience-top" {...dragHandle}><span>{active?.meeting?.custodyCaseId ? 'Visita penitenciaria' : active ? `Presidencia · Reunión ${active.meeting?.visibility === 'publica' ? 'pública' : 'discreta'}` : 'Ficha de personalidad'}</span><button type="button" aria-label="Cerrar ficha" onClick={onClose} autoFocus><X size={17} /></button></header>
     <div className="audience-body">
       <div className="audience-identity"><Explain title={contact.name} content={<><span className="tooltip-copy">{contact.foreignOffice ? 'Atributos de simulación' : `${contact.age} años · ${contact.faith}`} · Influencia {contact.influence}/100</span>{opinion && <ModifierRows modifiers={opinion.modifiers} />}</>}>
         <span className="audience-portrait"><ContactPortrait person={contact} state={state} /></span></Explain>
@@ -126,13 +130,19 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
         {affiliations.length > 0 && <div><dt>Organizaciones</dt><dd>{affiliations.join(' · ')}</dd></div>}
         {priorities && <div><dt>Prioridades de la organización</dt><dd>{priorities}</dd></div>}</dl>}
       {contact.dismissal && <div className="audience-reply" aria-live="polite"><small>Respuesta al cese · {formatCalendarDateShort(contact.dismissal.date)}</small><p>«{contact.dismissal.reply}»</p></div>}
+      {!active && cases.length > 0 && <section className="appointment-form"><h3>Expedientes judiciales</h3>
+        {custody && <p>{custody.kind === 'provisional' ? 'Detención provisional' : 'Bajo custodia por sentencia'}</p>}
+        {controversy && <p>Un nombramiento en el Gobierno podría reabrir el debate sobre sus antecedentes públicos.</p>}
+        <div className="agenda-options">{cases.map(row => <button key={row.id} type="button" className="civic-link"
+          onClick={() => onReference({ kind: 'judicial-case', id: row.id })}>Consultar expediente · {formatCalendarDateShort(row.openedOn)}</button>)}</div>
+      </section>}
       {!active && canDismiss(state, contact) && <div className="staff-dismiss">
         {confirmDismissal ? <><p>¿Confirmas la destitución de {contact.name}? Su puesto queda vacante.</p>
           <button type="button" className="civic-primary" onClick={() => { onDismiss(); setConfirmDismissal(false); }}>Confirmar destitución</button>
           <button type="button" className="civic-link" onClick={() => setConfirmDismissal(false)}>Conservar el cargo</button></>
           : <button type="button" className="civic-link" onClick={() => setConfirmDismissal(true)}>Destituir del cargo</button>}
       </div>}
-      {!active && isAvailableInterlocutor(state, contact) && <section className="appointment-form" aria-label="Cita presidencial">
+      {!active && canRequestAppointmentWith(state, contact) && <section className="appointment-form" aria-label={custody ? 'Visita penitenciaria' : 'Cita presidencial'}>
         {pending ? <>
           <h3>Cita confirmada</h3>
           <p>{formatCalendarDateShort(pending.date)} · {MEETING_SLOTS[pending.meeting!.slot].label} · {formatClockTime(MEETING_SLOTS[pending.meeting!.slot].minute)} · {pending.meeting?.visibility === 'publica' ? 'Pública' : 'Discreta'}</p>
@@ -145,7 +155,7 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
             }}>Iniciar reunión</button> : <button className="civic-link" type="button" onClick={() => onSchedule(pending)}>Reprogramar</button>}
             <button type="button" className="civic-link" onClick={() => onCancelMeeting(pending.id)}>Cancelar cita</button>
           </div>
-        </> : <button type="button" className="civic-primary" onClick={() => onSchedule()}>Solicitar cita</button>}
+        </> : <button type="button" className="civic-primary" onClick={() => onSchedule()}>{custody ? 'Solicitar visita' : 'Solicitar cita'}</button>}
         {counterOffer?.meeting && (!pending || counterOffer.meeting.replacesId === pending.id) && <div className="inbox-invitation">
           <p>Alternativa · {formatCalendarDateShort(counterOffer.date)} · {MEETING_SLOTS[counterOffer.meeting.slot].label}</p>
           <button type="button" className="civic-primary" onClick={() => onAccept(counterOffer.id)}>Aceptar alternativa</button>

@@ -39,6 +39,7 @@ interface Props {
   onRemoveEvent: (eventId: string) => void;
   onOpenLegislation: () => void;
   onOpenConstitution: (id: string) => void;
+  onOpenJudicialCase: (id: string) => void;
   onClose: () => void;
 }
 
@@ -46,7 +47,8 @@ const meetingStatus = {
   proposed: 'Alternativa propuesta', pending: 'Confirmada', active: 'En curso', completed: 'Celebrada', cancelled: 'Cancelada',
 } satisfies Record<ScheduledEvent['status'], string>;
 
-export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptProposal, onFinishDraft, onMeeting, onScheduleEvent, onRemoveEvent, onOpenLegislation, onOpenConstitution, onClose }: Props) {
+export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptProposal, onFinishDraft, onMeeting, onScheduleEvent, onRemoveEvent,
+  onOpenLegislation, onOpenConstitution, onOpenJudicialCase, onClose }: Props) {
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const { currentDate, agenda } = state;
   const monday = addDays(currentDate, -((getWeekdayIndex(currentDate) + 6) % 7));
@@ -61,6 +63,7 @@ export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptP
   const week = Array.from({ length: 7 }, (_, index) => addDays(start, index));
   const due = nextAppointment(state);
   const requester = draft && state.civic.contacts.find(contact => contact.id === draft.personId);
+  const prisonVisit = !!requester?.custodyCaseId;
   const appointmentPost = draft?.target && (MINISTRIES.find(item => item.id === draft.target?.portfolioId)?.name
     ?? availablePost(state, draft.target.postId ?? '')?.role);
   const proposal = agenda.find(event => event.id === reply?.proposalId && event.status === 'proposed');
@@ -96,7 +99,7 @@ export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptP
       {draft && requester ? <form className="agenda-request" onSubmit={event => {
         event.preventDefault();
         if (!chosenSlot || !slotValid) return;
-        const result = onRequest(draft.personId, { ...chosenSlot, visibility, target: draft.target }, draft.replacesId);
+        const result = onRequest(draft.personId, { ...chosenSlot, visibility: prisonVisit ? 'discreta' : visibility, target: draft.target }, draft.replacesId);
         setReply({ text: result.reply, proposalId: result.status === 'counter' ? result.event?.id : undefined });
         if (result.status === 'accepted') {
           setOffset(Math.floor(daysBetween(monday, chosenSlot.date) / 7));
@@ -106,17 +109,17 @@ export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptP
         <div className="agenda-request-person">
           <span className="agenda-avatar"><ContactPortrait person={requester} state={state} /></span>
           <div><strong>{requester.name}</strong>
-            <small>{appointmentPost ? `Nombramiento · ${appointmentPost}` : draft.replacesId ? 'Reprogramar cita' : 'Nueva cita'}</small>
+            <small>{prisonVisit ? 'Visita penitenciaria discreta' : appointmentPost ? `Nombramiento · ${appointmentPost}` : draft.replacesId ? 'Reprogramar cita' : 'Nueva cita'}</small>
           </div>
         </div>
-        <fieldset className="agenda-visibility">
+        {!prisonVisit && <fieldset className="agenda-visibility">
           <legend>Visibilidad</legend>
           <label><input type="radio" name="agenda-visibility" checked={visibility === 'discreta'} onChange={() => setVisibility('discreta')} /> Discreta</label>
           <label><input type="radio" name="agenda-visibility" checked={visibility === 'publica'} onChange={() => setVisibility('publica')} /> Pública</label>
-        </fieldset>
+        </fieldset>}
         <div className="agenda-request-actions">
           <span>{chosenSlot ? `${formatCalendarDateShort(chosenSlot.date)} · ${MEETING_SLOTS[chosenSlot.slot].label}` : 'Elige un turno libre'}</span>
-          <button type="submit" className="civic-primary" disabled={!slotValid}>Solicitar cita</button>
+          <button type="submit" className="civic-primary" disabled={!slotValid}>{prisonVisit ? 'Solicitar visita' : 'Solicitar cita'}</button>
           {!draft.replacesId && <button type="button" className="civic-link" onClick={() => onPick(chosenSlot, draft.target)}>Cambiar personalidad</button>}
           <button type="button" className="civic-link" onClick={() => { onFinishDraft(); setReply(undefined); }}>Cancelar solicitud</button>
         </div>
@@ -182,6 +185,7 @@ export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptP
                   <strong>{event.title}</strong><small>{agendaKindLabel(event)}</small>
                   {event.kind === 'votacion_ley' && event.linkedEntityId && <button className="civic-link" type="button" onClick={onOpenLegislation}>Ver leyes</button>}
                   {event.kind === 'votacion_constitucional' && event.linkedEntityId && <button className="civic-link" type="button" onClick={() => onOpenConstitution(event.linkedEntityId!)}>Ver reforma</button>}
+                  {event.judicialCaseId && <button className="civic-link" type="button" onClick={() => onOpenJudicialCase(event.judicialCaseId!)}>Ver expediente</button>}
                   {event.id !== 'preview-election' && canCancelAgendaEvent(event) && <button className="civic-link" type="button" onClick={() => onRemoveEvent(event.id)}>Quitar</button>}
                 </li>
               ))}

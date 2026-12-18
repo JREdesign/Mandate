@@ -8,7 +8,7 @@ const IMPACT_METRICS = ['inflation', 'gdpGrowth', 'stability', 'technology'] as 
 const LIMITS = { inflation: [.2, 24], gdpGrowth: [-6, 10], stability: [15, 98], technology: [20, 99] } as const;
 
 export function ministryManagement(civic: CivicState, ministryId: string) {
-  const minister = civic.contacts.find(person => person.id === civic.cabinet[ministryId] && !person.deceased && !person.retiredOn);
+  const minister = civic.contacts.find(person => person.id === civic.cabinet[ministryId] && !person.deceased && !person.retiredOn && !person.custodyCaseId);
   if (!minister) return { effectiveness: 50, factors: [{ label: 'Titular vacante', value: 50 }] };
   const factors = [
     { label: 'Capacidad de gestión de base', value: 35 },

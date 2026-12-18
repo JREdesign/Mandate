@@ -425,6 +425,7 @@ export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[], 
   const nation = next.nations[next.playerNationId];
   civic.performance = { ...civic.performance, inflation: nation.inflation, gdpGrowth: nation.gdpGrowth, stability: nation.stability, debtRatio: nation.debtRatio };
   civic.contacts = civic.contacts.map(c => {
+    if (c.retiredOn || c.deceased) return c;
     const modifiers = c.modifiers.filter(m => (!m.expiresOn || m.expiresOn > state.currentDate) && m.id !== 'ausencia-familiar');
     if (c.familyRole) {
       const lastVisit = c.lastFamilyMeetingOn ?? c.interactions.filter(i => i.action === 'familia').at(-1)?.date;

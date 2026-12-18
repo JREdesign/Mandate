@@ -29,6 +29,8 @@ import type { TransportGeography } from './transportGeography';
 import { expireTemporaryRecords } from './retention';
 import { foreignExecutive } from './foreignLeaders';
 import { addDemandImpulse } from './economy/model';
+import { advanceJudicialCases } from './justice/cases/model';
+import { judicialNoticePending } from './justice/cases/queries';
 import { reportEconomy } from './economy/reporting';
 import { reportResources } from './resources/reporting';
 import type { EconomicSector } from './economy/types';
@@ -878,15 +880,18 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
     next = physicalReport.state;
     generatedEvents.push(...physicalReport.news);
   }
+  next = advanceJudicialCases(addNews(next, generatedEvents), geography);
+  if (next.campaignEnd) return { nextState: next, hitBlockingEvent: true, hitElection, generatedEvents };
   return {
-    nextState: advancePrivateMessages(advanceInterlocution(advanceInitiatives(expireTemporaryRecords(addNews(next, generatedEvents)), geography))),
-    hitBlockingEvent: hitBlockingEvent || plenaryOpen(day.state),
+    nextState: advancePrivateMessages(advanceInterlocution(advanceInitiatives(expireTemporaryRecords(next), geography))),
+    hitBlockingEvent: hitBlockingEvent || plenaryOpen(day.state) || judicialNoticePending(next),
     hitElection,
     generatedEvents,
   };
 }
 
 function reachMinute(state: GameState, minute: number) {
+  if (state.campaignEnd || judicialNoticePending(state)) return { state, news: [], shouldPause: true };
   const appointment = nextAppointment(state, minute);
   const actual = appointment?.meeting ? Math.max(state.minutesOfDay, MEETING_SLOTS[appointment.meeting.slot].minute) : minute;
   const resolved = resolveRepercussions({ ...state, minutesOfDay: actual });
@@ -897,7 +902,7 @@ function reachMinute(state: GameState, minute: number) {
 }
 
 export function simulateSingleDayStep(state: GameState, arrivalMinute = state.minutesOfDay, geography?: TransportGeography): DaySimulationResult {
-  if (plenaryOpen(state)) return { nextState: state, hitBlockingEvent: true, hitElection: false, generatedEvents: [] };
+  if (plenaryOpen(state) || state.campaignEnd || judicialNoticePending(state)) return { nextState: state, hitBlockingEvent: true, hitElection: false, generatedEvents: [] };
   const evening = reachMinute(state, MINUTES_PER_DAY - 1);
   if (evening.shouldPause) return { nextState: evening.state, hitBlockingEvent: true, hitElection: false, generatedEvents: evening.news };
   const day = simulateCalendarDay(evening.state, geography);
@@ -924,11 +929,12 @@ export function advanceRealTimeMinutes(
   deltaMinutes: number,
   geography?: TransportGeography,
 ): RealTimeTickResult {
-  if (deltaMinutes <= 0 || plenaryOpen(state)) {
+  const paused = plenaryOpen(state) || !!state.campaignEnd || judicialNoticePending(state);
+  if (deltaMinutes <= 0 || paused) {
     return {
       nextState: state,
       daysCrossed: 0,
-      shouldPause: plenaryOpen(state),
+      shouldPause: paused,
       hitElection: false,
       generatedEvents: [],
     };
@@ -985,7 +991,7 @@ export function advanceFastForwardTick(
   geography?: TransportGeography,
 ): FastForwardTickResult {
   const remainingDays = daysBetween(state.currentDate, targetDate);
-  if (plenaryOpen(state)) return { nextState: state, reachedTarget: true, shouldPause: true, hitElection: false, generatedEvents: [] };
+  if (plenaryOpen(state) || state.campaignEnd || judicialNoticePending(state)) return { nextState: state, reachedTarget: true, shouldPause: true, hitElection: false, generatedEvents: [] };
   if (nextAppointment(state)) {
     const reached = reachMinute(state, state.minutesOfDay);
     return { nextState: reached.state, reachedTarget: true, shouldPause: true, hitElection: false, generatedEvents: reached.news };

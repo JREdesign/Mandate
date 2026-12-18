@@ -1,4 +1,5 @@
 import { Funding, type FinanceUpdate } from './PublicFinance';
+import type { JudicialNavigation } from './JudicialCases';
 import { economicPortfolios, MinistryMarket } from './ExchangePanels';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Briefcase, ChartColumn, ChevronDown, ClipboardList, FileText, HardHat, Leaf, PieChart, X, Zap, Cpu } from 'lucide-react';
@@ -98,6 +99,7 @@ function PortfolioBudget({ state, ministryId, sectionId }: { state: GameState; m
 
 interface MinistryPortfolioProps extends LegislationActions {
   onFinanceAction?: FinanceUpdate;
+  judicialNavigation?: JudicialNavigation;
   ministryId: MinistryId;
   focusLawId?: string;
   onPickCandidate: (target: AppointmentTarget) => void;

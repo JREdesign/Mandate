@@ -134,7 +134,11 @@ test('la financiación de conservación actúa gradualmente y la gestión sosten
   const funded = (s: GameState) => {
     const plan = ministryPlans(s).transporte.transport!;
     const schedule = spendingSchedule(s).lines.filter(line => line.ministry === 'transporte');
-    const paid = Object.fromEntries(schedule.map(line => ['transporte/' + line.item, line.amount]));
+    const paid: Record<string, number> = {};
+    for (const line of schedule) {
+      const key = 'transporte/' + line.item;
+      paid[key] = (paid[key] ?? 0) + line.amount;
+    }
     return closeTransportServices({ ...s, currentDate: addMonths(s.currentDate, 1) }, plan, paid);
   };
   state = funded(state);

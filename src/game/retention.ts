@@ -2,7 +2,8 @@ import { retainDebtPayments } from './finance/ledger';
 import { retainInactiveBusinessHistory } from './enterprises/accounts';
 import { MONTHLY_HISTORY_LIMIT, retainAnnual, retainMonthly, yearAtClose, yearFromStart, yearInDate } from './statisticalHistory';
 import { addMonths } from './calendar';
-import { isAvailablePerson, MEETING_SLOTS } from './appointments';
+import { canAttendAppointment, MEETING_SLOTS } from './appointments';
+import { retainedJudicialCases } from './justice/cases/queries';
 import { partyMembership } from './affiliations';
 import { newsReferenceLabel } from './news';
 import type { GameState, OpinionModifier, ScheduledEvent } from './types';
@@ -43,10 +44,12 @@ export function expireTemporaryRecords(state: GameState): GameState {
   const { currentDate, civic } = state;
   const cutoff = addMonths(currentDate, -3);
   const unexpired = (modifier: OpinionModifier) => !modifier.expiresOn || modifier.expiresOn > currentDate;
-  const available = new Set(civic.contacts.filter(isAvailablePerson).map(person => person.id));
+  const contactById = new Map(civic.contacts.map(person => [person.id, person]));
+  const judicialCases = retainedJudicialCases(state);
   const news = state.newsFeed.filter(event => event.historical || event.date >= cutoff);
   const newsIds = new Set(news.map(event => event.id));
   const historyReferences = new Set<string>();
+  for (const row of judicialCases ?? []) historyReferences.add(row.lead.personId);
   historyReferences.add(state.constitution.playerPersonId);
   if (state.constitution.headOfState) historyReferences.add(state.constitution.headOfState.personId);
   for (const term of state.constitution.pastHeadsOfState) historyReferences.add(term.personId);
@@ -61,7 +64,7 @@ export function expireTemporaryRecords(state: GameState): GameState {
         event.date === currentDate && MEETING_SLOTS[event.meeting.slot].minute <= state.minutesOfDay);
       const superseded = event.status === 'proposed' && event.meeting.replacesId
         && savedAgenda.get(event.meeting.replacesId)?.status !== 'pending';
-      if (!available.has(event.meeting.personId) || missedOffer || superseded) updated = { ...event, status: 'cancelled', closedOn: currentDate };
+      if (!canAttendAppointment(state, event, contactById.get(event.meeting.personId)) || missedOffer || superseded) updated = { ...event, status: 'cancelled', closedOn: currentDate };
     }
     if (!['completed', 'cancelled'].includes(updated.status) || (updated.closedOn ?? updated.date) >= cutoff ||
       updated.kind === 'elecciones' || updated.linkedEntityId === 'mocion-censura') {
@@ -101,7 +104,7 @@ export function expireTemporaryRecords(state: GameState): GameState {
   const dueEventsToday = state.dueEventsToday.map(event => agendaById.get(event.id)).filter((event): event is ScheduledEvent =>
     !!event && event.status !== 'cancelled' && (event.closedOn ?? event.date) >= cutoff);
   const next = {
-    ...state, agenda, dueEventsToday, stoppedEarlyForEvent: state.stoppedEarlyForEvent && dueEventsToday.length > 0,
+    ...state, judicialCases, agenda, dueEventsToday, stoppedEarlyForEvent: state.stoppedEarlyForEvent && dueEventsToday.length > 0,
     unreadNewsCount: Math.min(state.unreadNewsCount, news.length),
     civic: {
       ...civic, contacts, messages, ideologyModifiers: civic.ideologyModifiers.filter(unexpired),

@@ -6,6 +6,7 @@ import { SOCIAL_GROUPS } from './civicData.ts';
 import { migrateCivicState } from './civicMigration.ts';
 import { advanceConfidence, canCallSnapElection, changeGovernmentPact } from './governance.ts';
 import { corruptionIndex, recordCorruption } from './integrity.ts';
+import { acknowledgeJudicialNotice } from './justice/cases/queries';
 import { billOutlook, proposeBill } from './legislation.ts';
 import { holdMeeting } from './meetingTestSupport.ts';
 import { popularityExplanation, relationshipExplanation } from './opinions.ts';
@@ -23,8 +24,10 @@ function consistentOffices(s: GameState) {
   assert.equal(new Set(posts).size, posts.length);
   for (const g of SOCIAL_GROUPS) assert.ok(people.some(c => c.postId === 'social-' + g.id && c.affiliationId === g.id && c.kind === 'social'));
   for (const p of s.politics.parties) for (const post of ['parlamentario-', 'diputado-']) assert.ok(people.some(c => c.postId === post + p.id && c.kind === 'parlamentario'));
-  for (const [portfolio, id] of Object.entries(s.civic.cabinet)) assert.ok(people.some(c => c.id === id && c.portfolioId === portfolio && c.kind === 'ministro'));
-  assert.equal(people.filter(c => c.kind === 'asesor').length, 3);
+  for (const [portfolio, id] of Object.entries(s.civic.cabinet)) assert.ok(id
+    ? people.some(c => c.id === id && c.portfolioId === portfolio && c.kind === 'ministro')
+    : s.civic.vacantPosts[`ministro-${portfolio}`]?.kind === 'ministro');
+  assert.equal(people.filter(c => c.kind === 'asesor').length + Object.values(s.civic.vacantPosts).filter(post => post.kind === 'asesor').length, 3);
 }
 
 test('campaign seeds vary the opening and subsequent news, and restoring a save preserves the sequence', () => {
@@ -161,6 +164,7 @@ test('a saved cabinet moves to the new portfolios without losing its people or p
 test('two full terms preserve offices, population turnover, polls and public services', () => {
   let s = start(209);
   for (let i = 0; i < 3100; i++) {
+    for (const notice of s.dueEventsToday) s = acknowledgeJudicialNotice(s, notice.id);
     s = simulateSingleDayStep(s).nextState;
     if (i % 365 === 0) consistentOffices(s);
     if (i === 1400) s = JSON.parse(JSON.stringify(s));

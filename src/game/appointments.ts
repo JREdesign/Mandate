@@ -5,6 +5,7 @@ import { ISSUES } from './civicData';
 import { relationshipExplanation } from './opinions';
 import { clamp } from './policies';
 import { scheduleRepercussion } from './repercussions';
+import { knownCustody } from './justice/cases/queries';
 import type { AppointmentTarget, GameState, MeetingSlot, MeetingVisibility, PoliticalContact, ScheduledEvent } from './types';
 
 export const MEETING_SLOTS = {
@@ -28,11 +29,21 @@ export interface AppointmentResponse {
 }
 
 export function isAvailablePerson(person?: PoliticalContact): person is PoliticalContact {
-  return !!person && !person.deceased && !person.retiredOn;
+  return !!person && !person.deceased && !person.retiredOn && !person.custodyCaseId;
 }
 
 export function isAvailableInterlocutor(state: GameState, person?: PoliticalContact): person is PoliticalContact {
   return isAvailablePerson(person) && person.id !== state.constitution.playerPersonId;
+}
+
+export function canRequestAppointmentWith(state: GameState, person?: PoliticalContact): person is PoliticalContact {
+  if (!person || state.campaignEnd || person.deceased || person.id === state.constitution.playerPersonId) return false;
+  const custody = knownCustody(state, person);
+  return custody ? custody.kind !== 'provisional' : isAvailablePerson(person);
+}
+
+export function canAttendAppointment(state: GameState, event: ScheduledEvent, person?: PoliticalContact) {
+  return !!event.meeting && canRequestAppointmentWith(state, person) && event.meeting.custodyCaseId === person.custodyCaseId;
 }
 
 export function isMeetingSlotOpen(state: GameState, date: string, slot: MeetingSlot, exceptId?: string): boolean {
@@ -53,10 +64,12 @@ export function firstMeetingSlot(state: GameState, startingDate = state.currentD
 
 function addAppointment(state: GameState, person: PoliticalContact, request: MeetingRequest, status: 'proposed' | 'pending', replacesId?: string) {
   const number = state.civic.nextAppointmentNumber;
+  const custodyCaseId = person.custodyCaseId;
   const event: ScheduledEvent = {
-    id: `audiencia-${number}`, kind: 'reunion', title: `Reunión con ${person.name}`,
+    id: `audiencia-${number}`, kind: 'reunion', title: `${custodyCaseId ? 'Visita penitenciaria a' : 'Reunión con'} ${person.name}`,
     date: request.date, notes: request.reason?.trim().slice(0, 180) || undefined, status, pauseOnReach: true,
-    linkedEntityId: person.id, meeting: { personId: person.id, slot: request.slot, visibility: request.visibility, replacesId, target: request.target },
+    linkedEntityId: person.id, meeting: { personId: person.id, slot: request.slot, visibility: custodyCaseId ? 'discreta' : request.visibility,
+      replacesId, target: custodyCaseId ? undefined : request.target, custodyCaseId },
   };
   const agenda = state.agenda.map(item => status === 'pending' && (item.id === replacesId || item.status === 'proposed' && item.meeting?.personId === person.id)
     ? { ...item, status: 'cancelled' as const, closedOn: state.currentDate } : item);
@@ -67,7 +80,10 @@ export function requestAppointment(state: GameState, personId: string, request: 
   const decline = (reply: string): AppointmentResponse => ({ state, status: 'declined', reply });
   if (personId === state.constitution.playerPersonId) return decline('No puedes solicitar una reunión contigo mismo.');
   const person = state.civic.contacts.find(contact => contact.id === personId);
-  if (state.phase !== 'playing' || !isAvailablePerson(person)) return decline('Esta persona no está disponible para reunirse.');
+  if (state.phase !== 'playing' || !canRequestAppointmentWith(state, person) || person.custodyCaseId && request.target)
+    return decline('Esta persona no está disponible para esta cita.');
+  const custody = knownCustody(state, person);
+  if (custody?.expectedEnd && request.date >= custody.expectedEnd) return decline('El turno queda fuera del periodo previsto de custodia.');
   if (replacesId && !state.agenda.some(event => event.id === replacesId && event.status === 'pending'
     && event.meeting?.personId === personId && !appointmentDue(state, event))) return decline('La cita original ya no se puede reprogramar.');
   if (!['publica', 'discreta'].includes(request.visibility)) return decline('Elige el carácter de la reunión.');
@@ -79,9 +95,10 @@ export function requestAppointment(state: GameState, personId: string, request: 
   const probability = clamp(73 + (relation - 50) * .8 + (person.trait === 'dialogo' ? 12 : 0)
     - (weekend && !person.familyRole ? 14 : 0) - (person.foreignOffice ? 10 : 0), 16, 99);
   const roll = randomDraw(state.civic.seed, `cita/${personId}/${request.date}/${request.slot}`);
-  if (roll < probability) return { ...addAppointment(state, person, request, 'pending', replacesId), status: 'accepted', reply: 'De acuerdo, reservaré ese turno.' };
+  if (roll < probability) return { ...addAppointment(state, person, request, 'pending', replacesId), status: 'accepted',
+    reply: custody ? 'El centro confirma el turno de visita.' : 'De acuerdo, reservaré ese turno.' };
   const alternative = firstMeetingSlot(state, addDays(request.date, 1));
-  if (roll >= probability + 19 || !alternative) return decline(relation < 40
+  if (roll >= probability + 19 || !alternative || custody?.expectedEnd && alternative.date >= custody.expectedEnd) return decline(relation < 40
     ? 'Por el momento prefiero mantener la distancia.' : 'Mis compromisos no me permiten aceptar la reunión.');
   const priorOffer = state.agenda.find(event => event.status === 'proposed' && event.meeting?.personId === personId
     && event.meeting.replacesId === replacesId && event.date >= state.currentDate);
@@ -94,7 +111,7 @@ export function acceptCounterOffer(state: GameState, id: string): GameState {
   const event = state.agenda.find(item => item.id === id && item.status === 'proposed' && item.meeting);
   const meeting = event?.meeting;
   if (!event || !meeting || !isMeetingSlotOpen(state, event.date, meeting.slot) ||
-      !isAvailableInterlocutor(state, state.civic.contacts.find(person => person.id === meeting.personId))) return state;
+      !canAttendAppointment(state, event, state.civic.contacts.find(person => person.id === meeting.personId))) return state;
   if (state.agenda.some(item => item.id !== meeting.replacesId && item.status === 'pending' && item.meeting?.personId === meeting.personId)) return state;
   if (meeting.replacesId && !state.agenda.some(item => item.id === meeting.replacesId && item.status === 'pending' && !appointmentDue(state, item))) return state;
   return { ...state, agenda: state.agenda.map(item => item.id === id ? { ...item, status: 'pending', meeting: { ...meeting, replacesId: undefined } }
@@ -120,20 +137,22 @@ function appointmentDue(state: GameState, event: ScheduledEvent): boolean {
 export function nextAppointment(state: GameState, throughMinute = state.minutesOfDay): ScheduledEvent | undefined {
   return state.agenda.filter(event => (event.status === 'pending' || event.status === 'active')
       && event.meeting && event.meeting.personId !== state.constitution.playerPersonId
-      && event.date === state.currentDate && MEETING_SLOTS[event.meeting.slot].minute <= throughMinute)
+      && event.date === state.currentDate && MEETING_SLOTS[event.meeting.slot].minute <= throughMinute
+      && canAttendAppointment(state, event, state.civic.contacts.find(person => person.id === event.meeting!.personId)))
     .sort((a, b) => MEETING_SLOTS[a.meeting!.slot].minute - MEETING_SLOTS[b.meeting!.slot].minute)[0];
 }
 
 export function activeAppointment(state: GameState, personId: string): ScheduledEvent | undefined {
   if (personId === state.constitution.playerPersonId) return undefined;
-  return state.agenda.find(event => event.status === 'active' && event.meeting?.personId === personId && appointmentDue(state, event));
+  const person = state.civic.contacts.find(contact => contact.id === personId);
+  return state.agenda.find(event => event.status === 'active' && event.meeting?.personId === personId && appointmentDue(state, event) && canAttendAppointment(state, event, person));
 }
 
 export function beginAppointment(state: GameState, id: string): GameState {
   const event = nextAppointment(state);
   if (state.phase !== 'playing' || event?.id !== id || event.status !== 'pending'
     || state.civic.plenary.queue.length || state.civic.plenary.result
-    || !isAvailablePerson(state.civic.contacts.find(contact => contact.id === event.meeting?.personId))) return state;
+    || !canAttendAppointment(state, event, state.civic.contacts.find(contact => contact.id === event.meeting?.personId))) return state;
   return { ...state, agenda: state.agenda.map(item => item.id === id ? { ...item, status: 'active' } : item) };
 }
 
@@ -141,7 +160,7 @@ export function cancelAppointment(state: GameState, id: string): GameState {
   const event = state.agenda.find(item => item.id === id && item.meeting);
   if (!event || (event.status !== 'pending' && event.status !== 'proposed')) return state;
   const next = closeAppointment(state, id, 'cancelled');
-  if (event.status !== 'pending' || event.meeting?.visibility !== 'discreta' || daysBetween(state.currentDate, event.date) > 2) return next;
+  if (event.status !== 'pending' || event.meeting?.custodyCaseId || event.meeting?.visibility !== 'discreta' || daysBetween(state.currentDate, event.date) > 2) return next;
   const person = state.civic.contacts.find(contact => contact.id === event.meeting!.personId);
   if (!person || person.influence < 65 || randomDraw(state.civic.seed, `rumor-cancelacion/${id}`) >= 7) return next;
   const headline = `Circulan versiones sobre una posible cita con ${person.name}`;
@@ -159,9 +178,13 @@ function closeAppointment(state: GameState, id: string, status: 'cancelled' | 'c
 }
 
 export function cancelSelfAppointments(state: GameState): GameState {
+  return cancelPersonAppointments(state, state.constitution.playerPersonId);
+}
+
+export function cancelPersonAppointments(state: GameState, personId: string): GameState {
   let next = state;
   for (const event of state.agenda) {
-    if (event.meeting?.personId === state.constitution.playerPersonId
+    if (event.meeting?.personId === personId
       && (event.status === 'pending' || event.status === 'proposed' || event.status === 'active')) {
       next = closeAppointment(next, event.id, 'cancelled');
     }
@@ -173,6 +196,7 @@ export function finishAppointment(state: GameState, id: string): GameState {
   const event = state.agenda.find(item => item.id === id && item.status === 'active');
   if (!event?.meeting || !appointmentDue(state, event)) return state;
   const next = closeAppointment(state, id, 'completed');
+  if (event.meeting.custodyCaseId) return next;
   const person = state.civic.contacts.find(contact => contact.id === event.meeting!.personId);
   if (!person) return next;
   const exchanges = person.interactions.filter(entry => entry.meetingId === id);

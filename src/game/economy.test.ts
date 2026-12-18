@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { acknowledgeJudicialNotice } from './justice/cases/queries';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { addMonths, daysBetween } from './calendar.ts';
@@ -56,9 +57,11 @@ function advanceTo(state: GameState, date: string, method: 'daily' | 'normal' | 
   let iterations = 0;
   const maxIterations = daysBetween(state.currentDate, date) * 2 + 20;
   while (state.currentDate < date) {
+    assert.ok(!state.campaignEnd, 'La campaña del ensayo terminó por sentencia el ' + state.currentDate);
     if (++iterations > maxIterations) throw new Error('El reloj no llega al objetivo de la prueba');
     if (state.civic.plenary.queue.length) state = castPlenaryVote(state, state.civic.plenary.queue[0]);
     if (state.civic.plenary.result) state = acknowledgeVote(state, state.civic.plenary.result.id);
+    for (const notice of state.dueEventsToday) state = acknowledgeJudicialNotice(state, notice.id);
     if (method === 'daily') state = simulateSingleDayStep(state, 480).nextState;
     else if (method === 'normal') state = advanceRealTimeMinutes(state, 1440).nextState;
     else state = advanceFastForwardTick(state, date, method).nextState;

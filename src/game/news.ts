@@ -14,6 +14,7 @@ import { transportNetwork } from './transportInfrastructure';
 import { articleLabel, isArticle } from './constitution/catalog';
 import { findReform, reformTitle } from './constitution/model';
 import { parseTerritorialKey, territorialServices } from './territory/orders';
+import { knownJudicialCase } from './justice/cases/queries';
 
 export function addNews(state: GameState, items: SimulatedNewsEvent[]): GameState {
   if (!items.length) return state;
@@ -54,6 +55,10 @@ export function newsOutlet(civic: Pick<CivicState, 'seed'>, eventId: string, rel
 
 export function newsReferenceLabel(state: GameState, reference: NewsReference): string | undefined {
   switch (reference.kind) {
+    case 'judicial-case': {
+      const row = knownJudicialCase(state, reference.id);
+      return row && 'Expediente de ' + row.personName;
+    }
     case 'person': return state.civic.contacts.find(contact => contact.id === reference.id)?.name;
     case 'organization': return organizationById(state.civic, reference.id)?.name;
     case 'company': return state.enterprises?.companies[reference.id]?.name;

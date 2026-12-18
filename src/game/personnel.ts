@@ -17,6 +17,7 @@ function postOf(person: PoliticalContact): ContactPost | undefined {
 }
 
 export function canDismiss(state: GameState, person: PoliticalContact): boolean {
+  if (person.custodyCaseId) return false;
   const companyId = companyIdFromPost(person.postId);
   if (companyId) {
     const company = state.enterprises?.companies[companyId];
@@ -38,7 +39,7 @@ export function appointmentPost(state: GameState, postId: string): ContactPost |
 export function appointmentIncompatibility(state: GameState, person: PoliticalContact, postId?: string): string | undefined {
   if (!canExerciseExecutive(state)) return 'El nombramiento corresponde al Gobierno en ejercicio.';
   if (person.id === state.constitution.headOfState?.personId || person.id === currentGovernment(state)?.personId) return 'Su jefatura institucional es incompatible con el nombramiento.';
-  if (person.deceased || person.retiredOn || isForeignContact(state, person) || hasIndependentOffice(person)) return 'Su situación es incompatible con un cargo del Ejecutivo.';
+  if (person.deceased || person.retiredOn || person.custodyCaseId || isForeignContact(state, person) || hasIndependentOffice(person)) return 'Su situación es incompatible con un cargo del Ejecutivo.';
   if (companyIdFromPost(person.postId)) return 'Esta persona ya ejerce una dirección empresarial.';
   if (postId) {
     const vacancy = appointmentPost(state, postId);
@@ -79,7 +80,7 @@ function releasePledges(civic: CivicState, personId: string): CivicState {
 export function appointMinister(civic: CivicState, politics: PoliticalSystemState, personId: string, portfolio: string, dismissalExpiry: string): CivicState {
   const person = civic.contacts.find(c => c.id === personId);
   const ministry = MINISTRIES.find(m => m.id === portfolio);
-  if (!person || person.deceased || !ministry || civic.cabinet[portfolio] === personId) return civic;
+  if (!person || person.deceased || person.retiredOn || person.custodyCaseId || !ministry || civic.cabinet[portfolio] === personId) return civic;
   const formerId = civic.cabinet[portfolio];
   const formerTitle = `Extitular de ${ministry.name}`;
   let next = fillVacancy(releasePledges(civic, personId), politics, person);
@@ -89,9 +90,9 @@ export function appointMinister(civic: CivicState, politics: PoliticalSystemStat
   return {
     ...next, vacantPosts, cabinet: { ...next.cabinet, [portfolio]: personId },
     contacts: next.contacts.map(c => {
-      if (c.id === personId) return assignMinisterialPost({ ...c, previousPost: postOf(c) ?? c.previousPost }, ministry);
+      if (c.id === personId) return assignMinisterialPost({ ...c, previousPost: postOf(c) ?? c.previousPost, formerMinister: true, publicReserveSince: undefined }, ministry);
       if (c.id !== formerId) return c;
-      return { ...c, kind: c.familyRole ? 'familia' : 'reserva', postId: null, affiliationId: '', portfolioId: undefined, role: c.familyRole ?? formerTitle,
+      return { ...c, kind: c.familyRole ? 'familia' : 'reserva', postId: null, affiliationId: '', portfolioId: undefined, role: c.familyRole ?? formerTitle, formerMinister: true,
         modifiers: [...c.modifiers.filter(m => m.id !== 'cese'), { id: 'cese', label: 'Cesado del ministerio', value: -18, expiresOn: dismissalExpiry }] };
     }),
   };
@@ -100,7 +101,7 @@ export function appointMinister(civic: CivicState, politics: PoliticalSystemStat
 export function appointStaff(civic: CivicState, politics: PoliticalSystemState, personId: string, postId: string): CivicState {
   const vacancy = civic.vacantPosts[postId];
   const person = civic.contacts.find(item => item.id === personId);
-  if (!vacancy || !person || person.deceased || person.retiredOn || vacancy.kind === 'ministro') return civic;
+  if (!vacancy || !person || person.deceased || person.retiredOn || person.custodyCaseId || vacancy.kind === 'ministro') return civic;
   const next = fillVacancy(releasePledges(civic, personId), politics, person);
   const vacantPosts = { ...next.vacantPosts };
   delete vacantPosts[postId];
@@ -146,6 +147,7 @@ export function dismissContact(state: GameState, personId: string): GameState {
       ...item, ...(canReturn ? prior : { postId: null, kind: item.familyRole ? 'familia' as const : 'reserva' as const,
         affiliationId: '', portfolioId: undefined, role: item.familyRole ?? 'Sin cargo' }),
       previousPost: canReturn ? undefined : prior, retiredOn: retiring ? state.currentDate : undefined,
+      formerMinister: person.kind === 'ministro' ? true : item.formerMinister,
       partyId: leavingParty ? undefined : partyMembership(item), organizationIds: organizationMemberships(item),
       dismissal: { date: state.currentDate, reply: response },
       modifiers: [...item.modifiers.filter(modifier => modifier.id !== 'cese'),
@@ -207,8 +209,47 @@ export function leaveOffice(civic: CivicState, politics: PoliticalSystemState, p
     affiliationId: '',
     partyId: person.kind === 'parlamentario' ? person.affiliationId : person.partyId,
     portfolioId: undefined,
+    formerMinister: person.kind === 'ministro' ? true : person.formerMinister,
   };
   return { ...next, contacts: next.contacts.map(c => c.id === personId ? archived : c), dossiers };
+}
+
+/** A judicial vacancy uses regular succession for representative posts and preserves the Government's appointments. */
+export function vacateJudicialPost(state: GameState, personId: string, deceased = false): CivicState {
+  const person = state.civic.contacts.find(item => item.id === personId);
+  if (!person || person.deceased) return state.civic;
+  const post = postOf(person);
+  const executive = post && (post.kind === 'ministro' || post.kind === 'director' || post.kind === 'asesor');
+  const vacant = releasePledges(state.civic, personId);
+  const civic = post && !executive ? fillVacancy(vacant, state.politics, person) : vacant;
+  const cabinet = Object.fromEntries(Object.entries(civic.cabinet).map(([id, holder]) => [id, holder === personId ? '' : holder]));
+  return { ...civic, cabinet,
+    vacantPosts: executive ? { ...civic.vacantPosts, [post.postId]: post } : civic.vacantPosts,
+    contacts: civic.contacts.map(item => item.id !== personId ? item : {
+      ...item, postId: null, affiliationId: '', portfolioId: undefined, kind: item.familyRole ? 'familia' : 'reserva',
+      role: item.familyRole ?? 'Sin cargo', previousPost: post ?? item.previousPost,
+      formerMinister: item.kind === 'ministro' ? true : item.formerMinister,
+      partyId: partyMembership(item), organizationIds: organizationMemberships(item, civic),
+      ...(deceased ? { deceased: true, retiredOn: state.currentDate, custodyCaseId: undefined } : {}),
+    }),
+  };
+}
+
+export function canRestoreRepresentation(state: GameState, person: PoliticalContact) {
+  const post = person.previousPost;
+  return !person.formerMinister && !person.deceased && post?.kind === 'social' && !!organizationById(state.civic, post.affiliationId)
+    && !state.civic.contacts.some(item => item.postId === post.postId && item.custodyCaseId);
+}
+
+export function restoreRepresentation(state: GameState, person: PoliticalContact): CivicState {
+  if (!canRestoreRepresentation(state, person)) return state.civic;
+  const post = person.previousPost!;
+  return { ...state.civic, contacts: state.civic.contacts.map(item => {
+    if (item.id === person.id) return { ...item, ...post, previousPost: undefined, retiredOn: undefined, publicReserveSince: undefined };
+    if (item.postId !== post.postId) return item;
+    return { ...item, postId: null, affiliationId: '', kind: 'reserva', role: 'Sin cargo', previousPost: post,
+      partyId: partyMembership(item), organizationIds: organizationMemberships(item, state.civic), publicReserveSince: state.currentDate };
+  }) };
 }
 
 /** Reconstruct unique office holders in saves made when a person could occupy two posts. */
@@ -235,11 +276,11 @@ interface PersonnelReport {
 export function advancePersonnel(state: GameState): { civic: CivicState; reports: PersonnelReport[] } {
   if (!state.currentDate.endsWith('-01')) return { civic: state.civic, reports: [] };
   const month = Number(state.currentDate.slice(5, 7));
-  let civic = { ...state.civic, contacts: state.civic.contacts.map(c => randomDraw(state.civic.seed, c.id + '/cumple', 12) + 1 === month ? { ...c, age: c.age + 1 } : c) };
+  let civic = { ...state.civic, contacts: state.civic.contacts.map(c => !c.retiredOn && !c.deceased && randomDraw(state.civic.seed, c.id + '/cumple', 12) + 1 === month ? { ...c, age: c.age + 1 } : c) };
   const reports: PersonnelReport[] = [];
   const constitutionalHolders = new Set([state.constitution.playerPersonId, state.constitution.headOfState?.personId, currentGovernment(state)?.personId]);
   for (const person of civic.contacts) {
-    if (person.deceased || person.retiredOn || person.foreignOffice) continue;
+    if (person.deceased || person.retiredOn || person.foreignOffice || person.custodyCaseId) continue;
     if (constitutionalHolders.has(person.id)) continue;
     const roll = randomDraw(civic.seed, `salida/${person.id}/${state.currentDate}`, 10000);
     const mortality = person.age >= 90 ? 460 : person.age >= 78 ? 90 : person.age >= 65 ? 26 : 3;

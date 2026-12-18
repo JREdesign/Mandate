@@ -19,6 +19,7 @@ import type { ConstructionControls, ConstructionFocus } from './ConstructionPane
 import { Explain } from './Explain';
 import { LawCatalogue } from './FinanceLegislation';
 import { JusticeBudget } from './JusticeBudget';
+import { JudicialDirectory, type JudicialNavigation } from './JudicialCases';
 import { judicialDigits } from './JusticeIndicators';
 import { LawHistoryWindow } from './LawHistoryWindow';
 import { MinisterAdviceWindow } from './MinisterAdviceWindow';
@@ -92,11 +93,11 @@ function JusticeAccounts({ accounts }: { accounts: ReturnType<typeof financeOver
 }
 
 type Destination = { tab: 'presupuestos'; area?: JusticeArea } | { tab: 'construccion' };
-type Props = LegislationActions & { focusLawId?: string; onFinanceAction?: FinanceUpdate; onScheduleMeeting: (id: string) => void;
+type Props = LegislationActions & { focusLawId?: string; onFinanceAction?: FinanceUpdate; onScheduleMeeting: (id: string) => void; judicialNavigation?: JudicialNavigation;
   onPickCandidate: (target: AppointmentTarget) => void; onClose: () => void; constructionControls?: ConstructionControls; constructionFocus?: ConstructionFocus };
 
 export function JusticeWindow({ focusLawId, onFinanceAction, onScheduleMeeting, onPickCandidate, onClose, constructionControls,
-  constructionFocus, ...actions }: Props) {
+  constructionFocus, judicialNavigation, ...actions }: Props) {
   const { state, onMeet } = actions;
   const { minister, office } = ministerIdentity(state, 'justicia');
   const [tab, setTab] = useState<Tab>(constructionFocus ? 'construccion' : focusLawId ? 'legislacion' : 'resumen');
@@ -155,8 +156,7 @@ export function JusticeWindow({ focusLawId, onFinanceAction, onScheduleMeeting, 
         <JusticeBudget key={area ?? 'budget'} state={state} plan={accounts.plan.justice} update={onFinanceAction} initialArea={area} />
       </>}
       {tab === 'construccion' && constructionControls && <ServiceWorks ministry="justicia" state={state} controls={constructionControls} focus={constructionFocus} />}
-      {tab === 'casos' && <section className="transport-section"><h3>Casos judiciales</h3><p className="treasury-caption">Pendiente del sistema de expedientes individuales.</p></section>}
-      {tab === 'encarceladas' && <section className="transport-section"><h3>Personalidades encarceladas</h3><p className="treasury-caption">Pendiente del sistema de sentencias y cumplimiento individual.</p></section>}
+      {(tab === 'casos' || tab === 'encarceladas') && judicialNavigation && <JudicialDirectory state={state} mode={tab} navigation={judicialNavigation} />}
     </MinisterialWindow>
     {adviceOpen && <MinisterAdviceWindow state={state} minister={minister} office={office} returnLabel="Volver a Justicia"
       title="Consejo de Justicia" assessment={assessment} advice={advice} onClose={() => setAdviceOpen(false)} onAction={follow} />}

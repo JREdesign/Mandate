@@ -197,9 +197,11 @@ La misma composición se usa para los demás tributos y disposiciones. Cuando la
 
 En un escritorio con poca altura, las consecuencias aparecen junto a la propuesta. En pantallas estrechas, la ficha apila las secciones y deja el botón de presentación fijo al pie.
 
-## Justicia y próximos expedientes
+## Justicia y expedientes individuales
 
-Justicia aplica la botonera de D-151 con Resumen, Legislación, Presupuestos y Construcción en la primera fila. Casos judiciales y Personalidades encarceladas ocupan las dos primeras posiciones de la segunda fila e indican que los expedientes individuales están pendientes. Los indicadores y el mapa comparten los datos de la cartera. La leyenda temática se muestra encima de Repercusiones recientes. [Justicia](justicia.md#cartera-e-indicadores) · [Mapa](mapa.md)
+Justicia aplica la botonera de D-151 con Resumen, Legislación, Presupuestos y Construcción en la primera fila. Casos judiciales y Personalidades encarceladas ocupan las dos primeras posiciones de la segunda fila. El retrato abre el expediente común con la fase, los hechos comunicados, la resolución y las actuaciones legalmente disponibles. Las causas resueltas se pueden desplegar y las visitas penitenciarias se agendan desde el expediente o la ficha de la persona.
+
+La crónica, la agenda, los mensajes, Interior y las fichas de personas enlazan al mismo expediente. Los avisos judiciales que detienen el reloj usan una ventana centrada con acceso directo a la causa. El final guarda y muestra su motivo con la trayectoria disponible. Los indicadores y la leyenda del mapa comparten los datos agregados de la cartera. [Casos judiciales](justicia-casos.md) · [Mapa](mapa.md)
 
 Los futuros casos tendrán tres fases, acceso a ficha personal y actuaciones según autoridad. Los sucesos importantes usarán la pausa existente. La adquisición y el inventario de bienes personales se integrarán en la ficha del jugador con USD completos. La visibilidad exacta del patrimonio ajeno sigue por concretar. [Diseño de Justicia](justicia-diseno.md) · [Patrimonio](poder-corrupcion-y-patrimonio.md#fortuna-remuneración-y-propiedades)
 

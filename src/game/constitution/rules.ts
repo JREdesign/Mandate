@@ -61,7 +61,8 @@ export function hasExecutiveOffice(state: GameState): boolean {
 
 export function canExerciseExecutive(state: GameState): boolean {
   const expiry = governmentTermEnd(state);
-  return hasExecutiveOffice(state) && (!expiry || expiry > state.currentDate);
+  return hasExecutiveOffice(state) && !state.campaignEnd && (!expiry || expiry > state.currentDate)
+    && !state.civic.contacts.some(person => person.id === state.constitution.playerPersonId && (person.deceased || person.custodyCaseId));
 }
 
 export function canExerciseHeadOfStatePowers(state: GameState): boolean {

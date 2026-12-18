@@ -158,6 +158,7 @@ export interface SimulatedNewsEvent {
 export type NewsReference =
   | { kind: 'person' | 'organization' | 'party' | 'ministry' | 'nation' | 'law' | 'region' | 'facility' | 'deposit' | 'resource' | 'city' | 'transport' | 'project' | 'constitutional-article' | 'constitutional-reform' | 'company' | 'economic-activity'; id: string }
   | { kind: 'territorial-service'; id: string }
+  | { kind: 'judicial-case'; id: string }
   | { kind: 'issue'; id: CivicIssue };
 
 export interface IssueChange {
@@ -225,7 +226,8 @@ export interface ScheduledEvent {
   status: 'proposed' | 'pending' | 'active' | 'completed' | 'cancelled';
   /** Extensible hook for future systems (lawId, characterId, nationId, etc.) */
   linkedEntityId?: string;
-  meeting?: { personId: string; slot: MeetingSlot; visibility: MeetingVisibility; replacesId?: string; target?: AppointmentTarget };
+  meeting?: { personId: string; slot: MeetingSlot; visibility: MeetingVisibility; replacesId?: string; target?: AppointmentTarget; custodyCaseId?: string };
+  judicialCaseId?: string;
   closedOn?: string;
 }
 
@@ -408,6 +410,10 @@ export interface PoliticalContact {
   familyRole?: string;
   nameParts?: Omit<import('./naming/types').PersonalName, 'name'>;
   deceased?: true;
+  /** Points to the current custody interval in judicialCases. */
+  custodyCaseId?: string;
+  formerMinister?: true;
+  publicReserveSince?: string;
   formerAdvisor?: boolean;
   partyId?: string;
   organizationIds?: string[];
@@ -550,6 +556,9 @@ export interface GameState {
   transport?: import('./transport/services').TransportState;
   interior?: import('./interior/types').InteriorState;
   justice?: import('./justice/types').JusticeState;
+  judicialCases?: import('./justice/cases/types').JudicialCase[];
+  judicialReviewOn?: string;
+  campaignEnd?: import('./campaignEnd').CampaignEnd;
   territorialManagement?: import('./territory/orders').TerritorialManagement;
   exchange?: import('./exchange/types').Exchange;
   phase: GamePhase;

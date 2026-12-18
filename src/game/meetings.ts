@@ -22,6 +22,10 @@ import { reformPersonalPreference } from './constitution/reformOpinions';
 import { pendingReformUnavailable, registerReformPledge } from './constitution/reforms';
 import { constitutionalLawConflict } from './constitution/ordinaryLaw';
 import { canExerciseExecutive, canTakeDirectExecutiveDecision } from './constitution/rules';
+import { registerJudicialLead } from './justice/cases/model';
+import { judicialRegion } from './justice/cases/origins';
+import { knownAppointmentControversy, knownCustody } from './justice/cases/queries';
+import { reappointmentReaction } from './justice/cases/publicity';
 import type { GameState, MeetingAction, MeetingEntry, NewsReference, OpinionModifier, PoliticalContact } from './types';
 
 export interface MeetingSubject {
@@ -55,7 +59,9 @@ function selectedMatter(state: GameState, subject: MeetingSubject) {
 }
 
 export function meetingActionOffered(state: GameState, contact: PoliticalContact, action: MeetingAction): boolean {
-  if (contact.deceased || contact.retiredOn) return false;
+  if (state.campaignEnd || contact.deceased) return false;
+  if (contact.custodyCaseId) return action === 'escuchar' && !!knownCustody(state, contact);
+  if (contact.retiredOn) return false;
   if (isFinanceAction(action)) return financeActionOffered(state, contact.id, action);
   if (isForeignContact(state, contact)) return ['escuchar', 'cafe', 'adular'].includes(action);
   if (action === 'afiliar') return !recruitmentUnavailable(state, contact);
@@ -230,7 +236,8 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
   let duration = 21;
   switch (action) {
     case 'escuchar':
-      reply = `Le agradezco que me reciba. Me gustaría hablar de ${ISSUES[personalPriority(civic, contact)].toLocaleLowerCase('es')}.`;
+      reply = appointment.meeting?.custodyCaseId ? 'Agradezco la visita. Mi situación se tratará a través del expediente judicial.'
+        : `Le agradezco que me reciba. Me gustaría hablar de ${ISSUES[personalPriority(civic, contact)].toLocaleLowerCase('es')}.`;
       relationship = 3;
       break;
     case 'cafe':
@@ -364,6 +371,11 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
   if (scandal) {
     const severity = round1(13 + contact.integrity * .09 + (action === 'sobornar' ? 3 : 0));
     const headline = `${contact.name} denuncia ${action === 'sobornar' ? 'un intento de soborno' : 'presiones del Gobierno'}`;
+    const player = civic.contacts.find(person => person.id === state.constitution.playerPersonId);
+    const regionId = player && judicialRegion(next, player);
+    if (player && regionId) next = registerJudicialLead(next, { id: 'presiones-' + id, personId: player.id, regionId,
+      source: 'denuncia', category: 'integridad-publica', trace: .83, occurred: true, severity: action === 'sobornar' ? .61 : .46,
+      reason: 'Una de las partes denuncia un intento de condicionar su actuación durante una audiencia oficial.', references });
     return scheduleRepercussion(next, {
       id, kind: 'escandalo', title: headline, references,
       scandal: { label: headline, severity },
@@ -414,6 +426,8 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
     const ministry = MINISTRIES.find(item => item.id === subject.portfolioId);
     if (ministry && next.civic.cabinet[ministry.id] === contactId) {
       const title = `Nombramiento de ${contact.name}`;
+      const controversy = knownAppointmentControversy(state, contact.id);
+      if (controversy) next = reappointmentReaction(next, controversy, contact.name);
       return scheduleRepercussion(next, {
         id, kind: 'reunion', title, references: [...references, { kind: 'ministry', id: ministry.id }],
         publicity: { id: `nombramiento-${ministry.id}`, value: round1((contact.competence - 55) * contact.influence / 3900), days: 14 },

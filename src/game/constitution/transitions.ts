@@ -100,7 +100,7 @@ export function institutionalOfficeTitle(state: GameState, person: PoliticalCont
 }
 
 function eligibleOfficePerson(state: GameState, person: PoliticalContact) {
-  return !isForeignContact(state, person) && !person.retiredOn && !person.deceased
+  return !isForeignContact(state, person) && !person.retiredOn && !person.deceased && !person.custodyCaseId
     && (person.kind === 'personalidad' || person.kind === 'parlamentario');
 }
 
@@ -142,6 +142,14 @@ export function endGovernmentTerm(state: GameState): GameState {
     },
     politics: { ...state.politics, playerRole: 'oposicion', coalitionPartyIds: [] },
   });
+}
+
+export function endIncompatibleOffices(state: GameState, personId: string) {
+  const next = currentGovernment(state)?.personId === personId ? endGovernmentTerm(state) : state;
+  const head = next.constitution.headOfState;
+  if (head?.personId !== personId) return next;
+  return { ...next, constitution: { ...next.constitution, headOfState: undefined,
+    pastHeadsOfState: [{ ...head, endedOn: state.currentDate }, ...next.constitution.pastHeadsOfState] } };
 }
 
 export function startGovernmentTerm(state: GameState, personId: string, interim = false): GameState {

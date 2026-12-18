@@ -118,7 +118,7 @@ El estado de emergencia habilita una coordinación temporal ante un suceso grave
 
 ### Justicia penal y organizaciones
 
-Las variantes de nombramiento, pena capital, prisión indefinida, matrimonio, adopción, cultos y regulación de organizaciones consultan sus disposiciones constitucionales aplicables. La pena capital exige habilitación del artículo 28 y una disposición ordinaria expresa. Los indultos individuales y la ejecución pertenecen a los expedientes futuros. El artículo 12 conserva la pluralidad general y D-160 establece la competencia y garantías de una futura actuación sobre una entidad concreta. [Justicia](justicia.md#legislación-y-dotación)
+Las variantes de nombramiento, pena capital, prisión indefinida, matrimonio, adopción, cultos y regulación de organizaciones consultan sus disposiciones constitucionales aplicables. La pena capital exige habilitación del artículo 28 y una disposición ordinaria expresa al sentenciar y al ejecutar. El artículo 26 y las facultades de seguridad ciudadana condicionan la detención individual. El régimen de indultos distingue revisión institucional y actuación de la autoridad ejecutiva competente. El artículo 12 conserva la pluralidad general y D-160 establece la competencia y garantías de una futura actuación sobre una entidad concreta. [Procedimiento individual](justicia-casos.md#procedimiento-y-autoridad)
 
 ## Estabilidad legislativa
 

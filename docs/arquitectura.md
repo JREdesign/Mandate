@@ -160,7 +160,13 @@ El selector y la leyenda consumen el catálogo por área de `thematicLayers.ts`.
 
 `src/game/justice/` separa perfil, presupuestos, inventario, leyes, cierre mensual, previsión e interlocución. El cierre de Hacienda aplica Justicia después de Interior y conserva un solo libro en USD. La dotación judicial alimenta el empleo territorial en el siguiente cierre. La previsión legislativa ejecuta el cierre de Justicia sobre instantáneas aisladas, e inhibe las publicaciones. El modelo conserva agregados nacionales y el último corte regional. El perfil detallado se limita a España.
 
-Las obras de Interior y Justicia comparten `ServiceWorks.tsx` y la evaluación de obras nacionales. `JusticeWindow.tsx` usa el marco ministerial, la asignación y el catálogo legislativo existentes. Los indicadores y `thematicLayers.ts` consultan la misma lectura. `organizationRegulation` expone la competencia vigente y el estado constitucional de entidades consultadas. Los expedientes individuales esperan sus propios registros. [Justicia](justicia.md)
+Las obras de Interior y Justicia comparten `ServiceWorks.tsx` y la evaluación de obras. `JusticeWindow.tsx` usa el marco ministerial, la asignación y el catálogo legislativo existentes. Los indicadores y `thematicLayers.ts` consultan la misma lectura. `organizationRegulation` expone la competencia vigente y el estado constitucional de las entidades consultadas. [Justicia](justicia.md)
+
+### Casos judiciales individuales
+
+`GameState.judicialCases` conserva los expedientes y su conocimiento. `justice/cases/model.ts` los revisa al final del mismo paso diario que usan el reloj continuo y el acelerado, después del cierre de Justicia cuando lo hay. `constitution/individualJustice.ts` comparte las consultas constitucionales y ordinarias. `actions.ts` y `custody.ts` usan el relevo de personal, la agenda y el final común `campaignEnd.ts`. El identificador de custodia de la personalidad enlaza el expediente que contiene las fechas. El cierre concilia los intervalos nominales con población, entradas y salidas agregadas, manteniendo las cuentas en Hacienda.
+
+`JudicialCases.tsx` contiene la lista y la ventana común. Las referencias de prensa, mensajes, agenda y personalidades validan el conocimiento antes de abrirla. Los avisos bloqueantes se registran en la agenda y se reconocen una sola vez. Las multas permanecen como obligaciones personales pendientes en el expediente. Su liquidación requiere el futuro patrimonio. [Modelo y verificación](justicia-casos.md)
 
 ## Gestión territorial compartida
 

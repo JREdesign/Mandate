@@ -72,10 +72,11 @@ type ConstructionDestination = { ministry: 'transporte' | 'industria' | 'interio
 export function newsReferenceDestination(
   state: GameState, reference: NewsReference,
 ): { contactId: string } | { window: GameWindowTarget; focusId?: string } | { physical: PhysicalTarget } |
-  { transportId: string } | { construction: ConstructionDestination } | { territorial: TerritorialTarget } | undefined {
+  { transportId: string } | { construction: ConstructionDestination } | { territorial: TerritorialTarget } | { judicialCaseId: string } | undefined {
   if (!newsReferenceLabel(state, reference)) return;
   const { id } = reference;
   switch (reference.kind) {
+    case 'judicial-case': return { judicialCaseId: id };
     case 'person': return { contactId: id };
     case 'company': return { window: { menu: 'sociedad', id: 'empresas' }, focusId: id };
     case 'economic-activity': {

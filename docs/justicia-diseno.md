@@ -1,6 +1,6 @@
 # Ministerio de Justicia — diseño acordado
 
-**17 de diciembre de 2026 · Diseño aprobado.** La cartera agregada D-153 está [implementada](justicia.md). D-154 a D-157 conservan los siguientes bloques. D-160 incorpora el fundamento legal de la regulación de organizaciones y D-161 concreta la futura categoría judicial de terrorismo. Consultar cada encargo para el alcance de implementación.
+**17 de diciembre de 2026 · Diseño aprobado.** La cartera agregada D-153 está [implementada](justicia.md). Los casos individuales y los relevos de D-154 y D-155 se describen en su [documento de implementación](justicia-casos.md). D-156 y D-157 mantienen las siguientes fases. D-160 fija el fundamento legal de la regulación de organizaciones y D-161 define la categoría judicial de terrorismo. Estas decisiones conservan aquí su formulación de diseño.
 
 ## 1. Objetivo y límites
 
