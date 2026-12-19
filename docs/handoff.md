@@ -70,6 +70,8 @@ Sobre `659a820`, D-168 vincula las conductas reales del jugador a actos registra
 
 El diseño de D-156 a D-158 conserva patrimonio, remuneración, corrupción, Libertad y Felicidad para sus propios encargos. El patrimonio es individual y los importes se expresan en USD completos. El inventario de bienes se prevé para la ficha del jugador. Las multas judiciales esperan al patrimonio para liquidar su saldo pendiente y registrar el cobro real en Hacienda. [Poder, corrupción y patrimonio](poder-corrupcion-y-patrimonio.md)
 
+Para el encargo de corrupción y patrimonio de [D-156](decisiones.md#d-156) está aprobada la [Opción B (D-170)](decisiones.md#d-170) sobre [D-118](decisiones.md#d-118). Prevé aviso antes de confirmar cualquier acción ilegal del jugador y una leve erosión inmediata de la corrupción percibida al cometerla, separada del salto por revelación. [Diseño y calibración pendiente](poder-corrupcion-y-patrimonio.md#lo-ocurrido-y-lo-conocido)
+
 D-158 concreta la remuneración presidencial: Hacienda → Legislación → Retribuciones públicas, acceso al mismo expediente desde la ficha del jugador, importe anual en USD completos, cero permitido, sin máximo artificial y manejadores numéricos. Votación ordinaria; oposición y consecuencias progresivas, normalmente adversas al subir y favorables al reducir, contextualizadas y acotadas. Pago mensual conciliado con patrimonio y Hacienda. [Diseño](hacienda-publica.md#remuneración-presidencial--diseño-pendiente). Se implementará con patrimonio personal, no en el primer encargo de Justicia. El importe inicial, pasos y coeficientes del boceto son provisionales.
 
 ## Al abrir una nueva conversación

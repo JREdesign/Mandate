@@ -98,21 +98,23 @@ La evolución de una campaña se debe poder apreciar en el mapa y en la historia
 
 **Acordado.** Se utilizarán dos capas de corrupción; no se necesita una tercera magnitud general. Un registro de casos enlazará ambas.
 
+**Ajuste aprobado.** La [Opción B (D-170)](decisiones.md#d-170) actualiza BD-02 y precisa BD-03. Las acciones del jugador tipificadas como ilegales requieren aviso previo y, al cometerse, causan una leve subida de corrupción percibida aunque el caso siga reservado. El salto por revelación se aplica aparte, sin repetir la erosión inicial.
+
 | Aspecto | Corrupción real | Corrupción percibida |
 |---|---|---|
-| Qué mide | Prácticas corruptas efectivamente cometidas, conocidas o no. | Corrupción veraz o suficientemente acreditada que ha trascendido al público. |
-| Cómo aumenta | Acciones corruptas del jugador, actuaciones consentidas y actos autónomos de otros actores. | Descubrimientos, pruebas publicadas, investigaciones, denuncias acreditadas o resoluciones. |
+| Qué mide | Prácticas corruptas efectivamente cometidas, conocidas o no. | Desgaste ambiental y repercusión de casos acreditados que han trascendido al público. |
+| Cómo aumenta | Acciones ilegales del jugador, actuaciones consentidas y actos autónomos de otros actores. | Leve erosión inmediata por actos ilegales del jugador y saltos mayores al revelarse casos acreditados. |
 | Ritmo de descenso | Relativamente rápido si cesan las prácticas corruptas. | Mucho más lento; condicionado por memoria, responsabilidades y recuperación de confianza. |
 | Popularidad | Sin penalización directa por hechos secretos. | Puede producir desgaste político y social importante. |
 | Efectos materiales | Posibles desde que se ejecuta la actuación. | Continúan según la naturaleza del caso; además aparecen efectos de reputación. |
 
 **Propuesta:** utilizar índices de 0 a 100. No representan literalmente el porcentaje de actos corruptos ni el porcentaje de personas corruptas.
 
-La corrupción percibida, en el sentido específico acordado para Mandate, no equivale a cualquier sospecha ni a una encuesta general sobre corrupción. Una acusación sin pruebas puede generar incertidumbre o preocupación social, pero no debe incrementar automáticamente el índice de hechos acreditados. No confundir esta definición lúdica con índices estadísticos del mundo real.
+En Mandate, la corrupción percibida es un indicador de simulación. La erosión ambiental expresa desgaste agregado y cada revelación depende del conocimiento público y de las pruebas de un caso concreto. Una acusación sin pruebas puede generar incertidumbre o preocupación social y mantiene su condición de sospecha.
 
 ### 2.2. Diferentes velocidades y memoria política
 
-**Acordado.** Un presidente puede cometer diez actos corruptos y que solo tres lleguen a conocimiento público. A mayor corrupción real, mayor exposición acumulada a posibles descubrimientos; no debe existir una conversión automática entre ambos índices.
+**Acordado.** Un presidente puede cometer diez actos corruptos y que solo tres lleguen a conocimiento público. A mayor corrupción real, mayor exposición acumulada a posibles descubrimientos. Los dos índices conservan ritmos propios.
 
 Un Gobierno puede comportarse limpiamente durante cuatro años y seguir sufriendo el desgaste de un gran escándalo anterior. También puede disminuir la corrupción real mientras aumenta la percibida, porque salen a la luz hechos antiguos.
 
@@ -758,8 +760,8 @@ No dar por implementada una característica porque aparezca en la documentación
 | ID local | Decisión |
 |---|---|
 | BD-01 | Mandate incorpora una dimensión personal del ejercicio del poder. |
-| BD-02 | Dos indicadores de corrupción: real y percibida acreditada. |
-| BD-03 | La corrupción secreta no penaliza directamente la popularidad por hechos desconocidos. |
+| BD-02 | Dos indicadores de corrupción, real y percibida. La [Opción B (D-170)](decisiones.md#d-170) ajusta [D-118](decisiones.md#d-118) al incluir la erosión ambiental, separada de las revelaciones acreditadas. |
+| BD-03 | La corrupción secreta no penaliza directamente la popularidad por hechos desconocidos. [D-170](decisiones.md#d-170) conserva esta regla y añade el aviso previo y la erosión de la percepción agregada. |
 | BD-04 | La corrupción percibida y la memoria del escándalo perduran mucho más que las prácticas corruptas. |
 | BD-05 | Los personajes pueden iniciar peticiones, intercambios, favores y actuaciones corruptas autónomamente. |
 | BD-06 | La Justicia se desarrollará como sistema conectado con casos, personajes y Constitución, sin micromanagement procesal. |
