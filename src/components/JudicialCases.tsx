@@ -9,6 +9,7 @@ import type { TransportGeography } from '../game/transportGeography';
 import type { GameState, ScheduledEvent } from '../game/types';
 import { ContactPortrait } from './ContactPortrait';
 import { Explain } from './Explain';
+import { wholeUSD } from './PersonalAccount';
 import type { FinanceUpdate } from './PublicFinance';
 import { TreasuryDialog } from './TreasuryDialog';
 import './judicialCases.css';
@@ -26,9 +27,6 @@ const custodyNames = { provisional: 'Detención provisional', prision: 'En cumpl
 const actions: Record<JudicialAction, string> = {
   detener: 'Tramitar detención', liberar: 'Levantar detención', indultar: 'Conceder indulto', conmutar: 'Conmutar la pena', 'pedir-clemencia': 'Solicitar clemencia',
 };
-const personalMoney = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
-const usd = (value: number) => personalMoney.format(value) + ' USD';
-
 function JudicialPortrait({ state, personId }: { state: GameState; personId: string }) {
   const person = state.civic.contacts.find(item => item.id === personId);
   return <span className="judicial-portrait">{person ? <ContactPortrait person={person} state={state} /> : <FileText size={23} aria-hidden="true" />}</span>;
@@ -141,9 +139,17 @@ export function JudicialCaseWindow({ state, id, close, navigation }: { state: Ga
       {row.executionDue && <p>Fecha prevista de ejecución · {formatCalendarDateLong(row.executionDue)}</p>}
       {row.petition && <p>{row.petition.decidedOn ? 'Petición revisada' : 'Petición de clemencia en revisión'} · {formatCalendarDateShort(row.petition.date)}</p>}
       {row.clemency && <p>Actuación posterior · {row.clemency.action === 'conmutar' ? 'Conmutación' : row.clemency.action === 'indultar' ? 'Indulto' : 'Liberación'} el {formatCalendarDateShort(row.clemency.date)}</p>}
-      {verdict?.kind === 'multa' && <p><Explain title="Obligación económica" content="Importe de la resolución en USD completos. La obligación permanece pendiente hasta que exista liquidación con patrimonio efectivo.">
-        {usd(verdict.amountUSD)} · Pendiente {usd(verdict.outstandingUSD)}
-      </Explain></p>}
+      {verdict?.kind === 'multa' && <dl className="personal-amounts" aria-label="Liquidación de la multa">
+        <div><dt>Impuesta</dt><dd><Explain title="Importe impuesto" content="Cuantía original en USD completos fijada en esta resolución.">
+          {wholeUSD(verdict.amountUSD)}
+        </Explain></dd></div>
+        <div><dt>Cobrada</dt><dd><Explain title="Importe cobrado" content="Parte liquidada con cargo a la cuenta personal e ingresada en Hacienda. Se obtiene restando el pendiente de la cuantía impuesta.">
+          {wholeUSD(verdict.amountUSD - verdict.outstandingUSD)}
+        </Explain></dd></div>
+        <div><dt>Pendiente</dt><dd><Explain title="Saldo pendiente de la multa" content="Importe de la resolución que todavía está pendiente de liquidación.">
+          {wholeUSD(verdict.outstandingUSD)}
+        </Explain></dd></div>
+      </dl>}
     </section>}
     {!!choices.length && !state.campaignEnd && <section className="judicial-section"><h3>Actuaciones</h3><div className="judicial-actions">{choices.map(action => {
       const restriction = judicialActionUnavailable(state, row, action, navigation.geography);

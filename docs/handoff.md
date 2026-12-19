@@ -66,13 +66,19 @@ Sobre `d3e5b19`, D-154 y D-155 activan los expedientes, custodia, pausas, indult
 
 Sobre `659a820`, D-168 vincula las conductas reales del jugador a actos registrados y conserva las sospechas autónomas como indicios. D-169 mantiene una referencia pública compacta para los nombramientos tras el archivo ordinario. La exoneración neutraliza su peso y el paso del tiempo reduce el del resto de resoluciones. Las futuras conexiones de patrimonio y corrupción pueden usar la entrada de casos verificando su propio registro de acciones. [Implementación y verificación](justicia-casos.md)
 
+## Primera entrega — Patrimonio, sueldo y multas
+
+Sobre `3f4e5f2`, la ficha del jugador consulta el saldo por identidad y los movimientos en USD completos. El cierre común de Hacienda abona el sueldo provisional, conserva los atrasos asociados al titular y liquida las multas completas que puede cubrir la cuenta personal. Los meses parciales y el cobro de obligaciones en competencia siguen abiertos. [Funcionamiento y límites](poder-corrupcion-y-patrimonio.md#primera-entrega-de-patrimonio)
+
+Pasaron TypeScript, la compilación y las 298 pruebas del motor, incluidas las siete de la entrega. En Chromium a 1920 × 1080 y 1366 × 768 se comprobó el acceso desde Presidencia, el origen de los pagos, el enlace al expediente, los importes cobrados y pendientes y la ausencia de saldo ajeno en las fichas. Los importes visibles se contrastaron con los apuntes de la partida. [Pruebas del motor](../src/game/finance/personalPayments.test.ts)
+
 ## Próximas etapas — Dimensión personal del poder
 
-El diseño de D-156 a D-158 conserva patrimonio, remuneración, corrupción, Libertad y Felicidad para sus propios encargos. El patrimonio es individual y los importes se expresan en USD completos. El inventario de bienes se prevé para la ficha del jugador. Las multas judiciales esperan al patrimonio para liquidar su saldo pendiente y registrar el cobro real en Hacienda. [Poder, corrupción y patrimonio](poder-corrupcion-y-patrimonio.md)
+Quedan pendientes el inventario de bienes del jugador, la ley de remuneración, el motor de corrupción y los índices de Libertad y Felicidad. [Diseño por etapas](poder-corrupcion-y-patrimonio.md)
 
 Para el encargo de corrupción y patrimonio de [D-156](decisiones.md#d-156) está aprobada la [Opción B (D-170)](decisiones.md#d-170) sobre [D-118](decisiones.md#d-118). Prevé aviso antes de confirmar cualquier acción ilegal del jugador y una leve erosión inmediata de la corrupción percibida al cometerla, separada del salto por revelación. [Diseño y calibración pendiente](poder-corrupcion-y-patrimonio.md#lo-ocurrido-y-lo-conocido)
 
-D-158 concreta la remuneración presidencial: Hacienda → Legislación → Retribuciones públicas, acceso al mismo expediente desde la ficha del jugador, importe anual en USD completos, cero permitido, sin máximo artificial y manejadores numéricos. Votación ordinaria; oposición y consecuencias progresivas, normalmente adversas al subir y favorables al reducir, contextualizadas y acotadas. Pago mensual conciliado con patrimonio y Hacienda. [Diseño](hacienda-publica.md#remuneración-presidencial--diseño-pendiente). Se implementará con patrimonio personal, no en el primer encargo de Justicia. El importe inicial, pasos y coeficientes del boceto son provisionales.
+D-158 fija la futura ley en Hacienda → Legislación → Retribuciones públicas, con acceso al mismo expediente desde la ficha del jugador. Importe anual en USD completos, cero permitido, edición directa y manejadores numéricos, con votación ordinaria y consecuencias progresivas ajustadas al contexto. La ley reutilizará el abono mensual común. El importe, los pasos y los coeficientes del boceto siguen siendo provisionales. [Diseño](hacienda-publica.md#remuneración-presidencial--diseño-pendiente)
 
 ## Al abrir una nueva conversación
 

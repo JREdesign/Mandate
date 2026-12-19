@@ -237,7 +237,7 @@ export function createCivicState(
     nextPersonNumber: 1, corruption: { base: 12 + randomDraw(seed, 'corrupcion-inicial', 9), incidents: [] }, plenary: { queue: [], result: null },
     organizations: Object.fromEntries(foundingOrganizations.map(g => [g.id, { mobilization: 'calma' as const }])),
     performance: { inflation: nation.inflation, gdpGrowth: nation.gdpGrowth, stability: nation.stability, debtRatio: nation.debtRatio },
-    president: { axis: player.axis, socialAxis: player.axis * 1.1, charisma: 65, health: 86, stress: 24, wealth: .8, modifiers: [] },
+    president: { axis: player.axis, socialAxis: player.axis * 1.1, charisma: 65, health: 86, stress: 24, modifiers: [] },
   };
   const staffed = withPublicPersonalities(civic);
   const complete = withJusticeContacts(withInteriorRepresentatives(portfolios === MINISTRIES ? withSectionDirectors(staffed, politics) : staffed, nation.id), nation.id);

@@ -135,7 +135,7 @@ En **Indicadores → Economía**, los selectores de magnitud y sector permiten a
 
 El detalle de un producto separa oferta, consumo, insumos y orientación exportadora. La ficha de inversión conserva el motivo de un bloqueo o una salida cuando el motor lo registra. En las obras, el apartado territorial muestra trabajo, gasto, avance y límites del ritmo. Una interrupción sin ritmo fiable deja la fecha en suspenso. En los expedientes, la acción disponible procede de la evaluación vigente. El mensaje y la propuesta inicial conservan su fecha y contenido.
 
-La futura gestión de bienes y fortuna se integrará en la ficha personal. El [diseño aprobado](poder-corrupcion-y-patrimonio.md) queda pendiente de desarrollo.
+El retrato del jugador en la esquina inferior izquierda abre su ficha personal. **Estado → Presidencia** abre la sección de gobierno, que también enlaza a la ficha desde el retrato y el saldo de patrimonio. [Patrimonio personal](poder-corrupcion-y-patrimonio.md#primera-entrega-de-patrimonio)
 
 ## Hacienda y navegación financiera
 
@@ -205,7 +205,7 @@ Al archivar una causa pública relevante, la ficha personal y los enlaces vigent
 
 La crónica, la agenda, los mensajes, Interior y las fichas de personas enlazan al mismo expediente. Los avisos judiciales que detienen el reloj usan una ventana centrada con acceso directo a la causa. El final guarda y muestra su motivo con la trayectoria disponible. Los indicadores y la leyenda del mapa comparten los datos agregados de la cartera. [Casos judiciales](justicia-casos.md) · [Mapa](mapa.md)
 
-La adquisición y el inventario de bienes personales están previstos para la ficha del jugador, con importes en USD completos. La visibilidad exacta del patrimonio ajeno sigue por concretar. [Patrimonio](poder-corrupcion-y-patrimonio.md#fortuna-remuneración-y-propiedades)
+La ficha de una condena a multa distingue la cuantía impuesta, el cobro efectivo y el pendiente dentro de la propia resolución. La cuenta personal del jugador enlaza sus multas al expediente correspondiente. [Liquidación y permisos](justicia-casos.md#liquidación-de-multas)
 
 ### Remuneración presidencial — diseño pendiente
 

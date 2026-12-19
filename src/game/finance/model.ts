@@ -1,12 +1,14 @@
 import { latestEconomy, unemploymentRate } from '../economy/accounts';
 import { count } from '../economy/labor';
 import { applyIssueChanges } from '../opinions';
+import { startPersonalFinances } from '../personalFinances';
 import { clamp, sum } from '../policies';
 import type { GameState } from '../types';
 import { assessCredit } from './credit';
 import { settleBills } from './debt';
 import { closePeriod, post, startFinance } from './ledger';
 import { fiscalEvents } from './news';
+import { collectJudicialFines, creditPresidentialSalary } from './personalPayments';
 import { commitments, spendingSchedule } from './spending';
 import { fiscalSignals, householdAccounts, ordinaryReceipts } from './taxes';
 import { closeTransportServices } from '../transport/services';
@@ -19,20 +21,23 @@ import { pruneTerritorialReinforcements } from '../territory/orders';
 import { reportTerritorialBalance } from '../territory/outcomes';
 
 export function closeFinance(input: GameState, geography?: TransportGeography) {
-  const s = startJustice(startInterior(startFinance(input)));
-  const date = s.currentDate;
-  if (!s.territorialEconomy || !date.endsWith('-01') || date<=s.finance!.current.date) return s;
+  const initialized = startJustice(startInterior(startFinance(input)));
+  const date = initialized.currentDate;
+  if (!initialized.territorialEconomy || !date.endsWith('-01') || date<=initialized.finance!.current.date) return initialized;
+  const s = startPersonalFinances(initialized);
+  const economy = s.territorialEconomy!;
   const { lines, planned, plans, territorialLines, distribution } = spendingSchedule(s, geography);
   const accounts = householdAccounts(s);
   const regionalPayments: TerritorialPayments = new Map();
-  const paid = settleBills(post(s,ordinaryReceipts(s,accounts)), lines, (bill, amount) => captureTerritorialPayment(regionalPayments, bill, amount));
+  const settled = settleBills(post(s,ordinaryReceipts(s,accounts)), lines, (bill, amount) => captureTerritorialPayment(regionalPayments, bill, amount));
+  const paid = collectJudicialFines(creditPresidentialSalary(settled, settled.finance!.entries.slice(s.finance!.entries.length)));
   const { extraByLine, deviations } = paidTerritorialServices(territorialLines, distribution, regionalPayments);
   const householdConsumption = s.exchange?.products.some(product => product.goods)
-    ? accounts.households / s.territorialEconomy.priceIndex : undefined;
+    ? accounts.households / economy.priceIndex : undefined;
   const { sources } = paid.finance!.current;
-  const workers = count(latestEconomy(s.territorialEconomy).national.employed);
+  const workers = count(latestEconomy(economy).national.employed);
   const netPayroll = accounts.gross - (sources.irpf ?? 0) - (sources['cotizacion-trabajador'] ?? 0);
-  const realTakeHomePay = workers > 0 && netPayroll > 0 ? netPayroll * 1e9 / s.territorialEconomy.priceIndex / workers : undefined;
+  const realTakeHomePay = workers > 0 && netPayroll > 0 ? netPayroll * 1e9 / economy.priceIndex / workers : undefined;
   const current = {...paid.finance!.current,planned,commitments:commitments(s),householdConsumption,realTakeHomePay};
   const f = closePeriod({...paid.finance!,current},date);
   f.taxPrices = fiscalSignals(s).prices;
@@ -59,7 +64,7 @@ export function closeFinance(input: GameState, geography?: TransportGeography) {
   }
   if (f.distress) {
     const n = next.nations[next.playerNationId];
-    const unemployment = unemploymentRate(latestEconomy(s.territorialEconomy).national);
+    const unemployment = unemploymentRate(latestEconomy(economy).national);
     const severity = clamp((current.overdue+current.arrears)/Math.max(.01,current.expense),0,1.5);
     const attribution = next.politics.playerRole==='gobierno' ? 1 : .25;
     const stress = Math.min(7,severity*(1+Math.min(f.distress,12)*.18+unemployment/24+Math.max(0,n.inflation-2)*.1));

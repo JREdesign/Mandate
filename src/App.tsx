@@ -253,7 +253,7 @@ export default function App() {
       setSaveResult(result);
       if (result === 'saved') setSavedCampaign(campaign);
     }
-  }, [persistSignature, gameState.civic, gameState.constitution, gameState.agenda, gameState.dueEventsToday, gameState.territorialEconomy, gameState.construction, gameState.initiatives, gameState.enterprises, gameState.exchange, gameState.finance, gameState.judicialCases, gameState.campaignEnd]);
+  }, [persistSignature, gameState.civic, gameState.constitution, gameState.agenda, gameState.dueEventsToday, gameState.territorialEconomy, gameState.construction, gameState.initiatives, gameState.enterprises, gameState.exchange, gameState.finance, gameState.personalFinances, gameState.judicialCases, gameState.campaignEnd]);
 
   // Surface newest simulated news event cleanly as a live breaking-news strip
   const prevTopNewsIdRef = useRef<string | null>(gameState.newsFeed[0]?.id ?? null);
@@ -1251,7 +1251,7 @@ export default function App() {
               state={gameState}
               mapLegend={thematic && !constructionPoint && !routeEditor && <MapThemeLegend theme={thematic} nation={player.name} />}
               onOpenNews={handleOpenNews}
-              onOpenGovernment={() => handleSelectWindow({ menu: 'estado', id: 'presidencia' })}
+              onOpenProfile={handleMeet}
             />}
             <MinistryDock
               activeMenu={activeMenu}

@@ -159,9 +159,17 @@ Una evaluación compartida alimenta la valoración general, los asuntos de atenc
 
 Cada asunto incluye un hecho, su posible efecto y una recomendación. Aparecen hasta cuatro según la situación. La sugerencia de emisión o amortización requiere una cotización válida y un representante con quien tratarla. Los enlaces llevan al acreedor, al calendario o al desglose de gasto según el asunto. Las condiciones financieras se comprueban en la reunión.
 
+## Sueldo y multas en el cierre mensual
+
+El escenario español configura **95.000 USD anuales provisionales** para la jefatura del Gobierno. La cifra procede del boceto de D-158 y se ajusta en el [perfil del escenario](../src/game/finance/spain.ts). El presupuesto de Hacienda separa del agregado de personal la remuneración presidencial de referencia para contabilizarla una sola vez. Las doce mensualidades de un año completo suman el importe anual mediante diferencias de acumulados redondeados a USD enteros.
+
+El cierre del día 1 consulta el historial de mandatos del mes anterior. Da por devengado un mes completo atribuible a la misma persona. Un relevo el propio día 1 permite abonar el mes anterior a su titular y el siguiente al sucesor. El reconocimiento y la liquidación de periodos parciales esperan a que se decidan el prorrateo y la atribución en un relevo intermedio.
+
+El sueldo utiliza la prioridad de personal del cierre. La obligación y los atrasos conservan la referencia de mes y titular. El pago efectivo crea la contrapartida privada usando el identificador, la fecha, la referencia y el importe del apunte de Hacienda. Un devengo impagado permanece en el libro y el pago posterior se imputa al mismo titular. Las multas se intentan liquidar después de esos abonos y se registran como ingreso no tributario de Justicia, con la referencia del expediente. El saldo personal se contabiliza en USD enteros. Al cruzar a Hacienda se divide por 10⁹ y se recupera el entero al leer la contrapartida efectiva. El corte mensual guarda ambos estados y bloquea la repetición del cierre. [Liquidación penal y límites](justicia-casos.md#liquidación-de-multas)
+
 ## Remuneración presidencial — diseño pendiente
 
-D-158 concreta D-120: la ley **Remuneración del presidente** se ubicará en **Hacienda → Legislación → Retribuciones públicas**, separada de la remuneración general del empleo público. La ficha personal del presidente mostrará su remuneración vigente y ofrecerá acceso al mismo expediente, sin duplicar la ley ni el estado. Se desarrollará cuando exista patrimonio personal, no como parte obligatoria del primer encargo de Justicia.
+D-158 concreta D-120. La ley **Remuneración del presidente** se ubicará en **Hacienda → Legislación → Retribuciones públicas**, separada de la remuneración general del empleo público. La ficha personal del presidente ofrecerá acceso al mismo expediente. La primera entrega incorpora la consulta y el abono provisional. La tramitación de la ley sigue pendiente.
 
 - El importe se expresa en USD completos **anuales**; admite cero, edición numérica directa y manejadores de aumento/disminución según el patrón común. No habrá máximo artificial de diseño. Validar importes finitos, no negativos y representables con seguridad por los cálculos, las unidades y el guardado; no imponer un techo político fijo ni admitir desbordamientos. Los pasos de los controles y la remuneración inicial se calibrarán; 95.000 USD y pasos de 1.000 USD utilizados en el boceto eran ilustrativos.
 - Mostrar el valor vigente, el propuesto, la variación absoluta y relativa (sin dividir por cero), ahorro o incremento anual de gasto, y remuneración mensual equivalente. Las previsiones derivan del mismo cálculo y distinguen la obligación de los pagos efectivos. Usar precisión suficiente también en importes pequeños expresados en la unidad interna del libro.
@@ -177,7 +185,7 @@ D-158 concreta D-120: la ley **Remuneración del presidente** se ubicará en **H
 
 Para incorporar una figura hay que definir la ley y su base, identificar el sistema que la liquida, añadir la vía de consulta y probar alta, modificación, baja y conciliación. Una nueva actuación debe aportar su referencia y separar compromiso, caja y resultado. Los valores ficticios son sustituibles y no hay servicios externos en campaña.
 
-Los identificadores y contrapartidas admiten más adelante sueldo presidencial, multas, sanciones, recuperaciones, desvíos y costes públicos vinculados a corrupción. [La cuenta personal](poder-corrupcion-y-patrimonio.md) seguirá separada. Quedan fuera de esta fase esas operaciones, el sistema bancario, la política monetaria detallada, la administración regional completa y los [riesgos personales y finales de partida](mandate-brainstorming-poder-territorio-identidad.md#18-vulnerabilidad-protección-presidencial-y-final-de-partida).
+Los identificadores y contrapartidas del sueldo y las multas servirán para futuras sanciones, recuperaciones, desvíos y costes públicos vinculados a corrupción. [La cuenta personal](poder-corrupcion-y-patrimonio.md) se mantiene separada de la caja estatal. El sistema bancario, la política monetaria detallada y la administración regional completa conservan sus propios encargos.
 
 ### Refuerzos territoriales y previsión
 

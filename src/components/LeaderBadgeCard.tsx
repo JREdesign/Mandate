@@ -17,7 +17,7 @@ interface LeaderBadgeCardProps {
   state?: GameState;
   mapLegend?: React.ReactNode;
   onOpenNews?: (id: string) => void;
-  onOpenGovernment?: () => void;
+  onOpenProfile?: (personId: string) => void;
 }
 
 function getPopularityTone(popularity: number): {
@@ -194,7 +194,7 @@ export const LeaderBadgeCard: React.FC<LeaderBadgeCardProps> = ({
   state,
   mapLegend,
   onOpenNews,
-  onOpenGovernment,
+  onOpenProfile,
 }) => {
   const player = state && playerCharacter(state);
   const person = player ?? leader;
@@ -243,9 +243,10 @@ export const LeaderBadgeCard: React.FC<LeaderBadgeCardProps> = ({
       type="button"
       data-map-ui="true"
       data-testid="leader-badge-card"
-      onClick={() => onOpenGovernment?.()}
+      onClick={player && onOpenProfile ? () => onOpenProfile(player.id) : undefined}
       onPointerDown={(e) => e.stopPropagation()}
-      aria-label={`${person.name}, ${title} · ${nation.name} (${leader.partyAcronym}). Popularidad ${rating}%`}
+      aria-haspopup="dialog"
+      aria-label={`Abrir ficha de ${person.name}, ${title} · ${nation.name} (${leader.partyAcronym}). Popularidad ${rating}%`}
       className="group pointer-events-auto flex w-full cursor-pointer items-center gap-3 text-left"
     >
       <div className="leader-portrait relative h-[104px] w-[84px] shrink-0 overflow-hidden border border-[#315473] bg-mandate-panel shadow-[0_0_22px_rgba(29,91,137,0.28)]">

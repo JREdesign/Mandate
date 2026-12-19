@@ -3,7 +3,8 @@ import { addMonths } from '../calendar';
 import { latestEconomy } from '../economy/accounts';
 import type { GameState } from '../types';
 import type { Amounts, Debt, Entry, Finance, FinanceOpeningReference, Period, Posting } from './types';
-import { isTaxReceipt } from './catalog';
+import { isTaxReceipt, JUDICIAL_FINES, PRESIDENTIAL_SALARY } from './catalog';
+import { personalHistoryCutoff } from '../personalFinances';
 
 export const nominalGDP = (s: GameState) => s.territorialEconomy
   ? latestEconomy(s.territorialEconomy).national.nominalGdp : s.nations[s.playerNationId].gdp;
@@ -137,7 +138,9 @@ export function closePeriod(f: Finance, date: string): Finance {
   const monthly = recordMonth(f.monthly, p);
   const debts = currentYear ? retainDebtPayments(f.debts, date) : f.debts;
   const cut = addMonths(date, -2);
+  const personalCut = personalHistoryCutoff(date);
+  const archive = [...f.archive, ...f.entries.filter(entry => entry.date < cut && entry.milestone)]
+    .filter(entry => entry.date > personalCut || (entry.item !== PRESIDENTIAL_SALARY && entry.item !== JUDICIAL_FINES));
   return { ...f, current: { ...opening(date, p.cash, p.debt, p.nominal), commitments: p.commitments, arrears: p.arrears, overdue: p.overdue },
-    monthly, annual, debts, entries: f.entries.filter(e => e.date >= cut),
-    archive: [...f.archive, ...f.entries.filter(e => e.date < cut && e.milestone)] };
+    monthly, annual, debts, entries: f.entries.filter(entry => entry.date >= cut), archive };
 }

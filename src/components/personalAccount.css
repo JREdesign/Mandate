@@ -1,0 +1,25 @@
+.personal-account h4 { margin: .75rem 0 .3rem; font-size: .82rem; }
+.personal-amounts { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .45rem .8rem; }
+.personal-amounts dt, .personal-movements time, .personal-movement-description small {
+  color: var(--color-mandate-muted);
+  font-size: .73rem;
+}
+.personal-amounts dd, .personal-movements > li > strong {
+  font-family: var(--font-mono);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.personal-amounts dd { color: var(--color-mandate-light); overflow-wrap: anywhere; }
+.personal-movements { max-height: 11rem; overflow: auto; margin: 0; padding: 0; list-style: none; }
+.personal-movements > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: .45rem;
+  align-items: baseline;
+  padding: .35rem .2rem .35rem 0;
+  border-top: 1px solid var(--color-mandate-border);
+  font-size: .79rem;
+}
+.personal-movement-description { display: grid; justify-items: start; gap: .12rem; }
+.personal-movement-description .civic-link { font-size: .73rem; text-align: left; }
+.personal-movements > li > strong { max-width: 10rem; overflow-wrap: anywhere; text-align: right; }

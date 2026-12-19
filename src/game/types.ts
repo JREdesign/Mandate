@@ -509,7 +509,6 @@ export interface CivicState {
     charisma: number;
     health: number;
     stress: number;
-    wealth: number;
     modifiers: OpinionModifier[];
   };
   contacts: PoliticalContact[];
@@ -553,6 +552,7 @@ export interface CivicState {
 
 export interface GameState {
   finance?: import('./finance/types').Finance;
+  personalFinances?: import('./personalFinances').PersonalFinances;
   transport?: import('./transport/services').TransportState;
   interior?: import('./interior/types').InteriorState;
   justice?: import('./justice/types').JusticeState;

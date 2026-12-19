@@ -67,6 +67,8 @@
 .contact-thumb > .identity-tooltip .affiliation-logo { width: 100%; height: 100%; font-size: .85rem; }
 .civic .audience-portrait { width: 86px; height: 94px; }
 .civic .president-portrait { width: 92px; height: 101px; }
+.president-portrait-button { display: block; width: 100%; height: 100%; cursor: pointer; }
+.president-portrait-button:focus-visible { outline: 2px solid var(--color-mandate-accent); outline-offset: -2px; }
 .portfolio-effectiveness { display: inline-block; margin-top: .5rem; color: var(--color-mandate-accent); font-weight: 600; }
 .civic .vacant-portrait {
   position: relative;

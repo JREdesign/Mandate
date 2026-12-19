@@ -4,6 +4,7 @@ import { startInterior } from '../game/interior/model';
 import { startJustice } from '../game/justice/model';
 import { withJusticeContacts } from '../game/characters';
 import { startFinance } from '../game/finance/ledger';
+import { startPersonalFinances } from '../game/personalFinances';
 import { startExchange } from '../game/exchange/world';
 import { GameState } from '../game/types';
 import { gzipSync, gunzipSync, strFromU8, strToU8 } from 'fflate';
@@ -237,7 +238,7 @@ export function loadCampaign(): GameState | null {
     const normalized = startJustice(startInterior(startFinance(startExchange(initializeEnterprises(cancelSelfAppointments(parsed))))));
     normalized.civic = withJusticeContacts(normalized.civic, normalized.playerNationId);
     normalizeSavedStatistics(normalized);
-    const restored = synchronizeManagement(normalized);
+    const restored = synchronizeManagement(startPersonalFinances(normalized));
     if (legacy) {
       try {
         storage.setItem(STORAGE_KEY, serializeCampaign(restored));

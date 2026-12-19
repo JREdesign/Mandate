@@ -6,6 +6,7 @@ import { creditors, creditTerms, isAid, representative, type Creditor } from './
 import { nominalGDP, post } from './ledger';
 import { matured, byDue, dueTotal, monthlyDebtInterest } from './maturities';
 import { financeNews } from './news';
+import { PRESIDENTIAL_SALARY, ledgerToUSD, usdToLedger } from './catalog';
 import type { Debt, Finance, Posting } from './types';
 
 export { creditors, isAid, representative, type Creditor } from './credit';
@@ -135,16 +136,23 @@ export function settleBills(s: GameState, bills: Posting[], onTerritorialPayment
     return paid;
   };
   const settle = (line: Posting, old = false, coverage = 1) => {
-    const amount = pay(line.amount * coverage);
-    const rest = line.amount - amount;
-    if (amount) lines.push({...line,amount,kind:old?'atrasos':'gasto'});
+    const salary = line.item === PRESIDENTIAL_SALARY;
+    const requested = line.amount * coverage;
+    let payable = requested;
+    if (salary && cash < requested) {
+      const wholeUSD = ledgerToUSD(cash);
+      payable = usdToLedger(usdToLedger(wholeUSD) <= cash ? wholeUSD : wholeUSD - 1);
+    }
+    const amount = pay(payable);
+    const rest = salary ? usdToLedger(ledgerToUSD(line.amount) - ledgerToUSD(amount)) : line.amount - amount;
+    if (amount) lines.push({...line,amount,kind:old?'atrasos':'gasto', ...(salary && { milestone: true })});
     if (!old && line.territorialPurchase) onTerritorialPayment?.(line, amount);
-    if (rest>1e-9) {
+    if (rest > (salary ? 0 : 1e-9)) {
       if (!old) lines.push({...line,amount:rest,kind:'devengo'});
       f.pending.push({...line,amount:rest});
     }
   };
-  const essential = (p: Posting) => ['Pensiones','Personal','Prestaciones','Desempleo','Nómina policial'].includes(p.item)
+  const essential = (p: Posting) => ['Pensiones','Personal','Prestaciones','Desempleo','Nómina policial', PRESIDENTIAL_SALARY].includes(p.item)
     || p.ministry === 'transporte' && ['Dotación legal de radares', 'Compensación de tarifas'].includes(p.item);
   for (const line of ordinary.filter(essential)) settle(line);
   for (const line of s.finance!.pending) settle(line,true);
@@ -188,7 +196,7 @@ export function settleBills(s: GameState, bills: Posting[], onTerritorialPayment
   }
   const grouped = new Map<string,Posting>();
   for (const line of f.pending) {
-    const key = [line.ministry,line.item,line.region].join('/');
+    const key = line.item === PRESIDENTIAL_SALARY ? line.ref! : [line.ministry,line.item,line.region].join('/');
     const prior = grouped.get(key);
     if (prior) prior.amount+=line.amount;
     else grouped.set(key,line);

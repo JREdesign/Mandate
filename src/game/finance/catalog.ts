@@ -1,3 +1,9 @@
+export const PRESIDENTIAL_SALARY = 'Sueldo presidencial';
+export const JUDICIAL_FINES = 'Multas judiciales';
+export const USD_PER_LEDGER_UNIT = 1_000_000_000;
+export const usdToLedger = (usd: number) => usd / USD_PER_LEDGER_UNIT;
+export const ledgerToUSD = (amount: number) => Math.round(amount * USD_PER_LEDGER_UNIT);
+
 /** Keys are ordinary law IDs. The enacted text is the only mutable tax schedule. */
 export const TAX_BASES: Record<string, string> = {
   iva: 'Se cobra sobre las compras de hogares y turistas, con tipos reducidos y exenciones.',

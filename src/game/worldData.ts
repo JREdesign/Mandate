@@ -1,4 +1,5 @@
 import { startFinance } from './finance/ledger';
+import { startPersonalFinances } from './personalFinances';
 import { synchronizeManagement } from './management/model';
 import { startInterior } from './interior/model';
 import { startJustice } from './justice/model';
@@ -456,6 +457,8 @@ export function createInitialGameState(
     newsFeed: openingNews,
     unreadNewsCount: 0,
   });
-  return phase === 'playing' ? synchronizeManagement(startJustice(startInterior(startFinance(startExchange(initializeEnterprises(state)),
-    playerNationId === '724' && CAMPAIGN_START_DATE === '2027-01-01' ? 'espana-2027' : undefined)))) : state;
+  if (phase !== 'playing') return state;
+  const openingProfile = playerNationId === '724' && CAMPAIGN_START_DATE === '2027-01-01' ? 'espana-2027' : undefined;
+  const opening = startFinance(startExchange(initializeEnterprises(state)), openingProfile);
+  return synchronizeManagement(startPersonalFinances(startJustice(startInterior(opening))));
 }

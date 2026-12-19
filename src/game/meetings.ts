@@ -15,7 +15,8 @@ import { getMinistryTitle, MINISTRIES } from './ministries';
 import { appointmentIncompatibility, appointMinister, appointToVacancy, dismissContact } from './personnel';
 import { corruptionIndex, recordCorruption } from './integrity';
 import { explainTotal, policyPreference, relationshipExplanation, socialPosition } from './opinions';
-import { billValue, clamp, currentValue, lawTitle, round1, round2, round3, taxProposal } from './policies';
+import { applyPersonalMovements, personalBalanceUSD } from './personalFinances';
+import { billValue, clamp, currentValue, lawTitle, round1, round3, taxProposal } from './policies';
 import { scheduleRepercussion } from './repercussions';
 import { isReformMatter, parliamentaryMatters } from './parliament';
 import { reformPersonalPreference } from './constitution/reformOpinions';
@@ -53,6 +54,7 @@ export const MEETING_ACTIONS: Record<MeetingAction, { title: string; description
 };
 
 const BILL_ACTIONS: MeetingAction[] = ['pedir', 'negociar', 'chantajear', 'sobornar'];
+const LEGACY_AUDIENCE_COST_USD = 50_000;
 
 function selectedMatter(state: GameState, subject: MeetingSubject) {
   return parliamentaryMatters(state).find(item => !subject.billId || item.id === subject.billId);
@@ -130,7 +132,8 @@ export function meetingUnavailable(state: GameState, contact: PoliticalContact, 
   if (action === 'investigar' && state.civic.dossiers[contact.id]) return 'Ya hay un expediente de este personaje.';
   if (action === 'investigar' && state.nations[state.playerNationId].treasury < .002) return 'El Tesoro necesita 2 M$ para financiar el informe.';
   if (action === 'chantajear' && !(state.civic.dossiers[contact.id]?.leverage > 0)) return 'Necesitas un expediente con pruebas comprometedoras.';
-  if (action === 'sobornar' && state.civic.president.wealth < .05) return 'Tu patrimonio personal es insuficiente.';
+  if (action === 'sobornar' && (personalBalanceUSD(state, state.constitution.playerPersonId) ?? 0) < LEGACY_AUDIENCE_COST_USD)
+    return 'Tu patrimonio personal es insuficiente.';
   if (action === 'condecorar' && contact.modifiers.some(m => m.id === 'medalla')) return 'Ya ha recibido una condecoración reciente.';
   if (action === 'nombrar') {
     if (subject.postId) return appointmentIncompatibility(state, contact, subject.postId);
@@ -273,7 +276,6 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
       duration = 90;
       break;
     case 'sobornar':
-      civic.president.wealth = round2(civic.president.wealth - .05);
       reply = success ? 'De acuerdo. Puede contar con mi influencia.' : 'Esto es un intento de corrupción. Lo denunciaré.';
       relationship = success ? 5 : -28;
       scandal = !success;
@@ -351,6 +353,14 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
       const amended = civic.bills.find(b => b.id === e.linkedEntityId);
       return amended && e.kind === 'votacion_ley' ? { ...e, title: lawTitle(amended) } : e;
     }) };
+  if (action === 'sobornar') {
+    // Keep the existing audience debit on the protagonist's only balance.
+    const attempt = contact.interactions.filter(entry => entry.date === state.currentDate).length;
+    next = applyPersonalMovements(next, [{
+      id: `cargo-${appointment.id}-${state.currentDate}-${attempt}`, ref: appointment.id, date: state.currentDate,
+      personId: state.constitution.playerPersonId, kind: 'audiencia', amountUSD: -LEGACY_AUDIENCE_COST_USD,
+    }]);
+  }
   if (action === 'investigar') next = post(next, [{ kind: 'gasto', item: 'Investigación', ministry: 'interior',
     ref: 'expediente-' + contactId, amount: .002, milestone: true }]);
   if (success && reform) next = registerReformPledge(next, reform.id, contactId);

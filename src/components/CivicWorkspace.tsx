@@ -17,6 +17,7 @@ import type { AppointmentTarget, BillText, CivicIssue, Division, GameState, Vote
 import { AffiliationLogo } from './AffiliationLogo';
 import { CharacterPortrait } from './LeaderBadgeCard';
 import { ContactCard } from './ContactCard';
+import { PersonalBalance } from './PersonalAccount';
 import { VacantPortrait } from './VacantPortrait';
 import { Explain, ModifierRows } from './Explain';
 import type { ArticleId } from '../game/constitution/catalog';
@@ -198,7 +199,11 @@ function Presidency({ state, onMeet, onPickCandidate, onReference }: Pick<Props,
       {governmentHolder && <section className="civic-panel"><h3>Jefatura del Gobierno</h3><ContactCard state={state} contact={governmentHolder} onMeet={onMeet} /></section>}
       <section className="president-overview" aria-labelledby={`${headingId}-president`}>
         <div className="president-profile">
-          <span className="audience-portrait president-portrait"><CharacterPortrait person={person} />
+          <span className="audience-portrait president-portrait">
+            {player ? <button className="president-portrait-button" type="button" aria-haspopup="dialog"
+              aria-label={`Abrir ficha de ${player.name}`} onClick={() => onMeet(player.id)}>
+              <CharacterPortrait person={player} />
+            </button> : <CharacterPortrait person={person} />}
             <span className="portrait-affiliations"><AffiliationLogo {...party} name={leader.party} color={leader.partyColor} initials={leader.partyAcronym}
               prohibited={!!party && !partyRecognized(state.constitution, party.id)} focusable /></span>
           </span>
@@ -226,7 +231,7 @@ function Presidency({ state, onMeet, onPickCandidate, onReference }: Pick<Props,
               <span className="tooltip-copy">La actividad de Gobierno acumula estrés. Dedicar tiempo a tus allegados reduce este valor y mejora tu salud.</span>
             }>{Math.round(president.stress)}/100</Explain></dd>
           </div>
-          <div><dt>Patrimonio personal</dt><dd>{number.format(president.wealth)} M$</dd></div>
+          <div><dt>Patrimonio personal</dt><dd><PersonalBalance state={state} open={player ? () => onMeet(player.id) : undefined} /></dd></div>
           <div>
             <dt>Corrupción percibida</dt>
             <dd><Explain title="Corrupción percibida del Gobierno" content={<>
