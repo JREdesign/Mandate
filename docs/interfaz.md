@@ -210,3 +210,7 @@ La ficha de una condena a multa distingue la cuantía impuesta, el cobro efectiv
 ### Remuneración presidencial — diseño pendiente
 
 En Hacienda → Legislación → Retribuciones públicas, el expediente de remuneración presidencial usa edición directa de USD anuales completos y manejadores de aumento/disminución, sin máximo artificial y con mínimo cero. Muestra cuantía vigente/propuesta, diferencia absoluta y relativa cuando exista base, ahorro o incremento anual de gasto y equivalente mensual. La previsión parlamentaria y social reutiliza el expediente común y explica los factores efectivos; no garantiza resultados. La ficha del jugador enlaza el mismo expediente. [D-158 y diseño en Hacienda](hacienda-publica.md#remuneración-presidencial--diseño-pendiente).
+
+## Servicios de Inteligencia — diseño pendiente
+
+Pestaña especializada de Defensa, manteniendo cuatro pestañas por fila. Legislación y financiación permanecen en sus pestañas comunes. Gestión de agentes especiales, formación, misiones e informes mediante fichas y registros compartidos; posición económica cualitativa y atributos ocultos en las fichas personales. [D-171 a D-174](inteligencia-y-poder-reservado.md).

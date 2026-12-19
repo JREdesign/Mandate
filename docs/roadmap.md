@@ -83,6 +83,8 @@ El resultado electoral determina el relevo o la continuidad del Gobierno cuando 
 
 - **Remuneración presidencial, D-158.** Dentro del bloque de patrimonio: ley votada en Hacienda, Retribuciones públicas, USD anuales desde cero sin máximo artificial, manejadores numéricos y oposición/repercusión progresivas según variación y contexto. Pago periódico conciliado con el patrimonio del titular. [Diseño en Hacienda](hacienda-publica.md#remuneración-presidencial--diseño-pendiente)
 
+- **Inteligencia y poder reservado, D-171 a D-174.** Posición económica cualitativa, codicia oculta, conocimiento limitado y archivo personal; agentes especiales individuales, formación y financiación, sección propia de Defensa y extensión exterior con diplomacia. Diseño pendiente, sin adelantar implementación. [Diseño](inteligencia-y-poder-reservado.md)
+
 ## Pendiente de debate y definición
 
 - **D-121.** Umbrales de acreditación y difusión, procedimiento judicial, graduación de sanciones, catálogo, precios y valoración patrimonial. Venta y confiscación siguen como propuestas.

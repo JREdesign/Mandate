@@ -33,6 +33,7 @@ Ejecuta `npm run clean` y `npm run build` para regenerar `dist/`. El comando de 
 - [Consolidación, pruebas y resultados de la fase 7.1](docs/fase-7.1.md)
 - [Hacienda pública y gestión financiera](docs/hacienda-publica.md) y [pruebas, calibración e informe de la fase 8](docs/fase-8.md)
 - [Fase 8.1 · Identidad territorial, fichas nacionales y conservación de históricos](docs/fase-8.1.md)
+- [Inteligencia, agentes especiales y poder reservado](docs/inteligencia-y-poder-reservado.md) · diseño aprobado pendiente
 - [Poder, corrupción y patrimonio personal](docs/poder-corrupcion-y-patrimonio.md) · diseño aprobado pendiente
 - [Ministerio de Justicia · simulación y funcionamiento](docs/justicia.md) · [Casos judiciales y trayectorias](docs/justicia-casos.md) · [Diseño aprobado](docs/justicia-diseno.md)
 - [Recursos naturales, energía, instalaciones y medio ambiente](docs/recursos-energia-medioambiente.md)

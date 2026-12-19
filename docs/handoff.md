@@ -80,6 +80,10 @@ Para el encargo de corrupción y patrimonio de [D-156](decisiones.md#d-156) est�
 
 D-158 fija la futura ley en Hacienda → Legislación → Retribuciones públicas, con acceso al mismo expediente desde la ficha del jugador. Importe anual en USD completos, cero permitido, edición directa y manejadores numéricos, con votación ordinaria y consecuencias progresivas ajustadas al contexto. La ley reutilizará el abono mensual común. El importe, los pasos y los coeficientes del boceto siguen siendo provisionales. [Diseño](hacienda-publica.md#remuneración-presidencial--diseño-pendiente)
 
+## Diseño acordado — Inteligencia y poder reservado
+
+D-171 a D-174 consolidan posición económica visible en cinco niveles, codicia oculta independiente, investigaciones inciertas, archivo reservado personal, agentes especiales individuales en Sociedad y pestaña propia de Inteligencia en Defensa. Los perfiles iniciales varían por país; el presupuesto y la formación permiten evolución progresiva. Misiones internacionales reservadas para diplomacia. No gestionar miles de agentes agregados del país jugable. [Diseño completo](inteligencia-y-poder-reservado.md). Pendiente de implementación expresa; no altera el estado del código.
+
 ## Al abrir una nueva conversación
 
 Leer este archivo desde el repositorio y revisar la rama main y sus últimos commits, reconstruir el estado desde los documentos y continuar el trabajo según la petición de Jorge. Actualizar el handoff con el resultado real de Codex y las nuevas decisiones cuando se autorice; no dar por hecho que la tarea descrita aquí sigue pendiente. Este documento no autoriza por sí mismo la implementación de tareas ni sustituye las decisiones vigentes.
