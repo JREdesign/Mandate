@@ -44,6 +44,7 @@ import { NationFlag } from './NationFlag';
 
 interface TopHudBarProps {
   finance?: import('../game/finance/types').Finance;
+  extraControl?: React.ReactNode;
   onFinance?: () => void;
   onOpenCountry: () => void;
   player: Nation;
@@ -157,7 +158,7 @@ function DueAgendaNotice({ events, dateLabel, meeting, stoppedEarlyForEvent, onD
 }
 
 export const TopHudBar: React.FC<TopHudBarProps> = ({
-  finance, onFinance, onOpenCountry,
+  finance, extraControl, onFinance, onOpenCountry,
   player,
   atlas,
   nations,
@@ -646,6 +647,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
                 </span>
               )}
             </button>
+            {extraControl}
           </div>
         </div>
       </header>

@@ -46,7 +46,8 @@ function judicialEfficiency(state: GameState, row: JudicialCase) {
   return clamp((.34 * capacity + .36 * service + .30 * justiceService(state, 'fiscalia')) * independence, .24, 1.36);
 }
 
-function sentence(state: GameState, row: JudicialCase): JudicialVerdict {
+/** Assess a verdict separately from applying its institutional consequences. */
+export function assessJudicialVerdict(state: GameState, row: JudicialCase, capitalDraw?: number): JudicialVerdict {
   const { currentDate: date } = state;
   const p = state.constitution.provisions;
   const severity = row.lead.severity;
@@ -56,7 +57,7 @@ function sentence(state: GameState, row: JudicialCase): JudicialVerdict {
   if (row.evidence < standard) return { kind: 'libertad', date, reason: row.evidence < .32 ? 'exoneracion' : 'insuficiencia' };
   const penal = applicableJudicialLaw(state, 'severidad-penal', 2);
   if (capitalSentenceAllowed(state, row.lead.category, severity) && row.evidence >= .92 && penal >= 3
-    && judicialDraw(state, row.id + '/capital') < (p['pena-muerte'] === 'excepcional' ? .27 : .52)) return { kind: 'pena de muerte', date };
+    && (capitalDraw ?? judicialDraw(state, row.id + '/capital')) < (p['pena-muerte'] === 'excepcional' ? .27 : .52)) return { kind: 'pena de muerte', date };
   if (severity < .62 - penal * .054) {
     const amountUSD = 1_000 + Math.round(severity ** 2 * (42_000 + penal * 14_000) / 100) * 100;
     return { kind: 'multa', date, amountUSD, outstandingUSD: amountUSD };
@@ -68,8 +69,8 @@ function sentence(state: GameState, row: JudicialCase): JudicialVerdict {
   return { kind: 'prision', date, months, eligibleForReview: !indefinite || perpetual === 1 };
 }
 
-function resolveJudicialCase(state: GameState, row: JudicialCase) {
-  const verdict = sentence(state, row), date = state.currentDate;
+export function recordJudicialVerdict(state: GameState, row: JudicialCase, verdict: JudicialVerdict) {
+  const date = state.currentDate;
   const custodial = verdict.kind === 'prision' || verdict.kind === 'pena de muerte';
   const publicVerdict = custodial || row.lead.severity >= .57 || !!row.publicOn;
   const record: JudicialCase = { ...row, phase: 'sentencia', phaseSince: date, verdict,
@@ -95,42 +96,57 @@ function resolveJudicialCase(state: GameState, row: JudicialCase) {
       governmentDelta: row.accountableGovernment ? governmentDelta : undefined });
 }
 
+export function discloseJudicialCase(state: GameState, row: JudicialCase, press: string | undefined) {
+  if (row.publicOn) return state;
+  const record = { ...row, publicOn: state.currentDate, pressSourceId: press };
+  const headline = `Sale a la luz la investigación sobre ${row.personName}`;
+  const significant = record.accountableGovernment && record.lead.severity >= .75;
+  const player = row.lead.personId === state.constitution.playerPersonId;
+  const governmentDelta = record.accountableGovernment && player
+    ? -(.22 + .83 * row.lead.severity) * judicialPublicContext(state).weight : significant ? -.95 : undefined;
+  const next = reportJudicialStage(writeJudicialCase(state, record), record, 'apertura', headline,
+    `La redacción confirma que se han abierto diligencias. ${row.lead.reason}`, { outlet: press, critical: significant, governmentDelta });
+  return significant && !player
+    ? notifyJudicial(next, record, 'prensa', headline, 'La cobertura vincula la investigación con el ejercicio del cargo.', true) : next;
+}
+
+export function judicialWorkRequired(row: JudicialCase) {
+  return row.phase === 'instruccion' ? 7 + row.lead.severity * 9 : 25 + row.lead.severity * 60 + (1 - row.lead.trace) * 22;
+}
+
+export function judicialEvidence(state: GameState, row: JudicialCase, investigation: number) {
+  const ceiling = row.lead.occurred ? .60 + .40 * row.lead.trace : .14 + .26 * row.lead.trace;
+  const independent = state.constitution.provisions['independencia-judicial'] === 'independiente';
+  return Math.max(row.evidence, ceiling * investigation ** .72 * (independent ? 1 : .97));
+}
+
+export function canIssueJudicialDetention(row: JudicialCase, investigation: number) {
+  return !row.detention && row.lead.severity >= .79 && row.evidence >= .72 && investigation < .86;
+}
+
+export function issueJudicialDetention(row: JudicialCase, date: string): JudicialCase {
+  return { ...row, detention: { authority: 'judicial', date, due: addDays(date, 2) },
+    informedOn: row.informedOn ?? (row.accountableGovernment ? date : undefined) };
+}
+
 function nextInvestigation(state: GameState, row: JudicialCase) {
   const date = state.currentDate;
   const capacity = judicialEfficiency(state, row);
   const advance = row.work + capacity;
   const press = pressDiscoversCase(state, row);
   let record = { ...row, work: advance, ...(press ? { publicOn: date, pressSourceId: press } : {}) };
-  let next = state;
-  if (press) {
-    const headline = `Sale a la luz la investigación sobre ${row.personName}`;
-    const significant = record.accountableGovernment && record.lead.severity >= .75;
-    const player = row.lead.personId === state.constitution.playerPersonId;
-    const governmentDelta = record.accountableGovernment && player
-      ? -(.22 + .83 * row.lead.severity) * judicialPublicContext(state).weight : significant ? -.95 : undefined;
-    next = reportJudicialStage(writeJudicialCase(next, record), record, 'apertura', headline,
-      `La redacción confirma que se han abierto diligencias. ${row.lead.reason}`, { outlet: press, critical: significant,
-        governmentDelta });
-    if (significant && !player)
-      next = notifyJudicial(next, record, 'prensa', headline, 'La cobertura vincula la investigación con el ejercicio del cargo.', true);
-  }
+  const next = press ? discloseJudicialCase(state, { ...row, work: advance }, press) : state;
+  const required = judicialWorkRequired(record);
   if (record.phase === 'instruccion') {
-    const required = 7 + row.lead.severity * 9;
     if (advance >= required) record = { ...record, phase: 'investigacion', phaseSince: date, work: 0 };
     return writeJudicialCase(next, record);
   }
-  const required = 25 + record.lead.severity * 60 + (1 - record.lead.trace) * 22;
   const investigation = clamp(advance / required, 0, 1);
-  const ceiling = record.lead.occurred ? .60 + .40 * record.lead.trace : .14 + .26 * record.lead.trace;
-  const independent = state.constitution.provisions['independencia-judicial'] === 'independiente';
-  record.evidence = Math.max(record.evidence, ceiling * investigation ** .72 * (independent ? 1 : .97));
+  record.evidence = judicialEvidence(state, record, investigation);
   if (record.evidence >= .63 && !record.accusationOn) record.accusationOn = date;
-  if (!record.detention && record.lead.severity >= .79 && record.evidence >= .72 && investigation < .86
-    && judicialDraw(state, row.id + '/medida-cautelar') < .70) {
-    record.detention = { authority: 'judicial', date, due: addDays(date, 2) };
-    if (record.accountableGovernment) record.informedOn ??= date;
-  }
-  if (advance >= required) return resolveJudicialCase(next, record);
+  if (canIssueJudicialDetention(record, investigation) && judicialDraw(state, row.id + '/medida-cautelar') < .70)
+    record = issueJudicialDetention(record, date);
+  if (advance >= required) return recordJudicialVerdict(next, record, assessJudicialVerdict(next, record));
   return writeJudicialCase(next, record);
 }
 

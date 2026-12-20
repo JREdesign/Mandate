@@ -33,16 +33,17 @@ interface Detector {
   issuers(state: GameState, observation: InitiativeObservation): { scopeId: string; person: PoliticalContact; actor: InitiativeActor }[];
 }
 
+export function ministryInitiativeIssuers(state: GameState, scope: MinistryId): ReturnType<Detector['issuers']> {
+  if (state.politics.playerRole !== 'gobierno') return [];
+  const person = state.civic.contacts.find(person => person.id === state.civic.cabinet[scope] && isAvailablePerson(person));
+  return person ? [{ scopeId: scope, person, actor: {
+    personId: person.id, name: person.name, post: contactRole(state.civic, person),
+    ministryId: scope, represented: { kind: 'ministry', id: scope },
+  } }] : [];
+}
+
 const ministry = (scope: MinistryId, observe: Detector['observe']): Detector => ({
-  observe,
-  issuers: state => {
-    if (state.politics.playerRole !== 'gobierno') return [];
-    const person = state.civic.contacts.find(person => person.id === state.civic.cabinet[scope] && isAvailablePerson(person));
-    return person ? [{ scopeId: scope, person, actor: {
-      personId: person.id, name: person.name, post: contactRole(state.civic, person),
-      ministryId: scope, represented: { kind: 'ministry', id: scope },
-    } }] : [];
-  },
+  observe, issuers: state => ministryInitiativeIssuers(state, scope),
 });
 function officeNeedsReview(state: GameState, office: 'state' | 'government') {
   if (office === 'state') return !state.constitution.headOfState;
@@ -262,6 +263,46 @@ function privateAdvice(state: GameState, entry: Initiative, issuer: InitiativeAc
     references: [...entry.references, ...(issuer.represented ? [issuer.represented] : [])] };
 }
 
+function newInitiativeFile(state: GameState, observation: InitiativeObservation, actor: InitiativeActor,
+  scopeId: string, priority: number, tone: InitiativeTone): Initiative {
+  const date = state.currentDate;
+  const id = `iniciativa-${scopeId}:${observation.situationId}-${date}`;
+  return { ...observation, id, scopeId, actor, recipient: { kind: 'presidency', nationId: state.playerNationId },
+    date, lastReviewed: date, priority, tone, status: 'pendiente', history: [{ date, status: 'pendiente' }],
+    lastMessageOn: date, communicatedPriority: priority, messageId: `mensaje-${id}-${date}` };
+}
+
+function roomForNewInitiative(open: number, occupied: Initiative[], observation: InitiativeObservation, priority: number) {
+  return open < INITIATIVE_RULES.activeLimit
+    && (open < INITIATIVE_RULES.activeLimit - 2 || priority >= 73)
+    && occupied.length < INITIATIVE_RULES.activePerActorScope + 1
+    && (occupied.length < INITIATIVE_RULES.activePerActorScope || priority >= 78)
+    && (observation.objective.kind !== 'territorial-service' || !occupied.some(entry => entry.objective.kind === 'territorial-service'));
+}
+
+/** Register a newly communicated observation, preserving the channel's existing files and cooldowns. */
+export function communicateObservedInitiative(state: GameState, observation: InitiativeObservation,
+  issuer: ReturnType<Detector['issuers']>[number]) {
+  const ledger = state.initiatives ?? empty();
+  const date = state.currentDate;
+  const { actor, person, scopeId } = issuer;
+  const key = `${scopeId}:${observation.situationId}`;
+  const priority = observation.priority + (person.competence - 50) * INITIATIVE_RULES.competenceWeight;
+  const active = ledger.entries.filter(activeInitiative);
+  const occupied = active.filter(entry => (entry.scopeId ?? entry.actor.ministryId) === scopeId);
+  const last = ledger.lastChannel[scopeId];
+  if (!isAvailablePerson(person) || priority < INITIATIVE_RULES.minPriority || !roomForNewInitiative(active.length, occupied, observation, priority)
+    || occupied.some(entry => entry.situationId === observation.situationId)
+    || ledger.recent[key] && ledger.recent[key] > addMonths(date, -INITIATIVE_RULES.repeatMonths)
+    || last && daysBetween(last, date) < INITIATIVE_RULES.minChannelDays) return state;
+  const tone = toneFor(state, person, priority);
+  const entry = newInitiativeFile(state, observation, actor, scopeId, priority, tone);
+  if (ledger.entries.some(other => other.id === entry.id)) return state;
+  return { ...state, initiatives: { ...ledger, entries: [entry, ...ledger.entries],
+    recent: { ...ledger.recent, [key]: date }, lastChannel: { ...ledger.lastChannel, [scopeId]: date } },
+    civic: { ...state.civic, messages: [privateAdvice(state, entry, actor, tone), ...state.civic.messages] } };
+}
+
 /** Once per closed month, independent of how fast the game clock reached it. */
 export function advanceInitiatives(state: GameState, geography?: TransportGeography): GameState {
   const date = state.currentDate;
@@ -309,20 +350,13 @@ export function advanceInitiatives(state: GameState, geography?: TransportGeogra
   for (const { actor, person, key, scopeId, observation, original, priority } of candidates) {
     if (sent.length >= INITIATIVE_RULES.globalPerReview) break;
     if (lastChannel[scopeId] && daysBetween(lastChannel[scopeId], date) < INITIATIVE_RULES.minChannelDays) continue;
-    if(!original && (open>=INITIATIVE_RULES.activeLimit || (open>=INITIATIVE_RULES.activeLimit-2 && priority<73))) continue;
     if(priority<60 && sent.length) continue;
-    const inScope = entries.filter(entry => scopeOf(entry) === scopeId && activeInitiative(entry));
-    const occupied = inScope.length;
-    if (!original && observation.objective.kind === 'territorial-service' && inScope.some(entry => entry.objective.kind === 'territorial-service')) continue;
-    if (!original && occupied >= INITIATIVE_RULES.activePerActorScope && priority < 78) continue;
-    if (!original && occupied >= INITIATIVE_RULES.activePerActorScope + 1) continue;
+    if (!original && !roomForNewInitiative(open, entries.filter(entry => scopeOf(entry) === scopeId && activeInitiative(entry)), observation, priority)) continue;
     const tone = toneFor(state, person, priority);
     const id = original?.id ?? `iniciativa-${key}-${date}`;
     const messageId = `mensaje-${id}-${date}`;
     const next: Initiative = original ? { ...refreshed.get(id)!, initialMessageId: original.initialMessageId ?? original.messageId, lastMessageOn: date, communicatedPriority: priority, messageId }
-      : { ...observation, id, scopeId, actor,
-        recipient: { kind: 'presidency', nationId: state.playerNationId }, date, lastReviewed: date, priority, tone, status: 'pendiente',
-        history: [{ date, status: 'pendiente' }], lastMessageOn: date, communicatedPriority: priority, messageId };
+      : newInitiativeFile(state, observation, actor, scopeId, priority, tone);
     if (original) entries[entries.findIndex(entry => entry.id === id)] = next;
     else { entries.unshift(next); open++; }
     recent[key] = date;

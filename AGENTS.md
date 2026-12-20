@@ -38,6 +38,11 @@
 - Limita los cambios al alcance solicitado. Realiza commits, publicaciones en GitHub u operaciones destructivas solo con autorización.
 - Atribuye la valoración de los resultados sostenidos al titular competente. Usa cierres comparables, conserva la referencia heredada y limita los efectos correlacionados. La persistencia y la recuperación deben ser graduales y trazables. [Responsabilidad por los resultados sostenidos](docs/principios-diseno.md#responsabilidad-por-los-resultados-sostenidos)
 
+## Herramientas de depuración
+
+- Mantén Debug como módulo auxiliar, localizado, desacoplado y eliminable. Puede utilizar motores ordinarios. Los motores funcionan de forma independiente, sin procesos periódicos, históricos adicionales, estructuras persistentes ni cálculos permanentes para Debug. Las herramientas se ejecutan bajo demanda y su código queda fuera de las compilaciones públicas. La retirada del módulo permite conservar todas las funcionalidades jugables. [Arquitectura de Debug](docs/debug.md)
+- Cuando una mecánica relevante dependa del azar, de condiciones excepcionales o de periodos largos, incorpora una herramienta al registro común si facilita comprobarla. Reutiliza el motor y comprueba sus consecuencias dentro del juego. Reserva las herramientas para recorridos que aporten valor más allá de la comprobación ordinaria. Complementan las pruebas automatizadas.
+
 ## Plataforma objetivo y resolución de pantalla
 
 - Mandate se diseña prioritariamente para ordenadores de escritorio y portátiles, con ratón y teclado. La resolución de referencia es 1920 × 1080; conserva una experiencia funcional en 1366 × 768 y otras resoluciones habituales de escritorio.

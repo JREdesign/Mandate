@@ -14,6 +14,8 @@ Para reproducir las versiones del [archivo de bloqueo](bun.lock), instala con `b
 
 Ejecuta `npm run clean` y `npm run build` para regenerar `dist/`. El comando de limpieza funciona en Windows y se limita a ese directorio. `npm run preview` permite comprobar el cliente compilado.
 
+`npm run dev` incorpora Debug en la barra superior de la partida. `npm run build:internal` genera una compilación interna en `tmp/dist-internal/`, que se puede abrir con `npm run preview -- --outDir tmp/dist-internal`. La compilación habitual en `dist/` es pública y excluye las herramientas. [Guía de Debug](docs/debug.md)
+
 ## Documentación
 
 - [Directrices de desarrollo](AGENTS.md)
@@ -21,6 +23,7 @@ Ejecuta `npm run clean` y `npm run build` para regenerar `dist/`. El comando de 
 - [Visión de Mandate](docs/vision.md) y [principios de diseño](docs/principios-diseno.md)
 - [Arquitectura técnica](docs/arquitectura.md) y [modelo de simulación](docs/simulacion.md)
 - [Interfaz y navegación](docs/interfaz.md)
+- [Herramientas internas de depuración](docs/debug.md)
 - [Constitución y fundamentos del Estado](docs/constitucion.md)
 - [Registro de decisiones](docs/decisiones.md) y [roadmap](docs/roadmap.md)
 - [Atlas y control territorial](docs/mapa.md) y [Presidencia y simulación social](docs/presidencia-y-sociedad.md)

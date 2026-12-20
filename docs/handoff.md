@@ -72,6 +72,10 @@ Sobre `3f4e5f2`, la ficha del jugador consulta el saldo por identidad y los movi
 
 Pasaron TypeScript, la compilación y las 298 pruebas del motor, incluidas las siete de la entrega. En Chromium a 1920 × 1080 y 1366 × 768 se comprobó el acceso desde Presidencia, el origen de los pagos, el enlace al expediente, los importes cobrados y pendientes y la ausencia de saldo ajeno en las fichas. Los importes visibles se contrastaron con los apuntes de la partida. [Pruebas del motor](../src/game/finance/personalPayments.test.ts)
 
+## Herramientas de prueba dentro de la partida
+
+Sobre `faeece7`, D-171 y D-172 incorporan la ventana **Debug** junto a Noticias, con herramientas para Justicia, patrimonio, Hacienda, economía, política, sociedad, Interior, obras, territorio, empresas y calendario. Cada actuación prepara las fuentes de verdad de la campaña y utiliza sus procedimientos de aplicación. El diagnóstico se ejecuta bajo demanda. Consultar [comandos, cobertura, validación y retirada](debug.md).
+
 ## Próximas etapas — Dimensión personal del poder
 
 Quedan pendientes el inventario de bienes del jugador, la ley de remuneración, el motor de corrupción y los índices de Libertad y Felicidad. [Diseño por etapas](poder-corrupcion-y-patrimonio.md)

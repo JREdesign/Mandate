@@ -102,6 +102,10 @@ const PhysicalDetailWindow = lazy(async () => ({
 const TransportDetailWindow = lazy(async () => ({
   default: (await import('./components/TransportDetailWindow')).TransportDetailWindow,
 }));
+declare const __MANDATE_INTERNAL_TOOLS__: boolean;
+const DebugControl = __MANDATE_INTERNAL_TOOLS__
+  ? lazy(() => import('./debug/DebugControl'))
+  : null;
 
 function getAutostartFromUrl(): boolean {
   if (typeof window === 'undefined') return false;
@@ -253,7 +257,7 @@ export default function App() {
       setSaveResult(result);
       if (result === 'saved') setSavedCampaign(campaign);
     }
-  }, [persistSignature, gameState.civic, gameState.constitution, gameState.agenda, gameState.dueEventsToday, gameState.territorialEconomy, gameState.construction, gameState.initiatives, gameState.enterprises, gameState.exchange, gameState.finance, gameState.personalFinances, gameState.judicialCases, gameState.campaignEnd]);
+  }, [persistSignature, gameState.leader, gameState.politics, gameState.civic, gameState.constitution, gameState.agenda, gameState.dueEventsToday, gameState.territorialEconomy, gameState.territorialManagement, gameState.interior, gameState.construction, gameState.initiatives, gameState.enterprises, gameState.exchange, gameState.finance, gameState.personalFinances, gameState.judicialCases, gameState.campaignEnd]);
 
   // Surface newest simulated news event cleanly as a live breaking-news strip
   const prevTopNewsIdRef = useRef<string | null>(gameState.newsFeed[0]?.id ?? null);
@@ -542,11 +546,12 @@ export default function App() {
     if (project) openConstruction(project.ministry, { tab: 'construccion', projectId: id });
   };
 
-  const openJudicialCase = (id: string) => {
-    if (!knownJudicialCase(gameState, id) && !archivedJudicialCase(gameState, id)) return;
+  const openJudicialCase = useCallback((id: string) => {
+    const state = latestGameStateRef.current;
+    if (!knownJudicialCase(state, id) && !archivedJudicialCase(state, id)) return;
     soundEngine.playSelect();
     setJudicialFocus(id);
-  };
+  }, []);
 
   const acknowledgeJudicial = (id: string) => setGameState(previous => acknowledgeJudicialNotice(previous, id));
 
@@ -990,6 +995,8 @@ export default function App() {
         {/* Unified Full-Width Top Bar: Nation + Stats + Map Controls + Real-Time Clock/Speed/Steps + News */}
         {gameState.phase === 'playing' && player && (
           <TopHudBar
+            extraControl={DebugControl && <Suspense fallback={null}><DebugControl stateRef={latestGameStateRef}
+              update={setGameState} stopClock={handleCancelFastForward} openCase={openJudicialCase} geography={transportGeography} /></Suspense>}
             finance={gameState.finance}
             onFinance={() => handleSelectWindow({ menu: 'ministerios', id: 'hacienda' })}
             onOpenCountry={() => handleOpenCountry(player.id)}

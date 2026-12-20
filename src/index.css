@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source not "./debug";
 
 @theme {
   --color-mandate-canvas: #111820;

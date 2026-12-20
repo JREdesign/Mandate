@@ -10,6 +10,7 @@ import type { TransportGeography } from '../transportGeography';
 import type { GameState } from '../types';
 import { interiorControl } from './inventory';
 import { interiorRegions } from './security';
+import type { InteriorIncident, SecurityMetrics } from './types';
 
 export function emergencyDuration(state: GameState) {
   const power = state.constitution.provisions['poderes-extraordinarios'];
@@ -111,6 +112,18 @@ export function prepareInteriorIncident(state: GameState, geography?: TransportG
   const [regionId, regional] = targets.find(row => (draw -= risk(row)) <= 0) ?? targets[0];
   const kind = hot ? 'incendio' : randomDraw(seed, key + '/tipo') < 52 ? 'siniestro' : 'temporal';
   const severity = .38 + randomDraw(seed, key + '/gravedad', 61) / 100;
+  return registerInteriorIncident(state, regionId, kind, severity, geography, regional);
+}
+
+/** Registers the material impact and coverage of an incident once a source has reported it. */
+export function registerInteriorIncident(state: GameState, regionId: string, kind: InteriorIncident['kind'], severity: number,
+  geography?: TransportGeography, recentSecurity?: SecurityMetrics): GameState {
+  const { interior, territorialEconomy } = state;
+  const regional = recentSecurity ?? interiorRegions(state)[regionId];
+  if (!interior || !territorialEconomy || !regional || !interiorControl(state, regionId, geography)
+    || !Number.isFinite(severity) || severity <= 0 || severity > 1
+    || interior.incident && interior.incident.endsOn > state.currentDate) return state;
+  const key = 'interior/incidente/' + state.currentDate;
   const safety = kind === 'siniestro' ? transportServices(state).safety * (.84 + .16 * (interior.delivered.carretera ?? 1)) : 1;
   const response = clamp(regional.emergency + (activeEmergency(state) ? 6 : 0), 0, 100);
   const residual = severity * (1 - response / 130) / Math.max(.62, safety);

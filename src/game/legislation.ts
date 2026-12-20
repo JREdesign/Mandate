@@ -1,7 +1,7 @@
 import { addDays, daysBetween, formatCalendarDateShort } from './calendar';
 import { randomDraw } from './characters';
 import { ISSUES, LAW_BY_ID, lawIssueWeights } from './civicData';
-import { organizationById, organizationsFor } from './organizations';
+import { organizationById, organizationsFor, type SocialGroup } from './organizations';
 import { applyIssueChanges, electoratePolicySignal, evolvePublicOpinion, explainTotal, organizationOpinions, policyPreference, popularityExplanation, positionExplanation, socialPosition, votePreference } from './opinions';
 import { billAxis, changedProvisions, clamp, currentProvisions, currentValue, lawTitle, policyChange, policyIntensity, round1, round3, taxActive, taxProposal, validProvisions, validValue } from './policies';
 import { getGovernmentMajorityStatus, normalizePartyShares } from './politics';
@@ -393,6 +393,28 @@ export function governmentOpinionStep(state: GameState, corruption = corruptionI
   return { target, popularity: round1(clamp(popularity + change)), parties: updatedParties };
 }
 
+export function organizationReaction(state: GameState, civic: CivicState, group: SocialGroup, opinion: number) {
+  const action = group.category === 'sindicato' ? 'huelga' : 'protesta';
+  const editorial = group.category === 'medio';
+  const status: CivicState['organizations'][string] = { ...civic.organizations[group.id], mobilization: editorial ? 'calma' : action,
+    until: editorial ? undefined : addDays(state.currentDate, 5), lastActionDate: state.currentDate };
+  const union = civic.sectorUnions?.[group.id];
+  const sectorUnions = union ? { ...civic.sectorUnions, [group.id]: { ...union,
+    history: [...union.history, { date: state.currentDate, label: action === 'huelga' ? 'Convoca paros' : 'Convoca una protesta' }] } } : civic.sectorUnions;
+  const spokesperson = civic.contacts.find(contact => contact.kind === 'social' && contact.affiliationId === group.id);
+  const references: NewsReference[] = [{ kind: 'organization', id: group.id }];
+  if (spokesperson) references.push({ kind: 'person', id: spokesperson.id });
+  const priority = (Object.keys(group.interests) as CivicIssue[]).sort((a, b) => Math.abs(group.interests[b]!) - Math.abs(group.interests[a]!))[0];
+  if (priority) references.push({ kind: 'issue', id: priority });
+  const news = nationalNews(state, {
+    id: `news-grupo-${group.id}-${state.currentDate}`, category: 'sociedad',
+    headline: `${group.name} ${editorial ? 'publica una crítica al Gobierno' : action === 'huelga' ? 'convoca paros' : 'convoca una protesta'}`,
+    summary: `La valoración del Ejecutivo en esta organización es de ${Math.round(opinion)}/100.`,
+    references, ...(editorial ? { sourceOrganizationId: group.id, editorialTone: 'critica' as const } : {}),
+  });
+  return { civic: { ...civic, organizations: { ...civic.organizations, [group.id]: status }, sectorUnions }, news };
+}
+
 /** Every way of advancing time goes through the same daily pipeline. */
 export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[], geography?: TransportGeography) {
   let next = reconcileOrdinaryBills(reconcileReforms(endEmergency(state, false)));
@@ -411,7 +433,7 @@ export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[], 
     }));
   }
   const turnover = advancePersonnel(next);
-  const civic = { ...turnover.civic };
+  let civic = { ...turnover.civic };
   for (const report of turnover.reports) {
     news.push(nationalNews(next, {
       id: `news-relevo-${report.id}-${state.currentDate}`, category: 'politica',
@@ -455,25 +477,9 @@ export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[], 
     .map(g => ({ group: g, opinion: opinions[g.id] }))
     .sort((a, b) => a.opinion - b.opinion)[0];
   if (candidate && candidate.opinion < 35) {
-    const g = candidate.group;
-    const action = g.category === 'sindicato' ? 'huelga' : 'protesta';
-    const editorial = g.category === 'medio';
-    civic.organizations[g.id] = { ...civic.organizations[g.id], mobilization: editorial ? 'calma' : action,
-      until: editorial ? undefined : addDays(state.currentDate, 5), lastActionDate: state.currentDate };
-    const sectorUnion = civic.sectorUnions?.[g.id];
-    if (sectorUnion) civic.sectorUnions = { ...civic.sectorUnions, [g.id]: { ...sectorUnion,
-      history: [...sectorUnion.history, { date: state.currentDate, label: action === 'huelga' ? 'Convoca paros' : 'Convoca una protesta' }] } };
-    const spokesperson = civic.contacts.find(contact => contact.kind === 'social' && contact.affiliationId === g.id);
-    const references: NewsReference[] = [{ kind: 'organization', id: g.id }];
-    if (spokesperson) references.push({ kind: 'person', id: spokesperson.id });
-    const priority = (Object.keys(g.interests) as CivicIssue[]).sort((a, b) => Math.abs(g.interests[b]!) - Math.abs(g.interests[a]!))[0];
-    if (priority) references.push({ kind: 'issue', id: priority });
-    news.push(nationalNews(next, {
-      id: `news-grupo-${g.id}-${state.currentDate}`, category: 'sociedad',
-      headline: `${g.name} ${editorial ? 'publica una crítica al Gobierno' : action === 'huelga' ? 'convoca paros' : 'convoca una protesta'}`,
-      summary: `La valoración del Ejecutivo en esta organización es de ${Math.round(candidate.opinion)}/100.`,
-      references, ...(editorial ? { sourceOrganizationId: g.id, editorialTone: 'critica' as const } : {}),
-    }));
+    const reaction = organizationReaction(next, civic, candidate.group, candidate.opinion);
+    civic = reaction.civic;
+    news.push(reaction.news);
   }
   next = { ...next, civic };
   const strikes = Object.values(civic.organizations).filter(g => g.mobilization === 'huelga').length;

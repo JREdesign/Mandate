@@ -70,6 +70,10 @@ Los seis menús se definen en `navigation.ts`. Las secciones de Estado y las car
 
 El desarrollo económico se integra principalmente en las carteras, las fichas territoriales y los indicadores nacionales correspondientes. Las secciones visibles pueden estar en distintos estados de desarrollo. [Navegación](../src/game/navigation.ts) · [Definición de menús](../src/game/ministries.ts) · [Inventario de funcionalidades](roadmap.md)
 
+## Depuración en compilaciones internas
+
+El icono de insecto junto a Noticias abre y cierra **Debug** dentro de una campaña en la versión interna. La ventana movible agrupa actuaciones por categoría y permite buscarlas. Cada actuación muestra sus parámetros, las entidades vigentes y el resultado. La pestaña Diagnóstico mide y consulta los datos por petición. Durante los avances largos, el pie de la ventana indica el día alcanzado y permite cancelar. Tras una detención, los avisos y votaciones se atienden desde sus ventanas habituales. [Recorridos de prueba](debug.md)
+
 ## Constitución
 
 **Estado → Constitución** abre una ventana móvil con el resumen institucional, las jefaturas enlazadas, las fechas de mandato y renovación, el marco económico, la potestad ordinaria y el procedimiento de reforma. **Texto vigente** ordena los 34 artículos en seis títulos plegables. Cada disposición explica su alcance e indica si su efecto es jurídico, requiere una transición o depende de un sistema pendiente.

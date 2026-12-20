@@ -18,9 +18,14 @@ Vite publica `public/` en la raíz de la aplicación y lo copia a `dist/` al com
 | `src/App.tsx` | Estado de campaña en React, reloj de ejecución, navegación, coordinación de acciones, paneles y guardado. |
 | `src/game/` | Tipos, catálogos, reglas de campaña, simulación y pruebas de lógica. |
 | `src/components/` | Mapa, HUD, menús, fichas, ventanas y estilos específicos. |
+| `src/debug/` | Herramientas internas de pruebas, con registro y ventana cargados a demanda. |
 | `src/utils/` | Persistencia local y audio. |
 | `public/` y `scripts/` | Logotipos, banderas, topologías, metadatos de fuentes, regeneración del atlas provincial y comprobación de campañas prolongadas. |
 | `docs/` | Visión, reglas de desarrollo, decisiones, estado y documentación especializada. |
+
+## Depuración interna
+
+Vite fija una condición estática en el arranque de desarrollo y en el modo de compilación `internal`. La integración en `App` monta el acceso interno en la barra superior y carga la ventana al abrirla. Los adaptadores llaman a motores ordinarios y entregan su resultado completo al mismo estado de React. El guardado habitual se encarga de los cambios en las magnitudes de campaña. Cada preparación que necesite el reloj suspende sus dos modos mientras se ejecuta. El diagnóstico se calcula en la ventana por petición del usuario. [Registro, dependencias y retirada](debug.md)
 
 ## Estado de partida y flujo de datos
 

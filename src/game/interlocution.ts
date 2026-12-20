@@ -259,12 +259,24 @@ export function advanceInterlocution(input: GameState): GameState {
   if (!chosen) return state;
   const { person, topic, key, affinity } = chosen;
   const channel = randomDraw(state.civic.seed, key + '/canal');
+  const mode = channel < 20 && visibleVoice(state, person) ? 'declaracion' : channel < 68 ? 'reunion' : 'mensaje';
+  return issueContactInitiative(state, person, topic, mode, channel < 48, affinity);
+}
+
+export function issueContactInitiative(state: GameState, person: PoliticalContact, topic: DialogueTopic,
+  channel: 'declaracion' | 'reunion' | 'mensaje', withOffer: boolean, affinity = chance(state, person, topic).affinity): GameState {
+  const date = state.currentDate;
+  const key = ['iniciativa-' + topic.ministryId, person.id, topic.id, date].join('/');
+  if (!validActor(state, person) || state.civic.messages.some(message => message.id === key)
+    || dialogueLog(state, person.id).some(event => event.date === date && event.topic === topic.id && event.action === 'iniciativa')
+    || channel === 'declaracion' && !visibleVoice(state, person)) return state;
   const commitments = [...ledger(state).commitments];
-  if (channel < 20 && visibleVoice(state, person))
+  if (channel === 'declaracion')
     return statement(record(state, person.id, { date, action: 'iniciativa', topic: topic.id }), person, topic, affinity > 2, key);
-  const slot = channel < 68 && !state.agenda.some(event => event.meeting?.personId === person.id && event.status === 'pending')
+  const slot = channel === 'reunion' && !state.agenda.some(event => event.meeting?.personId === person.id && event.status === 'pending')
     ? firstMeetingSlot(state, addDays(date, 1)) : undefined;
-  if (channel < 48 && topic.demand) commitments.unshift(makeOffer(state, person, topic, 'discreta', 'ofrecido'));
+  if (withOffer && topic.demand && !contactCommitments(state, person.id).some(row => row.topic.id === topic.id && open(row)))
+    commitments.unshift(makeOffer(state, person, topic, 'discreta', 'ofrecido'));
   const next = record(state, person.id, { date, action: 'iniciativa', topic: topic.id }, commitments);
   const message: PrivateMessage = { id: key, topic: 'interlocucion-' + topic.id, senderId: person.id, senderPost: contactRole(state.civic, person),
     title: slot ? 'Petición de reunión · ' + topic.title : 'Comunicación · ' + topic.title,
