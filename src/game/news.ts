@@ -39,7 +39,7 @@ export function nationalNews(
   state: Pick<GameState, 'nations' | 'playerNationId' | 'currentDate' | 'minutesOfDay'>,
   story: Pick<SimulatedNewsEvent, 'id' | 'category' | 'headline' | 'summary'> &
     Partial<Pick<SimulatedNewsEvent, 'impacts' | 'sourceOrganizationId' | 'references' | 'issueChanges' | 'organizationReactions' |
-      'popularityChange' | 'relatedNewsId' | 'certainty' | 'historical' | 'editorialTone' | 'priority'>>,
+      'popularityChange' | 'popularityLimited' | 'revelation' | 'relatedNewsId' | 'certainty' | 'historical' | 'editorialTone' | 'priority'>>,
 ): SimulatedNewsEvent {
   const nation = state.nations[state.playerNationId];
   return {

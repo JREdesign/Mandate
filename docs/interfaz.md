@@ -218,3 +218,7 @@ En Hacienda → Legislación → Retribuciones públicas, el expediente de remun
 ## Servicios de Inteligencia — diseño pendiente
 
 Pestaña especializada de Defensa, manteniendo cuatro pestañas por fila. Legislación y financiación permanecen en sus pestañas comunes. Gestión de agentes especiales, formación, misiones e informes mediante fichas y registros compartidos; posición económica cualitativa y atributos ocultos en las fichas personales. [D-171 a D-174](inteligencia-y-poder-reservado.md).
+
+## Crónica y consecuencias judiciales
+
+En Noticias, comprueba los titulares por fecha y hora y abre las referencias hacia expediente, personalidad o empresa. La ficha de una noticia revelada distingue cuándo se conoció públicamente y, cuando consta, la fecha o periodo original. Las reacciones muestran el efecto aplicado, no una estimación previa; si un límite del indicador lo recorta se identifica la limitación. El desglose de popularidad permite consultar el efecto inicial y la huella que siga vigente.

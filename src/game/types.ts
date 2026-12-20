@@ -147,12 +147,20 @@ export interface SimulatedNewsEvent {
   references?: NewsReference[];
   issueChanges?: IssueChange[];
   popularityChange?: number;
+  popularityLimited?: boolean;
+  revelation?: { date: string; period?: ReportedPeriod };
   relatedNewsId?: string;
   certainty?: 'rumor';
   historical?: boolean;
   priority?: 'alta';
   organizationReactions?: OrganizationReaction[];
   reaction?: { date: string; time: string; issueChanges: IssueChange[]; popularityChange: number; organizationReactions?: OrganizationReaction[] };
+}
+
+export interface ReportedPeriod {
+  from: string;
+  to?: string;
+  approximate?: true;
 }
 
 export type NewsReference =
@@ -199,6 +207,7 @@ export interface PopularityRepercussion {
   time: string;
   delta: number;
   newsId?: string;
+  limited?: boolean;
 }
 
 export type ScheduledEventKind =
@@ -228,6 +237,7 @@ export interface ScheduledEvent {
   linkedEntityId?: string;
   meeting?: { personId: string; slot: MeetingSlot; visibility: MeetingVisibility; replacesId?: string; target?: AppointmentTarget; custodyCaseId?: string };
   judicialCaseId?: string;
+  recordedConduct?: { personId: string; regionId: string; category: import('./justice/cases/types').JudicialCategory };
   closedOn?: string;
 }
 
@@ -368,6 +378,7 @@ export interface OpinionModifier {
   value: number;
   detail?: string;
   expiresOn?: string;
+  fadesFrom?: string;
   reference?: NewsReference;
 }
 

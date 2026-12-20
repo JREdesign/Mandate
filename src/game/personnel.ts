@@ -7,7 +7,7 @@ import { MINISTRIES } from './ministries';
 import { corruptionIndex } from './integrity';
 import { relationshipExplanation } from './opinions';
 import { clamp, round1 } from './policies';
-import { scheduleRepercussion } from './repercussions';
+import { announcePublicRepercussion } from './repercussions';
 import { canExerciseExecutive, canTakeDirectExecutiveDecision, currentGovernment } from './constitution/rules';
 import type { CivicState, ContactPost, GameState, NewsReference, PoliticalContact, PoliticalSystemState } from './types';
 
@@ -183,7 +183,7 @@ export function dismissContact(state: GameState, personId: string): GameState {
     references.push({ kind: 'person', id: spokesperson.id });
     statements.push(`${organization.name} ${value < 0 ? 'pide explicaciones por el cese' : 'valora el cambio'}.`);
   }
-  return scheduleRepercussion(next, {
+  return announcePublicRepercussion(next, {
     id: `cese-${personId}-${state.currentDate}`, kind: 'declaracion', title: headline, references,
     changes: [{ issue, attention: 1.4, satisfaction: publicTone }],
     publicity: { id: `cese-${personId}`, value: publicTone * .5, days: 12 }, relationships: responses,

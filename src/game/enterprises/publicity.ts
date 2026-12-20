@@ -22,13 +22,40 @@ export function targetReferences(state: GameState, target: BusinessTarget): News
     { kind: 'ministry', id: ACTIVITY_BY_ID[target.activityId].ministry }];
 }
 
+export const businessMeasureNewsId = (id: string) => 'news-empresa-' + id;
+
+function businessMeasureStory(state: GameState, measure: BusinessMeasure, company?: Company) {
+  const updated = company && state.enterprises?.companies[company.id];
+  const target = company?.name ?? measure.label.split(' · ').at(-1);
+  if (measure.instrument === 'nacionalizar' || measure.instrument === 'privatizar') {
+    const nationalization = measure.instrument === 'nacionalizar';
+    return {
+      headline: nationalization ? `El Gobierno completa la nacionalización de ${target}` : `El Gobierno completa la privatización de ${target}`,
+      summary: nationalization ? 'El Estado adquiere la participación restante. Hacienda registra la compensación de la compra.'
+        : 'El Estado vende toda su participación. Hacienda registra el ingreso obtenido por la operación.',
+      priority: 'alta' as const,
+    };
+  }
+  if (updated && company && updated.publicShare !== company.publicShare && (measure.instrument === 'comprar' || measure.instrument === 'vender')) {
+    const share = (updated.publicShare * 100).toLocaleString('es-ES', { maximumFractionDigits: 2 });
+    const purchased = measure.instrument === 'comprar';
+    return {
+      headline: `El Estado ${purchased ? updated.publicShare > .5 && company.publicShare <= .5 ? 'adquiere el control de' : 'compra una participación en' : 'vende una participación en'} ${target}`,
+      summary: `La operación se ha ejecutado. La participación pública queda en el ${share} %.`,
+    };
+  }
+  return { headline: measure.label, summary: measure.expires
+    ? 'El Gobierno pone en marcha la medida. Su ejecución y sus efectos se comprobarán en los próximos cierres.'
+    : 'La medida ha quedado registrada. Sus efectos se comprobarán en la actividad y las cuentas de los próximos cierres.' };
+}
+
 export function announceBusinessMeasure(state: GameState, measure: BusinessMeasure, employment: number, company?: Company) {
   const influence = clamp(Math.log10(1 + employment) / 5 + measure.paid * .10, .15, 1.65);
   const national = measure.instrument === 'nacionalizar' || measure.instrument === 'comprar';
   const sale = measure.instrument === 'privatizar' || measure.instrument === 'vender';
   const employmentAid = ['subsidio', 'capacidad', 'rescate', 'prestamo'].includes(measure.instrument);
   const costs = measure.paid > .12;
-  const decision = 'news-empresa-' + measure.id;
+  const decision = businessMeasureNewsId(measure.id);
   const references = targetReferences(state, measure.target);
   const activityId = company?.activityId ?? ('activityId' in measure.target ? measure.target.activityId : '');
   const groups: OrganizationReaction[] = [
@@ -44,10 +71,9 @@ export function announceBusinessMeasure(state: GameState, measure: BusinessMeasu
   if (union) groups.push({ organizationId: union.id, value: influence * (sale ? -1.6 : 1.2), reason: 'Efectos previstos para el empleo del sector' });
   const director = company && companyDirector(state, company);
   const sourceOrganizationId = newsOutlet(state.civic, decision, group => Math.abs(group.interests.empresas ?? 0) + Math.abs(group.interests.empleo ?? 0) * .5);
-  const next = addNews(state, [nationalNews(state, { id: decision, category: 'economia', headline: measure.label,
-    summary: costs ? 'El Gobierno anuncia la medida y compromete financiación pública. Sus efectos se comprobarán en los cierres empresariales.'
-      : 'El Gobierno anuncia la medida. Continúa el seguimiento de su aplicación y de la actividad afectada.', references, sourceOrganizationId })]);
-  return scheduleRepercussion(next, { id: decision, kind: 'economia', title: measure.label, references, relatedNewsId: decision,
+  const story = businessMeasureStory(state, measure, company);
+  const next = addNews(state, [nationalNews(state, { id: decision, category: 'economia', ...story, references, sourceOrganizationId })]);
+  return next === state ? state : scheduleRepercussion(next, { id: decision, kind: 'economia', title: story.headline, references, relatedNewsId: decision,
     changes: [{ issue: 'empresas', attention: round1(influence), satisfaction: round1(influence * (national ? -.38 : .42)) },
       { issue: 'empleo', attention: round1(influence * .6), satisfaction: round1(influence * (sale ? -.45 : employmentAid ? .44 : .10)) }],
     organizationReactions: { id: decision, days: 48, entries: groups },
@@ -57,8 +83,9 @@ export function announceBusinessMeasure(state: GameState, measure: BusinessMeasu
   });
 }
 
-export function announceCompanyChange(state: GameState, company: Company, headline: string, summary: string, alert = false) {
-  const id = 'news-empresa-' + company.id + '-' + state.currentDate + '-' + company.status;
+export const companyChangeNewsId = (company: Company, date: string, milestone: string = company.status) => `news-empresa-${company.id}-${date}-${milestone}`;
+
+export function announceCompanyChange(state: GameState, company: Company, headline: string, summary: string, alert = false, id = companyChangeNewsId(company, state.currentDate)) {
   const references = targetReferences(state, { companyId: company.id });
   const sourceOrganizationId = newsOutlet(state.civic, id, group => Math.abs(group.interests.empresas ?? 0));
   let next = addNews(state, [nationalNews(state, { id, headline, summary, category: 'economia', references, sourceOrganizationId, priority: alert ? 'alta' : undefined })]);

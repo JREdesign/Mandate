@@ -38,12 +38,13 @@ export function emergencyStartUnavailable(state: GameState) {
   if (state.interior.emergency?.incidentId === event.id) return 'La emergencia ya tuvo una declaración. Solo se puede prorrogar durante su vigencia.';
 }
 
-function emergencyNews(state: GameState, action: 'declaracion' | 'fin', label: string) {
+function emergencyNews(state: GameState, action: 'declaracion' | 'prorroga' | 'fin', label: string) {
   const record = state.interior!.emergency!;
   const id = 'interior-' + action + '-' + record.incidentId + '-' + state.currentDate;
   return addNews(state, [nationalNews(state, { id, headline: label, category: 'seguridad',
     summary: action === 'fin' ? 'Concluye la coordinación extraordinaria. Los servicios vuelven al funcionamiento ordinario.'
-      : 'Se habilita la coordinación de emergencias hasta el ' + record.endsOn + '. Las libertades y las garantías judiciales conservan su régimen.',
+      : (action === 'prorroga' ? 'Se prorroga' : 'Se habilita') + ' la coordinación de emergencias hasta el ' + record.endsOn
+        + '. Las libertades y las garantías judiciales conservan su régimen.',
     references: [{ kind: 'ministry', id: 'interior' }, { kind: 'constitutional-article', id: 'poderes-extraordinarios' }],
   })]);
 }
@@ -67,7 +68,7 @@ export function extendEmergency(state: GameState): GameState {
   if (emergencyExtensionUnavailable(state)) return state;
   const interior = state.interior!;
   const emergency = { ...interior.emergency!, endsOn: addDays(interior.emergency!.endsOn, 15), renewed: true };
-  return { ...state, interior: { ...interior, emergency } };
+  return emergencyNews({ ...state, interior: { ...interior, emergency } }, 'prorroga', 'El Gobierno prorroga la coordinación extraordinaria');
 }
 
 export function endEmergency(state: GameState, voluntary = true): GameState {

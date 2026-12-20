@@ -227,7 +227,9 @@ export const LeaderBadgeCard: React.FC<LeaderBadgeCardProps> = ({
               const content = <>
                 <Icon size={13} className={color} aria-hidden="true" />
                 <span className="truncate text-mandate-text" title={item.title}>{item.title}</span>
-                <span className={`font-mono-num ${color}`}>{signedPoints(item.delta)} pp</span>
+                <span className={`font-mono-num ${color}`} title={item.limited ? 'Cambio efectivo hasta el límite del indicador' : 'Cambio aplicado al publicarse la repercusión'}>
+                  {signedPoints(item.delta)} pp
+                </span>
                 <time dateTime={`${item.date}T${item.time}`} className="col-start-2 text-[9px] text-mandate-muted">
                   {formatCalendarDateShort(item.date)} · {item.time}
                 </time>

@@ -2,11 +2,11 @@ import { MINUTES_PER_DAY, addDays, formatClockTime } from './calendar';
 import { randomDraw } from './characters';
 import { recordCorruption } from './integrity';
 import { addNews, nationalNews } from './news';
-import { applyIssueChanges, popularityExplanation } from './opinions';
+import { applyIssueChanges, fadingModifierValue, popularityExplanation } from './opinions';
 import { clamp, round1 } from './policies';
 import { organizationById } from './organizations';
 import { canActPublicly } from './constitution/rules';
-import type { GameState, PendingRepercussion, RepercussionKind, SimulatedNewsEvent } from './types';
+import type { GameState, NewsReference, OpinionModifier, PendingRepercussion, RepercussionKind, SimulatedNewsEvent } from './types';
 
 const DELAY_HOURS: Record<RepercussionKind, readonly [min: number, max: number]> = {
   declaracion: [1, 3], entrevista: [2, 6], reunion: [2, 12], escandalo: [1, 12], ley: [6, 48], presupuesto: [24, 72], economia: [6, 30], obra: [24, 72], reforma: [18, 54],
@@ -27,6 +27,46 @@ export function scheduleRepercussion(
   return { ...state, civic: { ...state.civic, pendingRepercussions: [...pendingRepercussions, pending] } };
 }
 
+type ScheduledRepercussion = Parameters<typeof scheduleRepercussion>[1];
+
+/** Use this when the underlying fact is already public and the reaction still has its own date. */
+export function announcePublicRepercussion(state: GameState, { coverage, ...input }: ScheduledRepercussion & {
+  coverage: NonNullable<PendingRepercussion['coverage']>;
+}) {
+  const { headline, summary, category, certainty } = coverage;
+  const id = `news-repercusion-${input.id}`;
+  const next = addNews(state, [nationalNews(state, { id, headline, summary, category, certainty, references: input.references })]);
+  return next === state ? state : scheduleRepercussion(next, { ...input, relatedNewsId: id });
+}
+
+interface ImmediateRepercussion {
+  story: SimulatedNewsEvent;
+  points: number;
+  days: number;
+  reference: NewsReference;
+  replace?: readonly OpinionModifier[];
+  clearPenalty?: boolean;
+}
+
+/** Record an observed change and keep only its current contribution in the ordinary modifier list. */
+export function applyImmediateRepercussion(state: GameState, { story, points, days, reference, replace = [], clearPenalty }: ImmediateRepercussion) {
+  const { id, headline: title, date, time } = story;
+  const { civic, leader } = state;
+  if (state.newsFeed.some(item => item.id === id) || civic.recentRepercussions.some(item => item.id === id)
+    || civic.president.modifiers.some(item => item.id === id)) return state;
+  const popularity = round1(clamp(leader.popularity + points));
+  const delta = round1(popularity - leader.popularity);
+  const limited = delta !== points;
+  const remaining = replace.reduce((sum, item) => sum + round1(fadingModifierValue(item, date)), 0);
+  const value = round1(clearPenalty ? Math.max(0, remaining + delta) : remaining + delta);
+  const modifiers = civic.president.modifiers.filter(item => !replace.includes(item));
+  if (value) modifiers.push({ id, label: title, value, reference, fadesFrom: date, expiresOn: addDays(date, days) });
+  const recent = { id, title, date, time, delta, newsId: id, limited: limited || undefined };
+  const next = { ...state, leader: { ...leader, popularity }, civic: { ...civic,
+    president: { ...civic.president, modifiers }, recentRepercussions: [recent, ...civic.recentRepercussions] } };
+  return addNews(next, [{ ...story, popularityChange: delta, popularityLimited: limited || undefined }]);
+}
+
 /** Resolves the queue up to the exact time reached by either clock path. */
 export function resolveRepercussions(state: GameState): { state: GameState; news: SimulatedNewsEvent[] } {
   const due = state.civic.pendingRepercussions.filter(item =>
@@ -37,7 +77,7 @@ export function resolveRepercussions(state: GameState): { state: GameState; news
 
   for (const item of due) {
     if (!next.civic.pendingRepercussions.some(pending => pending.id === item.id)) continue;
-    const before = popularityExplanation({ ...next, currentDate: item.date }).value;
+    const before = popularityExplanation({ ...next, currentDate: item.date }, false).value;
     const effects = applyIssueChanges(next.civic, item.changes ?? []);
     let civic = {
       ...effects.civic, pendingRepercussions: effects.civic.pendingRepercussions.filter(pending => pending.id !== item.id),
@@ -80,7 +120,7 @@ export function resolveRepercussions(state: GameState): { state: GameState; news
     if (item.scandal) civic = recordCorruption(civic, item.date, item.id, item.scandal.label, item.scandal.severity);
 
     // Apply the target's actual change once. The daily movement still converges to the same target.
-    const after = popularityExplanation({ ...next, civic, currentDate: item.date }).value;
+    const after = popularityExplanation({ ...next, civic, currentDate: item.date }, false).value;
     const popularity = round1(clamp(next.leader.popularity + after - before));
     const delta = round1(popularity - next.leader.popularity);
     const significant = Math.abs(delta) >= .3 || effects.changes.some(change =>

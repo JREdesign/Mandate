@@ -1,4 +1,4 @@
-import type { NewsReference } from '../../types';
+import type { NewsReference, ReportedPeriod } from '../../types';
 
 export const judicialCategories = {
   'integridad-publica': 'Irregularidades en el ejercicio de un cargo',
@@ -14,14 +14,14 @@ export const phaseLabels: Record<JudicialPhase, string> = {
 };
 
 /** References the original action in the system that recorded it. */
-export interface PlayerJudicialConduct {
+export type PlayerJudicialConduct = {
   kind: 'audiencia';
   meetingId: string;
   contactId: string;
   matterId: string;
   date: string;
   action: 'chantajear' | 'sobornar';
-}
+} | { kind: 'actuacion'; eventId: string; date: string };
 
 /** An allegation can have an identifiable source without the underlying conduct having occurred. */
 export interface JudicialLead {
@@ -36,6 +36,10 @@ export interface JudicialLead {
   occurred: boolean;
   conduct?: PlayerJudicialConduct;
   references?: NewsReference[];
+  /** Scope recorded by the originating system, independent of the person's later appointments. */
+  officeRelated?: boolean;
+  /** Dates the public documents allege or establish. An internal act date is not a public source. */
+  reportedPeriod?: ReportedPeriod;
 }
 
 export type JudicialVerdict =

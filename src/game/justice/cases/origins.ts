@@ -30,10 +30,18 @@ export function availableForJudicialLead(state: GameState, person: PoliticalCont
       && (!verifiedConduct || row.lead.occurred || row.verdict || row.detention));
 }
 
+export const judicialConductId = (conduct: NonNullable<JudicialLead['conduct']>) => conduct.kind === 'actuacion'
+  ? conduct.eventId : `${conduct.meetingId}/${conduct.action}/${conduct.matterId}`;
+
 export function verifiedPlayerConduct(state: GameState, lead: JudicialLead) {
   const conduct = lead.conduct;
-  if (conduct?.kind !== 'audiencia' || lead.category !== 'integridad-publica' || conduct.date > state.currentDate
-    || (conduct.action !== 'chantajear' && conduct.action !== 'sobornar')) return false;
+  if (!conduct || conduct.date > state.currentDate || lead.personId !== state.constitution.playerPersonId) return false;
+  if (conduct.kind === 'actuacion') {
+    const recorded = state.agenda.find(event => event.id === conduct.eventId && event.kind === 'evento'
+      && event.status === 'completed' && event.date === conduct.date)?.recordedConduct;
+    return recorded?.personId === lead.personId && recorded.category === lead.category && recorded.regionId === lead.regionId;
+  }
+  if (lead.category !== 'integridad-publica' || (conduct.action !== 'chantajear' && conduct.action !== 'sobornar')) return false;
   const meeting = state.agenda.find(event => event.id === conduct.meetingId);
   if (meeting?.meeting?.personId !== conduct.contactId || meeting.date !== conduct.date) return false;
   return state.civic.contacts.some(person => person.id === conduct.contactId && person.interactions.some(entry =>

@@ -169,6 +169,12 @@ test('shared instruments enforce ownership, authority, solvency, and delayed rep
   assert.ok(!canDismiss(state, director));
   const national = enactBusinessIntervention(state, { target, instrument: 'nacionalizar' });
   assert.ok(underPublicControl(current(national, 'mercadona')));
+  const article = national.newsFeed.find(item => item.headline.includes('nacionalización de Mercadona'));
+  assert.ok(article);
+  assert.equal(article.date, state.currentDate);
+  assert.ok(article.references?.some(ref => ref.kind === 'company' && ref.id === 'mercadona'));
+  assert.ok(national.civic.pendingRepercussions.some(item => item.relatedNewsId === article.id));
+  assert.equal(enactBusinessIntervention(national, { target, instrument: 'nacionalizar' }), national);
   assert.equal(companyDirector(national, current(national, 'mercadona'))?.id, director.id);
   assert.equal(companyFigures(national, current(national, 'mercadona')).employment, originalWork);
   assert.equal(current(national, 'mercadona').balance.debt, before.balance.debt);

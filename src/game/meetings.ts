@@ -17,7 +17,7 @@ import { corruptionIndex, recordCorruption } from './integrity';
 import { explainTotal, policyPreference, relationshipExplanation, socialPosition } from './opinions';
 import { applyPersonalMovements, personalBalanceUSD } from './personalFinances';
 import { billValue, clamp, currentValue, lawTitle, round1, round3, taxProposal } from './policies';
-import { scheduleRepercussion } from './repercussions';
+import { announcePublicRepercussion, scheduleRepercussion } from './repercussions';
 import { isReformMatter, parliamentaryMatters } from './parliament';
 import { reformPersonalPreference } from './constitution/reformOpinions';
 import { pendingReformUnavailable, registerReformPledge } from './constitution/reforms';
@@ -387,11 +387,11 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
       source: 'denuncia', category: 'integridad-publica', trace: .83, occurred: true, severity: action === 'sobornar' ? .61 : .46,
       conduct: { kind: 'audiencia', meetingId: appointment.id, contactId, matterId: matter.id, date: state.currentDate, action },
       reason: 'Una de las partes denuncia un intento de condicionar su actuación durante una audiencia oficial.', references });
-    return scheduleRepercussion(next, {
+    return announcePublicRepercussion(next, {
       id, kind: 'escandalo', title: headline, references,
       scandal: { label: headline, severity },
       changes: [{ issue: 'justicia', attention: severity * .21, satisfaction: -severity * .16 }],
-      coverage: { headline, summary: 'La denuncia hace pública la actuación durante la audiencia. La simulación registra el incidente en la percepción de corrupción del Ejecutivo.', category: 'politica', always: true },
+      coverage: { headline, summary: 'La denuncia sitúa el presunto intento de influir en una audiencia. Sus alegaciones están pendientes de comprobación.', category: 'politica' },
     });
   }
   if (action === 'sobornar') {
@@ -418,10 +418,10 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
     const issue = personalPriority(next.civic, contact);
     const title = `${organization.name} desconvoca su movilización`;
     const intensity = state.civic.organizations[organization.id].mobilization === 'huelga' ? 1.4 : 1;
-    return scheduleRepercussion(next, {
+    return announcePublicRepercussion(next, {
       id, kind: 'reunion', title, references,
       changes: [{ issue, attention: -organization.reach * .05 * intensity, satisfaction: organization.reach * .045 * intensity }],
-      coverage: { headline: title, summary: `${contact.name} confirma que la organización desconvoca la movilización.`, category: 'sociedad', always: true },
+      coverage: { headline: title, summary: `${contact.name} confirma que la organización desconvoca la movilización.`, category: 'sociedad' },
     });
   }
   if (action === 'nombrar' && success) {
@@ -430,24 +430,25 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
     if (company && next.civic.contacts.some(person => person.id === contactId && person.postId === subject.postId)) {
       const title = 'Nombramiento en la dirección de ' + company.name;
       const nextCompany = { ...company, events: [...company.events, { date: state.currentDate, label: title + ' · ' + contact.name }] };
-      return scheduleRepercussion({ ...next, enterprises: { ...next.enterprises!, companies: { ...next.enterprises!.companies, [company.id]: nextCompany } } },
+      return announcePublicRepercussion({ ...next, enterprises: { ...next.enterprises!, companies: { ...next.enterprises!.companies, [company.id]: nextCompany } } },
         { id, kind: 'reunion', title, references: [...references, { kind: 'company', id: company.id }],
-          coverage: { headline: title, summary: contact.name + ' acepta la dirección general de la empresa.', category: 'economia', always: true } });
+          coverage: { headline: title, summary: contact.name + ' acepta la dirección general de la empresa.', category: 'economia' } });
     }
     const ministry = MINISTRIES.find(item => item.id === subject.portfolioId);
     if (ministry && next.civic.cabinet[ministry.id] === contactId) {
       const title = `Nombramiento de ${contact.name}`;
       next = reappointmentReaction(next, contact);
-      return scheduleRepercussion(next, {
+      return announcePublicRepercussion(next, {
         id, kind: 'reunion', title, references: [...references, { kind: 'ministry', id: ministry.id }],
         publicity: { id: `nombramiento-${ministry.id}`, value: round1((contact.competence - 55) * contact.influence / 3900), days: 14 },
-        coverage: { headline: `El Gobierno nombró a ${contact.name}`, summary: `Presidencia anunció su nombramiento al frente del ${getMinistryTitle(ministry.id)} tras aceptar la cartera.`, category: 'politica', always: true },
+        coverage: { headline: `El Gobierno nombra a ${contact.name}`, summary: `Presidencia confirma su nombramiento al frente del ${getMinistryTitle(ministry.id)}.`, category: 'politica' },
       });
     }
   }
   if (action === 'condecorar' && success) {
     const medals = next.civic.contacts.filter(person => person.modifiers.some(modifier => modifier.id === 'medalla' && modifier.value > 0)).length;
-    return scheduleRepercussion(next, {
+    const publish = contact.influence >= 60 ? announcePublicRepercussion : scheduleRepercussion;
+    return publish(next, {
       id, kind: 'declaracion', title: `Condecoración de ${contact.name}`, references,
       publicity: { id: 'medallas', value: round1(clamp((contact.influence - 45) * .035 - Math.max(0, medals - 3) * .65, -3, 1.5)), days: 30 },
       coverage: { headline: `El Gobierno condecora a ${contact.name}`, summary: 'Se anuncia la concesión del reconocimiento. La valoración tiene en cuenta la proyección pública y el uso reciente de estas distinciones.', category: 'sociedad' },
@@ -457,10 +458,10 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
     const party = state.politics.parties.find(item => item.id === state.politics.playerPartyId)!;
     const title = `${contact.name} se afilia a ${party.acronym}`;
     const value = round1((contact.integrity - 52) * contact.influence / 4000);
-    return scheduleRepercussion(next, {
+    return announcePublicRepercussion(next, {
       id, kind: 'declaracion', title, references: [...references, { kind: 'party', id: party.id }],
       publicity: { id: `afiliacion-${contact.id}`, value, days: 16 },
-      coverage: { headline: title, summary: `${party.name} confirma la incorporación de ${contact.name}.`, category: 'politica', always: true },
+      coverage: { headline: title, summary: `${party.name} confirma la incorporación de ${contact.name}.`, category: 'politica' },
     });
   }
   return next;

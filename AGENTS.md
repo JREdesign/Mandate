@@ -60,3 +60,8 @@ Al modificar la lógica, añade o actualiza las pruebas pertinentes. Comprueba l
 - Documenta los cambios de estructura técnica y sus limitaciones en [Arquitectura](docs/arquitectura.md). Actualiza el documento especializado de cada mecánica afectada y la guía de [Interfaz](docs/interfaz.md) cuando cambien las convenciones visuales.
 - Actualiza las secciones afectadas y corrige las descripciones que hayan quedado obsoletas. Conserva la visión y los principios permanentes salvo instrucción expresa.
 - Al cerrar una tarea, indica los cambios, los archivos creados o modificados, las decisiones técnicas relevantes, las pruebas y resultados, las limitaciones, los pendientes y la documentación actualizada.
+
+## Cobertura pública y cifras de diseño
+
+- Todo acontecimiento público relevante debe tener cobertura comprensible en los canales existentes. La prensa es el canal principal: publica preferentemente en las primeras 24 horas simuladas y nunca después de 48 horas desde que el hecho se hace público. No publiques hechos reservados antes de su revelación; después, distingue la fecha de publicación de la fecha o periodo del hecho, solo si son conocidos. Separa cobertura y repercusión política, reutiliza identidades y no dupliques noticias ni llenes la crónica de operaciones rutinarias. [Principio](docs/principios-diseno.md#cobertura-informativa-y-cifras-acordadas).
+- Las cifras, rangos, ponderaciones, probabilidades y plazos aprobados por Jorge son referencias de implementación. Si las pruebas aconsejan modificarlos, documenta los resultados y propone el ajuste antes de cambiarlo.

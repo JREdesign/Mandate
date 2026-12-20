@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, ChevronRight, Newspaper, X } from 'lucide-react';
-import type { GameState, IssueChange, NewsReference, OrganizationReaction, WorldEventScope } from '../game/types';
+import type { GameState, IssueChange, NewsReference, OrganizationReaction, SimulatedNewsEvent, WorldEventScope } from '../game/types';
 import { formatCalendarDateShort } from '../game/calendar';
 import { eventReferences, linkEntityText, newsReferenceLabel } from '../game/news';
 import { newsReferenceDestination } from '../game/navigation';
@@ -8,6 +8,7 @@ import { signedPoints } from '../game/policies';
 import { EVENT_CATEGORY_LABELS } from '../game/simulation';
 import { NationFlag } from './NationFlag';
 import { EntityLinkedText } from './EntityLinkedText';
+import { Explain } from './Explain';
 import { useDraggableWindow } from './useDraggableWindow';
 
 interface NewsChroniclePanelProps {
@@ -20,13 +21,14 @@ interface NewsChroniclePanelProps {
 
 type ScopeFilter = 'todas' | WorldEventScope;
 
-function RecordedEffects({ state, heading, impacts = [], changes = [], organizations = [], popularity, onReference }: {
+function RecordedEffects({ state, heading, impacts = [], changes = [], organizations = [], popularity, limited, onReference }: {
   state: GameState;
   heading: string;
   impacts?: string[];
   changes?: IssueChange[];
   organizations?: OrganizationReaction[];
   popularity?: number;
+  limited?: boolean;
   onReference: NewsChroniclePanelProps['onReference'];
 }) {
   if (!impacts.length && !changes.length && !organizations.length && popularity === undefined) return null;
@@ -34,7 +36,11 @@ function RecordedEffects({ state, heading, impacts = [], changes = [], organizat
     <h4 className="text-xs font-semibold text-mandate-text">{heading}</h4>
     <ul className="mt-1.5 space-y-1 text-xs text-mandate-muted">
       {impacts.map(impact => <li key={impact}>{impact}</li>)}
-      {popularity !== undefined && <li className="font-mono-num">Popularidad {signedPoints(popularity)} pp</li>}
+      {popularity !== undefined && <li className="font-mono-num">
+        <Explain title="Variación registrada de popularidad" content={<span className="tooltip-copy">
+          Diferencia entre el indicador inmediatamente antes y después del hecho.{limited ? ' El indicador alcanzó su límite.' : ''}
+        </span>}>Popularidad {signedPoints(popularity)} pp</Explain>
+      </li>}
       {changes.map(change => {
         const reference = { kind: 'issue', id: change.issue } as const;
         return <li key={change.issue} className="flex flex-wrap gap-x-3 gap-y-1">
@@ -59,6 +65,22 @@ function RecordedEffects({ state, heading, impacts = [], changes = [], organizat
   </section>;
 }
 
+function RevealedTiming({ item }: { item: SimulatedNewsEvent }) {
+  const timing = item.revelation;
+  if (!timing) return null;
+  function display(date: string) {
+    return date.length === 7 ? new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+      .format(new Date(date + '-01T00:00:00Z')) : formatCalendarDateShort(date);
+  }
+  const period = timing.period;
+  const timingLabel = period?.to ? `${display(period.from)} a ${display(period.to)}` : period && display(period.from);
+  return <p className="mt-2 text-xs leading-relaxed text-mandate-muted">
+    Revelación pública el <time dateTime={timing.date}>{formatCalendarDateShort(timing.date)}</time>.
+    {period ? ` La documentación sitúa los hechos ${period.approximate ? 'aproximadamente ' : ''}en ${timingLabel}.`
+      : ' La fecha original de los hechos sigue sin conocerse públicamente.'}
+  </p>;
+}
+
 export function NewsChroniclePanel({ state, articleId, onSelectArticle, onReference, onClose }: NewsChroniclePanelProps) {
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const { newsFeed: events, nations } = state;
@@ -66,7 +88,7 @@ export function NewsChroniclePanel({ state, articleId, onSelectArticle, onRefere
   const selected = events.find(event => event.id === articleId);
   const scopes = [
     { id: 'todas', label: 'Todas', count: events.length },
-    { id: 'nacional', label: 'España', count: events.filter(event => event.scope === 'nacional').length },
+    { id: 'nacional', label: nations[state.playerNationId]?.name ?? 'Nacional', count: events.filter(event => event.scope === 'nacional').length },
     { id: 'mundial', label: 'Mundial', count: events.filter(event => event.scope === 'mundial').length },
   ] as const;
   const visible = selected ? [selected] : filter === 'todas' ? events : events.filter(event => event.scope === filter);
@@ -137,7 +159,9 @@ export function NewsChroniclePanel({ state, articleId, onSelectArticle, onRefere
                     : <span>{source}</span>}</>}
                   {item.certainty === 'rumor' && <span className="text-mandate-accent">· Rumor sin confirmar</span>}
                 </div>
-                <span className="font-mono-num whitespace-nowrap">{formatCalendarDateShort(item.date)} · {item.time}</span>
+                <time dateTime={`${item.date}T${item.time}`} className="font-mono-num whitespace-nowrap" title="Publicación en el calendario de la partida">
+                  {formatCalendarDateShort(item.date)} · {item.time}
+                </time>
               </div>
 
               {!selected ? (
@@ -149,8 +173,9 @@ export function NewsChroniclePanel({ state, articleId, onSelectArticle, onRefere
                 <>
                   <h3 className="mt-2 font-display text-lg font-semibold leading-snug text-mandate-text"><EntityLinkedText state={state} value={item.headline} references={references} onReference={onReference} /></h3>
                   <p className="mt-2 text-sm leading-relaxed text-mandate-light"><EntityLinkedText state={state} value={item.summary} references={references} onReference={onReference} /></p>
+                  <RevealedTiming item={item} />
                   <RecordedEffects state={state} heading="Efectos registrados" impacts={item.impacts} changes={item.issueChanges}
-                    organizations={item.organizationReactions} popularity={item.popularityChange} onReference={onReference} />
+                    organizations={item.organizationReactions} popularity={item.popularityChange} limited={item.popularityLimited} onReference={onReference} />
                   {item.reaction && <RecordedEffects state={state}
                     heading={`Reacción social · ${formatCalendarDateShort(item.reaction.date)} · ${item.reaction.time}`}
                     changes={item.reaction.issueChanges} organizations={item.reaction.organizationReactions}

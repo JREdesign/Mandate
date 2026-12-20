@@ -70,3 +70,22 @@ En Chromium a 1366 × 768 y 1920 × 1080 se comprobaron las dos pestañas, los r
 Los escenarios controlados comprueban las aperturas ordinarias y por informe reservado, la denuncia contra el jugador con cobertura y exoneración y la resolución de una conducta registrada durante una audiencia mientras sigue abierta una sospecha. También cubren la igualdad de la valoración antes y después del archivo, el descenso del peso entre los meses 48 y 72, su caducidad en el mes 96 y la conservación de la identidad mientras tenga referencias. Los casos previos sin registro de origen se vuelven a cargar para comprobar que conservan las sentencias y los finales aplicables. [Pruebas de casos](../src/game/justice/cases/cases.test.ts)
 
 Pasaron TypeScript, la compilación y las 291 pruebas de la suite completa. En Chromium se cargó un guardado con un antecedente de 48 meses a 1366 × 768 y a 1920 × 1080. La crónica y la ficha personal abrieron la misma resolución pública resumida.
+
+## Repercusiones judiciales públicas y multas excepcionales
+
+Una apertura pública relevante y los nuevos indicios relevantes se registran por separado. El cambio administrativo de fase sin novedades no genera la segunda penalización. La repercusión directa usa el motor común de opinión, con una huella que se atenúa linealmente; noticia, registro reciente y desglose de popularidad comparten la referencia al expediente. No hay un ajuste automático presidencial por causas reservadas ni por casos ajenos al Gobierno. Importan la responsabilidad institucional, el vínculo con el cargo y el contexto de prensa. Los precedentes conservan su memoria aunque desaparezca la huella temporal.
+
+| Etapa pública relevante | Presidente (pp) | Ministro (pp presidenciales) | Huella |
+| --- | ---: | ---: | ---: |
+| Apertura | −3 a −5 | −1 a −3 | 90 días |
+| Nuevos indicios | −3 a −5 | −1 a −3 | 180 días |
+| Archivo por insuficiencia | +2 a +4 | +1 a +2 | 90 días |
+| Absolución completa | +6 a +12 | +3 a +6 | 180 días |
+| Multa leve | −5 a −8 | −2 a −4 | 180 días |
+| Multa moderada | −9 a −14 | −4 a −8 | 365 días |
+| Multa grave | −15 a −20 | −8 a −12 | 730 días |
+| Prisión por delito grave | −20 a −25 | −10 a −15 | 730 días |
+
+Referencias de equilibrio para notoriedad suficiente, con límites naturales entre 0 y 100. Gravedad leve <0,40; moderada de 0,40 a <0,75; grave de 0,75 a 1,00. Las penas no se acumulan por una misma sentencia. La huella que deja la condena consolida el perjuicio aún vigente de las fases anteriores y la variación aplicada al dictar sentencia; la cifra publicada es solo esa nueva variación, con el límite natural del indicador. La absolución reconcilia el perjuicio vigente, sin contarlo dos veces, y admite hasta 4 pp adicionales (2 pp por un ministro). Una salida de prisión no equivale a una absolución. El ingreso efectivo, no la fecha de la sentencia, activa el final presidencial o el cese ministerial correspondiente.
+
+La multa ordinaria conserva el umbral general de referencia de 0,62, modulado por la severidad penal. Existe una excepción para delitos económicos e integridad pública hasta gravedad 1,00 cuando la severidad vigente lo admite; no es obligatoria y la prisión sigue siendo admisible para el delito grave. La resolución usa las mismas reglas de prueba para cualquier persona. El importe aumenta con la gravedad y se conserva en USD completos hasta su liquidación ordinaria. En Debug la multa excepcional usa el importe del motor.

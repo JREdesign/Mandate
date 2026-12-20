@@ -59,7 +59,7 @@ El resultado electoral determina el relevo o la continuidad del Gobierno cuando 
 | Casos judiciales y trayectorias | Tres fases, cuatro resoluciones, detención, custodia, clemencia, relevos, visitas y avisos en ambos relojes. El ingreso efectivo por condena o la ejecución judicial del jugador termina la campaña. | D-154, D-155, D-161 y parte judicial de D-167. La multa queda pendiente hasta su cobro efectivo. [Modelo y verificación](justicia-casos.md) |
 | Responsabilidad del jugador y memoria judicial pública | Las causas por conductas reales del jugador requieren una actuación registrada. Las sospechas pueden investigarse por el mismo cauce. Los nombramientos consideran los antecedentes públicos aun después de archivar el expediente. | D-168 y D-169. El alcance político decae hasta los 96 meses. [Reglas y consulta](justicia-casos.md#memoria-pública-y-nombramientos) |
 | Patrimonio personal, sueldo y multas | Saldo persistente por persona, consulta privada del jugador y movimientos efectivos. Sueldo provisional y multas conciliados en el cierre de Hacienda. | Primera entrega de D-156. El prorrateo en relevos, las reglas ampliadas de cobro, los bienes, la ley de D-158 y la corrupción de D-170 quedan pendientes. [Patrimonio](poder-corrupcion-y-patrimonio.md#primera-entrega-de-patrimonio) |
-| Depuración interna | Ventana común con once categorías, parámetros ligados a entidades de campaña, avance cancelable y diagnóstico manual. | D-171 y D-172. La compilación pública excluye su código. Extender el registro según las necesidades de prueba de cada sistema. [Debug](debug.md) |
+| Depuración interna | Ventana común con once categorías, parámetros ligados a entidades de campaña, avance cancelable y diagnóstico manual. | D-175 y D-176. La compilación pública excluye su código. Extender el registro según las necesidades de prueba de cada sistema. [Debug](debug.md) |
 
 ## Diseño aprobado pendiente de implementación
 
@@ -155,3 +155,7 @@ La vulnerabilidad política, la protección presidencial y la retirada de apoyos
 [Visión](vision.md) · [Decisiones vigentes](decisiones.md)
 
 **Consolidación D-164.** Las siguientes carteras especializadas incorporarán desde su primera implementación los servicios, dotaciones y obras regionalizables al motor común. La suite verifica previsiones de refuerzos, atribución ordinaria y consulta nacional de Transporte. Justicia individual consulta la misma capacidad territorial. [Contrato](gestion-territorial.md#incorporar-una-nueva-cartera-o-servicio)
+
+### Consolidación judicial, cobertura y Debug (D-177/D-178)
+
+Se incorpora el ajuste directo de popularidad con atenuación temporal y reconciliación por expediente, la multa económica excepcional y la preparación judicial ampliada desde Debug. [Justicia](justicia-casos.md#repercusiones-judiciales-públicas-y-multas-excepcionales) · [Cobertura](acontecimientos.md#plazos-y-canales-informativos). La cobertura de futuros sistemas forma parte de su aceptación. El equilibrado general de mensajes privados continúa pendiente; no se modifican sus frecuencias como parte de esta consolidación.

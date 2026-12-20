@@ -159,3 +159,7 @@ Los cortes se construyeron a partir de las revisiones fechadas de la lista de je
 | Carga de partidas | `src/game/civicMigration.ts`, `src/utils/storage.ts` |
 | Interfaz | `src/App.tsx` y los componentes `AffiliationLogo`, `ContactPortrait`, `ContactCard`, `PersonalityDirectory`, `PoliticalAudience`, `VacantPortrait`, `PrivateInbox`, `CalendarAgendaPanel`, `CivicWorkspace`, `MinistryPortfolioWindow`, `MinistryFloatingWindow`, `PoliticsWorkspace`, `LeaderBadgeCard`, `TopHudBar`, `NewsChroniclePanel`, `EntityLinkedText`, `ReferenceWindow` y `RegionDetails`. Los estilos específicos están en `presidency.css`. |
 | Pruebas | `presidency.test.ts`, `legislation.test.ts`, `longCampaign.test.ts`, `society.test.ts` y el apoyo de pruebas de reuniones en `meetingTestSupport.ts` |
+
+## Seguimiento de las crisis judiciales
+
+El [caso judicial público](justicia-casos.md#repercusiones-judiciales-públicas-y-multas-excepcionales) añade una huella temporal al desglose ordinario de popularidad. Es distinta de la memoria pública y de los cambios en satisfacción que aplican otros acontecimientos. La noticia y la repercusión reciente reflejan el efecto efectivo cuando se aplica y enlazan con el expediente. [Canales y plazos](acontecimientos.md#plazos-y-canales-informativos).

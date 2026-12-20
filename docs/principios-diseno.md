@@ -135,3 +135,9 @@ Cada fase de desarrollo debe responder estas preguntas en el diseño y retomarla
 12. ¿Qué está implementado y qué depende de sistemas futuros?
 
 Registra las dependencias de las conexiones aplazadas y conserva una vía de integración mediante las referencias, el reloj y los sistemas compartidos. [Arquitectura](arquitectura.md#integración-entre-sistemas) · [Roadmap](roadmap.md)
+
+## Cobertura informativa y cifras acordadas
+
+La prensa es la vía principal para conocer acontecimientos públicos relevantes sin abrir cada ministerio. Publícalos preferentemente en 24 horas y en todo caso antes de superar 48 horas simuladas desde que se hacen públicos. Una noticia inmediata no fuerza el adelanto de una consecuencia política, económica o administrativa. Mantén reservados los hechos no revelados; si salen a la luz, distingue la publicación, la revelación y la fecha o periodo de los hechos cuando se conozca. No uses la popularidad como único criterio editorial, ni publiques operaciones de rutina o preparaciones técnicas de Debug. Una identidad común debe evitar noticias y efectos duplicados. Los mensajes privados son para interlocución y los avisos se reservan para casos que requieren atención. [Canales y cobertura](acontecimientos.md#plazos-y-canales-informativos)
+
+Conserva las cifras, rangos, ponderaciones, probabilidades y plazos aprobados. Documenta cualquier discrepancia observada y presenta el ajuste para decisión de Jorge, sin sustituir el equilibrio acordado por iniciativa propia.

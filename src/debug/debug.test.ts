@@ -9,11 +9,12 @@ import { advanceConstructionMonth, proposeConstruction } from '../game/construct
 import { JUDICIAL_FINES, ledgerToUSD, PRESIDENTIAL_SALARY } from '../game/finance/catalog';
 import { principal } from '../game/finance/ledger';
 import { capitalSentenceAllowed } from '../game/constitution/individualJustice';
-import { activeEmergency } from '../game/interior/emergency';
+import { activeEmergency, extendEmergency } from '../game/interior/emergency';
 import { acknowledgeJudicialNotice, currentCustody, judicialNoticePending } from '../game/justice/cases/queries';
 import { billOutlook, castPlenaryVote, proposeBill, withdrawBill } from '../game/legislation';
 import { holdMeeting } from '../game/meetings';
 import { personalBalanceUSD } from '../game/personalFinances';
+import { fadingModifierValue } from '../game/opinions';
 import { resolveResourceProfile } from '../game/resources/model';
 import { advanceFastForwardTick, advanceRealTimeMinutes } from '../game/simulation';
 import { createInitialGameState } from '../game/worldData';
@@ -88,7 +89,7 @@ test('a public investigation, a single fine, and the next Treasury close use the
 
 test('a blocking judicial notice and an unfounded complaint preserve D-168', async () => {
   const state = campaign();
-  const blamed = await apply(state, 'justice.open', { target: 'jugador', public: 'reservado', severity: '100', trace: '100' });
+  const blamed = await apply(state, 'justice.open', { target: 'jugador', public: 'reservado', severity: '100', trace: '60' });
   const id = state.constitution.playerPersonId;
   const row = caseFor(blamed, id);
   assert.equal(row.lead.occurred, false);
@@ -97,10 +98,16 @@ test('a blocking judicial notice and an unfounded complaint preserve D-168', asy
   assert.equal((await execute(blamed, 'calendar.advance', { period: 'ano' })).status, 'unavailable');
   const investigation = await apply(acknowledge(blamed), 'justice.investigate', { case: row.id });
   assert.equal((await execute(investigation, 'justice.sentence', { case: row.id, verdict: 'prision' })).status, 'unavailable');
-  const exonerated = await apply(investigation, 'justice.sentence', { case: row.id, verdict: 'libertad' });
-  assert.equal(caseFor(exonerated, id).verdict?.kind, 'libertad');
+  const publicInvestigation = await apply(investigation, 'justice.disclose', { case: row.id });
+  const exonerated = await apply(publicInvestigation, 'justice.sentence', { case: row.id, verdict: 'libertad' });
+  const verdict = caseFor(exonerated, id).verdict;
+  assert.equal(verdict?.kind, 'libertad');
+  assert.equal(verdict.reason, 'exoneracion');
   assert.equal(exonerated.campaignEnd, undefined);
   assert.deepEqual(exonerated.civic.corruption, investigation.civic.corruption);
+  const recovery = exonerated.civic.recentRepercussions.find(item => item.id === `noticia-${row.id}-sentencia`);
+  assert.ok(recovery && recovery.delta >= 6 && recovery.delta <= 12);
+  assert.ok(!exonerated.civic.president.modifiers.some(item => item.reference?.id === row.id && item.value < 0));
 });
 
 test('order and imprisonment create ordinary custody and ministerial vacancy', async () => {
@@ -115,6 +122,8 @@ test('order and imprisonment create ordinary custody and ministerial vacancy', a
   assert.equal(currentCustody(caseFor(detained, person))?.kind, 'provisional');
   assert.equal(detained.civic.cabinet.interior, person);
   const sentenced = await apply(detained, 'justice.sentence', { case: id, verdict: 'prision', months: '3' });
+  const sentenceImpact = sentenced.civic.recentRepercussions.find(item => item.id === `noticia-${id}-sentencia`);
+  assert.ok(sentenceImpact && sentenceImpact.delta >= -15 && sentenceImpact.delta <= -10);
   const jailed = await apply(acknowledge(sentenced), 'justice.custody', { case: id, action: 'hito' });
   assert.equal(currentCustody(caseFor(jailed, person))?.kind, 'prision');
   assert.equal(jailed.civic.cabinet.interior, '');
@@ -129,7 +138,7 @@ test('capital rulings require constitutional authority and preserve the ordinary
   const person = state.civic.cabinet.justicia;
   const opened = await apply(state, 'justice.open', { target: 'ministro', person, category: 'contra-personas', severity: '100', trace: '100' });
   const id = caseFor(opened, person).id;
-  const investigation = await apply(opened, 'justice.investigate', { case: id });
+  const investigation = await apply(acknowledge(opened), 'justice.investigate', { case: id });
   const params = { case: id, verdict: 'pena de muerte' };
   assert.equal((await execute(investigation, 'justice.sentence', params)).status, 'unavailable');
   const lawful: GameState = { ...investigation,
@@ -145,6 +154,66 @@ test('capital rulings require constitutional authority and preserve the ordinary
   const requested = await apply(sentenced, 'justice.custody', { case: id, action: 'clemencia' });
   assert.ok(caseFor(requested, person).petition);
   assert.ok(judicialNoticePending(requested));
+});
+
+test('a severe public economic case can end in a single proportional fine, with immediate and fading political impact', async () => {
+  const ordinary = campaign();
+  const base = { ...ordinary, leader: { ...ordinary.leader, popularity: 60 } };
+  const prepared = await apply(base, 'justice.framework', { framework: 'economico' });
+  assert.equal(prepared.newsFeed, base.newsFeed);
+  const opened = await apply(prepared, 'justice.open', {
+    target: 'jugador', nature: 'real', category: 'delito-economico', severity: '90', trace: '100',
+  });
+  const row = caseFor(opened, base.constitution.playerPersonId);
+  assert.ok(row.lead.conduct);
+  const [opening] = opened.civic.recentRepercussions;
+  assert.ok(opening.delta >= -5 && opening.delta <= -3);
+  assert.equal(opened.leader.popularity, 60 + opening.delta);
+  const investigating = await apply(acknowledge(opened), 'justice.investigate', { case: row.id });
+  assert.ok(!investigating.newsFeed.some(item => item.id === `noticia-${row.id}-indicios`));
+  const evidence = await apply(investigating, 'justice.evidence', { case: row.id });
+  const [indications] = evidence.civic.recentRepercussions;
+  assert.ok(indications.delta >= -5 && indications.delta <= -3);
+  assert.equal((await execute(evidence, 'justice.evidence', { case: row.id })).status, 'unavailable');
+  const fined = await apply(evidence, 'justice.sentence', { case: row.id, verdict: 'multa' });
+  const [reaction] = fined.civic.recentRepercussions;
+  const verdict = caseFor(fined, base.constitution.playerPersonId).verdict;
+  assert.equal(verdict?.kind, 'multa');
+  assert.ok(verdict.amountUSD! > 40_000);
+  assert.equal(fined.campaignEnd, undefined);
+  assert.ok(reaction.delta >= -20 && reaction.delta <= -15);
+  assert.equal(reaction.delta, Math.round((fined.leader.popularity - evidence.leader.popularity) * 10) / 10);
+  assert.equal(fined.newsFeed.find(item => item.id === reaction.newsId)?.popularityChange, reaction.delta);
+  const modifiers = fined.civic.president.modifiers.filter(item => item.reference?.id === row.id);
+  assert.equal(modifiers.length, 1);
+  const [modifier] = modifiers;
+  for (const days of [0, 30, 180, 365, 730]) {
+    const fraction = Math.abs(fadingModifierValue(modifier, addDays(fined.currentDate, days)) / modifier.value);
+    assert.ok(Math.abs(fraction - (730 - days) / 730) < 1e-8);
+  }
+  assert.equal((await execute(acknowledge(fined), 'justice.sentence', { case: row.id, verdict: 'multa' })).status, 'unavailable');
+  const jailed = await apply(evidence, 'justice.sentence', { case: row.id, verdict: 'prision' });
+  const [prisonReaction] = jailed.civic.recentRepercussions;
+  assert.ok(prisonReaction.delta >= -25 && prisonReaction.delta <= -20);
+  assert.equal(jailed.campaignEnd, undefined);
+});
+
+test('a private case produces no public impact before its disclosure and reports only the known period', async () => {
+  const state = campaign();
+  const opened = await apply(state, 'justice.open', {
+    target: 'jugador', nature: 'infundada', severity: '85', public: 'reservado', dating: 'aproximada',
+  });
+  const row = caseFor(opened, state.constitution.playerPersonId);
+  const id = `noticia-${row.id}-apertura`;
+  assert.ok(!opened.newsFeed.some(item => item.id === id));
+  assert.equal(opened.leader.popularity, state.leader.popularity);
+  const next = { ...acknowledge(opened), currentDate: addDays(opened.currentDate, 4) };
+  const disclosed = await apply(next, 'justice.disclose', { case: row.id });
+  const story = disclosed.newsFeed.find(item => item.id === id);
+  assert.equal(story?.date, next.currentDate);
+  assert.deepEqual(story.revelation, { date: next.currentDate, period: { from: opened.currentDate.slice(0, 7), approximate: true } });
+  assert.equal(disclosed.newsFeed.filter(item => item.id === id).length, 1);
+  assert.equal((await execute(disclosed, 'justice.disclose', { case: row.id })).status, 'unavailable');
 });
 
 test('a prison sentence for a documented player action ends the campaign on effective admission', async () => {
@@ -199,6 +268,11 @@ test('a regional incident publishes its actual impact and enables the normal eme
   assert.equal((await execute(incident, 'interior.emergency', { region })).status, 'unavailable');
   const coordinated = await apply(incident, 'interior.emergency', { action: 'declarar' });
   assert.equal(activeEmergency(coordinated)?.incidentId, incident.interior!.incident!.id);
+  const extended = extendEmergency(coordinated);
+  const extension = extended.newsFeed.find(item => item.id.startsWith('interior-prorroga-'));
+  assert.equal(extension?.date, coordinated.currentDate);
+  assert.ok(extension?.summary.includes(activeEmergency(extended)!.endsOn));
+  assert.equal(extendEmergency(extended), extended);
   const tightened = await apply(coordinated, 'economy.supply', { resource: 'gas', coverage: '0' });
   assert.equal(tightened.territorialEconomy!.resources!.conditions.imports.gas, 0);
   assert.equal(initial.territorialEconomy!.resources!.conditions.imports.gas, undefined);

@@ -2,10 +2,11 @@ import { addDays, formatCalendarDateShort } from '../../calendar';
 import { addNews, nationalNews, newsOutlet } from '../../news';
 import { canActPublicly } from '../../constitution/rules';
 import { organizationById } from '../../organizations';
-import { scheduleRepercussion } from '../../repercussions';
-import type { GameState, NewsReference, PoliticalContact, ScheduledEvent } from '../../types';
+import { applyImmediateRepercussion, scheduleRepercussion } from '../../repercussions';
+import type { GameState, NewsReference, PoliticalContact, ScheduledEvent, SimulatedNewsEvent } from '../../types';
 import { knownAppointmentControversy } from './memory';
 import { judicialDraw } from './origins';
+import { judicialPoliticalImpact, type JudicialPoliticalStage } from './politicalImpact';
 import { judicialPublicOutcomes, type JudicialCase } from './types';
 
 interface CaseSubject { id: string; personId: string }
@@ -38,15 +39,19 @@ interface JudicialCoverage {
   governmentDelta?: number;
   attention?: number;
   outlet?: string;
+  politicalStage?: JudicialPoliticalStage;
+  revelation?: SimulatedNewsEvent['revelation'];
 }
 
 function publishJudicialStage(state: GameState, subject: CaseSubject, stage: string, headline: string, summary: string,
-  options: JudicialCoverage) {
+  options: JudicialCoverage, row?: JudicialCase) {
   const id = `noticia-${subject.id}-${stage}`;
   const references = caseReferences(subject);
   const story = nationalNews(state, { id, category: 'seguridad', headline, summary, references,
     sourceOrganizationId: options.outlet,
-    priority: options.critical ? 'alta' : undefined, historical: options.historical });
+    priority: options.critical ? 'alta' : undefined, historical: options.historical, revelation: options.revelation });
+  const impact = row && options.politicalStage && judicialPoliticalImpact(state, row, options.politicalStage);
+  if (impact) return applyImmediateRepercussion(state, { story, ...impact });
   const next = addNews(state, [story]);
   if (next === state || !options.governmentDelta || state.politics.playerRole !== 'gobierno') return next;
   return scheduleRepercussion(next, { id, relatedNewsId: id, title: headline, kind: 'escandalo', references,
@@ -57,7 +62,7 @@ function publishJudicialStage(state: GameState, subject: CaseSubject, stage: str
 export function reportJudicialStage(state: GameState, row: JudicialCase, stage: string, headline: string, summary: string,
   options: JudicialCoverage = {}) {
   if (!row.publicOn) return state;
-  return publishJudicialStage(state, caseSubject(row), stage, headline, summary, { ...options, outlet: options.outlet ?? row.pressSourceId });
+  return publishJudicialStage(state, caseSubject(row), stage, headline, summary, { ...options, outlet: options.outlet ?? row.pressSourceId }, row);
 }
 
 export function pressDiscoversCase(state: GameState, row: JudicialCase) {

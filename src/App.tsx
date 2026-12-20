@@ -887,6 +887,7 @@ export default function App() {
   };
   const businessNavigation: BusinessNavigation = {
     reference: handleNewsReference,
+    openNews: handleOpenNews,
     meet: handleMeet,
     candidate: handlePickCandidate,
     update: change => {

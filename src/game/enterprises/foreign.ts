@@ -17,7 +17,7 @@ import { emptyHistory, openingBalance } from './accounts';
 import { makeCompanyDirector } from './initialize';
 import { reservedNames, returnCompanyBalance } from './lifecycle';
 import { businessSeat } from './profile';
-import { announceCompanyChange, targetReferences } from './publicity';
+import { announceCompanyChange, companyChangeNewsId, targetReferences } from './publicity';
 import { companyDirector, companyFigures, underPublicControl } from './queries';
 import { BUSINESS_RULES as rules, privateFramework } from './rules';
 import { capacityForCompanies, companyLimits, expand } from './shares';
@@ -110,8 +110,8 @@ export function considerEntry(state:GameState) {
 function report(state:GameState,c:Company,title:string,detail:string,effect:number) {
   c.events=[...c.events,{date:state.currentDate,label:title}];
   const headline = c.name+' · '+title;
-  const next=announceCompanyChange(state,c,headline,detail,Math.abs(effect)>=1);
-  const id='news-empresa-'+c.id+'-'+state.currentDate+'-'+c.status;
+  const id=companyChangeNewsId(c,state.currentDate,c.establishment!.stage);
+  const next=announceCompanyChange(state,c,headline,detail,Math.abs(effect)>=1,id);
   const director=companyDirector(state,c);
   return scheduleRepercussion(next,{id,kind:'economia',title:headline,references:targetReferences(state,{companyId:c.id}),relatedNewsId:id,
     publicity:{id,value:Math.round(effect*2)/10,days:30},

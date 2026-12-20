@@ -1,11 +1,12 @@
 import { personalPriority } from './characters';
+import { daysBetween, formatCalendarDateShort } from './calendar';
 import { CIVIC_ISSUES, ISSUES, LAW_BY_ID, lawIssueWeights } from './civicData';
 import { organizationById, organizationsWithVoice } from './organizations';
 import { corruptionIndex } from './integrity';
 import { ideologyMean } from './ideology';
 import { issueBaseline, issueContextPressure } from './issues';
 import { appliedManagementIssue, managementIssueExplanation, managementIssueGoal, managementPopularity, managementRelationship } from './management/influence';
-import { clamp, currentValue, lawTitle, policyDirection, policyIntensity, round1, sum } from './policies';
+import { clamp, currentValue, lawTitle, policyDirection, policyIntensity, round1, signedPoints, sum } from './policies';
 import type { BillText, CivicIssue, CivicState, GameState, IssueChange, OpinionModifier, PoliticalContact, PoliticalSystemState } from './types';
 
 export interface Explanation {
@@ -268,7 +269,18 @@ export function issueManagementScore(civic: CivicState): number {
   return weights ? total / weights : 50;
 }
 
-export function popularityExplanation(context: CivicContext): Explanation {
+export function fadingModifierValue(modifier: OpinionModifier, date: string) {
+  const { fadesFrom, expiresOn, value } = modifier;
+  if (!fadesFrom || !expiresOn) return value;
+  const duration = daysBetween(fadesFrom, expiresOn);
+  return duration > 0 ? value * clamp(daysBetween(date, expiresOn) / duration, 0, 1) : 0;
+}
+
+export function fadingPopularity(civic: CivicState, date: string) {
+  return round1(sum(civic.president.modifiers.filter(row => row.fadesFrom).map(row => round1(fadingModifierValue(row, date)))));
+}
+
+export function popularityExplanation(context: CivicContext, includeFading = true): Explanation {
   const { performance, president } = context.civic;
   const citizen = clamp(51 + (performance.stability - 70) * .4 + (performance.gdpGrowth - 2) * 2.4 + (3.5 - performance.inflation) * 2.2);
   let total = 0;
@@ -278,14 +290,20 @@ export function popularityExplanation(context: CivicContext): Explanation {
     total += groupExplanation(context, g.id).value * weight;
     weights += weight;
   }
-  return explainTotal([
+  const base = explainTotal([
     { id: 'ciudadanos', label: 'Situación económica y estabilidad · 40 %', value: round1(citizen * .4), detail: 'Responde a los precios, el crecimiento y la estabilidad.' },
     { id: 'organizaciones', label: 'Personalidades y organizaciones · 35 %', value: round1((weights ? total / weights : 50) * .35), detail: 'Cada organización pesa según su audiencia, implantación e influencia.' },
     { id: 'inquietudes', label: 'Gestión de las inquietudes sociales · 25 %', value: round1(issueManagementScore(context.civic) * .25), detail: 'La satisfacción en los asuntos de mayor preocupación pesa más. La gestión sostenida tiene su propio desglose.' },
     { id: 'corrupcion', label: 'Corrupción percibida del Gobierno', value: -round1(Math.max(0, corruptionIndex(context.civic) - 25) * .32) },
     ...managementPopularity(context),
-    ...president.modifiers.filter(m => !m.expiresOn || !context.currentDate || m.expiresOn > context.currentDate),
+    ...president.modifiers.filter(m => !m.fadesFrom && (!m.expiresOn || !context.currentDate || m.expiresOn > context.currentDate)),
   ]);
+  if (!includeFading) return base;
+  const fading = president.modifiers.filter(m => m.fadesFrom && (!m.expiresOn || !context.currentDate || m.expiresOn > context.currentDate))
+    .map(m => ({ ...m, value: context.currentDate ? fadingModifierValue(m, context.currentDate) : m.value,
+      detail: m.expiresOn ? `Huella inicial de ${signedPoints(m.value)} pp. Se atenúa cada día hasta el ${formatCalendarDateShort(m.expiresOn)}.` : m.detail }));
+  if (!fading.length) return base;
+  return explainTotal([...base.modifiers.map(row => row.id === 'limite' ? { ...row, id: 'limite-base', label: 'Límite antes del efecto temporal' } : row), ...fading]);
 }
 
 export function votePreference(context: CivicContext, contact: PoliticalContact, text: BillText): Explanation {

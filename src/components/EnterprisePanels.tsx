@@ -6,6 +6,7 @@ import { ACTIVITIES, ACTIVITY_BY_ID, SECTOR_LABELS } from '../game/economy/activ
 import { cancelBusinessMeasure, evaluateBusinessIntervention, INSTRUMENT_LABELS } from '../game/enterprises/interventions';
 import { activeMeasure } from '../game/enterprises/investment';
 import { RELIEF_LAW } from '../game/enterprises/model';
+import { businessMeasureNewsId } from '../game/enterprises/publicity';
 import { businessTerritory, companyDirector, companyFigures, companyPost, companyPresence, featuredCompanies, isFeatured, ownershipLabel, underPublicControl } from '../game/enterprises/queries';
 import { privateFramework, targetKey } from '../game/enterprises/rules';
 import { BUSINESS_DIRECTIONS, type BusinessDirection, type BusinessHistory, type BusinessInstrument, type BusinessRequest, type BusinessTarget, type Company } from '../game/enterprises/types';
@@ -27,6 +28,7 @@ export interface BusinessNavigation {
   intervene: (request: BusinessRequest, ministry?: MinistryId) => boolean;
   update: (change: (state: GameState) => GameState) => void;
   works: (assetId?: string, activityId?: string, regionId?: string, companyId?: string) => void;
+  openNews: (id: string) => void;
 }
 
 const STATUS = { activa: 'Activa', 'en dificultades': 'En dificultades', agregada: 'Actividad agregada', cerrada: 'Cerrada' } as const;
@@ -234,6 +236,8 @@ function BusinessInterventions({ state, target, navigation, company, ministry }:
       {[...programs].reverse().map(program => <li className="space-y-1 py-2" key={program.id}><strong className="text-sm">{program.label}</strong>
         <div className="civic-muted">{formatCalendarDateShort(program.date)} · {program.expires ? label(program) : 'Ejecutada'}
           {program.paid > 0 && ` · ${millions(program.paid)} comprometidos`}{program.delivered ? ` · ${millions(program.delivered)} ejecutados` : ''}</div>
+        {state.newsFeed.some(item => item.id === businessMeasureNewsId(program.id)) &&
+          <button type="button" className="civic-link mr-3" onClick={() => navigation.openNews(businessMeasureNewsId(program.id))}>Ver en la crónica</button>}
         {program.expires && activeMeasure(program, state.currentDate) && (program.remaining > 0 || program.instrument === 'exencion') && canTakeDirectExecutiveDecision(state) &&
           <button type="button" className="civic-link" onClick={() => navigation.update(current => cancelBusinessMeasure(current, program.id))}>Cancelar programa</button>}</li>)}
     </ul></section>}

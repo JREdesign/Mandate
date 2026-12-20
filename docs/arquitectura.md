@@ -218,3 +218,7 @@ npm run build
 ### Extensión de la gestión territorial
 
 Cada cartera especializada expone sus partidas administrativas en `MinistryPlan.serviceLines`. El registro territorial selecciona las compatibles y reutiliza presupuesto, liquidación, evaluación y atribución; no se añade una contabilidad ni un motor de refuerzos por cartera. Los adaptadores de necesidad, medida y efectos deben acompañar la implementación del servicio. [Contrato D-164](gestion-territorial.md#incorporar-una-nueva-cartera-o-servicio).
+
+## Cobertura informativa y repercusiones directas
+
+Justicia evalúa sentencias y cuantifica el impacto en módulos separados. La publicación y el impacto inmediato reutilizan el registro común de noticias y modificadores presidenciales: un identificador de noticia estable, referencia de expediente, fecha inicial de atenuación y caducidad; sin escaneo de noticias históricas ni motor paralelo. La fecha de publicación y el momento de la repercusión son independientes cuando ya existe un plazo político propio. Debug prepara actuaciones mediante registros de campaña que el evaluador ordinario verifica; la compilación pública sigue sin depender de sus escenarios específicos.

@@ -224,7 +224,7 @@ test('day, week and month advances keep every due reaction and its original time
   }
 });
 
-test('private meetings are neutral and a public corruption complaint is delayed and linked', () => {
+test('private meetings are neutral and a public complaint precedes its linked political reaction', () => {
   const state = start();
   const audience = holdMeeting(state, 'social-trabajo', 'escuchar');
   const heard = advanceRealTimeMinutes(audience, 12 * 60).nextState;
@@ -238,16 +238,22 @@ test('private meetings are neutral and a public corruption complaint is delayed 
     .find(candidate => candidate.civic.pendingRepercussions.some(item => item.scandal))!;
   assert.ok(attempt);
   assert.equal(attempt.leader.popularity, proposed.leader.popularity);
-  assert.deepEqual(attempt.newsFeed, proposed.newsFeed);
   const pending = attempt.civic.pendingRepercussions.find(item => item.scandal)!;
+  const published = attempt.newsFeed.find(item => item.id === pending.relatedNewsId)!;
+  assert.ok(published.headline.includes('intento de soborno'));
+  assert.equal(published.date, attempt.currentDate);
+  assert.equal(published.reaction, undefined);
+  assert.deepEqual(attempt.newsFeed.filter(item => item.id !== published.id), proposed.newsFeed);
   assert.ok(judicialNoticePending(attempt));
   const acknowledged = attempt.dueEventsToday.reduce((current, notice) => acknowledgeJudicialNotice(current, notice.id), attempt);
   const after = advanceRealTimeMinutes(acknowledged, minutesUntil(acknowledged, pending)).nextState;
   assert.equal(after.civic.corruption.incidents.filter(incident => incident.id === pending.id).length, 1);
   const complaint = after.newsFeed.find(item => item.id === after.civic.recentRepercussions[0].newsId)!;
   assert.ok(complaint.headline.includes('intento de soborno'));
-  assert.equal(complaint.popularityChange, round1(after.leader.popularity - proposed.leader.popularity));
-  assert.ok(complaint.popularityChange! < 0);
+  assert.equal(complaint.id, published.id);
+  assert.equal(after.newsFeed.filter(item => item.id === complaint.id).length, 1);
+  assert.equal(complaint.reaction?.popularityChange, round1(after.leader.popularity - proposed.leader.popularity));
+  assert.ok(complaint.reaction!.popularityChange! < 0);
   assert.deepEqual(newsReferenceDestination(after, { kind: 'person', id }), { contactId: id });
 });
 

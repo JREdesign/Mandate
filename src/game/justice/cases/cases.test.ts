@@ -131,17 +131,22 @@ test('an unfounded public accusation can affect opinion before exoneration witho
   assert.ok(judicialNoticePending(filed));
   assert.ok(!filed.civic.pendingRepercussions.length);
   const press = walk(filed, next => !!first(next).publicOn, 18);
-  const reaction = press.civic.pendingRepercussions.find(item => item.id === `noticia-caso-${id}-apertura`)!;
-  assert.ok(reaction.changes![0].satisfaction < 0);
-  const covered = resolveRepercussions({ ...press, currentDate: reaction.date, minutesOfDay: reaction.minute }).state;
-  assert.ok(covered.newsFeed.find(item => item.id === reaction.relatedNewsId)?.reaction);
+  const reaction = press.civic.recentRepercussions.find(item => item.id === `noticia-caso-${id}-apertura`)!
+  assert.ok(reaction.delta >= -5 && reaction.delta <= -3);
+  const covered = resolveRepercussions(press).state;
+  assert.equal(covered.newsFeed.find(item => item.id === reaction.newsId)?.popularityChange, reaction.delta);
+  assert.equal(covered.leader.popularity, press.leader.popularity);
   assert.deepEqual(covered.civic.corruption, state.civic.corruption);
   const closed = walk(covered, next => !!first(next).verdict);
   assert.equal(first(closed).lead.occurred, false);
   assert.equal(first(closed).accusationOn, undefined);
   assert.equal(first(closed).detention, undefined);
   assert.deepEqual(first(closed).verdict, { kind: 'libertad', reason: 'exoneracion', date: closed.currentDate });
-  assert.ok(closed.civic.pendingRepercussions.some(item => item.id === `noticia-caso-${id}-sentencia` && item.changes![0].satisfaction > 0));
+  const verdictNews = closed.newsFeed.find(item => item.id === `noticia-caso-${id}-sentencia`);
+  assert.match(verdictNews!.headline, /absuelve/);
+  const penalty = closed.civic.president.modifiers.find(item => item.id === reaction.id);
+  assert.ok(penalty?.expiresOn && penalty.expiresOn <= closed.currentDate);
+  assert.equal(closed.civic.recentRepercussions.some(item => item.id === verdictNews!.id), false);
   assert.equal(closed.campaignEnd, undefined);
   assert.equal(knownAppointmentControversy(closed, player), undefined);
   const archive = expireTemporaryRecords({ ...closed, currentDate: addMonths(closed.currentDate, 40) });

@@ -56,6 +56,10 @@ export function expireTemporaryRecords(state: GameState): GameState {
   for (const term of state.constitution.pastHeadsOfState) historyReferences.add(term.personId);
   for (const term of state.constitution.governmentTerms) historyReferences.add(term.personId);
   for (const record of state.constitution.history) historyReferences.add(record.authorId);
+  const retainedConducts = new Set(state.judicialCases?.flatMap(row => {
+    const conduct = row.lead.conduct;
+    return !row.verdict && conduct ? [conduct.kind === 'actuacion' ? conduct.eventId : conduct.meetingId] : [];
+  }));
   const savedAgenda = new Map(state.agenda.map(event => [event.id, event]));
   const agenda: ScheduledEvent[] = [];
   for (const event of state.agenda) {
@@ -68,7 +72,7 @@ export function expireTemporaryRecords(state: GameState): GameState {
       if (!canAttendAppointment(state, event, contactById.get(event.meeting.personId)) || missedOffer || superseded) updated = { ...event, status: 'cancelled', closedOn: currentDate };
     }
     if (!['completed', 'cancelled'].includes(updated.status) || (updated.closedOn ?? updated.date) >= cutoff ||
-      updated.kind === 'elecciones' || updated.linkedEntityId === 'mocion-censura') {
+      updated.kind === 'elecciones' || updated.linkedEntityId === 'mocion-censura' || retainedConducts.has(updated.id)) {
       agenda.push(updated);
       if (updated.meeting) historyReferences.add(updated.meeting.personId);
     }
@@ -98,7 +102,8 @@ export function expireTemporaryRecords(state: GameState): GameState {
   const contacts = civic.contacts.filter(person => !person.retiredOn || person.retiredOn >= cutoff
     || historyReferences.has(person.id) || !!person.familyRole || !!person.foreignOffice || !!partyMembership(person)).map(person => ({
     ...person, modifiers: person.modifiers.filter(unexpired), interactions: person.interactions
-      .filter(entry => entry.date >= cutoff).map(entry => entry.meetingId && !agendaById.has(entry.meetingId) ? { ...entry, meetingId: undefined } : entry),
+      .filter(entry => entry.date >= cutoff || entry.meetingId && retainedConducts.has(entry.meetingId))
+      .map(entry => entry.meetingId && !agendaById.has(entry.meetingId) ? { ...entry, meetingId: undefined } : entry),
     lastMeeting: person.lastMeeting && person.lastMeeting.date >= cutoff ? person.lastMeeting : undefined,
     dismissal: person.dismissal && person.dismissal.date >= cutoff ? person.dismissal : undefined,
   }));

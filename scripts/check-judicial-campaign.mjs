@@ -4,6 +4,7 @@ import { beginAppointment, finishAppointment, isAvailablePerson, nextAppointment
 import { addMonths } from '../src/game/calendar.ts';
 import { acknowledgeJudicialNotice, activeJudicialCase, currentCustody, pendingFine } from '../src/game/justice/cases/queries.ts';
 import { justiceCut } from '../src/game/justice/model.ts';
+import { JUDICIAL_FINES, ledgerToUSD } from '../src/game/finance/catalog.ts';
 import { acknowledgeVote, castPlenaryVote } from '../src/game/legislation.ts';
 import { simulateSingleDayStep } from '../src/game/simulation.ts';
 import { createInitialGameState } from '../src/game/worldData.ts';
@@ -45,12 +46,27 @@ function report() {
   const cut = justiceCut(state);
   assert.ok(cut && cut.prisoners >= rows.filter(currentCustody).length);
   assert.ok(state.justice.monthly.length <= 24 && state.justice.annual.length <= 30);
-  assert.ok(!state.finance.entries.some(entry => rows.some(row => row.id === entry.ref && row.verdict?.kind === 'multa')));
+  const receipts = new Map();
+  for (const entry of state.finance.entries.filter(entry => entry.item === JUDICIAL_FINES)) {
+    assert.ok(entry.cash > 0 && !receipts.has(entry.ref), 'Cobro judicial duplicado o con importe inválido');
+    receipts.set(entry.ref, entry);
+  }
+  for (const row of rows.filter(row => row.verdict?.kind === 'multa')) {
+    const entry = receipts.get(row.id);
+    assert.ok(row.verdict.outstandingUSD >= 0 && row.verdict.outstandingUSD <= row.verdict.amountUSD);
+    if (entry) {
+      assert.equal(entry.entity, row.lead.personId);
+      assert.equal(ledgerToUSD(entry.cash), row.verdict.amountUSD - row.verdict.outstandingUSD);
+    }
+  }
+  assert.equal(new Set(state.newsFeed.map(item => item.id)).size, state.newsFeed.length, 'Noticia duplicada');
+  assert.ok(state.leader.popularity >= 0 && state.leader.popularity <= 100);
   console.log(JSON.stringify({ seed, date: state.currentDate, opened: records.length, verdicts,
     firstCase: records[0]?.openedOn, yearsWithoutCases, openAtPeak, retainedAtPeak, retained: rows.length,
     activePeople: state.civic.contacts.filter(isAvailablePerson).length, archivedPeople: state.civic.contacts.filter(person => person.retiredOn).length,
     pendingFines: rows.filter(row => pendingFine(row) > 0).length, exits: records.filter(row => !!row.returnOutcome).length,
     caseBytes: Buffer.byteLength(JSON.stringify(rows)), saveBytes: Buffer.byteLength(save), notices,
+    retainedFineReceipts: receipts.size, retainedNews: state.newsFeed.length, popularity: state.leader.popularity,
     campaignEnd: state.campaignEnd?.cause, seconds: Math.round((performance.now() - startedAt) / 1000) }));
 }
 

@@ -74,7 +74,7 @@ Pasaron TypeScript, la compilación y las 298 pruebas del motor, incluidas las s
 
 ## Herramientas de prueba dentro de la partida
 
-Sobre `faeece7`, D-171 y D-172 incorporan la ventana **Debug** junto a Noticias, con herramientas para Justicia, patrimonio, Hacienda, economía, política, sociedad, Interior, obras, territorio, empresas y calendario. Cada actuación prepara las fuentes de verdad de la campaña y utiliza sus procedimientos de aplicación. El diagnóstico se ejecuta bajo demanda. Consultar [comandos, cobertura, validación y retirada](debug.md).
+Sobre `faeece7`, D-175 y D-176 incorporan la ventana **Debug** junto a Noticias, con herramientas para Justicia, patrimonio, Hacienda, economía, política, sociedad, Interior, obras, territorio, empresas y calendario. Cada actuación prepara las fuentes de verdad de la campaña y utiliza sus procedimientos de aplicación. El diagnóstico se ejecuta bajo demanda. Consultar [comandos, cobertura, validación y retirada](debug.md).
 
 ## Próximas etapas — Dimensión personal del poder
 
@@ -91,3 +91,11 @@ D-171 a D-174 consolidan posición económica visible en cinco niveles, codicia 
 ## Al abrir una nueva conversación
 
 Leer este archivo desde el repositorio y revisar la rama main y sus últimos commits, reconstruir el estado desde los documentos y continuar el trabajo según la petición de Jorge. Actualizar el handoff con el resultado real de Codex y las nuevas decisiones cuando se autorice; no dar por hecho que la tarea descrita aquí sigue pendiente. Este documento no autoriza por sí mismo la implementación de tareas ni sustituye las decisiones vigentes.
+
+## Consolidación judicial e informativa — 20 de diciembre de 2026
+
+El alcance de D-177/D-178 incluye repercusiones judiciales directas y temporales, cobertura independiente de magnitud política, multa económica grave excepcional bajo el marco permitido y escenarios judiciales en Debug. No se adelantan corrupción, propiedades, inteligencia ni reforma de mensajes. Codex comparó exactamente cuatro escenarios legislativos y constitucionales antes/después en su ensayo de motor: aprobación y rechazo de ley ordinaria y de reforma constitucional. La comparación se ejecutó de nuevo al terminar las correcciones y volvió a coincidir exactamente en los cuatro casos, incluidos plazos, modificadores y evolución durante los 14 días posteriores. La comprobación de Mercadona figura en [Empresas](empresas.md#cobertura-de-operaciones-ejecutadas). Pasaron TypeScript, las compilaciones pública e interna y las 313 pruebas. La compilación pública no contiene los recursos del módulo Debug. A 1366 × 768 y 1920 × 1080 se comprobaron en Chromium el titular único de nacionalización desde Debug, su enlace, el asiento de Hacienda y la apertura pública de un expediente presidencial realmente cometido en un escenario de prueba.
+
+En un ensayo controlado con semilla 42 y gravedad 0,95, la apertura pública cambió la popularidad del 54 al 49,3 %; tras un día (49,4 %) los nuevos indicios la redujeron al 44,7 %, y la multa grave la situó en el 26,1 % (−18,6 pp en la sentencia). La regresión automatizada verifica también la pena de prisión alternativa, la ausencia de final hasta el ingreso efectivo, los límites del efecto favorable, la revelación tardía y la atenuación de la huella a 30, 180, 365 y 730 días.
+
+Las dos campañas llegaron a los cortes de 5, 10 y 30 años. A 1/1/2057 la semilla 42 registró 98 casos y un guardado de 2.921.839 bytes; la 731, 134 casos y 2.928.159 bytes. Se comprobaron conciliación de multas conservadas, retención, guardado recuperable y ausencia de identificadores de noticia duplicados en los cortes. Los 327 y 306 segundos son tiempos con otros procesos de verificación en paralelo, no un benchmark aislado. No se verificaron visualmente todos los recorridos ni el plazo informativo de todas las categorías durante 30 años.

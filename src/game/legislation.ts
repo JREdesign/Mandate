@@ -2,7 +2,7 @@ import { addDays, daysBetween, formatCalendarDateShort } from './calendar';
 import { randomDraw } from './characters';
 import { ISSUES, LAW_BY_ID, lawIssueWeights } from './civicData';
 import { organizationById, organizationsFor, type SocialGroup } from './organizations';
-import { applyIssueChanges, electoratePolicySignal, evolvePublicOpinion, explainTotal, organizationOpinions, policyPreference, popularityExplanation, positionExplanation, socialPosition, votePreference } from './opinions';
+import { applyIssueChanges, electoratePolicySignal, evolvePublicOpinion, explainTotal, fadingPopularity, organizationOpinions, policyPreference, popularityExplanation, positionExplanation, socialPosition, votePreference } from './opinions';
 import { billAxis, changedProvisions, clamp, currentProvisions, currentValue, lawTitle, policyChange, policyIntensity, round1, round3, taxActive, taxProposal, validProvisions, validValue } from './policies';
 import { getGovernmentMajorityStatus, normalizePartyShares } from './politics';
 import { advancePersonnel } from './personnel';
@@ -381,16 +381,18 @@ export function acknowledgeVote(state: GameState, billId: string): GameState {
     dueEventsToday: state.dueEventsToday.filter(e => e.linkedEntityId !== billId) };
 }
 
-export function governmentOpinionStep(state: GameState, corruption = corruptionIndex(state.civic)) {
-  const target = popularityExplanation(state).value;
-  const popularity = state.leader.popularity;
+export function governmentOpinionStep(state: GameState, corruption = corruptionIndex(state.civic),
+  previousFading = fadingPopularity(state.civic, state.currentDate)) {
+  const fading = fadingPopularity(state.civic, state.currentDate);
+  const target = popularityExplanation(state, false).value;
+  const popularity = previousFading ? clamp(round1(state.leader.popularity - previousFading)) : state.leader.popularity;
   const change = (target - popularity) * .08;
   const pollShift = change * .09 - Math.max(0, corruption - 30) * .0018;
   const { parties, rulingPartyId } = state.politics;
   const updatedParties = normalizePartyShares(parties.map(party => ({
     ...party, pollingShare: Math.max(.1, party.pollingShare + (party.id === rulingPartyId ? pollShift : -pollShift / (parties.length - 1))),
   })));
-  return { target, popularity: round1(clamp(popularity + change)), parties: updatedParties };
+  return { target: round1(clamp(target + fading)), popularity: round1(clamp(popularity + change + fading)), parties: updatedParties };
 }
 
 export function organizationReaction(state: GameState, civic: CivicState, group: SocialGroup, opinion: number) {
@@ -417,6 +419,7 @@ export function organizationReaction(state: GameState, civic: CivicState, group:
 
 /** Every way of advancing time goes through the same daily pipeline. */
 export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[], geography?: TransportGeography) {
+  const previousFading = fadingPopularity(state.civic, addDays(state.currentDate, -1));
   let next = reconcileOrdinaryBills(reconcileReforms(endEmergency(state, false)));
   const news: SimulatedNewsEvent[] = [];
   const implemented = advancePolicyExecution(next);
@@ -507,7 +510,7 @@ export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[], 
   next = { ...next, civic: { ...opinion.civic, opinionWeek: weekly ? snapshot : civic.opinionWeek } };
   const trend = opinionNews(next, weekly ? civic.opinionWeek : civic, weekly);
   if (trend) news.push(trend);
-  const { popularity, parties } = governmentOpinionStep(next, corruptionIndex(civic));
+  const { popularity, parties } = governmentOpinionStep(next, corruptionIndex(civic), previousFading);
   next = { ...next, leader: { ...next.leader, popularity }, politics: { ...next.politics, parties } };
   const works = reportConstructionMilestones(next, priorConstruction, geography);
   return { state: works.state, news: [...news, ...works.news] };
