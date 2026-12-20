@@ -1,9 +1,10 @@
 import { addDays, formatCalendarDateShort } from '../../calendar';
 import { addNews, nationalNews, newsOutlet } from '../../news';
+import { queueCriticalNotice } from '../../interruptions';
 import { canActPublicly } from '../../constitution/rules';
 import { organizationById } from '../../organizations';
 import { applyImmediateRepercussion, scheduleRepercussion } from '../../repercussions';
-import type { GameState, NewsReference, PoliticalContact, ScheduledEvent, SimulatedNewsEvent } from '../../types';
+import type { GameState, NewsReference, PoliticalContact, SimulatedNewsEvent } from '../../types';
 import { knownAppointmentControversy } from './memory';
 import { judicialDraw } from './origins';
 import { judicialPoliticalImpact, type JudicialPoliticalStage } from './politicalImpact';
@@ -23,10 +24,8 @@ function sendJudicialNotice(state: GameState, subject: CaseSubject, stage: strin
   const message = { id, senderId: sender, topic: 'Justicia', date: state.currentDate, title, body, references: caseReferences(subject) };
   const next = state.civic.messages.some(item => item.id === id) ? state : { ...state,
     civic: { ...state.civic, messages: [message, ...state.civic.messages] } };
-  if (!pause || next.agenda.some(event => event.id === id)) return next;
-  const notice: ScheduledEvent = { id, title, kind: 'evento', judicialCaseId: subject.id, linkedEntityId: subject.id, notes: body,
-    date: state.currentDate, pauseOnReach: true, status: 'completed', closedOn: state.currentDate };
-  return { ...next, agenda: [...next.agenda, notice], dueEventsToday: [...next.dueEventsToday, notice], stoppedEarlyForEvent: true };
+  return pause ? queueCriticalNotice(next, { id, title, judicialCaseId: subject.id, linkedEntityId: subject.id, notes: body },
+    { kind: 'judicial-case', id: subject.id }) : next;
 }
 
 export function notifyJudicial(state: GameState, row: JudicialCase, stage: string, title: string, body: string, pause: boolean, senderId?: string) {

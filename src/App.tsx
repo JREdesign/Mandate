@@ -28,10 +28,11 @@ import { parliamentaryMatters } from './game/parliament';
 import type { ReformDraft } from './game/constitution/model';
 import { appointInterimStateHolder, confirmInterimGovernment } from './game/constitution/transitions';
 import { changeGovernmentPact, dissolveParliament } from './game/governance';
-import { acceptCounterOffer, acceptMessageInvitation, activeAppointment, beginAppointment, cancelAppointment, canRequestAppointmentWith, finishAppointment, nextAppointment, requestAppointment } from './game/appointments';
+import { acceptCounterOffer, acceptMessageInvitation, activeAppointment, appointmentAvailableOn, beginAppointment, cancelAppointment, canRequestAppointmentWith, finishAppointment, firstMeetingSlot, nextAppointment, requestAppointment } from './game/appointments';
 import { archivedJudicialCase } from './game/justice/cases/memory';
-import { acknowledgeJudicialNotice, knownJudicialCase } from './game/justice/cases/queries';
-import { JudicialCampaignEnd, JudicialCaseWindow, JudicialPauseNotice, type JudicialNavigation } from './components/JudicialCases';
+import { knownJudicialCase } from './game/justice/cases/queries';
+import { acknowledgeCriticalNotice, isCriticalNotice, pendingCriticalNotice } from './game/interruptions';
+import { CriticalPauseNotice, JudicialCampaignEnd, JudicialCaseWindow, type JudicialNavigation } from './components/JudicialCases';
 import { appointmentPost, dismissContact } from './game/personnel';
 import { enactBusinessIntervention } from './game/enterprises/interventions';
 import { featuredCompanies } from './game/enterprises/queries';
@@ -276,17 +277,17 @@ export default function App() {
 
   // Continuous Real-Time Clock & Animated Fast-Forward Loop
   const inPlenary = plenaryOpen(gameState);
-  const judicialNotice = !gameState.campaignEnd && gameState.dueEventsToday.find(event => event.judicialCaseId && event.pauseOnReach);
+  const criticalNotice = pendingCriticalNotice(gameState);
   const simPausedByModal =
     gameState.phase !== 'playing' || !!audience || !!personSelection || (calendarOpen && !!agendaDraft) || !!breakParty || !!territorialFocus
-    || inPlenary || !!gameState.campaignEnd || !!judicialNotice || !!judicialFocus;
+    || inPlenary || !!gameState.campaignEnd || !!criticalNotice || !!judicialFocus;
 
   useEffect(() => {
-    if (gameState.campaignEnd || judicialNotice) {
+    if (gameState.campaignEnd || criticalNotice) {
       setFastForward(null);
       setSimSpeed(0);
     }
-  }, [gameState.campaignEnd, judicialNotice]);
+  }, [gameState.campaignEnd, criticalNotice]);
 
   useEffect(() => {
     if (simPausedByModal) return;
@@ -366,7 +367,7 @@ export default function App() {
     setNewsOpen(false);
     setLatestBreakingEvent(null);
     setFastForward(null);
-    setSimSpeed(plenaryOpen(savedCampaign) ? 0 : 1);
+    setSimSpeed(plenaryOpen(savedCampaign) || pendingCriticalNotice(savedCampaign) || savedCampaign.campaignEnd ? 0 : 1);
     setActiveMenu(null);
     setOpenWindow(null);
   }, [savedCampaign, closeCalendar]);
@@ -496,9 +497,12 @@ export default function App() {
     const person = gameState.civic.contacts.find(item => item.id === personId);
     if (!canRequestAppointmentWith(gameState, person)) return;
     const appointment = existing?.meeting;
+    if (appointment?.extraordinary) return;
+    const availableOn = appointmentAvailableOn(gameState, person);
+    const preferred = slot ?? (existing && appointment ? { date: existing.date, slot: appointment.slot } : undefined);
     setAgendaDraft({
       personId, target: target ?? appointment?.target, replacesId: existing?.id, visibility: person.custodyCaseId ? 'discreta' : appointment?.visibility,
-      preferredSlot: slot ?? (existing && appointment ? { date: existing.date, slot: appointment.slot } : undefined),
+      preferredSlot: (preferred?.date ?? gameState.currentDate) < availableOn ? firstMeetingSlot(gameState, availableOn, existing?.id, person) : preferred,
     });
     setPersonSelection(undefined);
     setAudienceId(null);
@@ -553,7 +557,7 @@ export default function App() {
     setJudicialFocus(id);
   }, []);
 
-  const acknowledgeJudicial = (id: string) => setGameState(previous => acknowledgeJudicialNotice(previous, id));
+  const acknowledgeCritical = (id: string) => setGameState(previous => acknowledgeCriticalNotice(previous, id));
 
   const judicialNavigation: JudicialNavigation = {
     open: openJudicialCase,
@@ -662,8 +666,8 @@ export default function App() {
   }, []);
 
   const handleDismissDueEvents = useCallback(() => {
-    setGameState(prev => ({ ...prev, dueEventsToday: prev.dueEventsToday.filter(event => event.meeting),
-      stoppedEarlyForEvent: !!nextAppointment(prev) }));
+    setGameState(prev => ({ ...prev, dueEventsToday: prev.dueEventsToday.filter(event => event.meeting || isCriticalNotice(event)),
+      stoppedEarlyForEvent: !!nextAppointment(prev) || !!pendingCriticalNotice(prev) }));
   }, []);
 
   // Keyboard shortcuts: Enter/Space on Title; Space pause/resume, 1/2/3 speeds, D/S/M fast-forward, C calendar, N news, Escape dismiss
@@ -1018,7 +1022,7 @@ export default function App() {
             unreadNewsCount={gameState.unreadNewsCount}
             newsFeed={gameState.newsFeed}
             latestBreakingEvent={inPlenary ? null : latestBreakingEvent}
-            dueEventsToday={inPlenary || judicialNotice || gameState.campaignEnd ? [] : gameState.dueEventsToday}
+            dueEventsToday={inPlenary || criticalNotice || gameState.campaignEnd ? [] : gameState.dueEventsToday}
             stoppedEarlyForEvent={gameState.stoppedEarlyForEvent}
             onBackToTitle={handleBackToTitle}
             onToggleRegionBorders={() => setMapLayers(previous => ({ ...previous, borders: !previous.borders }))}
@@ -1054,7 +1058,8 @@ export default function App() {
           setInboxOpen(!inboxOpen);
           if (!inboxOpen) {
             const messages = inboxMessages(gameState);
-            const newest = messages.find(message => !message.read) ?? messages[0];
+            const newest = messages.find(message => !message.read && message.priority === 'importante')
+              ?? messages.find(message => !message.read) ?? messages[0];
             if (newest) handleOpenMessage(newest.id);
           }
         }} />}
@@ -1247,7 +1252,7 @@ export default function App() {
             setGameState(prev => prev.politics.coalitionPartyIds.includes(breakParty.id) ? changeGovernmentPact(prev, breakParty.id) : prev);
             setBreakPartyId(null);
           }} />}
-        {gameState.phase === 'playing' && inPlenary && <PlenarySession state={gameState}
+        {gameState.phase === 'playing' && inPlenary && !criticalNotice && !judicialFocus && !gameState.campaignEnd && <PlenarySession state={gameState}
           cast={id => setGameState(prev => castPlenaryVote(prev, id))}
           acknowledge={id => setGameState(prev => acknowledgeVote(prev, id))} />}
 
@@ -1276,12 +1281,13 @@ export default function App() {
         )}
       </main>
 
-      {gameState.phase === 'playing' && judicialNotice && !judicialFocus && <JudicialPauseNotice key={judicialNotice.id} event={judicialNotice}
-        acknowledge={() => acknowledgeJudicial(judicialNotice.id)} open={() => {
-          acknowledgeJudicial(judicialNotice.id);
-          openJudicialCase(judicialNotice.judicialCaseId!);
-        }} />}
-      {gameState.phase === 'playing' && gameState.campaignEnd && <JudicialCampaignEnd state={gameState} onTitle={handleBackToTitle}
+      {gameState.phase === 'playing' && criticalNotice && !judicialFocus && <CriticalPauseNotice key={criticalNotice.id} event={criticalNotice}
+        acknowledge={() => acknowledgeCritical(criticalNotice.id)} open={criticalNotice.judicialCaseId || criticalNotice.critical?.reference ? () => {
+          acknowledgeCritical(criticalNotice.id);
+          if (criticalNotice.judicialCaseId) openJudicialCase(criticalNotice.judicialCaseId);
+          else if (criticalNotice.critical?.reference) handleNewsReference(criticalNotice.critical.reference);
+        } : undefined} />}
+      {gameState.phase === 'playing' && gameState.campaignEnd && !criticalNotice && <JudicialCampaignEnd state={gameState} onTitle={handleBackToTitle}
         onCase={() => openJudicialCase(gameState.campaignEnd!.caseId)} suspended={!!judicialFocus} />}
       {gameState.phase === 'playing' && judicialFocus && <JudicialCaseWindow key={judicialFocus} state={gameState} id={judicialFocus}
         close={() => setJudicialFocus(undefined)} navigation={judicialNavigation} />}

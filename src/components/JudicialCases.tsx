@@ -1,5 +1,5 @@
-import { CalendarDays, Clock3, FileText, Gavel, LockKeyhole, Scale } from 'lucide-react';
-import { formatCalendarDateLong, formatCalendarDateShort } from '../game/calendar';
+import { CalendarDays, Clock3, FileText, Gavel, LockKeyhole, Scale, TriangleAlert } from 'lucide-react';
+import { formatCalendarDateLong, formatCalendarDateShort, formatClockTime } from '../game/calendar';
 import { canRequestAppointmentWith } from '../game/appointments';
 import { enactJudicialAction, judicialActionUnavailable } from '../game/justice/cases/actions';
 import { archivedJudicialCase } from '../game/justice/cases/memory';
@@ -160,12 +160,17 @@ export function JudicialCaseWindow({ state, id, close, navigation }: { state: Ga
   </TreasuryDialog>;
 }
 
-export function JudicialPauseNotice({ event, acknowledge, open }: { event: ScheduledEvent; acknowledge: () => void; open: () => void }) {
-  return <TreasuryDialog title={event.title} subtitle="Partida pausada · Justicia" icon={Gavel} closeLabel="Reconocer aviso judicial" onClose={acknowledge}
+export function CriticalPauseNotice({ event, acknowledge, open }: { event: ScheduledEvent; acknowledge: () => void; open?: () => void }) {
+  const department = event.judicialCaseId ? 'Justicia' : 'Acontecimiento crítico';
+  return <TreasuryDialog title={event.title} subtitle={`Partida pausada · ${department}`} icon={event.judicialCaseId ? Gavel : TriangleAlert}
+    closeLabel={event.judicialCaseId ? 'Reconocer aviso judicial' : 'Reconocer aviso crítico'} onClose={acknowledge}
     className="judicial-dialog" footer={<>
       <button className="treasury-action" type="button" onClick={acknowledge}>Cerrar aviso</button>
-      <button className="treasury-action treasury-primary" type="button" onClick={open}>Ver expediente</button>
-    </>}><p className="judicial-notice-copy">{event.notes}</p></TreasuryDialog>;
+      {open && <button className="treasury-action treasury-primary" type="button" onClick={open}>{event.judicialCaseId ? 'Ver expediente' : 'Ver contexto'}</button>}
+    </>}>
+      <p className="text-xs text-mandate-muted">{formatCalendarDateLong(event.date)}{event.critical && ` · ${formatClockTime(event.critical.minute)}`}</p>
+      <p className="judicial-notice-copy">{event.notes}</p>
+    </TreasuryDialog>;
 }
 
 export function JudicialCampaignEnd({ state, onTitle, onCase, suspended }: { state: GameState; onTitle: () => void; onCase: () => void; suspended: boolean }) {

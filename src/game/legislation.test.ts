@@ -12,6 +12,7 @@ import { popularityExplanation, policyPreference, relationshipExplanation } from
 import { hemicycleVotes } from './parliament.ts';
 import { policyEffects, round1, validValue } from './policies.ts';
 import { createInitialPoliticalState } from './politics.ts';
+import { relationshipOwner, setRelationshipModifier } from './relationships';
 import { advanceFastForwardTick, advanceRealTimeMinutes, simulateSingleDayStep } from './simulation.ts';
 import { createInitialGameState } from './worldData.ts';
 import { deserializeCampaign, loadCampaign, saveCampaign, serializeCampaign } from '../utils/storage.ts';
@@ -151,12 +152,12 @@ test('relationship sheets use additive live modifiers and remember withdrawn pro
   assert.ok(Math.abs(sheet.modifiers.reduce((sum, m) => sum + m.value, 0) - sheet.value) < .11);
   assert.ok(sheet.modifiers.some(m => m.id.startsWith('propuesta-')));
   const withdrawn = withdrawBill(s, s.civic.bills[0].id);
-  const remembered = contact(withdrawn, owner.id);
-  assert.ok(remembered.modifiers.some(m => m.id.startsWith('memoria-') && m.value < 0));
-  assert.ok(relationshipExplanation(withdrawn, remembered).value <= relationshipExplanation(start, contact(start, owner.id)).value);
-  const until = remembered.modifiers.find(m => m.id.startsWith('memoria-'))!.expiresOn!;
-  const faded = advanceCivicDay({ ...withdrawn, currentDate: until }, []).state;
-  assert.equal(contact(faded, owner.id).modifiers.some(m => m.id.startsWith('memoria-')), false);
+  const remembered = relationshipExplanation(withdrawn, contact(withdrawn, owner.id));
+  const memory = remembered.modifiers.find(m => m.id.startsWith('memoria-'))!;
+  assert.ok(memory.value < 0);
+  assert.ok(remembered.value <= relationshipExplanation(start, contact(start, owner.id)).value);
+  const faded = advanceCivicDay({ ...withdrawn, currentDate: memory.expiresOn! }, []).state;
+  assert.equal(relationshipExplanation(faded, contact(faded, owner.id)).modifiers.some(m => m.id.startsWith('memoria-')), false);
 });
 
 test('material and social priorities can differ from the economic left-right axis', () => {
@@ -169,16 +170,18 @@ test('material and social priorities can differ from the economic left-right axi
   assert.ok(policyPreference(consumer, { lawId: 'iva', value: 25, amended: false }, s.civic, 21).value < 0);
 });
 
-test('a conversation permits several distinct actions today and repeated praise cannot accumulate without limit', () => {
+test('a conversation permits several distinct actions, each once per appointment', () => {
   let s = campaign();
   const id = 'social-trabajo';
   const before = relationshipExplanation(s, contact(s, id)).value;
   for (const action of ['escuchar', 'cafe', 'adular'] as MeetingAction[]) s = holdMeeting(s, id, action);
   assert.equal(contact(s, id).interactions.length, 3);
   assert.equal(holdMeeting(s, id, 'adular'), s);
-  assert.ok(relationshipExplanation(s, contact(s, id)).value > before);
-  const next = holdMeeting(waitDays(s, 1), id, 'escuchar');
-  assert.equal(contact(next, id).modifiers.filter(m => m.id === 'audiencia-escuchar').length, 1);
+  const replies = contact(s, id).interactions;
+  const change = replies.reduce((sum, entry) => sum + (entry.socialChange ?? 0), 0);
+  assert.ok(Math.abs(relationshipExplanation(s, contact(s, id)).value - (before + change)) <= .1);
+  const next = holdMeeting(waitDays(s, 20), id, 'escuchar');
+  assert.equal(contact(next, id).interactions.filter(entry => entry.action === 'escuchar').length, 2);
 });
 
 test('support agreements are specific to a law and change the caucus forecast', () => {
@@ -219,9 +222,8 @@ test('a refused request cannot be retried by omitting the bill, and the daily qu
 test('discontent can start a strike, change the economy and end on the recorded date', () => {
   let s = campaign();
   const id = 'trabajo';
-  s.civic.contacts = s.civic.contacts.map(c => c.id === `social-${id}` ? {
-    ...c, modifiers: [{ id: 'agravio', label: 'Conflicto laboral', value: -100 }],
-  } : c);
+  s = setRelationshipModifier(s, relationshipOwner(s.civic, contact(s, `social-${id}`)), 'agravio',
+    { id: 'agravio', label: 'Conflicto laboral', value: -100 });
   const date = Array.from({ length: 60 }, (_, i) => addDays(s.currentDate, i)).find(d => randomDraw(s.civic.seed, `reaccion-${id}-${d}`) < 14)!;
   assert.ok(date);
   const result = advanceCivicDay({ ...s, currentDate: date }, []);

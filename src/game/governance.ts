@@ -4,6 +4,7 @@ import { corruptionIndex } from './integrity';
 import { closeParliamentaryBusiness } from './legislation';
 import { addNews, nationalNews } from './news';
 import { callSnapElections, getGovernmentMajorityStatus, toggleCoalitionPartner } from './politics';
+import { partyRelationship } from './relationships';
 import { canTakeDirectExecutiveDecision, eligibleElectionParties, hasExecutiveOffice, institutionalRules, partyRecognized } from './constitution/rules';
 import { endGovernmentTerm } from './constitution/transitions';
 import type { GameState, NewsReference, PoliticalSystemState, ScheduledEvent, SimulatedNewsEvent } from './types';
@@ -44,7 +45,7 @@ export function canChangeGovernmentPacts(state: GameState): boolean {
 export function changeGovernmentPact(state: GameState, partyId: string): GameState {
   const previous = state.politics;
   if (!canChangeGovernmentPacts(state) || (!partyRecognized(state.constitution, partyId) && !previous.coalitionPartyIds.includes(partyId))) return state;
-  const politics = toggleCoalitionPartner(previous, partyId);
+  const politics = toggleCoalitionPartner(previous, partyId, state.currentDate);
   if (politics === previous) return state;
   const party = previous.parties.find(p => p.id === partyId)!;
   const reference = { kind: 'party', id: party.id } as const;
@@ -70,7 +71,7 @@ export function advanceConfidence(state: GameState): { state: GameState; news: S
     if (motion.date > state.currentDate) return unchanged;
     const yes = pol.parties.reduce((sum, p) => {
       if (pol.coalitionPartyIds.includes(p.id)) return sum;
-      const supports = pol.brokenPactIds.includes(p.id) || p.id === motion.sponsorId || p.relationWithPlayer < 42 ||
+      const supports = pol.brokenPactIds.includes(p.id) || p.id === motion.sponsorId || partyRelationship(p, state.currentDate).value < 42 ||
         randomDraw(state.civic.seed, `censura-voto/${motion.date}/${p.id}`) < 68 + corruptionIndex(state.civic) * .25;
       return sum + (supports ? p.seats : 0);
     }, 0);
@@ -78,8 +79,9 @@ export function advanceConfidence(state: GameState): { state: GameState; news: S
     const passed = yes >= pol.absoluteMajority;
     if (passed) next = dissolveParliament(next, true);
     const tally = `${yes} de ${pol.totalSeats} diputados respaldan la moción. Se requieren ${pol.absoluteMajority} votos.`;
-    const record = (e: ScheduledEvent) => e.linkedEntityId === 'mocion-censura' && e.date === motion.date
-      ? { ...e, notes: tally, title: `${passed ? 'Aprobada' : 'Rechazada'} · Moción de censura` } : e;
+    const record = (e: ScheduledEvent): ScheduledEvent => e.linkedEntityId === 'mocion-censura' && e.date === motion.date
+      ? { ...e, notes: tally, title: `${passed ? 'Aprobada' : 'Rechazada'} · Moción de censura`,
+        ...(passed && { critical: { minute: state.minutesOfDay, reference: { kind: 'party', id: motion.sponsorId } } }) } : e;
     next = { ...next, agenda: next.agenda.map(record), dueEventsToday: next.dueEventsToday.map(record) };
     return { state: next, news: [dispatch(next, 'news-censura-voto', passed ? 'El Congreso retira la confianza al Gobierno' : 'La moción de censura es rechazada', tally,
       [{ kind: 'party', id: motion.sponsorId }])] };

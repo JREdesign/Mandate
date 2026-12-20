@@ -1,0 +1,85 @@
+import { companyIdFromPost } from './enterprises/queries';
+import { SPAIN } from './finance/spain';
+import { activeOpinionModifiers, explainTotal } from './opinionModifiers';
+import { organizationById } from './organizations';
+import type { CivicState, GameState, OpinionModifier, PoliticalContact, PoliticalParty } from './types';
+
+export type RelationshipOwner = { kind: 'person' | 'organization' | 'party' | 'company' | 'creditor'; id: string };
+const creditorPosts = new Map(Object.entries(SPAIN.creditorIds).map(([id, profile]) => [`personalidad-${profile.post}`, id]));
+
+export function relationshipOwner(civic: CivicState, person: PoliticalContact): RelationshipOwner {
+  if (person.postId && !person.retiredOn && !person.deceased) {
+    if (person.kind === 'social' && organizationById(civic, person.affiliationId)) return { kind: 'organization', id: person.affiliationId };
+    if (person.kind === 'parlamentario') return { kind: 'party', id: person.affiliationId };
+    const company = companyIdFromPost(person.postId);
+    if (company) return { kind: 'company', id: company };
+    const creditor = creditorPosts.get(person.postId);
+    if (creditor) return { kind: 'creditor', id: creditor };
+  }
+  return { kind: 'person', id: person.id };
+}
+
+export const relationshipKey = (owner: RelationshipOwner) => `${owner.kind}/${owner.id}`;
+export const sameRelationship = (a: RelationshipOwner, b: RelationshipOwner) => a.kind === b.kind && a.id === b.id;
+
+export function partyRelationship(party: PoliticalParty, date?: string) {
+  return explainTotal([{ id: 'base', label: 'Afinidad política de partida', value: party.relationWithPlayer },
+    ...activeOpinionModifiers(party.relationshipModifiers ?? [], date)]);
+}
+
+export function relationshipModifiers(state: Pick<GameState, 'civic'> & Partial<Pick<GameState, 'politics'>>, owner: RelationshipOwner): readonly OpinionModifier[] {
+  switch (owner.kind) {
+    case 'person': return state.civic.contacts.find(row => row.id === owner.id)?.modifiers ?? [];
+    case 'organization': return state.civic.organizations[owner.id]?.modifiers ?? [];
+    case 'party': return state.politics?.parties.find(row => row.id === owner.id)?.relationshipModifiers ?? [];
+    default: return state.civic.institutionalRelationships?.[relationshipKey(owner)] ?? [];
+  }
+}
+
+export function setRelationshipModifier(state: GameState, owner: RelationshipOwner, id: string, modifier?: OpinionModifier): GameState {
+  const previous = relationshipModifiers(state, owner);
+  if (!modifier && !previous.some(row => row.id === id)) return state;
+  const modifiers = previous.filter(row => row.id !== id);
+  if (modifier) modifiers.push({ ...modifier, relationship: true });
+  const civic = state.civic;
+  switch (owner.kind) {
+    case 'person': return { ...state, civic: { ...civic, contacts: civic.contacts.map(row => row.id === owner.id ? { ...row, modifiers } : row) } };
+    case 'organization': {
+      const current = civic.organizations[owner.id];
+      return current ? { ...state, civic: { ...civic, organizations: { ...civic.organizations, [owner.id]: { ...current, modifiers } } } } : state;
+    }
+    case 'party': return { ...state, politics: { ...state.politics,
+      parties: state.politics.parties.map(row => row.id === owner.id ? { ...row, relationshipModifiers: modifiers } : row),
+    } };
+    default: return { ...state, civic: { ...civic, institutionalRelationships: {
+      ...civic.institutionalRelationships, [relationshipKey(owner)]: modifiers,
+    } } };
+  }
+}
+
+export function relationshipRepresentatives(civic: CivicState) {
+  const rows = new Map<string, { owner: RelationshipOwner; contact: PoliticalContact }>();
+  for (const contact of civic.contacts) {
+    if (contact.deceased || contact.retiredOn) continue;
+    const owner = relationshipOwner(civic, contact);
+    const key = relationshipKey(owner);
+    const previous = rows.get(key)?.contact;
+    const strength = (person: PoliticalContact) => person.influence + (person.postId === `parlamentario-${owner.id}` ? 100 : 0);
+    if (!previous || strength(contact) > strength(previous)) rows.set(key, { owner, contact });
+  }
+  return [...rows.values()];
+}
+
+export function mapRelationshipModifiers(state: GameState, transform: (rows: readonly OpinionModifier[]) => OpinionModifier[]): GameState {
+  const { civic, politics } = state;
+  return { ...state,
+    civic: { ...civic, contacts: civic.contacts.map(person => ({ ...person, modifiers: transform(person.modifiers) })),
+      organizations: Object.fromEntries(Object.entries(civic.organizations).map(([id, row]) => [id, row.modifiers
+        ? { ...row, modifiers: transform(row.modifiers) } : row])),
+      ...(civic.institutionalRelationships && { institutionalRelationships: Object.fromEntries(Object.entries(civic.institutionalRelationships)
+        .map(([id, rows]) => [id, transform(rows)])) }),
+    },
+    politics: { ...politics, parties: politics.parties.map(party => party.relationshipModifiers
+      ? { ...party, relationshipModifiers: transform(party.relationshipModifiers) } : party) },
+  };
+}

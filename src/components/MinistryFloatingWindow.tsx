@@ -169,6 +169,7 @@ export const StateFloatingWindow: React.FC<StateFloatingWindowProps> = ({
           >
             {civicView ? (
               <CivicWorkspace
+                focusId={focusPartyId}
                 view={civicView}
                 state={state}
                 onWithdraw={onWithdraw}

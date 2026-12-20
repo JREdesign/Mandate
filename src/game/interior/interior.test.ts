@@ -234,7 +234,7 @@ test('un compromiso necesita hechos del cierre, persiste y se resuelve en ambos 
   assert.deepEqual(saved.civic.interlocution, advanced.civic.interlocution);
   const missed = advanceInterlocution(withDate(month(accepted), offer.deadline));
   assert.equal(contactCommitments(missed, actor.id)[0].status, 'incumplido');
-  assert.equal(advanceInterlocution(missed).civic.pendingRepercussions.filter(row => row.id === 'acuerdo-oferta').length, 1);
+  assert.equal(advanceInterlocution(missed).civic.organizations[actor.affiliationId].modifiers?.filter(row => row.id === 'acuerdo-oferta').length, 1);
   const asked = speakAbout(s, actor.id, topic.id, 'apoyo');
   assert.equal(speakAbout(asked, actor.id, topic.id, 'apoyo'), asked);
   assert.equal(asked.leader.popularity, s.leader.popularity);

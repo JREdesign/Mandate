@@ -30,7 +30,7 @@ import { expireTemporaryRecords } from './retention';
 import { foreignExecutive } from './foreignLeaders';
 import { addDemandImpulse } from './economy/model';
 import { advanceJudicialCases } from './justice/cases/model';
-import { judicialNoticePending } from './justice/cases/queries';
+import { pendingCriticalNotice, queueCriticalNotice } from './interruptions';
 import { reportEconomy } from './economy/reporting';
 import { reportResources } from './resources/reporting';
 import type { EconomicSector } from './economy/types';
@@ -813,7 +813,7 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
     nations: nextNations,
     territorialEconomy,
     agenda: cleanedAgenda,
-    dueEventsToday: nonElectionTriggered.length > 0 ? nonElectionTriggered : state.dueEventsToday,
+    dueEventsToday: nonElectionTriggered,
     stoppedEarlyForEvent: false,
   };
   if(natRoll<2 || worldRoll<3) {
@@ -844,10 +844,14 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
       references: [{ kind: 'party', id: winner.id }, ...(person ? [{ kind: 'person' as const, id: person.id }] : [])],
       historical: true,
     });
+    if (holder?.personId !== currentGovernment(state)?.personId || arrived.politics.playerRole !== state.politics.playerRole) {
+      const story = generatedEvents[0];
+      arrived = queueCriticalNotice(arrived, { id: story.id, title: story.headline, notes: story.summary }, { kind: 'party', id: winner.id });
+    }
   }
   const hitBlockingEvent = nonElectionTriggered.some(event => event.pauseOnReach
     && arrived.dueEventsToday.some(item => item.id === event.id));
-  const confidence = advanceConfidence({ ...arrived, stoppedEarlyForEvent: hitBlockingEvent });
+  const confidence = advanceConfidence({ ...arrived, stoppedEarlyForEvent: hitBlockingEvent || !!pendingCriticalNotice(arrived) });
   const day = advanceCivicDay(confidence.state, nonElectionTriggered, geography);
   let civic = day.state.civic;
   for (const { event, issue, attention } of topicNotices) {
@@ -884,14 +888,14 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
   if (next.campaignEnd) return { nextState: next, hitBlockingEvent: true, hitElection, generatedEvents };
   return {
     nextState: advancePrivateMessages(advanceInterlocution(advanceInitiatives(expireTemporaryRecords(next), geography))),
-    hitBlockingEvent: hitBlockingEvent || plenaryOpen(day.state) || judicialNoticePending(next),
+    hitBlockingEvent: hitBlockingEvent || plenaryOpen(day.state) || !!pendingCriticalNotice(next),
     hitElection,
     generatedEvents,
   };
 }
 
 function reachMinute(state: GameState, minute: number) {
-  if (state.campaignEnd || judicialNoticePending(state)) return { state, news: [], shouldPause: true };
+  if (state.campaignEnd || pendingCriticalNotice(state)) return { state, news: [], shouldPause: true };
   const appointment = nextAppointment(state, minute);
   const actual = appointment?.meeting ? Math.max(state.minutesOfDay, MEETING_SLOTS[appointment.meeting.slot].minute) : minute;
   const resolved = resolveRepercussions({ ...state, minutesOfDay: actual });
@@ -902,7 +906,7 @@ function reachMinute(state: GameState, minute: number) {
 }
 
 export function simulateSingleDayStep(state: GameState, arrivalMinute = state.minutesOfDay, geography?: TransportGeography): DaySimulationResult {
-  if (plenaryOpen(state) || state.campaignEnd || judicialNoticePending(state)) return { nextState: state, hitBlockingEvent: true, hitElection: false, generatedEvents: [] };
+  if (plenaryOpen(state) || state.campaignEnd || pendingCriticalNotice(state)) return { nextState: state, hitBlockingEvent: true, hitElection: false, generatedEvents: [] };
   const evening = reachMinute(state, MINUTES_PER_DAY - 1);
   if (evening.shouldPause) return { nextState: evening.state, hitBlockingEvent: true, hitElection: false, generatedEvents: evening.news };
   const day = simulateCalendarDay(evening.state, geography);
@@ -929,7 +933,7 @@ export function advanceRealTimeMinutes(
   deltaMinutes: number,
   geography?: TransportGeography,
 ): RealTimeTickResult {
-  const paused = plenaryOpen(state) || !!state.campaignEnd || judicialNoticePending(state);
+  const paused = plenaryOpen(state) || !!state.campaignEnd || !!pendingCriticalNotice(state);
   if (deltaMinutes <= 0 || paused) {
     return {
       nextState: state,
@@ -991,7 +995,7 @@ export function advanceFastForwardTick(
   geography?: TransportGeography,
 ): FastForwardTickResult {
   const remainingDays = daysBetween(state.currentDate, targetDate);
-  if (plenaryOpen(state) || state.campaignEnd || judicialNoticePending(state)) return { nextState: state, reachedTarget: true, shouldPause: true, hitElection: false, generatedEvents: [] };
+  if (plenaryOpen(state) || state.campaignEnd || pendingCriticalNotice(state)) return { nextState: state, reachedTarget: true, shouldPause: true, hitElection: false, generatedEvents: [] };
   if (nextAppointment(state)) {
     const reached = reachMinute(state, state.minutesOfDay);
     return { nextState: reached.state, reachedTarget: true, shouldPause: true, hitElection: false, generatedEvents: reached.news };

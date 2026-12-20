@@ -167,6 +167,7 @@ export type NewsReference =
   | { kind: 'person' | 'organization' | 'party' | 'ministry' | 'nation' | 'law' | 'region' | 'facility' | 'deposit' | 'resource' | 'city' | 'transport' | 'project' | 'constitutional-article' | 'constitutional-reform' | 'company' | 'economic-activity'; id: string }
   | { kind: 'territorial-service'; id: string }
   | { kind: 'judicial-case'; id: string }
+  | { kind: 'commitments'; id: 'presidencia' }
   | { kind: 'issue'; id: CivicIssue };
 
 export interface IssueChange {
@@ -191,7 +192,7 @@ export interface PendingRepercussion {
   policyId?: string;
   changes?: IssueChange[];
   publicity?: { id: string; value: number; days: number };
-  relationships?: { personId: string; value: number; days: number; detail?: string; reference?: NewsReference }[];
+  relationships?: { personId: string; owner?: import('./relationships').RelationshipOwner; value: number; days: number; detail?: string; reference?: NewsReference }[];
   organizationReactions?: { id: string; days: number; entries: OrganizationReaction[] };
   ideologyInfluence?: { axis: 'economic' | 'social'; value: number; days: number };
   scandal?: { label: string; severity: number };
@@ -221,6 +222,7 @@ export type ScheduledEventKind =
 export type MeetingSlot = 'manana' | 'tarde';
 export type MeetingVisibility = 'publica' | 'discreta';
 export interface AppointmentTarget { portfolioId?: string; postId?: string }
+export interface ExtraordinaryMeeting { incidentId: string; topicId: string }
 
 export interface ScheduledEvent {
   id: string;
@@ -235,8 +237,10 @@ export interface ScheduledEvent {
   status: 'proposed' | 'pending' | 'active' | 'completed' | 'cancelled';
   /** Extensible hook for future systems (lawId, characterId, nationId, etc.) */
   linkedEntityId?: string;
-  meeting?: { personId: string; slot: MeetingSlot; visibility: MeetingVisibility; replacesId?: string; target?: AppointmentTarget; custodyCaseId?: string };
+  meeting?: { personId: string; slot: MeetingSlot; visibility: MeetingVisibility; replacesId?: string; target?: AppointmentTarget; custodyCaseId?: string;
+    owner?: import('./relationships').RelationshipOwner; availableOn?: string; extraordinary?: ExtraordinaryMeeting };
   judicialCaseId?: string;
+  critical?: import('./interruptions').CriticalContext;
   recordedConduct?: { personId: string; regionId: string; category: import('./justice/cases/types').JudicialCategory };
   closedOn?: string;
 }
@@ -253,9 +257,10 @@ export interface PrivateMessage {
   references?: NewsReference[];
   read?: boolean;
   deleted?: boolean;
+  priority?: 'importante';
   approval?: number;
   polling?: number;
-  invitation?: { date: string; slot: MeetingSlot; visibility: MeetingVisibility; appointmentId?: string };
+  invitation?: { date: string; slot: MeetingSlot; visibility: MeetingVisibility; appointmentId?: string; extraordinary?: ExtraordinaryMeeting };
 }
 
 export type PlayerPoliticalRole = 'gobierno' | 'oposicion';
@@ -288,8 +293,9 @@ export interface PoliticalParty {
   pollingShare: number;
   /** Current seats in the Congreso de los Diputados (sum = 350) */
   seats: number;
-  /** Bilateral political affinity/relation with player's party (0 - 100) */
+  /** Starting bilateral affinity. Consult the common relationship calculation for the current value. */
   relationWithPlayer: number;
+  relationshipModifiers?: OpinionModifier[];
 }
 
 export interface ConstituencyDefinition {
@@ -379,6 +385,8 @@ export interface OpinionModifier {
   detail?: string;
   expiresOn?: string;
   fadesFrom?: string;
+  /** Direct relationship contributions are distinct from the aggregate of ordinary public reactions. */
+  relationship?: true;
   reference?: NewsReference;
 }
 
@@ -389,6 +397,7 @@ export interface MeetingEntry {
   success: boolean;
   billId?: string;
   meetingId?: string;
+  socialChange?: number;
 }
 
 export interface ContactPost {
@@ -541,6 +550,7 @@ export interface CivicState {
   };
   management?: import('./management/model').ManagementState;
   interlocution?: import('./interlocution').InterlocutionState;
+  institutionalRelationships?: Record<string, OpinionModifier[]>;
   cabinet: Record<string, string>;
   organizations: Record<string, {
     mobilization: 'calma' | 'protesta' | 'huelga';

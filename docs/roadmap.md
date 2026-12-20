@@ -158,4 +158,8 @@ La vulnerabilidad política, la protección presidencial y la retirada de apoyos
 
 ### Consolidación judicial, cobertura y Debug (D-177/D-178)
 
-Se incorpora el ajuste directo de popularidad con atenuación temporal y reconciliación por expediente, la multa económica excepcional y la preparación judicial ampliada desde Debug. [Justicia](justicia-casos.md#repercusiones-judiciales-públicas-y-multas-excepcionales) · [Cobertura](acontecimientos.md#plazos-y-canales-informativos). La cobertura de futuros sistemas forma parte de su aceptación. El equilibrado general de mensajes privados continúa pendiente; no se modifican sus frecuencias como parte de esta consolidación.
+Se incorpora el ajuste directo de popularidad con atenuación temporal y reconciliación por expediente, la multa económica excepcional y la preparación judicial ampliada desde Debug. La cobertura de futuros sistemas forma parte de su aceptación. [Justicia](justicia-casos.md#repercusiones-judiciales-públicas-y-multas-excepcionales) · [Cobertura](acontecimientos.md#plazos-y-canales-informativos)
+
+### Relaciones, reuniones y comunicaciones de Presidencia (D-179 a D-182)
+
+Implementados el apoyo único por entidad, la disponibilidad de citas, las conversaciones con resultados variables, los compromisos de tres niveles, la consulta desde Presidencia y los avisos críticos compartidos. Las iniciativas sociales ordinarias se evalúan cada catorce días. Las comunicaciones de gabinete y ministerios mantienen sus propios disparadores. Pendientes las integraciones con gobiernos territoriales, diplomacia y organismos internacionales, las negociaciones avanzadas de movilizaciones y los acuerdos constitucionales. [Presidencia](presidencia-y-sociedad.md) · [Decisiones](decisiones.md#d-179)

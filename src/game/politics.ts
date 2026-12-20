@@ -1,6 +1,7 @@
 import { addDays, addMonths, getWeekdayIndex } from './calendar';
 import { ideologyMean } from './ideology';
 import { hashSeed } from './random';
+import { partyRelationship } from './relationships';
 export { hashSeed } from './random';
 import {
   ConstituencyDefinition,
@@ -639,7 +640,8 @@ export interface PactCompatibility {
  */
 export function canFormPact(
   rulingParty: PoliticalParty,
-  candidate: PoliticalParty
+  candidate: PoliticalParty,
+  date?: string,
 ): PactCompatibility {
   if (candidate.id === rulingParty.id) {
     return { allowed: true, supportType: 'coalicion', reason: 'Partido del Presidente' };
@@ -666,7 +668,7 @@ export function canFormPact(
       reason: 'Choque en el modelo territorial',
     };
   }
-  if (candidate.relationWithPlayer < 36) {
+  if (partyRelationship(candidate, date).value < 36) {
     return {
       allowed: false,
       supportType: 'investidura',
@@ -707,7 +709,7 @@ function buildDefaultCoalitionIds(
   const candidates = parties
     .filter((p) => p.id !== rulingPartyId && p.seats > 0)
     .filter((p) => canFormPact(ruling, p).allowed)
-    .sort((a, b) => b.relationWithPlayer - a.relationWithPlayer || b.seats - a.seats);
+    .sort((a, b) => partyRelationship(b).value - partyRelationship(a).value || b.seats - a.seats);
 
   for (const partner of candidates) {
     coalition.push(partner.id);
@@ -903,7 +905,8 @@ export function getGovernmentMajorityStatus(
 
 export function toggleCoalitionPartner(
   politics: PoliticalSystemState,
-  partyId: string
+  partyId: string,
+  date?: string,
 ): PoliticalSystemState {
   if (partyId === politics.rulingPartyId) return politics;
 
@@ -921,7 +924,7 @@ export function toggleCoalitionPartner(
   const candidate = politics.parties.find((p) => p.id === partyId);
   if (!ruling || !candidate || politics.brokenPactIds.includes(partyId)) return politics;
 
-  const check = canFormPact(ruling, candidate);
+  const check = canFormPact(ruling, candidate, date);
   if (!check.allowed) return politics;
 
   return {

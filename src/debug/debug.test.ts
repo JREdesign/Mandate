@@ -10,6 +10,7 @@ import { JUDICIAL_FINES, ledgerToUSD, PRESIDENTIAL_SALARY } from '../game/financ
 import { principal } from '../game/finance/ledger';
 import { capitalSentenceAllowed } from '../game/constitution/individualJustice';
 import { activeEmergency, extendEmergency } from '../game/interior/emergency';
+import { acknowledgeCriticalNotice, pendingCriticalNotice } from '../game/interruptions';
 import { acknowledgeJudicialNotice, currentCustody, judicialNoticePending } from '../game/justice/cases/queries';
 import { billOutlook, castPlenaryVote, proposeBill, withdrawBill } from '../game/legislation';
 import { holdMeeting } from '../game/meetings';
@@ -357,6 +358,19 @@ test('diagnosis and timings isolate the campaign including its seed and serializ
   assert.ok(readings.some(row => row.title === 'Paso con cierre mensual' && String(row.value).endsWith(' ms')));
   assert.equal(serializeCampaign(state), before);
   assert.equal(Object.keys(state).some(key => /debug/i.test(key)), false);
+});
+
+test('the calendar tool blocks on each critical notice until it is acknowledged', async () => {
+  const staged = await apply(campaign(), 'society.critical', { region: 'ES-ANDALUCIA' });
+  const target = addDays(staged.currentDate, 2);
+  assert.match((await advanceDebugCalendar({ state: staged }, target)).message, /acontecimiento crítico pendiente/);
+  const first = pendingCriticalNotice(staged)!;
+  const after = acknowledgeCriticalNotice(staged, first.id);
+  assert.match((await advanceDebugCalendar({ state: after }, target)).message, /aviso judicial/);
+  const second = pendingCriticalNotice(after)!;
+  const result = await advanceDebugCalendar({ state: acknowledgeCriticalNotice(after, second.id) }, target);
+  assert.equal(result.status, 'done');
+  if (result.status === 'done') assert.equal(result.state.currentDate, target);
 });
 
 test('the simulation and persistence never import Debug', () => {

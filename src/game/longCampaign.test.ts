@@ -6,7 +6,7 @@ import { SOCIAL_GROUPS } from './civicData.ts';
 import { migrateCivicState } from './civicMigration.ts';
 import { advanceConfidence, canCallSnapElection, changeGovernmentPact } from './governance.ts';
 import { corruptionIndex, recordCorruption } from './integrity.ts';
-import { acknowledgeJudicialNotice } from './justice/cases/queries';
+import { acknowledgeCriticalNotice, pendingCriticalNotice } from './interruptions';
 import { billOutlook, proposeBill } from './legislation.ts';
 import { holdMeeting } from './meetingTestSupport.ts';
 import { popularityExplanation, relationshipExplanation } from './opinions.ts';
@@ -16,6 +16,13 @@ import { createInitialGameState } from './worldData.ts';
 import type { GameState } from './types.ts';
 
 const start = (seed = 42) => createInitialGameState('playing', seed);
+
+function progress(state: GameState) {
+  for (let notice = pendingCriticalNotice(state); notice; notice = pendingCriticalNotice(state)) state = acknowledgeCriticalNotice(state, notice.id);
+  const next = simulateSingleDayStep(state).nextState;
+  assert.notEqual(next, state, `The campaign stopped on ${state.currentDate}`);
+  return next;
+}
 
 function consistentOffices(s: GameState) {
   const people = s.civic.contacts;
@@ -97,13 +104,14 @@ test('a broken pact overrides pledges, blocks a minority, and a successful motio
   assert.ok(motion);
   assert.equal(canCancelAgendaEvent(motion), false);
   assert.equal(canCallSnapElection(s.politics), false);
-  while (s.currentDate < date) s = simulateSingleDayStep(s).nextState;
+  while (s.currentDate < date) s = progress(s);
   assert.ok(s.politics.calledElectionDate);
   assert.equal(s.agenda.filter(e => e.linkedEntityId === 'elecciones-por-censura').length, 1);
   assert.match(s.agenda.find(e => e.id === motion.id)!.notes!, /diputados respaldan/);
   assert.equal(s.politics.playerRole, 'oposicion');
+  assert.equal(pendingCriticalNotice(s)?.linkedEntityId, 'mocion-censura');
   const electionDate = s.politics.calledElectionDate;
-  while (s.currentDate < electionDate) s = simulateSingleDayStep(s).nextState;
+  while (s.currentDate < electionDate) s = progress(s);
   assert.equal(s.politics.lastElection.date, electionDate);
   assert.deepEqual(s.politics.brokenPactIds, []);
 });
@@ -164,8 +172,7 @@ test('a saved cabinet moves to the new portfolios without losing its people or p
 test('two full terms preserve offices, population turnover, polls and public services', () => {
   let s = start(209);
   for (let i = 0; i < 3100; i++) {
-    for (const notice of s.dueEventsToday) s = acknowledgeJudicialNotice(s, notice.id);
-    s = simulateSingleDayStep(s).nextState;
+    s = progress(s);
     if (i % 365 === 0) consistentOffices(s);
     if (i === 1400) s = JSON.parse(JSON.stringify(s));
   }

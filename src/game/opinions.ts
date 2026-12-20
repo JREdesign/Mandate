@@ -1,46 +1,41 @@
 import { personalPriority } from './characters';
-import { daysBetween, formatCalendarDateShort } from './calendar';
 import { CIVIC_ISSUES, ISSUES, LAW_BY_ID, lawIssueWeights } from './civicData';
 import { organizationById, organizationsWithVoice } from './organizations';
 import { corruptionIndex } from './integrity';
 import { ideologyMean } from './ideology';
 import { issueBaseline, issueContextPressure } from './issues';
 import { appliedManagementIssue, managementIssueExplanation, managementIssueGoal, managementPopularity, managementRelationship } from './management/influence';
-import { clamp, currentValue, lawTitle, policyDirection, policyIntensity, round1, signedPoints, sum } from './policies';
+import { activeOpinionModifiers, explainTotal, fadingModifierValue, type Explanation } from './opinionModifiers';
+import { clamp, currentValue, lawTitle, policyDirection, policyIntensity, round1, sum } from './policies';
+import { partyRelationship, relationshipModifiers, relationshipOwner } from './relationships';
 import type { BillText, CivicIssue, CivicState, GameState, IssueChange, OpinionModifier, PoliticalContact, PoliticalSystemState } from './types';
+import type { SocialGroup } from './organizations';
 
-export interface Explanation {
-  value: number;
-  modifiers: OpinionModifier[];
-}
+export { explainTotal, fadingModifierValue, type Explanation } from './opinionModifiers';
 export type CivicContext = { civic: CivicState; politics: PoliticalSystemState; currentDate?: string; constitution?: GameState['constitution'] };
-type PersonalContext = Pick<CivicContext, 'civic' | 'currentDate' | 'constitution'>;
+type PersonalContext = Pick<CivicContext, 'civic' | 'currentDate' | 'constitution'> & Partial<Pick<CivicContext, 'politics'>>;
 
-export function explainTotal(modifiers: OpinionModifier[], min = 0, max = 100): Explanation {
-  const result = modifiers.map(m => ({ ...m, value: round1(m.value) })).filter(m => m.value !== 0);
-  const raw = round1(sum(result.map(m => m.value)));
-  const value = round1(clamp(raw, min, max));
-  if (raw !== value) result.push({ id: 'limite', label: 'Límite del indicador', value: round1(value - raw) });
-  return { value, modifiers: result };
+function preferenceFor(profile: Pick<PoliticalContact, 'axis' | 'socialAxis'>, text: BillText, civic: CivicState,
+  org: SocialGroup | undefined, affiliation: string, priority: CivicIssue, convinced: boolean, fromValue?: number): Explanation {
+  const law = LAW_BY_ID[text.lawId];
+  const direction = policyDirection(text, fromValue);
+  const axis = law.axis * direction;
+  const characterAxis = law.dimension === 'social' ? profile.socialAxis : profile.axis;
+  const strength = policyIntensity(text, fromValue);
+  const interest = org?.interests[law.issue] ?? 0;
+  const economic = characterAxis * axis / 10000 * (convinced ? 23 : 15) * strength;
+  const direct = law.groupEffects?.[affiliation];
+  const material = (direct === undefined ? interest * Math.sign(axis) : direct * direction) * (32 + civic.attention[law.issue] * .23) * strength;
+  return explainTotal([
+    { id: 'ideologia', label: law.dimension === 'social' ? 'Valores y libertades' : 'Tendencia económica', value: round1(economic), detail: `Afinidad con la dirección de «${law.title}».` },
+    { id: 'intereses', label: org ? 'Intereses de su organización' : 'Interés personal', value: round1(material), detail: `La atención pública sobre este asunto es ${Math.round(civic.attention[law.issue])}/100.` },
+    { id: 'prioridad', label: `Prioridad · ${ISSUES[law.issue]}`, value: priority === law.issue ? round1(characterAxis * axis / 10000 * 12 * strength) : 0 },
+  ], -100, 100);
 }
 
 export function policyPreference(contact: PoliticalContact, text: BillText, civic: CivicState, fromValue?: number): Explanation {
-  const law = LAW_BY_ID[text.lawId];
   const org = contact.kind === 'social' ? organizationById(civic, contact.affiliationId) : undefined;
-  const direction = policyDirection(text, fromValue);
-  const axis = law.axis * direction;
-  const characterAxis = law.dimension === 'social' ? contact.socialAxis : contact.axis;
-  const strength = policyIntensity(text, fromValue);
-  const interest = org?.interests[law.issue] ?? 0;
-  const economic = characterAxis * axis / 10000 * (contact.trait === 'conviccion' ? 23 : 15) * strength;
-  const direct = law.groupEffects?.[contact.affiliationId];
-  const material = (direct === undefined ? interest * Math.sign(axis) : direct * direction) * (32 + civic.attention[law.issue] * .23) * strength;
-  const priority = personalPriority(civic, contact) === law.issue;
-  return explainTotal([
-    { id: 'ideologia', label: law.dimension === 'social' ? 'Valores y libertades' : 'Tendencia económica', value: round1(economic), detail: `Afinidad personal con la dirección de «${law.title}».` },
-    { id: 'intereses', label: org ? 'Intereses de su organización' : 'Interés personal', value: round1(material), detail: `La atención pública sobre este asunto es ${Math.round(civic.attention[law.issue])}/100.` },
-    { id: 'prioridad', label: `Prioridad personal · ${ISSUES[law.issue]}`, value: priority ? round1(characterAxis * axis / 10000 * 12 * strength) : 0, detail: 'Este asunto le importa especialmente y refuerza su postura individual.' },
-  ], -100, 100);
+  return preferenceFor(contact, text, civic, org, contact.affiliationId, personalPriority(civic, contact), contact.trait === 'conviccion', fromValue);
 }
 
 function relationshipDrivers(context: PersonalContext, contact: PoliticalContact): OpinionModifier[] {
@@ -63,40 +58,47 @@ function relationshipDrivers(context: PersonalContext, contact: PoliticalContact
     const opinion = policyPreference(contact, text, civic).value;
     if (Math.abs(opinion) >= 1) modifiers.push({ id: `ley-${LAW_BY_ID[text.lawId].policyId}`, label: LAW_BY_ID[text.lawId].title, value: round1(opinion * .17), detail: lawTitle(text) });
   }
-  modifiers.push(...contact.modifiers.filter(m => !m.expiresOn || !context.currentDate || m.expiresOn > context.currentDate));
+  modifiers.push(...activeOpinionModifiers(contact.modifiers, context.currentDate));
   return modifiers;
 }
 
-export function relationshipExplanation(context: PersonalContext, contact: PoliticalContact, includeManagement = true): Explanation {
-  const base = relationshipDrivers(context, contact);
-  return explainTotal(includeManagement ? [...base, ...managementRelationship(context, contact)] : base);
+export function relationshipExplanation(context: PersonalContext, contact: PoliticalContact): Explanation {
+  const owner = relationshipOwner(context.civic, contact);
+  if (owner.kind === 'person') return explainTotal([...relationshipDrivers(context, contact), ...managementRelationship(context, contact)]);
+  if (owner.kind === 'organization') return groupExplanation(context, owner.id);
+  const party = owner.kind === 'party' && context.politics?.parties.find(row => row.id === owner.id);
+  if (party) return partyRelationship(party, context.currentDate);
+  return explainTotal([{ id: 'base', label: 'Posición institucional de partida', value: 50 },
+    ...activeOpinionModifiers(relationshipModifiers(context, owner), context.currentDate)]);
 }
 
-export function groupExplanation(context: CivicContext, groupId: string): Explanation {
+export function groupExplanation(context: PersonalContext, groupId: string): Explanation {
   const org = organizationById(context.civic, groupId);
-  const leader = context.civic.contacts.find(c => c.kind === 'social' && c.affiliationId === groupId && !c.deceased && !c.retiredOn);
-  if (!leader || !org) return explainTotal([{ id: 'base', label: 'Representación vacante', value: 50 }]);
-  // The institutional score already reads the economy. Personal management credit has its own channel.
-  const personal = relationshipExplanation(context, leader, false).value;
-  const publicAffinity = 1 - (Math.abs(leader.axis - ideologyMean(context.civic.ideology.economic))
-    + Math.abs(leader.socialAxis - ideologyMean(context.civic.ideology.social))) / 200;
+  if (!org) return explainTotal([{ id: 'base', label: 'Posición de referencia', value: 50 }]);
+  const { civic } = context;
+  const publicAffinity = 1 - (Math.abs(org.axis - ideologyMean(civic.ideology.economic))
+    + Math.abs(org.socialAxis - ideologyMean(civic.ideology.social))) / 200;
   const rows: OpinionModifier[] = [
     { id: 'base', label: 'Posición inicial', value: 50 },
-    { id: 'portavoz', label: `Influencia de ${leader.name}`, value: round1((personal - 50) * .45), detail: `Relación del representante con el Presidente ${personal}/100.` },
+    { id: 'eje', label: 'Distancia política con la Presidencia', value: -round1(Math.abs(org.axis - civic.president.axis) * .034
+      + Math.abs(org.socialAxis - civic.president.socialAxis) * .025) },
     { id: 'afinidad-social', label: 'Afinidad ideológica con la población', value: round1((publicAffinity - .5) * org.reach * .035) },
+    { id: 'corrupcion', label: 'Corrupción percibida', value: -round1(Math.max(0, corruptionIndex(civic) - 25) * .158) },
   ];
-  for (const text of Object.values(context.civic.enacted)) {
-    const preference = policyPreference(leader, text, context.civic).value;
+  const priority = CIVIC_ISSUES.reduce((top, issue) => Math.abs(org.interests[issue] ?? 0) > Math.abs(org.interests[top] ?? 0) ? issue : top);
+  for (const text of Object.values(civic.enacted)) {
+    const preference = preferenceFor(org, text, civic, org, org.id, priority, false).value;
     if (Math.abs(preference) >= 1) rows.push({ id: text.lawId, label: LAW_BY_ID[text.lawId].title, value: round1(preference * .26), detail: lawTitle(text) });
   }
   rows.push({ id: 'coste', label: 'Precios y actividad económica', value: round1(clamp((3 - context.civic.performance.inflation) * (org.category === 'patronal' ? .4 : 1.2) + (context.civic.performance.gdpGrowth - 2) * .9, -10, 10)) });
-  const recent = context.civic.organizations[groupId]?.modifiers?.filter(modifier =>
-    !modifier.expiresOn || !context.currentDate || modifier.expiresOn > context.currentDate) ?? [];
+  const active = activeOpinionModifiers(civic.organizations[groupId]?.modifiers ?? [], context.currentDate);
+  const recent = active.filter(modifier => !modifier.relationship);
   if (recent.length) {
     rows.push({ id: 'reacciones-publicas', label: 'Reacciones de la organización',
       value: clamp(sum(recent.map(modifier => modifier.value)), -15, 15),
-      detail: recent.slice(-3).map(modifier => modifier.label + '. ' + modifier.detail).join(' ') });
+      detail: recent.slice(-3).map(modifier => [modifier.label, modifier.detail].filter(Boolean).join('. ')).join('. ') });
   }
+  rows.push(...active.filter(modifier => modifier.relationship));
   return explainTotal(rows);
 }
 
@@ -106,7 +108,7 @@ export function positionExplanation(contact: PoliticalContact, text: BillText, c
   const own = relationshipExplanation(context, contact);
   const base = explainTotal([
     ...preference.modifiers.map(m => m.id === 'limite' ? { ...m, id: 'limite-intereses' } : m),
-    { id: 'confianza', label: 'Relación con el Presidente', value: round1((own.value - 50) * .28), detail: `Su valoración personal es ${own.value}/100.` },
+    { id: 'confianza', label: 'Valoración de la Presidencia', value: round1((own.value - 50) * .28), detail: `La valoración vigente es ${own.value} %. ` },
   ], -100, 100);
   if (!pledged) return base;
   return explainTotal([
@@ -116,7 +118,6 @@ export function positionExplanation(contact: PoliticalContact, text: BillText, c
 }
 
 export function socialPosition(contact: PoliticalContact, text: BillText, civic: CivicState): number {
-  // An initiative stores the reaction to its text. The current personal valuation remains a live input elsewhere.
   return positionExplanation(contact, text, { civic }).value;
 }
 
@@ -269,13 +270,6 @@ export function issueManagementScore(civic: CivicState): number {
   return weights ? total / weights : 50;
 }
 
-export function fadingModifierValue(modifier: OpinionModifier, date: string) {
-  const { fadesFrom, expiresOn, value } = modifier;
-  if (!fadesFrom || !expiresOn) return value;
-  const duration = daysBetween(fadesFrom, expiresOn);
-  return duration > 0 ? value * clamp(daysBetween(date, expiresOn) / duration, 0, 1) : 0;
-}
-
 export function fadingPopularity(civic: CivicState, date: string) {
   return round1(sum(civic.president.modifiers.filter(row => row.fadesFrom).map(row => round1(fadingModifierValue(row, date)))));
 }
@@ -292,16 +286,14 @@ export function popularityExplanation(context: CivicContext, includeFading = tru
   }
   const base = explainTotal([
     { id: 'ciudadanos', label: 'Situación económica y estabilidad · 40 %', value: round1(citizen * .4), detail: 'Responde a los precios, el crecimiento y la estabilidad.' },
-    { id: 'organizaciones', label: 'Personalidades y organizaciones · 35 %', value: round1((weights ? total / weights : 50) * .35), detail: 'Cada organización pesa según su audiencia, implantación e influencia.' },
+    { id: 'organizaciones', label: 'Organizaciones · 35 %', value: round1((weights ? total / weights : 50) * .35), detail: 'Cada organización pesa según su audiencia, implantación e influencia.' },
     { id: 'inquietudes', label: 'Gestión de las inquietudes sociales · 25 %', value: round1(issueManagementScore(context.civic) * .25), detail: 'La satisfacción en los asuntos de mayor preocupación pesa más. La gestión sostenida tiene su propio desglose.' },
     { id: 'corrupcion', label: 'Corrupción percibida del Gobierno', value: -round1(Math.max(0, corruptionIndex(context.civic) - 25) * .32) },
     ...managementPopularity(context),
     ...president.modifiers.filter(m => !m.fadesFrom && (!m.expiresOn || !context.currentDate || m.expiresOn > context.currentDate)),
   ]);
   if (!includeFading) return base;
-  const fading = president.modifiers.filter(m => m.fadesFrom && (!m.expiresOn || !context.currentDate || m.expiresOn > context.currentDate))
-    .map(m => ({ ...m, value: context.currentDate ? fadingModifierValue(m, context.currentDate) : m.value,
-      detail: m.expiresOn ? `Huella inicial de ${signedPoints(m.value)} pp. Se atenúa cada día hasta el ${formatCalendarDateShort(m.expiresOn)}.` : m.detail }));
+  const fading = activeOpinionModifiers(president.modifiers.filter(m => m.fadesFrom), context.currentDate);
   if (!fading.length) return base;
   return explainTotal([...base.modifiers.map(row => row.id === 'limite' ? { ...row, id: 'limite-base', label: 'Límite antes del efecto temporal' } : row), ...fading]);
 }

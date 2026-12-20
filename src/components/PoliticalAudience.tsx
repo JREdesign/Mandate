@@ -8,15 +8,16 @@ import { organizationById } from '../game/organizations';
 import { companyIdFromPost } from '../game/enterprises/queries';
 import { representedCreditor } from '../game/finance/credit';
 import { financeActionIds, isFinanceAction, type FinanceConfirmation, type FinanceMeetingAction } from '../game/finance/negotiation';
-import { MEETING_ACTIONS, meetingActionOffered, meetingAssessment, meetingUnavailable, type MeetingSubject } from '../game/meetings';
-import { MINISTRIES } from '../game/ministries';
-import { activeAppointment, canRequestAppointmentWith, isMeetingSlotOpen, MEETING_SLOTS, nextAppointment } from '../game/appointments';
+import { MEETING_ACTIONS, meetingActionOffered, meetingUnavailable, type MeetingSubject } from '../game/meetings';
+import { getMinistryTitle, MINISTRIES } from '../game/ministries';
+import { activeAppointment, appointmentAvailabilityMessage, canRequestAppointmentWith, isMeetingSlotOpen, MEETING_SLOTS, nextAppointment } from '../game/appointments';
 import { archivedJudicialCasesFor, knownAppointmentControversy } from '../game/justice/cases/memory';
 import { knownCustody, knowsJudicialCase } from '../game/justice/cases/queries';
 import { judicialPublicOutcomes } from '../game/justice/cases/types';
 import { organizationMemberships, partyMembership } from '../game/affiliations';
 import { appointmentIncompatibility, appointmentPost, canDismiss } from '../game/personnel';
 import { relationshipExplanation } from '../game/opinions';
+import { relationshipOwner } from '../game/relationships';
 import { matterTitle, parliamentaryMatters, isReformMatter } from '../game/parliament';
 import { institutionalOfficeTitle } from '../game/constitution/transitions';
 import { corruptionFactors, corruptionIndex } from '../game/integrity';
@@ -28,6 +29,8 @@ import { PersonalAccount } from './PersonalAccount';
 import { DebtNegotiation, negotiationIcons } from './DebtNegotiation';
 import { useDraggableWindow } from './useDraggableWindow';
 import { InterlocutionMeeting } from './InterlocutionMeeting';
+import { RelatedCommitments } from './CommitmentsPanel';
+import { relationshipPercent } from './RelationshipValue';
 import type { FinanceUpdate } from './PublicFinance';
 import './presidency.css';
 
@@ -51,6 +54,7 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
   const { windowRef: dialog, dragHandle } = useDraggableWindow<HTMLDialogElement>();
   const isPlayer = contact.id === state.constitution.playerPersonId;
   const active = activeAppointment(state, contact.id);
+  const extraordinary = active?.meeting?.extraordinary;
   const custody = knownCustody(state, contact);
   const controversy = knownAppointmentControversy(state, contact.id);
   const cases = (state.judicialCases ?? []).filter(row => row.lead.personId === contact.id && knowsJudicialCase(state, row));
@@ -82,8 +86,10 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
   const companyId = companyIdFromPost(contact.postId);
   const company = companyId ? state.enterprises?.companies[companyId] : undefined;
   const opinion = isPlayer ? undefined : relationshipExplanation(state, contact);
+  const owner = relationshipOwner(state.civic, contact);
   const { axis, socialAxis, charisma } = isPlayer ? state.civic.president : contact;
-  const today = contact.interactions.filter(i => i.date === state.currentDate);
+  const duringMeeting = active ? contact.interactions.filter(i => i.meetingId === active.id).length : 0;
+  const availability = appointmentAvailabilityMessage(state, contact);
   const ministry = MINISTRIES.find(item => item.id === assignment);
   const selectedMatter = matters.find(matter => matter.id === billId) ?? matters[0];
   const subject = {
@@ -96,24 +102,26 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
   if (contact.familyRole) conversation.push('familia');
   if (org?.category === 'medio') conversation.push('entrevista');
   const portfolioTopics = active ? topicsForContact(state, contact) : [];
-  const portfolioAgreements = active ? contactCommitments(state, contact.id) : [];
+  const agreements = contactCommitments(state, contact.id);
+  const portfolioAgreements = active ? agreements : [];
   const contextual = portfolioTopics.length > 0 || portfolioAgreements.length > 0;
   const areas = new Set([...portfolioTopics.map(item => item.ministryId), ...portfolioAgreements.map(item => item.topic.ministryId)]);
-  const subjectsLabel = areas.size > 1 ? 'Asuntos de gobierno' : areas.has('justicia') ? 'Asuntos de Justicia' : 'Asuntos de Interior';
+  const [soleArea] = areas;
+  const subjectsLabel = areas.size === 1 ? getMinistryTitle(soleArea).replace(/^Ministerio (del?|de la) /, 'Asuntos $1 ') : 'Asuntos de gobierno';
   const allActions: Record<Topic, MeetingAction[]> = {
     conversation, legislation: ['pedir', 'negociar', 'calmar'], financing: creditor ? financeActionIds : [],
     reserved: ['investigar', 'chantajear', 'sobornar'], government: ['nombrar'], interlocucion: [],
   };
   const actions = Object.fromEntries(Object.entries(allActions).map(([id, entries]) =>
     [id, entries.filter(action => meetingActionOffered(state, contact, action))])) as Record<Topic, MeetingAction[]>;
-  const currentTopic = actions[topic].length || topic === 'interlocucion' && contextual ? topic : 'conversation';
+  const currentTopic = extraordinary ? 'interlocucion' : actions[topic].length || topic === 'interlocucion' && contextual ? topic : 'conversation';
   const affiliations = organizationMemberships(contact, state.civic).map(id => organizationById(state.civic, id)?.name);
   const companyVacancy = target?.postId && companyIdFromPost(target.postId) ? appointmentPost(state, target.postId) : undefined;
   const party = state.politics.parties.find(item => item.id === partyMembership(contact));
   const country = state.nations[contact.nationId ?? ''];
   const priorities = org && Object.entries(org.interests).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3).map(([id]) => ISSUES[id as CivicIssue]).join(' · ');
   return <dialog ref={dialog} className="civic audience-dialog" aria-labelledby="audience-name" onCancel={event => { event.preventDefault(); onClose(); }}>
-    <header className="audience-top" {...dragHandle}><span>{active?.meeting?.custodyCaseId ? 'Visita penitenciaria' : active ? `Presidencia · Reunión ${active.meeting?.visibility === 'publica' ? 'pública' : 'discreta'}` : 'Ficha de personalidad'}</span><button type="button" aria-label="Cerrar ficha" onClick={onClose} autoFocus><X size={17} /></button></header>
+    <header className="audience-top" {...dragHandle}><span>{extraordinary ? 'Presidencia · Reunión extraordinaria' : active?.meeting?.custodyCaseId ? 'Visita penitenciaria' : active ? `Presidencia · Reunión ${active.meeting?.visibility === 'publica' ? 'pública' : 'discreta'}` : 'Ficha de personalidad'}</span><button type="button" aria-label="Cerrar ficha" onClick={onClose} autoFocus><X size={17} /></button></header>
     <div className="audience-body">
       <div className="audience-identity"><Explain title={contact.name} content={<><span className="tooltip-copy">{contact.foreignOffice ? 'Atributos de simulación' : `${contact.age} años · ${contact.faith}`} · Influencia {contact.influence}/100</span>{opinion && <ModifierRows modifiers={opinion.modifiers} />}</>}>
         <span className="audience-portrait"><ContactPortrait person={contact} state={state} /></span></Explain>
@@ -122,7 +130,7 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
           {company && !active && <button className="civic-link" type="button" onClick={() => onReference({ kind: 'company', id: company.id })}>{company.name}</button>}
           {isPlayer && <p>{PLAYER_CHARACTER_NOTE}</p>}
           <p>{contact.foreignOffice ? state.nations[contact.nationId ?? '']?.name : TRAITS[contact.trait]}</p></div>
-        {opinion && <Explain title="Relación contigo" content={<ModifierRows modifiers={opinion.modifiers} onReference={active ? undefined : onReference} />}><span className="audience-relation"><b className={opinion.value >= 60 ? 'opinion-good' : opinion.value < 40 ? 'opinion-bad' : ''}>{Math.round(opinion.value)}</b><small>/100 contigo</small></span></Explain>}
+        {opinion && <Explain title={org ? `Apoyo de ${org.name}` : 'Relación con la Presidencia'} content={<ModifierRows modifiers={opinion.modifiers} onReference={active ? undefined : onReference} />}><span className="audience-relation"><b className={opinion.value >= 60 ? 'opinion-good' : opinion.value < 40 ? 'opinion-bad' : ''}>{relationshipPercent(opinion.value)}</b><small>{owner.kind === 'person' ? 'Relación personal' : owner.kind === 'organization' ? 'Apoyo político' : 'Relación institucional'}</small></span></Explain>}
       </div>
       {contact.foreignOffice ? <section className="appointment-form">
         <h3>Cargos registrados · {formatCalendarDateShort(contact.foreignOffice.asOf)}</h3>
@@ -139,6 +147,7 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
         {affiliations.length > 0 && <div><dt>Organizaciones</dt><dd>{affiliations.join(' · ')}</dd></div>}
         {priorities && <div><dt>Prioridades de la organización</dt><dd>{priorities}</dd></div>}</dl>}
       {isPlayer && <PersonalAccount state={state} onReference={onReference} />}
+      {!active && !isPlayer && <RelatedCommitments state={state} rows={agreements} onReference={onReference} />}
       {contact.dismissal && <div className="audience-reply" aria-live="polite"><small>Respuesta al cese · {formatCalendarDateShort(contact.dismissal.date)}</small><p>«{contact.dismissal.reply}»</p></div>}
       {!active && (cases.length > 0 || archivedCases.length > 0) && <section className="appointment-form"><h3>{cases.length ? 'Expedientes judiciales' : 'Antecedentes judiciales'}</h3>
         {custody && <p>{custody.kind === 'provisional' ? 'Detención provisional' : 'Bajo custodia por sentencia'}</p>}
@@ -165,10 +174,11 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
               if (target) setTopic('government');
               else if (creditor) setTopic('financing');
               onBegin(pending.id);
-            }}>Iniciar reunión</button> : <button className="civic-link" type="button" onClick={() => onSchedule(pending)}>Reprogramar</button>}
+            }}>Iniciar reunión</button> : !pending.meeting?.extraordinary && <button className="civic-link" type="button" onClick={() => onSchedule(pending)}>Reprogramar</button>}
             <button type="button" className="civic-link" onClick={() => onCancelMeeting(pending.id)}>Cancelar cita</button>
           </div>
-        </> : <button type="button" className="civic-primary" onClick={() => onSchedule()}>{custody ? 'Solicitar visita' : 'Solicitar cita'}</button>}
+        </> : <>{availability && <p className="civic-muted">{availability}</p>}
+          <button type="button" className="civic-primary" onClick={() => onSchedule()}>{custody ? 'Solicitar visita' : 'Solicitar cita'}</button></>}
         {counterOffer?.meeting && (!pending || counterOffer.meeting.replacesId === pending.id) && <div className="inbox-invitation">
           <p>Alternativa · {formatCalendarDateShort(counterOffer.date)} · {MEETING_SLOTS[counterOffer.meeting.slot].label}</p>
           <button type="button" className="civic-primary" onClick={() => onAccept(counterOffer.id)}>Aceptar alternativa</button>
@@ -203,13 +213,12 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
         const item = action === 'negociar' && selectedMatter && isReformMatter(selectedMatter)
           ? { title: 'Negociar el respaldo', description: 'Dialogar sobre los artículos presentados y pedir el respaldo al texto completo.' } : MEETING_ACTIONS[action];
         const unavailable = meetingUnavailable(state, contact, action, subject);
-        const assessment = meetingAssessment(state, contact, action, subject);
-        return <Explain key={action} title={item.title} content={<><span className="tooltip-copy">{unavailable ?? item.description}</span>{!unavailable && <><span className="tooltip-subtitle">Probabilidad de aceptación {assessment.value} %</span><ModifierRows modifiers={assessment.modifiers} /></>}</>}>
+        return <Explain key={action} title={item.title} content={<span className="tooltip-copy">{unavailable ?? item.description}</span>}>
           <button type="button" disabled={!!unavailable} onClick={() => {
             if (action === 'nombrar' && subject.portfolioId && state.civic.cabinet[subject.portfolioId]) setConfirmReplacement(true);
             else onAction(action, subject);
           }} className={action === 'chantajear' || action === 'sobornar' ? 'risky' : ''}>
-            <span><strong>{action === 'pedir' && contact.kind === 'parlamentario' ? 'Pedir el voto' : action === 'nombrar' && subject.postId ? 'Ofrecer el puesto' : item.title}</strong><small>{unavailable ?? item.description}</small></span>{!unavailable && <b>{Math.round(assessment.value)} %</b>}
+            <span><strong>{action === 'pedir' && contact.kind === 'parlamentario' ? 'Pedir el voto' : action === 'nombrar' && subject.postId ? 'Ofrecer el puesto' : item.title}</strong><small>{unavailable ?? item.description}</small></span>
           </button></Explain>;
       })}</div>}
       {confirmReplacement && currentTopic === 'government' && <div className="staff-dismiss">
@@ -221,7 +230,7 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
       {contact.interactions.length > 0 && <section className="conversation-log" aria-label="Respuestas de la audiencia" aria-live="polite">
         {contact.interactions.slice(-3).map((entry, i) => <div className="audience-reply" key={`${entry.date}-${entry.action}-${i}`}><small>{formatCalendarDateShort(entry.date)} · {MEETING_ACTIONS[entry.action].title}</small><p>«{entry.reply}»</p></div>)}
       </section>}
-      {active && <div className="audience-footer"><small>{today.length + dialogueActionsToday(state, contact.id)} de 6 intervenciones hoy</small><button type="button" className="civic-primary" onClick={onClose}>Terminar reunión</button></div>}
+      {active && <div className="audience-footer"><small>{extraordinary ? 'Asunto de la convocatoria' : `${duringMeeting + dialogueActionsToday(state, contact.id)} de 6 intervenciones`}</small><button type="button" className="civic-primary" onClick={onClose}>Terminar reunión</button></div>}
     </div>
     {active && financeAction && <DebtNegotiation state={state} person={contact} action={financeAction} meetingId={active.id}
       confirm={onFinanceConfirm} onClose={() => setFinanceAction(undefined)} />}

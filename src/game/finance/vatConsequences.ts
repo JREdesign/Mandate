@@ -35,9 +35,8 @@ export function evaluateVatConsequences(
 
   const groups = outlook.groups.filter(group => Object.hasOwn(vat.groupEffects ?? {}, group.contact.affiliationId));
   const representedPosts = new Set(parties.filter(party => party.seats > 0).map(party => `parlamentario-${party.id}`));
-  const spokespeople = new Set(groups.map(group => group.contact.id));
   const politicalContacts = state.civic.contacts.filter(person => !person.deceased && !person.retiredOn
-    && (representedPosts.has(person.postId ?? '') || spokespeople.has(person.id) || state.civic.cabinet.hacienda === person.id));
+    && (representedPosts.has(person.postId ?? '') || state.civic.cabinet.hacienda === person.id));
   const relationshipChanges = politicalContacts.map(person =>
     round1(relationshipExplanation(projected, person).value - relationshipExplanation(state, person).value));
   const groupChanges = groups.map(({ contact }) =>

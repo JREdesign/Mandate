@@ -1,5 +1,5 @@
 import { LAW_BY_ID } from '../civicData';
-import { MAX_LEVEL } from '../budgetLevels';
+import { MAX_LEVEL, requestedFundingLevel } from '../budgetLevels';
 import type { DialogueTopic } from '../interlocution';
 import { interiorLevel, officerTarget } from './budget';
 import { interiorCut } from './model';
@@ -21,7 +21,7 @@ export function interiorTopics(state: GameState): DialogueTopic[] {
   const add = (id: string, title: string, issue: CivicIssue, area: InteriorArea, priority: number, summary: string) => {
     const current = interiorLevel(state, area);
     topics.push({ id, title, issue, priority, summary, ministryId: 'interior', references: [{ kind: 'ministry', id: 'interior' }],
-      demand: current < MAX_LEVEL ? { kind: 'allocation', ministryId: 'interior', area, threshold: Math.min(MAX_LEVEL, current + 5),
+      demand: current < MAX_LEVEL ? { kind: 'allocation', ministryId: 'interior', area, baseline: current, threshold: requestedFundingLevel(current, priority),
         label: 'Mantener el refuerzo de ' + INTERIOR_BY_AREA[area][1].toLocaleLowerCase('es') + ' hasta un cierre efectivo.' } : undefined });
   };
   const sec = cut.security;

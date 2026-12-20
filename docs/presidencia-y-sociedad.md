@@ -22,6 +22,12 @@ La situación jurídica de partidos, asociaciones, patronales, sindicatos, relig
 
 Una fase específica podrá representar pérdida de afiliación e influencia, disolución o desaparición como organización activa, apoyo social persistente, continuidad clandestina, resistencia política no violenta, radicalización y conflictos internos. Ilegalización, clandestinidad, orientación radical, recurso a la violencia y designación jurídica vinculada al terrorismo son condiciones distintas. Su evolución dependerá de cada circunstancia. Las personas conservarán su identidad y trayectoria si la organización deja de estar activa. Los sucesos se tratarán a escala abstracta, con efectos humanos, sociales, políticos, económicos y de seguridad. [Constitución](constitucion.md#organizaciones-libertades-y-repercusiones)
 
+## Una valoración por entidad
+
+El apoyo de una organización se calcula una sola vez. Su ficha, su representante, Sociedad y las reuniones consultan la misma valoración de 0 a 100 y los mismos factores. Intervienen la orientación e intereses de la entidad, las decisiones vigentes, la economía, la corrupción percibida y sus reacciones, conversaciones y compromisos. Se elimina el antiguo traslado del 45 % de la valoración personal al apoyo colectivo. La influencia nacional depende del alcance de cada organización y pasa por los mecanismos ordinarios de opinión. El respaldo sectorial mantiene su peso del 35 % en la evaluación nacional.
+
+El partido conserva su relación política. Las empresas destacadas y los acreedores con un puesto de representación guardan sus modificaciones por entidad. Los familiares, ministros, asesores y personalidades judiciales que actúan a título propio conservan una valoración personal. El cargo determina a qué identidad se atribuye una actuación. Un relevo conserva la valoración, los acuerdos y la disponibilidad de la entidad. La persona saliente mantiene su identidad y sus propias relaciones. El sucesor puede cambiar la posición institucional con sus actuaciones. [D-179](decisiones.md#d-179)
+
 ## Agenda y comunicaciones
 
 La agenda comparte el estado y el reloj de las elecciones y los plenos. Reserva dos turnos presidenciales diarios, a las 09:00 y a las 16:00. Las fichas abren la agenda semanal para elegir turno y visibilidad, con el motivo opcional en el modelo. El mismo directorio de Personalidades selecciona interlocutores y candidatos para las vacantes. Los acontecimientos del mundo y los recordatorios se muestran junto a la semana. Una contrapropuesta se reserva cuando el jugador la acepta. Si se reprograma una cita, el turno anterior queda libre tras confirmar el nuevo.
@@ -30,7 +36,7 @@ Las citas requieren un interlocutor distinto del personaje del jugador. Al recup
 
 El reloj se pausa en el turno confirmado y muestra un aviso central con la cita, la hora y el botón para iniciarla. Abrir la reunión habilita las acciones aplicables, incluidas las propuestas de afiliación o nombramiento. Las reuniones públicas relevantes pueden generar cobertura. Las discretas aplican una probabilidad de filtración a partir de la exposición del interlocutor, su integridad y los asuntos tratados. También pueden circular rumores sobre una cita cancelada.
 
-Las citas con representantes de acreedores añaden el tema **Financiación** junto a la conversación. La competencia sigue al puesto de representación. Cada acuerdo se comprueba y confirma en la cita activa y se registra como intervención del encuentro. El ajuste personal de los tipos usa la relación que ya se muestra en la ficha. La operación formalizada conserva la comunicación prevista en Hacienda. [Negociación financiera](hacienda-publica.md#consulta-y-negociación)
+Las citas con representantes de acreedores añaden el tema **Financiación** junto a la conversación. La competencia sigue al puesto de representación. Cada acuerdo se comprueba y confirma en la cita activa y se registra como intervención del encuentro. El ajuste de los tipos usa la relación con el acreedor que muestra la ficha. La operación formalizada conserva la comunicación prevista en Hacienda. [Negociación financiera](hacienda-publica.md#consulta-y-negociación)
 
 Las citas pertinentes habilitan **Asuntos de Interior**. El cargo y las circunstancias determinan las explicaciones, solicitudes de apoyo y compromisos disponibles. Los interlocutores también pueden enviar una propuesta o pedir una cita. Los compromisos respetan la visibilidad de la reunión y se verifican en el expediente o el cierre presupuestario. Una declaración pública registra la posición del actor. Los votos siguen el procedimiento parlamentario. [Interior](interior.md#consulta-territorial-y-acuerdos)
 
@@ -39,6 +45,42 @@ Las citas pertinentes habilitan **Asuntos de Interior**. El cargo y las circunst
 La bandeja privada agrupa avisos de Jefatura de Gabinete y de otros interlocutores registrados. Los informes utilizan datos de leyes, cargos, opinión, pactos y agenda, y las alertas comparan magnitudes relevantes. Aceptar una propuesta de reunión la registra en la agenda. La papelera retira cada mensaje de la bandeja y de los pendientes, y el borrado se guarda con la partida. El motor conserva el registro hasta la limpieza ordinaria para espaciar los informes. Las citas aceptadas siguen en la agenda.
 
 Justicia incorpora tres interlocutores institucionales mediante los cargos y la generación de identidades existentes. Los temas apropiados reutilizan citas, explicaciones y compromisos. El estado del trámite y el pago efectivo de servicios fundamentan las revisiones. [Interlocución de Justicia](justicia.md#interlocución-iniciativa-y-repercusión)
+
+La disponibilidad se fija al cerrar la cita y se guarda en el mismo registro de agenda. Familiares, allegados, ministros y gabinete esperan 1–3 días. Los interlocutores nacionales de entidades, la esfera judicial y los dirigentes políticos esperan 15–20. Los dirigentes extranjeros esperan 30–40. El jugador puede reservar por adelantado a partir del primer turno disponible. La agenda distingue un turno incompatible, una cita ya confirmada y un rechazo del interlocutor. Las visitas penitenciarias siguen su procedimiento. Una convocatoria extraordinaria requiere una referencia vigente y limita la conversación a su asunto. Interior ya puede convocarla para un incidente con gravedad de al menos 0,68. [D-180](decisiones.md#d-180)
+
+| Conversación | Favorable | Desfavorable |
+| --- | ---: | ---: |
+| Café | +1 a +3 pp | −1 a −2 pp |
+| Conversación cordial con un allegado | +1 a +4 pp | −1 a −3 pp |
+| Adular | +2 a +5 pp | −2 a −5 pp |
+| Escuchar preocupaciones | +1 a +4 pp | −1 a −3 pp |
+| Explicar una decisión política | +2 a +6 pp | −2 a −6 pp |
+
+Cada acción social se puede usar una vez por cita y admite un resultado neutro. Los resultados favorables sucesivos aportan el 100 %, 75 %, 50 % y 25 % de su valor, con un máximo acumulado de +8 pp. Los desfavorables conservan su magnitud. La relación, los intereses, la personalidad, la situación y el historial de acuerdos influyen en la respuesta. Los efectos se atenúan linealmente durante 90 días. La interfaz muestra el resultado y los factores de la valoración. La conversación rutinaria se retira del registro de interlocución después del horizonte de 180 días y el historial general de audiencias mantiene su política de retención.
+
+## Compromisos
+
+**Estado → Presidencia → Compromisos** abre el registro común. Pendientes es la vista inicial y ordena por fecha límite. También se pueden consultar los cumplidos, incumplidos, las propuestas y todos los registros conservados. Las fichas de personas y organizaciones muestran los acuerdos de su contraparte. La negociación y la aceptación de propuestas requieren una reunión vigente.
+
+| Importancia | Incremento de asignación | Cumplimiento | Incumplimiento | Atenuación |
+| --- | --- | ---: | ---: | ---: |
+| Menor | Hasta 5 niveles | +6 pp | −8 pp | 180 días |
+| Importante | De 6 a 10 niveles | +12 pp | −15 pp | 365 días |
+| Estratégico | Más de 10 niveles | +20 pp | −25 pp | 730 días |
+
+Los niveles de asignación son unidades internas. Un acuerdo legislativo es importante y pasa a estratégico si la prioridad es al menos 85 y la organización tiene un interés directo. La importancia queda fijada al aceptar. La aceptación aporta +1 pp como máximo durante 30 días o hasta la resolución. Una renegociación por acuerdo permite ampliar 30 días y conserva la importancia. La fiabilidad se consulta en el historial de la contraparte, incluidos relevos. Una condición ya cumplida o equivalente a otro acuerdo abierto queda fuera de las opciones de aceptación.
+
+Para los asuntos presupuestarios de Interior y Justicia, el refuerzo planteado parte de 5 niveles. Sube a 10 desde prioridad 75 y a 15 desde prioridad 85, dentro del límite de la partida. La importancia usa el incremento que quedaría acordado, incluso si el límite obliga a reducirlo.
+
+Una ley debe quedar aprobada y un refuerzo debe alcanzar la asignación y el pago comprometidos en el cierre. Los efectos se registran una sola vez en la valoración común. La Jefatura de Gabinete agrupa los avisos importantes a siete días y al incumplirse. A dos días el registro destaca cada acuerdo pendiente. Los acuerdos resueltos se conservan 720 días, con extensión hasta el fin de la huella estratégica. Los acuerdos públicos relevantes pueden generar cobertura. Los reservados se consultan en el registro propio y las fichas. [D-181](decisiones.md#d-181)
+
+## Canales e interrupciones
+
+La prensa publica hechos y reacciones conocidos. Los mensajes privados incluyen comunicaciones, informes e invitaciones. Los avisos importantes conservan su lugar en la bandeja y destacan mediante un filtro y un indicador; dejan correr el tiempo. Los avisos críticos pasan por la agenda. Se presentan de uno en uno con hora, motivo y acceso al contexto. El jugador confirma la lectura y decide cuándo vuelve a correr el reloj. Las citas y los plenos conservan sus acciones obligatorias. [Iniciativas ordinarias](iniciativa-y-demandas.md#iniciativas-sociales-ordinarias)
+
+Los dos relojes y los saltos de Debug se detienen por el mismo estado. Se aplica a cambios electorales decisivos de Gobierno, mociones aprobadas, avisos judiciales conocidos del jugador o escándalos de ministros con notoriedad pública y gravedad desde 0,75. Interior usa inicialmente 0,95 para incendios y temporales extraordinarios. Una interrupción conserva su identificador al guardar y se retira de la cola al reconocerla. La prensa pública y el aviso comparten el acontecimiento y su efecto. [D-182](decisiones.md#d-182)
+
+Los futuros gobiernos regionales reutilizarán el identificador de su entidad, la relación y la agenda de 15–20 días. Diplomacia y organismos internacionales usarán la entidad representada y la disponibilidad de 30–40 días, con una valoración diplomática distinta del apoyo de la población. Las futuras negociaciones derivadas de movilizaciones se vincularán a su acontecimiento vigente y a la agenda común. Los compromisos constitucionales, las crisis diplomáticas y los acontecimientos críticos de sistemas futuros requieren sus propias condiciones autorizadas.
 
 ## Gestión y opinión pública
 
@@ -163,3 +205,33 @@ Los cortes se construyeron a partir de las revisiones fechadas de la lista de je
 ## Seguimiento de las crisis judiciales
 
 El [caso judicial público](justicia-casos.md#repercusiones-judiciales-públicas-y-multas-excepcionales) añade una huella temporal al desglose ordinario de popularidad. Es distinta de la memoria pública y de los cambios en satisfacción que aplican otros acontecimientos. La noticia y la repercusión reciente reflejan el efecto efectivo cuando se aplica y enlazan con el expediente. [Canales y plazos](acontecimientos.md#plazos-y-canales-informativos).
+
+## Comprobación de equilibrado y guardado
+
+Se compararon dos campañas de España frente a `336bd1b`. El avance atendió las interrupciones y los plenos y dejó transcurrir las ofertas sociales. Se comprobó el guardado en cada corte. La prueba prolongada observa propuestas y su caducidad; los ensayos controlados cubren aceptación, renegociación, cierre efectivo, aprobación del expediente, incumplimiento y relevo. [Script reproducible](../scripts/check-presidential-relations.mjs) · [Pruebas](../src/game/presidentialRelations.test.ts)
+
+| Semilla | Corte | Iniciativas ordinarias acumuladas antes → después | Popularidad al corte antes → después | Bytes del guardado antes → después |
+| ---: | ---: | ---: | ---: | ---: |
+| 42 | 5 años | 127 → 25 | 51,4 % → 50,1 % | 1.567.543 → 1.564.687 |
+| 42 | 10 años | 255 → 50 | 52,1 % → 50,7 % | 1.827.627 → 1.825.827 |
+| 42 | 30 años | 766 → 119 | 51,6 % → 49,9 % | 2.921.839 → 2.915.071 |
+| 731 | 5 años | 112 → 20 | 49,2 % → 48,3 % | 1.553.291 → 1.548.807 |
+| 731 | 10 años | 112 → 20 | 46,5 % → 48,7 % | 1.818.923 → 1.823.795 |
+| 731 | 30 años | 259 → 41 | 39,5 % → 39,1 % | 2.928.159 → 2.925.619 |
+
+En el primer año, las iniciativas pasaron de 27 a 6 y de 30 a 5. A treinta años, los canales de la semilla 42 pasaron de 163 declaraciones, 385 citas y 218 mensajes a 75, 33 y 11. En la semilla 731 pasaron de 55, 130 y 74 a 28, 6 y 7. Las propuestas caducadas pasaron de 217 a 27 y de 75 a 6, respectivamente. Se observaron 127 y 117 relevos, frente a 129 y 113. Se reconocieron 10 y 15 avisos críticos. La caída de iniciativas deja años con poca o ninguna actividad y la referencia de diseño permite el silencio.
+
+| Apoyo a 30 años | Semilla 42 antes → después | Semilla 731 antes → después |
+| --- | ---: | ---: |
+| Trabajo | 53,7 % → 48,4 % | 51,1 % → 47,9 % |
+| Empresas | 52,9 % → 45,3 % | 51,1 % → 45,4 % |
+| Pensionistas | 52,7 % → 46,7 % | 51,6 % → 46,8 % |
+| Derechos | 47,4 % → 47,0 % | 44,3 % → 46,7 % |
+
+El apoyo inicial pasó de un rango de 49,9–57,6 % entre los cuatro colectivos a 48,2–50,6 %. La menor dispersión inicial es un efecto de retirar la confianza personal de sus portavoces. Los 120 ensayos de conversación dieron 66 cafés favorables, 24 neutros y 30 desfavorables. Se observaron el límite de +8 pp, penalizaciones pese al límite y atenuación a 45 y 90 días. En escenarios presupuestarios, los tres niveles aplicaron sus efectos nominales tras el pago o el vencimiento. El acuerdo estratégico conservó +20 o −25 pp antes de límites y atenuación, sin abonar popularidad directa.
+
+En la comparación legislativa, los cuatro resultados conservaron aprobación o rechazo, hora de la repercusión y efecto directo de popularidad. Con 60 % inicial, los rechazos del IVA y la reforma constitucional quedaron en 52 % y 33 %. Los votos favorables cambiaron de 194 a 197 y de 82 a 110 para los dos casos de IVA, y de 316 a 317 y de 201 a 212 para la reforma. Al día 14, las cuatro trayectorias registraron entre 1 y 1,1 pp menos de popularidad en el contraste. Son cambios indirectos observados en estos escenarios. [Reglas directas y prensa](arquitectura.md#cobertura-informativa-y-repercusiones-directas)
+
+En un ensayo secuencial del primer año con la semilla 42, la mediana del avance diario pasó de 4,01 a 5,28 ms y la del paso con cierre de 102,24 a 104,44 ms. Los registros de las dos campañas a 30 años se mantuvieron cerca de 2,93 MB en el formato de guardado.
+
+Pasaron TypeScript, 322 pruebas del motor y las compilaciones pública e interna. La versión pública excluye los módulos y las acciones de Debug. En Chromium se comprobaron a 1920 × 1080 y 1366 × 768 Sociedad, la ficha de organización, la ficha personal, una reunión activa, la agenda y el registro de Compromisos. En ambas resoluciones se reconocieron dos avisos simultáneos de forma sucesiva y se abrió el expediente judicial desde su aviso con el reloj pausado.

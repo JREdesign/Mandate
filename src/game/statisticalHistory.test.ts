@@ -6,6 +6,7 @@ import { advanceEconomyAndConstruction, proposeConstruction } from './constructi
 import { latestEconomy } from './economy/accounts.ts';
 import { retainInactiveBusinessHistory } from './enterprises/accounts.ts';
 import { matured } from './finance/maturities.ts';
+import { acknowledgeCriticalNotice, pendingCriticalNotice } from './interruptions';
 import { advanceFastForwardTick, advanceRealTimeMinutes } from './simulation.ts';
 import { ANNUAL_HISTORY_LIMIT, MONTHLY_HISTORY_LIMIT, retainAnnual, yearAtClose, yearFromStart, yearInDate } from './statisticalHistory.ts';
 import type { GameState } from './types.ts';
@@ -28,6 +29,7 @@ function beforeFirstTrim() {
   });
   for (let month = 0; month < 23; month++) {
     state = advanceEconomyAndConstruction({ ...state, currentDate: addMonths(state.currentDate, 1) });
+    for (let notice = pendingCriticalNotice(state); notice; notice = pendingCriticalNotice(state)) state = acknowledgeCriticalNotice(state, notice.id);
   }
   state.currentDate = '2028-12-31';
   state.territorialEconomy!.lastProcessedDate = state.currentDate;

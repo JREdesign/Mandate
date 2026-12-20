@@ -38,12 +38,13 @@ export function advancePrivateMessages(state: GameState): GameState {
     const message = last(topic);
     return !!message && daysBetween(message.date, currentDate) < days;
   };
-  const send = (person: PoliticalContact, topic: string, title: string, body: string, references: NewsReference[] = [], meet = false) => {
+  const send = (person: PoliticalContact, topic: string, title: string, body: string, references: NewsReference[] = [],
+    meet = false, priority?: PrivateMessage['priority']) => {
     const slot = meet && !state.agenda.some(event => event.meeting?.personId === person.id && event.status === 'pending')
-      ? firstMeetingSlot(state, addDays(currentDate, 2)) : undefined;
+      ? firstMeetingSlot(state, addDays(currentDate, 2), undefined, person) : undefined;
     sent.push({
       id: `mensaje-${topic}-${currentDate}`, topic, senderId: person.id, date: currentDate, title, body,
-      references: [...contactReferences(person), ...references],
+      references: [...contactReferences(person), ...references], priority,
       invitation: slot ? { ...slot, visibility: 'discreta' } : undefined,
     });
   };
@@ -52,7 +53,7 @@ export function advancePrivateMessages(state: GameState): GameState {
   const managementNote = managementMinisterNote(state);
   if (managementNote && !recent(managementNote.topic, 90)) {
     const minister = contacts.find(person => person.id === civic.cabinet[managementNote.ministry]) ?? chief;
-    if (minister) send(minister, managementNote.topic, managementNote.title, managementNote.body, managementNote.references);
+    if (minister) send(minister, managementNote.topic, managementNote.title, managementNote.body, managementNote.references, false, 'importante');
   }
   const previous = last('gabinete');
   const since = previous?.date ?? addDays(currentDate, -7);
@@ -78,7 +79,7 @@ export function advancePrivateMessages(state: GameState): GameState {
     || entry.objective.kind === 'material' && supplyUpdate.id.startsWith(`news-recursos-escasez-${entry.objective.resource}-`));
   if (supplyUpdate && !coveredByAdvice && !recent('abastecimiento', 12)) {
     const minister = contacts.find(person => person.id === civic.cabinet.industria) ?? chief;
-    if (minister) send(minister, 'abastecimiento', supplyUpdate.headline, supplyUpdate.summary, supplyUpdate.references ?? []);
+    if (minister) send(minister, 'abastecimiento', supplyUpdate.headline, supplyUpdate.summary, supplyUpdate.references ?? [], false, 'importante');
   }
   const reform = state.constitution.pending.find(item => !civic.messages.some(message =>
     message.topic === 'constitucion' && message.references?.some(reference => reference.kind === 'constitutional-reform' && reference.id === item.id)));
@@ -133,7 +134,8 @@ export function advancePrivateMessages(state: GameState): GameState {
       && !latestVote && !major && !economicUpdate && !agenda && !state.politics.censure && popularityDrop > -1.5 && Math.abs(pollDrop) < 1.5
       && previous?.body.split('\n').slice(2).join('\n') === lines.slice(2).join('\n');
     if (!samePriorities || !recent('gabinete', 21)) {
-      send(chief, 'gabinete', 'Informe de Jefatura de Gabinete', body, references);
+      const important = state.politics.censure || popularityDrop <= -1.5 || Math.abs(pollDrop) >= 1.5;
+      send(chief, 'gabinete', 'Informe de Jefatura de Gabinete', body, references, false, important ? 'importante' : undefined);
       sent.at(-1)!.approval = state.leader.popularity;
       sent.at(-1)!.polling = governing?.pollingShare;
     }
@@ -154,7 +156,7 @@ export function advancePrivateMessages(state: GameState): GameState {
   } else if (weak && weak.effectiveness <= 60 && !recent(`cartera-${weak.id}`, 25) && state.dayCount % 7 === 0) {
     const minister = contacts.find(person => person.id === civic.cabinet[weak.id]);
     if (minister) send(minister, `cartera-${weak.id}`, 'Seguimiento de la cartera',
-      `La capacidad de gestión de ${weak.name} está en el ${weak.effectiveness} %. Me gustaría revisar las medidas en curso con usted.`, [{ kind: 'ministry', id: weak.id }], true);
+      `La capacidad de gestión de ${weak.name} está en el ${weak.effectiveness} %. Me gustaría revisar las medidas en curso con usted.`, [{ kind: 'ministry', id: weak.id }], true, 'importante');
   } else if (state.dayCount % 7 === 0 && !recent('exteriores', 25)) {
     const dispatch = state.newsFeed.find(item => item.scope === 'mundial' && item.category === 'diplomacia' && daysBetween(item.date, currentDate) <= 7);
     const foreign = dispatch && foreignExecutive(civic, dispatch.nationId)?.person;

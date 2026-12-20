@@ -8,6 +8,7 @@ import { evaluateConstitutionDraft, validateConstitution } from './constitution/
 import { canBeginMandate, canExerciseExecutive, currentGovernment, eligibleElectionParties, governmentTermEnd, institutionalRules, organizationStatus, partyRecognized } from './constitution/rules';
 import { applyInstitutionalTransition, appointInterimStateHolder, confirmInterimGovernment, interimStateCandidates } from './constitution/transitions';
 import { advanceConfidence, changeGovernmentPact, dissolveParliament } from './governance';
+import { acknowledgeCriticalNotice, pendingCriticalNotice } from './interruptions';
 import { acknowledgeVote, castPlenaryVote, proposalUnavailable, proposeBill, proposeConstitutionalReform, withdrawParliamentaryMatter } from './legislation';
 import { constitutionalWait } from './legislativeStability';
 import { holdMeeting } from './meetingTestSupport';
@@ -370,8 +371,12 @@ test('la victoria en minoría inicia el mandato sin pausa y una derrota transfie
   assert.equal(canExerciseExecutive(loss), false);
   assert.equal(proposeBill(loss, 'iva', 24), loss);
   assert.equal(currentGovernment(loss)?.personId, loss.civic.contacts.find(person => person.postId === 'parlamentario-pp')?.id);
-  const returned = advanceRealTimeMinutes(eveOfElection(loss, 'psoe'), 1440).nextState;
+  const notice = pendingCriticalNotice(loss)!;
+  assert.equal(notice.critical?.reference?.id, 'pp');
+  assert.equal(advanceRealTimeMinutes(loss, 1440).nextState, loss);
+  const returned = advanceRealTimeMinutes(eveOfElection(acknowledgeCriticalNotice(loss, notice.id), 'psoe'), 1440).nextState;
   assert.equal(canExerciseExecutive(returned), true);
+  assert.equal(pendingCriticalNotice(returned)?.critical?.reference?.id, 'psoe');
   assert.equal(returned.constitution.governmentTerms.filter(term => term.personId === returned.constitution.playerPersonId).length, 3);
 });
 
@@ -397,7 +402,8 @@ test('una partida de la fase 5 pendiente de investidura se recupera con el resul
   const tomorrow = addDays(original.currentDate, 1);
   const eve = eveOfElection({ ...original, politics: { ...original.politics, nextScheduledElectionDate: tomorrow } }, 'pp');
   const arrived = simulateSingleDayStep(eve).nextState;
-  const old = { ...arrived, constitution: original.constitution, leader: original.leader,
+  const old = { ...arrived, constitution: original.constitution, leader: original.leader, dueEventsToday: [],
+    agenda: arrived.agenda.filter(event => !event.critical), stoppedEarlyForEvent: false,
     politics: { ...resolveGeneralElection(eve.politics, tomorrow, false), pendingInvestiture: true } };
   saveCampaign(old);
   const loaded = loadCampaign()!;
@@ -484,10 +490,12 @@ test('la derrota ordinaria y la constitucional aplican puntos directos, mantiene
     assert.ok(popularityExplanation(rejected).modifiers.some(item => item.value === -loss));
     assert.equal(rejected.newsFeed.find(item => item.id === newsId)?.popularityChange, -loss);
     assert.equal(rejected.newsFeed.find(item => item.id === newsId)?.priority, matter.id === bill.id ? undefined : 'alta');
-    const changes = rejected.civic.contacts.flatMap(person => activeDefeatModifiers(person, rejected.currentDate));
+    const changes = rejected.civic.contacts.flatMap(person => activeDefeatModifiers(person, rejected.currentDate, rejected));
     assert.ok(changes.some(item => item.value <= -3 && item.reference));
     assert.ok(new Set(changes.map(item => item.value)).size >= 3);
-    assert.ok(rejected.civic.contacts.some(person => person.familyRole && !activeDefeatModifiers(person, rejected.currentDate).length));
+    assert.ok(rejected.civic.contacts.some(person => person.familyRole && !activeDefeatModifiers(person, rejected.currentDate, rejected).length));
+    assert.equal(rejected.civic.contacts.find(person => person.id === supporter.id)!.modifiers
+      .some(row => row.id === `derrota-parlamentaria-${matter.id}`), false);
     assert.equal(castPlenaryVote(rejected, matter.id), rejected);
     const accepted = acknowledgeVote(rejected, matter.id);
     assert.equal(castPlenaryVote(accepted, matter.id), accepted);
@@ -529,7 +537,10 @@ test('guardado, carga, plenos y repercusiones conservan una trayectoria constitu
   const target = addMonths(state.currentDate, 32);
   const startTime = performance.now();
   while (state.currentDate < target) {
-    state = simulateSingleDayStep(state).nextState;
+    for (let notice = pendingCriticalNotice(state); notice; notice = pendingCriticalNotice(state)) state = acknowledgeCriticalNotice(state, notice.id);
+    const next = simulateSingleDayStep(state).nextState;
+    assert.notEqual(next, state, `La campaña queda detenida en ${state.currentDate}`);
+    state = next;
     if (state.currentDate.endsWith('-01-01')) {
       state = propose(state, { prensa: state.constitution.provisions.prensa === 'garantizada' ? 'restringida' : 'garantizada' });
     }

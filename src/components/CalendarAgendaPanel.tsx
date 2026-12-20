@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
-import { isMeetingSlotOpen, MEETING_SLOTS, nextAppointment, type AppointmentResponse, type MeetingRequest } from '../game/appointments';
+import { appointmentAvailabilityMessage, isMeetingSlotOpen, MEETING_SLOTS, nextAppointment, type AppointmentResponse, type MeetingRequest } from '../game/appointments';
 import { addDays, agendaKindLabel, canCancelAgendaEvent, daysBetween, formatCalendarDateShort, formatClockTime, getWeekdayIndex, WEEKDAYS_ES } from '../game/calendar';
 import { MINISTRIES } from '../game/ministries';
 import type { AppointmentTarget, GameState, MeetingVisibility, ScheduledEvent, ScheduledEventKind } from '../game/types';
@@ -67,7 +67,8 @@ export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptP
   const appointmentPost = draft?.target && (MINISTRIES.find(item => item.id === draft.target?.portfolioId)?.name
     ?? availablePost(state, draft.target.postId ?? '')?.role);
   const proposal = agenda.find(event => event.id === reply?.proposalId && event.status === 'proposed');
-  const slotValid = chosenSlot && isMeetingSlotOpen(state, chosenSlot.date, chosenSlot.slot, draft?.replacesId);
+  const slotValid = chosenSlot && isMeetingSlotOpen(state, chosenSlot.date, chosenSlot.slot, draft?.replacesId)
+    && (!requester || !appointmentAvailabilityMessage(state, requester, chosenSlot.date));
   useEffect(() => {
     if (!draft) return;
     setChosenSlot(draft.preferredSlot);
@@ -152,6 +153,7 @@ export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptP
                 && (item.status === 'pending' || item.status === 'active' || item.status === 'completed'));
               const person = event && state.civic.contacts.find(contact => contact.id === event.meeting?.personId);
               const free = isMeetingSlotOpen(state, date, slot, draft?.replacesId);
+              const availability = requester && appointmentAvailabilityMessage(state, requester, date);
               const choosing = chosenSlot?.date === date && chosenSlot.slot === slot && !!draft;
               const choose = () => draft ? setChosenSlot({ date, slot }) : onPick({ date, slot });
               return <div key={slot} className={'agenda-slot' + (choosing ? ' agenda-slot-chosen' : '')}>
@@ -162,15 +164,16 @@ export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptP
                     <strong>{person.name}</strong>
                   </button>
                   {event.notes && <span>{event.notes}</span>}
-                  <small>{event.meeting?.visibility === 'publica' ? 'Pública' : 'Discreta'} · {meetingStatus[event.status]}</small>
+                  <small>{event.meeting?.extraordinary ? 'Extraordinaria' : event.meeting?.visibility === 'publica' ? 'Pública' : 'Discreta'} · {meetingStatus[event.status]}</small>
                   {due?.id === event.id ? <button className="civic-primary" type="button" onClick={() => onMeeting(event, 'begin')}>
                     {event.status === 'active' ? 'Continuar reunión' : 'Iniciar reunión'}
                   </button> : draft?.replacesId === event.id && free ? <button type="button" className="civic-link" aria-pressed={choosing} onClick={choose}>Usar este turno</button>
                     : event.status === 'pending' ? <div className="agenda-options">
-                    <button className="civic-link" type="button" onClick={() => onMeeting(event, 'move')}>Reprogramar</button>
+                    {!event.meeting?.extraordinary && <button className="civic-link" type="button" onClick={() => onMeeting(event, 'move')}>Reprogramar</button>}
                     <button className="civic-link" type="button" onClick={() => onRemoveEvent(event.id)}>Cancelar</button>
                   </div> : null}
-                </> : free ? <button className="civic-link agenda-free" type="button" aria-pressed={draft ? choosing : undefined}
+                </> : free && availability ? <span className="civic-muted" title={availability}>Sin disponibilidad</span>
+                  : free ? <button className="civic-link agenda-free" type="button" aria-pressed={draft ? choosing : undefined}
                   aria-label={(draft ? 'Elegir turno · ' : 'Solicitar cita · ') + MEETING_SLOTS[slot].label + ' del ' + formatCalendarDateShort(date)}
                   onClick={choose}><Plus size={14} /> {choosing ? 'Seleccionado' : 'Libre'}</button>
                   : <span className="civic-muted">Sin cita</span>}

@@ -1,4 +1,5 @@
 import type { GameState, PoliticalContact } from '../../types';
+import { acknowledgeCriticalNotice } from '../../interruptions';
 import type { JudicialCase, JudicialCustody } from './types';
 
 export const currentCustody = (row: JudicialCase): JudicialCustody | undefined => {
@@ -31,9 +32,7 @@ export function judicialNoticePending(state: GameState) {
 }
 
 export function acknowledgeJudicialNotice(state: GameState, id: string): GameState {
-  if (!state.dueEventsToday.some(event => event.id === id && event.judicialCaseId)) return state;
-  const dueEventsToday = state.dueEventsToday.filter(event => event.id !== id);
-  return { ...state, dueEventsToday, stoppedEarlyForEvent: dueEventsToday.some(event => event.pauseOnReach) };
+  return state.dueEventsToday.some(event => event.id === id && event.judicialCaseId) ? acknowledgeCriticalNotice(state, id) : state;
 }
 
 export function pendingFine(row: JudicialCase) {

@@ -9,6 +9,7 @@ import {
   START_MINUTES_OF_DAY,
 } from './simulation.ts';
 import { callSnapElections } from './politics.ts';
+import { acknowledgeCriticalNotice, pendingCriticalNotice } from './interruptions';
 import { createInitialGameState } from './worldData.ts';
 
 test('formatClockTime formats 24h HH:MM cleanly across midnight boundaries', () => {
@@ -106,7 +107,7 @@ test('animated fast-forward halts for meetings and continues after resolving an 
   assert.equal(state.dueEventsToday.length, 1);
   assert.equal(state.dueEventsToday[0].id, 'meet-1');
 
-  // Verify snap election day also halts fast-forward and triggers investiture + election news
+  // A decisive snap election shows its result before fast-forward can continue.
   const { politics: calledPol, event: elecEvt } = callSnapElections(state.politics, state.currentDate);
   state = {
     ...state,
@@ -121,12 +122,16 @@ test('animated fast-forward halts for meetings and continues after resolving an 
     const tick = advanceFastForwardTick(state, '2027-06-01', 'month');
     state = tick.nextState;
     hitElec = tick.hitElection;
-    if (hitElec) assert.equal(tick.shouldPause, false);
+    if (hitElec) assert.equal(tick.shouldPause, !!pendingCriticalNotice(state));
   }
 
   assert.equal(hitElec, true);
   assert.equal(state.currentDate, elecEvt.date);
   assert.equal(state.politics.lastElection.date, elecEvt.date);
+  const notice = pendingCriticalNotice(state)!;
+  assert.ok(notice.id.startsWith('news-election-'));
+  assert.equal(advanceFastForwardTick(state, '2027-06-01', 'month').shouldPause, true);
+  state = acknowledgeCriticalNotice(state, notice.id);
   assert.equal(advanceFastForwardTick(state, '2027-06-01', 'month').shouldPause, false);
   assert.ok(state.newsFeed[0]?.headline.includes('Resultados electorales'));
 });

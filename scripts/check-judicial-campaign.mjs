@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { beginAppointment, finishAppointment, isAvailablePerson, nextAppointment } from '../src/game/appointments.ts';
 import { addMonths } from '../src/game/calendar.ts';
-import { acknowledgeJudicialNotice, activeJudicialCase, currentCustody, pendingFine } from '../src/game/justice/cases/queries.ts';
+import { acknowledgeCriticalNotice, pendingCriticalNotice } from '../src/game/interruptions.ts';
+import { activeJudicialCase, currentCustody, pendingFine } from '../src/game/justice/cases/queries.ts';
 import { justiceCut } from '../src/game/justice/model.ts';
 import { JUDICIAL_FINES, ledgerToUSD } from '../src/game/finance/catalog.ts';
 import { acknowledgeVote, castPlenaryVote } from '../src/game/legislation.ts';
@@ -71,9 +72,9 @@ function report() {
 }
 
 while (state.currentDate < target && !state.campaignEnd) {
-  for (const event of state.dueEventsToday) if (event.judicialCaseId) {
-    state = acknowledgeJudicialNotice(state, event.id);
-    notices++;
+  for (let event = pendingCriticalNotice(state); event; event = pendingCriticalNotice(state)) {
+    state = acknowledgeCriticalNotice(state, event.id);
+    if (event.judicialCaseId) notices++;
   }
   if (state.civic.plenary.queue.length) state = castPlenaryVote(state, state.civic.plenary.queue[0]);
   if (state.civic.plenary.result) state = acknowledgeVote(state, state.civic.plenary.result.id);

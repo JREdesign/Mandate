@@ -76,6 +76,7 @@ export function newsReferenceDestination(
   if (!newsReferenceLabel(state, reference)) return;
   const { id } = reference;
   switch (reference.kind) {
+    case 'commitments': return { window: { menu: 'estado', id: 'presidencia' }, focusId: 'compromisos' };
     case 'judicial-case': return { judicialCaseId: id };
     case 'person': return { contactId: id };
     case 'company': return { window: { menu: 'sociedad', id: 'empresas' }, focusId: id };

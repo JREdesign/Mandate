@@ -5,7 +5,7 @@ import type { GameState, MeetingAction, ScheduledEvent } from './types';
 /** Provides an active morning meeting for tests of the existing conversation rules. */
 export function holdMeeting(state: GameState, contactId: string, action: MeetingAction, subject: MeetingSubject = {}): GameState {
   const appointment: ScheduledEvent = {
-    id: 'test-appointment', date: state.currentDate, title: 'Reunión de prueba',
+    id: `test-appointment/${state.currentDate}/${contactId}`, date: state.currentDate, title: 'Reunión de prueba',
     kind: 'reunion', status: 'active', pauseOnReach: true,
     meeting: { personId: contactId, slot: 'manana', visibility: 'discreta' },
   };

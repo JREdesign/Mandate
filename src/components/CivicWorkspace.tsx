@@ -17,6 +17,7 @@ import type { AppointmentTarget, BillText, CivicIssue, Division, GameState, Vote
 import { AffiliationLogo } from './AffiliationLogo';
 import { CharacterPortrait } from './LeaderBadgeCard';
 import { ContactCard } from './ContactCard';
+import { CommitmentsPanel } from './CommitmentsPanel';
 import { PersonalBalance } from './PersonalAccount';
 import { VacantPortrait } from './VacantPortrait';
 import { Explain, ModifierRows } from './Explain';
@@ -39,6 +40,7 @@ export interface LegislationActions {
 
 interface Props extends Omit<LegislationActions, 'onPropose'> {
   view: 'presidencia' | 'legislacion';
+  focusId?: string;
   onPickCandidate: (target: AppointmentTarget) => void;
   onReference?: (reference: import('../game/types').NewsReference) => void;
 }
@@ -177,7 +179,8 @@ export function PublicOpinion({ state, onMeet, focusId }: Pick<LegislationAction
   </div>;
 }
 
-function Presidency({ state, onMeet, onPickCandidate, onReference }: Pick<Props, 'state' | 'onMeet' | 'onPickCandidate' | 'onReference'>) {
+function Presidency({ state, onMeet, onPickCandidate, onReference, focusId }: Pick<Props, 'state' | 'onMeet' | 'onPickCandidate' | 'onReference' | 'focusId'>) {
+  const [view, setView] = useState(focusId === 'compromisos' ? 'compromisos' : 'general');
   const { leader, civic } = state;
   const player = playerCharacter(state);
   const person = player ?? leader;
@@ -196,6 +199,11 @@ function Presidency({ state, onMeet, onPickCandidate, onReference }: Pick<Props,
 
   return (
     <div className="presidency">
+      <nav className="audience-topics" aria-label="Secciones de Presidencia">
+        <button type="button" aria-pressed={view === 'general'} onClick={() => setView('general')}>General</button>
+        <button type="button" aria-pressed={view === 'compromisos'} onClick={() => setView('compromisos')}>Compromisos</button>
+      </nav>
+      {view === 'compromisos' ? <CommitmentsPanel state={state} onReference={onReference} /> : <>
       {governmentHolder && <section className="civic-panel"><h3>Jefatura del Gobierno</h3><ContactCard state={state} contact={governmentHolder} onMeet={onMeet} /></section>}
       <section className="president-overview" aria-labelledby={`${headingId}-president`}>
         <div className="president-profile">
@@ -282,6 +290,7 @@ function Presidency({ state, onMeet, onPickCandidate, onReference }: Pick<Props,
           ))}
         </ul>
       </section>
+      </>}
     </div>
   );
 }

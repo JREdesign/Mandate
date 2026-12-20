@@ -9,7 +9,8 @@ import { relationshipExplanation } from '../game/opinions';
 import type { GameState } from '../game/types';
 import { ContactPortrait } from './ContactPortrait';
 import { annualRate, debtDate, signedNumber } from './DebtFacts';
-import { Explain, ModifierRows } from './Explain';
+import { Explain } from './Explain';
+import { RelationshipValue } from './RelationshipValue';
 import { quantity } from './IndicatorCharts';
 import type { FinanceUpdate } from './PublicFinance';
 import { AutomaticCreditWindow, CreditorLoans, DebtCalendarWindow } from './TreasuryDebtDialogs';
@@ -89,9 +90,7 @@ function CreditorCard({ state, creditor, id, meet, schedule, onLoans }: {
         <div><small>Deuda pendiente</small><Explain title="Deuda con esta entidad" content={<span className="tooltip-copy">
           {exactUsd(amount)} de principal al {debtDate(state.currentDate)}. {type}.
         </span>}><strong>{quantity(amount * 1000)} <span className="debt-unit">M USD</span></strong></Explain></div>
-        {opinion && <div><small>Relación contigo</small><Explain title="Relación personal" content={<ModifierRows modifiers={opinion.modifiers} />}>
-          <strong data-tone={opinion.value >= 60 ? 'opportunity' : opinion.value < 40 ? 'problem' : undefined}>{quantity(opinion.value)} / 100</strong>
-        </Explain></div>}
+        {opinion && <div><small>Relación con la entidad</small><strong><RelationshipValue opinion={opinion} title={`Relación con ${name}`} /></strong></div>}
       </div>
     </div>
     <div className="treasury-actions">

@@ -6,6 +6,7 @@ import { companyIdFromPost } from '../../enterprises/queries';
 import { interiorRegions } from '../../interior/security';
 import { clamp } from '../../policies';
 import { randomDraw } from '../../random';
+import { partyRelationship } from '../../relationships';
 import { controlsServiceRegion } from '../../territory/orders';
 import type { TransportGeography } from '../../transportGeography';
 import type { GameState, PoliticalContact } from '../../types';
@@ -76,7 +77,7 @@ export function ordinaryJudicialLead(state: GameState, geography?: TransportGeog
   const trace = .26 + .73 * judicialDraw(state, id + '/rastro');
   if (chosen.id === playerId) {
     const parliamentaryConflict = !!state.politics.censure || state.politics.parties.some(party => party.seats > 0
-      && !state.politics.coalitionPartyIds.includes(party.id) && party.relationWithPlayer < 40);
+      && !state.politics.coalitionPartyIds.includes(party.id) && partyRelationship(party, state.currentDate).value < 40);
     const politicalComplaint = parliamentaryConflict && judicialDraw(state, id + '/denuncia-politica') < .55;
     return { id, personId: chosen.id, regionId, category: 'integridad-publica', occurred: false, severity, trace,
       source: politicalComplaint ? 'denuncia' : 'auditoria',

@@ -2,15 +2,18 @@ import { useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen, BriefcaseBusiness, Building2, Church, Compass, Crown, Flag, Gem, Handshake, House, Landmark, Network, Palette, Search, Shield, Trophy, Users, Vote, Wallet } from 'lucide-react';
 import { contactOrganization, contactRole } from '../game/characters';
 import { ACTIVITY_BY_ID } from '../game/economy/activities';
+import { commitmentsForOwner } from '../game/commitments';
 import { formatCalendarDateShort } from '../game/calendar';
 import { ORGANIZATION_CATEGORIES as names, organizationById, organizationsFor } from '../game/organizations';
-import { relationshipExplanation } from '../game/opinions';
+import { groupExplanation, relationshipExplanation } from '../game/opinions';
 import type { OrganizationCategory } from '../game/organizations';
 import { PERSONALITY_CATEGORIES, PERSONALITY_CATEGORY_IDS, personalityCategories, personalityDirectoryContext, type PersonalityCategory } from '../game/personalities';
 import { normalizeSearchText } from '../game/regions';
 import type { GameState, NewsReference } from '../game/types';
 import { ContactCard } from './ContactCard';
 import { AffiliationLogo } from './AffiliationLogo';
+import { RelatedCommitments } from './CommitmentsPanel';
+import { RelationshipValue } from './RelationshipValue';
 import { organizationMemberships } from '../game/affiliations';
 import { isAvailableInterlocutor, isAvailablePerson } from '../game/appointments';
 import { appointmentIncompatibility } from '../game/personnel';
@@ -101,14 +104,17 @@ export function PersonalityDirectory({ state, organizationCategory, organization
       <div className="directory-grid">
         {organizations.map(group => <button key={group.id} type="button" className="organization-directory-entry"
           onClick={() => { setFocusedOrganization(group.id); setQuery(''); }}>
-          <AffiliationLogo {...group} /><span><strong>{group.name}</strong><small>{group.description}</small></span>
+          <AffiliationLogo {...group} /><span><strong>{group.name}</strong><small>{group.description}</small>
+            <small>Apoyo político · <RelationshipValue title={`Apoyo de ${group.name}`} opinion={groupExplanation(state, group.id)} focusable={false} /></small></span>
         </button>)}
       </div>
       {organizations.length === 0 && <p className="civic-muted">Ninguna organización coincide con la búsqueda.</p>}
     </> : <>
       {organization && <div className="organization-directory-entry">
         <AffiliationLogo {...organization} /><span><strong>{organization.name}</strong><small>{organization.description}</small></span>
+        <RelationshipValue title={`Apoyo de ${organization.name}`} opinion={groupExplanation(state, organization.id)} onReference={onReference} />
       </div>}
+      {organization && <RelatedCommitments state={state} rows={commitmentsForOwner(state, { kind: 'organization', id: organization.id })} onReference={onReference} />}
       {sectorUnion && <section className="civic-panel my-2"><h3>Actividad representada</h3>
         <button type="button" className="civic-link" onClick={() => onReference?.({ kind: 'economic-activity', id: sectorUnion.activityId })}>{ACTIVITY_BY_ID[sectorUnion.activityId].name}</button>
         <p className="civic-muted">Afiliación estimada {Math.round(sectorUnion.members * 1_000_000).toLocaleString('es-ES')} · Alcance {Math.round(sectorUnion.reach)}/100</p>

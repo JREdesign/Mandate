@@ -6,6 +6,7 @@ import { applyIssueChanges, fadingModifierValue, popularityExplanation } from '.
 import { clamp, round1 } from './policies';
 import { organizationById } from './organizations';
 import { canActPublicly } from './constitution/rules';
+import { relationshipKey, relationshipOwner, setRelationshipModifier } from './relationships';
 import type { GameState, NewsReference, OpinionModifier, PendingRepercussion, RepercussionKind, SimulatedNewsEvent } from './types';
 
 const DELAY_HOURS: Record<RepercussionKind, readonly [min: number, max: number]> = {
@@ -23,6 +24,10 @@ export function scheduleRepercussion(
   const minutes = state.minutesOfDay + offset;
   const pending: PendingRepercussion = {
     ...input, date: addDays(state.currentDate, Math.floor(minutes / MINUTES_PER_DAY)), minute: minutes % MINUTES_PER_DAY,
+    ...(input.relationships && { relationships: input.relationships.map(response => {
+      const person = state.civic.contacts.find(row => row.id === response.personId);
+      return person && !response.owner ? { ...response, owner: relationshipOwner(state.civic, person) } : response;
+    }) }),
   };
   return { ...state, civic: { ...state.civic, pendingRepercussions: [...pendingRepercussions, pending] } };
 }
@@ -89,16 +94,22 @@ export function resolveRepercussions(state: GameState): { state: GameState; news
         { id, value, label: item.title, expiresOn: addDays(item.date, days) },
       ] };
     }
+    let politics = next.politics;
     if (item.relationships?.length) {
-      const responses = new Map(item.relationships.map(response => [response.personId, response]));
-      civic.contacts = civic.contacts.map(person => {
-        const response = responses.get(person.id);
-        if (!response || person.deceased || person.retiredOn) return person;
-        const id = `reaccion-${item.id}`;
-        return { ...person, modifiers: [...person.modifiers.filter(modifier => modifier.id !== id),
-          { id, label: item.title, value: response.value, expiresOn: addDays(item.date, response.days),
-            detail: response.detail, reference: response.reference }] };
-      });
+      const responses = new Map<string, NonNullable<PendingRepercussion['relationships']>[number]>();
+      for (const response of item.relationships) {
+        const person = civic.contacts.find(row => row.id === response.personId);
+        const owner = response.owner ?? (person && relationshipOwner(civic, person));
+        if (!owner || owner.kind === 'person' && (!person || person.deceased || person.retiredOn)) continue;
+        if (owner.kind === 'organization' && item.organizationReactions?.entries.some(entry => entry.organizationId === owner.id)) continue;
+        const key = relationshipKey(owner);
+        if (Math.abs(response.value) > Math.abs(responses.get(key)?.value ?? 0)) responses.set(key, { ...response, owner });
+      }
+      const id = `reaccion-${item.id}`;
+      let updated = { ...next, civic };
+      for (const response of responses.values()) updated = setRelationshipModifier(updated, response.owner!, id,
+        { id, label: item.title, value: response.value, expiresOn: addDays(item.date, response.days), detail: response.detail, reference: response.reference });
+      ({ civic, politics } = updated);
     }
     const reactions = item.organizationReactions;
     if (reactions) {
@@ -120,7 +131,7 @@ export function resolveRepercussions(state: GameState): { state: GameState; news
     if (item.scandal) civic = recordCorruption(civic, item.date, item.id, item.scandal.label, item.scandal.severity);
 
     // Apply the target's actual change once. The daily movement still converges to the same target.
-    const after = popularityExplanation({ ...next, civic, currentDate: item.date }, false).value;
+    const after = popularityExplanation({ ...next, civic, politics, currentDate: item.date }, false).value;
     const popularity = round1(clamp(next.leader.popularity + after - before));
     const delta = round1(popularity - next.leader.popularity);
     const significant = Math.abs(delta) >= .3 || effects.changes.some(change =>
@@ -140,7 +151,7 @@ export function resolveRepercussions(state: GameState): { state: GameState; news
     civic.recentRepercussions = [{
       id: item.id, title: item.title, date: item.date, time: formatClockTime(item.minute), delta, newsId,
     }, ...civic.recentRepercussions];
-    next = { ...next, civic, leader: { ...next.leader, popularity } };
+    next = { ...next, civic, politics, leader: { ...next.leader, popularity } };
 
     if (publish && coverage) {
       news.push(nationalNews(then, {

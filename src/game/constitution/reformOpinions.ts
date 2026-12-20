@@ -1,6 +1,7 @@
 import { GROUP_BY_ID, SOCIAL_GROUPS } from '../organizations';
 import { randomDraw } from '../characters';
-import { explainTotal, relationshipExplanation } from '../opinions';
+import { explainTotal } from '../opinions';
+import { partyRelationship } from '../relationships';
 import { partyMembership } from '../affiliations';
 import { countPartyVotes, splitPartyVote } from '../parliament';
 import { clamp, round1 } from '../policies';
@@ -111,7 +112,7 @@ export function reformOutlook(state: GameState, reform: ReformChanges & { id?: s
       && !person.retiredOn && !person.deceased);
     const weights = delegates.map(person => person.influence * (person.postId?.startsWith('parlamentario-') ? 5 : 1));
     const total = weights.reduce((sum, weight) => sum + weight, 0);
-    const relationship = total ? delegates.reduce((sum, person, i) => sum + (relationshipExplanation(state, person).value - 50) * weights[i], 0) / total : 0;
+    const relationship = partyRelationship(party, state.currentDate).value - 50;
     const social = delegates.length ? delegates.reduce((sum, person) => sum + person.socialAxis, 0) / delegates.length : 0;
     const position = affinity(reform, {
       economic: party.axis / 100, social: social / 100, territorial: party.territorialAxis / 100,
@@ -123,7 +124,7 @@ export function reformOutlook(state: GameState, reform: ReformChanges & { id?: s
       { id: 'afinidad', label: 'Afinidad con los cambios de artículos', value: round1(clamp(position * 20, -32, 24)) },
       { id: 'competencias', label: 'Intereses institucionales del grupo', value: partyMandateInterest(state, reform, party.id) },
       { id: 'pactos', label: 'Pactos y relaciones de legislatura', value: politics.brokenPactIds.includes(party.id) ? -11 : politics.coalitionPartyIds.includes(party.id) ? 8 : 0 },
-      { id: 'relaciones', label: 'Relación de sus representantes con el Gobierno', value: round1(clamp(relationship * .23 + (party.relationWithPlayer - 50) * .12, -16, 16)) },
+      { id: 'relaciones', label: 'Relación del partido con el Gobierno', value: round1(clamp(relationship * .35, -16, 16)) },
       { id: 'contexto', label: 'Preocupación por el asunto reformado', value: round1(clamp(concern * position * .1, -8, 8)) },
     ];
     const committed = delegates.reduce((sum, person, i) => sum + (pledged.has(person.id) ? weights[i] : 0), 0);

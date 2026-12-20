@@ -3,6 +3,7 @@ import test from 'node:test';
 import { acceptCounterOffer, activeAppointment, beginAppointment, finishAppointment, MEETING_SLOTS, requestAppointment } from '../appointments.ts';
 import { addDays } from '../calendar.ts';
 import { confirmFinanceMeeting, holdMeeting, meetingActionOffered } from '../meetings.ts';
+import { relationshipOwner, setRelationshipModifier } from '../relationships.ts';
 import { createInitialGameState } from '../worldData.ts';
 import type { GameState } from '../types.ts';
 import { creditorIds, representative, type Creditor } from './credit.ts';
@@ -140,8 +141,8 @@ test('refinanciar traslada el importe a una obligación nueva y conserva la caja
 test('la relación ajusta el interés negociado y conserva los límites y el crédito automático', () => {
   const state = start();
   const actor = representative(state, 'nacional')!;
-  const withRelation = (trust: number): GameState => ({ ...state, civic: { ...state.civic, contacts: state.civic.contacts.map(person => person.id === actor.id
-    ? { ...person, modifiers: [...person.modifiers, { id: 'prueba', label: 'Relación de prueba', value: trust }] } : person) } });
+  const withRelation = (value: number) => setRelationshipModifier(state, relationshipOwner(state.civic, actor), 'prueba',
+    { id: 'prueba', label: 'Relación de prueba', value });
   const request = { kind: 'emisión', creditor: 'nacional', amount: 4 } as const;
   const trusted = withRelation(200), strained = withRelation(-200);
   const neutral = quoteDebt(state, request);

@@ -154,7 +154,7 @@ test('opinion and relationship tooltips reconcile with actual values without cou
   const response = sustained(work.modifiers).find(item => item.id.endsWith('employment'))!;
   assert.ok(response.value < -5 && response.detail!.includes('Paro'));
   assert.equal(total(work.modifiers), work.value);
-  assert.ok(work.value < relationshipExplanation(bad, minister, false).value);
+  assert.ok(work.value < relationshipExplanation(withoutManagement(bad), minister).value);
   assert.equal(sustained(relationshipExplanation(bad, family).modifiers).length, 0);
   assert.notEqual(total(sustained(relationshipExplanation(bad, member).modifiers)), total(sustained(work.modifiers)));
   assert.deepEqual(groupExplanation(bad, 'trabajo'), groupExplanation(withoutManagement(bad), 'trabajo'));

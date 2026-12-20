@@ -56,6 +56,7 @@ export function newsOutlet(civic: Pick<CivicState, 'seed'>, eventId: string, rel
 
 export function newsReferenceLabel(state: GameState, reference: NewsReference): string | undefined {
   switch (reference.kind) {
+    case 'commitments': return 'Compromisos de Presidencia';
     case 'judicial-case': {
       const row = knownJudicialCase(state, reference.id);
       if (row) return 'Expediente de ' + row.personName;

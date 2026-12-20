@@ -1,8 +1,10 @@
 import { addDays, daysBetween, formatCalendarDateShort } from './calendar';
+import { closeBillDebate, recordBillDebate } from './billRelations';
+import { settleCommitments } from './commitments';
 import { randomDraw } from './characters';
 import { ISSUES, LAW_BY_ID, lawIssueWeights } from './civicData';
 import { organizationById, organizationsFor, type SocialGroup } from './organizations';
-import { applyIssueChanges, electoratePolicySignal, evolvePublicOpinion, explainTotal, fadingPopularity, organizationOpinions, policyPreference, popularityExplanation, positionExplanation, socialPosition, votePreference } from './opinions';
+import { applyIssueChanges, electoratePolicySignal, evolvePublicOpinion, explainTotal, fadingPopularity, organizationOpinions, policyPreference, popularityExplanation, positionExplanation } from './opinions';
 import { billAxis, changedProvisions, clamp, currentProvisions, currentValue, lawTitle, policyChange, policyIntensity, round1, round3, taxActive, taxProposal, validProvisions, validValue } from './policies';
 import { getGovernmentMajorityStatus, normalizePartyShares } from './politics';
 import { advancePersonnel } from './personnel';
@@ -18,7 +20,8 @@ import { reportConstructionMilestones } from './constructionPublicity';
 import { resourceOpinionSignals } from './resources/model';
 import { addParliamentEvent, leadingPartyVotes, parliamentUnavailable, parliamentaryMatters, recordParliamentEvent, recordVote, splitPartyVote } from './parliament';
 import { legislativeWaitMessage, ordinaryLawWait } from './legislativeStability';
-import { applyParliamentaryDefeat } from './parliamentaryDefeats';
+import { applyParliamentaryDefeat, organizationHasDefeatResponse } from './parliamentaryDefeats';
+import { partyRelationship } from './relationships';
 import { communicateManagement } from './management/communication';
 import { reviewManagement } from './management/model';
 import { countReformVote, reconcileReforms, submitReform, withdrawReform } from './constitution/reforms';
@@ -49,7 +52,7 @@ export interface GroupReaction {
   modifiers: OpinionModifier[];
 }
 
-export function billOutlook(state: Pick<GameState, 'politics' | 'civic'> & Partial<Pick<GameState, 'constitution'>>, text: BillText, pledges: string[] = []) {
+export function billOutlook(state: Pick<GameState, 'politics' | 'civic'> & Partial<Pick<GameState, 'constitution' | 'currentDate'>>, text: BillText, pledges: string[] = []) {
   const { politics, civic } = state;
   const law = LAW_BY_ID[text.lawId];
   if (law.provisions && !text.previousProvisions) text = { ...text, previousProvisions: currentProvisions(civic, law.id) };
@@ -81,15 +84,12 @@ export function billOutlook(state: Pick<GameState, 'politics' | 'civic'> & Parti
       continue;
     }
     const delegates = civic.contacts.filter(c => c.kind === 'parlamentario' && c.affiliationId === party.id);
-    let personal = 0;
     let personalPosition = 0;
     let influence = 0;
     let agreement = 0;
     for (const delegate of delegates) {
       const reach = delegate.influence * (delegate.postId?.startsWith('parlamentario-') ? 5 : 1);
-      const preference = votePreference(state, delegate, text);
-      personal += (preference.modifiers.find(m => m.id === 'relacion-presidente')?.value ?? 0) * reach;
-      personalPosition += (preference.modifiers.find(m => m.id === 'afinidad-ley')?.value ?? 0) * reach;
+      personalPosition += round1(policyPreference(delegate, text, civic, currentValue(civic, text.lawId)).value * .3) * reach;
       if (pledges.includes(delegate.id)) agreement += reach;
       influence += reach;
     }
@@ -108,7 +108,7 @@ export function billOutlook(state: Pick<GameState, 'politics' | 'civic'> & Parti
       { id: 'base', label: 'Disponibilidad inicial', value: 50 },
       { id: 'ideologia', label: 'Afinidad del partido con la medida', value: round1((24 - Math.abs(partyAxis - billAxis(text, civic)) * .48) * Math.min(1.5, intensity + .3)) },
       { id: 'coalicion', label: 'Gobierno, coalición u oposición', value: party.id === politics.rulingPartyId ? 27 : politics.coalitionPartyIds.includes(party.id) ? 10 : -12 },
-      { id: 'relaciones', label: 'Relación de sus parlamentarios contigo', value: influence ? round1(personal / influence) : 0 },
+      { id: 'relaciones', label: 'Relación del partido con la Presidencia', value: round1((partyRelationship(party, state.currentDate).value - 50) * .45) },
       { id: 'criterio', label: 'Criterio personal de sus parlamentarios', value: influence ? round1(personalPosition / influence) : 0, detail: 'Influyen también los valores y las prioridades de sus representantes.' },
       { id: 'grupos', label: 'Presión de organizaciones próximas', value: reach ? round1(pressure / reach * .34) : 0 },
       { id: 'ministro', label: `Mediación de ${minister?.name ?? 'la cartera'}`, value: round1(ministerSupport), detail: 'Influyen la competencia del ministro y su proximidad al partido.' },
@@ -172,24 +172,20 @@ export function proposeBill(state: GameState, lawId: string, value?: number, rep
   if (ordinaryLawRoute(state, lawId) === 'ejecutiva') {
     const numbered = { ...state, civic: { ...state.civic, billNumber: number } };
     const applied = resolveBill(numbered, bill, true);
-    return addNews(applied.state, [applied.news]);
+    return settleCommitments(addNews(applied.state, [applied.news]));
   }
-  const contacts = state.civic.contacts.map(c => {
-    const reaction = socialPosition(c, bill, state.civic);
-    const modifier: OpinionModifier = { id: `propuesta-${bill.id}`, label: `Propuesta · ${LAW_BY_ID[lawId].title}`, value: round1(reaction * .07), expiresOn: addDays(state.currentDate, 21), detail: lawTitle(bill) };
-    return { ...c, modifiers: [...c.modifiers, modifier] };
-  });
   const event: ScheduledEvent = {
     id: `pleno-${bill.id}`, linkedEntityId: bill.id, date: bill.voteDate, title: lawTitle(bill),
     kind: 'votacion_ley', notes: 'Votación por mayoría simple.', pauseOnReach: true, status: 'pending',
   };
   const recentProposal = state.civic.history.some(entry =>
     LAW_BY_ID[entry.lawId].policyId === law.policyId && daysBetween(entry.date, state.currentDate) < 3);
-  const debate = applyIssueChanges(state.civic, recentProposal ? [] : lawIssueWeights(law).map(([issue, weight]) => ({
+  const recorded = recordBillDebate(state, bill);
+  const debate = applyIssueChanges(recorded.civic, recentProposal ? [] : lawIssueWeights(law).map(([issue, weight]) => ({
     issue, attention: weight * (2 + policyIntensity(bill, bill.originalValue)), satisfaction: 0,
   })));
   const proposed = addParliamentEvent({
-    ...state, civic: { ...debate.civic, contacts, bills: [...state.civic.bills, bill], billNumber: number },
+    ...recorded, civic: { ...debate.civic, bills: [...state.civic.bills, bill], billNumber: number },
   }, event);
   if (!debate.changes.length || state.civic.attention[law.issue] < 55 ||
       state.newsFeed.some(item => item.date === state.currentDate && item.id.startsWith('news-propuesta-'))) return proposed;
@@ -202,23 +198,16 @@ export function proposeBill(state: GameState, lawId: string, value?: number, rep
   })]);
 }
 
-function finishBillDebate(civic: CivicState, bill: Pick<PendingBill, 'id' | 'lawId'>, withdrawnOn?: string): CivicState {
-  const contacts = civic.contacts.map(c => {
-    const proposal = c.modifiers.find(m => m.id === `propuesta-${bill.id}`);
-    const modifiers = c.modifiers.filter(m => m.id !== `propuesta-${bill.id}`);
-    if (withdrawnOn && proposal) {
-      modifiers.push({ ...proposal, id: `memoria-${bill.id}`, label: `Recuerda la propuesta · ${LAW_BY_ID[bill.lawId].title}`,
-        value: Math.min(0, proposal.value), expiresOn: addDays(withdrawnOn, 30) });
-    }
-    return { ...c, modifiers };
-  });
-  return { ...civic, contacts, bills: civic.bills.filter(b => b.id !== bill.id),
-    plenary: { ...civic.plenary, queue: civic.plenary.queue.filter(id => id !== bill.id) } };
+function finishBillDebate(state: GameState, bill: Pick<PendingBill, 'id' | 'lawId'>, withdrawnOn?: string): GameState {
+  const cleaned = closeBillDebate(state, bill, withdrawnOn);
+  const civic = cleaned.civic;
+  return { ...cleaned, civic: { ...civic, bills: civic.bills.filter(b => b.id !== bill.id),
+    plenary: { ...civic.plenary, queue: civic.plenary.queue.filter(id => id !== bill.id) } } };
 }
 
-function closeBill(civic: CivicState, bill: PendingBill, record: BillRecord): CivicState {
-  const closed = finishBillDebate(civic, bill, record.status === 'retirada' ? record.date : undefined);
-  return { ...closed, history: [record, ...closed.history] };
+function closeBill(state: GameState, bill: PendingBill, record: BillRecord): GameState {
+  const closed = finishBillDebate(state, bill, record.status === 'retirada' ? record.date : undefined);
+  return { ...closed, civic: { ...closed.civic, history: [record, ...closed.civic.history] } };
 }
 
 export function withdrawBill(state: GameState, billId?: string): GameState {
@@ -228,7 +217,7 @@ export function withdrawBill(state: GameState, billId?: string): GameState {
   const record: BillRecord = { id: bill.id, lawId: bill.lawId, value: bill.value, amended: bill.amended, taxAction: bill.taxAction,
     provisions: bill.provisions, previousProvisions: bill.previousProvisions,
     previousValue: currentValue(state.civic, bill.lawId), date: state.currentDate, status: 'retirada' };
-  return recordParliamentEvent({ ...state, civic: closeBill(state.civic, bill, record) }, bill.id);
+  return settleCommitments(recordParliamentEvent(closeBill(state, bill, record), bill.id));
 }
 
 export function withdrawParliamentaryMatter(state: GameState, id: string): GameState {
@@ -265,10 +254,10 @@ function billReception(state: GameState, text: BillText, originalValue: number |
 /** Snapshot with an ordinary law in force and its first social response at today's conditions. */
 export function projectOrdinaryApproval(state: GameState, text: BillText & { id?: string },
   originalValue: number | undefined, publicSupport: number): GameState {
-  const civic = text.id ? finishBillDebate(state.civic, { id: text.id, lawId: text.lawId }) : state.civic;
-  const received = applyIssueChanges(enactOrdinaryBill(civic, text),
+  const cleaned = text.id ? finishBillDebate(state, { id: text.id, lawId: text.lawId }) : state;
+  const received = applyIssueChanges(enactOrdinaryBill(cleaned.civic, text),
     billReception(state, text, originalValue, publicSupport, true));
-  return { ...state, civic: received.civic };
+  return { ...cleaned, civic: received.civic };
 }
 
 function resolveBill(state: GameState, pending: PendingBill, executive = false) {
@@ -292,8 +281,8 @@ function resolveBill(state: GameState, pending: PendingBill, executive = false) 
     provisions: bill.provisions, previousProvisions: bill.previousProvisions,
     previousValue: currentValue(state.civic, bill.lawId), date: state.currentDate, status: passed ? 'aprobada' : 'rechazada', result,
     ...(defeat ? { popularityChange: defeat.delta } : {}), ...(executive ? { authority: 'ejecutiva' } : {}) };
-  const closed = closeBill(afterVote.civic, bill, record);
-  const civic = passed ? enactOrdinaryBill(closed, bill) : closed;
+  const closed = closeBill(afterVote, bill, record);
+  const civic = passed ? enactOrdinaryBill(closed.civic, bill) : closed.civic;
   const tally = result ? `${result.yes} sí · ${result.no} no · ${result.abstain} ${result.abstain === 1 ? 'abstención' : 'abstenciones'}. Mayoría simple ${result.no + 1} sí` : 'Aprobación directa del Ejecutivo según el art. 7';
   const title = `${passed ? 'Aprobada' : 'Rechazada'} · ${lawTitle(bill)}`;
   const references: NewsReference[] = [
@@ -319,7 +308,7 @@ function resolveBill(state: GameState, pending: PendingBill, executive = false) 
     summary: `${tally}. ${division.length ? `Voto de los principales grupos: ${division.map(group => group.text).join(', ')}. ` : ''}El apoyo social estimado al texto antes de la votación era del ${publicSupport} %.${passed ? ' Comienza la aplicación de la medida.' : ''}`,
     references, historical: true, ...(defeat ? { popularityChange: defeat.delta } : {}),
   });
-  const voted = recordParliamentEvent({ ...afterVote, civic }, bill.id, title, tally);
+  const voted = recordParliamentEvent({ ...closed, civic }, bill.id, title, tally);
   const lead = reactionGroups[0];
   const headline = passed && lead && Math.abs(lead.score) >= 12
     ? `${organizationById(civic, lead.contact.affiliationId)?.name ?? lead.contact.name} ${lead.score > 0 ? 'respaldó' : 'cuestionó'} «${law.title}»`
@@ -330,7 +319,7 @@ function resolveBill(state: GameState, pending: PendingBill, executive = false) 
     policyId: passed ? law.policyId : undefined, relatedNewsId: news.id, references: reactionRefs,
     changes: billReception(state, bill, bill.originalValue, publicSupport, passed),
     organizationReactions: !passed && reactionGroups.length ? { id: bill.id, days: 30,
-      entries: reactionGroups.filter(group => Math.abs(group.score) >= 12).map(group => ({
+      entries: reactionGroups.filter(group => Math.abs(group.score) >= 12 && !organizationHasDefeatResponse(voted, group.contact.affiliationId, bill.id)).map(group => ({
         organizationId: group.contact.affiliationId, value: round1(-group.score * .04),
         reason: group.score > 0 ? 'Lamenta que su prioridad siga pendiente.' : 'Valora que la medida no entre en vigor.',
       })) } : undefined,
@@ -360,7 +349,7 @@ export function castPlenaryVote(state: GameState, billId: string): GameState {
     || bill.lawId === EMERGENCY_EXTENSION && emergencyExtensionUnavailable(state)) return withdrawBill(state, bill.id);
   const { state: voted, news } = resolveBill(state, bill);
   const civic = voted.civic;
-  return addNews({ ...voted, civic: { ...civic, plenary: { ...civic.plenary, result: civic.history[0] } } }, [news]);
+  return settleCommitments(addNews({ ...voted, civic: { ...civic, plenary: { ...civic.plenary, result: civic.history[0] } } }, [news]));
 }
 
 function reconcileOrdinaryBills(state: GameState): GameState {

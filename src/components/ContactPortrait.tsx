@@ -16,7 +16,7 @@ export function ContactPortrait({ person, state }: { person: PoliticalContact; s
   const companyId = companyIdFromPost(person.postId);
   const company = companyId ? state.enterprises?.companies[companyId] : undefined;
   const groups = organizationMemberships(person, state.civic).slice(0, party || company ? 1 : 2);
-  const setbacks = activeDefeatModifiers(person, state.currentDate).filter(modifier => modifier.value < 0);
+  const setbacks = activeDefeatModifiers(person, state.currentDate, state).filter(modifier => modifier.value < 0);
   return <span className="contact-portrait">
     <CharacterPortrait person={{ ...person, gender: institutionalGender(state.playerNationId, person) }} />
     {setbacks.length > 0 && <span className="portrait-setback"><Explain title="Pérdida de confianza por derrota parlamentaria" compact focusable={false}

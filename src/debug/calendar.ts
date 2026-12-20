@@ -1,6 +1,6 @@
 import { nextAppointment } from '../game/appointments';
 import { addDays, addMonths, daysBetween, formatCalendarDateLong } from '../game/calendar';
-import { judicialNoticePending } from '../game/justice/cases/queries';
+import { pendingCriticalNotice } from '../game/interruptions';
 import { plenaryOpen } from '../game/legislation';
 import { advanceFastForwardTick } from '../game/simulation';
 import type { GameState } from '../game/types';
@@ -10,7 +10,8 @@ const yieldFrame = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 
 export function calendarBlock(state: GameState) {
   if (state.campaignEnd) return 'La campaña ha terminado.';
-  if (judicialNoticePending(state)) return 'Hay un aviso judicial que requiere atención.';
+  const notice = pendingCriticalNotice(state);
+  if (notice) return notice.judicialCaseId ? 'Hay un aviso judicial que requiere atención.' : 'Hay un acontecimiento crítico pendiente.';
   if (plenaryOpen(state)) return 'Hay una votación pendiente o un resultado del Parlamento por consultar.';
   if (nextAppointment(state)) return 'Hay una reunión que requiere atención.';
   if (state.stoppedEarlyForEvent && state.dueEventsToday.some(event => event.pauseOnReach))
@@ -44,7 +45,6 @@ export async function advanceDebugCalendar(
       const step = advanceFastForwardTick(current, target, options.singleDay ? 'day' : 'month', geography);
       current = step.nextState;
       if (step.shouldPause) reason = calendarBlock(current) ?? 'El reloj se ha detenido por un acontecimiento.';
-      else if (step.hitElection) reason = 'Se han celebrado elecciones. Consulta el resultado antes de continuar.';
       achieved = options.until?.(current) ?? false;
       if (step.reachedTarget || achieved || performance.now() >= deadline) break;
     }

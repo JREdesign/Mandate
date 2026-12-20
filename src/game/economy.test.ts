@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { acknowledgeJudicialNotice } from './justice/cases/queries';
+import { acknowledgeCriticalNotice, pendingCriticalNotice } from './interruptions';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { addMonths, daysBetween } from './calendar.ts';
@@ -61,7 +61,7 @@ function advanceTo(state: GameState, date: string, method: 'daily' | 'normal' | 
     if (++iterations > maxIterations) throw new Error('El reloj no llega al objetivo de la prueba');
     if (state.civic.plenary.queue.length) state = castPlenaryVote(state, state.civic.plenary.queue[0]);
     if (state.civic.plenary.result) state = acknowledgeVote(state, state.civic.plenary.result.id);
-    for (const notice of state.dueEventsToday) state = acknowledgeJudicialNotice(state, notice.id);
+    for (let notice = pendingCriticalNotice(state); notice; notice = pendingCriticalNotice(state)) state = acknowledgeCriticalNotice(state, notice.id);
     if (method === 'daily') state = simulateSingleDayStep(state, 480).nextState;
     else if (method === 'normal') state = advanceRealTimeMinutes(state, 1440).nextState;
     else state = advanceFastForwardTick(state, date, method).nextState;

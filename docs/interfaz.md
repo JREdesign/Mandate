@@ -31,6 +31,8 @@ Las nuevas empresas se identifican por su marca y un monograma de una a tres let
 
 Los avisos de mensajes privados están a la izquierda. La papelera se sitúa junto a cada mensaje. El aviso que pausa una partida por una reunión queda centrado y destaca la cita, la hora y la acción para iniciarla. [Presidencia y comunicaciones](presidencia-y-sociedad.md) · [Ventanas movibles](../src/components/useDraggableWindow.ts)
 
+**Estado → Presidencia → Compromisos** abre el registro de acuerdos pendientes y ofrece filtros de propuestas y resultados. Las fichas de personas y organizaciones muestran sus acuerdos y el mismo porcentaje de valoración que usa la reunión. **Avisos importantes** en la bandeja destaca informes urgentes y vencimientos. Los acontecimientos críticos aparecen en una ventana prioritaria con un enlace al contexto y se reconocen de uno en uno. [Compromisos](presidencia-y-sociedad.md#compromisos) · [Canales e interrupciones](presidencia-y-sociedad.md#canales-e-interrupciones)
+
 ### Personas vinculadas a los ministerios
 
 Las personas vinculadas a una cartera aparecen al final de **Resumen** en una rejilla con el retrato, el nombre y el cargo. Cada tarjeta abre la ficha personal. Las vacantes muestran la silueta y ofrecen buscar un candidato cuando el nombramiento corresponde al Ejecutivo. Hacienda, Transporte, Interior y Justicia usan este patrón, que se aplicará al rehacer las demás carteras. [Decisión D-162](decisiones.md)

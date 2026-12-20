@@ -1,9 +1,11 @@
 import { LAW_BY_ID } from '../civicData';
+import { requestedFundingLevel } from '../budgetLevels';
 import type { DialogueTopic } from '../interlocution';
 import type { GameState } from '../types';
 import { JUSTICE_BY_AREA, type JusticeArea, type JusticePost } from './profile';
 import { JUSTICE_PENAL, JUSTICE_TRANSPARENCY } from './laws';
 import { justiceCut } from './model';
+import { justiceLevel } from './budget';
 import { justiceConcerns } from './observations';
 
 const responsibility: Record<JusticePost, Partial<Record<JusticeArea, number>>> = {
@@ -22,7 +24,8 @@ export function justiceTopics(state: GameState): DialogueTopic[] {
   return [
     ...justiceConcerns(state).map(({ id, title, summary, priority, area, threshold }): DialogueTopic => ({
       id, title, summary, priority, issue: 'justicia', ministryId: 'justicia', justiceArea: area, references: [{ kind: 'ministry', id: 'justicia' }],
-      demand: threshold === undefined ? undefined : { kind: 'allocation', ministryId: 'justicia', area, threshold,
+      demand: threshold === undefined ? undefined : { kind: 'allocation', ministryId: 'justicia', area, baseline: justiceLevel(state, area),
+        threshold: requestedFundingLevel(justiceLevel(state, area), priority),
         label: 'Mantener la financiación acordada de ' + JUSTICE_BY_AREA[area][1].toLocaleLowerCase('es') + ' hasta un cierre efectivo.' },
     })),
     { id: 'justicia-balance', title: 'Balance de los tribunales', issue: 'justicia', ministryId: 'justicia', justiceArea: 'tribunales', priority: 40,

@@ -3,11 +3,13 @@ import type { ReactNode } from 'react';
 import { axisLabel } from '../game/civicData';
 import { organizationById } from '../game/organizations';
 import { contactOrganization, contactRole, PLAYER_CHARACTER_NOTE } from '../game/characters';
-import { groupExplanation, relationshipExplanation } from '../game/opinions';
+import { relationshipExplanation } from '../game/opinions';
+import { relationshipOwner } from '../game/relationships';
 import type { GameState, PoliticalContact } from '../game/types';
 import { ContactPortrait } from './ContactPortrait';
 import { AffiliationLogo } from './AffiliationLogo';
 import { Explain, ModifierRows } from './Explain';
+import { RelationshipValue, relationshipPercent } from './RelationshipValue';
 import { institutionalOfficeTitle } from '../game/constitution/transitions';
 import { ORGANIZATION_STATUS_LABELS, organizationStatus } from '../game/constitution/rules';
 
@@ -19,14 +21,17 @@ export function ContactCard({ state, contact, note, onMeet, organizationFirst, s
   const { axis, charisma } = isPlayer ? state.civic.president : contact;
   const detail = isPlayer ? PLAYER_CHARACTER_NOTE : note;
   const organization = contact.kind === 'social' ? organizationById(state.civic, contact.affiliationId) : undefined;
-  const groupOpinion = organization && groupExplanation(state, organization.id);
   const affiliation = contactOrganization(contact, state.politics, state.civic);
+  const owner = relationshipOwner(state.civic, contact);
+  const relationLabel = owner.kind === 'organization' ? `Apoyo de ${organization?.name ?? affiliation}`
+    : owner.kind === 'party' ? `Relación de ${affiliation} con la Presidencia`
+      : owner.kind === 'person' ? `Relación con ${contact.name}` : `Relación con la entidad que representa ${contact.name}`;
   const role = roleLabel ?? institutionalOfficeTitle(state, contact) ?? contactRole(state.civic, contact);
   const legalStatus = organization && organizationStatus(state.constitution.provisions, organization.category);
   const info = <>
     <span className="tooltip-copy">{role}{contact.foreignOffice ? ` · ${state.nations[contact.nationId ?? '']?.name ?? ''}`
       : <> · {contact.age} años<br />{axisLabel(axis)} · {contact.faith}<br />Carisma {charisma} · Influencia {contact.influence}</>}</span>
-    {opinion && <><span className="tooltip-subtitle">Relación con {state.leader.name} · {opinion.value}/100</span>
+    {opinion && <><span className="tooltip-subtitle">{relationLabel} · {relationshipPercent(opinion.value)}</span>
       <ModifierRows modifiers={opinion.modifiers} /></>}
   </>;
   return <div className="contact-row">
@@ -39,15 +44,9 @@ export function ContactCard({ state, contact, note, onMeet, organizationFirst, s
         <ChevronRight className="contact-arrow" size={14} aria-hidden="true" />
       </button>
     </Explain>
-    {opinion && <Explain title={`Relación de ${contact.name} contigo`} content={<ModifierRows modifiers={opinion.modifiers} />}>
-      <span className={`relation-value ${opinion.value >= 60 ? 'opinion-good' : opinion.value < 40 ? 'opinion-bad' : ''}`}>{Math.round(opinion.value)}</span>
-    </Explain>}
+    {opinion && <RelationshipValue title={relationLabel} opinion={opinion} />}
     {(detail || legalStatus && legalStatus !== 'libre') && <small className="contact-note">{detail}{detail && legalStatus && legalStatus !== 'libre' && ' · '}
       {legalStatus && legalStatus !== 'libre' && ORGANIZATION_STATUS_LABELS[legalStatus]}</small>}
-    {organization && groupOpinion && <Explain title={organization.name} content={<>
-      <span className="tooltip-copy">{organization.description}<br />Implantación o audiencia de escenario {organization.members.toLocaleString('es-ES')} M · Alcance {organization.reach}/100</span>
-      <span className="tooltip-subtitle">Opinión de la organización · {groupOpinion.value}/100</span>
-      <ModifierRows modifiers={groupOpinion.modifiers} />
-    </>}><span className="organization-name">{organization.name}</span></Explain>}
+    {organization && !organizationFirst && <span className="organization-name">{organization.name}</span>}
   </div>;
 }

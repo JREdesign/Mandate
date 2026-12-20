@@ -1,7 +1,9 @@
 import { addDays, daysBetween } from '../calendar';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
+import { firstMeetingSlot, isAvailableInterlocutor } from '../appointments';
 import { latestEconomy } from '../economy/accounts';
 import { addNews, nationalNews } from '../news';
+import { queueCriticalNotice } from '../interruptions';
 import { clamp } from '../policies';
 import { randomDraw } from '../random';
 import { scheduleRepercussion } from '../repercussions';
@@ -133,9 +135,22 @@ export function registerInteriorIncident(state: GameState, regionId: string, kin
     disruption: Math.min(.38, residual * .55), endsOn: addDays(state.currentDate, 20 + Math.round(30 * severity)) } as const;
   const next = { ...state, interior: { ...interior, incident } };
   const name = territorialEconomy.regions[regionId]?.name ?? regionId;
-  return addNews(next, [nationalNews(next, { id: key, category: 'seguridad',
+  const story = nationalNews(next, { id: key, category: 'seguridad',
     headline: (kind === 'incendio' ? 'Un incendio moviliza a Protección Civil en ' : kind === 'temporal' ? 'El temporal activa a los servicios de emergencia en ' : 'Los servicios de emergencia intervienen en ') + name,
     summary: 'El cierre territorial incorpora ' + incident.deaths + ' víctimas mortales y una interrupción temporal de actividad. La respuesta efectiva alcanzó el ' + Math.round(response) + ' %.',
     references: [{ kind: 'region', id: regionId }, { kind: 'ministry', id: 'interior' }],
-  })]);
+  });
+  const published = addNews(next, [story]);
+  if (severity < .68) return published;
+  const minister = published.civic.contacts.find(person => person.id === published.civic.cabinet.interior);
+  const turn = isAvailableInterlocutor(published, minister) ? firstMeetingSlot(published) : undefined;
+  const office = minister && turn && turn.date < incident.endsOn ? {
+    ...published, civic: { ...published.civic, messages: [{ id: `${key}/reunion`, senderId: minister.id,
+      date: published.currentDate, topic: 'emergencias', title: `Petición urgente sobre ${name}`,
+      body: 'Interior solicita una reunión extraordinaria para revisar la respuesta al incidente.', priority: 'importante' as const,
+      references: story.references, invitation: { ...turn, visibility: 'discreta' as const, extraordinary: { incidentId: key, topicId: 'emergencias' } },
+    }, ...published.civic.messages] },
+  } : published;
+  return severity >= .95 && kind !== 'siniestro' ? queueCriticalNotice(office,
+    { id: `${key}/aviso`, title: story.headline, notes: story.summary }, { kind: 'region', id: regionId }) : office;
 }

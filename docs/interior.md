@@ -33,7 +33,7 @@ El modelo incorpora efectos acotados en la producción regional, el atractivo tu
 
 Tres federaciones tienen portavoces en Personalidades. Las organizaciones existentes intervienen en los asuntos de su competencia. En la audiencia activa aparecen asuntos contextuales, solicitudes de explicaciones o respaldo público y propuestas de compromiso. El calendario puede generar comunicaciones, declaraciones, ofertas de reunión o silencio según intereses, gravedad, relación, rasgos, semilla y frecuencia reciente.
 
-Cada compromiso conserva las partes, el asunto, condición, plazo, visibilidad y resultado. El apoyo público genera una reacción acotada y una posición expresada por el actor. El expediente sigue contando los votos por el procedimiento del Parlamento. Un compromiso presupuestario fija un nivel mínimo y un pago verificable en Hacienda. El detalle de la condición y el ajuste presupuestario muestran sus porcentajes de la financiación ordinaria mediante ayuda contextual. El incumplimiento y el cumplimiento pueden afectar la relación a través de la cola común de repercusiones. La campaña guarda los acuerdos significativos.
+Cada compromiso conserva la contraparte, el asunto, la importancia, la condición, el plazo, la visibilidad y el resultado. El apoyo público genera una reacción acotada. El expediente cuenta los votos por el procedimiento del Parlamento. Un compromiso presupuestario fija un nivel mínimo y un pago verificable en Hacienda. Su detalle muestra los porcentajes de financiación ordinaria mediante ayuda contextual. El resultado actualiza la valoración única de la contraparte. Los avisos y la consulta de estos acuerdos pasan por Presidencia. [Compromisos](presidencia-y-sociedad.md#compromisos)
 
 ## Referencias, parámetros y límites
 

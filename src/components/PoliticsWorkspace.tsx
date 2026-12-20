@@ -25,6 +25,10 @@ import { canCallSnapElection, canChangeGovernmentPacts } from '../game/governanc
 import { alternativeLabel, type ArticleId } from '../game/constitution/catalog';
 import { currentGovernment, eligibleElectionParties, institutionalRules, partyRecognized } from '../game/constitution/rules';
 import { PendingReformFile } from './ConstitutionReforms';
+import { partyRelationship } from '../game/relationships';
+import { RelationshipValue } from './RelationshipValue';
+import { RelatedCommitments } from './CommitmentsPanel';
+import { commitmentsForOwner } from '../game/commitments';
 
 interface PoliticsWorkspaceProps {
   subFunctionId: 'gobierno' | 'parlamento' | 'partidos' | 'elecciones';
@@ -191,7 +195,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
           <ul className="divide-y divide-mandate-raised/80 border-t border-b border-mandate-raised/80">
             {compatiblePartners.map((party) => {
               const isPartner = coalitionSet.has(party.id);
-              const compat = canFormPact(rulingParty, party);
+              const compat = canFormPact(rulingParty, party, currentDate);
               return (
                 <li
                   key={party.id}
@@ -208,7 +212,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
                       </span>
                     </div>
                     <div className="mt-0.5 text-[10px] text-[#839ab0]">
-                      Afinidad {party.relationWithPlayer}/100 · {compat.reason}
+                      Apoyo <RelationshipValue opinion={partyRelationship(party, currentDate)} title={`Apoyo de ${party.name}`} /> · {compat.reason}
                     </div>
                   </div>
 
@@ -455,7 +459,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
           {filteredParties.map((party) => {
             const isRuling = !!holder && party.id === politics.rulingPartyId;
             const isPartner = !isRuling && coalitionSet.has(party.id);
-            const compat = canFormPact(rulingParty, party);
+            const compat = canFormPact(rulingParty, party, currentDate);
             const posPct = getIdeologyPositionPct(party.axis);
             const recognized = partyRecognized(constitution, party.id);
             return (
@@ -492,6 +496,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
                       <span>Der</span>
                     </span>
                   </div>
+                  {party.id === focusPartyId && <RelatedCommitments state={state} rows={commitmentsForOwner(state, { kind: 'party', id: party.id })} />}
                 </div>
 
                 <div className="flex shrink-0 items-center gap-3">
@@ -504,7 +509,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
                         ? 'En el Gobierno'
                         : isPartner
                         ? 'Socio parlamentario'
-                        : `Afinidad ${party.relationWithPlayer}/100`}
+                        : <>Apoyo <RelationshipValue opinion={partyRelationship(party, currentDate)} title={`Apoyo de ${party.name}`} /></>}
                     </div>
                   </div>
 

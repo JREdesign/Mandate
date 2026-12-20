@@ -69,6 +69,14 @@ Los titulares de Transporte, Interior y Justicia pueden señalar problemas persi
 
 Los casos judiciales relevantes pueden originar peticiones, citas, declaraciones, indultos, demandas legislativas y otras negociaciones de familiares, organizaciones, medios o personalidades. No generar reacciones por obligación en cada fase; usar relevancia, intereses, relaciones, competencias, conocimiento y semilla. Una sentencia capital origina oposición y petición de indulto antes de su ejecución, según canales y libertades. El motor de interlocución compartido admitirá ofertas legítimas o corruptas en ambos sentidos, vinculadas a hechos y transferencias reales cuando se implemente patrimonio. Las personalidades encarceladas mantienen contactos compatibles con su situación. [Justicia](justicia-diseno.md) · [Poder](poder-corrupcion-y-patrimonio.md)
 
+## Iniciativas sociales ordinarias
+
+El motor de interlocución evalúa cada 14 días los asuntos de Interior, Justicia y los expedientes ordinarios en trámite con una prioridad mínima de 65. Considera el interés y la competencia de los interlocutores elegibles. Selecciona como máximo una iniciativa y puede quedar en silencio. Aplica una espera de 90 días por personalidad, 180 para repetir el mismo asunto ante ella y 60 si otro interlocutor plantea una reivindicación equivalente. Los hechos públicos y los expedientes mantienen sus referencias.
+
+La elección por semilla asigna el 60 % a declaración pública, el 25 % a solicitud de reunión y el 15 % a mensaje privado. Una comunicación elegible opta a incluir una propuesta con una probabilidad del 25 % y exige una condición verificable que permanezca abierta. La capacidad de usar el canal y las restricciones de la agenda pueden dejar la iniciativa sin emitir. Son probabilidades de selección. La distribución observada depende de los actores, los asuntos y el estado de campaña.
+
+Los informes de gabinete, las advertencias ministeriales, las citas solicitadas por el jugador, los avisos importantes y los acontecimientos críticos conservan su propio disparador. Las respuestas a una movilización o votación que ya se produjo se rigen por la situación que las motivó. Las futuras negociaciones sindicales, regionales e internacionales podrán aportar asuntos y contrapartes a los mismos módulos. [Canales y agenda](presidencia-y-sociedad.md#canales-e-interrupciones) · [D-182](decisiones.md#d-182)
+
 ## Extensiones de diseño aprobadas
 
 - Sindicatos y asociaciones podrán formular reivindicaciones a partir de sus colectivos, intereses e inquietudes. Sus peticiones podrán competir entre sí.

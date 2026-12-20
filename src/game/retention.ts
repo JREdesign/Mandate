@@ -5,6 +5,7 @@ import { addMonths } from './calendar';
 import { canAttendAppointment, MEETING_SLOTS } from './appointments';
 import { retainJudicialHistory } from './justice/cases/memory';
 import { partyMembership } from './affiliations';
+import { retainInterlocutionHistory } from './interlocution';
 import { newsReferenceLabel } from './news';
 import type { GameState, OpinionModifier, ScheduledEvent } from './types';
 
@@ -56,6 +57,7 @@ export function expireTemporaryRecords(state: GameState): GameState {
   for (const term of state.constitution.pastHeadsOfState) historyReferences.add(term.personId);
   for (const term of state.constitution.governmentTerms) historyReferences.add(term.personId);
   for (const record of state.constitution.history) historyReferences.add(record.authorId);
+  for (const row of civic.interlocution?.commitments ?? []) historyReferences.add(row.actorId);
   const retainedConducts = new Set(state.judicialCases?.flatMap(row => {
     const conduct = row.lead.conduct;
     return !row.verdict && conduct ? [conduct.kind === 'actuacion' ? conduct.eventId : conduct.meetingId] : [];
@@ -112,8 +114,17 @@ export function expireTemporaryRecords(state: GameState): GameState {
   const next = {
     ...state, ...judicialHistory, agenda, dueEventsToday, stoppedEarlyForEvent: state.stoppedEarlyForEvent && dueEventsToday.length > 0,
     unreadNewsCount: Math.min(state.unreadNewsCount, news.length),
+    politics: state.politics.parties.some(party => party.relationshipModifiers?.some(modifier => !unexpired(modifier)))
+      ? { ...state.politics, parties: state.politics.parties.map(party => party.relationshipModifiers
+        ? { ...party, relationshipModifiers: party.relationshipModifiers.filter(unexpired) } : party) } : state.politics,
     civic: {
       ...civic, contacts, messages, ideologyModifiers: civic.ideologyModifiers.filter(unexpired),
+      ...(civic.interlocution && { interlocution: retainInterlocutionHistory(state) }),
+      ...(civic.institutionalRelationships && { institutionalRelationships: Object.fromEntries(Object.entries(civic.institutionalRelationships)
+        .flatMap(([key, rows]) => {
+          const active = rows.filter(unexpired);
+          return active.length ? [[key, active]] : [];
+        })) }),
       organizations: Object.fromEntries(Object.entries(civic.organizations).map(([id, organization]) => [
         id, organization.modifiers ? { ...organization, modifiers: organization.modifiers.filter(unexpired) } : organization,
       ])),

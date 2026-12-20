@@ -69,8 +69,9 @@ export function recordJudicialVerdict(state: GameState, row: JudicialCase, verdi
   let next = writeJudicialCase(state, record);
   if (!custodial && currentCustody(row)) next = releaseJudicialCustody(next, record);
   const player = row.lead.personId === state.constitution.playerPersonId;
+  const severePublicSentence = !!record.publicOn && row.accountableGovernment && row.lead.severity >= .75 && verdict.kind !== 'libertad';
   if (knowsJudicialCase(next, record) && (player || row.accountableGovernment))
-    next = notifyJudicial(next, record, 'sentencia', headline, summary, player);
+    next = notifyJudicial(next, record, 'sentencia', headline, summary, player || severePublicSentence);
   return reportJudicialStage(next, record, 'sentencia', headline, summary,
     { historical: historicalJudicialCase(record, state.constitution.playerPersonId), critical: player || verdict.kind === 'pena de muerte' || row.accountableGovernment && row.lead.severity >= .75,
       politicalStage: 'sentencia', revelation: !row.publicOn && record.publicOn && record.publicOn > row.openedOn ? { date, period: row.lead.reportedPeriod } : undefined });

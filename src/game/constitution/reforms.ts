@@ -2,7 +2,7 @@ import { addDays, formatCalendarDateShort } from '../calendar';
 import { constitutionalWait, legislativeWaitMessage, reformWaitUntil } from '../legislativeStability';
 import { addNews, nationalNews } from '../news';
 import { addParliamentEvent, leadingPartyVotes, parliamentUnavailable, recordParliamentEvent, recordVote } from '../parliament';
-import { applyParliamentaryDefeat } from '../parliamentaryDefeats';
+import { applyParliamentaryDefeat, organizationHasDefeatResponse } from '../parliamentaryDefeats';
 import { scheduleRepercussion } from '../repercussions';
 import type { GameState, NewsReference } from '../types';
 import { alternativeLabel, articleLabel, type ArticleId } from './catalog';
@@ -116,7 +116,8 @@ function concludeReform(state: GameState, record: ReformRecord, setup?: Constitu
   const updated = recordParliamentEvent(addNews(next, [event]), record.id, title, count.trim());
   const issue = prohibition ? 'libertades' : reformIssue(record);
   const { entries, signal } = reformReactions(state, record, prohibition);
-  const response = approved ? entries : entries.map(item => ({ ...item, value: -item.value * .45, reason: 'Valora el rechazo del texto según su posición en el debate.' }));
+  const response = approved ? entries : entries.filter(item => !organizationHasDefeatResponse(state, item.organizationId, record.id))
+    .map(item => ({ ...item, value: -item.value * .45, reason: 'Valora el rechazo del texto según su posición en el debate.' }));
   return scheduleRepercussion(updated, {
     id: `repercusion-${record.id}`, kind: 'reforma', title: prohibition ? 'Reacción a la prohibición de partidos' : `Reacción social · ${reformTitle(record)}`, relatedNewsId: event.id,
     references: [...related, { kind: 'issue', id: issue }, ...response.map(({ organizationId }) => ({ kind: 'organization', id: organizationId } as const))],
