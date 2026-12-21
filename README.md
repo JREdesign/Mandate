@@ -44,3 +44,5 @@ Ejecuta `npm run clean` y `npm run build` para regenerar `dist/`. El comando de 
 - [Transporte y modelo ministerial](docs/transporte.md) · [Gestión territorial compartida](docs/gestion-territorial.md)
 - [Ministerio del Interior · funcionamiento y referencias](docs/interior.md) · [Diseño de seguridad e interlocución bidireccional](docs/interior-diseno.md)
 - [Iniciativa de los actores y demandas](docs/iniciativa-y-demandas.md)
+
+- [Patrimonio personal y motor común de negociación (diseño aprobado pendiente)](docs/patrimonio-y-negociacion.md)

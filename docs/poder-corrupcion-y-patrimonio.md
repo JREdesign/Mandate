@@ -14,13 +14,13 @@ La continuidad de la persona atraviesa los cambios de gobierno. El puesto otorga
 
 **Los personajes pueden utilizar su poder y sus relaciones en beneficio propio, independientemente de las intenciones del jugador.**
 
-La [Opción B (D-170)](decisiones.md#d-170) mantiene los dos indicadores de [D-118](decisiones.md#d-118) y ajusta la evolución de la percepción en el diseño pendiente de [D-156](decisiones.md#d-156).
+La [Opción B (D-170)](decisiones.md#d-170), actualizada por [D-186](decisiones.md#d-186), mantiene los dos indicadores de [D-118](decisiones.md#d-118) y ajusta la evolución de la percepción en el diseño pendiente de [D-156](decisiones.md#d-156).
 
 La corrupción **real** medirá las prácticas efectivamente cometidas por el jugador, las consentidas y las actuaciones autónomas de miembros del Gobierno y otros actores relacionados con el poder. La responsabilidad de cada implicado distinguirá participación, conocimiento y consentimiento. La proximidad al presidente por sí sola no acredita ninguno de ellos.
 
 Toda acción del jugador tipificada como ilegal mostrará un aviso antes de la confirmación, derivado del mismo evaluador legal que rige la acción. El aviso se distinguirá del riesgo de aceptación y de la clase visual de la acción. La tipificación de soborno se reservará para las conductas que el evaluador clasifique como tales. Un texto orientativo sería «Esta acción es ilegal. Si la realizas, aumentará la corrupción real y empeorará ligeramente la percepción pública aunque el caso aún no se conozca».
 
-La corrupción **percibida** reflejará el desgaste ambiental y los hechos acreditados que hayan trascendido al público. Cada acto ilegal cometido por el jugador aumentará la corrupción real y causará una pequeña subida inmediata de la percibida, como reflejo de rumores difusos o desgaste por prácticas reiteradas, aunque el caso siga reservado. La proporción `+1` real → `+0,2` percibida es solo un ejemplo ilustrativo provisional, pendiente de calibración al implementar [D-156](decisiones.md#d-156).
+La corrupción **percibida** reflejará el desgaste ambiental y los hechos acreditados que hayan trascendido al público. Cada acto de corrupción efectivamente cometido aumentará la corrupción real. La percibida puede permanecer estable, crecer por acumulación y reiteración de corrupción real o aumentar al revelarse hechos acreditados. D-186 elimina la subida inmediata obligatoria y el ejemplo numérico por acto; calibración pendiente.
 
 Una denuncia, una investigación judicial, una revelación de otro implicado, un testimonio, un escándalo mediático, una prueba o una resolución pueden hacer avanzar el conocimiento. Su valor dependerá de qué acrediten y de quién lo sepa. Una misma pieza difundida por varios canales conserva una sola procedencia. Una sospecha o una acusación sin demostrar puede generar incertidumbre o reacciones, pero no suma automáticamente corrupción confirmada. Una investigación reservada puede acreditar un hecho sin que todavía lo conozca la ciudadanía.
 
@@ -46,7 +46,7 @@ Mantener separados el hecho, la prueba, la publicidad y la fase judicial. Su ord
 
 La erosión ambiental afectará al indicador agregado de percepción sin revelar ni acreditar el caso ante la ciudadanía. Mientras la causa sea secreta, la actuación no descontará popularidad directamente por su condición corrupta. Un nombramiento inadecuado puede perjudicar la gestión. Un contrato irregular puede encarecer una obra. Una decisión empresarial puede deteriorar producción, empleo o instituciones. Las relaciones de quienes conocen el hecho también pueden cambiar. La ciudadanía podrá reaccionar al coste, a la ineficiencia o a los resultados que observa, sin recibir información privilegiada sobre su causa.
 
-La corrupción real acumulada alimentará las tiradas de medios y tribunales para descubrir casos concretos. Los actos reales atribuidos al jugador deberán proceder de su registro de acciones verificables conforme a [D-168](justicia-casos.md#hechos-expedientes-y-publicidad). Al revelarse públicamente un hecho acreditado, la corrupción percibida dará un salto mucho mayor y podrá superar a la real. El salto corresponde a la revelación y se aplica sin repetir la pequeña fracción de erosión ya contabilizada. Los antecedentes públicos relevantes se conservan para valorar nombramientos conforme a [D-169](justicia-casos.md#memoria-pública-y-nombramientos).
+La corrupción real acumulada alimentará las tiradas de medios y tribunales para descubrir casos concretos. Los actos reales atribuidos al jugador deberán proceder de su registro de acciones verificables conforme a [D-168](justicia-casos.md#hechos-expedientes-y-publicidad). Al revelarse públicamente un hecho acreditado, la corrupción percibida dará un salto mucho mayor y podrá superar a la real. El salto corresponde a la revelación y se aplica sin repetir la erosión que ya se hubiera contabilizado. Los antecedentes públicos relevantes se conservan para valorar nombramientos conforme a [D-169](justicia-casos.md#memoria-pública-y-nombramientos).
 
 Si una investigación posterior conecta una obra cara con un favor, el descubrimiento generará una evaluación de confianza y responsabilidad con la información disponible entonces. El coste de la obra ya habrá pasado por el motor de proyectos y las cuentas públicas. La revelación no volverá a cargarlo. Los canales privados, la prensa, los rumores y las comunicaciones judiciales mostrarán únicamente el conocimiento que les corresponda.
 
@@ -94,7 +94,7 @@ El retrato del jugador en la esquina inferior izquierda abre su ficha. Desde **E
 
 Exclusivamente la ficha del personaje jugable integrará el inventario de propiedades, liquidez, patrimonio total, ingresos y las adquisiciones como recompensa estética, narrativa y de progresión. El catálogo inicial podrá incluir apartamentos, áticos, casas, chalés y mansiones, automóviles y deportivos, embarcaciones y yates, helicópteros y aviones privados. Será pequeño y ampliable. Tanto los ingresos legítimos como los ilícitos podrán dar acceso a bienes. La compra utilizará únicamente liquidez personal y registrará la titularidad. Al valorar el patrimonio se descontará el efectivo entregado para evitar contar dos veces el mismo valor. El lujo por sí solo no demostrará corrupción ni otorgará ventajas políticas arbitrarias.
 
-No habrá menú principal independiente, mapa privado, simulación doméstica, gestión inmobiliaria completa, desplazamientos personales, mantenimiento individual de vehículos ni finanzas personales complejas. La venta, la confiscación y otros mecanismos complementarios son propuestas abiertas. También están por definir categorías, precios, valoración y tratamiento de bienes adquiridos con fondos posteriormente recuperados.
+No habrá menú principal independiente, mapa privado, simulación doméstica, gestión inmobiliaria completa, desplazamientos personales, mantenimiento individual de vehículos ni finanzas personales complejas. La venta ordinaria y negociada y las transferencias quedan aprobadas como diseño D-183 a D-185; la confiscación y otros mecanismos complementarios siguen abiertos. También están por definir categorías, precios, valoración y tratamiento de bienes adquiridos con fondos posteriormente recuperados.
 
 ## Libertad y Felicidad
 
@@ -111,3 +111,7 @@ La trayectoria podrá reunir reputación, relaciones, fortuna, bienes, historial
 5. Validar en campañas guardadas casos secretos con costes visibles, acusaciones sin acreditar, revelaciones tardías, relevos, pagos únicos y patrimonio antes y después de una adquisición.
 
 [Decisiones](decisiones.md) · [Roadmap](roadmap.md) · [Principios](principios-diseno.md)
+
+## Ampliación aprobada — 21 de diciembre de 2026
+
+[Diseño de patrimonio y negociación](patrimonio-y-negociacion.md). D-183 a D-186 concretan mercado procedimental, mapa, negociación y compromisos recíprocos; prevalecen sobre descripciones anteriores incompatibles. No se han implementado todavía.

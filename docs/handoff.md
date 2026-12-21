@@ -80,7 +80,7 @@ Sobre `faeece7`, D-175 y D-176 incorporan la ventana **Debug** junto a Noticias,
 
 Quedan pendientes el inventario de bienes del jugador, la ley de remuneración, el motor de corrupción y los índices de Libertad y Felicidad. [Diseño por etapas](poder-corrupcion-y-patrimonio.md)
 
-Para el encargo de corrupción y patrimonio de [D-156](decisiones.md#d-156) está aprobada la [Opción B (D-170)](decisiones.md#d-170) sobre [D-118](decisiones.md#d-118). Prevé aviso antes de confirmar cualquier acción ilegal del jugador y una leve erosión inmediata de la corrupción percibida al cometerla, separada del salto por revelación. [Diseño y calibración pendiente](poder-corrupcion-y-patrimonio.md#lo-ocurrido-y-lo-conocido)
+Para el encargo de corrupción y patrimonio de [D-156](decisiones.md#d-156) está aprobada la [Opción B (D-170)](decisiones.md#d-170) sobre [D-118](decisiones.md#d-118). Prevé aviso antes de confirmar cualquier acción ilegal del jugador y una posible erosión de la corrupción percibida, no obligatoria por acto según D-186, separada del salto por revelación. [Diseño y calibración pendiente](poder-corrupcion-y-patrimonio.md#lo-ocurrido-y-lo-conocido)
 
 D-158 fija la futura ley en Hacienda → Legislación → Retribuciones públicas, con acceso al mismo expediente desde la ficha del jugador. Importe anual en USD completos, cero permitido, edición directa y manejadores numéricos, con votación ordinaria y consecuencias progresivas ajustadas al contexto. La ley reutilizará el abono mensual común. El importe, los pasos y los coeficientes del boceto siguen siendo provisionales. [Diseño](hacienda-publica.md#remuneración-presidencial--diseño-pendiente)
 
@@ -103,3 +103,7 @@ Las dos campañas llegaron a los cortes de 5, 10 y 30 años. A 1/1/2057 la semil
 ## Último encargo — Relaciones y comunicaciones de Presidencia
 
 Los representantes consultan la valoración de su entidad por cargo activo. Compromisos, mensajes y fichas usan el mismo registro. Las citas ordinarias guardan disponibilidad al finalizar y el aviso urgente de Interior depende del incidente. Los avisos críticos comparten la agenda y detienen ambos relojes y Debug. Para nuevas carteras, usar `relationshipOwner`, los asuntos de `interlocution.ts` y el registro de `commitments.ts`. Los cambios de popularidad y escaños derivados de las relaciones se recogen en las comprobaciones. [D-179 a D-182](decisiones.md#d-179) · [Verificación](presidencia-y-sociedad.md#comprobación-de-equilibrado-y-guardado)
+
+## Diseño aprobado — 21 de diciembre de 2026
+
+[Diseño de patrimonio y negociación](patrimonio-y-negociacion.md). D-183 a D-186. Próximo encargo: patrimonio personal, sueldo, cinco niveles económicos y mercado inicial de propiedades. Después motor común de negociación, compromisos recíprocos, transferencias, legalidad y corrupción por etapas. La complejidad reside en las combinaciones, no en la carga de gestión. D-186 corrige D-170: la corrupción real aumenta al cometer el acto; la percibida puede no subir hasta acumulación o revelación. Solo documentación; esperar autorización para implementar. Manual de jugador aplazado.

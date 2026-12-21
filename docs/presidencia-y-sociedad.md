@@ -235,3 +235,7 @@ En la comparación legislativa, los cuatro resultados conservaron aprobación o 
 En un ensayo secuencial del primer año con la semilla 42, la mediana del avance diario pasó de 4,01 a 5,28 ms y la del paso con cierre de 102,24 a 104,44 ms. Los registros de las dos campañas a 30 años se mantuvieron cerca de 2,93 MB en el formato de guardado.
 
 Pasaron TypeScript, 322 pruebas del motor y las compilaciones pública e interna. La versión pública excluye los módulos y las acciones de Debug. En Chromium se comprobaron a 1920 × 1080 y 1366 × 768 Sociedad, la ficha de organización, la ficha personal, una reunión activa, la agenda y el registro de Compromisos. En ambas resoluciones se reconocieron dos avisos simultáneos de forma sucesiva y se abrió el expediente judicial desde su aviso con el reloj pausado.
+
+## Evolución aprobada de reuniones y compromisos
+
+[Diseño de patrimonio y negociación](patrimonio-y-negociacion.md). D-184 y D-185 prevén conversación, negociación combinable y compromisos recíprocos sobre el registro actual, conservando relaciones únicas y consecuencias aprobadas. Pendiente de implementación expresa.

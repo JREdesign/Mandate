@@ -69,3 +69,8 @@ Al modificar la lógica, añade o actualiza las pruebas pertinentes. Comprueba l
 
 - Todo acontecimiento público relevante debe tener cobertura comprensible en los canales existentes. La prensa es el canal principal: publica preferentemente en las primeras 24 horas simuladas y nunca después de 48 horas desde que el hecho se hace público. No publiques hechos reservados antes de su revelación; después, distingue la fecha de publicación de la fecha o periodo del hecho, solo si son conocidos. Separa cobertura y repercusión política, reutiliza identidades y no dupliques noticias ni llenes la crónica de operaciones rutinarias. [Principio](docs/principios-diseno.md#cobertura-informativa-y-cifras-acordadas).
 - Las cifras, rangos, ponderaciones, probabilidades y plazos aprobados por Jorge son referencias de implementación. Si las pruebas aconsejan modificarlos, documenta los resultados y propone el ajuste antes de cambiarlo.
+
+## Patrimonio y negociación
+
+- Sigue el [diseño aprobado de patrimonio y negociación](docs/patrimonio-y-negociacion.md). La profundidad surge de combinar opciones, no de multiplicar controles o datos. Reutiliza el motor común de reuniones, relaciones y compromisos para nuevas negociaciones; no crees motores paralelos. Implementa por etapas autorizadas.
+- D-186: advertir antes de actuaciones ilegales con lenguaje sencillo. Todo acto de corrupción cometido aumenta la real; la percibida no tiene subida inmediata obligatoria. Separar hecho, ejecución, conocimiento y publicidad, sin duplicar movimientos ni consecuencias.

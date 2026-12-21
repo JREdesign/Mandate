@@ -163,3 +163,7 @@ Se incorpora el ajuste directo de popularidad con atenuación temporal y reconci
 ### Relaciones, reuniones y comunicaciones de Presidencia (D-179 a D-182)
 
 Implementados el apoyo único por entidad, la disponibilidad de citas, las conversaciones con resultados variables, los compromisos de tres niveles, la consulta desde Presidencia y los avisos críticos compartidos. Las iniciativas sociales ordinarias se evalúan cada catorce días. Las comunicaciones de gabinete y ministerios mantienen sus propios disparadores. Pendientes las integraciones con gobiernos territoriales, diplomacia y organismos internacionales, las negociaciones avanzadas de movilizaciones y los acuerdos constitucionales. [Presidencia](presidencia-y-sociedad.md) · [Decisiones](decisiones.md#d-179)
+
+### Diseño aprobado pendiente — patrimonio y negociación (D-183 a D-186)
+
+[Diseño de patrimonio y negociación](patrimonio-y-negociacion.md). Primero patrimonio, sueldo, posición económica y mercado procedimental con mapa; después negociación común, obligaciones recíprocas, transferencias y evaluador legal, seguido de corrupción real y percibida. No adelantar investidura, oposición, movilizaciones avanzadas ni diplomacia. Cifras nuevas provisionales; manual de jugador futuro.
