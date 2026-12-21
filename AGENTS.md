@@ -78,3 +78,8 @@ Al modificar la lógica, añade o actualiza las pruebas pertinentes. Comprueba l
 - D-187 concreta D-186: una sola evaluación probabilística por hecho corrupto cometido, creciente con corrupción real acumulada, determinista y sin tercer indicador ni riesgo numérico visible. Consultar el diseño antes de implementar.
 
 - D-188: solo la corrupción percibida tiene consecuencias sociales y políticas directas. La real alimenta posibles descubrimientos, sin omnisciencia ni condenas por índice. Conservar costes materiales observables y reglas judiciales vigentes.
+
+## Bienestar personal y estabilidad visual (D-189–195)
+
+- Consultar [bienestar personal](docs/bienestar-personal.md). Mantener dimensiones y posición coherentes entre secciones de una ventana; contenido desplazable y adaptación a escritorio, sin rigidez universal.
+- Una fuente de verdad para atributos propios, HUD y ficha. Preferir saturación, rendimientos decrecientes y recuperación temporal frente a límites arbitrarios; persistencia compacta por identidad, sin reinicios explotables. Respetar límites naturales y privacidad NPC. Máximo 30 movimientos personales además de caducidad ordinaria, cuando se implemente D-195. No adelantar motores dependientes ni implementar sin encargo.

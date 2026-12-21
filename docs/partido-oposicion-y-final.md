@@ -68,3 +68,7 @@ Las demás circunstancias, incluidas otras formas de fallecimiento o de pérdida
 - **Sistemas compartidos:** agenda, reuniones, iniciativas, movilizaciones, opinión, repercusión, memoria, indicadores y mapa.
 
 La implementación, el orden detallado, las cifras y las condiciones operativas quedan para fases futuras. La prioridad actual sigue siendo desarrollar la fase presidencial.
+
+## Supervivencia personal — ampliación D-192
+
+Salud 0 implica fallecimiento y final efectivo; estrés 100 puede provocar crisis fatal, no muerte automática. Reutilizar final de campaña e identidad personal, también en futura oposición. No modificar finales judiciales. [Diseño pendiente](bienestar-personal.md#5-d-192--salud-estrés-y-supervivencia).

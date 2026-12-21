@@ -60,3 +60,7 @@ Los informes institucionales pertenecen al Estado; el archivo personal conserva 
 Completar patrimonio y posición económica; desarrollar corrupción y favores conforme a sus acuerdos; incorporar conocimiento reservado y archivo; desarrollar inteligencia en Defensa; ampliar misiones exteriores con diplomacia. Es una secuencia orientativa, no autorización ni calendario cerrado.
 
 Validar cuando se implemente: identidad única, privacidad y visibilidad coherentes, financiación conciliada, formación gradual, ausencia de duplicidad de hechos y repercusiones, continuidad de agentes y conocimiento en relevos, autonomía de personajes, resultados no garantizados, retención acotada y equivalencia de reloj normal/acelerado. Mantener profundidad en consecuencias y sencillez en gestión. Cifras, fórmulas, número de agentes, distribución exacta de interfaz, retención y catálogo de misiones quedan pendientes de diseño detallado. No se modifica código en esta consolidación.
+
+## Información personal reservada — ampliación D-190/D-191
+
+La futura investigación podrá descubrir salud, estrés, patrimonio exacto, integridad, ambición, codicia y secretos según acreditación y disponibilidad. Informes fechados, no omniscientes, potencialmente desactualizados. Mantener posición económica pública cualitativa y comportamiento NPC. [Bienestar personal](bienestar-personal.md). No implementar inteligencia en etapa 1B.

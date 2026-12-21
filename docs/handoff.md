@@ -115,3 +115,7 @@ Los representantes consultan la valoración de su entidad por cargo activo. Comp
 ## Último encargo — Patrimonio personal y remuneración presidencial
 
 Sobre `cfdb1b0`, D-158, D-171 y D-183 completan la primera etapa. La ficha personal usa la cuenta, el inventario y el expediente legislativo compartidos. El trimestre renueva el mercado. Enero actualiza valoraciones y saldos agregados. El sueldo pasa por Hacienda y la valoración ajena sigue siendo cualitativa. Las próximas operaciones negociadas deben reutilizar esta cuenta y los identificadores de los bienes, junto con las reuniones, las relaciones y los compromisos de Presidencia. [Modelo y verificación](patrimonio-y-negociacion.md)
+
+## 21 de diciembre — Revisión jugable de patrimonio y etapa 1B
+
+Último código revisado: `f102a9472e28b52ed82f119fcb3c2d832fb5cc41`. Primera etapa patrimonial provisionalmente aceptada, en pruebas de Jorge. D-189–195 documentan estabilidad de ventanas, HUD salud/estrés bajo popularidad, ficha propia completa, personalidad, supervivencia, médico, uso de propiedades, saturación con decay y máximo 30 movimientos. [Diseño completo y pendientes](bienestar-personal.md). Etapa 1B antes de negociación universal; integraciones de integridad/codicia con corrupción e inteligencia cuando corresponda. Menú de capas futuro. Revisar especialmente desaparición de NPC de niveles económicos bajos a largo plazo. Este commit es solo documentación, no autorización de implementación.

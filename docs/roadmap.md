@@ -165,3 +165,7 @@ Implementados el apoyo único por entidad, la disponibilidad de citas, las conve
 ### Patrimonio implementado y negociación pendiente (D-183 a D-188)
 
 La primera etapa incorpora patrimonio, sueldo, cinco niveles, mercado y mapa. La siguiente etapa aprobada abarca negociación común, obligaciones recíprocas, transferencias y evaluación legal. Los índices de corrupción permanecen pendientes conforme a D-186 a D-188. El manual del jugador pertenece a una fase posterior. [Patrimonio y negociación](patrimonio-y-negociacion.md)
+
+## Etapa 1B — refinamiento personal aprobado pendiente (21/12/2026)
+
+[D-189–195](bienestar-personal.md): estabilidad común de ventanas, HUD y ficha, salud/estrés y supervivencia, personalidad propia, médico, uso de propiedades, saturación/decay, retención máxima 30 movimientos. Antes de negociación universal, sin adelantar sus integraciones ilegales ni inteligencia. Rediseño de capas y equilibrio económico NPC quedan futuros. No implementado en este commit.

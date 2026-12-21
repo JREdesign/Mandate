@@ -46,3 +46,5 @@ Ejecuta `npm run clean` y `npm run build` para regenerar `dist/`. El comando de 
 - [Iniciativa de los actores y demandas](docs/iniciativa-y-demandas.md)
 
 - [Patrimonio personal y motor común de negociación (diseño aprobado pendiente)](docs/patrimonio-y-negociacion.md)
+
+- [Bienestar personal, personalidad y refinamiento de patrimonio](docs/bienestar-personal.md) — diseño aprobado pendiente D-189–195.

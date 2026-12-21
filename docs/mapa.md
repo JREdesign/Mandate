@@ -69,3 +69,7 @@ En un directorio de trabajo, guarda el listado JSON del catálogo gbOpen ADM2 co
 npm install --prefix <directorio-de-fuentes> topojson-server@3 topojson-simplify@3 i18n-iso-countries@7
 node scripts/build-province-atlas.mjs <directorio-de-fuentes>
 ```
+
+## Escalabilidad del selector de capas — pendiente futuro
+
+D-195: reimaginar el menú antes de que el crecimiento de carteras lo haga inmanejable. Estudiar familias funcionales, búsqueda, favoritas, accesos desde ministerios y capas activas; mantener registro común y compatibilidad temática. Sin diseño visual cerrado ni implementación inmediata. [Bienestar y refinamientos](bienestar-personal.md).

@@ -239,3 +239,7 @@ Pasaron TypeScript, 322 pruebas del motor y las compilaciones pública e interna
 ## Evolución aprobada de reuniones y compromisos
 
 [Diseño de patrimonio y negociación](patrimonio-y-negociacion.md). D-184 y D-185 prevén conversación, negociación combinable y compromisos recíprocos sobre el registro actual, conservando relaciones únicas y consecuencias aprobadas. Pendiente de implementación expresa.
+
+## Bienestar y agenda personal — diseño pendiente
+
+[D-189–195](bienestar-personal.md): salud y estrés propios coherentes entre HUD, Presidencia y ficha; médico personal y actividades de propiedades mediante agenda común, con tiempo efectivo, interrupción y saturación recuperable. No duplicar atributos, agenda ni consecuencias. Salud cero implica muerte; estrés cien puede provocar crisis fatal. Personalidad propia modula efectos sin alterar NPC.

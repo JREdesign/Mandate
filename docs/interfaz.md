@@ -226,3 +226,7 @@ Pestaña especializada de Defensa, manteniendo cuatro pestañas por fila. Legisl
 ## Crónica y consecuencias judiciales
 
 En Noticias, comprueba los titulares por fecha y hora y abre las referencias hacia expediente, personalidad o empresa. La ficha de una noticia revelada distingue cuándo se conoció públicamente y, cuando consta, la fecha o periodo original. Las reacciones muestran el efecto aplicado, no una estimación previa; si un límite del indicador lo recorta se identifica la limitación. El desglose de popularidad permite consultar el efecto inicial y la huella que siga vigente.
+
+## Estabilidad de ventanas y HUD personal — diseño pendiente
+
+D-189 exige continuidad de tamaño y posición entre secciones de una misma ventana, desplazamiento interno y adaptación a escritorio sin rigidez universal. D-190 incorpora bajo popularidad Salud (barra verde, corazón, porcentaje) y Estrés (barra naranja, cerebro, porcentaje), con tooltip explicativo y cifras coherentes en ficha propia y Presidencia. [Especificación](bienestar-personal.md#3-d-190--información-personal-y-hud). No implica rediseño artístico. El menú de capas se reorganizará en fase futura.
