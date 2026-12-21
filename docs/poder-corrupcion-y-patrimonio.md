@@ -115,3 +115,12 @@ La trayectoria podrá reunir reputación, relaciones, fortuna, bienes, historial
 ## Ampliación aprobada — 21 de diciembre de 2026
 
 [Diseño de patrimonio y negociación](patrimonio-y-negociacion.md). D-183 a D-186 concretan mercado procedimental, mapa, negociación y compromisos recíprocos; prevalecen sobre descripciones anteriores incompatibles. No se han implementado todavía.
+
+
+### Evaluación probabilística por acto (D-187)
+
+Aprobada el 21 de diciembre de 2026 como concreción de D-186. Cada acto de corrupción efectivamente cometido aumenta la real y activa una única evaluación probabilística de aumento de la percibida, incluso si sigue reservado. La probabilidad crece con la corrupción real acumulada. No es una tirada de descubrimiento ni acredita un delito. Usar semilla e identidad estable del hecho, sin repetir al recargar, consultar o ejecutar de nuevo una fase ya contabilizada. Sin procesos diarios adicionales, tercer indicador ni barra de riesgo. La revelación pública es independiente y no repite la erosión ya aplicada.
+
+Referencias iniciales de equilibrado propuestas, no coeficientes definitivos: corrupción real 0–10: 10%; 10–25: 20%; 25–50: 40%; 50–75: 65%; 75–100: 85%. Usar curva progresiva sin saltos; concretar interpolación y momento de lectura del índice antes de implementar. Magnitudes orientativas por gravedad (real / percibida si se activa): leve +1/+0,5; moderada +3/+1; grave +5/+2; muy grave +8/+3 puntos de índice. Validar límites 0–100, acumulación, recuperación y revelación sin duplicidades. Las cifras requieren calibración y aprobación específica; el modelo probabilístico sí queda aprobado.
+
+Advertencia sencilla: «La siguiente acción es ilegal y constituye un acto de corrupción. Su realización aumentará la corrupción real y podría aumentar la corrupción percibida. La acumulación de actos de corrupción incrementa el riesgo de sospechas, investigaciones y consecuencias penales y políticas a corto y largo plazo». No mostrar probabilidades exactas ni información reservada. Mantener el requisito de hechos verificables y ausencia de penalización directa de popularidad por hechos secretos.

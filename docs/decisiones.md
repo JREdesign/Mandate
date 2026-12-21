@@ -237,6 +237,8 @@ El calendario y el relevo electoral, los límites operativos de expedientes, los
 | D-185 | <a name="d-185"></a>Acuerdos recíprocos | Evolucionar D-181 con obligaciones de ambas partes, ejecución efectiva y registro único. Transferencias patrimoniales coherentes, inventario detallado solo del jugador y bienes relevantes referenciados. | Pendiente; no duplicar efectos ni registros. | [Diseño de patrimonio y negociación](patrimonio-y-negociacion.md) |
 | D-186 | <a name="d-186"></a>Corrupción y advertencias | Todo acto de corrupción cometido aumenta la real; la percibida puede permanecer estable, crecer por acumulación o subir por revelación. Advertencia previa con lenguaje sencillo «ilegal», clasificación común y hechos verificables. | Sustituye parcialmente D-170: elimina erosión inmediata obligatoria y su ejemplo por acto. Mantiene secreto, memoria, dos índices y ausencia de penalización directa por hechos desconocidos. | [Diseño de patrimonio y negociación](patrimonio-y-negociacion.md) |
 
+| D-187 | <a name="d-187"></a>Percepción probabilística por acto | Cada acto corrupto cometido aumenta la real y activa una evaluación única de posible aumento de la percibida, con probabilidad creciente según corrupción real acumulada. | Concreta D-186; sin tercer indicador ni probabilidad visible. Cifras orientativas pendientes de calibración. | [Diseño](patrimonio-y-negociacion.md#evaluación-probabilística-por-acto-d-187) |
+
 ## Pendiente de debate
 
 | ID | Sistema | Cuestión abierta | Motivo | Referencia |

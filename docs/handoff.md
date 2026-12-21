@@ -107,3 +107,5 @@ Los representantes consultan la valoración de su entidad por cargo activo. Comp
 ## Diseño aprobado — 21 de diciembre de 2026
 
 [Diseño de patrimonio y negociación](patrimonio-y-negociacion.md). D-183 a D-186. Próximo encargo: patrimonio personal, sueldo, cinco niveles económicos y mercado inicial de propiedades. Después motor común de negociación, compromisos recíprocos, transferencias, legalidad y corrupción por etapas. La complejidad reside en las combinaciones, no en la carga de gestión. D-186 corrige D-170: la corrupción real aumenta al cometer el acto; la percibida puede no subir hasta acumulación o revelación. Solo documentación; esperar autorización para implementar. Manual de jugador aplazado.
+
+**D-187:** aprobado el modelo probabilístico por acto corrupto, con probabilidad creciente según corrupción real acumulada. Las cifras propuestas siguen provisionales. [Diseño](patrimonio-y-negociacion.md#evaluación-probabilística-por-acto-d-187). No adelantar implementación al encargo de patrimonio.
