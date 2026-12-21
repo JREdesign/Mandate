@@ -76,3 +76,5 @@ Al modificar la lógica, añade o actualiza las pruebas pertinentes. Comprueba l
 - D-186: advertir antes de actuaciones ilegales con lenguaje sencillo. Todo acto de corrupción cometido aumenta la real; la percibida no tiene subida inmediata obligatoria. Separar hecho, ejecución, conocimiento y publicidad, sin duplicar movimientos ni consecuencias.
 
 - D-187 concreta D-186: una sola evaluación probabilística por hecho corrupto cometido, creciente con corrupción real acumulada, determinista y sin tercer indicador ni riesgo numérico visible. Consultar el diseño antes de implementar.
+
+- D-188: solo la corrupción percibida tiene consecuencias sociales y políticas directas. La real alimenta posibles descubrimientos, sin omnisciencia ni condenas por índice. Conservar costes materiales observables y reglas judiciales vigentes.

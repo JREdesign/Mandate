@@ -239,6 +239,8 @@ El calendario y el relevo electoral, los límites operativos de expedientes, los
 
 | D-187 | <a name="d-187"></a>Percepción probabilística por acto | Cada acto corrupto cometido aumenta la real y activa una evaluación única de posible aumento de la percibida, con probabilidad creciente según corrupción real acumulada. | Concreta D-186; sin tercer indicador ni probabilidad visible. Cifras orientativas pendientes de calibración. | [Diseño](patrimonio-y-negociacion.md#evaluación-probabilística-por-acto-d-187) |
 
+| D-188 | <a name="d-188"></a>Percepción social y descubrimiento limitado | Solo la corrupción percibida produce efectos sociales y políticos directos; la real informa al jugador y alimenta posibles descubrimientos, nunca culpabilidad ni castigo social directo. | No garantizar descubrir todos los hechos. Un caso grave acreditado puede bastar para prisión y final conforme a Justicia vigente. Conservar efectos materiales observables. | [Diseño](patrimonio-y-negociacion.md#d-188--percepción-social-y-límites-del-descubrimiento-judicial) |
+
 ## Pendiente de debate
 
 | ID | Sistema | Cuestión abierta | Motivo | Referencia |
