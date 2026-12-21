@@ -7,7 +7,7 @@ import { financeActionOffered, financeMeetingActions, isFinanceAction, negotiati
 import { addDays } from './calendar';
 import { activeAppointment } from './appointments';
 import { contactReferences, isForeignContact, partyMembership, recruitmentUnavailable } from './affiliations';
-import { personalPriority, randomDraw } from './characters';
+import { personalPriority, playerCharacter, randomDraw } from './characters';
 import { ISSUES, LAW_BY_ID } from './civicData';
 import { organizationById } from './organizations';
 import { companyIdFromPost } from './enterprises/queries';
@@ -30,6 +30,8 @@ import { knownCustody } from './justice/cases/queries';
 import { reappointmentReaction } from './justice/cases/publicity';
 import { relationshipModifiers, relationshipOwner, setRelationshipModifier } from './relationships';
 import { meetingSocialAction, recordSocialChange, socialInteraction } from './socialInteractions';
+import { applyWellbeing, playerWellbeing, recordCorruptConduct } from './wellbeing/model';
+import { evaluateUse, simulatedMinute } from './wellbeing/saturation';
 import type { GameState, MeetingAction, MeetingEntry, NewsReference, OpinionModifier, PoliticalContact } from './types';
 
 export interface MeetingSubject {
@@ -166,11 +168,12 @@ export function meetingAssessment(state: GameState, contact: PoliticalContact, a
     ], 2, 96);
   }
   const matter = BILL_ACTIONS.includes(action) ? selectedMatter(state, subject) : undefined;
+  const wellbeing = playerWellbeing(state);
   const rows: OpinionModifier[] = [
     { id: 'base', label: 'Disposición a conversar', value: 35 },
     { id: 'relacion', label: 'Relación con el Presidente', value: round1((relation - 40) * .7) },
     { id: 'carisma', label: 'Carisma del Presidente', value: round1((state.civic.president.charisma - 50) * .2) },
-    { id: 'fatiga', label: 'Estrés y salud del Presidente', value: -round1(state.civic.president.stress * .06 + (100 - state.civic.president.health) * .025) },
+    { id: 'fatiga', label: 'Estrés y salud del Presidente', value: -round1((wellbeing?.stress ?? 24) * .06 + (100 - (wellbeing?.health ?? 86)) * .025) },
   ];
   if (action === 'escuchar' || action === 'familia' || action === 'investigar') return explainTotal([{ id: 'directa', label: 'Acción disponible', value: 100 }]);
   if (action === 'cafe') rows.push({ id: 'cortesia', label: 'Gesto de cortesía', value: 40 });
@@ -188,6 +191,8 @@ export function meetingAssessment(state: GameState, contact: PoliticalContact, a
     { id: 'ambicion', label: 'Ambición personal', value: round1((contact.ambition - 50) * .2) },
   );
   if (action === 'chantajear') rows.push({ id: 'pruebas', label: 'Fuerza del expediente', value: (state.civic.dossiers[contact.id]?.leverage ?? 0) * .65 });
+  if (action === 'sobornar' || action === 'chantajear') rows.push({ id: 'reparo-personal', label: 'Reparo personal ante la actuación',
+    value: -round1((playerCharacter(state)?.integrity ?? 0) * .08) });
   if (action === 'nombrar') rows.push({ id: 'ambicion', label: 'Ambición y responsabilidad', value: contact.ambition * .3 });
   if (action === 'entrevista') rows.push({ id: 'editorial', label: 'Independencia editorial', value: contact.trait === 'conviccion' ? -6 : 10 });
   if (action === 'condecorar') rows.push({ id: 'reconocimiento', label: 'Reconocimiento público', value: 30 });
@@ -308,10 +313,6 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
         ? 'Me alegro de verte. Hoy tengo poco que contarte.' : 'Me gustaría que pudiéramos hablar con más calma otro día.';
       if (success) civic.contacts = civic.contacts.map(c => c.id === contactId ? { ...c, lastFamilyMeetingOn: state.currentDate,
         modifiers: c.modifiers.filter(m => m.id !== 'ausencia-familiar') } : c);
-      if (success) {
-        civic.president.stress = clamp(civic.president.stress - 5);
-        civic.president.health = clamp(civic.president.health + .4);
-      }
       break;
     case 'nombrar':
       reply = success ? 'Acepto la responsabilidad. Tendremos que trabajar juntos.' : 'No acepto la cartera en estas condiciones.';
@@ -387,15 +388,27 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
       source: 'denuncia', category: 'integridad-publica', trace: .83, occurred: true, severity: action === 'sobornar' ? .61 : .46,
       conduct: { kind: 'audiencia', meetingId: appointment.id, contactId, matterId: matter.id, date: state.currentDate, action },
       reason: 'Una de las partes denuncia un intento de condicionar su actuación durante una audiencia oficial.', references });
-    return announcePublicRepercussion(next, {
+    next = announcePublicRepercussion(next, {
       id, kind: 'escandalo', title: headline, references,
       scandal: { label: headline, severity },
       changes: [{ issue: 'justicia', attention: severity * .21, satisfaction: -severity * .16 }],
       coverage: { headline, summary: 'La denuncia sitúa el presunto intento de influir en una audiencia. Sus alegaciones están pendientes de comprobación.', category: 'politica' },
     });
+    return recordCorruptConduct(next, action === 'sobornar' ? 1 : .85);
   }
   if (action === 'sobornar') {
-    return { ...next, civic: recordCorruption(next.civic, state.currentDate, `presiones-${contactId}`, `Sospechas de trato de favor · ${contact.name}`, 6) };
+    return recordCorruptConduct({ ...next, civic: recordCorruption(next.civic, state.currentDate, `presiones-${contactId}`,
+      `Sospechas de trato de favor · ${contact.name}`, 6) }, 1);
+  }
+  if (action === 'chantajear') return recordCorruptConduct(next, .85);
+  if (action === 'familia' && success) {
+    const wellbeing = playerWellbeing(next);
+    if (wellbeing) {
+      const minute = simulatedMinute(next.currentDate, next.minutesOfDay);
+      const use = evaluateUse(wellbeing.saturations, 'ocio', minute, minute, .35);
+      next = applyWellbeing(next, wellbeing.health + .4 * use.benefit, wellbeing.stress - 5 * use.benefit,
+        { saturations: { ...wellbeing.saturations, ocio: use.next } });
+    }
   }
   if (action === 'entrevista' && success && organization) {
     const title = `Entrevista en ${organization.name}`;

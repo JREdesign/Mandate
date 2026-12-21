@@ -1,5 +1,6 @@
 import { retainDebtPayments } from './finance/ledger';
 import { retainInactiveBusinessHistory } from './enterprises/accounts';
+import { MAX_PERSONAL_MOVEMENTS, retainedPersonalMovements } from './personalFinances';
 import { MONTHLY_HISTORY_LIMIT, retainAnnual, retainMonthly, yearAtClose, yearFromStart, yearInDate } from './statisticalHistory';
 import { addMonths } from './calendar';
 import { canAttendAppointment, MEETING_SLOTS } from './appointments';
@@ -77,6 +78,7 @@ export function expireTemporaryRecords(state: GameState): GameState {
       updated.kind === 'elecciones' || updated.linkedEntityId === 'mocion-censura' || retainedConducts.has(updated.id)) {
       agenda.push(updated);
       if (updated.meeting) historyReferences.add(updated.meeting.personId);
+      if (updated.personalActivity && updated.personalActivity.kind !== 'propiedad') historyReferences.add(updated.personalActivity.doctorId);
     }
   }
   const agendaById = new Map(agenda.map(event => [event.id, event]));
@@ -111,8 +113,11 @@ export function expireTemporaryRecords(state: GameState): GameState {
   }));
   const dueEventsToday = state.dueEventsToday.map(event => agendaById.get(event.id)).filter((event): event is ScheduledEvent =>
     !!event && event.status !== 'cancelled' && (event.closedOn ?? event.date) >= cutoff);
+  const finances = state.personalFinances;
   const next = {
     ...state, ...judicialHistory, agenda, dueEventsToday, stoppedEarlyForEvent: state.stoppedEarlyForEvent && dueEventsToday.length > 0,
+    ...(finances && (currentDate.endsWith('-01') || finances.playerMovements.length > MAX_PERSONAL_MOVEMENTS)
+      && { personalFinances: { ...finances, playerMovements: retainedPersonalMovements(finances.playerMovements, currentDate) } }),
     unreadNewsCount: Math.min(state.unreadNewsCount, news.length),
     politics: state.politics.parties.some(party => party.relationshipModifiers?.some(modifier => !unexpired(modifier)))
       ? { ...state.politics, parties: state.politics.parties.map(party => party.relationshipModifiers

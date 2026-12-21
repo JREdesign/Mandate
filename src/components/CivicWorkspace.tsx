@@ -19,6 +19,7 @@ import { CharacterPortrait } from './LeaderBadgeCard';
 import { ContactCard } from './ContactCard';
 import { CommitmentsPanel } from './CommitmentsPanel';
 import { PersonalBalance } from './PersonalAccount';
+import { WellbeingReadings } from './PersonalWellbeing';
 import { VacantPortrait } from './VacantPortrait';
 import { Explain, ModifierRows } from './Explain';
 import type { ArticleId } from '../game/constitution/catalog';
@@ -232,13 +233,7 @@ function Presidency({ state, onMeet, onPickCandidate, onReference, focusId }: Pi
             </>}>{number.format(leader.popularity)} %</Explain></dd>
           </div>
           <div><dt>Carisma</dt><dd>{Math.round(president.charisma)}/100</dd></div>
-          <div><dt>Salud</dt><dd>{Math.round(president.health)}/100</dd></div>
-          <div>
-            <dt>Estrés</dt>
-            <dd><Explain title="Estrés" content={
-              <span className="tooltip-copy">La actividad de Gobierno acumula estrés. Dedicar tiempo a tus allegados reduce este valor y mejora tu salud.</span>
-            }>{Math.round(president.stress)}/100</Explain></dd>
-          </div>
+          <WellbeingReadings state={state} />
           <div><dt>Patrimonio personal</dt><dd><PersonalBalance state={state} open={player ? () => onMeet(player.id) : undefined} /></dd></div>
           <div>
             <dt>Corrupción percibida</dt>

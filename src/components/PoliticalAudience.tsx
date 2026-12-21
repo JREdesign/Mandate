@@ -30,6 +30,9 @@ import { PersonalPropertyList } from './PersonalPropertyList';
 import { PersonalTrajectory } from './PersonalTrajectory';
 import { DebtNegotiation, negotiationIcons } from './DebtNegotiation';
 import { useDraggableWindow } from './useDraggableWindow';
+import { MedicalAppointments, PlayerTraits, WellbeingReadings } from './PersonalWellbeing';
+import { personalDoctor } from '../game/wellbeing/model';
+import type { PersonalActivitySubject } from '../game/wellbeing/activityTypes';
 import { InterlocutionMeeting } from './InterlocutionMeeting';
 import { RelatedCommitments } from './CommitmentsPanel';
 import { relationshipPercent } from './RelationshipValue';
@@ -49,12 +52,13 @@ interface Props {
   onClose: () => void;
   onReference: (reference: NewsReference) => void;
   onProperty: (id: string) => void;
+  onPersonalActivity: (subject: PersonalActivitySubject) => void;
   update: FinanceUpdate;
 }
 type Topic = 'conversation' | 'legislation' | 'reserved' | 'government' | 'financing' | 'interlocucion';
 const PERSONAL_TABS = ['Resumen', 'Finanzas', 'Propiedades', 'Trayectoria'] as const;
 
-export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, onSchedule, onBegin, onAccept, onCancelMeeting, onDismiss, onClose, onReference, onProperty, update }: Props) {
+export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, onSchedule, onBegin, onAccept, onCancelMeeting, onDismiss, onClose, onReference, onProperty, onPersonalActivity, update }: Props) {
   const { windowRef: dialog, dragHandle } = useDraggableWindow<HTMLDialogElement>();
   const isPlayer = contact.id === state.constitution.playerPersonId;
   const active = activeAppointment(state, contact.id);
@@ -125,9 +129,9 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
   const party = state.politics.parties.find(item => item.id === partyMembership(contact));
   const country = state.nations[contact.nationId ?? ''];
   const priorities = org && Object.entries(org.interests).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3).map(([id]) => ISSUES[id as CivicIssue]).join(' · ');
-  return <dialog ref={dialog} className="civic audience-dialog" aria-labelledby="audience-name" onCancel={event => { event.preventDefault(); onClose(); }}>
+  const doctor = personalDoctor(state);
+  return <dialog ref={dialog} className={'civic audience-dialog game-window-frame' + (isPlayer ? ' personal-dialog' : '')} aria-labelledby="audience-name" onCancel={event => { event.preventDefault(); onClose(); }}>
     <header className="audience-top" {...dragHandle}><span>{extraordinary ? 'Presidencia · Reunión extraordinaria' : active?.meeting?.custodyCaseId ? 'Visita penitenciaria' : active ? `Presidencia · Reunión ${active.meeting?.visibility === 'publica' ? 'pública' : 'discreta'}` : 'Ficha de personalidad'}</span><button type="button" aria-label="Cerrar ficha" onClick={onClose} autoFocus><X size={17} /></button></header>
-    <div className="audience-body">
       <div className="audience-identity"><Explain title={contact.name} content={<><span className="tooltip-copy">{contact.foreignOffice ? 'Atributos de simulación' : `${contact.age} años · ${contact.faith}`} · Influencia {contact.influence}/100</span>{opinion && <ModifierRows modifiers={opinion.modifiers} />}</>}>
         <span className="audience-portrait"><ContactPortrait person={contact} state={state} /></span></Explain>
         <div><div className="civic-kicker">{institutionalOfficeTitle(state, contact) ?? contactRole(state.civic, contact)}</div><h2 id="audience-name">{contact.name}</h2>
@@ -141,6 +145,10 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
       {isPlayer && <nav className="personal-tabs" aria-label="Ficha personal">
         {PERSONAL_TABS.map(tab => <button key={tab} type="button" aria-pressed={tab === personalTab} onClick={() => setPersonalTab(tab)}>{tab}</button>)}
       </nav>}
+    <div className="audience-body game-window-scroll atlas-scroll" key={isPlayer ? personalTab : active ? currentTopic : 'perfil'}>
+      {isPlayer && personalTab === 'Resumen' && <dl className="audience-facts personal-condition" aria-label="Bienestar y personalidad">
+        <WellbeingReadings state={state} /><PlayerTraits person={contact} />
+      </dl>}
       {isPlayer && personalTab === 'Resumen' && <PersonalOverview state={state} person={contact} />}
       {(!isPlayer || personalTab === 'Resumen') && (contact.foreignOffice ? <section className="appointment-form">
         <h3>Cargos registrados · {formatCalendarDateShort(contact.foreignOffice.asOf)}</h3>
@@ -159,6 +167,7 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
       {isPlayer && personalTab === 'Finanzas' && <PersonalAccount state={state} onReference={onReference} onProperty={onProperty} />}
       {isPlayer && personalTab === 'Propiedades' && <PersonalPropertyList state={state} onOpen={onProperty} />}
       {isPlayer && personalTab === 'Trayectoria' && <PersonalTrajectory state={state} />}
+      {doctor?.id === contact.id && !active && <MedicalAppointments state={state} doctor={doctor} onSchedule={onPersonalActivity} />}
       {!active && !isPlayer && <RelatedCommitments state={state} rows={agreements} onReference={onReference} />}
       {contact.dismissal && (!isPlayer || personalTab === 'Trayectoria') && <div className="audience-reply" aria-live="polite"><small>Respuesta al cese · {formatCalendarDateShort(contact.dismissal.date)}</small><p>«{contact.dismissal.reply}»</p></div>}
       {!active && (!isPlayer || personalTab === 'Trayectoria') && (cases.length > 0 || archivedCases.length > 0) && <section className="appointment-form"><h3>{cases.length ? 'Expedientes judiciales' : 'Antecedentes judiciales'}</h3>

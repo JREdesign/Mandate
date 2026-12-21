@@ -44,7 +44,14 @@ test('la proyección de aprobación usa la misma primera reacción que la ley ap
   assert.equal(currentValue(preview.civic, 'iva'), bill.value);
   assert.deepEqual(preview.civic.attention, received.civic.attention);
   assert.deepEqual(preview.civic.satisfaction, received.civic.satisfaction);
-  assert.deepEqual(preview.civic.contacts, approved.civic.contacts);
+  const playerId = state.constitution.playerPersonId;
+  const wellbeing = state.civic.contacts.find(person => person.id === playerId)!.wellbeing!;
+  const previewWellbeing = preview.civic.contacts.find(person => person.id === playerId)!.wellbeing;
+  const approvedWellbeing = approved.civic.contacts.find(person => person.id === playerId)!.wellbeing!;
+  assert.deepEqual(previewWellbeing, wellbeing);
+  assert.ok(approvedWellbeing.stress < wellbeing.stress);
+  assert.deepEqual(preview.civic.contacts, approved.civic.contacts.map(person =>
+    person.id === playerId ? { ...person, wellbeing } : person));
   assert.equal(preview.civic.bills.length, 0);
   assert.equal(state.civic.bills.length, 1);
   assert.equal(preview.civic.pendingRepercussions, state.civic.pendingRepercussions);

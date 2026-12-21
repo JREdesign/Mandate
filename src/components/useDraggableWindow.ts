@@ -7,6 +7,7 @@ const controls = 'button, a, input, select, textarea, summary, [contenteditable=
 export function useDraggableWindow<T extends HTMLElement>(visible = true) {
   const windowRef = useRef<T>(null);
   const offset = useRef({ x: 0, y: 0 });
+  const position = useRef<{ x: number; y: number }>(null);
   const drag = useRef<{ id: number; x: number; y: number; left: number; top: number }>(null);
 
   function move(x: number, y: number) {
@@ -15,11 +16,12 @@ export function useDraggableWindow<T extends HTMLElement>(visible = true) {
     const rect = node.getBoundingClientRect();
     const originX = rect.left - offset.current.x;
     const originY = rect.top - offset.current.y;
-    const clamp = (value: number, origin: number, size: number, limit: number) =>
-      Math.max(EDGE - origin, Math.min(value, Math.max(EDGE, limit - size - EDGE) - origin));
+    position.current = { x, y };
+    const clamp = (value: number, size: number, limit: number) =>
+      Math.max(EDGE, Math.min(value, limit - size - EDGE));
     const next = {
-      x: clamp(x, originX, rect.width, window.innerWidth),
-      y: clamp(y, originY, rect.height, window.innerHeight),
+      x: clamp(x, rect.width, window.innerWidth) - originX,
+      y: clamp(y, rect.height, window.innerHeight) - originY,
     };
     offset.current = next;
     node.style.setProperty('--window-offset-x', next.x + 'px');
@@ -28,21 +30,20 @@ export function useDraggableWindow<T extends HTMLElement>(visible = true) {
   }
 
   useEffect(() => {
-    offset.current = { x: 0, y: 0 };
     drag.current = null;
     const node = windowRef.current;
     if (!node) return;
-    const keepVisible = () => {
-      if (node.classList.contains('game-window-moved') && node.getClientRects().length) {
-        move(offset.current.x, offset.current.y);
-      }
+    const reposition = () => {
+      const desired = position.current;
+      if (desired && node.getClientRects().length) move(desired.x, desired.y);
     };
-    const observer = new ResizeObserver(keepVisible);
+    const observer = new ResizeObserver(reposition);
     observer.observe(node);
-    window.addEventListener('resize', keepVisible);
+    window.addEventListener('resize', reposition);
+    reposition();
     return () => {
       observer.disconnect();
-      window.removeEventListener('resize', keepVisible);
+      window.removeEventListener('resize', reposition);
     };
   }, [visible]);
 
@@ -60,8 +61,9 @@ export function useDraggableWindow<T extends HTMLElement>(visible = true) {
       tabIndex: 0,
       onPointerDown(event: PointerEvent<HTMLElement>) {
         if (event.button !== 0 || drag.current || (event.target as Element).closest(controls)) return;
-        const { x, y } = offset.current;
-        drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, left: x, top: y };
+        const rect = windowRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top };
         event.currentTarget.setPointerCapture(event.pointerId);
         event.currentTarget.dataset.draggingWindow = '';
       },
@@ -82,7 +84,8 @@ export function useDraggableWindow<T extends HTMLElement>(visible = true) {
         if (!direction) return;
         event.preventDefault();
         event.stopPropagation();
-        move(offset.current.x + direction[0], offset.current.y + direction[1]);
+        const rect = windowRef.current?.getBoundingClientRect();
+        if (rect) move(rect.left + direction[0], rect.top + direction[1]);
       },
     },
   };

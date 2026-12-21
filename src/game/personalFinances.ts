@@ -27,6 +27,13 @@ export function personalHistoryCutoff(date: string) {
   return addMonths(date.slice(0, 7) + '-01', -MONTHLY_HISTORY_LIMIT);
 }
 
+export const MAX_PERSONAL_MOVEMENTS = 30;
+
+export function retainedPersonalMovements(rows: readonly PersonalMovement[], date: string) {
+  const cutoff = personalHistoryCutoff(date);
+  return rows.filter(row => row.date > cutoff).sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_PERSONAL_MOVEMENTS);
+}
+
 export function startPersonalFinances(state: GameState): GameState {
   const finances = state.personalFinances;
   const president: GameState['civic']['president'] & { wealth?: number } = state.civic.president;
@@ -37,8 +44,10 @@ export function startPersonalFinances(state: GameState): GameState {
     && !Object.hasOwn(savedBalances, person.id));
   const missingPlayer = !Object.hasOwn(savedBalances, playerId);
   const cutoff = personalHistoryCutoff(state.currentDate);
-  const expired = finances?.playerMovements.some(movement => movement.date <= cutoff);
-  if (finances?.market && finances.properties && !missingPlayer && !missing.length && !expired && wealth === undefined) return state;
+  const rows = finances?.playerMovements ?? [];
+  const needsRetention = rows.length > MAX_PERSONAL_MOVEMENTS || rows.some((row, index) => row.date <= cutoff
+    || index > 0 && rows[index - 1].date > row.date);
+  if (finances?.market && finances.properties && !missingPlayer && !missing.length && !needsRetention && wealth === undefined) return state;
 
   const balancesUSD = { ...savedBalances };
   if (missingPlayer) {
@@ -52,7 +61,7 @@ export function startPersonalFinances(state: GameState): GameState {
     civic: wealth === undefined ? state.civic : { ...state.civic, president: profile },
     personalFinances: { ...finances, balancesUSD,
       properties: finances?.properties ?? [], market: finances?.market ?? revisePropertyMarket(state),
-      playerMovements: finances?.playerMovements.filter(movement => movement.date > cutoff) ?? [] },
+      playerMovements: retainedPersonalMovements(rows, state.currentDate) },
   };
 }
 
@@ -95,5 +104,5 @@ export function applyPersonalMovements(state: GameState, movements: PersonalMove
     balancesUSD[movement.personId] = balance;
     if (movement.personId === state.constitution.playerPersonId) playerMovements.push(movement);
   }
-  return { ...state, personalFinances: { ...finances, balancesUSD, playerMovements } };
+  return { ...state, personalFinances: { ...finances, balancesUSD, playerMovements: retainedPersonalMovements(playerMovements, state.currentDate) } };
 }

@@ -73,6 +73,12 @@
 .audience-top { display: flex; justify-content: space-between; align-items: center; padding: 8px 15px; font: 13px var(--font-display); color: var(--gold); background: #09131d; border-bottom: 1px solid var(--line); }
 .audience-top button { padding: 4px; color: #b9c7cf; }
 .audience-body { padding: 16px; }
+.audience-dialog.game-window-frame { --game-window-height: 36.5rem; }
+.audience-dialog.personal-dialog { --game-window-height: 42rem; }
+.audience-dialog.property-detail { --game-window-height: 34.5rem; }
+.audience-dialog > .audience-identity { padding: 14px 16px 7px; }
+.audience-dialog > .personal-tabs { margin-inline: 16px; }
+.audience-dialog .audience-body { scroll-padding-block: 12px; }
 .audience-identity { display: flex; align-items: center; gap: 14px; }
 .audience-portrait { width: 74px; height: 81px; }
 .audience-identity h2 { font: 600 21px var(--font-display); }

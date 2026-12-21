@@ -138,7 +138,15 @@ test('comprar y vender concilia efectivo, inventario, mapa y registro sin duplic
   assert.equal(estateTotals(sale.state, playerId).cashUSD, 800_000 - offer.priceUSD + Math.round(offer.priceUSD * .90));
   assert.deepEqual(finance(sale.state).playerMovements.map(row => row.amountUSD), [-offer.priceUSD, Math.round(offer.priceUSD * .90)]);
   assert.equal(sale.state.finance, opening.finance);
-  assert.equal(sale.state.civic, opening.civic);
+  const openingPlayer = opening.civic.contacts.find(person => person.id === playerId)!;
+  const purchasedPlayer = state.civic.contacts.find(person => person.id === playerId)!;
+  const soldPlayer = sale.state.civic.contacts.find(person => person.id === playerId)!;
+  assert.ok(purchasedPlayer.wellbeing!.health > openingPlayer.wellbeing!.health);
+  assert.ok(purchasedPlayer.wellbeing!.stress < openingPlayer.wellbeing!.stress);
+  assert.ok(purchasedPlayer.wellbeing!.homeComfort > 0);
+  assert.deepEqual(soldPlayer.wellbeing, { ...purchasedPlayer.wellbeing!, homeComfort: 0 });
+  assert.deepEqual({ ...sale.state.civic, contacts: sale.state.civic.contacts.map(person =>
+    person.id === playerId ? { ...person, wellbeing: openingPlayer.wellbeing } : person) }, opening.civic);
   assert.equal(sale.state.newsFeed, opening.newsFeed);
   assert.equal(sale.state.judicialCases, opening.judicialCases);
 });

@@ -1,4 +1,4 @@
-import { addDays, daysBetween, getWeekdayIndex, isValidIsoDate } from './calendar';
+import { addDays, daysBetween, getWeekdayIndex, isValidIsoDate, MEETING_SLOTS } from './calendar';
 import { contactReferences } from './affiliations';
 import { personalPriority, randomDraw } from './characters';
 import { ISSUES } from './civicData';
@@ -8,12 +8,10 @@ import { scheduleRepercussion } from './repercussions';
 import { relationshipKey, relationshipOwner, sameRelationship } from './relationships';
 import { knownCustody } from './justice/cases/queries';
 import { pendingCriticalNotice } from './interruptions';
+import { activityAtSlot } from './wellbeing/activities';
 import type { AppointmentTarget, ExtraordinaryMeeting, GameState, MeetingSlot, MeetingVisibility, PoliticalContact, PrivateMessage, ScheduledEvent } from './types';
 
-export const MEETING_SLOTS = {
-  manana: { minute: 9 * 60, label: 'Mañana' },
-  tarde: { minute: 16 * 60, label: 'Tarde' },
-} satisfies Record<MeetingSlot, { minute: number; label: string }>;
+export { MEETING_SLOTS } from './calendar';
 
 export interface MeetingRequest {
   date: string;
@@ -87,6 +85,7 @@ function conflictsWithAppointment(state: GameState, person: PoliticalContact, ex
 export function isMeetingSlotOpen(state: GameState, date: string, slot: MeetingSlot, exceptId?: string): boolean {
   return isValidIsoDate(date) && Object.hasOwn(MEETING_SLOTS, slot)
     && (date > state.currentDate || date === state.currentDate && MEETING_SLOTS[slot].minute > state.minutesOfDay)
+    && !activityAtSlot(state, date, slot)
     && !state.agenda.some(event => event.id !== exceptId && event.date === date
       && event.meeting?.slot === slot && (event.status === 'pending' || event.status === 'active' || event.status === 'completed'));
 }

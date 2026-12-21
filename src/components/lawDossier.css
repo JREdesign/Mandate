@@ -31,8 +31,7 @@
 
 .law-dossier.law-history-dossier {
   inline-size: min(43rem, calc(100vw - 1rem));
-  block-size: auto;
-  max-block-size: min(49rem, calc(100dvh - 2rem));
+  block-size: min(42rem, calc(100dvh - 2rem));
 }
 .law-history-dossier .law-dossier-body { padding-block: 1rem 1.3rem; }
 .law-history-values {
@@ -63,6 +62,7 @@
 
 .law-dossier-header {
   flex: none;
+  min-block-size: 4.5rem;
   display: grid;
   grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem;
   align-items: center;

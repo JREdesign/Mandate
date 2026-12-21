@@ -59,7 +59,7 @@ El resultado electoral determina el relevo o la continuidad del Gobierno cuando 
 | Casos judiciales y trayectorias | Tres fases, cuatro resoluciones, detención, custodia, clemencia, relevos, visitas y avisos en ambos relojes. El ingreso efectivo por condena o la ejecución judicial del jugador termina la campaña. | D-154, D-155, D-161 y parte judicial de D-167. La multa queda pendiente hasta su cobro efectivo. [Modelo y verificación](justicia-casos.md) |
 | Responsabilidad del jugador y memoria judicial pública | Las causas por conductas reales del jugador requieren una actuación registrada. Las sospechas pueden investigarse por el mismo cauce. Los nombramientos consideran los antecedentes públicos aun después de archivar el expediente. | D-168 y D-169. El alcance político decae hasta los 96 meses. [Reglas y consulta](justicia-casos.md#memoria-pública-y-nombramientos) |
 | Patrimonio personal, sueldo y multas | Cuenta privada, cinco niveles ajenos, mercado trimestral, compraventa, valoración anual, inventario y mapa. Remuneración votada y devengo por días conciliado con Hacienda, junto al cobro ordinario de multas. | Primera etapa D-158, D-171 y D-183. D-184 a D-188 conservan sus propios encargos. [Patrimonio y mercado](patrimonio-y-negociacion.md) |
-| Depuración interna | Ventana común con once categorías, parámetros ligados a entidades de campaña, avance cancelable y diagnóstico manual. | D-175 y D-176. La compilación pública excluye su código. Extender el registro según las necesidades de prueba de cada sistema. [Debug](debug.md) |
+| Depuración interna | Ventana común con categorías especializadas, parámetros ligados a entidades de campaña, avance cancelable y diagnóstico manual. | D-175 y D-176. La compilación pública excluye su código. Extender el registro según las necesidades de prueba de cada sistema. [Debug](debug.md) |
 
 ## Diseño aprobado pendiente de implementación
 
@@ -166,6 +166,6 @@ Implementados el apoyo único por entidad, la disponibilidad de citas, las conve
 
 La primera etapa incorpora patrimonio, sueldo, cinco niveles, mercado y mapa. La siguiente etapa aprobada abarca negociación común, obligaciones recíprocas, transferencias y evaluación legal. Los índices de corrupción permanecen pendientes conforme a D-186 a D-188. El manual del jugador pertenece a una fase posterior. [Patrimonio y negociación](patrimonio-y-negociacion.md)
 
-## Etapa 1B — refinamiento personal aprobado pendiente (21/12/2026)
+## Etapa 1B — bienestar, patrimonio y continuidad de interfaz
 
-[D-189–195](bienestar-personal.md): estabilidad común de ventanas, HUD y ficha, salud/estrés y supervivencia, personalidad propia, médico, uso de propiedades, saturación/decay, retención máxima 30 movimientos. Antes de negociación universal, sin adelantar sus integraciones ilegales ni inteligencia. Rediseño de capas y equilibrio económico NPC quedan futuros. No implementado en este commit.
+D-189 a D-195 se trasladan a la base jugable: mediciones personales, presión y crisis, descanso y médico, saturación en tres familias, estabilidad de ventanas y límite de movimientos. Quedan fuera negociación universal, integración probabilística de corrupción, inteligencia, la nueva cartografía y el análisis de balance estructural. [Implementación y parámetros](bienestar-personal.md#implementación-de-la-etapa-1b).

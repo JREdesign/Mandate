@@ -1,15 +1,20 @@
 import { useEffect, useId, useState } from 'react';
-import { LocateFixed, MapPin, Tag, X } from 'lucide-react';
+import { CalendarDays, LocateFixed, MapPin, Tag, X } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { IMMEDIATE_SALE_SHARE, PROPERTY_CATEGORIES, PROPERTY_QUALITIES, propertyType } from '../game/estate/catalog';
 import { immediateSaleUSD, propertyPurchaseQuote, propertySaleQuote } from '../game/estate/market';
 import type { PersonalProperty, PropertyOffer } from '../game/estate/types';
-import { personalBalanceUSD } from '../game/personalFinances';
+import { estateTotals, personalBalanceUSD } from '../game/personalFinances';
 import type { GameState } from '../game/types';
+import { activityDefinition } from '../game/wellbeing/activities';
+import type { PersonalActivitySubject } from '../game/wellbeing/activityTypes';
+import { canUsePersonalTime } from '../game/wellbeing/model';
+import { acquisitionBenefit } from '../game/wellbeing/propertyBenefits';
 import { Explain } from './Explain';
 import { signedPercentage, signedUSD, wholeUSD } from './personalMoney';
 import { PROPERTY_ICONS } from './propertyIcons';
 import { useDraggableWindow } from './useDraggableWindow';
+import { personalPoints } from './PersonalWellbeing';
 import './personalAccount.css';
 
 const coefficients = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 3 });
@@ -28,8 +33,9 @@ function askingOrigin(offer: PropertyOffer) {
   return `Base de ${wholeUSD(baseUSD)} dentro del intervalo del tipo. Influyen calidad, antigüedad y variación de la oferta${offer.areaM2 ? ', superficie y tamaño de la localidad' : ''}. ${locationWeight !== undefined ? `Peso de la ubicación: ${coefficients.format(locationWeight)} sobre 1. ` : ''}Factor económico al publicarse: ×${coefficients.format(economyFactor)}.`;
 }
 
-export function PropertyDetail({ state, id, onClose, onLocate, transact }: {
+export function PropertyDetail({ state, id, onClose, onLocate, onSchedule, transact }: {
   state: GameState; id: string; onClose: () => void; onLocate: (property: PersonalProperty) => void;
+  onSchedule: (subject: PersonalActivitySubject) => void;
   transact: (kind: 'buy' | 'sell', id: string, expectedUSD: number) => string | undefined;
 }) {
   const { windowRef, dragHandle } = useDraggableWindow<HTMLDialogElement>();
@@ -49,21 +55,24 @@ export function PropertyDetail({ state, id, onClose, onLocate, transact }: {
   const type = item && propertyType(item.typeId);
   const Icon = type ? PROPERTY_ICONS[type.category] : Tag;
   const quote = property ? propertySaleQuote(state, ownerId, id) : propertyPurchaseQuote(state, ownerId, id);
+  const benefit = offer && quote.ok ? acquisitionBenefit(state, offer, estateTotals(state, ownerId).grossUSD) : undefined;
+  const use: PersonalActivitySubject | undefined = property && { kind: 'propiedad', propertyId: property.id };
+  const activity = use && activityDefinition(state, use);
   const confirm = () => {
     if (!quote.ok || confirmation !== quote.amountUSD || !item) return;
     const error = transact(property ? 'sell' : 'buy', id, quote.amountUSD);
     setConfirmation(undefined);
     if (error) setMessage(error);
     else if (property) onClose();
-    else setMessage('Propiedad adquirida.');
+    else setMessage(benefit ? `Propiedad adquirida. Salud +${personalPoints(benefit.health)} · Estrés −${personalPoints(benefit.stress)} puntos.` : 'Propiedad adquirida.');
   };
-  return <dialog ref={windowRef} className="civic audience-dialog property-detail" aria-labelledby={heading} data-map-ui="true"
+  return <dialog ref={windowRef} className="civic audience-dialog property-detail game-window-frame" aria-labelledby={heading} data-map-ui="true"
     onCancel={event => { event.preventDefault(); onClose(); }}>
     <header className="audience-top" {...dragHandle}>
       <span>{property ? 'Inventario personal' : 'Mercado de propiedades'}</span>
       <button type="button" aria-label="Cerrar propiedad" onClick={onClose} autoFocus><X size={17} /></button>
     </header>
-    <div className="audience-body atlas-scroll">
+    <div className="audience-body game-window-scroll atlas-scroll">
       <div className="property-detail-title">
         <span className="property-emblem" data-category={type?.category}><Icon size={27} strokeWidth={1.5} aria-hidden="true" /></span>
         <div><h2 id={heading}>{item?.name ?? 'Oferta no disponible'}</h2>
@@ -80,6 +89,9 @@ export function PropertyDetail({ state, id, onClose, onLocate, transact }: {
         {offer && <div className="property-primary-value"><span>Precio de adquisición</span><Explain title="Origen del precio" content={<span className="tooltip-copy">{askingOrigin(offer)}</span>}>
           <strong>{wholeUSD(offer.priceUSD)}</strong>
         </Explain></div>}
+        {benefit && <p className="civic-muted"><Explain title="Bienestar previsto al comprar" content={<span className="tooltip-copy">
+          El precio equivale al {personalPoints(benefit.share * 100)} % del patrimonio bruto de referencia (mínimo 100.000 USD). Multiplicador de categoría ×{coefficients.format(benefit.category)} y de personalidad ×{coefficients.format(benefit.personality)}. Eficacia disponible {personalPoints(100 * benefit.available)} % según las compras recientes y el tiempo simulado. Los efectos se limitan a tu salud y estrés actuales.
+        </span>}>Al adquirir · Salud +{personalPoints(benefit.health)} · Estrés −{personalPoints(benefit.stress)} puntos</Explain></p>}
         {property && <dl className="personal-amounts property-values">
           <div><dt>Valoración actual</dt><dd><Explain title="Última valoración del bien" content={<span className="tooltip-copy">
             {valuationOrigin(property)}
@@ -113,6 +125,9 @@ export function PropertyDetail({ state, id, onClose, onLocate, transact }: {
           </div>
         </section>}
         {(!quote.ok || confirmation === undefined) && <div className="property-actions">
+          {activity && use && <button type="button" className="civic-primary" onClick={() => onSchedule(use)} disabled={!canUsePersonalTime(state)}>
+            <CalendarDays size={15} aria-hidden="true" />{activity.title}
+          </button>}
           {property && <button type="button" className="civic-action" onClick={() => onLocate(property)}><LocateFixed size={15} aria-hidden="true" /> Localizar en el mapa</button>}
           <button type="button" className="civic-primary" disabled={!quote.ok} onClick={() => quote.ok && setConfirmation(quote.amountUSD)}>{property ? 'Vender al mercado' : 'Comprar propiedad'}</button>
           {!quote.ok && <p className="civic-muted" role="status">{quote.reason}{offer && ` Liquidez actual: ${wholeUSD(personalBalanceUSD(state, ownerId) ?? 0)}.`}</p>}

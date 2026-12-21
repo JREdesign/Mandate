@@ -21,7 +21,7 @@ Debug permite preparar y recorrer casos que suelen depender del azar, de circuns
 
 ## Herramientas disponibles
 
-El registro reparte sus actuaciones en once categorías. Selecciona el sistema o busca un término. Los campos se ajustan a la actuación. Los selectores consultan la campaña en el momento de la ejecución.
+El registro reparte sus actuaciones en categorías especializadas. Selecciona el sistema o busca un término. Los campos se ajustan a la actuación. Los selectores consultan la campaña en el momento de la ejecución.
 
 | Categoría | Acciones y parámetros |
 | --- | --- |
@@ -88,3 +88,7 @@ La campaña con semilla 42 coincidió por completo con la del commit `faeece7` h
 En **Justicia → Abrir expediente judicial**, elige una persona y distingue una sospecha infundada de un hecho real de prueba. En el caso del jugador, el hecho real se vincula a una actuación de agenda y pasa por las comprobaciones ordinarias. Abre en reservado si vas a ensayar una revelación, y selecciona datación exacta, aproximada o desconocida según lo que deba constar públicamente. Tras atender los avisos pendientes, pasa a investigación. **Incorporar nuevos indicios** requiere pruebas suficientes y no convierte una sospecha en culpabilidad. La opción de divulgación publica un caso reservado sin exponer información interna ajena al escenario.
 
 **Preparar el marco penal de prueba** ajusta condiciones compatibles sin simular una votación. **Resolver la investigación** usa gravedad, pruebas y reglas vigentes; las opciones incompatibles explican el impedimento. Para una multa excepcional, selecciona materia económica o de integridad pública y un marco penal compatible. La cuantía excepcional la calcula el motor y su cobro sigue el cierre de Hacienda. Para prisión, el ingreso es posterior a la sentencia y se puede comprobar con **Orden, custodia y clemencia**. Los ajustes técnicos de prueba no son noticias; los acontecimientos públicos de escenario usan la crónica ordinaria.
+
+## Herramientas de bienestar
+
+La categoría Bienestar permite preparar salud y estrés (incluidos avisos, crisis o final del motor), fijar temporalmente saturación como condición de prueba, reservar la primera actividad personal disponible y avanzar un periodo de recuperación respetando paradas del reloj. La reserva no aplica el beneficio; ejecuta el turno por calendario. Las preparaciones no son noticias, pero la muerte real de la campaña de prueba sigue el cauce público. No probar sobre una partida que se quiera conservar.

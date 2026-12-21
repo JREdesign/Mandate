@@ -72,3 +72,7 @@ La implementación, el orden detallado, las cifras y las condiciones operativas 
 ## Supervivencia personal — ampliación D-192
 
 Salud 0 implica fallecimiento y final efectivo; estrés 100 puede provocar crisis fatal, no muerte automática. Reutilizar final de campaña e identidad personal, también en futura oposición. No modificar finales judiciales. [Diseño pendiente](bienestar-personal.md#5-d-192--salud-estrés-y-supervivencia).
+
+## Final por salud o crisis de estrés (etapa 1B)
+
+Salud cero o una crisis de estrés fatal usan el mismo estado terminal de campaña, con fecha e identidad y sin identificador de expediente. Estrés 100 desencadena un episodio, no una muerte garantizada. Las actividades personales activas o reservadas se cancelan. El final y los requisitos judiciales no se sustituyen. [Riesgo, avisos y recuperación](bienestar-personal.md#presión-diaria-y-supervivencia).

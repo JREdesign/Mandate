@@ -31,6 +31,9 @@ import { foreignExecutive } from './foreignLeaders';
 import { addDemandImpulse } from './economy/model';
 import { advanceJudicialCases } from './justice/cases/model';
 import { pendingCriticalNotice, queueCriticalNotice } from './interruptions';
+import { advancePersonalActivities, interruptPersonalTime } from './wellbeing/activities';
+import { recordPoliticalPressure } from './wellbeing/model';
+import { advancePersonalWellbeing } from './wellbeing/pressure';
 import { reportEconomy } from './economy/reporting';
 import { reportResources } from './resources/reporting';
 import type { EconomicSector } from './economy/types';
@@ -886,6 +889,18 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
   }
   next = advanceJudicialCases(addNews(next, generatedEvents), geography);
   if (next.campaignEnd) return { nextState: next, hitBlockingEvent: true, hitElection, generatedEvents };
+  if (hitElection || hitBlockingEvent || plenaryOpen(next) || pendingCriticalNotice(next)) {
+    next = interruptPersonalTime(next, 'Interrumpida por una obligación de la agenda.');
+  }
+  if (hitElection) {
+    const won = next.politics.lastElection.winningPartyId === next.politics.playerPartyId;
+    next = recordPoliticalPressure(next, won ? -5 : 6);
+  } else if (next.politics.lastCensureDate === newDate && state.politics.lastCensureDate !== newDate) {
+    next = recordPoliticalPressure(next, next.politics.playerRole === 'oposicion' ? 7 : -2);
+  }
+  next = advancePersonalWellbeing(next);
+  if (next.campaignEnd) return { nextState: next, hitBlockingEvent: true, hitElection, generatedEvents };
+  if (pendingCriticalNotice(next)) next = interruptPersonalTime(next, 'Interrumpida por un aviso crítico.');
   return {
     nextState: advancePrivateMessages(advanceInterlocution(advanceInitiatives(expireTemporaryRecords(next), geography))),
     hitBlockingEvent: hitBlockingEvent || plenaryOpen(day.state) || !!pendingCriticalNotice(next),
@@ -894,15 +909,17 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
   };
 }
 
-function reachMinute(state: GameState, minute: number) {
+function reachMinute(state: GameState, minute: number, runPersonalTime = true) {
   if (state.campaignEnd || pendingCriticalNotice(state)) return { state, news: [], shouldPause: true };
   const appointment = nextAppointment(state, minute);
   const actual = appointment?.meeting ? Math.max(state.minutesOfDay, MEETING_SLOTS[appointment.meeting.slot].minute) : minute;
-  const resolved = resolveRepercussions({ ...state, minutesOfDay: actual });
+  const updated = runPersonalTime ? advancePersonalActivities(state, actual) : { ...state, minutesOfDay: actual };
+  const resolved = resolveRepercussions(updated);
   if (!appointment) return { ...resolved, shouldPause: false };
-  const notices = resolved.state.dueEventsToday.some(item => item.id === appointment.id)
-    ? resolved.state.dueEventsToday : [...resolved.state.dueEventsToday, appointment];
-  return { ...resolved, state: { ...resolved.state, dueEventsToday: notices, stoppedEarlyForEvent: true }, shouldPause: true };
+  const attended = interruptPersonalTime(resolved.state, 'Interrumpida al llegar una cita de la agenda.');
+  const notices = attended.dueEventsToday.some(item => item.id === appointment.id)
+    ? attended.dueEventsToday : [...attended.dueEventsToday, appointment];
+  return { ...resolved, state: { ...attended, dueEventsToday: notices, stoppedEarlyForEvent: true }, shouldPause: true };
 }
 
 export function simulateSingleDayStep(state: GameState, arrivalMinute = state.minutesOfDay, geography?: TransportGeography): DaySimulationResult {
@@ -910,7 +927,7 @@ export function simulateSingleDayStep(state: GameState, arrivalMinute = state.mi
   const evening = reachMinute(state, MINUTES_PER_DAY - 1);
   if (evening.shouldPause) return { nextState: evening.state, hitBlockingEvent: true, hitElection: false, generatedEvents: evening.news };
   const day = simulateCalendarDay(evening.state, geography);
-  const morning = reachMinute(day.nextState, day.hitBlockingEvent ? 9 * 60 : arrivalMinute);
+  const morning = reachMinute(day.nextState, day.hitBlockingEvent ? 9 * 60 : arrivalMinute, !day.hitBlockingEvent);
   return { ...day, nextState: morning.state, hitBlockingEvent: day.hitBlockingEvent || morning.shouldPause,
     generatedEvents: [...evening.news, ...day.generatedEvents, ...morning.news] };
 }

@@ -6,7 +6,7 @@ import { ledgerToUSD, PRESIDENTIAL_SALARY } from '../game/finance/catalog';
 import { presidentialSalaryAnnualUSD } from '../game/finance/presidentialSalary';
 import { PRESIDENTIAL_REMUNERATION } from '../game/finance/remunerationLaw';
 import { knownJudicialCase } from '../game/justice/cases/queries';
-import { economicPosition, estateTotals, personalBalanceUSD, personallyOwedFines } from '../game/personalFinances';
+import { economicPosition, estateTotals, MAX_PERSONAL_MOVEMENTS, personalBalanceUSD, personallyOwedFines } from '../game/personalFinances';
 import type { GameState, NewsReference, PoliticalContact } from '../game/types';
 import { Explain } from './Explain';
 import { monthlyUSD, signedUSD, wholeUSD } from './personalMoney';
@@ -115,7 +115,9 @@ export function PersonalAccount({ state, onReference, onProperty }: {
       </dl>
     </section>
     <section className="appointment-form" aria-label="Movimientos económicos">
-      <h3>Movimientos efectivos</h3>
+      <h3><Explain title="Historial de movimientos efectivos" content={<span className="tooltip-copy">
+        Se conservan hasta los últimos {MAX_PERSONAL_MOVEMENTS} abonos y cargos de la cuenta personal, dentro del periodo contable de 24 meses. Tu liquidez, propiedades y obligaciones conservan sus propios saldos.
+      </span>}>Movimientos efectivos</Explain></h3>
       {personalFinances.playerMovements.length ? <ul className="personal-movements atlas-scroll">
         {personalFinances.playerMovements.slice().reverse().map(movement => <li key={movement.id}>
           <time dateTime={movement.date}>{formatCalendarDateShort(movement.date)}</time>

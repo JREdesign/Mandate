@@ -2,7 +2,7 @@ import type { TransportGeography } from '../game/transportGeography';
 import type { GameState } from '../game/types';
 
 export const debugCategories = [
-  'Justicia', 'Patrimonio', 'Hacienda', 'Economía y recursos', 'Política',
+  'Justicia', 'Patrimonio', 'Bienestar', 'Hacienda', 'Economía y recursos', 'Política',
   'Sociedad', 'Interior', 'Transporte y obras', 'Territorio', 'Empresas', 'Calendario',
 ] as const;
 

@@ -239,6 +239,7 @@ export interface ScheduledEvent {
   linkedEntityId?: string;
   meeting?: { personId: string; slot: MeetingSlot; visibility: MeetingVisibility; replacesId?: string; target?: AppointmentTarget; custodyCaseId?: string;
     owner?: import('./relationships').RelationshipOwner; availableOn?: string; extraordinary?: ExtraordinaryMeeting };
+  personalActivity?: import('./wellbeing/activityTypes').PersonalActivity;
   judicialCaseId?: string;
   critical?: import('./interruptions').CriticalContext;
   recordedConduct?: { personId: string; regionId: string; category: import('./justice/cases/types').JudicialCategory };
@@ -466,6 +467,7 @@ export interface PoliticalContact {
   competence: number;
   integrity: number;
   ambition: number;
+  wellbeing?: import('./wellbeing/model').PersonalWellbeing;
   role: string;
   portfolioId?: string;
   /** Personal starting affinity. Current opinion is calculated from its modifiers. */
@@ -527,8 +529,6 @@ export interface CivicState {
     axis: number;
     socialAxis: number;
     charisma: number;
-    health: number;
-    stress: number;
     modifiers: OpinionModifier[];
   };
   contacts: PoliticalContact[];

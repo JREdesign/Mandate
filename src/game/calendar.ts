@@ -1,6 +1,10 @@
-import { ScheduledEvent, ScheduledEventKind, TimeAdvanceStep } from './types';
+import type { MeetingSlot, ScheduledEvent, ScheduledEventKind, TimeAdvanceStep } from './types';
 
 export const MINUTES_PER_DAY = 24 * 60;
+export const MEETING_SLOTS = {
+  manana: { minute: 9 * 60, label: 'Mañana' },
+  tarde: { minute: 16 * 60, label: 'Tarde' },
+} satisfies Record<MeetingSlot, { minute: number; label: string }>;
 
 export interface CalendarDateParts {
   year: number;
@@ -77,7 +81,8 @@ export const EVENT_KIND_LABELS: Record<ScheduledEventKind, string> = {
   evento: 'Compromiso',
 };
 
-export function agendaKindLabel(event: Pick<ScheduledEvent, 'kind' | 'linkedEntityId'>): string {
+export function agendaKindLabel(event: Pick<ScheduledEvent, 'kind' | 'linkedEntityId' | 'personalActivity'>): string {
+  if (event.personalActivity) return 'Tiempo personal';
   if (event.linkedEntityId === 'mocion-censura') return 'Moción de censura';
   return event.kind === 'votacion_ley' && !event.linkedEntityId ? 'Recordatorio de pleno' : EVENT_KIND_LABELS[event.kind];
 }
@@ -200,7 +205,7 @@ export function advanceCalendar(
     cursor = addDays(cursor, 1);
     daysAdvanced += 1;
 
-    const dueToday = agenda.filter((ev) => ev.status === 'pending' && ev.date === cursor && !ev.meeting);
+    const dueToday = agenda.filter((ev) => ev.status === 'pending' && ev.date === cursor && !ev.meeting && !ev.personalActivity);
     if (dueToday.length > 0) {
       for (const ev of dueToday) {
         triggeredIds.add(ev.id);

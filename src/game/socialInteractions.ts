@@ -1,4 +1,5 @@
 import { addDays } from './calendar';
+import { playerWellbeing } from './wellbeing/model';
 import { personalPriority } from './characters';
 import { commitmentsForOwner } from './commitments';
 import { organizationById } from './organizations';
@@ -37,7 +38,7 @@ export function socialInteraction(state: GameState, person: PoliticalContact, me
     : person.trait === 'dialogo' ? 9 : 0;
   const distance = (Math.abs(person.axis - civic.president.axis) + Math.abs(person.socialAxis - civic.president.socialAxis)) / 2;
   const receptivity = clamp(44 + (relation - 50) * .46 + (civic.president.charisma - 50) * .25 + trait
-    - civic.president.stress * .10 - distance * .12 + (civic.satisfaction[issue] - 50) * importance * .20
+    - (playerWellbeing(state)?.stress ?? 24) * .10 - distance * .12 + (civic.satisfaction[issue] - 50) * importance * .20
     + clamp(confidence, -12, 9) + (action === 'explicar' ? preference * .4 : 0), 8, 77);
   const key = `conversacion/${meetingId}/${person.id}/${action}`;
   const draw = randomDraw(civic.seed, key);

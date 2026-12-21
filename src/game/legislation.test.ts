@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { playerWellbeing } from './wellbeing/model';
 import test from 'node:test';
 import { addDays } from './calendar.ts';
 import { CIVIC_ISSUES, GROUP_BY_ID, LAWS, SOCIAL_GROUPS } from './civicData.ts';
@@ -250,7 +251,7 @@ test('investigation precedes blackmail, takes three days and survives save-compa
 test('family, interviews and cabinet appointments feed back into the President and Parliament', () => {
   const start = campaign();
   const family = holdMeeting(start, 'familia-pareja', 'familia');
-  assert.ok(family.civic.president.stress < start.civic.president.stress);
+  assert.ok(playerWellbeing(family)!.stress < playerWellbeing(start)!.stress);
   assert.ok(relationshipExplanation(family, contact(family, 'familia-pareja')).value >= relationshipExplanation(start, contact(start, 'familia-pareja')).value);
   let s = proposeBill(start, 'smi', 1250);
   const id = 'parlamentario-pp';

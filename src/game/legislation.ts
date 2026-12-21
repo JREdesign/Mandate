@@ -36,6 +36,7 @@ import { interiorProfile } from './interior/profile';
 import { PRESIDENTIAL_REMUNERATION } from './finance/remunerationLaw';
 import { remunerationResponse } from './finance/remunerationOpinion';
 import { startPersonalFinances } from './personalFinances';
+import { recordPoliticalPressure } from './wellbeing/model';
 import type { BillRecord, BillText, CivicState, CivicIssue, GameState, NewsReference, OpinionModifier, PendingBill, PoliticalContact, ScheduledEvent, SimulatedNewsEvent, VoteResult } from './types';
 
 export { createCivicState, contactOrganization } from './characters';
@@ -355,7 +356,8 @@ export function castPlenaryVote(state: GameState, billId: string): GameState {
   if (reform) {
     const { state: voted, record } = countReformVote(state, reform);
     if (!record) return voted;
-    const reconciled = reconcileOrdinaryBills(voted);
+    const reconciled = recordPoliticalPressure(reconcileOrdinaryBills(voted),
+      record.status === 'aprobada' ? -2.6 : 2 + Math.abs(record.popularityChange ?? 0) * .26);
     return { ...reconciled, civic: { ...reconciled.civic, plenary: { ...reconciled.civic.plenary, result: record } } };
   }
   const bill = state.civic.bills.find(b => b.id === billId);
@@ -365,7 +367,11 @@ export function castPlenaryVote(state: GameState, billId: string): GameState {
     || bill.lawId === EMERGENCY_EXTENSION && emergencyExtensionUnavailable(state)) return withdrawBill(state, bill.id);
   const { state: voted, news } = resolveBill(state, bill);
   const civic = voted.civic;
-  return settleCommitments(addNews({ ...voted, civic: { ...civic, plenary: { ...civic.plenary, result: civic.history[0] } } }, [news]));
+  const record = civic.history[0];
+  const situation = settleCommitments(addNews({ ...voted, civic: { ...civic, plenary: { ...civic.plenary, result: record } } }, [news]));
+  if (record.status === 'rechazada') return recordPoliticalPressure(situation, 1 + Math.abs(record.popularityChange ?? 0) * .26);
+  const relevance = policyIntensity(bill, bill.originalValue);
+  return relevance >= .2 ? recordPoliticalPressure(situation, -1.6 * Math.min(1, relevance)) : situation;
 }
 
 function reconcileOrdinaryBills(state: GameState): GameState {
@@ -466,7 +472,7 @@ export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[], 
     }
     return { ...c, modifiers };
   });
-  civic.president = { ...civic.president, stress: round1(clamp(civic.president.stress + .15)), modifiers: civic.president.modifiers.filter(m => !m.expiresOn || m.expiresOn > state.currentDate) };
+  civic.president = { ...civic.president, modifiers: civic.president.modifiers.filter(m => !m.expiresOn || m.expiresOn > state.currentDate) };
   const opinions = organizationOpinions({ ...next, civic });
   civic.dossiers = { ...civic.dossiers };
   for (const [id, dossier] of Object.entries(civic.dossiers)) {

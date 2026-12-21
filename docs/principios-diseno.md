@@ -145,3 +145,7 @@ Conserva las cifras, rangos, ponderaciones, probabilidades y plazos aprobados. D
 ## Rendimientos decrecientes y recuperación temporal
 
 D-194: preferir costes reales, saturación y recuperación gradual de eficacia frente a prohibiciones arbitrarias cuando sea coherente. Mantener límites naturales y evitar evasión por alternancia, recarga o repetición. Usar estado compacto y cálculo bajo demanda; no históricos ilimitados. Aplicar primero a bienestar personal y considerar en futuras mecánicas, sin modificar automáticamente sistemas existentes. [Diseño](bienestar-personal.md#7-d-194--saturación-decay-y-prevención-de-abusos).
+
+## Bienestar personal sin tareas de rutina
+
+La personalidad modifica consecuencias, no elimina decisiones. Comprar y disfrutar bienes puede mejorar las condiciones de vida sin garantizar la supervivencia. Prefiere costes de tiempo real simulado, saturación compartida y recuperación antes que prohibiciones arbitrarias. Salud, estrés y desglose de factores deben consultar el mismo estado del personaje, y la interfaz debe mantener la posición elegida al navegar entre secciones. [Etapa 1B](bienestar-personal.md).

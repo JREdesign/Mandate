@@ -230,3 +230,7 @@ En Noticias, comprueba los titulares por fecha y hora y abre las referencias hac
 ## Estabilidad de ventanas y HUD personal — diseño pendiente
 
 D-189 exige continuidad de tamaño y posición entre secciones de una misma ventana, desplazamiento interno y adaptación a escritorio sin rigidez universal. D-190 incorpora bajo popularidad Salud (barra verde, corazón, porcentaje) y Estrés (barra naranja, cerebro, porcentaje), con tooltip explicativo y cifras coherentes en ficha propia y Presidencia. [Especificación](bienestar-personal.md#3-d-190--información-personal-y-hud). No implica rediseño artístico. El menú de capas se reorganizará en fase futura.
+
+## Etapa 1B: bienestar y estabilidad de ventanas
+
+Bajo popularidad, Salud se distingue por corazón y barra verde, y Estrés por cerebro y barra naranja. Los porcentajes y tooltips no dependen solo del color; muestran factores actuales y cambio estimado sin revelar probabilidades internas. Ficha propia, Presidencia y HUD comparten lecturas. El marco de las ventanas y su posición se mantienen al navegar; el contenido puede desplazarse dentro y el marco se ajusta al espacio disponible. Las actividades de ocio y médico se reservan en la agenda. Las cuentas muestran los movimientos retenidos, no un historial vital completo.

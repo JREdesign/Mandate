@@ -1,0 +1,25 @@
+.wellbeing-hud { display: grid; gap: .22rem; margin-block-start: .33rem; }
+.wellbeing-hud .explain { display: block; }
+[data-reading="health"] { --wellbeing-tone: #8bc6a3; }
+[data-reading="stress"] { --wellbeing-tone: #e8ab77; }
+.wellbeing-meter {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .08rem .31rem;
+  color: var(--color-mandate-muted);
+  font-size: .66rem;
+  line-height: 1;
+}
+.wellbeing-meter :is(svg, strong), .wellbeing-value { color: var(--wellbeing-tone); }
+.wellbeing-meter strong, .wellbeing-value { font-variant-numeric: tabular-nums; }
+.wellbeing-track { display: block; grid-column: 1 / -1; height: 2px; background: var(--color-mandate-border); }
+.wellbeing-track span { display: block; height: 100%; background: var(--wellbeing-tone); }
+.wellbeing-value, .medical-appointments h3 { display: inline-flex; align-items: center; gap: .35rem; }
+.medical-appointments h3 svg { color: var(--color-mandate-accent); }
+.medical-appointments p { color: var(--color-mandate-muted); }
+.agenda-activity-status { margin-top: .2rem; color: var(--color-mandate-muted); }
+.agenda-current-activity { border-block: 1px solid var(--color-mandate-border); padding: .5rem 1rem; }
+.agenda-duration { display: flex; flex-wrap: wrap; gap: .3rem; padding: 0; }
+.agenda-duration legend { color: var(--color-mandate-muted); font-size: .72rem; }
+.agenda-duration [aria-pressed="true"] { color: var(--color-mandate-light); border-color: var(--color-mandate-accent); }

@@ -1,5 +1,20 @@
 .game-window-moved {
-  transform: translate(var(--window-offset-x, 0px), var(--window-offset-y, 0px));
+  translate: var(--window-offset-x, 0px) var(--window-offset-y, 0px);
+}
+
+.game-window-frame:not(dialog), .game-window-frame[open] {
+  display: flex;
+  flex-direction: column;
+  block-size: min(var(--game-window-height), calc(100dvh - var(--game-window-inset, 2rem)));
+  overflow: hidden;
+}
+.game-window-frame > :not(.game-window-scroll) { flex: none; }
+.game-window-scroll {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 [data-window-handle] {

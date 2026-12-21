@@ -6,11 +6,12 @@ import { judicialActions } from './actions/judicial';
 import { politicalActions } from './actions/politics';
 import { societyActions } from './actions/society';
 import { territorialActions } from './actions/territory';
+import { wellbeingActions } from './actions/wellbeing';
 import { calendarAction } from './calendar';
 import { unavailable, type DebugAction, type DebugContext, type DebugControls, type DebugField, type DebugParams, type DebugResult } from './types';
 
 export const debugActions: readonly DebugAction[] = [
-  ...judicialActions, ...financeActions, ...estateActions, ...economyActions, ...politicalActions, ...societyActions,
+  ...judicialActions, ...financeActions, ...estateActions, ...wellbeingActions, ...economyActions, ...politicalActions, ...societyActions,
   ...territorialActions, ...companyActions, calendarAction,
 ];
 

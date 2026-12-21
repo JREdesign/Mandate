@@ -272,7 +272,7 @@ El calendario y el relevo electoral, los límites operativos de expedientes, los
 
 **Vigencia D-186 (21/12/2026):** la parte de D-170 que exigía erosión inmediata en cada acto y su ejemplo numérico queda sustituida. Consultar [Diseño de patrimonio y negociación](patrimonio-y-negociacion.md).
 
-## Ampliación aprobada el 21 de diciembre de 2026 — pendiente de implementación
+## Ampliación aprobada el 21 de diciembre de 2026 — etapa 1B
 
 | ID | Sistema | Decisión | Referencia |
 | --- | --- | --- | --- |
@@ -284,4 +284,4 @@ El calendario y el relevo electoral, los límites operativos de expedientes, los
 | D-194 | Balance | Saturación compartida, rendimientos decrecientes y decay; estado compacto, sin abuso por alternancia o recarga. | [Diseño](bienestar-personal.md#7-d-194--saturación-decay-y-prevención-de-abusos) |
 | D-195 | Retención y mapa | Máximo 30 movimientos personales además de 24 meses; rediseño futuro del selector de capas. | [Diseño](bienestar-personal.md#8-d-195--retención-y-pendientes-de-interfazcartografía) |
 
-Las cifras de balance no expresamente fijadas siguen provisionales. Etapa 1B antes de negociación; observaciones económicas de largo plazo pendientes de revisión. Solo documentación.
+Las cifras de balance no expresamente fijadas siguen provisionales. Etapa 1B implementada en el [alcance técnico documentado](bienestar-personal.md#implementación-de-la-etapa-1b). No se incorporan negociación universal, investigaciones por ostentación ni cartografía futura. Las observaciones económicas de largo plazo siguen pendientes de revisión.

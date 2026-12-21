@@ -1,6 +1,6 @@
 # Bienestar personal, personalidad y refinamiento de patrimonio
 
-Diseño aprobado conceptualmente por Jorge el 21 de diciembre de 2026 tras probar la primera etapa patrimonial (`f102a94`). D-189 a D-195. Pendiente de implementación expresamente encargada. Los coeficientes, probabilidades, plazos y ejemplos de balance no son cifras aprobadas salvo los límites explícitos. No sustituye D-184 a D-188.
+Diseño aprobado conceptualmente por Jorge el 21 de diciembre de 2026 tras probar la primera etapa patrimonial (`f102a94`). D-189 a D-195. La etapa 1B está implementada en el alcance que recoge la sección técnica; el resto conserva su estado de diseño. Los coeficientes, probabilidades, plazos y ejemplos de balance no son cifras aprobadas salvo los límites explícitos. No sustituye D-184 a D-188.
 
 ## 1. Objetivo y alcance
 
@@ -65,4 +65,44 @@ Capas del mapa: rediseño futuro por crecimiento de ministerios y datos. Evitar 
 
 ## 10. Validación y secuencia
 
-Auditar código actual antes de fijar coeficientes. Etapa 1B no implementada; separar integraciones dependientes de negociación, corrupción e inteligencia. Mantener decisiones de salario y legislación aprobadas. Pruebas de límites 0/100, muerte por salud, crisis de estrés sin reroll, avisos y fin efectivo, identidad tras relevo, beneficios únicos, tiempo real simulado, saturación y recuperación, privacidad NPC, migración de guardados, 30 movimientos y conservación de obligaciones. Recorridos de 5/10/30 años con varias semillas, medir supervivencia y dificultad sin forzar resultados, tamaño de guardado y tiempos de cierre; comprobar ambos relojes y resoluciones de escritorio. Debug bajo demanda para casos críticos, sin incluirlo en versión pública. Documentar fórmulas y resultados reales; no declarar pruebas no realizadas. No implementar sin encargo posterior de Jorge.
+Auditar código actual antes de fijar coeficientes. La etapa 1B se detalla a continuación; se mantienen separadas las integraciones futuras de negociación, corrupción e inteligencia. Mantener decisiones de salario y legislación aprobadas. Pruebas de límites 0/100, muerte por salud, crisis de estrés sin reroll, avisos y fin efectivo, identidad tras relevo, beneficios únicos, tiempo real simulado, saturación y recuperación, privacidad NPC, migración de guardados, 30 movimientos y conservación de obligaciones. Recorridos de 5/10/30 años con varias semillas, medir supervivencia y dificultad sin forzar resultados, tamaño de guardado y tiempos de cierre; comprobar ambos relojes y resoluciones de escritorio. Debug bajo demanda para casos críticos, sin incluirlo en versión pública. Documentar fórmulas y resultados reales; no declarar pruebas no realizadas. No implementar sin encargo posterior de Jorge.
+
+## Implementación de la etapa 1B
+
+Los valores siguientes corresponden al motor, no a una nueva aprobación del balance. Salud y estrés viven en la ficha del personaje, en puntos de 0 a 100 y con tres decimales internos. Las partidas anteriores conservan valores válidos de la ficha o de Presidencia; en su ausencia, empiezan en 86/24. La codicia inicial se genera una vez con semilla de campaña, entre 18 y 90. No hay un motor nuevo de enfermedades, inteligencia ni negociación.
+
+### Presión diaria y supervivencia
+
+Sea C la comodidad del inventario y S el estrés antes del paso. El objetivo es 25 + impopularidad + economía + conflicto + procedimientos − 5C. Impopularidad: (45 − popularidad) × 0,98, acotada a 0–32. Economía: máximo de −4,5 × crecimiento del PIB, 1,65 × (paro − 13), 1,7 × (inflación − 6) y 2,4 × estrés financiero, acotado a 0–25; paro por defecto 10. Conflicto: máximo de 0,58 × (48 − estabilidad), 2,5 por huelga + 1,6 por protesta y 6 si hay censura, acotado a 0–23. Se añaden 13 si hay al menos un procedimiento propio activo conocido. El estrés se mueve un 4,1 % de la distancia al objetivo, como máximo ±2,05 puntos al día.
+
+La referencia de salud es 88 − 1,25 × máx(0, edad − 52), acotada a 28–88. El cambio diario es 0,007 × (referencia − salud), acotado a ±0,30, menos 0,017 × máx(0, edad − 77), menos 0,014 × máx(0, S − 58), más 0,085C × (1 − salud/100). Ejemplo sin presión ni bienes: a 50 años con salud 70 y estrés 50, el siguiente paso deja salud 70,126 y estrés 48,975.
+
+Eventos registrados de legislación, compromisos o transiciones políticas aportan presión o alivio, multiplicados por 0,65 + ambición/100 y con un único presupuesto absoluto diario de 10 puntos. En las audiencias existentes, el reparo al soborno o chantaje reduce su valoración en integridad × 0,08. Al registrar esas actuaciones, el estrés suma severidad × (1 + integridad/25), y la integridad baja 1,8 × severidad (1 para soborno; 0,85 para chantaje). Pasados 180 días sin esa conducta, la integridad recupera 0,35 al comenzar cada mes hasta su valor inicial. No cambia la autonomía NPC; la negociación universal y el descubrimiento por ostentación siguen pendientes.
+
+El primer aviso se activa en estrés ≥85 o salud ≤35; se rearma en estrés ≤72 o salud ≥45. Con estrés 100 y sin crisis abierta se hace una evaluación determinista por episodio. La pérdida de salud es 14 + 0,12 × (100 − salud); el riesgo simulado es mín(0,47; 0,035 + 0,34 × (1 − salud/100)² + 0,003 × máx(0, edad − 60)). Si se sobrevive aparece aviso crítico; el episodio se rearma tras bajar a estrés ≤65. Ejemplo: salud 80 y 65 años da pérdida 16,4 y riesgo 6,36 %; el resultado concreto depende de la semilla. Salud 0 termina directamente la campaña; no se sustituye ninguna de las causas judiciales.
+
+### Comprar, poseer y usar bienes
+
+Comodidad C = 1 − exp(−suma de pesos de los bienes propios): inmueble 0,90, automóvil 0,22, embarcación 0,28, aeronave 0,15. Una vivienda suma C≈0,5934 (−2,967 al objetivo de estrés); comprar o vender actualiza la cifra, no crea un bono perpetuo por cada operación.
+
+Para una compra efectiva, la parte del patrimonio es precio/máx(100.000 USD, patrimonio bruto previo), acotada a 0–1. Magnitud = (0,15 + 0,85 × raíz(parte)) × categoría × (0,65 + 0,006 × ambición + 0,0035 × codicia) × eficacia. Categorías: vivienda 1, automóvil 0,66, embarcación 0,82, aeronave 0,92. Añade 3 × magnitud a salud y reduce 8 × magnitud de estrés, sujeto a sus límites. Una vivienda que cuesta la mitad del patrimonio con ambición y codicia 50, sin saturación, aporta +2,535 salud y −6,759 estrés. En igualdad de las demás variables, la segunda compra inmediata aporta el 45 % del primer efecto; al esperar 42 días desde una única compra, queda un 27,5 % de saturación, con un 72,5 % de eficacia para la siguiente.
+
+| Actividad | Duraciones | Salud / alivio base por unidad |
+| --- | --- | ---: |
+| Descanso en vivienda | 6 h, 1 día, 2 días | 3,8 / 9 |
+| Conducción | 2 h, 4 h | 0,45 / 6 |
+| Recreo en embarcación | 4 h, 12 h, 1 día | 2,4 / 9,5 |
+| Viaje privado | 4 h, 8 h | 1,2 / 8 |
+| Reconocimiento | 1 h | 0 / 0, mensaje diagnóstico al terminar |
+| Consulta por estrés | 1 h, 2 h | 1,2 / 15 |
+| Tratamiento de salud | 2 h, 3 h | 14 / 5 |
+
+La unidad de ocio es la duración mínima de la categoría; la sanitaria son 120 minutos. Un descanso completo de 6 h sin saturación, medido solo sobre el efecto del uso, aporta +3,8 salud y −9 estrés si hay margen. El médico multiplica por 0,55 + 0,007 × competencia, y por necesidad: mín(1, (100 − salud)/42) o mín(1, estrés/65), respectivamente. Una consulta de 1 h con competencia 50, estrés ≥65 y salud ≤58, sin saturación, aporta unos +0,64 salud y −8,12 estrés, sin contar el paso diario. La atención urgente tras una crisis sobrevivida admite una eficacia mínima de 0,72 × intensidad durante los primeros 7 días posteriores, una vez por crisis, con el episodio abierto y si salud <75 o estrés ≥85. El reconocimiento no consume esa excepción.
+
+### Saturación, agenda y retención
+
+Cada familia conserva carga y último minuto. Su carga disponible al iniciar el siguiente uso es carga previa × 2^(−días/semivida), a cero si queda por debajo de 0,015. El incremento es (1 − carga) × (1 − (1 − coeficiente)^intensidad), y el beneficio es incremento/coeficiente. Semividas/coeficientes: compras 42 días/0,55, ocio 3 días/0,56, atención 9 días/0,52. Los bienes de una categoría distinta no reinician la familia, ni se recibe el beneficio antes de dedicar tiempo. Las visitas familiares exitosas comparten ocio con intensidad 0,35 y bases 0,4 de salud y 5 de alivio. El guardado conserva la carga, no un historial de usos.
+
+La cita ocupa un intervalo exclusivo de agenda; un evento de atención prioritaria puede interrumpirlo. Se acredita solo el tiempo activo válido, y vender el bien cancela sus reservas. No hay beneficio por abrir la ficha o reservar y cancelar antes de comenzar. El final cancela actividades pendientes y activas.
+
+El registro de cuenta conserva a la vez el límite temporal de 24 meses (excluye las fechas iguales o anteriores al corte) y los 30 movimientos efectivos más recientes; se recorta al aplicar movimientos, al cargar y en el mantenimiento periódico. Ejemplo: 35 pagos del jugador posteriores al corte conservan los últimos 30; no se reconstruye el saldo desde esos 30, ni se borran bienes, obligaciones o asientos de Hacienda.

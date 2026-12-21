@@ -119,3 +119,28 @@ Sobre `cfdb1b0`, D-158, D-171 y D-183 completan la primera etapa. La ficha perso
 ## 21 de diciembre — Revisión jugable de patrimonio y etapa 1B
 
 Último código revisado: `f102a9472e28b52ed82f119fcb3c2d832fb5cc41`. Primera etapa patrimonial provisionalmente aceptada, en pruebas de Jorge. D-189–195 documentan estabilidad de ventanas, HUD salud/estrés bajo popularidad, ficha propia completa, personalidad, supervivencia, médico, uso de propiedades, saturación con decay y máximo 30 movimientos. [Diseño completo y pendientes](bienestar-personal.md). Etapa 1B antes de negociación universal; integraciones de integridad/codicia con corrupción e inteligencia cuando corresponda. Menú de capas futuro. Revisar especialmente desaparición de NPC de niveles económicos bajos a largo plazo. Este commit es solo documentación, no autorización de implementación.
+
+## Etapa 1B — bienestar personal
+
+El alcance funcional de esta etapa conecta HUD, ficha propia y Presidencia con el personaje; agenda con médico y propiedades; emergencias con interrupciones y el final existente; cuenta con un máximo de 30 movimientos dentro de 24 meses. [Fórmulas, ejemplos y límites](bienestar-personal.md#implementación-de-la-etapa-1b). No se implementan aquí negociación universal, inteligencia ni la detección patrimonial de corrupción.
+
+
+### Campañas de referencia de la etapa 1B
+
+Las cinco campañas de Codex llegaron a los cortes de 5, 10 y 30 años. En los cortes se comprobó la recarga y la concordancia de ambos relojes durante siete días para bienestar y cuenta personal. Resultados a 1/1/2057:
+
+| Escenario | Semilla | Salud / Estrés | Máx. de movimientos | Guardado (bytes) |
+|---|---:|---:|---:|---:|
+| Ordinaria | 42 | 57,214 / 25,012 | 24 | 2.921.451 |
+| Crisis inicial | 42 | 57,214 / 25,012 | 5 | 2.910.471 |
+| Cuidados | 731 | 73,899 / 26,478 | 24 | 2.932.619 |
+| Uso intensivo | 42 | 87,897 / 17,888 | 30 | 2.922.595 |
+| Sin atención | 731 | 31,462 / 47,269 | 24 | 2.935.587 |
+
+El caso intensivo ejercitó 224 adquisiciones, 223 ventas y 1.161 actividades; el extremo deliberado de presión acumulada (semilla 42) alcanzó una crisis y terminó por agotamiento físico el 4/9/2027, día 247, sin forzar supervivencia. Son escenarios con decisiones automáticas definidas por `scripts/check-personal-wellbeing.mjs`, no una muestra de conducta humana. La mediana diaria de los cinco escenarios largos fue de 7,60–9,43 ms en estas ejecuciones, no un benchmark aislado. La prueba ordinaria anterior (`5455010`) dio 2.921.339 bytes (112 bytes menos en ese caso comparable); no se extrapola a otros escenarios.
+
+### Validación técnica
+
+La suite completa inicial identificó dos expectativas antiguas: la compra ya modifica el bienestar y la previsión de una ley no debe aplicar el alivio personal del voto real. Se ajustaron esas pruebas manteniendo las comprobaciones contables, sociales y de privacidad, y las 45 pruebas de bienestar, patrimonio, IVA, legislación y calendario pasaron en la repetición. TypeScript pasó. Los cuatro recorridos de voto (aprobación/rechazo de ley ordinaria y reforma constitucional) conservaron escaños, popularidad, plazos y efectos públicos durante 14 días frente a `5455010`. Las compilaciones pública e interna pasaron; la pública no produjo recursos Debug y la interna produjo tres. No se usaron partidas reales.
+
+En Chromium a 1920 × 1080 y 1366 × 768 se verificaron las barras y sus tooltips, posición y tamaño de las ventanas al arrastrar y cambiar de pestaña, Hacienda y el expediente de historial del IVA. Se comprobó compra y programación, descanso efectivo de 360 min (+3,8 de salud y −9 de estrés), cancelación, tratamiento de 120 min (+2,79 de salud y −0,76 de estrés en el escenario), recarga tras finalizar el reloj, privacidad en la ficha ajena, desplazamiento de una lista con 17 propiedades y 30 movimientos visibles, crisis sobrevivida con estrés al 100 % y final por salud cero. No se verificó en el navegador la edición del IVA ni todos los recorridos de las carteras; la comparación legislativa de arriba fue de motor.

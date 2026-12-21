@@ -7,6 +7,11 @@ import type { AppointmentTarget, GameState, MeetingVisibility, ScheduledEvent, S
 import { ContactPortrait } from './ContactPortrait';
 import { appointmentPost as availablePost } from '../game/personnel';
 import { useDraggableWindow } from './useDraggableWindow';
+import { Explain } from './Explain';
+import { personalPoints } from './PersonalWellbeing';
+import { activityAtSlot, activityBenefit, activityDefinition, firstPersonalSlot, personalSlotProblem, wellbeingTimeLabel } from '../game/wellbeing/activities';
+import type { PersonalActivitySubject } from '../game/wellbeing/activityTypes';
+import { simulatedMinute } from '../game/wellbeing/saturation';
 import './presidency.css';
 
 export type AgendaSlot = Pick<MeetingRequest, 'date' | 'slot'>;
@@ -30,10 +35,13 @@ export interface NewScheduledEventInput {
 interface Props {
   state: GameState;
   draft?: AgendaDraft;
+  personalDraft?: PersonalActivitySubject;
   onPick: (slot?: AgendaSlot, target?: AppointmentTarget) => void;
   onRequest: (personId: string, request: MeetingRequest, replacesId?: string) => AppointmentResponse;
   onAcceptProposal: (id: string) => boolean;
   onFinishDraft: () => void;
+  onSchedulePersonal: (subject: PersonalActivitySubject, slot: AgendaSlot, duration: number) => string | undefined;
+  onFinishPersonalDraft: () => void;
   onMeeting: (event: ScheduledEvent, mode?: 'begin' | 'move') => void;
   onScheduleEvent: (input: NewScheduledEventInput) => void;
   onRemoveEvent: (eventId: string) => void;
@@ -47,13 +55,15 @@ const meetingStatus = {
   proposed: 'Alternativa propuesta', pending: 'Confirmada', active: 'En curso', completed: 'Celebrada', cancelled: 'Cancelada',
 } satisfies Record<ScheduledEvent['status'], string>;
 
-export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptProposal, onFinishDraft, onMeeting, onScheduleEvent, onRemoveEvent,
+export function CalendarAgendaPanel({ state, draft, personalDraft, onPick, onRequest, onAcceptProposal, onFinishDraft, onSchedulePersonal,
+  onFinishPersonalDraft, onMeeting, onScheduleEvent, onRemoveEvent,
   onOpenLegislation, onOpenConstitution, onOpenJudicialCase, onClose }: Props) {
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const { currentDate, agenda } = state;
   const monday = addDays(currentDate, -((getWeekdayIndex(currentDate) + 6) % 7));
   const [offset, setOffset] = useState(0);
   const [chosenSlot, setChosenSlot] = useState<AgendaSlot>();
+  const [duration, setDuration] = useState(0);
   const [visibility, setVisibility] = useState<MeetingVisibility>('discreta');
   const [reply, setReply] = useState<{ text: string; proposalId?: string }>();
   const [reminderTitle, setReminderTitle] = useState('');
@@ -67,6 +77,11 @@ export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptP
   const appointmentPost = draft?.target && (MINISTRIES.find(item => item.id === draft.target?.portfolioId)?.name
     ?? availablePost(state, draft.target.postId ?? '')?.role);
   const proposal = agenda.find(event => event.id === reply?.proposalId && event.status === 'proposed');
+  const plan = personalDraft && activityDefinition(state, personalDraft);
+  const problem = personalDraft && chosenSlot && personalSlotProblem(state, personalDraft, chosenSlot.date, chosenSlot.slot, duration);
+  const preview = personalDraft && chosenSlot && !problem && activityBenefit(state, personalDraft,
+    simulatedMinute(chosenSlot.date, MEETING_SLOTS[chosenSlot.slot].minute), duration);
+  const currentActivity = agenda.find(event => event.personalActivity && event.status === 'active');
   const slotValid = chosenSlot && isMeetingSlotOpen(state, chosenSlot.date, chosenSlot.slot, draft?.replacesId)
     && (!requester || !appointmentAvailabilityMessage(state, requester, chosenSlot.date));
   useEffect(() => {
@@ -75,6 +90,15 @@ export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptP
     setVisibility(draft.visibility ?? 'discreta');
     setReply(undefined);
   }, [draft]);
+  useEffect(() => {
+    if (!personalDraft) return;
+    const firstDuration = activityDefinition(state, personalDraft)?.durations[0] ?? 0;
+    const slot = firstDuration ? firstPersonalSlot(state, personalDraft, firstDuration) : undefined;
+    setDuration(firstDuration);
+    setChosenSlot(slot);
+    if (slot) setOffset(Math.floor(daysBetween(monday, slot.date) / 7));
+    setReply(undefined);
+  }, [personalDraft]);
   const preferredDate = draft?.preferredSlot?.date;
   useEffect(() => {
     if (preferredDate) setOffset(Math.floor(daysBetween(monday, preferredDate) / 7));
@@ -85,7 +109,7 @@ export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptP
       title: 'Elecciones generales', status: 'pending' as const, pauseOnReach: false },
   ];
   return <div className="agenda-backdrop" data-map-ui="true" onPointerDown={onClose}>
-    <section ref={windowRef} className="civic weekly-agenda" role="dialog" aria-modal="true" aria-labelledby="weekly-agenda-title"
+    <section ref={windowRef} className="civic weekly-agenda game-window-frame" role="dialog" aria-modal="true" aria-labelledby="weekly-agenda-title"
       onPointerDown={event => event.stopPropagation()} onWheel={event => event.stopPropagation()}>
       <header className="agenda-header" {...dragHandle}>
         <h2 id="weekly-agenda-title"><CalendarDays size={18} aria-hidden="true" /> Agenda presidencial</h2>
@@ -97,7 +121,32 @@ export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptP
         <button type="button" className="civic-link" aria-label="Semana siguiente" onClick={() => setOffset(offset + 1)}><ChevronRight size={17} /></button>
         <button type="button" className="civic-link" onClick={() => setOffset(0)}>Semana actual</button>
       </div>
-      {draft && requester ? <form className="agenda-request" onSubmit={event => {
+      {personalDraft ? <form className="agenda-request" onSubmit={event => {
+        event.preventDefault();
+        if (!plan || !chosenSlot || problem) return;
+        const error = onSchedulePersonal(personalDraft, chosenSlot, duration);
+        setReply({ text: error ?? 'Actividad reservada en la agenda.' });
+        if (!error) onFinishPersonalDraft();
+      }}>
+        <div className="agenda-request-person"><div><strong>{plan?.title ?? 'Actividad no disponible'}</strong>
+          <small>{chosenSlot ? `${formatCalendarDateShort(chosenSlot.date)} · ${formatClockTime(MEETING_SLOTS[chosenSlot.slot].minute)}` : 'Elige un turno libre'}</small>
+        </div></div>
+        {plan && <fieldset className="agenda-duration"><legend>Duración</legend>
+          {plan.durations.map(minutes => <button key={minutes} type="button" className="civic-action" aria-pressed={minutes === duration}
+            onClick={() => setDuration(minutes)}>{wellbeingTimeLabel(minutes)}</button>)}
+        </fieldset>}
+        <div className="agenda-request-actions">
+          {preview && personalDraft.kind !== 'reconocimiento' && <Explain title="Previsión de bienestar" content={<span className="tooltip-copy">
+            Eficacia disponible al inicio {personalPoints(preview.available * 100)} %. {personalDraft.kind === 'propiedad'
+              ? 'Influyen la clase de bien y el tiempo efectivo.'
+              : `Influyen la duración, la competencia del médico (×${personalPoints(preview.competence)}) y tus niveles de salud y estrés.`}
+            {preview.emergency && ' La crisis reciente habilita una atención urgente aunque hayas recibido cuidados hace poco.'} La previsión usa tus condiciones actuales.
+          </span>}><span>Salud +{personalPoints(preview.health)} · Estrés −{personalPoints(preview.stress)} puntos</span></Explain>}
+          <button type="submit" className="civic-primary" disabled={!plan || !chosenSlot || !!problem}>Reservar actividad</button>
+          <button type="button" className="civic-link" onClick={onFinishPersonalDraft}>Cancelar solicitud</button>
+        </div>
+        {problem && <p className="civic-muted" role="status">{problem}</p>}
+      </form> : draft && requester ? <form className="agenda-request" onSubmit={event => {
         event.preventDefault();
         if (!chosenSlot || !slotValid) return;
         const result = onRequest(draft.personId, { ...chosenSlot, visibility: prisonVisit ? 'discreta' : visibility, target: draft.target }, draft.replacesId);
@@ -144,7 +193,11 @@ export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptP
           <button type="button" className="civic-link" onClick={() => { onRemoveEvent(proposal.id); setReply(undefined); }}>Rechazar alternativa</button>
         </div>}
       </div>}
-      <div className="agenda-scroll atlas-scroll">
+      {currentActivity && <div className="agenda-options agenda-current-activity">
+        <strong>En curso · {currentActivity.title}</strong>
+        <button type="button" className="civic-link" onClick={() => onRemoveEvent(currentActivity.id)}>Interrumpir actividad</button>
+      </div>}
+      <div className="agenda-scroll game-window-scroll atlas-scroll">
         <div className="agenda-week">
           {week.map(date => <section key={date} className={'agenda-day' + (date === currentDate ? ' agenda-today' : '')}>
             <h3>{WEEKDAYS_ES[getWeekdayIndex(date)]}<small>{formatCalendarDateShort(date)}</small></h3>
@@ -154,8 +207,9 @@ export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptP
               const person = event && state.civic.contacts.find(contact => contact.id === event.meeting?.personId);
               const free = isMeetingSlotOpen(state, date, slot, draft?.replacesId);
               const availability = requester && appointmentAvailabilityMessage(state, requester, date);
-              const choosing = chosenSlot?.date === date && chosenSlot.slot === slot && !!draft;
-              const choose = () => draft ? setChosenSlot({ date, slot }) : onPick({ date, slot });
+              const personalProblem = personalDraft && personalSlotProblem(state, personalDraft, date, slot, duration);
+              const choosing = chosenSlot?.date === date && chosenSlot.slot === slot && !!(draft || personalDraft);
+              const choose = () => draft || personalDraft ? setChosenSlot({ date, slot }) : onPick({ date, slot });
               return <div key={slot} className={'agenda-slot' + (choosing ? ' agenda-slot-chosen' : '')}>
                 <div className="agenda-slot-time">{MEETING_SLOTS[slot].label} <time>{formatClockTime(MEETING_SLOTS[slot].minute)}</time></div>
                 {event && person ? <>
@@ -172,9 +226,10 @@ export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptP
                     {!event.meeting?.extraordinary && <button className="civic-link" type="button" onClick={() => onMeeting(event, 'move')}>Reprogramar</button>}
                     <button className="civic-link" type="button" onClick={() => onRemoveEvent(event.id)}>Cancelar</button>
                   </div> : null}
-                </> : free && availability ? <span className="civic-muted" title={availability}>Sin disponibilidad</span>
-                  : free ? <button className="civic-link agenda-free" type="button" aria-pressed={draft ? choosing : undefined}
-                  aria-label={(draft ? 'Elegir turno · ' : 'Solicitar cita · ') + MEETING_SLOTS[slot].label + ' del ' + formatCalendarDateShort(date)}
+                </> : activityAtSlot(state, date, slot) ? <span className="civic-muted">Tiempo personal reservado</span>
+                  : free && (availability || personalProblem) ? <span className="civic-muted" title={availability ?? personalProblem}>Sin disponibilidad</span>
+                  : free ? <button className="civic-link agenda-free" type="button" aria-pressed={draft || personalDraft ? choosing : undefined}
+                  aria-label={(draft || personalDraft ? 'Elegir turno · ' : 'Solicitar cita · ') + MEETING_SLOTS[slot].label + ' del ' + formatCalendarDateShort(date)}
                   onClick={choose}><Plus size={14} /> {choosing ? 'Seleccionado' : 'Libre'}</button>
                   : <span className="civic-muted">Sin cita</span>}
               </div>;
@@ -183,13 +238,23 @@ export function CalendarAgendaPanel({ state, draft, onPick, onRequest, onAcceptP
               {agenda.filter(event => event.meeting && event.date === date && ['proposed', 'cancelled'].includes(event.status)).map(event => (
                 <li key={event.id}><button className="civic-link" type="button" onClick={() => onMeeting(event)}>{event.title}</button><small>{meetingStatus[event.status]}</small></li>
               ))}
-              {events.filter(event => !event.meeting && event.date === date).map(event => (
+              {events.filter(event => !event.meeting && (event.date === date || !!event.personalActivity?.result
+                && event.closedOn === date && event.date < week[0])).map(event => (
                 <li key={event.id}>
                   <strong>{event.title}</strong><small>{agendaKindLabel(event)}</small>
+                  {event.personalActivity && <div className="agenda-activity-status">
+                    <span>{formatClockTime(MEETING_SLOTS[event.personalActivity.slot].minute)} · {wellbeingTimeLabel(event.personalActivity.duration)} previstos</span>
+                    {event.status === 'pending' && <small>{event.notes}</small>}
+                    {event.status === 'cancelled' && <small>{event.notes ?? 'Actividad cancelada.'}</small>}
+                    {event.personalActivity.result && <small>
+                      {wellbeingTimeLabel(event.personalActivity.result.minutes)} efectivos · Salud +{personalPoints(event.personalActivity.result.health)} · Estrés −{personalPoints(event.personalActivity.result.stress)} puntos
+                    </small>}
+                    {event.status === 'pending' && <button className="civic-link" type="button" onClick={() => onRemoveEvent(event.id)}>Cancelar actividad</button>}
+                  </div>}
                   {event.kind === 'votacion_ley' && event.linkedEntityId && <button className="civic-link" type="button" onClick={onOpenLegislation}>Ver leyes</button>}
                   {event.kind === 'votacion_constitucional' && event.linkedEntityId && <button className="civic-link" type="button" onClick={() => onOpenConstitution(event.linkedEntityId!)}>Ver reforma</button>}
                   {event.judicialCaseId && <button className="civic-link" type="button" onClick={() => onOpenJudicialCase(event.judicialCaseId!)}>Ver expediente</button>}
-                  {event.id !== 'preview-election' && canCancelAgendaEvent(event) && <button className="civic-link" type="button" onClick={() => onRemoveEvent(event.id)}>Quitar</button>}
+                  {!event.personalActivity && event.id !== 'preview-election' && canCancelAgendaEvent(event) && <button className="civic-link" type="button" onClick={() => onRemoveEvent(event.id)}>Quitar</button>}
                 </li>
               ))}
             </ul>

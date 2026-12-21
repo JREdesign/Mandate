@@ -83,3 +83,9 @@ Al modificar la lógica, añade o actualiza las pruebas pertinentes. Comprueba l
 
 - Consultar [bienestar personal](docs/bienestar-personal.md). Mantener dimensiones y posición coherentes entre secciones de una ventana; contenido desplazable y adaptación a escritorio, sin rigidez universal.
 - Una fuente de verdad para atributos propios, HUD y ficha. Preferir saturación, rendimientos decrecientes y recuperación temporal frente a límites arbitrarios; persistencia compacta por identidad, sin reinicios explotables. Respetar límites naturales y privacidad NPC. Máximo 30 movimientos personales además de caducidad ordinaria, cuando se implemente D-195. No adelantar motores dependientes ni implementar sin encargo.
+
+## Bienestar y patrimonio personal
+
+- Consulta [bienestar](docs/bienestar-personal.md) para mantener salud, estrés y rasgos en la identidad del jugador. Reutiliza agenda, interrupciones, final ordinario y fuentes de trazabilidad. No añadas un registro paralelo ni reveles datos reservados de personalidades ajenas.
+- Aplica beneficios de compra y uso cuando se ejecuten, con saturación común y tiempo simulado. Mantén hasta 30 movimientos efectivos durante 24 meses, sin que ese recorte altere saldos, activos ni obligaciones.
+- Mantén estable el marco de cada ventana entre secciones, con desplazamiento interno y adaptación a escritorio antes que recentrado continuo. Respeta las duraciones, límites y exclusiones documentados.

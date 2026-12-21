@@ -1,4 +1,5 @@
 import { levelFactor } from './budgetLevels';
+import { recordPoliticalPressure } from './wellbeing/model';
 import { addDays, daysBetween, formatCalendarDateShort } from './calendar';
 import { LAW_BY_ID } from './civicData';
 import { canExerciseExecutive, partyRecognized } from './constitution/rules';
@@ -205,6 +206,10 @@ export function settleCommitments(input: GameState): GameState {
       state = setRelationshipModifier(state, owner, id, { id, label: `${final.status === 'cumplido' ? 'Cumplimiento' : 'Incumplimiento'} · ${row.topic.title}`,
         value: final.status === 'cumplido' ? scale.fulfilled : scale.missed, fadesFrom: state.currentDate,
         expiresOn: addDays(state.currentDate, scale.days), detail: changed.result });
+      if (row.condition.kind !== 'bill' && row.presidentId === state.constitution.playerPersonId) {
+        const pressure = final.status === 'cumplido' ? -scale.fulfilled : Math.abs(scale.missed);
+        state = recordPoliticalPressure(state, pressure * .22);
+      }
       if (row.visibility === 'publica') state = addNews(state, [nationalNews(state, {
         id: 'acuerdo-publico-' + row.id, headline: `${final.status === 'cumplido' ? 'Se cumple' : 'Se incumple'} el compromiso sobre ${row.topic.title.toLocaleLowerCase('es')}`,
         summary: changed.result!, category: 'politica', references: row.topic.references,

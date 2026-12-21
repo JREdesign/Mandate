@@ -1,4 +1,4 @@
-import { CalendarDays, Clock3, FileText, Gavel, LockKeyhole, Scale, TriangleAlert } from 'lucide-react';
+import { CalendarDays, Clock3, FileText, Gavel, HeartPulse, LockKeyhole, Scale, TriangleAlert } from 'lucide-react';
 import { formatCalendarDateLong, formatCalendarDateShort, formatClockTime } from '../game/calendar';
 import { canRequestAppointmentWith } from '../game/appointments';
 import { enactJudicialAction, judicialActionUnavailable } from '../game/justice/cases/actions';
@@ -173,18 +173,26 @@ export function CriticalPauseNotice({ event, acknowledge, open }: { event: Sched
     </TreasuryDialog>;
 }
 
-export function JudicialCampaignEnd({ state, onTitle, onCase, suspended }: { state: GameState; onTitle: () => void; onCase: () => void; suspended: boolean }) {
+const endReasons = {
+  'prision-judicial': 'Ingreso efectivo en prisión',
+  'ejecucion-judicial': 'Ejecución de la sentencia judicial',
+  'agotamiento-fisico': 'Fallecimiento por deterioro de la salud',
+  'crisis-de-estres': 'Fallecimiento durante una crisis de estrés',
+} as const;
+
+export function CampaignEndDialog({ state, onTitle, onCase, suspended }: { state: GameState; onTitle: () => void; onCase: (caseId: string) => void; suspended: boolean }) {
   const end = state.campaignEnd!;
-  const caseRow = knownJudicialCase(state, end.caseId);
+  const caseRow = end.caseId && knownJudicialCase(state, end.caseId);
+  const person = state.civic.contacts.find(row => row.id === end.personId);
   const mandates = state.constitution.governmentTerms.filter(term => term.personId === end.personId);
   const party = state.politics.parties.find(item => item.id === state.politics.playerPartyId);
-  return <TreasuryDialog title="Fin de partida" subtitle={formatCalendarDateLong(end.date)} icon={LockKeyhole} closeLabel="Volver al menú principal"
+  return <TreasuryDialog title="Fin de partida" subtitle={formatCalendarDateLong(end.date)} icon={end.caseId ? LockKeyhole : HeartPulse} closeLabel="Volver al menú principal"
     onClose={onTitle} suspended={suspended} className="judicial-dialog" footer={<>
-      {caseRow && <button className="treasury-action" type="button" onClick={onCase}>Ver sentencia</button>}
+      {caseRow && <button className="treasury-action" type="button" onClick={() => onCase(caseRow.id)}>Ver sentencia</button>}
       <button className="treasury-action treasury-primary" type="button" onClick={onTitle}>Menú principal</button>
     </>}>
-    <h3 className="judicial-end-reason">{end.cause === 'prision-judicial' ? 'Ingreso efectivo en prisión' : 'Ejecución de la sentencia judicial'}</h3>
-    <p>{caseRow?.personName ?? state.leader.name} · {state.nations[state.playerNationId]?.name}{party && ' · ' + party.acronym}</p>
+    <h3 className="judicial-end-reason">{endReasons[end.cause]}</h3>
+    <p>{(caseRow || undefined)?.personName ?? person?.name ?? state.leader.name} · {state.nations[state.playerNationId]?.name}{party && ' · ' + party.acronym}</p>
     <p className="judicial-end-trail"><Clock3 size={16} aria-hidden="true" /> {state.dayCount.toLocaleString('es-ES')} {state.dayCount === 1 ? 'día' : 'días'} de campaña{mandates.length > 0 && ` · ${mandates.length} ${mandates.length === 1 ? 'mandato' : 'mandatos'} del Gobierno`}</p>
   </TreasuryDialog>;
 }

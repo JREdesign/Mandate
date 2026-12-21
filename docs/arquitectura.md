@@ -232,3 +232,7 @@ Cada cartera especializada expone sus partidas administrativas en `MinistryPlan.
 ## Cobertura informativa y repercusiones directas
 
 Justicia evalúa sentencias y cuantifica el impacto en módulos separados. La publicación y el impacto inmediato reutilizan el registro común de noticias y modificadores presidenciales: un identificador de noticia estable, referencia de expediente, fecha inicial de atenuación y caducidad; sin escaneo de noticias históricas ni motor paralelo. La fecha de publicación y el momento de la repercusión son independientes cuando ya existe un plazo político propio. Debug prepara actuaciones mediante registros de campaña que el evaluador ordinario verifica; la compilación pública sigue sin depender de sus escenarios específicos.
+
+## Bienestar del personaje jugable
+
+`src/game/wellbeing/` separa estado y crisis, presión diaria, agenda de actividades, beneficios patrimoniales y saturación temporal. Salud, estrés y codicia residen en el personaje; la carga necesita solo tres familias y un minuto por familia. No se guarda una serie diaria de bienestar. Los pasos normal y acelerado comparten los límites del calendario; la actividad se consolida una vez. El evaluador común de final de campaña conserva la identidad y distingue causas personales y judiciales. Debug solo prepara condiciones y ejecuta los mismos mecanismos.

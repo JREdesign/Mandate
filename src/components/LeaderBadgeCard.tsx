@@ -10,6 +10,7 @@ import { signedPoints } from '../game/policies';
 import { Explain, ModifierRows } from './Explain';
 import { NationFlag } from './NationFlag';
 import { AffiliationLogo } from './AffiliationLogo';
+import { WellbeingReadings } from './PersonalWellbeing';
 
 interface LeaderBadgeCardProps {
   leader: LeaderProfile;
@@ -241,6 +242,7 @@ export const LeaderBadgeCard: React.FC<LeaderBadgeCardProps> = ({
           </ul>
         </section>}
       </div>
+    <div className="group pointer-events-auto flex w-full items-center gap-3 text-left" data-map-ui="true">
     <button
       type="button"
       data-map-ui="true"
@@ -249,13 +251,12 @@ export const LeaderBadgeCard: React.FC<LeaderBadgeCardProps> = ({
       onPointerDown={(e) => e.stopPropagation()}
       aria-haspopup="dialog"
       aria-label={`Abrir ficha de ${person.name}, ${title} · ${nation.name} (${leader.partyAcronym}). Popularidad ${rating}%`}
-      className="group pointer-events-auto flex w-full cursor-pointer items-center gap-3 text-left"
+      className="leader-portrait relative h-[104px] w-[84px] shrink-0 cursor-pointer overflow-hidden border border-[#315473] bg-mandate-panel shadow-[0_0_22px_rgba(29,91,137,0.28)]"
     >
-      <div className="leader-portrait relative h-[104px] w-[84px] shrink-0 overflow-hidden border border-[#315473] bg-mandate-panel shadow-[0_0_22px_rgba(29,91,137,0.28)]">
         {state && approval ? <Explain title={`${person.name} · ${title}`} content={<>
-          <span className="tooltip-copy">Carisma {state.civic.president.charisma} · Salud {Math.round(state.civic.president.health)} · Estrés {Math.round(state.civic.president.stress)}</span>
+          <span className="tooltip-copy">Carisma {state.civic.president.charisma}/100</span>
           {approvalDetails}
-        </>}>
+        </>} focusable={false}>
           <CharacterPortrait person={person} />
         </Explain> : <CharacterPortrait person={person} />}
         <span className="portrait-affiliations"><AffiliationLogo {...party} name={leader.party} color={leader.partyColor} initials={leader.partyAcronym}
@@ -263,7 +264,7 @@ export const LeaderBadgeCard: React.FC<LeaderBadgeCardProps> = ({
         <span className="absolute bottom-0.5 right-0.5 flex">
           <NationFlag nation={nation} size="xs" />
         </span>
-      </div>
+    </button>
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
@@ -295,9 +296,9 @@ export const LeaderBadgeCard: React.FC<LeaderBadgeCardProps> = ({
             style={{ width: `${popularity}%` }}
           />
         </div>
-
+        {state && <WellbeingReadings state={state} hud />}
       </div>
-    </button>
+    </div>
     </div>
   );
 };

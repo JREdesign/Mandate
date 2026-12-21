@@ -243,3 +243,7 @@ Pasaron TypeScript, 322 pruebas del motor y las compilaciones pública e interna
 ## Bienestar y agenda personal — diseño pendiente
 
 [D-189–195](bienestar-personal.md): salud y estrés propios coherentes entre HUD, Presidencia y ficha; médico personal y actividades de propiedades mediante agenda común, con tiempo efectivo, interrupción y saturación recuperable. No duplicar atributos, agenda ni consecuencias. Salud cero implica muerte; estrés cien puede provocar crisis fatal. Personalidad propia modula efectos sin alterar NPC.
+
+## Bienestar y médico personal
+
+El HUD, Presidencia y la ficha propia leen salud y estrés del personaje jugable. La ficha propia añade integridad, ambición y codicia sin exponer atributos privados de las demás personas. El contacto médico existente permite reservar reconocimiento, consulta por estrés o tratamiento. Agenda y calendario comparten turnos, duración, cancelaciones y efectos efectivos con las actividades de bienes. [Bienestar](bienestar-personal.md#implementación-de-la-etapa-1b).

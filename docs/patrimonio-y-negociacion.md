@@ -151,3 +151,7 @@ Pasaron TypeScript, las 336 pruebas automatizadas y las compilaciones pública e
 ## Ampliación aprobada tras pruebas — etapa 1B
 
 [D-189–195: bienestar personal](bienestar-personal.md) se intercala entre la primera etapa realizada y la negociación universal. Añade beneficios de adquisición, posesión y utilización, personalidad propia, médico, supervivencia, saturación y estabilidad visual. La retención de 24 meses descrita arriba sigue siendo el comportamiento implementado; D-195 añade un máximo pendiente de 30 movimientos almacenados. Las observaciones de equilibrio y liquidez NPC figuran en el nuevo documento. D-184–188 conservan vigencia.
+
+## Etapa 1B: bienestar patrimonial sin anticipar negociación
+
+El beneficio de adquisición se aplica al ejecutar la compra, no al abrir una oferta. El inventario propio aporta comodidad agregada y la ficha del bien permite reservar su uso por la agenda. Los beneficios comparten saturación por familia y no cambian el mercado ni la contabilidad. Movimientos: máximo 30 dentro del límite de 24 meses, sin alterar saldos, inventario ni pendientes. [Fórmulas y ejemplos](bienestar-personal.md#implementación-de-la-etapa-1b). D-184 a D-188 continúan pendientes de sus respectivos motores.
