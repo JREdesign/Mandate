@@ -48,3 +48,7 @@ Ejecuta `npm run clean` y `npm run build` para regenerar `dist/`. El comando de 
 - [Patrimonio personal y motor común de negociación (diseño aprobado pendiente)](docs/patrimonio-y-negociacion.md)
 
 - [Bienestar personal, personalidad y refinamiento de patrimonio](docs/bienestar-personal.md) — diseño aprobado pendiente D-189–195.
+
+## Revisiones de jugabilidad y equilibrio
+
+[Registro de revisiones](docs/revisiones/README.md): observaciones de partidas y cuestiones pendientes por ministerio o sistema, independientes de la hoja de ruta y sin autorización implícita de implementación.

@@ -89,3 +89,7 @@ Al modificar la lógica, añade o actualiza las pruebas pertinentes. Comprueba l
 - Consulta [bienestar](docs/bienestar-personal.md) para mantener salud, estrés y rasgos en la identidad del jugador. Reutiliza agenda, interrupciones, final ordinario y fuentes de trazabilidad. No añadas un registro paralelo ni reveles datos reservados de personalidades ajenas.
 - Aplica beneficios de compra y uso cuando se ejecuten, con saturación común y tiempo simulado. Mantén hasta 30 movimientos efectivos durante 24 meses, sin que ese recorte altere saldos, activos ni obligaciones.
 - Mantén estable el marco de cada ventana entre secciones, con desplazamiento interno y adaptación a escritorio antes que recentrado continuo. Respeta las duraciones, límites y exclusiones documentados.
+
+## Registro de revisiones
+
+Consultar [docs/revisiones/README.md](docs/revisiones/README.md) para observaciones de pruebas y equilibrio. Una revisión pendiente no autoriza cambios ni altera el encargo activo. Registrar hallazgos por tema y revisar por lotes con autorización de Jorge; separar evidencia, hipótesis y decisiones.
