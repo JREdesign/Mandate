@@ -9,7 +9,7 @@ import type { TransportGeography } from '../game/transportGeography';
 import type { GameState, ScheduledEvent } from '../game/types';
 import { ContactPortrait } from './ContactPortrait';
 import { Explain } from './Explain';
-import { wholeUSD } from './PersonalAccount';
+import { wholeUSD } from './personalMoney';
 import type { FinanceUpdate } from './PublicFinance';
 import { TreasuryDialog } from './TreasuryDialog';
 import './judicialCases.css';

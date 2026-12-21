@@ -13,7 +13,7 @@ import { settleBills } from './debt';
 import { closePeriod, post } from './ledger';
 import { closeFinance } from './model';
 import { creditPresidentialSalary } from './personalPayments';
-import { presidentialSalaryAnnualUSD, presidentialSalaryBill } from './presidentialSalary';
+import { presidentialSalaryAnnualUSD, presidentialSalaryBills } from './presidentialSalary';
 
 const start = () => createInitialGameState('playing', 42);
 const close = (state: GameState, currentDate: string) => advanceEconomyAndConstruction({ ...state, currentDate });
@@ -92,12 +92,12 @@ test('un cierre paga el sueldo una vez en ambos registros y conserva la concilia
 
   const forecast = Array.from({ length: 12 }, (_, index) => {
     const date = index === 11 ? '2028-01-01' : `2027-${String(index + 2).padStart(2, '0')}-01`;
-    return ledgerToUSD(presidentialSalaryBill(opening, date)!.amount);
+    return ledgerToUSD(presidentialSalaryBills(opening, date)[0].amount);
   });
   assert.equal(forecast.reduce((sum, amount) => sum + amount, 0), presidentialSalaryAnnualUSD(opening));
 });
 
-test('el relevo separa sueldos por persona y deja pendiente el criterio para el mes partido', () => {
+test('el relevo reparte un mes partido por días y conserva el importe total del cargo', () => {
   const opening = start();
   const successorId = opening.civic.cabinet.hacienda;
   const otherId = opening.civic.cabinet.interior;
@@ -111,9 +111,11 @@ test('el relevo separa sueldos por persona y deja pendiente el criterio para el 
 
   const interrupted = startGovernmentTerm({ ...february, currentDate: '2027-03-15' }, otherId);
   const march = close(interrupted, '2027-04-01');
-  assert.equal(march.finance!.entries.some(entry => entry.date === '2027-04-01' && entry.item === PRESIDENTIAL_SALARY), false);
-  assert.equal(balance(march, successorId), balance(february, successorId));
-  assert.equal(balance(march, otherId), balance(february, otherId));
+  const wages = march.finance!.entries.filter(entry => entry.date === '2027-04-01' && entry.item === PRESIDENTIAL_SALARY);
+  assert.equal(wages.length, 2);
+  assert.equal(balance(march, successorId) - balance(february, successorId), 3_576);
+  assert.equal(balance(march, otherId) - balance(february, otherId), 4_341);
+  assert.equal(ledgerToUSD(wages.reduce((sum, row) => sum + row.amount, 0)), 7_917);
   const april = close(march, '2027-05-01');
   assert.ok(balance(april, otherId) > balance(march, otherId));
   assert.equal(balance(april, successorId), balance(march, successorId));
@@ -122,7 +124,7 @@ test('el relevo separa sueldos por persona y deja pendiente el criterio para el 
 test('Hacienda conserva hasta el último USD de atraso con el titular que lo devengó', () => {
   const opening = start();
   const date = '2027-02-01';
-  const due = presidentialSalaryBill(opening, date)!;
+  const [due] = presidentialSalaryBills(opening, date);
   const cash = usdToLedger(ledgerToUSD(due.amount) - 1);
   const low = { ...opening, currentDate: date, finance: { ...opening.finance!, debts: [], automatic: false },
     nations: { ...opening.nations, [opening.playerNationId]: { ...opening.nations[opening.playerNationId], treasury: cash } } };
@@ -137,7 +139,7 @@ test('Hacienda conserva hasta el último USD de atraso con el titular que lo dev
   const successor = opening.civic.cabinet.hacienda;
   const transfer = startGovernmentTerm(credited, successor);
   const funded = post({ ...transfer, currentDate: '2027-03-01' }, [{ kind: 'ingreso', item: 'Prueba', amount: 1 }]);
-  const set = settleBills(funded, [presidentialSalaryBill(funded, funded.currentDate)!]);
+  const set = settleBills(funded, presidentialSalaryBills(funded, funded.currentDate));
   const next = creditPresidentialSalary(set, set.finance!.entries.slice(funded.finance!.entries.length));
   const arrearPayment = next.finance!.entries.find(entry => entry.kind === 'atrasos' && entry.ref === due.ref)!;
   assert.equal(arrearPayment.entity, player(opening));

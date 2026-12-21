@@ -21,12 +21,12 @@ Debug permite preparar y recorrer casos que suelen depender del azar, de circuns
 
 ## Herramientas disponibles
 
-El registro contiene 33 actuaciones en once categorías. Selecciona el sistema o busca un término. Los campos se ajustan a la actuación. Los selectores consultan la campaña en el momento de la ejecución.
+El registro reparte sus actuaciones en once categorías. Selecciona el sistema o busca un término. Los campos se ajustan a la actuación. Los selectores consultan la campaña en el momento de la ejecución.
 
 | Categoría | Acciones y parámetros |
 | --- | --- |
 | Justicia | Abrir instrucción sobre una personalidad, selección automática, ministro o jugador. Elegir naturaleza del hecho, materia, gravedad, rastro, publicidad y datación pública. Pasar una instrucción a investigación. Resolver según el motor o ensayar libertad, multa en USD completos, prisión en meses y pena capital si el marco lo permite. Preparar una orden con indicios suficientes, ejecutar una orden desde Interior, solicitar clemencia y avanzar a un hito de custodia. |
-| Patrimonio | Fijar, añadir o retirar USD completos de una cuenta existente. El saldo de prueba se ajusta sin asiento público. Un expediente de multa de Justicia y el cierre en Hacienda permiten comprobar cobro, insuficiencia y sueldo. |
+| Patrimonio | Fijar, añadir o retirar USD completos de una cuenta existente. Preparar uno de los cinco niveles de una personalidad. Consultar o comprar una oferta vigente por categoría, con los mismos requisitos que el mercado. Avanzar al siguiente trimestre o a la valoración anual mediante el reloj. |
 | Hacienda | Fijar caja mediante ajuste identificado en el libro. Configurar financiación automática, límite y confianza. Emitir, amortizar, liquidar, refinanciar o solicitar asistencia con una cotización real. Llegar al próximo cierre para comprobar cobros, gastos y atrasos. |
 | Economía y recursos | Impulsar o contraer demanda nacional o sectorial y preparar presión inflacionaria. Provocar perturbaciones existentes por país o región. Restringir la fracción de oferta exterior de un recurso, incluida la electricidad, antes del balance físico. |
 | Política | Ajustar popularidad e intención de voto. Convocar elecciones conforme a la Constitución y preparar una victoria o derrota con las candidaturas vigentes. Cesar a un ministro, tramitar su sucesión o agendar un nombramiento. Preparar un voto favorable o un rechazo de un proyecto mediante compromisos y pactos existentes. |
@@ -46,7 +46,7 @@ El registro contiene 33 actuaciones en once categorías. Selecciona el sistema o
 - **Construcción.** Una entrega puede quedar pendiente por personal, financiación, abastecimiento o control. El plan de prueba concentra la dotación temporalmente, mantiene el trabajo ya realizado y utiliza las reservas y conciliaciones del cierre. Los controles pueden ensayarse también en proyectos agregados.
 - **Hacienda y patrimonio.** Una multa puede seguir pendiente por falta de saldo. El cierre realiza los cobros y pagos ordinarios una vez. Los ajustes de caja de prueba se identifican en el libro. El saldo personal admite USD completos y el control deja margen de precisión para pagos posteriores.
 
-La cobertura sigue la implementación vigente. Quedan fuera las propiedades personales, la remuneración legislada, el motor de corrupción ampliado, Libertad y Felicidad, inteligencia, diplomacia avanzada, oposición jugable y nuevas mecánicas electorales, autonómicas o militares. La categoría judicial de terrorismo se reserva para los sistemas que aporten hechos de esa clase. La convocatoria y sus resultados usan el prototipo de elecciones vigente.
+La cobertura sigue la implementación vigente. Quedan fuera el motor de corrupción ampliado, Libertad y Felicidad, inteligencia, diplomacia avanzada, oposición jugable y nuevas mecánicas electorales, autonómicas o militares. La remuneración se tramita como una ley ordinaria y sus pagos se comprueban con **Hacienda → Llegar al próximo cierre financiero**. La categoría judicial de terrorismo se reserva para los sistemas que aporten hechos de esa clase.
 
 ## Avance rápido y diagnóstico
 

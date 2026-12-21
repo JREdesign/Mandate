@@ -20,14 +20,27 @@ export function fiscalSignals(s: GameState) {
   return { prices, energy, labor, purchasing: clamp(1 - prices * .007 - labor * .008 - stress - mobility, .55, 1.4) };
 }
 
-export function householdAccounts(s: GameState) {
-  const e = s.territorialEconomy!;
+function payroll(e: NonNullable<GameState['territorialEconomy']>) {
   const n = latestEconomy(e).national;
   const base = e.history.initial.national;
   const productivity = (n.realGdp / Math.max(1,sum(n.employed))) / (base.realGdp / sum(base.employed));
   const index = e.priceIndex * Math.pow(productivity, .78);
   const gross = n.employed.map((v,i) => v * profile.wages[i] * index / 1e9);
-  const covered = sum(gross.map((v,i) => Math.min(v, n.employed[i] * profile.wageCeiling * e.priceIndex / 1e9))) * profile.eligiblePayroll;
+  return { employed: n.employed, index, gross };
+}
+
+export function averageAnnualGrossPayUSD(e?: GameState['territorialEconomy']) {
+  if (!e) return;
+  const { employed, gross } = payroll(e);
+  const workers = sum(employed);
+  const annualUSD = workers > 0 ? 12e9 * sum(gross) / workers : 0;
+  return Number.isFinite(annualUSD) && annualUSD > 0 ? annualUSD : undefined;
+}
+
+export function householdAccounts(s: GameState) {
+  const e = s.territorialEconomy!;
+  const { employed, index, gross } = payroll(e);
+  const covered = sum(gross.map((v,i) => Math.min(v, employed[i] * profile.wageCeiling * e.priceIndex / 1e9))) * profile.eligiblePayroll;
   const top = currentValue(s.civic,'irpf') / 100;
   const incomeTax = sum(gross.map((v,i) => v * Math.min(top, profile.withholding[i] + (i === 2 ? (top - .45) * profile.upperShare : 0))));
   const households = sum((s.exchange?.products ?? []).map(p => (p.goods?.consumption ?? 0) * clamp(1-p.shortage,0,1))) * e.priceIndex;

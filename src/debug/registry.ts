@@ -1,5 +1,6 @@
 import { companyActions } from './actions/companies';
 import { economyActions } from './actions/economy';
+import { estateActions } from './actions/estate';
 import { financeActions } from './actions/finance';
 import { judicialActions } from './actions/judicial';
 import { politicalActions } from './actions/politics';
@@ -9,7 +10,7 @@ import { calendarAction } from './calendar';
 import { unavailable, type DebugAction, type DebugContext, type DebugControls, type DebugField, type DebugParams, type DebugResult } from './types';
 
 export const debugActions: readonly DebugAction[] = [
-  ...judicialActions, ...financeActions, ...economyActions, ...politicalActions, ...societyActions,
+  ...judicialActions, ...financeActions, ...estateActions, ...economyActions, ...politicalActions, ...societyActions,
   ...territorialActions, ...companyActions, calendarAction,
 ];
 

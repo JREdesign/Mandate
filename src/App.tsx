@@ -36,6 +36,8 @@ import { CriticalPauseNotice, JudicialCampaignEnd, JudicialCaseWindow, type Judi
 import { appointmentPost, dismissContact } from './game/personnel';
 import { enactBusinessIntervention } from './game/enterprises/interventions';
 import { featuredCompanies } from './game/enterprises/queries';
+import { buyProperty, personalPropertyMarkers, sellProperty } from './game/estate/market';
+import type { PersonalProperty } from './game/estate/types';
 import { aggregateConstructionPosition, CONSTRUCTION_CATALOG, type SiteKind } from './game/construction';
 import { controlsServiceRegion } from './game/territory/orders';
 import type { OpenTerritorial, TerritorialFocus } from './components/TerritorialDecision';
@@ -103,6 +105,9 @@ const PhysicalDetailWindow = lazy(async () => ({
 const TransportDetailWindow = lazy(async () => ({
   default: (await import('./components/TransportDetailWindow')).TransportDetailWindow,
 }));
+const PropertyDetail = lazy(async () => ({
+  default: (await import('./components/PropertyDetail')).PropertyDetail,
+}));
 declare const __MANDATE_INTERNAL_TOOLS__: boolean;
 const DebugControl = __MANDATE_INTERNAL_TOOLS__
   ? lazy(() => import('./debug/DebugControl'))
@@ -167,6 +172,9 @@ export default function App() {
   const [newsOpen, setNewsOpen] = useState(false);
   const [newsArticleId, setNewsArticleId] = useState<string>();
   const [audienceId, setAudienceId] = useState<string | null>(null);
+  const [propertyId, setPropertyId] = useState<string>();
+  const propertyMarkers = useMemo(() => personalPropertyMarkers(gameState),
+    [gameState.personalFinances?.properties, gameState.constitution.playerPersonId]);
   const [personSelection, setPersonSelection] = useState<{ preferredSlot?: AgendaSlot; target?: AppointmentTarget }>();
   const [inboxOpen, setInboxOpen] = useState(false);
   const [messageId, setMessageId] = useState<string>();
@@ -387,6 +395,7 @@ export default function App() {
     setJudicialFocus(undefined);
     setPersonSelection(undefined);
     setAudienceId(null);
+    setPropertyId(undefined);
     setSelectedRegionId(null);
     setSelectedCityId(null);
     setSelectedPhysical(undefined);
@@ -853,6 +862,31 @@ export default function App() {
     setSelectedPhysical(target);
     soundEngine.playSelect();
   }, []);
+  const handleOpenProperty = useCallback((id: string) => {
+    soundEngine.playSelect();
+    setPropertyId(id);
+  }, []);
+  const handleLocateProperty = (property: PersonalProperty) => {
+    setMapLayers(previous => previous.properties ? previous : { ...previous, properties: true });
+    setPropertyId(undefined);
+    setAudienceId(null);
+    setOpenWindow(null);
+    setActiveMenu(null);
+    setSelectedCityId(null);
+    setSelectedRegionId(null);
+    setSelectedPhysical(undefined);
+    setSelectedTransportId(undefined);
+    setFocusTarget({ lon: property.location.lon, lat: property.location.lat, zoom: Math.max(19, mapZoom), seq: ++focusSequence.current });
+  };
+  const transactProperty = (kind: 'buy' | 'sell', id: string, lastQuote: number) => {
+    const current = latestGameStateRef.current;
+    const ownerId = current.constitution.playerPersonId;
+    const result = kind === 'buy' ? buyProperty(current, ownerId, id) : sellProperty(current, ownerId, id, lastQuote);
+    if (!result.ok) return 'reason' in result ? result.reason : 'No se pudo efectuar la operación.';
+    latestGameStateRef.current = result.state;
+    setGameState(result.state);
+    soundEngine.playOrderAdd();
+  };
   const infrastructureNavigation: InfrastructureNavigation = {
     geography: transportGeography, openTransport: handleOpenTransport, openProject: handleOpenProject, openNews: handleOpenNews,
   };
@@ -946,6 +980,8 @@ export default function App() {
           resourceProfile={resourceProfile}
           companies={featuredCompanies(gameState)}
           onSelectCompany={id => handleNewsReference({ kind: 'company', id })}
+          personalProperties={propertyMarkers}
+          onSelectPersonalProperty={handleOpenProperty}
           construction={gameState.construction}
           constructionDraft={constructionDraft}
           routeEditing={routeEditor && transportGeography && mapRouteOptions
@@ -1226,6 +1262,7 @@ export default function App() {
 
         {gameState.phase === 'playing' && audience && <Suspense fallback={null}><PoliticalAudience key={audience.id} state={gameState} contact={audience} update={setGameState}
           onReference={reference => { setAudienceId(null); handleNewsReference(reference); }}
+          onProperty={handleOpenProperty}
           onAction={(action, subject) => { soundEngine.playSelect(); setGameState(prev => holdMeeting(prev, audience.id, action, subject)); }}
           onFinanceConfirm={confirmation => {
             const result = confirmFinanceMeeting(latestGameStateRef.current, audience.id, confirmation);
@@ -1246,6 +1283,10 @@ export default function App() {
             });
             setAudienceId(null);
           }} /></Suspense>}
+        {gameState.phase === 'playing' && propertyId && <Suspense fallback={null}>
+          <PropertyDetail key={propertyId} id={propertyId} state={gameState} onClose={() => setPropertyId(undefined)}
+            onLocate={handleLocateProperty} transact={transactProperty} />
+        </Suspense>}
 
         {gameState.phase === 'playing' && breakParty && <PactWarning state={gameState} party={breakParty}
           onCancel={() => setBreakPartyId(null)} onConfirm={() => {

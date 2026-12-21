@@ -1,32 +1,45 @@
 # Patrimonio personal y motor común de negociación
 
-Diseño aprobado por Jorge el 21 de diciembre de 2026. Pendiente de implementación por encargos sucesivos. D-183 a D-186. No autoriza por sí solo cambios de código.
+Diseño aprobado por Jorge el 21 de diciembre de 2026. La primera etapa de patrimonio, sueldo y mercado aplica D-158, D-171 y D-183. Las etapas D-184 a D-188 mantienen su diseño aprobado y se implementarán por encargo. [Comprobaciones](#comprobaciones-de-la-primera-etapa)
 
 ## 1. Filosofía
 
 La complejidad está en las opciones que se generan y sus consecuencias, no en dar al jugador millones de cosas en las que pensar. Mandate es un juego de estrategia política, no una hoja de cálculo ni un simulador doméstico. El jugador encarna una persona que ejerce poder y conserva su identidad, bienes y relaciones al cambiar de cargo. Un conjunto reducido de elementos combinables debe producir situaciones variadas, decisiones difíciles y resultados emergentes. Reutilizar relaciones D-179, reuniones D-180, compromisos D-181, comunicaciones D-182, Hacienda, Justicia y calendario. No introducir IA externa ni sistemas paralelos por ministerio o modo de juego.
 
-## 2. Primera entrega: patrimonio y sueldo
+## 2. Cuenta personal y remuneración
 
-Ampliar la cuenta personal existente, sin sustituir sus movimientos ni duplicar dinero. Liquidez, valor actual de bienes, patrimonio neto, ingresos y obligaciones pendientes son conceptos distintos. USD completos; conversiones exactas con Hacienda. Compra con recursos personales, venta devuelve liquidez, transferencia cambia titularidad una sola vez. No confundir patrimonio con efectivo disponible para multas. Mantener cuentas del Estado, partido y persona separadas. No crear hipotecas, seguros, gastos domésticos, mantenimiento individual ni inventarios masivos de NPC.
+La partida española se inicia con 800.000 USD de liquidez para el jugador y un inventario vacío. El saldo se conserva por identidad. El patrimonio bruto suma liquidez y valor actual de los bienes. El patrimonio neto resta las multas pendientes reconocidas. Pagar una multa reduce por igual el saldo y la obligación. Las compraventas usan la cuenta personal y los pagos públicos solo cruzan a la cuenta al asentarse en Hacienda.
 
-Remuneración presidencial: Hacienda → Legislación → Retribuciones públicas → Remuneración presidencial, mismo expediente desde ficha personal. Aplicar D-158: importe anual no negativo en USD completos, cero permitido, sin techo artificial, votación ordinaria, consecuencias contextuales y abono efectivo único por Hacienda al titular correspondiente. No modificar magnitudes legislativas ya aprobadas. Resolver explícitamente los límites de meses parciales y obligaciones concurrentes antes de cambiar su comportamiento.
+**Resumen**, **Finanzas**, **Propiedades** y **Trayectoria** organizan la ficha del jugador. Los movimientos conservan fecha, identidad, importe y referencia durante los 24 meses de retención ordinaria. Trayectoria consulta los mandatos y los expedientes visibles ya registrados. Las adquisiciones ordinarias quedan en los movimientos personales.
 
-Ficha propia: Resumen, Finanzas, Propiedades y Trayectoria como organización funcional propuesta; no fijar estética definitiva. Mostrar saldo, bienes, valoración, ingresos, obligaciones y movimientos relevantes con trazabilidad. El lujo legal no es corrupción ni concede apoyo político automático.
+En **Hacienda → Legislación → Retribuciones públicas → Remuneración presidencial** se tramita D-158. La misma ficha se abre desde Finanzas. El expediente empieza en el valor vigente, permite pasos de 1.000 USD o edición directa desde cero, y tramita el cambio por mayoría simple con las reglas de estabilidad. La obligación y los pagos se calculan cada mes desde las actas votadas y el historial de mandatos. [Devengo, conciliación y calibración aprobada](hacienda-publica.md#remuneración-presidencial)
 
-## 3. Posición económica de las personalidades
+## 3. Posición económica y evolución
 
-Cinco niveles visibles: Muy baja, Baja, Media, Alta, Muy alta. Saldo y patrimonio exactos ajenos reservados. Inicialización según edad, profesión, trayectoria y contexto económico, evolución mediante ingresos y transacciones reales, multas y hechos relevantes. No simular consumo cotidiano. Codicia, integridad y ambición independientes; la necesidad económica no demuestra culpabilidad. D-171 sigue vigente.
+La posición económica ajena comunica una banda cualitativa. De menor a mayor, los límites del escenario español comienzan en 25.000, 100.000, 500.000 y 2.000.000 USD de patrimonio neto. Las fichas y sus explicaciones reservan los importes, el perfil profesional de cálculo y los movimientos ajenos. El jugador consulta sus propias cifras exactas.
 
-Umbrales iniciales propuestos para España, pendientes de calibración: menos de 25.000 USD; 25.000 a menos de 100.000; 100.000 a menos de 500.000; 500.000 a menos de 2.000.000; desde 2.000.000. Adaptación futura al contexto nacional. No convertir estas cifras en valores definitivos sin aprobación. Evitar que la apertura provisional actual concentre artificialmente a todos los contactos en el mismo nivel.
+La apertura de las demás personalidades usa un perfil inferido del cargo, profesión y trayectoria ya registrados. Las seis referencias son trabajo de ingresos reducidos (5.000–120.000 USD), profesional (40.000–400.000), institucional (50.000–500.000), alta responsabilidad (150.000–1.500.000), empresario (100.000–5.000.000) y gran empresario (1.000.000–30.000.000). La edad, el PIB por habitante del escenario y dos extracciones deterministas por persona condicionan la apertura. Los intervalos admiten solapamientos, en especial por edad y variación individual. La dirección de una empresa jamás asigna su balance al titular. Los perfiles de dirigentes extranjeros usan las referencias agregadas del escenario con la escala de su país.
+
+El cierre anual aproxima ahorro neto a partir de las bandas salariales de Hacienda (2.100, 2.900 o 4.000 USD mensuales en la apertura), con multiplicadores según perfil y precios, y una estimación del 55 % de esos ingresos para jubilados o mayores de 66 años. La propensión ordinaria va del 5 % al 20 % según variación individual y posición económica. Contracción real y desempleo pueden reducir el resultado o causar pérdidas sin crear una deuda. El jugador y quienes ejercieron la jefatura del Gobierno durante ese ejercicio usan los pagos registrados de la Presidencia. Las personas fallecidas, menores y bajo custodia no devengan este ahorro agregado. El ajuste anual del resto modifica un único saldo agregado. [Perfiles y cálculo](../src/game/estate/economics.ts)
 
 ## 4. Mercado procedimental de propiedades
 
-Separar catálogo extensible de tipos y generador de ofertas. Categorías iniciales: inmuebles (apartamentos, áticos, casas, chalés, mansiones), automóviles (ordinarios, deportivos, lujo), embarcaciones (recreo, yates), aeronaves (helicópteros, aviones privados). Añadir contenido posteriormente mediante datos, no reescribir el motor. Cada oferta combina tipo, calidad, ubicación, características representativas y precio coherente con economía y categoría. No usar marcas reales obligatoriamente ni depender de imágenes externas en ejecución.
+| Categoría | Ofertas | Tipos | Valoración anual |
+| --- | ---: | --- | --- |
+| Inmuebles | 10 | Apartamento, ático, casa, chalé y mansión | 60 % de la inflación más 40 % del crecimiento real del PIB. Tasa limitada a ±15 %. |
+| Automóviles | 7 | Convencional, berlina de lujo, deportivo y superdeportivo | −10 %. |
+| Embarcaciones | 4 | Recreo, yate y gran yate | −7 %. |
+| Aeronaves | 3 | Helicóptero privado, avión privado ligero y avión privado de lujo | −5 %. |
 
-Referencia provisional: 20–30 ofertas simultáneas, revisión trimestral, sustitución del 20–35 % por trimestre, valoración anual. No renovar al abrir ventana o recargar partida. Semilla, periodo e identidad estables; ofertas no adquiridas desaparecidas no necesitan histórico. Compras retiran oferta; bienes adquiridos conservan identidad, titular, fecha, precio de adquisición, valoración y ubicación. Precio y valoración no son necesariamente iguales. Evolución anual contextual (inmuebles según economía, vehículos generalmente depreciación); sin prometer ganancias. Venta ordinaria al mercado con precio y condiciones comprensibles; no duplicar activo y efectivo ni permitir arbitraje artificial. Los coeficientes y catálogo concreto se acordarán al implementar.
+La semilla, el trimestre y la plaza del mercado identifican cada oferta. Los tipos aportan el intervalo español de apertura, las calidades válidas, la antigüedad y la superficie cuando corresponde. El precio base combina esos rasgos, una variación individual y, en inmuebles, el tamaño de la localidad. Fuera de la apertura se aplica el índice de precios de la simulación y el cambio del PIB real por habitante elevado a 0,25 y acotado entre 0,6 y 1,65. Las cifras representan el mercado ficticio de Mandate. Los pesos, rangos y criterios están en los datos y el generador. [Catálogo](../src/game/estate/catalog.ts) · [Generación y geografía](../src/game/estate/offers.ts)
 
-Mapa: clasificación activable «Propiedades personales», iconos representativos y coordenadas persistentes plausibles. Desde inventario localizar bien; desde icono abrir ficha. Inmuebles en localidades, vehículos en ubicación habitual, barcos en puertos y aeronaves en aeropuertos; sin seguimiento diario. Reutilizar mapa existente, no crear mapa privado. Mostrar únicamente bienes cuyo conocimiento corresponda al jugador.
+En enero, abril, julio y octubre el cierre sustituye seis ofertas vigentes y repone las plazas vacantes. Comprar retira la oferta de inmediato. Las supervivientes conservan precio, ubicación y rasgos. Un bien vendido sale del inventario y se liquida al 90 % de su valoración, redondeado a USD completos. La oferta original no vuelve a publicarse. El inventario conserva identidad, propietario, coordenadas, fecha, precio inicial y referencia de adquisición. Los bienes móviles conservan un valor residual del 20 % del precio de compra. La primera valoración anual aplica la fracción del ejercicio durante la cual se poseía el bien. Se guarda solo la última actualización explicable.
+
+Las propiedades se pueden localizar en **Capas → Patrimonio → Propiedades personales**. La clasificación comienza oculta, muestra únicamente bienes del jugador y agrupa marcadores cercanos sin mover las coordenadas del inventario. La ficha de cada bien es la misma desde el mapa y desde la pestaña Propiedades. Las ubicaciones usan ciudades, puertos y aeropuertos del atlas. Si faltan terminales operativas, el generador puede usar la localidad cercana a una referencia del atlas, como emplazamiento geográfico sin capacidad añadida.
+
+### Ampliar el catálogo
+
+Añade una entrada en `PROPERTY_TYPES` con identificador estable, nombre, categoría, rango de precios y edades, calidades y superficie cuando corresponda. Para cualquiera de las cuatro categorías actuales se reutilizan generación, compra, titularidad, valoración, venta e iconos. Mantén los identificadores de tipos ya guardados. Las plazas pueden distribuir tipos distintos al renovarse sin ampliar las listas ni los guardados. Una categoría nueva necesitará además su distribución de plazas, criterio de emplazamiento, regla de valoración e icono. [Datos y tipos](../src/game/estate/catalog.ts) · [Operaciones](../src/game/estate/market.ts)
 
 ## 5. Bienes y dinero como contrapartidas
 
@@ -97,3 +110,40 @@ El orden es una guía, no autorización de implementación. Preparar primero una
 Aprobado por Jorge el 21 de diciembre de 2026. La corrupción percibida es el único de los dos índices que produce consecuencias sociales y políticas directas: popularidad, confianza, intención de voto, apoyo de organizaciones, movilizaciones, pérdida de apoyos parlamentarios y posibles iniciativas de moción de censura conforme a las competencias y reglas vigentes. No activar automáticamente estos acontecimientos por superar un umbral; usar los motores correspondientes cuando existan. La corrupción real nunca entra directamente en esos cálculos ni revela al público información reservada. Es indicador de conducta real para el jugador y referencia interna para posibles descubrimientos de hechos concretos, conforme a D-187. Los costes materiales efectivos de actos corruptos pueden afectar a la economía y a los servicios, y la sociedad reaccionar a resultados observables, no al índice real. Los participantes pueden reaccionar a hechos que conocen personalmente, sin trasladar ese conocimiento automáticamente a toda la sociedad.
 
 La Justicia y la prensa no son omniscientes: no garantizar el descubrimiento de todos los actos, ni siquiera con corrupción real muy alta, campañas largas o instituciones eficaces. Algunos hechos pueden permanecer desconocidos para siempre. Investigar hechos verificables, indicios y pruebas concretos, no condenar por puntuación real o percibida. No imponer cuotas de descubrimiento ni inmunidad artificial a casos graves. Un solo caso grave suficientemente acreditado puede terminar en condena de prisión y final de partida según las reglas judiciales vigentes, aunque los demás actos sigan ocultos y la percepción pública sea baja. Mantener las escalas judiciales aprobadas, independencia, garantías y ejecución efectiva; reconciliar repercusiones públicas para no duplicar el mismo daño. D-188 precisa D-118, D-186 y D-187; no modifica código ni autoriza adelantar corrupción, elecciones avanzadas, movilizaciones o censura parlamentaria.
+
+## Comprobaciones de la primera etapa
+
+Las campañas de referencia se compararon con `cfdb1b0`. Se utilizaron las semillas 42 y 731. Las dos campañas compraron un inmueble y un automóvil en la apertura, y vendieron y compraron más bienes durante la simulación. El guion verificó las contrapartidas en cada operación, la conservación de identidad y coordenadas, la reposición del mercado y la carga ordinaria en los cortes. Desde los cortes de 5, 10 y 30 años se recorrió el mes siguiente con ambos relojes y se compararon los movimientos y estados patrimoniales. [Guion reproducible](../scripts/check-personal-estate.mjs)
+
+Las cinco bandas de la tabla van de Muy baja a Muy alta. Incluyen personas vivas registradas. La tabla distingue las españolas porque la presencia de dirigentes extranjeros eleva la mediana total del elenco.
+
+| Semilla | Años | Bandas de personalidades españolas | Bandas del elenco completo | Mediana de patrimonio del elenco (USD) | Guardado base → nuevo (bytes) |
+| ---: | ---: | --- | --- | ---: | ---: |
+| 42 | 0 | 15 / 28 / 80 / 43 / 5 | 15 / 28 / 174 / 238 / 57 | 624.070 | 1.350.024 → 1.358.903 |
+| 42 | 5 | 4 / 38 / 98 / 46 / 4 | 8 / 50 / 149 / 300 / 67 | 650.047 | 1.564.735 → 1.570.223 |
+| 42 | 10 | 5 / 36 / 103 / 57 / 6 | 6 / 51 / 138 / 339 / 78 | 748.545 | 1.825.943 → 1.831.735 |
+| 42 | 30 | 1 / 13 / 145 / 83 / 9 | 2 / 32 / 211 / 385 / 121 | 980.935 | 2.915.119 → 2.922.523 |
+| 731 | 0 | 17 / 31 / 79 / 41 / 3 | 17 / 31 / 163 / 239 / 62 | 628.759 | 1.350.022 → 1.359.014 |
+| 731 | 5 | 4 / 41 / 92 / 45 / 3 | 4 / 54 / 142 / 279 / 82 | 701.845 | 1.548.843 → 1.554.179 |
+| 731 | 10 | 3 / 40 / 95 / 57 / 4 | 3 / 50 / 124 / 316 / 99 | 795.270 | 1.823.887 → 1.829.791 |
+| 731 | 30 | 1 / 11 / 125 / 76 / 4 | 2 / 30 / 187 / 344 / 153 | 985.181 | 2.925.715 → 2.932.711 |
+
+Hubo 28 operaciones y 8 bienes finales en la semilla 42, frente a 24 operaciones y 4 bienes en la 731. La liquidez final fue 147.715 y 265.247 USD. El patrimonio neto fue 3.129.711 y 1.777.352 USD. Las compras vaciaron hasta dos plazas simultáneas y cada revisión volvió a 24. A lo largo de 30 años se observaron ofertas de automóviles desde 16.853 USD y de aeronaves hasta 170,3 millones nominales. Los intervalos del catálogo aplican a la apertura. Los precios de oferta de trimestres posteriores se expresan a precios corrientes. La riqueza de las personalidades no es un dato representativo de toda la población. La popularidad final coincidió con la referencia en cada semilla, con 49,9 % y 39,1 %, respectivamente.
+
+| Semilla | Día ordinario (ms) | Cierre mensual (ms) | Revisión trimestral (ms) | Cierre anual (ms) |
+| ---: | ---: | ---: | ---: | ---: |
+| 42 | 8,65 → 7,85 | 135,87 → 119,06 | 135,55 → 118,00 | 136,42 → 127,20 |
+| 731 | 8,57 → 7,64 | 120,08 → 110,20 | 121,91 → 106,50 | 124,32 → 118,20 |
+
+Las cifras son medianas de pasadas separadas con otros procesos activos. Sirven para detectar un cambio de orden de magnitud. La cuenta y el mercado añaden entre 6.996 y 7.404 bytes a los guardados a 30 años. La prueba independiente de recursos terminó con 3.007.788 bytes de estado ajeno al patrimonio y 26.027 bytes de cuenta y mercado en JSON sin comprimir. La prueba mantiene el presupuesto anterior para el resto del estado y comprueba por separado un límite de 30.000 bytes para la cuenta y el mercado en ese escenario sin adquisiciones.
+
+### Ejemplos verificados en partida
+
+- **Compra.** En la semilla 42, el apartamento de 87 m² de Donostia-San Sebastián costó 243.918 USD. De los 800.000 USD de apertura quedaron 556.082 líquidos. El bien entró valorado por los 243.918 USD pagados y el patrimonio bruto siguió en 800.000 USD inmediatamente tras comprar.
+- **Valoración.** En el primer cierre anual de esa campaña, tras votar un sueldo de 96.000 USD, el apartamento pasó a 250.774 USD. El aumento de 6.856 USD quedó en el inventario.
+- **Venta.** El 90 % de 250.774 USD se redondeó a 225.697 USD. Los 625.161 USD de liquidez antes de vender pasaron a 850.858 USD.
+- **Pago presidencial.** El sueldo de 96.000 USD entró en vigor el 8 de enero. El abono de enero fue 7.982 USD, conciliado con la suma de los dos tramos de vigencia. Con un relevo durante ese mes, cada antiguo o nuevo titular conserva su propio devengo. [Reglas de Hacienda](hacienda-publica.md#sueldo-y-multas-en-el-cierre-mensual)
+
+El recorrido se probó en Chromium a 1920 × 1080 y 1366 × 768. Incluyó nueva campaña, consulta de ficha y mercado, compra de dos categorías, localización y cambio de capa, votación vinculante, sueldo, revisión trimestral, cierre anual, guardado y reapertura, venta, cobro de una multa de 12.000 USD en el siguiente cierre y comprobación de la privacidad de dos personalidades. Los escenarios de motor cubren saldo insuficiente, concurrencia de multas, relevos, sueldo cero, pérdida patrimonial, inflación y crecimiento, depreciación y valor residual. [Patrimonio](../src/game/estate/estate.test.ts) · [Remuneración](../src/game/finance/remuneration.test.ts) · [Liquidación y atrasos](../src/game/finance/personalPayments.test.ts)
+
+Pasaron TypeScript, las 336 pruebas automatizadas y las compilaciones pública e interna. La versión pública permitió consultar las 24 ofertas y sus archivos no incluyeron las herramientas de Debug. La interna incluye el registro de actuaciones patrimoniales. Las compilaciones conservan el aviso de Vite sobre el tamaño del paquete principal. [Herramientas internas](debug.md)

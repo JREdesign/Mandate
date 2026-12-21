@@ -5,6 +5,7 @@ import { projectRegionShares } from './constructionWork';
 import { marketReactions } from './exchange/signals';
 import { retainAnnual, yearAtClose } from './statisticalHistory';
 import { recordExchange } from './exchange/history';
+import { closePersonalEstatePeriod } from './estate/closing';
 import { planExchange, settleExchange } from './exchange/trade';
 import { evolveWorld, startExchange } from './exchange/world';
 import { addMonths } from './calendar';
@@ -556,5 +557,6 @@ export function advanceEconomyAndConstruction(state: GameState, geography?: Tran
   constructionDemand(prepared,exchange.context,plan.requests);
   const produced = advanceTerritorialDay(prepared, [...exchange.extra, ...plan.orders, ...businesses.orders], exchange.context);
   const economy = settleExchange(produced, exchange);
-  return closeFinance(marketReactions(recordExchange(closeBusinessMonth(advanceConstructionMonth(economy, plan), prepared, businesses),prepared)), geography);
+  return closePersonalEstatePeriod(closeFinance(
+    marketReactions(recordExchange(closeBusinessMonth(advanceConstructionMonth(economy, plan), prepared, businesses), prepared)), geography));
 }

@@ -1,10 +1,10 @@
 # Inteligencia, agentes especiales y poder reservado
 
-**Diseño acordado el 19 de diciembre de 2026 (D-171 a D-174). Pendiente de implementación expresa.** Complementa [poder y patrimonio](poder-corrupcion-y-patrimonio.md), [Justicia](justicia-casos.md), [interlocución](presidencia-y-sociedad.md) y [partido y oposición](partido-oposicion-y-final.md).
+**Diseño acordado el 19 de diciembre de 2026 (D-171 a D-174).** La posición económica de D-171 está disponible. La codicia, las investigaciones y el poder reservado conservan sus propios encargos pendientes. Complementa [poder y patrimonio](poder-corrupcion-y-patrimonio.md), [Justicia](justicia-casos.md), [interlocución](presidencia-y-sociedad.md) y [partido y oposición](partido-oposicion-y-final.md).
 
 ## 1. Posición económica y personalidad
 
-La ficha de cada personalidad ajena mostrará «Posición económica»: Muy baja, Baja, Media, Alta o Muy alta. Es una estimación cualitativa, no acceso al saldo privado exacto. Derivarla de la situación patrimonial conocida, con actualización coherente; los umbrales y la incertidumbre quedan por calibrar. El jugador conserva su cuenta exacta e inventario propio. La eventual declaración patrimonial legal no equivale necesariamente a la fortuna real.
+La ficha de cada personalidad ajena muestra «Posición económica» en cinco niveles, de Muy baja a Muy alta. En esta etapa deriva del patrimonio neto agregado y se expresa únicamente como banda, también en el tooltip. El jugador conserva su cuenta exacta e inventario propio. Las futuras declaraciones o investigaciones deberán contemplar el conocimiento y la incertidumbre de sus fuentes. [Umbrales y evolución](patrimonio-y-negociacion.md#3-posición-económica-y-evolución)
 
 La codicia es un rasgo individual oculto, independiente de riqueza, integridad y ambición. Una posición económica baja puede incrementar contextual y moderadamente la receptividad a incentivos monetarios; una persona rica también puede ser corruptible. No deducir culpabilidad ni garantizar respuestas por riqueza o rasgos. No añadir un índice nacional de corruptibilidad. Reutilizar la autonomía de personajes y el marco legal de D-150, D-156 y D-170. Los valores internos y sus ponderaciones se concretarán al implementar.
 

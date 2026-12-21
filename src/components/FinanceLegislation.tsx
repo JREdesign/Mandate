@@ -8,6 +8,7 @@ import type { LegislationActions } from './CivicWorkspace';
 import type { BusinessNavigation } from './EnterprisePanels';
 import { MinistryMarket } from './ExchangePanels';
 import { LawDossier } from './LawDossier';
+import { PRESIDENTIAL_REMUNERATION } from '../game/finance/remunerationLaw';
 import { Explain } from './Explain';
 import type { LawDefinition } from '../game/measures';
 
@@ -67,7 +68,8 @@ export function FinanceLegislation({ focusLawId, businessNavigation, onHistory, 
   const groups = [
     { label: 'Tributos vigentes', laws: taxLaws.filter(law => taxActive(state.civic, law.id)) },
     { label: 'Tributos disponibles para instaurar', laws: taxLaws.filter(law => !taxActive(state.civic, law.id)) },
-    { label: 'Otras leyes de Hacienda', laws: treasuryLaws.filter(law => !Object.hasOwn(TAX_BASES, law.id)) },
+    { label: 'Retribuciones públicas', laws: treasuryLaws.filter(law => law.id === PRESIDENTIAL_REMUNERATION) },
+    { label: 'Otras leyes de Hacienda', laws: treasuryLaws.filter(law => !Object.hasOwn(TAX_BASES, law.id) && law.id !== PRESIDENTIAL_REMUNERATION) },
   ];
   return <LawCatalogue {...actions} groups={groups} focusLawId={focusLawId} onHistory={onHistory}>
     {businessNavigation && state.exchange && <details className="treasury-detail" onToggle={event => setMarketOpen(event.currentTarget.open)}>

@@ -78,11 +78,11 @@ Sobre `faeece7`, D-175 y D-176 incorporan la ventana **Debug** junto a Noticias,
 
 ## Próximas etapas — Dimensión personal del poder
 
-Quedan pendientes el inventario de bienes del jugador, la ley de remuneración, el motor de corrupción y los índices de Libertad y Felicidad. [Diseño por etapas](poder-corrupcion-y-patrimonio.md)
+El inventario personal, la ley de remuneración y el mercado se completaron en la etapa D-183. Quedan pendientes la negociación, el motor de corrupción y los índices de Libertad y Felicidad. [Diseño por etapas](poder-corrupcion-y-patrimonio.md)
 
 Para el encargo de corrupción y patrimonio de [D-156](decisiones.md#d-156) está aprobada la [Opción B (D-170)](decisiones.md#d-170) sobre [D-118](decisiones.md#d-118). Prevé aviso antes de confirmar cualquier acción ilegal del jugador y una posible erosión de la corrupción percibida, no obligatoria por acto según D-186, separada del salto por revelación. [Diseño y calibración pendiente](poder-corrupcion-y-patrimonio.md#lo-ocurrido-y-lo-conocido)
 
-D-158 fija la futura ley en Hacienda → Legislación → Retribuciones públicas, con acceso al mismo expediente desde la ficha del jugador. Importe anual en USD completos, cero permitido, edición directa y manejadores numéricos, con votación ordinaria y consecuencias progresivas ajustadas al contexto. La ley reutilizará el abono mensual común. El importe, los pasos y los coeficientes del boceto siguen siendo provisionales. [Diseño](hacienda-publica.md#remuneración-presidencial--diseño-pendiente)
+D-158 se tramita en Hacienda → Legislación → Retribuciones públicas y desde la ficha personal. El abono mensual conserva el devengo de cada titular por días de ejercicio. La calibración aprobada distingue la reacción a la propuesta y aprobación y el objetivo sostenido de Fiscalidad. [Funcionamiento](hacienda-publica.md#remuneración-presidencial)
 
 ## Diseño acordado — Inteligencia y poder reservado
 
@@ -111,3 +111,7 @@ Los representantes consultan la valoración de su entidad por cargo activo. Comp
 **D-187:** aprobado el modelo probabilístico por acto corrupto, con probabilidad creciente según corrupción real acumulada. Las cifras propuestas siguen provisionales. [Diseño](patrimonio-y-negociacion.md#evaluación-probabilística-por-acto-d-187). No adelantar implementación al encargo de patrimonio.
 
 **D-188:** solo la percibida afecta directamente a sociedad y política; la real no implica descubrimiento total ni condena automática. Un caso grave acreditado puede bastar para prisión efectiva. [Diseño](patrimonio-y-negociacion.md#d-188--percepción-social-y-límites-del-descubrimiento-judicial). Pendiente de implementación autorizada.
+
+## Último encargo — Patrimonio personal y remuneración presidencial
+
+Sobre `cfdb1b0`, D-158, D-171 y D-183 completan la primera etapa. La ficha personal usa la cuenta, el inventario y el expediente legislativo compartidos. El trimestre renueva el mercado. Enero actualiza valoraciones y saldos agregados. El sueldo pasa por Hacienda y la valoración ajena sigue siendo cualitativa. Las próximas operaciones negociadas deben reutilizar esta cuenta y los identificadores de los bienes, junto con las reuniones, las relaciones y los compromisos de Presidencia. [Modelo y verificación](patrimonio-y-negociacion.md)

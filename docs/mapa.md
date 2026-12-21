@@ -28,6 +28,8 @@ El catálogo español incluye las **50 capitales provinciales**, además de Ceut
 
 La capa **Empresas destacadas** usa un maletín blanco sobre fondo morado por sede. Cada marcador se centra en las coordenadas de la sede, se puede superponer con otros símbolos y abre la ficha empresarial compartida. [Empresas](empresas.md#interfaz-guardado-y-límites)
 
+**Patrimonio → Propiedades personales** activa los bienes adquiridos por el jugador. Comienza oculta y también se puede activar desde **Localizar en el mapa**. Los marcadores de inmueble, automóvil, embarcación y aeronave usan las coordenadas persistentes de ubicación. Si coinciden, el marcador agrupado permite elegir un bien. Cada elección abre el mismo detalle que el inventario. [Propiedades](patrimonio-y-negociacion.md#4-mercado-procedimental-de-propiedades)
+
 El botón **Capas** está en la botonera inferior. **Elementos del mapa** agrupa el territorio, las empresas, la energía, la industria, los recursos naturales y el transporte. El desplegable conserva las casillas por grupo y tipo, y el botón para seleccionar o deseleccionar todo. Cada entrada muestra el símbolo y color de su familia. **Política y territorio** controla divisiones, capitales y ciudades. El botón de divisiones de la barra superior comparte ese ajuste. Las capitales con tamaño registrado usan el icono del tamaño de su ciudad, como Madrid, Barcelona y Valencia en la categoría grande.
 
 Las ciudades se dibujan por delante de los marcadores de instalaciones y yacimientos. En las zonas de solapamiento, el clic selecciona la ciudad.

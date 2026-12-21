@@ -3,6 +3,7 @@ import { CIVIC_ISSUES, ISSUES, LAW_BY_ID, lawIssueWeights } from './civicData';
 import { organizationById, organizationsWithVoice } from './organizations';
 import { corruptionIndex } from './integrity';
 import { ideologyMean } from './ideology';
+import { sustainedRemuneration } from './finance/remunerationOpinion';
 import { issueBaseline, issueContextPressure } from './issues';
 import { appliedManagementIssue, managementIssueExplanation, managementIssueGoal, managementPopularity, managementRelationship } from './management/influence';
 import { activeOpinionModifiers, explainTotal, fadingModifierValue, type Explanation } from './opinionModifiers';
@@ -12,7 +13,8 @@ import type { BillText, CivicIssue, CivicState, GameState, IssueChange, OpinionM
 import type { SocialGroup } from './organizations';
 
 export { explainTotal, fadingModifierValue, type Explanation } from './opinionModifiers';
-export type CivicContext = { civic: CivicState; politics: PoliticalSystemState; currentDate?: string; constitution?: GameState['constitution'] };
+export type CivicContext = { civic: CivicState; politics: PoliticalSystemState; currentDate?: string;
+  constitution?: GameState['constitution']; territorialEconomy?: GameState['territorialEconomy'] };
 type PersonalContext = Pick<CivicContext, 'civic' | 'currentDate' | 'constitution'> & Partial<Pick<CivicContext, 'politics'>>;
 
 function preferenceFor(profile: Pick<PoliticalContact, 'axis' | 'socialAxis'>, text: BillText, civic: CivicState,
@@ -177,11 +179,13 @@ function satisfactionDrivers(context: CivicContext, issue: CivicIssue, support: 
   const alignment = clamp((support[issue] ?? 0) * .42, -20, 20);
   const ordinaryAttention = context.civic.attention[issue] - appliedManagementIssue(context.civic, issue).attention;
   const unattended = clamp(Math.max(0, ordinaryAttention - 53) * .55 - Math.max(0, alignment) * .55, 0, 19);
+  const salary = issue === 'fiscalidad' ? sustainedRemuneration(context) : undefined;
   return [
     { id: 'partida', label: 'Valoración de referencia', value: 50 },
     { id: 'indicadores', label: 'Indicadores nacionales relacionados', value: round1(conditions), detail: 'Precios, actividad, estabilidad y deuda se usan donde aportan contexto al asunto.' },
     { id: 'preferencias', label: 'Afinidad con las medidas vigentes', value: round1(alignment), detail: 'Se estima a partir de las preferencias del electorado y de las medidas sobre este asunto.' },
     { id: 'preocupacion', label: 'Presión de una preocupación persistente', value: -round1(unattended) },
+    ...(salary?.value ? [{ id: 'remuneracion-vigente', label: 'Remuneración presidencial vigente', value: salary.value, detail: salary.detail }] : []),
   ];
 }
 

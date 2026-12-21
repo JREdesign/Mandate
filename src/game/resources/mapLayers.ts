@@ -1,4 +1,5 @@
 import { MAX_MAP_ZOOM } from '../regions';
+import { mapMarkerBuckets } from '../mapMarkerGroups';
 import { physicalEntity } from './queries';
 import type { Facility, PhysicalTarget, ResourceProfile } from './types';
 
@@ -7,6 +8,7 @@ export const MAP_LAYER_GROUPS = [
     { id: 'borders', label: 'Divisiones territoriales' }, { id: 'capitals', label: 'Capitales' }, { id: 'cities', label: 'Ciudades' },
   ] },
   { id: 'business', title: 'Empresas', kind: 'business', entries: [{ id: 'companies', label: 'Empresas destacadas' }] },
+  { id: 'personal', title: 'Patrimonio', kind: 'personal', entries: [{ id: 'properties', label: 'Propiedades personales' }] },
   { id: 'energy', title: 'Generación eléctrica', kind: 'physical', entries: [
     { id: 'nuclear', label: 'Centrales nucleares' }, { id: 'thermal', label: 'Centrales térmicas' }, { id: 'wind', label: 'Parques eólicos' },
     { id: 'solar', label: 'Parques solares' }, { id: 'hydro', label: 'Hidroeléctricas' }, { id: 'otherPower', label: 'Otras centrales' },
@@ -26,7 +28,7 @@ export const MAP_LAYER_GROUPS = [
 export type MapLayer = typeof MAP_LAYER_GROUPS[number]['entries'][number]['id'];
 export type MapLayers = Record<MapLayer, boolean>;
 export const DEFAULT_MAP_LAYERS = Object.fromEntries(MAP_LAYER_GROUPS.flatMap(group => group.entries.map(entry =>
-  [entry.id, true]))) as MapLayers;
+  [entry.id, entry.id !== 'properties']))) as MapLayers;
 
 function layerForFacility(site: Facility): MapLayer {
   if (site.kind === 'refinery') return 'refineries';
@@ -115,17 +117,10 @@ function separatePhysicalMarkers(points: readonly PositionedPoint[], viewport: {
 
 /** Screen-space buckets keep the number of active markers proportional to the viewport. */
 export function groupPhysicalPoints(points: readonly PositionedPoint[], viewport: { w: number; h: number }, zoom: number): PhysicalCluster[] {
-  const visible = points.filter(({ x, y }) => x >= 8 && x <= viewport.w - 8 && y >= 8 && y <= viewport.h - 8);
-  if (zoom >= MAX_MAP_ZOOM) return separatePhysicalMarkers(visible, viewport);
+  if (zoom >= MAX_MAP_ZOOM) return separatePhysicalMarkers(
+    points.filter(({ x, y }) => x >= 8 && x <= viewport.w - 8 && y >= 8 && y <= viewport.h - 8), viewport);
   const size = zoom < 10 ? 44 : zoom < 25 ? 33 : 25;
-  const grid = new Map<string, PositionedPoint[]>();
-  for (const point of visible) {
-    const id = Math.floor(point.x / size) + '/' + Math.floor(point.y / size);
-    const group = grid.get(id);
-    if (group) group.push(point);
-    else grid.set(id, [point]);
-  }
-  return [...grid.values()].map(group => {
+  return mapMarkerBuckets(points, viewport, size).map(group => {
     const members = [...group].sort((a, b) => a.target.id.localeCompare(b.target.id));
     return {
       id: members.map(point => point.target.kind + '/' + point.target.id).join('|'),

@@ -210,6 +210,17 @@
 .law-rate:focus-within { outline: 1px solid var(--law-gold); outline-offset: 2px; }
 .law-rate input:focus-visible { outline: none; }
 .law-rate span { margin-inline-start: .175rem; font-size: .9rem; }
+.salary-dossier .law-rate input { inline-size: min(16ch, 37vw); font-size: .91em; }
+.salary-dossier .law-reading { min-block-size: 0; }
+.salary-dossier .law-proposal { max-inline-size: 38rem; }
+.salary-details { width: 100%; border-top: 1px solid var(--law-rule); padding-top: .55rem; }
+.salary-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; margin: 0; }
+.salary-figures dt { display: flex; justify-content: center; align-items: center; gap: .28rem; color: var(--law-muted); font-size: .74rem; }
+.salary-figures dd { color: var(--vote-color, #fff3da); font: 600 .87rem var(--font-mono); overflow-wrap: anywhere; }
+.salary-figures small { display: block; font-size: .72rem; color: var(--law-muted); }
+.salary-reaction { display: flex; align-items: center; justify-content: center; gap: .3rem; margin: .55rem 0 0; color: var(--law-gold); font-size: .77rem; }
+.salary-sustained { margin: .2rem 0 0; color: var(--law-muted); font-size: .72rem; }
+.salary-dossier .law-briefing { display: block; }
 .law-rate-static { color: #fff3da; font: 600 1.4rem / 1.3 var(--font-mono); }
 .law-plenary-date { color: var(--law-gold); font-size: .75rem; }
 .law-reading {

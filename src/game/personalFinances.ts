@@ -1,5 +1,7 @@
 import { addMonths } from './calendar';
-import { randomDraw } from './random';
+import { economicPositionFor, openingPersonalBalanceUSD, PLAYER_OPENING_USD } from './estate/economics';
+import { revisePropertyMarket } from './estate/offers';
+import type { PersonalProperty, PropertyMarket } from './estate/types';
 import { MONTHLY_HISTORY_LIMIT } from './statisticalHistory';
 import type { GameState, PoliticalContact } from './types';
 
@@ -8,21 +10,17 @@ export interface PersonalMovement {
   ref: string;
   personId: string;
   date: string;
-  kind: 'sueldo' | 'multa' | 'audiencia';
+  kind: 'sueldo' | 'multa' | 'audiencia' | 'compra-propiedad' | 'venta-propiedad';
   amountUSD: number;
+  description?: string;
 }
 
 export interface PersonalFinances {
   balancesUSD: Record<string, number>;
   playerMovements: PersonalMovement[];
-}
-
-const PLAYER_OPENING_USD = 800_000;
-
-/** Provisional opening cash. The draw is keyed to the person, and age is read only at initialization. */
-function openingUSD(state: GameState, person: PoliticalContact) {
-  const variation = randomDraw(state.civic.seed, `${state.scenarioId}/patrimonio/${person.id}`, 121) * 100;
-  return 4_000 + Math.max(0, person.age - 18) * 500 + variation;
+  properties: PersonalProperty[];
+  market: PropertyMarket;
+  lastAnnualClose?: string;
 }
 
 export function personalHistoryCutoff(date: string) {
@@ -40,7 +38,7 @@ export function startPersonalFinances(state: GameState): GameState {
   const missingPlayer = !Object.hasOwn(savedBalances, playerId);
   const cutoff = personalHistoryCutoff(state.currentDate);
   const expired = finances?.playerMovements.some(movement => movement.date <= cutoff);
-  if (finances && !missingPlayer && !missing.length && !expired && wealth === undefined) return state;
+  if (finances?.market && finances.properties && !missingPlayer && !missing.length && !expired && wealth === undefined) return state;
 
   const balancesUSD = { ...savedBalances };
   if (missingPlayer) {
@@ -48,16 +46,39 @@ export function startPersonalFinances(state: GameState): GameState {
     const inherited = Math.round((wealth ?? NaN) * 1_000_000);
     balancesUSD[playerId] = Number.isSafeInteger(inherited) && inherited >= 0 ? inherited : PLAYER_OPENING_USD;
   }
-  for (const person of missing) balancesUSD[person.id] = openingUSD(state, person);
+  for (const person of missing) balancesUSD[person.id] = openingPersonalBalanceUSD(state, person);
   return {
     ...state,
     civic: wealth === undefined ? state.civic : { ...state.civic, president: profile },
-    personalFinances: { balancesUSD, playerMovements: finances?.playerMovements.filter(movement => movement.date > cutoff) ?? [] },
+    personalFinances: { ...finances, balancesUSD,
+      properties: finances?.properties ?? [], market: finances?.market ?? revisePropertyMarket(state),
+      playerMovements: finances?.playerMovements.filter(movement => movement.date > cutoff) ?? [] },
   };
 }
 
 export function personalBalanceUSD(state: GameState, personId: string) {
   return state.personalFinances?.balancesUSD[personId];
+}
+
+export function personallyOwedFines(state: GameState, personId: string) {
+  return (state.judicialCases ?? []).filter(row => row.lead.personId === personId && row.verdict?.kind === 'multa'
+    && row.verdict.outstandingUSD > 0 && row.verdict.date <= state.currentDate);
+}
+
+export function estateTotals(state: GameState, personId: string) {
+  const cashUSD = personalBalanceUSD(state, personId) ?? 0;
+  const properties = state.personalFinances?.properties.filter(property => property.ownerId === personId) ?? [];
+  const propertyUSD = properties.reduce((sum, property) => sum + property.valueUSD, 0);
+  const obligationsUSD = personallyOwedFines(state, personId).reduce((sum, row) =>
+    sum + (row.verdict?.kind === 'multa' ? row.verdict.outstandingUSD : 0), 0);
+  const grossUSD = cashUSD + propertyUSD;
+  return { cashUSD, propertyUSD, grossUSD, obligationsUSD, netUSD: grossUSD - obligationsUSD, propertyCount: properties.length };
+}
+
+/** The public view exposes only the band, including in its contextual explanation. */
+export function economicPosition(state: GameState, person: PoliticalContact) {
+  if (personalBalanceUSD(state, person.id) === undefined) return;
+  return economicPositionFor(person.nationId ?? state.playerNationId, estateTotals(state, person.id).netUSD);
 }
 
 /** Apply counterparties together, using whole USD and preserving one aggregate balance per person. */
@@ -74,5 +95,5 @@ export function applyPersonalMovements(state: GameState, movements: PersonalMove
     balancesUSD[movement.personId] = balance;
     if (movement.personId === state.constitution.playerPersonId) playerMovements.push(movement);
   }
-  return { ...state, personalFinances: { balancesUSD, playerMovements } };
+  return { ...state, personalFinances: { ...finances, balancesUSD, playerMovements } };
 }

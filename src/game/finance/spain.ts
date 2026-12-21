@@ -6,7 +6,7 @@ export const SPAIN = {
   tobaccoShare: .012, drinkShare: .018, wealthyShare: .26,
   serviceIncome: .071, // sales, charges, rents and other non-tax receipts
   monthlyPayroll: 15.6, publicJobs: 4.16e6, monthlyService: 25.9,
-  presidentialSalaryAnnualUSD: 95_000, // Provisional scenario amount from the D-158 mockup.
+  presidentialSalaryAnnualUSD: 95_000, // Opening amount under D-158, until a vote changes it.
   pension: 1510, pensionCoverage: .98, compensation: 1070, insured: .73,
   otherSupport: 3.35, population: 49.64e6,
   creditorIds: {

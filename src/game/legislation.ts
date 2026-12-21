@@ -5,7 +5,7 @@ import { randomDraw } from './characters';
 import { ISSUES, LAW_BY_ID, lawIssueWeights } from './civicData';
 import { organizationById, organizationsFor, type SocialGroup } from './organizations';
 import { applyIssueChanges, electoratePolicySignal, evolvePublicOpinion, explainTotal, fadingPopularity, organizationOpinions, policyPreference, popularityExplanation, positionExplanation } from './opinions';
-import { billAxis, changedProvisions, clamp, currentProvisions, currentValue, lawTitle, policyChange, policyIntensity, round1, round3, taxActive, taxProposal, validProvisions, validValue } from './policies';
+import { billAxis, billValue, changedProvisions, clamp, currentProvisions, currentValue, lawTitle, policyChange, policyIntensity, round1, round3, taxActive, taxProposal, validProvisions, validValue } from './policies';
 import { getGovernmentMajorityStatus, normalizePartyShares } from './politics';
 import { advancePersonnel } from './personnel';
 import { ageCorruption, corruptionIndex } from './integrity';
@@ -33,6 +33,9 @@ import type { TransportGeography } from './transportGeography';
 import { EMERGENCY_EXTENSION } from './interior/laws';
 import { emergencyExtensionUnavailable, endEmergency, extendEmergency } from './interior/emergency';
 import { interiorProfile } from './interior/profile';
+import { PRESIDENTIAL_REMUNERATION } from './finance/remunerationLaw';
+import { remunerationResponse } from './finance/remunerationOpinion';
+import { startPersonalFinances } from './personalFinances';
 import type { BillRecord, BillText, CivicState, CivicIssue, GameState, NewsReference, OpinionModifier, PendingBill, PoliticalContact, ScheduledEvent, SimulatedNewsEvent, VoteResult } from './types';
 
 export { createCivicState, contactOrganization } from './characters';
@@ -52,15 +55,20 @@ export interface GroupReaction {
   modifiers: OpinionModifier[];
 }
 
-export function billOutlook(state: Pick<GameState, 'politics' | 'civic'> & Partial<Pick<GameState, 'constitution' | 'currentDate'>>, text: BillText, pledges: string[] = []) {
+export function billOutlook(state: Pick<GameState, 'politics' | 'civic'> & Partial<Pick<GameState, 'constitution' | 'currentDate' | 'territorialEconomy'>>, text: BillText, pledges: string[] = []) {
   const { politics, civic } = state;
   const law = LAW_BY_ID[text.lawId];
+  const salary = law.id === PRESIDENTIAL_REMUNERATION ? remunerationResponse(state, billValue(text)) : undefined;
   if (law.provisions && !text.previousProvisions) text = { ...text, previousProvisions: currentProvisions(civic, law.id) };
   const groups: GroupReaction[] = civic.contacts.filter(c => c.kind === 'social' && !c.deceased && !c.retiredOn
     && (!civic.sectorUnions?.[c.affiliationId] || !state.constitution || canActPublicly(state.constitution.provisions, 'sindicato'))).map(contact => {
     const stake = organizationById(civic, contact.affiliationId)?.interests[law.issue] ?? 0;
     const pledged = pledges.includes(contact.id);
-    const { value: score, modifiers } = positionExplanation(contact, text, state, pledged);
+    const position = salary ? explainTotal([
+      { id: 'remuneracion', label: 'Reacción a la retribución propuesta', value: round1(salary.satisfaction * (2 + 3 * Math.abs(stake))) },
+      ...(pledged ? [{ id: 'compromiso', label: 'Respaldo comprometido en audiencia', value: 12 }] : []),
+    ], -100, 100) : positionExplanation(contact, text, state, pledged);
+    const { value: score, modifiers } = position;
     let reason = law.debate[score >= 0 ? 0 : 1];
     if (law.control) reason = score > 10 ? 'Valora positivamente el cambio propuesto.' : score < -10 ? 'El cambio perjudica sus prioridades.' : 'Mantiene reservas sobre la medida.';
     if (pledged) reason = 'Su representante ha comprometido apoyo público.';
@@ -106,11 +114,12 @@ export function billOutlook(state: Pick<GameState, 'politics' | 'civic'> & Parti
     const intensity = policyIntensity(text, currentValue(civic, law.id));
     const rows: OpinionModifier[] = [
       { id: 'base', label: 'Disponibilidad inicial', value: 50 },
-      { id: 'ideologia', label: 'Afinidad del partido con la medida', value: round1((24 - Math.abs(partyAxis - billAxis(text, civic)) * .48) * Math.min(1.5, intensity + .3)) },
+      ...(salary ? [{ id: 'remuneracion', label: 'Variación, proporción salarial y contexto', value: salary.vote }]
+        : [{ id: 'ideologia', label: 'Afinidad del partido con la medida', value: round1((24 - Math.abs(partyAxis - billAxis(text, civic)) * .48) * Math.min(1.5, intensity + .3)) }]),
       { id: 'coalicion', label: 'Gobierno, coalición u oposición', value: party.id === politics.rulingPartyId ? 27 : politics.coalitionPartyIds.includes(party.id) ? 10 : -12 },
       { id: 'relaciones', label: 'Relación del partido con la Presidencia', value: round1((partyRelationship(party, state.currentDate).value - 50) * .45) },
       { id: 'criterio', label: 'Criterio personal de sus parlamentarios', value: influence ? round1(personalPosition / influence) : 0, detail: 'Influyen también los valores y las prioridades de sus representantes.' },
-      { id: 'grupos', label: 'Presión de organizaciones próximas', value: reach ? round1(pressure / reach * .34) : 0 },
+      { id: 'grupos', label: 'Presión de organizaciones próximas', value: reach && !salary ? round1(pressure / reach * .34) : 0 },
       { id: 'ministro', label: `Mediación de ${minister?.name ?? 'la cartera'}`, value: round1(ministerSupport), detail: 'Influyen la competencia del ministro y su proximidad al partido.' },
     ];
     if (minister && pledges.includes(minister.id)) rows.push({ id: 'patrocinio', label: 'Defensa del proyecto por el ministro', value: round1(2 + minister.competence * .05) });
@@ -151,6 +160,8 @@ export function proposalUnavailable(state: GameState, lawId: string, value?: num
   }
   const proposed = repeal ? 0 : value ?? law.control?.proposal ?? 1;
   if (law.control && !validValue(lawId, proposed)) return 'Introduce una cantidad válida dentro del intervalo.';
+  if (lawId === PRESIDENTIAL_REMUNERATION && ordinaryLawRoute(state, lawId) !== 'parlamento')
+    return 'La remuneración exige una votación que el marco constitucional actual no habilita.';
   const draft: BillText = { lawId, value: proposed, amended: false, ...(provisions && { provisions, previousProvisions: currentProvisions(state.civic, lawId) }) };
   const conflict = constitutionalLawConflict(state, draft);
   if (conflict) return conflict.message;
@@ -235,6 +246,7 @@ function enactOrdinaryBill(civic: CivicState, draft: BillText): CivicState {
   const law = LAW_BY_ID[lawId];
   if (lawId === EMERGENCY_EXTENSION) return civic;
   const text = { lawId, value, amended, taxAction, ...(provisions && { provisions }) };
+  if (lawId === PRESIDENTIAL_REMUNERATION) return { ...civic, enacted: { ...civic.enacted, [law.policyId]: text } };
   const effects = policyChange(text, civic.enacted[law.policyId]);
   const implementation = queuePolicyExecution(civic, law.policyId, law.ministry, {
     gdpGrowth: effects.growth, inflation: effects.inflation, stability: effects.stability, technology: effects.technology,
@@ -243,6 +255,10 @@ function enactOrdinaryBill(civic: CivicState, draft: BillText): CivicState {
 }
 
 function billReception(state: GameState, text: BillText, originalValue: number | undefined, publicSupport: number, passed: boolean) {
+  if (text.lawId === PRESIDENTIAL_REMUNERATION) {
+    const { satisfaction } = remunerationResponse(state, billValue(text));
+    return passed ? [{ issue: 'fiscalidad' as const, attention: 1 + Math.abs(satisfaction) * .12, satisfaction }] : [];
+  }
   const opinion = electoratePolicySignal(state, text, originalValue);
   const support = clamp((publicSupport - 50) * .65 + opinion * .3, -18, 18);
   const satisfaction = passed ? support : -support * .55;
@@ -305,7 +321,7 @@ function resolveBill(state: GameState, pending: PendingBill, executive = false) 
   const signalText = reactions.length ? `${reactions.join('. ')}. ` : '';
   const news = nationalNews(state, {
     id: newsId, category: 'politica', headline: title,
-    summary: `${tally}. ${division.length ? `Voto de los principales grupos: ${division.map(group => group.text).join(', ')}. ` : ''}El apoyo social estimado al texto antes de la votación era del ${publicSupport} %.${passed ? ' Comienza la aplicación de la medida.' : ''}`,
+    summary: `${tally}. ${division.length ? `Voto de los principales grupos: ${division.map(group => group.text).join(', ')}. ` : ''}El apoyo social estimado al texto antes de la votación era del ${publicSupport} %.${passed ? law.id === PRESIDENTIAL_REMUNERATION ? ' Entra en vigor la nueva remuneración.' : ' Comienza la aplicación de la medida.' : ''}`,
     references, historical: true, ...(defeat ? { popularityChange: defeat.delta } : {}),
   });
   const voted = recordParliamentEvent({ ...closed, civic }, bill.id, title, tally);
@@ -425,6 +441,8 @@ export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[], 
     }));
   }
   const turnover = advancePersonnel(next);
+  if (next.personalFinances && (turnover.civic.nextPersonNumber !== next.civic.nextPersonNumber || turnover.civic.contacts.length > next.civic.contacts.length))
+    next = startPersonalFinances({ ...next, civic: turnover.civic });
   let civic = { ...turnover.civic };
   for (const report of turnover.reports) {
     news.push(nationalNews(next, {

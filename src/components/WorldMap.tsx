@@ -15,6 +15,9 @@ import { GameState, MapCity, MapRegionMeta, Nation } from '../game/types';
 import { NationFlag, RegionFlag } from './NationFlag';
 import { CityMarkers, placeCityMarkers } from './CityMarkers';
 import { CompanyMapMarkers, PhysicalMapMarkers } from './PhysicalMapLayers';
+import { PersonalPropertyMarkers } from './PersonalPropertyMarkers';
+import { mapMarkerBuckets } from '../game/mapMarkerGroups';
+import type { PersonalPropertyMarker } from '../game/estate/types';
 import type { Company } from '../game/enterprises/types';
 import type { ConstructionState } from '../game/construction';
 import { coordinates, distanceKm, isCorridor, transportNetwork, type TransportPoint } from '../game/transportInfrastructure';
@@ -69,6 +72,8 @@ interface WorldMapProps {
   resourceProfile?: ResourceProfile;
   companies?: readonly Company[];
   onSelectCompany?: (id: string) => void;
+  personalProperties?: readonly PersonalPropertyMarker[];
+  onSelectPersonalProperty?: (id: string) => void;
   selectedPhysical?: PhysicalTarget;
   selectedTransportId?: string;
   isTitleMode: boolean;
@@ -134,6 +139,8 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
     resourceProfile,
     companies,
     onSelectCompany,
+    personalProperties,
+    onSelectPersonalProperty,
     selectedPhysical,
     selectedTransportId,
     isTitleMode,
@@ -548,6 +555,14 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
     });
     return groupPhysicalPoints(points, viewportSize, zoom);
   }, [resourceProfile, atlas, isTitleMode, layers, zoom, projection, scale, offsetX, offsetY, viewportSize]);
+  const propertyGroups = useMemo(() => {
+    if (!atlas || isTitleMode || !layers.properties || !personalProperties?.length) return [];
+    const points = personalProperties.flatMap(point => {
+      const xy = projection([point.lon, point.lat]);
+      return xy ? [{ ...point, x: xy[0] * scale + offsetX, y: xy[1] * scale + offsetY }] : [];
+    });
+    return mapMarkerBuckets(points, viewportSize, 30);
+  }, [atlas, isTitleMode, layers.properties, personalProperties, projection, scale, offsetX, offsetY, viewportSize]);
 
   const [routeChoices, setRouteChoices] = useState<{ x: number; y: number; keys: string[] }>();
   const regionalTransport = useMemo(() => transportNetwork(construction?.transport), [construction?.transport]);
@@ -1165,6 +1180,8 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
       {!placing && visibleTerminalMarkers.length > 0 &&
         <TransportMarkers markers={visibleTerminalMarkers} selected={selectedTransport} onSelect={selectInfrastructure} />}
       {!placing && companyMarkers.length > 0 && onSelectCompany && <CompanyMapMarkers points={companyMarkers} onSelect={onSelectCompany} />}
+      {!placing && propertyGroups.length > 0 && onSelectPersonalProperty &&
+        <PersonalPropertyMarkers groups={propertyGroups} viewport={viewportSize} onSelect={onSelectPersonalProperty} />}
       {!placing && routeChoices && choiceRoutes.length > 0 &&
         <TransportRouteChoices routes={choiceRoutes} x={routeChoices.x} y={routeChoices.y} viewport={viewportSize}
           onSelect={selectInfrastructure} onClose={() => setRouteChoices(undefined)} />}

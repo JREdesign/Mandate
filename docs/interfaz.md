@@ -141,7 +141,9 @@ En **Indicadores → Economía**, los selectores de magnitud y sector permiten a
 
 El detalle de un producto separa oferta, consumo, insumos y orientación exportadora. La ficha de inversión conserva el motivo de un bloqueo o una salida cuando el motor lo registra. En las obras, el apartado territorial muestra trabajo, gasto, avance y límites del ritmo. Una interrupción sin ritmo fiable deja la fecha en suspenso. En los expedientes, la acción disponible procede de la evaluación vigente. El mensaje y la propuesta inicial conservan su fecha y contenido.
 
-El retrato del jugador en la esquina inferior izquierda abre su ficha personal. **Estado → Presidencia** abre la sección de gobierno, que también enlaza a la ficha desde el retrato y el saldo de patrimonio. [Patrimonio personal](poder-corrupcion-y-patrimonio.md#primera-entrega-de-patrimonio)
+El retrato del jugador en la esquina inferior izquierda abre su ficha personal. **Estado → Presidencia** abre la sección de gobierno y también enlaza a la ficha desde el retrato y el saldo. **Resumen** mantiene la identidad y los datos políticos. **Finanzas** distingue recursos, obligaciones y movimientos. **Propiedades** permite consultar y filtrar el inventario y el mercado mediante cuatro categorías. **Trayectoria** utiliza mandatos y expedientes existentes. Las fichas ajenas muestran solo la posición económica cualitativa.
+
+La ficha movible de un bien muestra sus características, ubicación y precio o valoración. Las compras y ventas tienen un paso de confirmación con la liquidez resultante. **Localizar en el mapa** activa la capa de propiedades, y el marcador abre el mismo detalle. Los tooltips explican valoraciones, precios, obligaciones y movimientos a partir de sus registros. [Patrimonio personal](patrimonio-y-negociacion.md)
 
 ## Hacienda y navegación financiera
 
@@ -213,9 +215,9 @@ La crónica, la agenda, los mensajes, Interior y las fichas de personas enlazan 
 
 La ficha de una condena a multa distingue la cuantía impuesta, el cobro efectivo y el pendiente dentro de la propia resolución. La cuenta personal del jugador enlaza sus multas al expediente correspondiente. [Liquidación y permisos](justicia-casos.md#liquidación-de-multas)
 
-### Remuneración presidencial — diseño pendiente
+### Remuneración presidencial
 
-En Hacienda → Legislación → Retribuciones públicas, el expediente de remuneración presidencial usa edición directa de USD anuales completos y manejadores de aumento/disminución, sin máximo artificial y con mínimo cero. Muestra cuantía vigente/propuesta, diferencia absoluta y relativa cuando exista base, ahorro o incremento anual de gasto y equivalente mensual. La previsión parlamentaria y social reutiliza el expediente común y explica los factores efectivos; no garantiza resultados. La ficha del jugador enlaza el mismo expediente. [D-158 y diseño en Hacienda](hacienda-publica.md#remuneración-presidencial--diseño-pendiente).
+En **Hacienda → Legislación → Retribuciones públicas**, el expediente de remuneración presidencial usa edición directa en USD anuales completos y botones de 1.000 USD. Muestra el sueldo vigente y el propuesto, las diferencias absoluta y relativa, el cambio de gasto anual y el equivalente mensual. El hemiciclo y las reacciones reutilizan el expediente común. El tooltip del sueldo vigente da su proporción con el salario medio y el efecto sostenido en Fiscalidad. Finanzas de la ficha del jugador abre el mismo expediente. [D-158 y calibración](hacienda-publica.md#remuneración-presidencial)
 
 ## Servicios de Inteligencia — diseño pendiente
 

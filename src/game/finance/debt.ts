@@ -1,6 +1,7 @@
 import { addMonths } from '../calendar';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
 import { clamp, sum } from '../policies';
+import { personalBalanceUSD } from '../personalFinances';
 import type { GameState } from '../types';
 import { creditors, creditTerms, isAid, representative, type Creditor } from './credit';
 import { nominalGDP, post } from './ledger';
@@ -119,6 +120,7 @@ export function settleBills(s: GameState, bills: Posting[], onTerritorialPayment
   const lines: Posting[] = [];
   let cash = s.nations[s.playerNationId].treasury;
   const payments = new Map<string,number>();
+  const salaryPaidUSD = new Map<string, number>();
   const accruals = f.debts.map(debt => monthlyDebtInterest(debt.principal, debt.rate));
   const optional = bills.filter(bill => bill.territorialPurchase === 'adicional');
   const ordinary = bills.filter(bill => bill.territorialPurchase !== 'adicional');
@@ -137,13 +139,18 @@ export function settleBills(s: GameState, bills: Posting[], onTerritorialPayment
   };
   const settle = (line: Posting, old = false, coverage = 1) => {
     const salary = line.item === PRESIDENTIAL_SALARY;
-    const requested = line.amount * coverage;
+    const recipient = salary ? line.entity : undefined;
+    const alreadyPaid = recipient ? salaryPaidUSD.get(recipient) ?? 0 : 0;
+    const openingBalance = recipient ? personalBalanceUSD(s, recipient) : undefined;
+    const room = openingBalance === undefined ? line.amount : usdToLedger(Math.max(0, Number.MAX_SAFE_INTEGER - openingBalance - alreadyPaid));
+    const requested = Math.min(line.amount * coverage, room);
     let payable = requested;
     if (salary && cash < requested) {
       const wholeUSD = ledgerToUSD(cash);
       payable = usdToLedger(usdToLedger(wholeUSD) <= cash ? wholeUSD : wholeUSD - 1);
     }
     const amount = pay(payable);
+    if (recipient && amount > 0) salaryPaidUSD.set(recipient, alreadyPaid + ledgerToUSD(amount));
     const rest = salary ? usdToLedger(ledgerToUSD(line.amount) - ledgerToUSD(amount)) : line.amount - amount;
     if (amount) lines.push({...line,amount,kind:old?'atrasos':'gasto', ...(salary && { milestone: true })});
     if (!old && line.territorialPurchase) onTerritorialPayment?.(line, amount);

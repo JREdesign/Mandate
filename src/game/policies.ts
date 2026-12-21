@@ -3,6 +3,7 @@ import { LAW_BY_ID } from './civicData';
 import type { BillText, CivicState } from './types';
 import { isTransportLaw, transportOpening } from './transport/profiles';
 import { interiorOpening } from './interior/profile';
+import { openingPresidentialPay, PRESIDENTIAL_REMUNERATION } from './finance/remunerationLaw';
 
 export const clamp = (n: number, min = 0, max = 100) => Math.min(max, Math.max(min, n));
 export const round1 = (n: number) => (Math.round(n * 10) + 0) / 10;
@@ -41,6 +42,7 @@ export function currentValue(civic: CivicState, lawId: string): number {
 }
 
 export function openingLawValue(lawId: string, nationId?: string): number {
+  if (lawId === PRESIDENTIAL_REMUNERATION) return openingPresidentialPay(nationId ?? '724');
   if (isTransportLaw(lawId)) return transportOpening(nationId, lawId);
   return inactiveAtStart.includes(lawId) ? 0 : interiorOpening(nationId, lawId) ?? LAW_BY_ID[lawId].control?.baseline ?? 0;
 }
@@ -63,6 +65,7 @@ export function changedProvisions(text: BillText) {
 }
 
 export function validValue(lawId: string, value: number): boolean {
+  if (lawId === PRESIDENTIAL_REMUNERATION) return Number.isSafeInteger(value) && value >= 0;
   const control = LAW_BY_ID[lawId]?.control;
   if (!control || !Number.isFinite(value) || value < control.min || value > control.max) return false;
   if (value > 0 && control.minimumActive !== undefined && value < control.minimumActive) return false;

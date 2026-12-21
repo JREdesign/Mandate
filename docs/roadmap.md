@@ -58,15 +58,15 @@ El resultado electoral determina el relevo o la continuidad del Gobierno cuando 
 | Gestión territorial compartida | Selección regional de obras, prioridades y refuerzos con evaluación y pagos efectivos en Transporte, Interior y Justicia. | D-163: reparto nacional automático, sin administraciones regionales paralelas. [Modelo y límites](gestion-territorial.md) |
 | Casos judiciales y trayectorias | Tres fases, cuatro resoluciones, detención, custodia, clemencia, relevos, visitas y avisos en ambos relojes. El ingreso efectivo por condena o la ejecución judicial del jugador termina la campaña. | D-154, D-155, D-161 y parte judicial de D-167. La multa queda pendiente hasta su cobro efectivo. [Modelo y verificación](justicia-casos.md) |
 | Responsabilidad del jugador y memoria judicial pública | Las causas por conductas reales del jugador requieren una actuación registrada. Las sospechas pueden investigarse por el mismo cauce. Los nombramientos consideran los antecedentes públicos aun después de archivar el expediente. | D-168 y D-169. El alcance político decae hasta los 96 meses. [Reglas y consulta](justicia-casos.md#memoria-pública-y-nombramientos) |
-| Patrimonio personal, sueldo y multas | Saldo persistente por persona, consulta privada del jugador y movimientos efectivos. Sueldo provisional y multas conciliados en el cierre de Hacienda. | Primera entrega de D-156. El prorrateo en relevos, las reglas ampliadas de cobro, los bienes, la ley de D-158 y la corrupción de D-170 quedan pendientes. [Patrimonio](poder-corrupcion-y-patrimonio.md#primera-entrega-de-patrimonio) |
+| Patrimonio personal, sueldo y multas | Cuenta privada, cinco niveles ajenos, mercado trimestral, compraventa, valoración anual, inventario y mapa. Remuneración votada y devengo por días conciliado con Hacienda, junto al cobro ordinario de multas. | Primera etapa D-158, D-171 y D-183. D-184 a D-188 conservan sus propios encargos. [Patrimonio y mercado](patrimonio-y-negociacion.md) |
 | Depuración interna | Ventana común con once categorías, parámetros ligados a entidades de campaña, avance cancelable y diagnóstico manual. | D-175 y D-176. La compilación pública excluye su código. Extender el registro según las necesidades de prueba de cada sistema. [Debug](debug.md) |
 
 ## Diseño aprobado pendiente de implementación
 
 - **Actuaciones sobre organizaciones y terrorismo, D-160 y D-161.** Los procedimientos de entidades, la actividad clandestina y los acontecimientos terroristas producirán sus propios hechos. La categoría judicial ya admite un origen fundamentado. [Diseño acordado](justicia-diseno.md#11-organizaciones-indicadores-y-capas)
-- **Poder personal, D-117 a D-120, D-156 y D-170.** Corrupción real y percibida, memoria pública, ampliación de la iniciativa bidireccional y bienes solo del jugador. Conectar por etapas con el registro verificable de Justicia y la cuenta personal. [Alcance](poder-corrupcion-y-patrimonio.md)
+- **Poder personal, D-117 a D-120, D-156 y D-186 a D-188.** Corrupción real y percibida, memoria pública y ampliación de la iniciativa bidireccional. Conectar por etapas con el registro verificable de Justicia y las cuentas patrimoniales existentes. [Alcance](poder-corrupcion-y-patrimonio.md)
 - **Libertad y Felicidad, D-157.** Indicadores sociales sintéticos, efectivos y diferenciados de estabilidad y popularidad; conexión con Justicia y los sistemas actuales y futuros. [Diseño](poder-corrupcion-y-patrimonio.md#libertad-y-felicidad)
-- **Dependencias técnicas.** El registro de corrupción enlazará pruebas, competencias, actores, operaciones y conocimiento. Hacienda y la legislación ordinaria deberán incorporar la ley de remuneración y las futuras reglas de recuperación de fondos.
+- **Dependencias técnicas.** El registro de corrupción enlazará pruebas, competencias, actores, operaciones y conocimiento. Las reglas futuras de recuperación de fondos deberán pasar por la cuenta patrimonial, Justicia y Hacienda.
 - **Catálogo centralizado de Legislación.** Abrirá las mismas fichas legislativas que los ministerios a partir del identificador de ley. [Interfaz](interfaz.md#hacienda-y-navegación-financiera) · [D-136](decisiones.md)
 - **Extensión de presupuestos por áreas.** Transporte, Interior y Justicia aplican el control común. Las carteras pendientes conservan su control provisional hasta definir sus catálogos y efectos. [Presupuestos ministeriales](mandate-brainstorming-poder-territorio-identidad.md#21-presupuestos-ministeriales-y-financiación-de-políticas-públicas)
 
@@ -82,13 +82,11 @@ El resultado electoral determina el relevo o la continuidad del Gobierno cuando 
 
 [Modelo de simulación](simulacion.md) · [Decisiones aprobadas](decisiones.md#aprobada)
 
-- **Remuneración presidencial, D-158.** Dentro del bloque de patrimonio: ley votada en Hacienda, Retribuciones públicas, USD anuales desde cero sin máximo artificial, manejadores numéricos y oposición/repercusión progresivas según variación y contexto. Pago periódico conciliado con el patrimonio del titular. [Diseño en Hacienda](hacienda-publica.md#remuneración-presidencial--diseño-pendiente)
-
-- **Inteligencia y poder reservado, D-171 a D-174.** Posición económica cualitativa, codicia oculta, conocimiento limitado y archivo personal; agentes especiales individuales, formación y financiación, sección propia de Defensa y extensión exterior con diplomacia. Diseño pendiente, sin adelantar implementación. [Diseño](inteligencia-y-poder-reservado.md)
+- **Inteligencia y poder reservado, D-171 a D-174.** Codicia oculta, conocimiento limitado, archivo personal, agentes especiales, formación, financiación y sección propia de Defensa. La posición económica cualitativa ya está disponible. [Diseño](inteligencia-y-poder-reservado.md)
 
 ## Pendiente de debate y definición
 
-- **D-121.** Umbrales de acreditación y difusión, procedimiento judicial, graduación de sanciones, catálogo, precios y valoración patrimonial. Venta y confiscación siguen como propuestas.
+- **D-121.** Umbrales de acreditación y difusión, procedimiento judicial, graduación de sanciones y confiscación. La venta ordinaria ya está disponible y los intercambios negociados siguen D-184.
 
 - **Producción y dotación territorial.** Catálogo definitivo de productos, actividades y recursos. Ajuste de las estimaciones iniciales y conexión del motor económico con insumos y restricciones de materiales.
 - **Empresas e intervención.** Calibración de la valoración y la financiación, autorizaciones sectoriales, adquisiciones privadas y tratamiento jurídico de futuras expropiaciones.
@@ -164,6 +162,6 @@ Se incorpora el ajuste directo de popularidad con atenuación temporal y reconci
 
 Implementados el apoyo único por entidad, la disponibilidad de citas, las conversaciones con resultados variables, los compromisos de tres niveles, la consulta desde Presidencia y los avisos críticos compartidos. Las iniciativas sociales ordinarias se evalúan cada catorce días. Las comunicaciones de gabinete y ministerios mantienen sus propios disparadores. Pendientes las integraciones con gobiernos territoriales, diplomacia y organismos internacionales, las negociaciones avanzadas de movilizaciones y los acuerdos constitucionales. [Presidencia](presidencia-y-sociedad.md) · [Decisiones](decisiones.md#d-179)
 
-### Diseño aprobado pendiente — patrimonio y negociación (D-183 a D-186)
+### Patrimonio implementado y negociación pendiente (D-183 a D-188)
 
-[Diseño de patrimonio y negociación](patrimonio-y-negociacion.md). Primero patrimonio, sueldo, posición económica y mercado procedimental con mapa; después negociación común, obligaciones recíprocas, transferencias y evaluador legal, seguido de corrupción real y percibida. No adelantar investidura, oposición, movilizaciones avanzadas ni diplomacia. Cifras nuevas provisionales; manual de jugador futuro.
+La primera etapa incorpora patrimonio, sueldo, cinco niveles, mercado y mapa. La siguiente etapa aprobada abarca negociación común, obligaciones recíprocas, transferencias y evaluación legal. Los índices de corrupción permanecen pendientes conforme a D-186 a D-188. El manual del jugador pertenece a una fase posterior. [Patrimonio y negociación](patrimonio-y-negociacion.md)

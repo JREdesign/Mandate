@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Briefcase, ChevronUp, Grid2X2, Layers3, X, type LucideIcon } from 'lucide-react';
+import { Briefcase, ChevronUp, Grid2X2, House, Layers3, X, type LucideIcon } from 'lucide-react';
 import { MAP_LAYER_GROUPS, type MapLayer, type MapLayers, type PhysicalCluster } from '../game/resources/mapLayers';
 import type { PhysicalTarget } from '../game/resources/types';
 import { CityLayerSymbol } from './CityMarkers';
@@ -23,6 +23,7 @@ function MapLayerSymbol({ layer, group }: { layer: MapLayer; group: (typeof MAP_
   switch (layer) {
     case 'borders': return <Grid2X2 size={16} className="text-mandate-light" />;
     case 'companies': return <span className="map-legend-physical business-marker"><Briefcase size={14} /></span>;
+    case 'properties': return <span className="map-legend-physical property-map-marker"><House size={14} /></span>;
     case 'capitals':
     case 'cities': return <CityLayerSymbol capital={layer === 'capitals'} />;
     case 'autovia':

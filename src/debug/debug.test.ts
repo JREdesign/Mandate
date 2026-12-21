@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { beginAppointment, finishAppointment, requestAppointment } from '../game/appointments';
 import { addDays, daysBetween } from '../game/calendar';
 import { advanceConstructionMonth, proposeConstruction } from '../game/construction';
+import { buyProperty } from '../game/estate/market';
 import { JUDICIAL_FINES, ledgerToUSD, PRESIDENTIAL_SALARY } from '../game/finance/catalog';
 import { principal } from '../game/finance/ledger';
 import { capitalSentenceAllowed } from '../game/constitution/individualJustice';
@@ -14,7 +15,7 @@ import { acknowledgeCriticalNotice, pendingCriticalNotice } from '../game/interr
 import { acknowledgeJudicialNotice, currentCustody, judicialNoticePending } from '../game/justice/cases/queries';
 import { billOutlook, castPlenaryVote, proposeBill, withdrawBill } from '../game/legislation';
 import { holdMeeting } from '../game/meetings';
-import { personalBalanceUSD } from '../game/personalFinances';
+import { economicPosition, personalBalanceUSD } from '../game/personalFinances';
 import { fadingModifierValue } from '../game/opinions';
 import { resolveResourceProfile } from '../game/resources/model';
 import { advanceFastForwardTick, advanceRealTimeMinutes } from '../game/simulation';
@@ -86,6 +87,23 @@ test('a public investigation, a single fine, and the next Treasury close use the
   assert.equal(march.finance!.entries.filter(row => row.item === PRESIDENTIAL_SALARY && row.date === '2027-03-01').length, 1);
   assert.deepEqual(Object.keys(pending).sort(), Object.keys(fined).sort());
   assert.equal(Object.keys(march).some(key => /debug/i.test(key)), false);
+});
+
+test('patrimony tools select existing offers and apply the ordinary purchase and economic position', async () => {
+  const state = campaign();
+  const offer = state.personalFinances!.market.offers.find(row => row.typeId === 'apartamento')!;
+  const player = state.constitution.playerPersonId;
+  const quote = await apply(state, 'patrimony.offer', { offer: offer.id });
+  assert.equal(quote, state);
+  const normal = buyProperty(state, player, offer.id);
+  assert.ok(normal.ok);
+  const bought = await apply(state, 'patrimony.offer', { offer: offer.id, operation: 'compra' });
+  assert.deepEqual(bought, normal.state);
+  assert.equal((await execute(bought, 'patrimony.offer', { offer: offer.id, operation: 'compra' })).status, 'unavailable');
+  const person = bought.civic.contacts.find(row => row.id === bought.civic.cabinet.hacienda)!;
+  const changed = await apply(bought, 'patrimony.position', { person: person.id, level: '0' });
+  assert.equal(economicPosition(changed, person), 'Muy baja');
+  assert.equal(changed.finance, state.finance);
 });
 
 test('a blocking judicial notice and an unfounded complaint preserve D-168', async () => {

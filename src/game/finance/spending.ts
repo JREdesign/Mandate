@@ -25,7 +25,8 @@ import { financeNews } from './news';
 import { SPAIN as profile } from './spain';
 import { householdAccounts } from './taxes';
 import { PRESIDENTIAL_SALARY, usdToLedger } from './catalog';
-import { presidentialSalaryAnnualUSD, presidentialSalaryBill } from './presidentialSalary';
+import { presidentialSalaryBills } from './presidentialSalary';
+import { openingPresidentialPay } from './remunerationLaw';
 import type { Amounts, Posting } from './types';
 
 export function commitments(s: GameState, region?: string) {
@@ -85,8 +86,8 @@ export function ministryPlans(s: GameState, transportDraft?: TransportLevels, cl
     * value('prestacion-paro') / 70 * usdPerEuro * index / 1e9;
   const payrollScale = (jobs / profile.publicJobs) * index * value('salario-publico') / 100;
   const personnel = profile.monthlyPayroll * payrollScale;
-  const embeddedSalary = usdToLedger(presidentialSalaryAnnualUSD(s) / 12) * payrollScale;
-  const salary = presidentialSalaryBill(s, closesOn ?? addMonths(s.currentDate.slice(0, 7) + '-01', 1));
+  const embeddedSalary = usdToLedger(openingPresidentialPay(s.playerNationId) / 12) * payrollScale;
+  const salary = sum(presidentialSalaryBills(s, closesOn ?? addMonths(s.currentDate.slice(0, 7) + '-01', 1)).map(row => row.amount));
   const adjustment: Amounts = {};
   for (const text of Object.values(s.civic.enacted)) {
     const law = LAW_BY_ID[text.lawId];
@@ -106,7 +107,7 @@ export function ministryPlans(s: GameState, transportDraft?: TransportLevels, cl
     if (id === 'hacienda') {
       // The reference public payroll already covers the office. Its specific payment replaces that share.
       fixed.Personal -= embeddedSalary;
-      if (salary?.amount) fixed[PRESIDENTIAL_SALARY] = salary.amount;
+      if (salary > 0) fixed[PRESIDENTIAL_SALARY] = salary;
     }
     if (id===social) { fixed.Pensiones=pensions; fixed.Prestaciones=profile.otherSupport*people*prices*realPay**.5; }
     if (id==='trabajo') fixed.Desempleo=unemployment;
@@ -187,12 +188,12 @@ export function spendingSchedule(s: GameState, geography?: TransportGeography) {
   const territorialLines = territorialBudgetLines(plans);
   const distribution: Partial<Record<TerritorialService, RegionalBudget[]>> = {};
   const regions = Object.values(s.territorialEconomy!.regions);
-  const salary = presidentialSalaryBill(s, s.currentDate);
+  const salary = presidentialSalaryBills(s, s.currentDate);
   for (const { id: ministry } of MINISTRIES) {
     const plan = plans[ministry];
     planned[ministry] = plan.monthly;
     for (const [item, amount] of Object.entries(plan.fixed)) {
-      if (item === PRESIDENTIAL_SALARY && salary) lines.push(salary);
+      if (item === PRESIDENTIAL_SALARY) lines.push(...salary);
       else lines.push({ ministry, item, amount, kind: 'gasto' });
     }
     const allocations = plan.serviceLines;
