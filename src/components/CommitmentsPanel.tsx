@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { CalendarClock, Handshake } from 'lucide-react';
 import { levelFactor } from '../game/budgetLevels';
 import { daysBetween, formatCalendarDateShort } from '../game/calendar';
@@ -70,8 +70,8 @@ export function CommitmentDetails({ state, row, onReference }: {
   </>;
 }
 
-export function RelatedCommitments({ state, rows, onReference }: {
-  state: GameState; rows: Commitment[]; onReference?: (reference: NewsReference) => void;
+export function RelatedCommitments({ state, rows, onReference, actions }: {
+  state: GameState; rows: Commitment[]; onReference?: (reference: NewsReference) => void; actions?: (row: Commitment) => ReactNode;
 }) {
   if (!rows.length) return null;
   const listed = [...rows].sort(sortAgreements);
@@ -79,6 +79,7 @@ export function RelatedCommitments({ state, rows, onReference }: {
   const resolved = listed.filter(row => rank(row) === 2);
   const list = (items: Commitment[]) => <ul className="divide-y divide-mandate-border/60">{items.map(row => <li key={row.id} className="py-2">
     <CommitmentDetails state={state} row={row} onReference={onReference} />
+    {rank(row) < 2 && actions?.(row)}
   </li>)}</ul>;
   return <section className="civic-panel my-2" aria-label="Compromisos con la Presidencia">
     <h3 className="flex items-center gap-2"><Handshake size={16} aria-hidden="true" /> Compromisos con la Presidencia</h3>

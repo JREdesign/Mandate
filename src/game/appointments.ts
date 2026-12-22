@@ -8,6 +8,7 @@ import { scheduleRepercussion } from './repercussions';
 import { relationshipKey, relationshipOwner, sameRelationship } from './relationships';
 import { knownCustody } from './justice/cases/queries';
 import { pendingCriticalNotice } from './interruptions';
+import { closeNegotiation } from './proposals/model';
 import { activityAtSlot } from './wellbeing/activities';
 import type { AppointmentTarget, ExtraordinaryMeeting, GameState, MeetingSlot, MeetingVisibility, PoliticalContact, PrivateMessage, ScheduledEvent } from './types';
 
@@ -204,7 +205,10 @@ export function beginAppointment(state: GameState, id: string): GameState {
   if (state.phase !== 'playing' || event?.id !== id || event.status !== 'pending' || pendingCriticalNotice(state)
     || state.civic.plenary.queue.length || state.civic.plenary.result
     || !canAttendAppointment(state, event, state.civic.contacts.find(contact => contact.id === event.meeting?.personId))) return state;
-  return { ...state, agenda: state.agenda.map(item => item.id === id ? { ...item, status: 'active' } : item) };
+  const active = { ...event, status: 'active' as const };
+  const notices = state.dueEventsToday.some(item => item.id === id)
+    ? state.dueEventsToday.map(item => item.id === id ? active : item) : [...state.dueEventsToday, active];
+  return { ...state, agenda: state.agenda.map(item => item.id === id ? active : item), dueEventsToday: notices, stoppedEarlyForEvent: true };
 }
 
 export function cancelAppointment(state: GameState, id: string): GameState {
@@ -224,8 +228,8 @@ export function cancelAppointment(state: GameState, id: string): GameState {
 
 function closeAppointment(state: GameState, id: string, status: 'cancelled' | 'completed'): GameState {
   const dueEventsToday = state.dueEventsToday.filter(item => item.id !== id);
-  return { ...state, dueEventsToday, stoppedEarlyForEvent: state.stoppedEarlyForEvent && dueEventsToday.length > 0,
-    agenda: state.agenda.map(item => item.id === id ? { ...item, status, closedOn: state.currentDate } : item) };
+  return closeNegotiation({ ...state, dueEventsToday, stoppedEarlyForEvent: state.stoppedEarlyForEvent && dueEventsToday.length > 0,
+    agenda: state.agenda.map(item => item.id === id ? { ...item, status, closedOn: state.currentDate } : item) }, id);
 }
 
 export function cancelSelfAppointments(state: GameState): GameState {

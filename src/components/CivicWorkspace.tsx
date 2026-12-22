@@ -27,6 +27,7 @@ import { isTransportLaw } from '../game/transport/profiles';
 import { canExerciseExecutive, currentGovernment, partyRecognized } from '../game/constitution/rules';
 import { institutionalOfficeTitle } from '../game/constitution/transitions';
 import { votingGroups } from '../game/parliament';
+import { personalDoctor } from '../game/wellbeing/model';
 import './civic.css';
 import './presidency.css';
 
@@ -190,7 +191,8 @@ function Presidency({ state, onMeet, onPickCandidate, onReference, focusId }: Pi
   const { president, cabinet, contacts } = civic;
   const headingId = useId();
   const approval = popularityExplanation(state);
-  const family = contacts.filter(contact => !contact.deceased && !contact.retiredOn && contact.familyRole);
+  const doctor = personalDoctor(state);
+  const circle = contacts.filter(contact => !contact.deceased && !contact.retiredOn && (contact.familyRole || contact.id === doctor?.id));
   const staff = contacts.filter(contact => !contact.deceased && !contact.retiredOn && contact.kind === 'asesor');
   const vacantStaff = Object.values(civic.vacantPosts).filter(post => post.kind === 'asesor');
   const contactsById = new Map(contacts.map(contact => [contact.id, contact]));
@@ -278,9 +280,9 @@ function Presidency({ state, onMeet, onPickCandidate, onReference, focusId }: Pi
       </section>
 
       <section className="civic-panel presidency-roster" aria-labelledby={`${headingId}-family`}>
-        <h3 id={`${headingId}-family`}>Familia y círculo cercano</h3>
+        <h3 id={`${headingId}-family`}>Entorno cercano</h3>
         <ul className="directory-grid">
-          {family.map(contact => (
+          {circle.map(contact => (
             <li key={contact.id}><ContactCard state={state} contact={contact} onMeet={onMeet} /></li>
           ))}
         </ul>

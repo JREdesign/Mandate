@@ -167,6 +167,8 @@ Las organizaciones usan sus modificadores ya guardados. Los partidos combinan su
 
 La disponibilidad queda en el registro de la cita cerrada. Los compromisos viven en `civic.interlocution.commitments`. `retention.ts` limpia diálogos y ajustes caducados. Durante la revisión del acuerdo se conserva su identidad original aunque cambie el titular del cargo. `CommitmentsPanel` y `RelationshipValue` comparten los registros y las explicaciones con las fichas y reuniones.
 
+Propuestas guarda una negociación por cita en `civic.interlocution.negotiations`. El catálogo tipado de `src/game/proposals/catalog.ts` valida partes, referencias y disponibilidad y remite la ejecución a los motores existentes. `proposals.ts` coordina valoración y respuesta y relaciona el acuerdo con la obligación existente cuando la hay. La agenda conserva el contexto durante el cierre visual, las rondas se guardan y la limpieza común conserva solo el periodo de recuperación y los acuerdos referenciados. [Modelo y límites](propuestas-y-negociacion.md)
+
 La agenda conserva cada aviso crítico con fecha, minuto y referencia, y `dueEventsToday` conserva los avisos que esperan reconocimiento. La simulación y Debug consultan el mismo bloqueo. Una votación o una cita que también requieran atención siguen su propio paso de resolución en la agenda. El guardado habitual incluye los registros y el orden de los avisos. [Presidencia](presidencia-y-sociedad.md#canales-e-interrupciones) · [D-179 a D-182](decisiones.md#d-179)
 
 ### Cierre de Justicia

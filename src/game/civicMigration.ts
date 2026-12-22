@@ -112,7 +112,14 @@ function migrateOfficesAndLaws(state: GameState): CivicState {
 }
 
 export function migrateCivicState(state: GameState): CivicState {
-  const previous = migrateOfficesAndLaws(state);
+  const saved = migrateOfficesAndLaws(state);
+  const ledger = saved.interlocution;
+  // The incomplete editor never executed these old generic offers. Do not turn them into agreements.
+  let previous = saved;
+  if (ledger && 'proposals' in ledger) {
+    const { proposals: _prototype, ...interlocution } = ledger;
+    previous = { ...saved, interlocution };
+  }
   const civic = previous.ideology && previous.messages && previous.nextAppointmentNumber && previous.vacantPosts
     && previous.policyExecution && previous.ideologyModifiers ? previous : {
     ...previous, messages: previous.messages ?? [], nextAppointmentNumber: previous.nextAppointmentNumber ?? 1,

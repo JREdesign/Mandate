@@ -23,7 +23,7 @@ La pantalla de inicio muestra el 1 de enero de 2027 como fecha fija para las par
 
 ## Ventanas y acceso a los detalles
 
-Las ventanas de gestión reutilizan `useDraggableWindow` para moverse desde el encabezado con puntero o con las flechas cuando el encabezado tiene el foco. Los controles del mapa, botones de cierre y filtros deben seguir accesibles. `Explain` permite desplegar factores e información al consultar un indicador o una entidad. Las fichas de ministerios combinan titular, secciones y pestañas. Presidencia conserva el presidente arriba, el gabinete en rejilla y la familia y el círculo cercano más abajo.
+Las ventanas de gestión reutilizan `useDraggableWindow` para moverse desde el encabezado con puntero o con las flechas cuando el encabezado tiene el foco. Los controles del mapa, botones de cierre y filtros deben seguir accesibles. `Explain` permite desplegar factores e información al consultar un indicador o una entidad. Las fichas de ministerios combinan titular, secciones y pestañas. Presidencia conserva el presidente arriba, el gabinete en rejilla y **Entorno cercano** más abajo, con familiares, amistades y el médico personal.
 
 Las referencias a personas, organizaciones, empresas, actividades, partidos, leyes y países abren su ficha mediante identificadores. Usa Personalidades para elegir interlocutores y candidatos, incluso desde una vacante empresarial o un turno de agenda. La consulta del personaje del jugador muestra «Este es tu personaje actual» y carece de controles de cita.
 
@@ -32,6 +32,8 @@ Las nuevas empresas se identifican por su marca y un monograma de una a tres let
 Los avisos de mensajes privados están a la izquierda. La papelera se sitúa junto a cada mensaje. El aviso que pausa una partida por una reunión queda centrado y destaca la cita, la hora y la acción para iniciarla. [Presidencia y comunicaciones](presidencia-y-sociedad.md) · [Ventanas movibles](../src/components/useDraggableWindow.ts)
 
 **Estado → Presidencia → Compromisos** abre el registro de acuerdos pendientes y ofrece filtros de propuestas y resultados. Las fichas de personas y organizaciones muestran sus acuerdos y el mismo porcentaje de valoración que usa la reunión. **Avisos importantes** en la bandeja destaca informes urgentes y vencimientos. Los acontecimientos críticos aparecen en una ventana prioritaria con un enlace al contexto y se reconocen de uno en uno. [Compromisos](presidencia-y-sociedad.md#compromisos) · [Canales e interrupciones](presidencia-y-sociedad.md#canales-e-interrupciones)
+
+Una reunión presenta **Conversación**, **Propuestas** y **Compromisos**. La ventana mantiene el retrato y las pestañas fijos mientras se desplaza el contenido. Propuestas muestra los términos en dos columnas, con una barra de disposición, iconos por actuación y cambios destacados en una contraoferta. La X vuelve a la partida y la cita sigue disponible hasta pulsar **Terminar reunión**. [Propuestas y negociación](propuestas-y-negociacion.md#reunión-e-interfaz)
 
 ### Personas vinculadas a los ministerios
 
@@ -159,7 +161,7 @@ La ventana movible de Hacienda usa tres pestañas de igual ancho, con iconos y u
 
 **Financiación** presenta la deuda pendiente, el tipo medio, la confianza, el próximo pago y, si los hay, los atrasos. Las fichas de acreedor abren su representante, sus préstamos y la agenda. Los préstamos, el historial de pagos y el calendario se consultan en ventanas independientes. El icono de ajustes abre la financiación automática del Tesoro. [Consulta y negociación](hacienda-publica.md#consulta-y-negociación)
 
-La pestaña **Financiación** de una reunión con un representante reúne las actuaciones de su competencia. Cada una tiene una ventana de oferta y un botón de confirmación. Indicadores → Finanzas públicas consulta el mismo libro. En Regiones, el gasto atribuido queda plegado junto a la ficha. [Hacienda](hacienda-publica.md)
+**Conversación → Financiación** en una reunión con un representante reúne las actuaciones de su competencia. Cada una tiene una ventana de oferta y un botón de confirmación. Indicadores → Finanzas públicas consulta el mismo libro. En Regiones, el gasto atribuido queda plegado junto a la ficha. [Hacienda](hacienda-publica.md)
 
 El acceso a una ley se resuelve por su identificador. El catálogo centralizado previsto y los ministerios compartirán la ficha y las acciones de cada medida.
 

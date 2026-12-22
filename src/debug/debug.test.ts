@@ -16,6 +16,7 @@ import { acknowledgeJudicialNotice, currentCustody, judicialNoticePending } from
 import { billOutlook, castPlenaryVote, proposeBill, withdrawBill } from '../game/legislation';
 import { holdMeeting } from '../game/meetings';
 import { economicPosition, personalBalanceUSD } from '../game/personalFinances';
+import { answerProposal, negotiationFor, proposalContext } from '../game/proposals';
 import { fadingModifierValue } from '../game/opinions';
 import { resolveResourceProfile } from '../game/resources/model';
 import { advanceFastForwardTick, advanceRealTimeMinutes } from '../game/simulation';
@@ -50,6 +51,20 @@ test('registry covers every category with unique stable identifiers and rejects 
     assert.equal((await execute(state, action, params)).status, 'unavailable', action);
   }
   assert.equal(serializeCampaign(state), before);
+});
+
+test('proposal rehearsal prepares the ordinary counteroffer without applying a result', async () => {
+  const base = createInitialGameState('playing', 25);
+  const personId = base.civic.cabinet.interior;
+  const tour = requestAppointment(base, personId, { date: base.currentDate, slot: 'manana', visibility: 'discreta' });
+  assert.ok(tour.event);
+  const state = beginAppointment({ ...tour.state, minutesOfDay: 540 }, tour.event.id);
+  const configured = await apply(state, 'society.proposal-rehearsal', { family: 'commitment', outcome: 'contraoferta', relation: '0' });
+  const draft = negotiationFor(proposalContext(configured, personId)!);
+  assert.equal(draft.round, 0);
+  assert.equal(configured.civic.interlocution?.commitments.length, 0);
+  const sent = answerProposal(configured, personId, 'send');
+  assert.equal(negotiationFor(proposalContext(sent, personId)!).response?.status, 'contraoferta');
 });
 
 test('a public investigation, a single fine, and the next Treasury close use the ordinary records', async () => {

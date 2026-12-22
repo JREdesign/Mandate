@@ -23,6 +23,8 @@ Las fuentes, reglas, límites, presentación y efectos concretos se definirán e
 
 ## Jugar como oposición
 
+Propuestas distingue la identidad del jugador, su partido y el Gobierno en ejercicio. Usar Motivos ideológicos consulta la afiliación del jugador y la posición del partido interlocutor. Los nombramientos y los compromisos de recursos públicos consultan facultades efectivas. Los futuros acuerdos de gobernanza usarán este mismo circuito, preservando la titularidad de los escaños y las reglas constitucionales de investidura. [Etapa 2](propuestas-y-negociacion.md)
+
 La partida podrá comenzar con el personaje fuera de la Presidencia, al frente de su partido. Su objetivo será crecer, ganar influencia y preparar una estrategia para alcanzar la Presidencia en elecciones posteriores. También puede ser una etapa de una campaña iniciada desde el Gobierno.
 
 En esta fase el jugador gestiona el partido y consulta los indicadores, las estadísticas, los mapas y las cifras disponibles. No dispone de las competencias de gobierno por el mero hecho de consultar el estado del país. Las actuaciones de oposición se integrarán en los motores compartidos y podrán incluir:

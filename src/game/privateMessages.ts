@@ -38,13 +38,13 @@ export function advancePrivateMessages(state: GameState): GameState {
     const message = last(topic);
     return !!message && daysBetween(message.date, currentDate) < days;
   };
-  const send = (person: PoliticalContact, topic: string, title: string, body: string, references: NewsReference[] = [],
+  const send = (person: PoliticalContact | undefined, topic: string, title: string, body: string, references: NewsReference[] = [],
     meet = false, priority?: PrivateMessage['priority']) => {
-    const slot = meet && !state.agenda.some(event => event.meeting?.personId === person.id && event.status === 'pending')
+    const slot = person && meet && !state.agenda.some(event => event.meeting?.personId === person.id && event.status === 'pending')
       ? firstMeetingSlot(state, addDays(currentDate, 2), undefined, person) : undefined;
     sent.push({
-      id: `mensaje-${topic}-${currentDate}`, topic, senderId: person.id, date: currentDate, title, body,
-      references: [...contactReferences(person), ...references], priority,
+      id: `mensaje-${topic}-${currentDate}`, topic, senderId: person?.id ?? 'presidencia', senderPost: person ? undefined : 'Presidencia', date: currentDate, title, body,
+      references: [...(person ? contactReferences(person) : []), ...references], priority,
       invitation: slot ? { ...slot, visibility: 'discreta' } : undefined,
     });
   };
@@ -53,7 +53,7 @@ export function advancePrivateMessages(state: GameState): GameState {
   const managementNote = managementMinisterNote(state);
   if (managementNote && !recent(managementNote.topic, 90)) {
     const minister = contacts.find(person => person.id === civic.cabinet[managementNote.ministry]) ?? chief;
-    if (minister) send(minister, managementNote.topic, managementNote.title, managementNote.body, managementNote.references, false, 'importante');
+    send(minister, managementNote.topic, managementNote.title, managementNote.body, managementNote.references, false, 'importante');
   }
   const previous = last('gabinete');
   const since = previous?.date ?? addDays(currentDate, -7);
@@ -79,18 +79,18 @@ export function advancePrivateMessages(state: GameState): GameState {
     || entry.objective.kind === 'material' && supplyUpdate.id.startsWith(`news-recursos-escasez-${entry.objective.resource}-`));
   if (supplyUpdate && !coveredByAdvice && !recent('abastecimiento', 12)) {
     const minister = contacts.find(person => person.id === civic.cabinet.industria) ?? chief;
-    if (minister) send(minister, 'abastecimiento', supplyUpdate.headline, supplyUpdate.summary, supplyUpdate.references ?? [], false, 'importante');
+    send(minister, 'abastecimiento', supplyUpdate.headline, supplyUpdate.summary, supplyUpdate.references ?? [], false, 'importante');
   }
   const reform = state.constitution.pending.find(item => !civic.messages.some(message =>
     message.topic === 'constitucion' && message.references?.some(reference => reference.kind === 'constitutional-reform' && reference.id === item.id)));
-  if (chief && reform && !recent('constitucion', 5)) {
+  if (reform && !recent('constitucion', 5)) {
     const required = requiredReformVotes(reform.procedure, state.politics.totalSeats);
     const estimate = reformOutlook(state, reform).result.yes;
     send(chief, 'constitucion', 'Apoyos para la reforma constitucional',
       `${reformTitle(reform)} requiere ${required} votos de ${state.politics.totalSeats}. La previsión actual es de ${estimate} votos a favor. El pleno registrará los votos efectivos.`,
       [{ kind: 'constitutional-reform', id: reform.id }]);
   }
-  if (chief && !recent('gabinete', 7) && (latestVote || vacant.length || popularityDrop <= -1.5 || Math.abs(pollDrop) >= 1.5
+  if (!recent('gabinete', 7) && (latestVote || vacant.length || popularityDrop <= -1.5 || Math.abs(pollDrop) >= 1.5
     || state.politics.censure || major || economicUpdate || agenda || !recent('gabinete', 14))) {
     const references: NewsReference[] = [{ kind: 'issue', id: top }];
     const lines = [
@@ -135,7 +135,7 @@ export function advancePrivateMessages(state: GameState): GameState {
       && previous?.body.split('\n').slice(2).join('\n') === lines.slice(2).join('\n');
     if (!samePriorities || !recent('gabinete', 21)) {
       const important = state.politics.censure || popularityDrop <= -1.5 || Math.abs(pollDrop) >= 1.5;
-      send(chief, 'gabinete', 'Informe de Jefatura de Gabinete', body, references, false, important ? 'importante' : undefined);
+      send(chief, 'gabinete', chief ? 'Informe de Jefatura de Gabinete' : 'Informe de Presidencia', body, references, false, important ? 'importante' : undefined);
       sent.at(-1)!.approval = state.leader.popularity;
       sent.at(-1)!.polling = governing?.pollingShare;
     }

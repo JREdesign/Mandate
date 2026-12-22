@@ -64,8 +64,7 @@ function relationshipDrivers(context: PersonalContext, contact: PoliticalContact
   return modifiers;
 }
 
-export function relationshipExplanation(context: PersonalContext, contact: PoliticalContact): Explanation {
-  const owner = relationshipOwner(context.civic, contact);
+export function relationshipExplanation(context: PersonalContext, contact: PoliticalContact, owner = relationshipOwner(context.civic, contact)): Explanation {
   if (owner.kind === 'person') return explainTotal([...relationshipDrivers(context, contact), ...managementRelationship(context, contact)]);
   if (owner.kind === 'organization') return groupExplanation(context, owner.id);
   const party = owner.kind === 'party' && context.politics?.parties.find(row => row.id === owner.id);

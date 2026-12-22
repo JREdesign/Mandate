@@ -7,6 +7,7 @@ import { canAttendAppointment, MEETING_SLOTS } from './appointments';
 import { retainJudicialHistory } from './justice/cases/memory';
 import { partyMembership } from './affiliations';
 import { retainInterlocutionHistory } from './interlocution';
+import { retainNegotiations } from './proposals/model';
 import { newsReferenceLabel } from './news';
 import type { GameState, OpinionModifier, ScheduledEvent } from './types';
 
@@ -81,6 +82,12 @@ export function expireTemporaryRecords(state: GameState): GameState {
       if (updated.personalActivity && updated.personalActivity.kind !== 'propiedad') historyReferences.add(updated.personalActivity.doctorId);
     }
   }
+  const negotiations = retainNegotiations(state, agenda);
+  for (const row of negotiations ?? []) {
+    historyReferences.add(row.personId);
+    historyReferences.add(row.playerId);
+  }
+  const interlocution = retainInterlocutionHistory(state);
   const agendaById = new Map(agenda.map(event => [event.id, event]));
   const messages = civic.messages.filter(message => message.date >= cutoff).map(message => {
     if (message.invitation?.appointmentId && !agendaById.has(message.invitation.appointmentId)) {
@@ -124,7 +131,7 @@ export function expireTemporaryRecords(state: GameState): GameState {
         ? { ...party, relationshipModifiers: party.relationshipModifiers.filter(unexpired) } : party) } : state.politics,
     civic: {
       ...civic, contacts, messages, ideologyModifiers: civic.ideologyModifiers.filter(unexpired),
-      ...(civic.interlocution && { interlocution: retainInterlocutionHistory(state) }),
+      ...(interlocution && { interlocution: interlocution.negotiations === negotiations ? interlocution : { ...interlocution, negotiations } }),
       ...(civic.institutionalRelationships && { institutionalRelationships: Object.fromEntries(Object.entries(civic.institutionalRelationships)
         .flatMap(([key, rows]) => {
           const active = rows.filter(unexpired);

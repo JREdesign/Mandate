@@ -16,6 +16,12 @@ function postOf(person: PoliticalContact): ContactPost | undefined {
   return postId ? { postId, kind, affiliationId, role, portfolioId } : undefined;
 }
 
+export const CHIEF_OF_STAFF_POST = 'asesor-gabinete';
+
+export function postHolder(state: GameState, postId: string): PoliticalContact | undefined {
+  return state.civic.contacts.find(person => person.postId === postId && !person.deceased && !person.retiredOn);
+}
+
 export function canDismiss(state: GameState, person: PoliticalContact): boolean {
   if (person.custodyCaseId) return false;
   const companyId = companyIdFromPost(person.postId);
@@ -42,7 +48,10 @@ export function appointmentIncompatibility(state: GameState, person: PoliticalCo
   if (person.deceased || person.retiredOn || person.custodyCaseId || isForeignContact(state, person) || hasIndependentOffice(person)) return 'Su situación es incompatible con un cargo del Ejecutivo.';
   if (companyIdFromPost(person.postId)) return 'Esta persona ya ejerce una dirección empresarial.';
   if (postId) {
-    const vacancy = appointmentPost(state, postId);
+    const holder = postId === CHIEF_OF_STAFF_POST ? postHolder(state, postId) : undefined;
+    if (holder?.id === person.id) return 'Ya ocupa este puesto.';
+    if (holder && !canDismiss(state, holder)) return 'El titular no puede ser relevado en este momento.';
+    const vacancy = holder ? postOf(holder) : appointmentPost(state, postId);
     if (!vacancy || vacancy.kind === 'ministro') return 'El puesto de personal debe estar vacante.';
     if (person.competence < 42) return 'Su preparación es insuficiente para este puesto.';
     const previous = person.previousPost?.postId === postId || person.id === postId;
@@ -117,6 +126,20 @@ export function appointToVacancy(state: GameState, personId: string, postId: str
   const form = person.gender === 'f' ? 'Directora general' : 'Director general';
   return appointStaff({ ...state.civic, vacantPosts: { ...state.civic.vacantPosts,
     [postId]: { ...vacancy, role: vacancy.role.replace('Dirección general', form) } } }, state.politics, personId, postId);
+}
+
+/** Formalize the ordinary appointment after its recipient accepts, including a possible staff handover. */
+export function formalizeAppointment(state: GameState, person: PoliticalContact, postId: string): CivicState {
+  const portfolio = MINISTRIES.find(item => `ministro-${item.id}` === postId)?.id;
+  if (appointmentIncompatibility(state, person, portfolio ? undefined : postId)) return state.civic;
+  if (!portfolio && postId !== CHIEF_OF_STAFF_POST) return appointToVacancy(state, person.id, postId);
+  const incumbent = postHolder(state, postId);
+  if (incumbent?.id === person.id || incumbent && !canDismiss(state, incumbent)) return state.civic;
+  const separated = incumbent ? dismissContact(state, incumbent.id) : state;
+  if (incumbent && separated === state) return state.civic;
+  const civic = portfolio ? appointMinister(separated.civic, state.politics, person.id, portfolio, addDays(state.currentDate, 60))
+    : appointToVacancy(separated, person.id, postId);
+  return civic.contacts.some(row => row.id === person.id && row.postId === postId) ? civic : state.civic;
 }
 
 export function dismissContact(state: GameState, personId: string): GameState {

@@ -1,0 +1,65 @@
+# Propuestas y negociación universal
+
+La etapa 2 lleva a la partida el editor y la negociación común de D-184 y D-196. La personalidad conserva su identidad al cambiar de profesión o cargo. Cualquier interlocutor elegible comparte la agenda, el trato personal y la consulta de propuestas y compromisos. Su responsabilidad individual o institucional determina las actuaciones disponibles.
+
+## Alcance operativo
+
+Una **propuesta** contiene las condiciones de una parte. La **negociación** es el intercambio de propuestas. El **acuerdo** fija los términos aceptados. Un **compromiso** es una obligación futura y verificable. Los nombramientos y el apoyo público se formalizan con el motor ordinario. Las obligaciones verificables pasan al registro único de Presidencia.
+
+| Actuación | Qué se configura | Resultado efectivo |
+| --- | --- | --- |
+| Ofrecer nombramiento | Cartera, Jefatura de Gabinete o vacante de personal disponible. Las vacantes empresariales usan el acceso contextual existente. | Relevo al aceptar, con la identidad y los datos de ambos titulares intactos. Se aplican las incompatibilidades, sucesiones y consecuencias ordinarias. |
+| Ofrecer compromiso presupuestario | Asunto pertinente de Interior o Justicia y nivel objetivo de la partida. Se ofrecen refuerzos de 5, 10 o 15 niveles que respeten el máximo del servicio. | Se abre la obligación en Presidencia. Un cierre mensual acredita la asignación y el pago. La decisión presupuestaria se toma en la cartera competente. |
+| Ofrecer compromiso legislativo | Expediente en trámite relacionado con un asunto del interlocutor. | La aprobación por el procedimiento vigente acredita la condición. El compromiso conserva su fecha y plazo. |
+| Solicitar respaldo legislativo | Expediente y respaldo ordinario o negociación del texto cuando la medida lo admite. | Se registra la posición del interlocutor. La moderación, cuando procede, usa el cambio ordinario del expediente. El pleno conserva la votación efectiva. |
+| Solicitar apoyo público | Asunto sobre el que el representante puede pronunciarse. | Declaración y repercusión programada por los canales ordinarios. |
+| Motivos ideológicos | Se añade una vez cuando cada persona está vinculada a un partido identificable. | Refuerza la defensa de una condición en función de la distancia de los partidos. |
+
+La etapa admite una actuación verificable por propuesta y permite añadir un argumento complementario. Una columna vacía representa ausencia de contraprestación. Las ofertas de los NPC que ya nacen de la interlocución ordinaria se abren en el mismo editor desde **Compromisos** o **Propuestas**. El jugador puede aceptar, rechazar o formular otra condición sobre el mismo asunto. Se conserva el identificador de la oferta original y la cadencia existente de iniciativas.
+
+## Reunión e interfaz
+
+**Conversación** reúne el trato personal y los asuntos que corresponden al cargo. **Propuestas** concentra oferta, solicitud y respuestas. **Compromisos** consulta el mismo registro que las fichas y **Estado → Presidencia → Compromisos**. El médico se abre desde **Entorno cercano** y mantiene sus consultas en la agenda personal y las acciones sociales comunes. Un cambio de cargo conserva su profesión e identidad y se cubre la responsabilidad anterior con la sucesión ordinaria.
+
+La cabecera mantiene el retrato y las pestañas. El editor presenta dos columnas, iconos por naturaleza de la actuación, una barra de disposición y cambios destacados en las contraofertas. Un relevo de titular requiere confirmar antes de enviar o aceptar los términos. La X cierra la ventana y permite volver a la reunión vigente. **Terminar reunión** cierra la cita y sus propuestas abiertas. Las reuniones extraordinarias o penitenciarias mantienen sus restricciones.
+
+## Persistencia y extensión
+
+`src/game/proposals.ts` coordina edición, validación, valoración y resolución. `src/game/proposals/catalog.ts` registra por familia el lado, los parámetros, la disponibilidad, los destinatarios, la presentación, las variaciones candidatas y la ejecución. El catálogo dirige cada operación a su motor responsable. `src/game/proposals/model.ts` guarda una negociación por cita en `civic.interlocution.negotiations`. Los compromisos viven en `civic.interlocution.commitments`, con `proposalId` para remontar al acuerdo.
+
+Cada sesión identifica al personaje del jugador y al interlocutor, con independencia de su cargo. El elemento identifica la entidad cuando actúa un representante. El acuerdo conserva responsable, beneficiario y condición aceptada. Cambios del titular, facciones reconocidas, materia legislativa, plazo o autoridad se revalidan antes de formalizar. Las partidas anteriores empiezan sin negociaciones nuevas y la migración descarta las filas decorativas del editor preliminar.
+
+El guardado conserva el borrador, el margen consumido, los términos de la contraoferta y los acuerdos. La limpieza común cierra negociaciones de citas que ya no están vigentes. Retiene intentos recientes durante 30 días y acuerdos inmediatos durante 90 días con revisión mensual. Las referencias a compromisos duran lo que dure el registro común. El juego valora propuestas bajo demanda.
+
+La validación de los términos completos y la ejecución por familia son los puntos de extensión para D-185 a D-188. La etapa 3 abarca obligaciones recíprocas, liquidez NPC, patrimonio entre personajes e intercambios indivisibles. Las etapas 4 y 5 abarcan la evaluación jurídica integral, el hecho verificable y sus posibles revelaciones. Gobernanza, favores, información reservada, inteligencia y oposición jugable conservan sus propios diseños. Las futuras propuestas de gobernanza representan apoyo y preservan la titularidad de los escaños y la investidura constitucional. [Diseño por etapas](patrimonio-y-negociacion.md) · [Oposición](partido-oposicion-y-final.md) · [Liquidez NPC](revisiones/sistemas/patrimonio.md#rev-pat-003--liquidez-npc)
+
+## Calibración provisional
+
+La disposición inicial parte de 61 puntos internos. Se ajusta con 0,32 por punto de la relación alrededor de 50, el trato del interlocutor, los compromisos recientes y el estrés del jugador por encima de 30. El crédito por cumplimiento e incumplimiento está acotado entre −12 y +9. El margen inicial queda entre 25 y 96 y determina un máximo de 3, 5, 7 o 9 rondas. Cada envío consume 10, 16, 25 o 30 puntos según la distancia con la posición del interlocutor. La barra muestra margen para continuar y su tooltip explica el cálculo sin publicar porcentajes de aceptación ni atributos reservados.
+
+La aceptación reutiliza la valoración de reuniones o compromisos. Los cargos tienen en cuenta la responsabilidad previa, la afinidad con la cartera, la popularidad y la posición profesional actual. Para financiar un servicio, cada nivel de diferencia respecto a lo que pide la contraparte aporta 2,4 puntos internos con límites de −26 y +18. Motivos ideológicos añade hasta 9 puntos mediante una caída continua con la distancia en el eje existente de los partidos. El partido del jugador procede de su identidad y de su afiliación política.
+
+Una tirada por semilla, parte y asunto fija la incertidumbre de la negociación. Ajustar los términos cambia su valoración. La misma condición sustantiva no vuelve a evaluarse durante la recuperación de 30 días, aunque se añada o quite un argumento. El NPC examina un máximo de tres alternativas pertinentes de la misma familia y ofrece la menor concesión que cubra su margen. Una contraoferta exige al menos cinco puntos de mejora y una distancia de hasta ocho puntos respecto a su posición de reserva. Revisar la distribución de rechazos y contraofertas a partir de partidas y perfiles variados antes de ajustar esos parámetros.
+
+## Comprobaciones
+
+`src/game/proposals.test.ts` cubre sesiones y relojes, facultades, cambios de texto o de titular, recarga, repetición, contraofertas, disposiciones, ambos nombramientos, ideología y la aceptación de una oferta recibida. Debug prepara un borrador de resultado reproducible usando los mismos comandos en una audiencia ordinaria activa. `scripts/check-proposals.mjs` permite repetir ensayos con semillas y horizontes determinados y contrastarlos con una versión de referencia sin negociaciones en curso.
+
+Pasaron TypeScript, las 362 pruebas del proyecto y las compilaciones pública e interna. La acción de ensayo de Propuestas se incluye en la compilación interna. Vite conserva su aviso de tamaño para los bloques grandes.
+
+En Chromium, a 1920 × 1080 y 1366 × 768, se abrió al médico desde Entorno cercano y se comprobó el marco movible con pestañas fijas. El ofrecimiento de Sanidad se conservó al cambiar de pestaña, cerrar y reabrir la ficha y recargar la campaña. Hasta confirmar el envío se mantuvo el titular anterior. Se comprobó el relevo de Jefatura de Gabinete en una aceptación con semilla 42 y la continuidad del titular tras un rechazo con semilla 22.
+
+En otra cita, el ministro del Interior respondió con una contraoferta que elevó el refuerzo de Seguridad pública de +5 a +15 niveles sobre el 25 inicial. El borrador y el margen se conservaron al pedir explicaciones y recargar. El acuerdo apareció pendiente en Presidencia. Tras confirmar nivel 40 en Presupuestos, el cierre del 1 de febrero de 2027 lo marcó como cumplido por la asignación y el pago efectivos.
+
+### Ensayos de campaña
+
+Se compararon partidas sin negociación con la versión `07932ef` y se ejercitaron ofertas a lo largo de dos campañas. Cada corte de 5, 10 y 30 años comprobó serialización y siete días de avance ordinario y acelerado equivalentes. En la semilla 25 de control coincidieron PIB, tesorería, inflación, escaños, popularidad, salud, estrés y recuento de compromisos en los tres cortes. La diferencia del guardado frente a la referencia osciló entre −12 y +4 bytes.
+
+| Ensayo | Envíos / contraofertas / acuerdos acumulados | Negociaciones retenidas a 5 / 10 / 30 años | Guardado a 30 años | Mediana por día |
+| --- | ---: | ---: | ---: | ---: |
+| Control, semilla 25 en `07932ef` | 0 / 0 / 0 | 0 / 0 / 0 | 2.918.491 B | 14,30 ms |
+| Control, semilla 25 en etapa 2 | 0 / 0 / 0 | 0 / 0 / 0 | 2.918.495 B | 14,32 ms |
+| Propuestas, semilla 25 | 25 / 2 / 13 | 1 / 1 / 0 | 2.915.811 B | 13,27 ms |
+| Propuestas, semilla 731 | 12 / 1 / 9 | 2 / 0 / 0 | 2.934.119 B | 14,11 ms |
+
+Los tiempos se midieron mientras se ejecutaban otros ensayos y compilaciones. El tamaño total incluye los cambios que la gestión de partidas provoca en la simulación. La cobertura de liquidez patrimonial permanece registrada en REV-PAT-003 para la siguiente etapa.

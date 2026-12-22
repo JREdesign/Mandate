@@ -1306,7 +1306,8 @@ export default function App() {
           onAccept={id => setGameState(prev => acceptCounterOffer(prev, id))}
           onCancelMeeting={handleRemoveEvent}
           onDismiss={() => setGameState(prev => dismissContact(prev, audience.id))}
-          onClose={() => {
+          onClose={() => setAudienceId(null)}
+          onFinish={() => {
             setGameState(prev => {
               const appointment = activeAppointment(prev, audience.id);
               return appointment ? finishAppointment(prev, appointment.id) : prev;

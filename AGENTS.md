@@ -73,6 +73,7 @@ Al modificar la lógica, añade o actualiza las pruebas pertinentes. Comprueba l
 ## Patrimonio y negociación
 
 - Sigue el [diseño aprobado de patrimonio y negociación](docs/patrimonio-y-negociacion.md). La profundidad surge de combinar opciones, no de multiplicar controles o datos. Reutiliza el motor común de reuniones, relaciones y compromisos para nuevas negociaciones; no crees motores paralelos. Implementa por etapas autorizadas.
+- Toda personalidad elegible comparte Conversación, Propuestas y Compromisos. La especialidad amplía las opciones y el relevo conserva la identidad. Cada elemento de Propuestas identifica quién puede actuar y qué motor ejecuta y verifica sus términos. Preserva el borrador y la disposición de la cita sin duplicar registros ni revelar atributos reservados. [D-196](docs/decisiones.md#d-196) · [Catálogo](docs/propuestas-y-negociacion.md)
 - D-186: advertir antes de actuaciones ilegales con lenguaje sencillo. Todo acto de corrupción cometido aumenta la real; la percibida no tiene subida inmediata obligatoria. Separar hecho, ejecución, conocimiento y publicidad, sin duplicar movimientos ni consecuencias.
 
 - D-187 concreta D-186: una sola evaluación probabilística por hecho corrupto cometido, creciente con corrupción real acumulada, determinista y sin tercer indicador ni riesgo numérico visible. Consultar el diseño antes de implementar.

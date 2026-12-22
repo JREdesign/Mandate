@@ -45,7 +45,8 @@ Ejecuta `npm run clean` y `npm run build` para regenerar `dist/`. El comando de 
 - [Ministerio del Interior · funcionamiento y referencias](docs/interior.md) · [Diseño de seguridad e interlocución bidireccional](docs/interior-diseno.md)
 - [Iniciativa de los actores y demandas](docs/iniciativa-y-demandas.md)
 
-- [Patrimonio personal y motor común de negociación (diseño aprobado pendiente)](docs/patrimonio-y-negociacion.md)
+- [Patrimonio personal y diseño de negociación por etapas](docs/patrimonio-y-negociacion.md)
+- [Propuestas y negociación universal · Etapa 2](docs/propuestas-y-negociacion.md)
 
 - [Bienestar personal, personalidad y refinamiento de patrimonio](docs/bienestar-personal.md) — diseño aprobado pendiente D-189–195.
 

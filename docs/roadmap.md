@@ -162,9 +162,13 @@ Se incorpora el ajuste directo de popularidad con atenuación temporal y reconci
 
 Implementados el apoyo único por entidad, la disponibilidad de citas, las conversaciones con resultados variables, los compromisos de tres niveles, la consulta desde Presidencia y los avisos críticos compartidos. Las iniciativas sociales ordinarias se evalúan cada catorce días. Las comunicaciones de gabinete y ministerios mantienen sus propios disparadores. Pendientes las integraciones con gobiernos territoriales, diplomacia y organismos internacionales, las negociaciones avanzadas de movilizaciones y los acuerdos constitucionales. [Presidencia](presidencia-y-sociedad.md) · [Decisiones](decisiones.md#d-179)
 
-### Patrimonio implementado y negociación pendiente (D-183 a D-188)
+### Patrimonio y negociación por etapas (D-183 a D-188)
 
-La primera etapa incorpora patrimonio, sueldo, cinco niveles, mercado y mapa. La siguiente etapa aprobada abarca negociación común, obligaciones recíprocas, transferencias y evaluación legal. Los índices de corrupción permanecen pendientes conforme a D-186 a D-188. El manual del jugador pertenece a una fase posterior. [Patrimonio y negociación](patrimonio-y-negociacion.md)
+La primera etapa incorpora patrimonio, sueldo, cinco niveles, mercado y mapa. Las obligaciones recíprocas, las transferencias, la evaluación jurídica y los nuevos índices de corrupción mantienen sus etapas D-185 a D-188. El manual del jugador pertenece a una fase posterior. [Patrimonio y negociación](patrimonio-y-negociacion.md)
+
+### Etapa 2 — Propuestas y negociación universal (D-184 y D-196)
+
+Las reuniones ordinarias comparten conversación, propuestas y compromisos. El editor habilita nombramientos, motivos ideológicos, respaldo legislativo, apoyo público y compromisos verificables sobre expedientes y partidas pertinentes. Los acuerdos se ejecutan mediante las reglas de cada sistema y las obligaciones se comprueban en el registro de Presidencia. [Propuestas y negociación](propuestas-y-negociacion.md)
 
 ## Etapa 1B — bienestar, patrimonio y continuidad de interfaz
 

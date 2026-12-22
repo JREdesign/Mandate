@@ -4,6 +4,7 @@ import { estateActions } from './actions/estate';
 import { financeActions } from './actions/finance';
 import { judicialActions } from './actions/judicial';
 import { politicalActions } from './actions/politics';
+import { proposalActions } from './actions/proposals';
 import { societyActions } from './actions/society';
 import { territorialActions } from './actions/territory';
 import { wellbeingActions } from './actions/wellbeing';
@@ -12,7 +13,7 @@ import { unavailable, type DebugAction, type DebugContext, type DebugControls, t
 
 export const debugActions: readonly DebugAction[] = [
   ...judicialActions, ...financeActions, ...estateActions, ...wellbeingActions, ...economyActions, ...politicalActions, ...societyActions,
-  ...territorialActions, ...companyActions, calendarAction,
+  ...proposalActions, ...territorialActions, ...companyActions, calendarAction,
 ];
 
 export const debugFieldValue = (field: DebugField, values: DebugParams) => values[field.id] ?? field.initial ?? '';

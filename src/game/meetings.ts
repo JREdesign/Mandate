@@ -13,7 +13,7 @@ import { organizationById } from './organizations';
 import { companyIdFromPost } from './enterprises/queries';
 import { addNews, nationalNews } from './news';
 import { getMinistryTitle, MINISTRIES } from './ministries';
-import { appointmentIncompatibility, appointMinister, appointToVacancy, dismissContact } from './personnel';
+import { appointmentIncompatibility, canDismiss, CHIEF_OF_STAFF_POST, formalizeAppointment, postHolder } from './personnel';
 import { corruptionIndex, recordCorruption } from './integrity';
 import { explainTotal, policyPreference, relationshipExplanation } from './opinions';
 import { applyPersonalMovements, personalBalanceUSD } from './personalFinances';
@@ -147,11 +147,13 @@ export function meetingUnavailable(state: GameState, contact: PoliticalContact, 
     if (subject.postId) return appointmentIncompatibility(state, contact, subject.postId);
     if (!subject.portfolioId || !Object.hasOwn(state.civic.cabinet, subject.portfolioId)) return 'Elige la cartera que deseas ofrecerle.';
     if (state.civic.cabinet[subject.portfolioId] === contact.id) return 'Ya ocupa esta cartera.';
+    const holder = postHolder(state, `ministro-${subject.portfolioId}`);
+    if (holder && !canDismiss(state, holder)) return 'El titular no puede ser relevado en este momento.';
   }
 }
 
 export function meetingAssessment(state: GameState, contact: PoliticalContact, action: MeetingAction, subject: MeetingSubject = {}) {
-  const relation = relationshipExplanation(state, contact).value;
+  const relation = relationshipExplanation(state, contact, action === 'nombrar' ? { kind: 'person', id: contact.id } : undefined).value;
   if (action === 'afiliar') {
     const party = state.politics.parties.find(item => item.id === state.politics.playerPartyId)!;
     const fit = (Math.abs(contact.axis - party.axis) + Math.abs(contact.socialAxis - party.axis * 1.15)) / 2;
@@ -232,6 +234,16 @@ export function confirmFinanceMeeting(state: GameState, contactId: string, confi
 }
 
 export function holdMeeting(state: GameState, contactId: string, action: MeetingAction, subject: MeetingSubject = {}): GameState {
+  return resolveMeetingAction(state, contactId, action, subject);
+}
+
+/** Proposals resolve the negotiation once, then use the same validated meeting action and its consequences. */
+export function resolveMeetingProposal(state: GameState, contactId: string, action: 'nombrar' | 'pedir' | 'negociar',
+  subject: MeetingSubject, accepted: boolean): GameState {
+  return resolveMeetingAction(state, contactId, action, subject, accepted);
+}
+
+function resolveMeetingAction(state: GameState, contactId: string, action: MeetingAction, subject: MeetingSubject, decision?: boolean): GameState {
   if (isFinanceAction(action)) return state;
   const contact = state.civic.contacts.find(c => c.id === contactId);
   const appointment = activeAppointment(state, contactId);
@@ -241,8 +253,8 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
   const bill = matter && !isReformMatter(matter) ? matter : undefined;
   const socialAction = meetingSocialAction(action);
   const social = socialAction && !appointment.meeting?.custodyCaseId ? socialInteraction(state, contact, appointment.id, socialAction) : undefined;
-  const roll = randomDraw(state.civic.seed, `audiencia/${contact.id}/${state.currentDate}/${action}/${matter?.id ?? ''}`);
-  const success = social ? social.tone === 'favorable' : roll < meetingAssessment(state, contact, action, subject).value;
+  const success = decision ?? (social ? social.tone === 'favorable'
+    : randomDraw(state.civic.seed, `audiencia/${contact.id}/${state.currentDate}/${action}/${matter?.id ?? ''}`) < meetingAssessment(state, contact, action, subject).value);
   let civic = { ...state.civic, president: { ...state.civic.president }, organizations: { ...state.civic.organizations }, dossiers: { ...state.civic.dossiers } };
   let reply = '';
   let relationship = 0;
@@ -314,25 +326,21 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
       if (success) civic.contacts = civic.contacts.map(c => c.id === contactId ? { ...c, lastFamilyMeetingOn: state.currentDate,
         modifiers: c.modifiers.filter(m => m.id !== 'ausencia-familiar') } : c);
       break;
-    case 'nombrar':
+    case 'nombrar': {
       reply = success ? 'Acepto la responsabilidad. Tendremos que trabajar juntos.' : 'No acepto la cartera en estas condiciones.';
       relationship = success ? 12 : -1;
-      if (subject.postId) {
-        reply = success ? 'Acepto el puesto. Prepararé el traspaso de mis funciones.' : 'Prefiero continuar con mi actividad actual.';
-        if (success) civic = appointToVacancy({ ...state, civic }, contact.id, subject.postId);
-        break;
-      }
-      if (success && subject.portfolioId) {
-        const incumbent = civic.cabinet[subject.portfolioId];
-        if (incumbent) civic = dismissContact({ ...state, civic }, incumbent).civic;
-        civic = appointMinister(civic, state.politics, contact.id, subject.portfolioId, addDays(state.currentDate, 60));
-        if (contact.familyRole || contact.kind === 'asesor' || contact.formerAdvisor) {
+      if (subject.postId) reply = success ? 'Acepto el puesto. Prepararé el traspaso de mis funciones.' : 'Prefiero continuar con mi actividad actual.';
+      if (success) {
+        civic = formalizeAppointment(state, contact, subject.postId ?? `ministro-${subject.portfolioId}`);
+        if (civic === state.civic) return state;
+        if (subject.portfolioId && (contact.familyRole || contact.kind === 'asesor' || contact.formerAdvisor)) {
           civic = recordCorruption(civic, state.currentDate, `favoritismo-${contact.id}`, `Nombramiento del círculo personal · ${contact.name}`, contact.familyRole ? 18 : 12);
         }
         const replacement = contact.postId && civic.contacts.find(c => c.id !== contactId && c.postId === contact.postId);
         if (replacement) reply += ` ${replacement.name} ocupará mi puesto anterior.`;
       }
       break;
+    }
     case 'afiliar': {
       const party = state.politics.parties.find(item => item.id === state.politics.playerPartyId)!;
       reply = success ? `Acepto incorporarme a ${party.acronym}. Quiero trabajar por las prioridades que compartimos.`
@@ -359,7 +367,7 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
     }) };
   if (success && bill && action === 'negociar') next = recordBillDebate(next, civic.bills.find(b => b.id === bill.id)!, true);
   if (social && socialAction) next = recordSocialChange(next, appointment.id, socialAction, label, social);
-  if (relationship) next = setRelationshipModifier(next, relationshipOwner(state.civic, contact), modifierId,
+  if (relationship) next = setRelationshipModifier(next, action === 'nombrar' ? { kind: 'person', id: contactId } : relationshipOwner(state.civic, contact), modifierId,
     { id: modifierId, label, value: relationship, expiresOn: addDays(state.currentDate, duration) });
   if (action === 'sobornar') {
     // Keep the existing audience debit on the protagonist's only balance.
@@ -372,7 +380,7 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
   if (action === 'investigar') next = post(next, [{ kind: 'gasto', item: 'Investigación', ministry: 'interior',
     ref: 'expediente-' + contactId, amount: .002, milestone: true }]);
   if (success && reform) next = registerReformPledge(next, reform.id, contactId);
-  const id = `audiencia-${contactId}-${action}-${matter?.id ?? 'general'}-${state.currentDate}`;
+  const id = `audiencia-${contactId}-${action}-${matter?.id ?? subject.postId ?? subject.portfolioId ?? 'general'}-${state.currentDate}`;
   const references: NewsReference[] = contactReferences(contact);
   const organization = contact.kind === 'social' ? organizationById(state.civic, contact.affiliationId) : undefined;
   if (organization) references.push({ kind: 'organization', id: organization.id });
@@ -438,6 +446,11 @@ export function holdMeeting(state: GameState, contactId: string, action: Meeting
     });
   }
   if (action === 'nombrar' && success) {
+    if (subject.postId === CHIEF_OF_STAFF_POST) {
+      const title = 'Relevo en la Jefatura de Gabinete';
+      return announcePublicRepercussion(next, { id, kind: 'reunion', title, references,
+        coverage: { headline: title, summary: `${contact.name} asume la Jefatura de Gabinete de Presidencia.`, category: 'politica' } });
+    }
     const companyId = companyIdFromPost(subject.postId);
     const company = companyId ? next.enterprises?.companies[companyId] : undefined;
     if (company && next.civic.contacts.some(person => person.id === contactId && person.postId === subject.postId)) {

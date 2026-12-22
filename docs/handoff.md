@@ -124,6 +124,12 @@ Sobre `cfdb1b0`, D-158, D-171 y D-183 completan la primera etapa. La ficha perso
 
 El alcance funcional de esta etapa conecta HUD, ficha propia y Presidencia con el personaje; agenda con médico y propiedades; emergencias con interrupciones y el final existente; cuenta con un máximo de 30 movimientos dentro de 24 meses. [Fórmulas, ejemplos y límites](bienestar-personal.md#implementación-de-la-etapa-1b). No se implementan aquí negociación universal, inteligencia ni la detección patrimonial de corrupción.
 
+## Etapa 2 — Propuestas
+
+D-184 y D-196 conectan el editor común con los nombramientos, el respaldo legislativo, el apoyo público y los compromisos de Presidencia. Al retomar, consultar el [catálogo operativo y su calibración provisional](propuestas-y-negociacion.md). La etapa 3 continúa con D-185 y la liquidez de NPC. Las actuaciones de corrupción, su conocimiento público y los acuerdos de gobernanza pertenecen a los encargos correspondientes.
+
+La comprobación en el juego conserva el borrador y la contraoferta al reabrir y recargar, realiza nombramientos solo tras aceptar y confirma un compromiso presupuestario en el cierre de Interior. Cuatro recorridos llegaron a 30 años, incluidos los dos controles con y sin la etapa 2. [Resultados y reproducción](propuestas-y-negociacion.md#comprobaciones)
+
 
 ### Campañas de referencia de la etapa 1B
 

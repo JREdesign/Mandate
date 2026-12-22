@@ -1,6 +1,6 @@
 # Patrimonio personal y motor común de negociación
 
-Diseño aprobado por Jorge el 21 de diciembre de 2026. La primera etapa de patrimonio, sueldo y mercado aplica D-158, D-171 y D-183. Las etapas D-184 a D-188 mantienen su diseño aprobado y se implementarán por encargo. [Comprobaciones](#comprobaciones-de-la-primera-etapa)
+Diseño aprobado por Jorge el 21 de diciembre de 2026. La primera etapa de patrimonio, sueldo y mercado aplica D-158, D-171 y D-183. La etapa 2 aplica a D-184 el alcance de D-196. D-185 a D-188 conservan sus propios encargos. [Comprobaciones](#comprobaciones-de-la-primera-etapa) · [Propuestas operativas](propuestas-y-negociacion.md)
 
 ## 1. Filosofía
 
@@ -49,7 +49,7 @@ Inventario detallado del jugador; patrimonio agregado de NPC. Si un bien individ
 
 ## 6. Motor común de negociación
 
-Dentro de una reunión, distinguir conversación informal, negociación y compromisos. Mantener las conversaciones y sus efectos actuales; sustituir progresivamente las peticiones concretas por un editor común, no eliminar capacidades existentes. Dos columnas: «Tú ofreces» y «Tú solicitas» (lo que ofrece la contraparte). Añadir, configurar y retirar elementos en ambas partes; resumen comprensible antes de presentar. Permitir propuestas unilaterales legítimas (regalos, peticiones, compromisos), no exigir intercambio artificial. La interfaz debe sentirse como un juego, no un formulario contable.
+Dentro de una reunión, distinguir **Conversación**, **Propuestas** y **Compromisos**. Los efectos de la conversación y los compromisos se conservan en sus motores. El editor común usa las columnas «Tú ofreces» y «Él ofrece» o «Ella ofrece». Permite añadir, configurar y retirar elementos y presentar una propuesta unilateral. La etapa 2 habilita familias con ejecución efectiva y prepara la combinación recíproca de la etapa 3. [Catálogo](propuestas-y-negociacion.md#alcance-operativo)
 
 Registro extensible de tipos negociables con parámetros, autoridad, disponibilidad, valoración contextual, evaluación legal, ejecución y verificación. Identificadores de expedientes, leyes, votaciones, áreas presupuestarias, bienes y entidades existentes. No texto libre como sustituto de una acción verificable. Un mismo tipo funciona desde cualquier reunión compatible. El editor solo ofrece actuaciones realmente disponibles, explica restricciones y no revela atributos ocultos.
 
@@ -154,4 +154,4 @@ Pasaron TypeScript, las 336 pruebas automatizadas y las compilaciones pública e
 
 ## Etapa 1B: bienestar patrimonial sin anticipar negociación
 
-El beneficio de adquisición se aplica al ejecutar la compra, no al abrir una oferta. El inventario propio aporta comodidad agregada y la ficha del bien permite reservar su uso por la agenda. Los beneficios comparten saturación por familia y no cambian el mercado ni la contabilidad. Movimientos: máximo 30 dentro del límite de 24 meses, sin alterar saldos, inventario ni pendientes. [Fórmulas y ejemplos](bienestar-personal.md#implementación-de-la-etapa-1b). D-184 a D-188 continúan pendientes de sus respectivos motores.
+El beneficio de adquisición se aplica al ejecutar la compra, no al abrir una oferta. El inventario propio aporta comodidad agregada y la ficha del bien permite reservar su uso por la agenda. Los beneficios comparten saturación por familia y no cambian el mercado ni la contabilidad. Movimientos: máximo 30 dentro del límite de 24 meses, sin alterar saldos, inventario ni pendientes. [Fórmulas y ejemplos](bienestar-personal.md#implementación-de-la-etapa-1b) · [Alcance de D-184 en la etapa 2](propuestas-y-negociacion.md)

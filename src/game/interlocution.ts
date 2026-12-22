@@ -39,6 +39,7 @@ type ContactEvent = { date: string; topic: string; action: DialogueAction | 'ini
 export interface InterlocutionState {
   commitments: Commitment[];
   contacts: Record<string, ContactEvent[]>;
+  negotiations?: import('./proposals/model').Negotiation[];
 }
 const open = commitmentOpen;
 const validActor = (s: GameState, p: PoliticalContact) => isAvailableInterlocutor(s, p) && !p.foreignOffice && canExerciseExecutive(s);
@@ -90,7 +91,7 @@ function record(s: GameState, actorId: string, event?: ContactEvent, commitments
   const older = previous.contacts[actorId] ?? [];
   const contacts = event ? { ...previous.contacts, [actorId]: [...older.filter(row => row.action === 'iniciativa'),
     ...older.filter(row => row.action !== 'iniciativa').slice(-11), event] } : previous.contacts;
-  return { ...s, civic: { ...s.civic, interlocution: { contacts, commitments } } };
+  return { ...s, civic: { ...s.civic, interlocution: { ...previous, contacts, commitments } } };
 }
 
 function chance(s: GameState, p: PoliticalContact, t: DialogueTopic) {
@@ -103,6 +104,8 @@ function chance(s: GameState, p: PoliticalContact, t: DialogueTopic) {
   return { relevant, relation, reliability, affinity, willingness: clamp(29 + relevant * 24 + (relation - 50) * .36
     + p.competence * .12 + reliability + affinity * .29 + p.ambition * .08 - p.integrity * (affinity < -15 ? .17 : .04), 5, 90) };
 }
+
+export const dialogueProposalScore = (state: GameState, person: PoliticalContact, topic: DialogueTopic) => chance(state, person, topic).willingness;
 
 function statement(s: GameState, p: PoliticalContact, t: DialogueTopic, positive: boolean, sourceId: string, proposal = false) {
   if (!visibleVoice(s, p)) return s;
@@ -158,20 +161,51 @@ export function speakAbout(s: GameState, personId: string, topicId: string, acti
   }
   const key = [p.id, topic.id, action, s.currentDate].join('/');
   const accepted = randomDraw(s.civic.seed, key) < gate.willingness;
-  const ask = action === 'explicacion', offer = action === 'compromiso';
+  if (action === 'explicacion') return record(s, p.id, { date: s.currentDate, topic: topic.id, action, meetingId: meeting.id, reply: topic.summary });
+  return recordDialogueDecision(s, p, topic, action, meeting, accepted, key).state;
+}
+
+function recordDialogueDecision(s: GameState, p: PoliticalContact, topic: DialogueTopic, action: 'apoyo' | 'compromiso',
+  meeting: NonNullable<ReturnType<typeof activeAppointment>>, accepted: boolean, key: string, original?: Commitment, proposalId?: string) {
   const commitments = [...ledger(s).commitments];
   let acquired: Commitment | undefined;
-  if (offer) {
-    const commitment = createCommitment(s, p, topic, meeting.meeting!.visibility, accepted ? 'aceptado' : 'rechazado');
+  if (action === 'compromiso') {
+    const commitment = createCommitment(s, p, topic, original?.visibility ?? meeting.meeting!.visibility, accepted ? 'aceptado' : 'rechazado');
+    if (original) {
+      commitment.id = original.id;
+      commitment.date = original.date;
+      commitment.deadline = original.deadline;
+      commitment.actorId = original.actorId;
+      commitments.splice(commitments.indexOf(original), 1);
+    }
+    if (proposalId) commitment.proposalId = proposalId;
     if (accepted) acquired = commitment;
     commitments.unshift(accepted ? commitment : { ...commitment, resolvedOn: s.currentDate, result: 'El interlocutor rechazó la condición propuesta.' });
   }
-  let next = record(s, p.id, { date: s.currentDate, topic: topic.id, action, meetingId: meeting.id,
-    reply: ask ? topic.summary : offer ? accepted ? 'Acepto el compromiso. Lo revisaré cuando haya un resultado.' : 'La condición no me parece suficiente.'
-      : accepted ? 'Puedo explicar públicamente por qué considero útil esta actuación.' : 'Por el momento prefiero mantener mi posición pública.' }, commitments);
+  const reply = action === 'compromiso' ? accepted ? 'Acepto el compromiso. Lo revisaré cuando haya un resultado.' : 'La condición no me parece suficiente.'
+    : accepted ? 'Puedo explicar públicamente por qué considero útil esta actuación.' : 'Por el momento prefiero mantener mi posición pública.';
+  let next = record(s, p.id, { date: s.currentDate, topic: topic.id, action, meetingId: meeting.id, reply }, commitments);
   if (action === 'apoyo' && accepted) next = statement(next, p, topic, true, key);
   if (acquired) next = recordCommitmentAcceptance(next, acquired);
-  return next;
+  return { state: next, reply, commitmentId: acquired?.id };
+}
+
+export function activeCommitmentOffer(s: GameState, p: PoliticalContact, id: string) {
+  const row = contactCommitments(s, p.id).find(item => item.id === id && item.status === 'ofrecido' && item.deadline > s.currentDate);
+  const meeting = row && availableMeeting(s, p);
+  return meeting && !meeting.meeting?.extraordinary && !meeting.meeting?.custodyCaseId ? row : undefined;
+}
+
+/** Execute an agreed official statement or enroll the agreed condition in the ordinary commitment ledger. */
+export function confirmDialogueProposal(s: GameState, p: PoliticalContact, topic: DialogueTopic, action: 'apoyo' | 'compromiso',
+  proposalId: string, offerId?: string): { state: GameState; reply?: string; commitmentId?: string } {
+  const meeting = availableMeeting(s, p);
+  if (!meeting) return { state: s };
+  const original = offerId ? activeCommitmentOffer(s, p, offerId) : undefined;
+  if (offerId ? !original || action !== 'compromiso' || original.topic.id !== topic.id
+      || !canOfferCommitment(s, relationshipOwner(s.civic, p), topic.demand, offerId)
+    : !dialogueAvailable(s, p, topic, action)) return { state: s };
+  return recordDialogueDecision(s, p, topic, action, meeting, true, proposalId, original, proposalId);
 }
 
 export function answerCommitment(s: GameState, id: string, action: CommitmentAction): GameState {

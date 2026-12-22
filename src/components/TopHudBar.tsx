@@ -138,7 +138,7 @@ function DueAgendaNotice({ events, dateLabel, meeting, stoppedEarlyForEvent, onD
             {event.notes && <p className={event.id === meeting?.id ? 'mt-2 text-sm text-mandate-muted' : 'mt-0.5 text-[11px] leading-snug text-mandate-muted'}>{event.notes}</p>}
             {event.meeting && <button type="button"
               className="mt-5 min-h-11 cursor-pointer bg-mandate-light px-5 py-2 text-base font-semibold text-mandate-canvas hover:bg-mandate-accent"
-              onClick={() => onBeginAppointment(event.id)}>Iniciar reunión</button>}
+              onClick={() => onBeginAppointment(event.id)}>{event.status === 'active' ? 'Continuar reunión' : 'Iniciar reunión'}</button>}
           </li>
         ))}
       </ul>

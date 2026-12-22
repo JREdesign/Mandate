@@ -44,6 +44,7 @@ export interface Commitment {
   resolvedOn?: string;
   amendedFrom?: string;
   renegotiationAttempted?: boolean;
+  proposalId?: string;
 }
 
 export const minimumCommitmentPayment = (level: number) => Math.min(1, levelFactor(level));
