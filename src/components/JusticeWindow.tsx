@@ -129,8 +129,7 @@ export function JusticeWindow({ focusLawId, onFinanceAction, onScheduleMeeting, 
   }
   return <>
     <MinisterialWindow state={state} ministry="justicia" icon={<Scale size={23} />} institutionalPosts={JUSTICE_POSTS}
-      brief={{ assessment, indicators: tab === 'resumen'
-      ? <ul className="treasury-indicators interior-indicators">{judicialDigits(cut).map((metric, index) => {
+      brief={{ assessment, indicators: <ul className="treasury-indicators interior-indicators">{judicialDigits(cut).map((metric, index) => {
         const Icon = icons[index];
         return <li key={metric.key}><Icon size={20} aria-hidden="true" /><span>{metric.title}</span>
           <Explain title={metric.title} content={<span className="tooltip-copy">{displayPeriod}. {metric.explanation}</span>}>
@@ -138,7 +137,7 @@ export function JusticeWindow({ focusLawId, onFinanceAction, onScheduleMeeting, 
           </Explain>
           {metric.key === 'prisoners' && occupancy !== undefined ? <small>{quantity(occupancy)} % de {quantity(cut.places, 0)} plazas</small> : <small>{displayPeriod}</small>}
         </li>;
-      })}</ul> : undefined }} tabs={tabs} active={tab} onTab={show} scroll={scroll} tabsStart={tabsStart}
+      })}</ul> }} tabs={tabs} active={tab} onTab={show} scroll={scroll} tabsStart={tabsStart}
       onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => setAdviceOpen(true)}>
       {tab === 'resumen' && <>
         {advice.length > 0 && <section className="transport-section"><h3>Asuntos que requieren tu atención</h3>

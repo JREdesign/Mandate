@@ -1103,6 +1103,7 @@ export default function App() {
               setOpenWindow(null);
               setNewsOpen(false);
               setAgendaDraft(undefined);
+              setPersonalDraft(undefined);
               setCalendarOpen(true);
               handleDismissDueEvents();
             }}

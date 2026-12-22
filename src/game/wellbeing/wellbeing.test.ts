@@ -68,6 +68,16 @@ test('migra los niveles de Presidencia a la identidad y los conserva tras abando
   assert.deepEqual(snapshot(profile(restore(next))), snapshot(profile(next)));
 });
 
+test('una partida anterior a la Constitución conserva los niveles personales y la liquidez heredada', () => {
+  const base = start();
+  const previous = { ...base, constitution: undefined, personalFinances: undefined,
+    civic: { ...base.civic, version: 1, president: { ...base.civic.president, health: 69, stress: 53, wealth: .32 } } };
+  const migrated = restore(previous as unknown as GameState);
+  assert.equal(profile(migrated).health, 69);
+  assert.equal(profile(migrated).stress, 53);
+  assert.equal(estateTotals(migrated, migrated.constitution.playerPersonId).cashUSD, 320_000);
+});
+
 test('las derrotas y éxitos comparten el límite diario y la ambición modula sus dos direcciones', () => {
   const base = start();
   const modified = (ambition: number): GameState => ({ ...base, civic: { ...base.civic, contacts: base.civic.contacts.map(row =>

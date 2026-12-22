@@ -45,7 +45,8 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const { minister, title, office } = ministerIdentity(state, ministry);
   const management = ministryManagement(state.civic, ministry);
-  const tabLayout = { '--ministerial-tab-columns': Math.min(4, Math.max(1, tabs.length)) } as CSSProperties;
+  const tabLayout = { '--ministerial-tab-columns': Math.min(4, Math.max(1, tabs.length)),
+    '--ministerial-tab-rows': Math.max(1, Math.ceil(tabs.length / 4)) } as CSSProperties;
   const appointment = minister && state.agenda.find(event => event.meeting?.personId === minister.id
     && (event.status === 'active' || event.status === 'pending' || event.status === 'proposed' && isMeetingSlotOpen(state, event.date, event.meeting.slot)));
 
@@ -56,7 +57,7 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
         <h2 id={titleId}>{icon}{title}</h2>
         <button type="button" className="map-control portfolio-close" aria-label="Cerrar cartera ministerial" onClick={onClose} autoFocus><X size={19} aria-hidden="true" /></button>
       </header>
-      <div className="treasury-scroll" ref={scroll}>
+      <div className="treasury-scroll" ref={scroll} style={tabLayout}>
         {brief && <div className="treasury-brief">
           <section className="treasury-minister" aria-label={office}>
             {minister ? <>
@@ -100,7 +101,7 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
           {brief.indicators}
         </div>}
         <div className="treasury-tabs-start" ref={tabsStart} />
-        <nav className="treasury-tabs" style={tabLayout} aria-label={`Contenido de ${title.replace('Ministerio de ', '')}`}>
+        <nav className="treasury-tabs" aria-label={`Contenido de ${title.replace('Ministerio de ', '')}`}>
           {tabs.map(([id, label, Icon]) => <button key={id} type="button" aria-pressed={id === active} aria-controls={paneId}
             onClick={() => { if (id !== active) onTab(id); }}><Icon size={24} aria-hidden="true" />{label}</button>)}
         </nav>

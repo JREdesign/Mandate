@@ -79,7 +79,11 @@ La referencia de salud es 88 − 1,25 × máx(0, edad − 52), acotada a 28–88
 
 Eventos registrados de legislación, compromisos o transiciones políticas aportan presión o alivio, multiplicados por 0,65 + ambición/100 y con un único presupuesto absoluto diario de 10 puntos. En las audiencias existentes, el reparo al soborno o chantaje reduce su valoración en integridad × 0,08. Al registrar esas actuaciones, el estrés suma severidad × (1 + integridad/25), y la integridad baja 1,8 × severidad (1 para soborno; 0,85 para chantaje). Pasados 180 días sin esa conducta, la integridad recupera 0,35 al comenzar cada mes hasta su valor inicial. No cambia la autonomía NPC; la negociación universal y el descubrimiento por ostentación siguen pendientes.
 
+El rechazo ordinario parte de 1 punto más el 26 % de la pérdida de popularidad ya calculada. En una reforma constitucional rechazada parte de 2 puntos más ese mismo 26 %. La aprobación ordinaria alivia hasta 1,6 puntos según la intensidad de la medida si alcanza 0,2. Una reforma aprobada alivia 2,6 puntos. Si el partido del jugador queda primero en las elecciones, el personaje recibe 5 puntos de alivio. La derrota suma 6 puntos. Una censura fallida alivia 2 puntos y pasar a oposición tras perder la votación suma 7. Los compromisos de asignación aportan el 22 % de su efecto relacional. Cada una de esas cifras se aplica antes del factor de ambición y del tope diario.
+
 El primer aviso se activa en estrés ≥85 o salud ≤35; se rearma en estrés ≤72 o salud ≥45. Con estrés 100 y sin crisis abierta se hace una evaluación determinista por episodio. La pérdida de salud es 14 + 0,12 × (100 − salud); el riesgo simulado es mín(0,47; 0,035 + 0,34 × (1 − salud/100)² + 0,003 × máx(0, edad − 60)). Si se sobrevive aparece aviso crítico; el episodio se rearma tras bajar a estrés ≤65. Ejemplo: salud 80 y 65 años da pérdida 16,4 y riesgo 6,36 %; el resultado concreto depende de la semilla. Salud 0 termina directamente la campaña; no se sustituye ninguna de las causas judiciales.
+
+Si una ejecución judicial ya ha causado el fallecimiento, la ficha personal registra salud cero en el final de la sentencia y conserva su expediente asociado.
 
 ### Comprar, poseer y usar bienes
 
@@ -97,7 +101,7 @@ Para una compra efectiva, la parte del patrimonio es precio/máx(100.000 USD, pa
 | Consulta por estrés | 1 h, 2 h | 1,2 / 15 |
 | Tratamiento de salud | 2 h, 3 h | 14 / 5 |
 
-La unidad de ocio es la duración mínima de la categoría; la sanitaria son 120 minutos. Un descanso completo de 6 h sin saturación, medido solo sobre el efecto del uso, aporta +3,8 salud y −9 estrés si hay margen. El médico multiplica por 0,55 + 0,007 × competencia, y por necesidad: mín(1, (100 − salud)/42) o mín(1, estrés/65), respectivamente. Una consulta de 1 h con competencia 50, estrés ≥65 y salud ≤58, sin saturación, aporta unos +0,64 salud y −8,12 estrés, sin contar el paso diario. La atención urgente tras una crisis sobrevivida admite una eficacia mínima de 0,72 × intensidad durante los primeros 7 días posteriores, una vez por crisis, con el episodio abierto y si salud <75 o estrés ≥85. El reconocimiento no consume esa excepción.
+Una unidad de ocio equivale a la duración mínima de la categoría. Una unidad sanitaria son 120 minutos. Un descanso completo de 6 h sin saturación aporta +3,8 de salud y −9 de estrés si hay margen. El médico multiplica por 0,55 + 0,007 × competencia y por la necesidad de cada efecto, calculada como mín(1, (100 − salud)/42) o mín(1, estrés/65), respectivamente. Una consulta de 1 h con competencia 50, estrés ≥65 y salud ≤58, sin saturación, aporta aproximadamente +0,64 de salud y −7,97 de estrés antes del paso diario. La atención urgente admite una eficacia mínima de 0,72 × intensidad durante el día de la crisis y los 7 días siguientes. Se aplica una vez por episodio abierto si la salud está por debajo de 75 o el estrés llega a 85. El reconocimiento conserva esa excepción para un posible tratamiento.
 
 ### Saturación, agenda y retención
 

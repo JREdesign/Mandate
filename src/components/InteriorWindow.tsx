@@ -191,7 +191,7 @@ export function InteriorWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
   const workFocus = destination?.tab === 'construccion' ? { tab: 'construccion' as const, projectId: destination.projectId } : constructionFocus;
   return <>
     <MinisterialWindow state={state} ministry="interior" icon={renderMinistryIcon('interior', 'size-6')}
-      brief={{ assessment: overview.assessment, indicators: tab === 'resumen' ? <InteriorIndicators state={state} overview={overview} /> : undefined }}
+      brief={{ assessment: overview.assessment, indicators: <InteriorIndicators state={state} overview={overview} /> }}
       tabs={tabs} active={tab} onTab={show} scroll={scroll} tabsStart={tabsStart}
       onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => setAdviceOpen(true)}>
       {tab === 'resumen' && <>

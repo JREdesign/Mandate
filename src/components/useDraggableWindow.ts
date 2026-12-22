@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { useLayoutEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import './windowDragging.css';
 
 const EDGE = 8;
@@ -6,7 +6,6 @@ const controls = 'button, a, input, select, textarea, summary, [contenteditable=
 
 export function useDraggableWindow<T extends HTMLElement>(visible = true) {
   const windowRef = useRef<T>(null);
-  const offset = useRef({ x: 0, y: 0 });
   const position = useRef<{ x: number; y: number }>(null);
   const drag = useRef<{ id: number; x: number; y: number; left: number; top: number }>(null);
 
@@ -14,8 +13,10 @@ export function useDraggableWindow<T extends HTMLElement>(visible = true) {
     const node = windowRef.current;
     if (!node) return;
     const rect = node.getBoundingClientRect();
-    const originX = rect.left - offset.current.x;
-    const originY = rect.top - offset.current.y;
+    const [offsetX, offsetY] = node.classList.contains('game-window-moved')
+      ? getComputedStyle(node).translate.split(' ').map(Number.parseFloat) : [];
+    const originX = rect.left - (offsetX || 0);
+    const originY = rect.top - (offsetY || 0);
     position.current = { x, y };
     const clamp = (value: number, size: number, limit: number) =>
       Math.max(EDGE, Math.min(value, limit - size - EDGE));
@@ -23,13 +24,12 @@ export function useDraggableWindow<T extends HTMLElement>(visible = true) {
       x: clamp(x, rect.width, window.innerWidth) - originX,
       y: clamp(y, rect.height, window.innerHeight) - originY,
     };
-    offset.current = next;
     node.style.setProperty('--window-offset-x', next.x + 'px');
     node.style.setProperty('--window-offset-y', next.y + 'px');
     node.classList.add('game-window-moved');
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     drag.current = null;
     const node = windowRef.current;
     if (!node) return;

@@ -15,5 +15,7 @@ export function endCampaign(state: GameState, cause: CampaignEnd['cause'], perso
     ? { ...identity, cause, caseId: caseId! } : { ...identity, cause };
   const agenda = state.agenda.map(event => event.personalActivity && (event.status === 'active' || event.status === 'pending')
     ? { ...event, closedOn: state.currentDate, status: 'cancelled' as const } : event);
-  return { ...state, agenda, campaignEnd };
+  const civic = cause === 'ejecucion-judicial' ? { ...state.civic, contacts: state.civic.contacts.map(person =>
+    person.id === personId && person.wellbeing ? { ...person, wellbeing: { ...person.wellbeing, health: 0 } } : person) } : state.civic;
+  return { ...state, civic, agenda, campaignEnd };
 }

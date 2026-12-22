@@ -227,10 +227,10 @@ Pestaña especializada de Defensa, manteniendo cuatro pestañas por fila. Legisl
 
 En Noticias, comprueba los titulares por fecha y hora y abre las referencias hacia expediente, personalidad o empresa. La ficha de una noticia revelada distingue cuándo se conoció públicamente y, cuando consta, la fecha o periodo original. Las reacciones muestran el efecto aplicado, no una estimación previa; si un límite del indicador lo recorta se identifica la limitación. El desglose de popularidad permite consultar el efecto inicial y la huella que siga vigente.
 
-## Estabilidad de ventanas y HUD personal — diseño pendiente
+## Estabilidad de ventanas y HUD personal
 
-D-189 exige continuidad de tamaño y posición entre secciones de una misma ventana, desplazamiento interno y adaptación a escritorio sin rigidez universal. D-190 incorpora bajo popularidad Salud (barra verde, corazón, porcentaje) y Estrés (barra naranja, cerebro, porcentaje), con tooltip explicativo y cifras coherentes en ficha propia y Presidencia. [Especificación](bienestar-personal.md#3-d-190--información-personal-y-hud). No implica rediseño artístico. El menú de capas se reorganizará en fase futura.
+D-189 mantiene la anchura, la altura y la posición del marco entre secciones. El contenido se desplaza dentro y el marco se ajusta al escritorio. Cada ventana conserva sus propias dimensiones. En Presidencia y en una reunión, las pestañas siguen accesibles al desplazar la ficha. Hacienda, Transporte, Interior y Justicia conservan la cabecera y los indicadores de la cartera al cambiar de pestaña. [Especificación](bienestar-personal.md#2-d-189--ventanas-estables)
 
 ## Etapa 1B: bienestar y estabilidad de ventanas
 
-Bajo popularidad, Salud se distingue por corazón y barra verde, y Estrés por cerebro y barra naranja. Los porcentajes y tooltips no dependen solo del color; muestran factores actuales y cambio estimado sin revelar probabilidades internas. Ficha propia, Presidencia y HUD comparten lecturas. El marco de las ventanas y su posición se mantienen al navegar; el contenido puede desplazarse dentro y el marco se ajusta al espacio disponible. Las actividades de ocio y médico se reservan en la agenda. Las cuentas muestran los movimientos retenidos, no un historial vital completo.
+Bajo Popularidad, Salud se distingue por corazón y barra verde, y Estrés por cerebro y barra naranja. Los porcentajes y tooltips muestran factores actuales y el cambio estimado. Ficha propia, Presidencia y HUD comparten lecturas. Las actividades de ocio y las consultas médicas se reservan en la agenda. La cuenta muestra los últimos 30 movimientos efectivos dentro del periodo contable de 24 meses. [Bienestar y retención](bienestar-personal.md#implementación-de-la-etapa-1b)

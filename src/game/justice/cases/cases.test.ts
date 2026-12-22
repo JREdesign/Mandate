@@ -300,6 +300,9 @@ test('capital eligibility, waiting period, public petition, legal review and exe
   assert.equal(commuted.campaignEnd?.cause, 'prision-judicial');
   const ended = walk(petition, next => !!next.campaignEnd);
   assert.equal(ended.campaignEnd?.cause, 'ejecucion-judicial');
+  const deceased = ended.civic.contacts.find(person => person.id === ended.constitution.playerPersonId);
+  assert.equal(deceased?.deceased, true);
+  assert.equal(deceased?.wellbeing?.health, 0);
   assert.ok(person(ended, initial.constitution.playerPersonId).deceased);
   assert.equal(first(ended).executedOn, first(petition).executionDue);
 });

@@ -145,6 +145,8 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
       {isPlayer && <nav className="personal-tabs" aria-label="Ficha personal">
         {PERSONAL_TABS.map(tab => <button key={tab} type="button" aria-pressed={tab === personalTab} onClick={() => setPersonalTab(tab)}>{tab}</button>)}
       </nav>}
+      {active && <nav className="audience-topics" aria-label="Asunto de la conversación">{([['conversation', 'Conversación'], ['interlocucion', subjectsLabel], ['financing', 'Financiación'], ['legislation', 'Política'], ['reserved', 'Reservado'], ['government', 'Gobierno']] as const).filter(([id]) => id === 'interlocucion' ? contextual : actions[id].length).map(([id, label]) =>
+        <button type="button" key={id} aria-pressed={currentTopic === id} onClick={() => setTopic(id)}>{label}</button>)}</nav>}
     <div className="audience-body game-window-scroll atlas-scroll" key={isPlayer ? personalTab : active ? currentTopic : 'perfil'}>
       {isPlayer && personalTab === 'Resumen' && <dl className="audience-facts personal-condition" aria-label="Bienestar y personalidad">
         <WellbeingReadings state={state} /><PlayerTraits person={contact} />
@@ -207,8 +209,6 @@ export function PoliticalAudience({ state, contact, onAction, onFinanceConfirm, 
         </div>}
       </section>}
       {active && <>
-      <nav className="audience-topics" aria-label="Asunto de la conversación">{([['conversation', 'Conversación'], ['interlocucion', subjectsLabel], ['financing', 'Financiación'], ['legislation', 'Política'], ['reserved', 'Reservado'], ['government', 'Gobierno']] as const).filter(([id]) => id === 'interlocucion' ? contextual : actions[id].length).map(([id, label]) =>
-        <button type="button" key={id} aria-pressed={currentTopic === id} onClick={() => setTopic(id)}>{label}</button>)}</nav>
       {(currentTopic === 'legislation' || currentTopic === 'reserved' && actions.reserved.includes('sobornar')) && <label className="measure-field">Proyecto que deseas tratar<select className="civic-select" aria-label="Proyecto para negociar" value={subject.billId ?? ''} onChange={e => setBillId(e.target.value)}>
         {!matters.length && <option value="">Sin proyectos en tramitación</option>}{matters.map(matter => <option key={matter.id} value={matter.id}>{matterTitle(matter)}</option>)}</select></label>}
       {currentTopic === 'government' && <label className="measure-field">Puesto que deseas ofrecer<select aria-label="Puesto gubernamental" className="civic-select" value={assignment} onChange={e => { setAssignment(e.target.value); setConfirmReplacement(false); }}>

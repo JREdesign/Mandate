@@ -59,8 +59,7 @@ export function TreasuryWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
   }, [view, reportId, creditorsId]);
 
   function showTab(next: View) {
-    if (scroll.current && next.tab === 'financiacion') scroll.current.scrollTop = 0;
-    else if (scroll.current && tabsStart.current && scroll.current.scrollTop > tabsStart.current.offsetTop) {
+    if (scroll.current && tabsStart.current && scroll.current.scrollTop > tabsStart.current.offsetTop) {
       scroll.current.scrollTop = tabsStart.current.offsetTop;
     }
     setView(next);
@@ -84,7 +83,7 @@ export function TreasuryWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
   }
 
   return <><MinisterialWindow state={state} ministry="hacienda" icon={<Landmark size={26} aria-hidden="true" />}
-    brief={view.tab === 'financiacion' ? undefined : { assessment: overview.assessment, indicators: <TreasuryIndicators overview={overview} date={currentDate} /> }}
+    brief={{ assessment: overview.assessment, indicators: <TreasuryIndicators overview={overview} date={currentDate} /> }}
     tabs={tabs} active={view.tab} onTab={tab => showTab({ tab })} scroll={scroll} tabsStart={tabsStart}
     onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => setAdviceOpen(true)}>
           {view.tab === 'resumen' && <>

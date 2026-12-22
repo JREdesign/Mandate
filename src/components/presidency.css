@@ -5,6 +5,13 @@
 }
 .entity-link:hover, .entity-link:focus-visible { color: #f0c67a; }
 
+.presidency > .audience-topics {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: var(--color-mandate-panel);
+}
+
 .affiliation-logo {
   position: relative;
   display: inline-grid;

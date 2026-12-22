@@ -7,10 +7,11 @@ import { organizationMemberships } from './affiliations';
 import { migrateOffices } from './personnel';
 import type { CivicState, GameState, PendingBill, PoliticalContact, PoliticalSystemState } from './types';
 
-type OlderCivic = Partial<Omit<CivicState, 'version' | 'contacts'>> & {
+type OlderCivic = Partial<Omit<CivicState, 'version' | 'contacts' | 'president'>> & {
   version?: number;
   pending?: PendingBill | null;
   contacts?: Partial<PoliticalContact>[];
+  president?: CivicState['president'] & { health?: number; stress?: number; wealth?: number };
 };
 
 const LEGACY_PORTFOLIOS = [
@@ -91,8 +92,10 @@ function migrateOfficesAndLaws(state: GameState): CivicState {
     return previous ? { ...c, ...previous, nameParts: previous.nameParts, modifiers: previous.modifiers ?? [], interactions: previous.interactions ?? [] } : c;
   });
   const enacted = Object.fromEntries(Object.values(old.enacted ?? {}).filter(text => Object.hasOwn(LAW_BY_ID, text.lawId)).map(text => [LAW_BY_ID[text.lawId].policyId, text]));
+  const { health, stress, wealth } = old.president ?? {};
+  const president = { ...fresh.president, health, stress, wealth };
   const migrated = upgradeCabinet({
-    ...fresh, contacts, enacted, billNumber: old.billNumber ?? 0,
+    ...fresh, contacts, enacted, president, billNumber: old.billNumber ?? 0,
     attention: { ...fresh.attention, ...old.attention },
     bills: (old.bills ?? (old.pending ? [old.pending] : [])).filter(b => Object.hasOwn(LAW_BY_ID, b.lawId)),
     history: (old.history ?? []).filter(b => Object.hasOwn(LAW_BY_ID, b.lawId)),
