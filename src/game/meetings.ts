@@ -39,6 +39,9 @@ export interface MeetingSubject {
   portfolioId?: string;
   postId?: string;
 }
+const agreedMeetingActions = ['nombrar', 'pedir', 'negociar', 'afiliar', 'calmar'] as const;
+export type AgreedMeetingAction = typeof agreedMeetingActions[number];
+const agreedActionSet = new Set<MeetingAction>(agreedMeetingActions);
 
 export const MEETING_ACTIONS: Record<MeetingAction, { title: string; description: string }> = {
   ...financeMeetingActions,
@@ -202,8 +205,9 @@ export function meetingAssessment(state: GameState, contact: PoliticalContact, a
   return explainTotal(rows, 3, 97);
 }
 
-function recordInteraction(person: PoliticalContact, entry: MeetingEntry): PoliticalContact {
-  return { ...person, interactions: [...person.interactions, entry], lastMeeting: { date: entry.date, reply: entry.reply } };
+function recordInteraction(person: PoliticalContact, entry: MeetingEntry, conversation = true): PoliticalContact {
+  return { ...person, interactions: [...person.interactions, entry],
+    ...(conversation && { lastMeeting: { date: entry.date, reply: entry.reply, meetingId: entry.meetingId, action: entry.action } }) };
 }
 
 export function confirmFinanceMeeting(state: GameState, contactId: string, confirmation: FinanceConfirmation): { state: GameState; error?: string } {
@@ -234,11 +238,12 @@ export function confirmFinanceMeeting(state: GameState, contactId: string, confi
 }
 
 export function holdMeeting(state: GameState, contactId: string, action: MeetingAction, subject: MeetingSubject = {}): GameState {
+  if (agreedActionSet.has(action)) return state;
   return resolveMeetingAction(state, contactId, action, subject);
 }
 
 /** Proposals resolve the negotiation once, then use the same validated meeting action and its consequences. */
-export function resolveMeetingProposal(state: GameState, contactId: string, action: 'nombrar' | 'pedir' | 'negociar',
+export function resolveMeetingProposal(state: GameState, contactId: string, action: AgreedMeetingAction,
   subject: MeetingSubject, accepted: boolean): GameState {
   return resolveMeetingAction(state, contactId, action, subject, accepted);
 }
@@ -359,7 +364,7 @@ function resolveMeetingAction(state: GameState, contactId: string, action: Meeti
   }
   const modifierId = action === 'condecorar' ? 'medalla' : `audiencia-${action}`;
   civic.contacts = civic.contacts.map(c => c.id === contactId ? recordInteraction(c,
-    { date: state.currentDate, action, reply, success, billId: matter?.id, meetingId: appointment.id, socialChange: social?.points }) : c);
+    { date: state.currentDate, action, reply, success, billId: matter?.id, meetingId: appointment.id, socialChange: social?.points }, decision === undefined) : c);
   let next: GameState = { ...state, civic, nations: { ...state.nations, [nextNation.id]: nextNation },
     agenda: state.agenda.map(e => {
       const amended = civic.bills.find(b => b.id === e.linkedEntityId);

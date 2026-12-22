@@ -98,9 +98,7 @@
   color: var(--color-mandate-accent);
 }
 .vacant-portrait:is(:hover, :focus-visible) .vacant-portrait-plus { background: var(--color-mandate-accent); color: #122335; }
-.staff-dismiss { margin: .75rem 0; padding: .7rem; border: 1px solid #6c4147; background: #261b24; }
-.staff-dismiss .civic-primary, .inbox-invitation .civic-primary { margin-right: .55rem; }
-.staff-dismiss p { margin-bottom: .45rem; }
+.inbox-invitation .civic-primary { margin-right: .55rem; }
 .appointment-form { margin-top: 1rem; padding: .75rem; border: 1px solid var(--line); background: #122335; }
 .appointment-form h3 { margin-bottom: .45rem; font-weight: 650; }
 .appointment-form p { margin: .4rem 0; }

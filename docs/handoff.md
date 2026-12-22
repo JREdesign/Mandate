@@ -128,6 +128,10 @@ El alcance funcional de esta etapa conecta HUD, ficha propia y Presidencia con e
 
 D-184 y D-196 conectan el editor común con los nombramientos, el respaldo legislativo, el apoyo público y los compromisos de Presidencia. Al retomar, consultar el [catálogo operativo y su calibración provisional](propuestas-y-negociacion.md). La etapa 3 continúa con D-185 y la liquidez de NPC. Las actuaciones de corrupción, su conocimiento público y los acuerdos de gobernanza pertenecen a los encargos correspondientes.
 
+## Etapa 2B — Personalidades y reuniones
+
+D-197 separa la ficha universal de la conversación y abre la primera por el retrato. Rasgos conocidos, mandatos, compromisos y casos judiciales se consultan en sus fuentes originales. Propuestas valida por facultad y ejecución, y concentra la afiliación, la desconvocatoria y la ampliación de plazos. Los expedientes y la agenda siguen sus cauces vigentes. [Especificación y auditoría](personalidades.md)
+
 La comprobación en el juego conserva el borrador y la contraoferta al reabrir y recargar, realiza nombramientos solo tras aceptar y confirma un compromiso presupuestario en el cierre de Interior. Cuatro recorridos llegaron a 30 años, incluidos los dos controles con y sin la etapa 2. [Resultados y reproducción](propuestas-y-negociacion.md#comprobaciones)
 
 

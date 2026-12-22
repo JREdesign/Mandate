@@ -15,9 +15,7 @@
 .wellbeing-meter strong, .wellbeing-value { font-variant-numeric: tabular-nums; }
 .wellbeing-track { display: block; grid-column: 1 / -1; height: 2px; background: var(--color-mandate-border); }
 .wellbeing-track span { display: block; height: 100%; background: var(--wellbeing-tone); }
-.wellbeing-value, .medical-appointments h3 { display: inline-flex; align-items: center; gap: .35rem; }
-.medical-appointments h3 svg { color: var(--color-mandate-accent); }
-.medical-appointments p { color: var(--color-mandate-muted); }
+.wellbeing-value { display: inline-flex; align-items: center; gap: .35rem; }
 .agenda-activity-status { margin-top: .2rem; color: var(--color-mandate-muted); }
 .agenda-current-activity { border-block: 1px solid var(--color-mandate-border); padding: .5rem 1rem; }
 .agenda-duration { display: flex; flex-wrap: wrap; gap: .3rem; padding: 0; }

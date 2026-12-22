@@ -1,0 +1,244 @@
+.personality-window {
+  --game-window-height: 40.5rem;
+  --game-window-inset: 5rem;
+  --personality-panel: var(--color-mandate-panel);
+  --personality-surface: var(--color-mandate-surface);
+  --personality-edge: var(--color-mandate-border);
+  --personality-accent: var(--color-mandate-accent);
+  --personality-bright: var(--color-mandate-light);
+  --personality-muted: var(--color-mandate-muted);
+  width: min(810px, calc(100vw - 3rem));
+  max-width: none;
+  margin: auto;
+  padding: 0;
+  color: var(--color-mandate-text);
+  background: var(--personality-panel);
+  border: 1px solid var(--personality-edge);
+  border-top: 2px solid color-mix(in srgb, var(--personality-accent) 72%, var(--personality-edge));
+  border-radius: 4px;
+  box-shadow: 0 20px 70px #02070caa;
+}
+.personality-window::backdrop { background: #02081285; }
+.personality-window:has(~ .personality-window[open])::backdrop { background: #02081250; }
+.personality-window--meeting { --game-window-height: 38.5rem; width: min(745px, calc(100vw - 3rem)); }
+.personality-window--over-meeting {
+  inset-inline-start: clamp(0px, calc(100vw - 52rem), 23rem);
+  inset-block-start: 2rem;
+}
+.personality-window--over-meeting::backdrop { background: #02081248; }
+.personality-title {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .5rem 1rem;
+  border-bottom: 1px solid var(--personality-edge);
+  background: color-mix(in srgb, var(--personality-panel) 65%, var(--color-mandate-canvas));
+  color: var(--personality-accent);
+}
+.personality-title h2 { flex: 1; font-family: var(--font-display); font-size: .99rem; font-weight: 650; }
+.personality-title button { display: grid; width: 1.8rem; height: 1.8rem; place-items: center; }
+.personality-identity {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr) 126px;
+  align-items: start;
+  gap: 1.1rem;
+  padding: .95rem 1.1rem .85rem;
+  background: linear-gradient(110deg, var(--personality-surface), var(--personality-panel) 80%);
+}
+.personality-portrait {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border: 1px solid var(--personality-edge);
+  border-radius: 3px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--personality-surface) 70%, var(--color-mandate-canvas));
+}
+.personality-portrait .portrait-affiliations .affiliation-logo { width: 1.35rem; font-size: .47rem; }
+.personality-identity-text { min-width: 0; }
+.personality-identity h3 { margin: 0 0 .22rem; font: 650 1.65rem/1.12 var(--font-display); color: var(--personality-bright); }
+.personality-office { display: block; color: var(--personality-accent); font-size: .88rem; line-height: 1.35; }
+.personality-profession { display: block; color: var(--color-mandate-text); font-size: .79rem; }
+.personality-meta { margin: .28rem 0 .3rem; font-size: .76rem; color: var(--personality-muted); }
+.personality-meta:empty { display: none; }
+.personality-context { display: grid; gap: .19rem; font-size: .77rem; color: var(--color-mandate-text); }
+.personality-context > span { display: flex; align-items: center; gap: .4rem; overflow-wrap: anywhere; }
+.personality-context svg { color: var(--personality-accent); flex: 0 0 auto; }
+.personality-identity > .explain { align-self: center; }
+.personality-relation {
+  --personality-fill: var(--personality-accent);
+  display: grid;
+  justify-items: center;
+  gap: .34rem;
+  padding: .45rem .25rem;
+  text-align: center;
+  color: var(--personality-muted);
+  font-size: .73rem;
+  font-weight: 600;
+}
+.personality-relation[data-tone='positive'] { --personality-fill: #83b69a; }
+.personality-relation[data-tone='negative'] { --personality-fill: #da938b; }
+.personality-relation b { color: var(--personality-fill); font: 650 1.9rem/1.1 var(--font-mono); white-space: nowrap; }
+.personality-own-note { align-self: center; color: var(--personality-accent); font-size: .78rem; text-align: center; }
+.personality-meter { display: block; height: 6px; background: color-mix(in srgb, var(--personality-edge) 78%, var(--personality-panel)); border-radius: 3px; }
+.personality-meter > span { display: block; height: 100%; max-inline-size: 100%; border-radius: inherit; background: var(--personality-fill, var(--personality-accent)); }
+.personality-relation .personality-meter { width: 96px; }
+.personality-window--meeting .personality-identity { grid-template-columns: 71px minmax(0, 1fr) 126px; align-items: center; }
+.personality-window--meeting .personality-portrait { aspect-ratio: 6 / 7; }
+.personality-tabs {
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  padding-inline: 1rem;
+  border-block: 1px solid var(--personality-edge);
+  background: color-mix(in srgb, var(--personality-surface) 45%, var(--personality-panel));
+}
+.personality-tabs button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: .42rem;
+  min-height: 2.55rem;
+  padding: .35rem .55rem;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  font-size: .8rem;
+  color: var(--personality-muted);
+}
+.personality-tabs button:is(:hover, :focus-visible):not(:disabled) { color: var(--personality-bright); background: #e4be7c0c; }
+.personality-tabs button[aria-pressed='true'] { color: var(--personality-accent); border-color: var(--personality-accent); background: #e4be7c12; }
+.personality-scroll { padding: .9rem 1.15rem; scroll-padding-block: .8rem; font-size: .84rem; }
+.personality-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .55rem;
+  padding: .55rem 1.1rem;
+  border-top: 1px solid var(--personality-edge);
+  background: color-mix(in srgb, var(--personality-surface) 38%, var(--personality-panel));
+}
+.personality-footer-context { display: inline-flex; gap: .42rem; flex: 1; align-items: center; color: var(--personality-muted); font-size: .77rem; }
+.personality-footer-context svg { color: var(--personality-accent); }
+.personality-footer .civic-primary, .personality-window .civic-action { display: inline-flex; align-items: center; gap: .4rem; }
+.personality-window .civic-action {
+  min-height: 2rem;
+  padding: .24rem .55rem;
+  border: 1px solid var(--personality-edge);
+  border-radius: 3px;
+  color: var(--color-mandate-text);
+  background: color-mix(in srgb, var(--personality-surface) 38%, var(--personality-panel));
+  font-size: .77rem;
+  font-weight: 650;
+}
+.personality-window .civic-action:is(:hover, :focus-visible):not(:disabled),
+.personality-window .civic-action[aria-pressed='true'] {
+  border-color: var(--personality-accent);
+  color: var(--personality-accent);
+}
+.meeting-interventions { font-family: var(--font-mono); margin-inline-start: .45rem; }
+
+.personality-section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; margin-bottom: .35rem; }
+.personality-section-heading h4 { font: 650 1.05rem var(--font-display); color: var(--personality-bright); }
+.personality-section-heading > span { color: var(--personality-muted); font-size: .76rem; }
+.personality-stats, .personality-records, .personality-case-phases, .personality-career { list-style: none; margin: 0; padding: 0; }
+.personality-stat {
+  display: grid;
+  grid-template-columns: 1.15rem minmax(5.5rem, 8rem) minmax(0, 1fr) 5.3rem;
+  align-items: center;
+  gap: .7rem;
+  min-height: 2.25rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--personality-edge) 72%, transparent);
+}
+.personality-stat > svg, .personality-link > svg, .personality-career svg, .personality-case > svg, .personality-agreement > svg {
+  color: var(--personality-accent);
+  flex: 0 0 auto;
+}
+.personality-stat[data-visibility='hidden'] .personality-meter { background: color-mix(in srgb, var(--personality-edge) 46%, var(--personality-panel)); }
+.personality-stat > .explain { justify-self: end; }
+.personality-stat-value { color: var(--personality-bright); font: 650 .93rem var(--font-mono); white-space: nowrap; }
+.personality-stat-value small { color: var(--personality-muted); font-weight: 400; }
+.personality-hidden { display: inline-flex; align-items: center; gap: .25rem; color: var(--personality-muted); font-size: .76rem; }
+.personality-wellbeing { display: flex; flex-wrap: wrap; gap: .8rem 2rem; margin-bottom: .85rem; }
+.personality-wellbeing > div { display: flex; gap: .5rem; align-items: center; }
+.personality-wellbeing dt { color: var(--personality-muted); }
+.personality-empty { display: flex; align-items: center; gap: .6rem; padding: 1rem .2rem; color: var(--personality-muted); font-size: .85rem; }
+.personality-empty svg { color: var(--personality-accent); }
+.personality-link, .personality-case, .personality-agreement, .personality-career li {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  padding: .65rem .15rem;
+  border-bottom: 1px solid var(--personality-edge);
+}
+.personality-records :is(strong, small), .personality-career :is(strong, small) { display: block; }
+.personality-records strong, .personality-career strong { color: var(--color-mandate-text); }
+.personality-records small, .personality-career small, .personality-career .explain { color: var(--personality-muted); font-size: .75rem; }
+.personality-link > div, .personality-case > div:first-of-type, .personality-agreement > div:first-of-type, .personality-career li > div { flex: 1; min-width: 0; }
+.personality-link button, .personality-case button { flex-shrink: 0; }
+.personality-career li { position: relative; min-height: 3rem; padding-inline-start: .25rem; }
+.personality-career li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset: calc(50% + 13px) auto -12px 12px;
+  border-inline-start: 1px solid color-mix(in srgb, var(--personality-accent) 42%, transparent);
+}
+.personality-agreement-actions { display: flex; justify-content: end; gap: .4rem; }
+.personality-agreement-status { font-size: .75rem; white-space: nowrap; }
+.personality-agreement:is(.opinion-good, .opinion-bad) > svg { color: currentColor; }
+.personality-case-overview { display: grid; grid-template-columns: 1.5fr 1fr 1fr; margin: 0 0 .65rem; border-bottom: 1px solid var(--personality-edge); }
+.personality-case-overview > div { padding: .15rem .65rem .7rem; }
+.personality-case-overview > div + div { border-inline-start: 1px solid var(--personality-edge); }
+.personality-case-overview dt { font-size: .72rem; color: var(--personality-muted); }
+.personality-case-overview dd { color: var(--personality-bright); font: 650 1.12rem/1.5 var(--font-display); }
+.personality-filters { display: flex; gap: .35rem; }
+.personality-filters button[aria-pressed='true'] { color: var(--personality-accent); border-color: var(--personality-accent); }
+.personality-case-phases { display: flex; gap: .34rem; margin-top: .5rem; }
+.personality-case-phases li { flex: 1; border-top: 3px solid var(--personality-edge); padding-top: .2rem; color: var(--personality-muted); font-size: .68rem; }
+.personality-case-phases li[data-step='complete'] { border-color: #83b69a; }
+.personality-case-phases li[aria-current] { border-color: var(--personality-accent); color: var(--personality-bright); font-weight: 650; }
+.personality-case-result { text-align: right; }
+
+.meeting-conversation { display: grid; gap: .8rem; }
+.meeting-quote {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  min-height: 3.45rem;
+  margin: 0;
+  padding: .65rem .8rem;
+  border-left: 2px solid var(--personality-accent);
+  color: var(--personality-bright);
+  background: var(--personality-surface);
+  font: 500 .94rem/1.35 var(--font-display);
+}
+.meeting-quote svg { color: var(--personality-accent); flex-shrink: 0; }
+.meeting-actions-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+.meeting-actions-grid > .explain { display: block; }
+.meeting-action {
+  display: flex;
+  align-items: center;
+  gap: .58rem;
+  width: 100%;
+  min-height: 2.8rem;
+  padding: .46rem .58rem;
+  text-align: left;
+  color: var(--color-mandate-text);
+  border: 1px solid var(--personality-edge);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--personality-surface) 55%, var(--personality-panel));
+  font-size: .78rem;
+  font-weight: 650;
+}
+.meeting-action svg { color: var(--personality-accent); flex-shrink: 0; }
+.meeting-action:is(:hover, :focus-visible):not(:disabled) { border-color: var(--personality-accent); background: var(--personality-surface); }
+.personality-specialty { display: grid; gap: .45rem; padding-top: .65rem; border-top: 1px solid var(--personality-edge); }
+.personality-stats + .personality-specialty, .personality-scroll > section + .personality-specialty { margin-top: .85rem; }
+.personality-specialty h4 { display: flex; align-items: center; gap: .4rem; color: var(--personality-bright); font: 600 .95rem var(--font-display); }
+.personality-specialty h4 svg { color: var(--personality-accent); }
+.personality-specialty > div:not(.meeting-actions-grid), .meeting-reserved-options { display: flex; flex-wrap: wrap; gap: .4rem; }
+.meeting-reserved { padding-top: .6rem; border-top: 1px solid var(--personality-edge); }
+.meeting-reserved-body { display: grid; gap: .45rem; padding-top: .55rem; }
+.meeting-reserved-body small, .meeting-subject { color: var(--personality-muted); font-size: .76rem; }
+.meeting-subject { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.meeting-subject select { max-width: 100%; }

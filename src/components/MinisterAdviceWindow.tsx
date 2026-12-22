@@ -2,7 +2,7 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, CircleAlert, Lightbulb, Messa
 import { formatCalendarDateLong } from '../game/calendar';
 import type { MinisterAdvice } from '../game/finance/treasuryAdvice';
 import type { GameState, PoliticalContact } from '../game/types';
-import { ContactPortrait } from './ContactPortrait';
+import { PersonalityPortraitButton } from './ContactPortrait';
 import { TreasuryDialog } from './TreasuryDialog';
 
 export const adviceLabel = { problem: 'Problema', risk: 'Riesgo', opportunity: 'Oportunidad' } as const;
@@ -13,16 +13,16 @@ export function AdviceIcon({ item }: { item: Pick<MinisterAdvice<unknown>, 'dire
   return <Icon size={22} aria-hidden="true" />;
 }
 
-export function MinisterAdviceWindow<Target>({ state, title, minister, office, assessment, advice, returnLabel, onAction, onClose }: {
+export function MinisterAdviceWindow<Target>({ state, title, minister, office, assessment, advice, returnLabel, onAction, onClose, onProfile }: {
   state: GameState; title: string; minister?: PoliticalContact; office: string; assessment: string; advice: MinisterAdvice<Target>[];
-  returnLabel: string; onAction: (target: Target) => void; onClose: () => void;
+  returnLabel: string; onAction: (target: Target) => void; onClose: () => void; onProfile: (id: string) => void;
 }) {
   return <TreasuryDialog title={title} icon={MessageCircle} closeLabel="Cerrar consejo" onClose={onClose} footer={<>
     <button type="button" className="treasury-action" onClick={onClose}>{returnLabel}</button>
     <time dateTime={state.currentDate}>{formatCalendarDateLong(state.currentDate)}</time>
   </>}>
       <section className="minister-advice-identity">
-        {minister && <div className="portfolio-portrait minister-advice-portrait"><ContactPortrait person={minister} state={state} /></div>}
+        {minister && <PersonalityPortraitButton className="portfolio-portrait minister-advice-portrait" person={minister} state={state} onOpen={onProfile} />}
         <div>
           {minister && <><h3>{minister.name}</h3><span>{office}</span></>}
           {minister ? <blockquote>«{assessment}»</blockquote> : <p>{assessment}</p>}

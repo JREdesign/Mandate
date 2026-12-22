@@ -95,7 +95,7 @@ export function TransportWindow({ focusLawId, onFinanceAction, onScheduleMeeting
       </>}
     {tab === 'construccion' && constructionControls && <TransportWorks state={state} controls={constructionControls} focus={workFocus} />}
   </MinisterialWindow>
-    {adviceOpen && <MinisterAdviceWindow state={state} minister={minister} office={office} returnLabel="Volver a Transporte"
+    {adviceOpen && <MinisterAdviceWindow state={state} minister={minister} office={office} returnLabel="Volver a Transporte" onProfile={onMeet}
       title={minister ? `Consejo ${minister.gender === 'f' ? 'de la ministra' : 'del ministro'}` : 'Valoración de Transporte'}
       assessment={overview.assessment} advice={overview.advice} onClose={() => setAdviceOpen(false)} onAction={follow} />}
     {historyLawId && <LawHistoryWindow state={state} lawId={historyLawId} onClose={() => setHistoryLawId(undefined)} />}

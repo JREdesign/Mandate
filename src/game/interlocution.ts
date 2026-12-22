@@ -1,14 +1,18 @@
 import { activeAppointment, firstMeetingSlot, isAvailableInterlocutor } from './appointments';
+import { MAX_LEVEL, requestedFundingLevel } from './budgetLevels';
 import { addDays, daysBetween } from './calendar';
 import { contactRole } from './characters';
 import { LAW_BY_ID } from './civicData';
-import { canOfferCommitment, commitmentImportance, commitmentOpen, commitmentSubject, contactCommitments, createCommitment,
+import { canOfferCommitment, commitmentOpen, commitmentSubject, contactCommitments, createCommitment,
   interlocutionLedger as ledger, recordCommitmentAcceptance, settleCommitments, type Commitment, type CommitmentCondition } from './commitments';
 export { contactCommitments, minimumCommitmentPayment, type Commitment } from './commitments';
 import { canActPublicly, canExerciseExecutive } from './constitution/rules';
 import { interiorTopics } from './interior/interlocution';
+import { interiorLevel } from './interior/budget';
+import { INTERIOR_AREAS } from './interior/profile';
 import { justiceCompetence, justiceTopics } from './justice/interlocution';
-import { isJusticePost, type JusticeArea } from './justice/profile';
+import { justiceLevel } from './justice/budget';
+import { isJusticePost, JUSTICE_AREAS, type JusticeArea } from './justice/profile';
 import { getMinistryTitle, type MinistryId } from './ministries';
 import { addNews, nationalNews } from './news';
 import { organizationById } from './organizations';
@@ -32,7 +36,6 @@ export interface DialogueTopic {
   justiceArea?: JusticeArea;
 }
 export type DialogueAction = 'explicacion' | 'explicar' | 'apoyo' | 'compromiso';
-export type CommitmentAction = 'aceptar' | 'rechazar' | 'renegociar';
 export type InitiativeChannel = 'declaracion' | 'reunion' | 'mensaje';
 type ContactEvent = { date: string; topic: string; action: DialogueAction | 'iniciativa'; reply?: string;
   subject?: string; channel?: InitiativeChannel; meetingId?: string; socialChange?: number };
@@ -77,6 +80,34 @@ export function topicsForContact(s: GameState, p: PoliticalContact) {
   const context = activeAppointment(s, p.id)?.meeting?.extraordinary;
   return validActor(s, p) ? portfolioTopics(s).filter(topic => stake(s, p, topic) > .25 && (!context || context.topicId === topic.id))
     .sort((a, b) => b.priority - a.priority) : [];
+}
+
+/** A lawful and verifiable offer can be made even when it is a poor match for the recipient. */
+export function negotiableTopics(state: GameState, person: PoliticalContact) {
+  if (!validActor(state, person)) return [];
+  const existing = portfolioTopics(state);
+  const verified = new Set(existing.flatMap(topic => topic.demand?.kind === 'allocation' ? [commitmentSubject(topic.demand)] : []));
+  const topics = [...existing];
+  if (state.interior) for (const [area, title, , issue] of INTERIOR_AREAS) {
+    const baseline = interiorLevel(state, area);
+    if (baseline >= MAX_LEVEL || verified.has('interior/' + area)) continue;
+    const priority = state.civic.attention[issue];
+    topics.push({ id: 'presupuesto/interior/' + area, title, issue, priority, summary: title, ministryId: 'interior',
+      references: [{ kind: 'ministry', id: 'interior' }],
+      demand: { kind: 'allocation', ministryId: 'interior', area, baseline, threshold: requestedFundingLevel(baseline, priority),
+        label: 'Mantener la financiación acordada hasta un cierre efectivo.' } });
+  }
+  if (state.justice) for (const [area, title, , summary] of JUSTICE_AREAS) {
+    const baseline = justiceLevel(state, area);
+    if (baseline >= MAX_LEVEL || verified.has('justicia/' + area)) continue;
+    const issue = area === 'religion' ? 'religion' : 'justicia';
+    const priority = state.civic.attention[issue];
+    topics.push({ id: 'presupuesto/justicia/' + area, title, issue, priority, summary, ministryId: 'justicia', justiceArea: area,
+      references: [{ kind: 'ministry', id: 'justicia' }],
+      demand: { kind: 'allocation', ministryId: 'justicia', area, baseline, threshold: requestedFundingLevel(baseline, priority),
+        label: 'Mantener la financiación acordada hasta un cierre efectivo.' } });
+  }
+  return topics.sort((a, b) => b.priority - a.priority);
 }
 
 export const dialogueLog = (s: GameState, id: string) => ledger(s).contacts[id] ?? [];
@@ -137,7 +168,9 @@ function availableMeeting(s: GameState, p: PoliticalContact) {
 
 export function dialogueAvailable(s: GameState, p: PoliticalContact, topic: DialogueTopic, action: DialogueAction) {
   const meeting = availableMeeting(s, p);
-  if (!meeting || meeting.meeting!.extraordinary && (action !== 'explicacion' || meeting.meeting!.extraordinary.topicId !== topic.id)) return false;
+  if (!meeting || meeting.meeting!.custodyCaseId) return false;
+  const extraordinary = meeting.meeting!.extraordinary;
+  if (extraordinary ? action !== 'explicacion' || extraordinary.topicId !== topic.id : action === 'explicacion') return false;
   if (action === 'explicar') return !!topic.billId && !dialogueLog(s, p.id).some(event => event.meetingId === meeting.id && event.action === 'explicar');
   if (action === 'apoyo' && !visibleVoice(s, p) || action === 'compromiso' && !canOfferCommitment(s, relationshipOwner(s.civic, p), topic.demand)) return false;
   const days = action === 'explicacion' ? 1 : 45;
@@ -146,31 +179,32 @@ export function dialogueAvailable(s: GameState, p: PoliticalContact, topic: Dial
     && daysBetween(event.date, s.currentDate) < days);
 }
 
-export function speakAbout(s: GameState, personId: string, topicId: string, action: DialogueAction): GameState {
+export function speakAbout(s: GameState, personId: string, topicId: string, action: 'explicacion' | 'explicar'): GameState {
   const p = s.civic.contacts.find(person => person.id === personId);
   const topic = p && topicsForContact(s, p).find(row => row.id === topicId);
   if (!p || !topic || !dialogueAvailable(s, p, topic, action)) return s;
   const meeting = availableMeeting(s, p)!;
-  const gate = chance(s, p, topic);
+  let next = s;
+  let reply = topic.summary;
+  let socialChange: number | undefined;
   if (action === 'explicar') {
-    const social = socialInteraction(s, p, meeting.id, 'explicar', topic.issue, gate.affinity);
-    const reply = social.tone === 'favorable' ? 'Ahora entiendo mejor la medida y puedo explicar sus motivos.'
+    const social = socialInteraction(s, p, meeting.id, 'explicar', topic.issue, chance(s, p, topic).affinity);
+    reply = social.tone === 'favorable' ? 'Ahora entiendo mejor la medida y puedo explicar sus motivos.'
       : social.tone === 'desfavorable' ? 'Su explicación no resuelve nuestras objeciones.' : 'Entiendo sus motivos. Mantenemos nuestra posición por ahora.';
-    return record(recordSocialChange(s, meeting.id, 'explicar', 'Explicación · ' + topic.title, social), p.id,
-      { date: s.currentDate, topic: topic.id, action, meetingId: meeting.id, socialChange: social.points, reply });
+    socialChange = social.points;
+    next = recordSocialChange(s, meeting.id, 'explicar', 'Explicación · ' + topic.title, social);
   }
-  const key = [p.id, topic.id, action, s.currentDate].join('/');
-  const accepted = randomDraw(s.civic.seed, key) < gate.willingness;
-  if (action === 'explicacion') return record(s, p.id, { date: s.currentDate, topic: topic.id, action, meetingId: meeting.id, reply: topic.summary });
-  return recordDialogueDecision(s, p, topic, action, meeting, accepted, key).state;
+  const recorded = record(next, p.id, { date: s.currentDate, topic: topic.id, action, meetingId: meeting.id, socialChange, reply });
+  return { ...recorded, civic: { ...recorded.civic, contacts: recorded.civic.contacts.map(contact => contact.id === p.id
+    ? { ...contact, lastMeeting: { date: s.currentDate, meetingId: meeting.id, action, reply } } : contact) } };
 }
 
 function recordDialogueDecision(s: GameState, p: PoliticalContact, topic: DialogueTopic, action: 'apoyo' | 'compromiso',
-  meeting: NonNullable<ReturnType<typeof activeAppointment>>, accepted: boolean, key: string, original?: Commitment, proposalId?: string) {
+  meeting: NonNullable<ReturnType<typeof activeAppointment>>, proposalId: string, original?: Commitment) {
   const commitments = [...ledger(s).commitments];
   let acquired: Commitment | undefined;
   if (action === 'compromiso') {
-    const commitment = createCommitment(s, p, topic, original?.visibility ?? meeting.meeting!.visibility, accepted ? 'aceptado' : 'rechazado');
+    const commitment = createCommitment(s, p, topic, original?.visibility ?? meeting.meeting!.visibility, 'aceptado');
     if (original) {
       commitment.id = original.id;
       commitment.date = original.date;
@@ -178,14 +212,14 @@ function recordDialogueDecision(s: GameState, p: PoliticalContact, topic: Dialog
       commitment.actorId = original.actorId;
       commitments.splice(commitments.indexOf(original), 1);
     }
-    if (proposalId) commitment.proposalId = proposalId;
-    if (accepted) acquired = commitment;
-    commitments.unshift(accepted ? commitment : { ...commitment, resolvedOn: s.currentDate, result: 'El interlocutor rechazó la condición propuesta.' });
+    commitment.proposalId = proposalId;
+    acquired = commitment;
+    commitments.unshift(commitment);
   }
-  const reply = action === 'compromiso' ? accepted ? 'Acepto el compromiso. Lo revisaré cuando haya un resultado.' : 'La condición no me parece suficiente.'
-    : accepted ? 'Puedo explicar públicamente por qué considero útil esta actuación.' : 'Por el momento prefiero mantener mi posición pública.';
+  const reply = action === 'compromiso' ? 'Acepto el compromiso. Lo revisaré cuando haya un resultado.'
+    : 'Puedo explicar públicamente por qué considero útil esta actuación.';
   let next = record(s, p.id, { date: s.currentDate, topic: topic.id, action, meetingId: meeting.id, reply }, commitments);
-  if (action === 'apoyo' && accepted) next = statement(next, p, topic, true, key);
+  if (action === 'apoyo') next = statement(next, p, topic, true, proposalId);
   if (acquired) next = recordCommitmentAcceptance(next, acquired);
   return { state: next, reply, commitmentId: acquired?.id };
 }
@@ -205,27 +239,33 @@ export function confirmDialogueProposal(s: GameState, p: PoliticalContact, topic
   if (offerId ? !original || action !== 'compromiso' || original.topic.id !== topic.id
       || !canOfferCommitment(s, relationshipOwner(s.civic, p), topic.demand, offerId)
     : !dialogueAvailable(s, p, topic, action)) return { state: s };
-  return recordDialogueDecision(s, p, topic, action, meeting, true, proposalId, original, proposalId);
+  return recordDialogueDecision(s, p, topic, action, meeting, proposalId, original);
 }
 
-export function answerCommitment(s: GameState, id: string, action: CommitmentAction): GameState {
-  const row = ledger(s).commitments.find(record => record.id === id);
-  const p = row && s.civic.contacts.find(person => !!activeAppointment(s, person.id) && contactCommitments(s, person.id).includes(row));
-  const meeting = p && availableMeeting(s, p);
-  if (!row || !p || !meeting || meeting.meeting?.extraordinary || !open(row) || row.deadline <= s.currentDate) return s;
-  if (action === 'aceptar' && row.status !== 'ofrecido' || action === 'rechazar' && row.status !== 'ofrecido') return s;
-  if (action === 'aceptar' && !canOfferCommitment(s, relationshipOwner(s.civic, p), row.condition, row.id)) return s;
-  if (action === 'renegociar' && (row.status !== 'aceptado' || row.renegotiationAttempted)) return s;
-  if (action === 'renegociar' && randomDraw(s.civic.seed, 'renegociar/' + row.id) >= chance(s, p, row.topic).willingness)
-    return record(s, p.id, { date: s.currentDate, topic: row.topic.id, action: 'compromiso', meetingId: meeting.id, reply: 'Mantiene las condiciones acordadas.' },
-      ledger(s).commitments.map(candidate => candidate.id === id ? { ...candidate, renegotiationAttempted: true } : candidate));
-  const changed: Commitment = action === 'aceptar' ? { ...row, status: 'aceptado', acceptedOn: s.currentDate, importance: commitmentImportance(s, row) }
-    : action === 'rechazar' ? { ...row, status: 'rechazado', resolvedOn: s.currentDate, result: 'La Presidencia rechazó la oferta.' }
-      : { ...row, amendedFrom: row.deadline, deadline: addDays(row.deadline, 30), renegotiationAttempted: true };
-  const next = record(s, p.id, { date: s.currentDate, topic: row.topic.id, action: 'compromiso', meetingId: meeting.id,
-    reply: action === 'renegociar' ? 'El interlocutor concede 30 días adicionales.' : action === 'aceptar' ? 'El compromiso queda aceptado.' : 'La oferta queda rechazada.' },
-    ledger(s).commitments.map(candidate => candidate.id === id ? changed : candidate));
-  return action === 'aceptar' ? recordCommitmentAcceptance(next, changed) : next;
+export function rejectCommitmentOffer(s: GameState, p: PoliticalContact, id: string): GameState {
+  const row = activeCommitmentOffer(s, p, id);
+  const meeting = row && activeAppointment(s, p.id);
+  if (!row || !meeting) return s;
+  const changed: Commitment = { ...row, status: 'rechazado', resolvedOn: s.currentDate, result: 'La Presidencia rechazó la oferta.' };
+  return record(s, p.id, { date: s.currentDate, topic: row.topic.id, action: 'compromiso', meetingId: meeting.id, reply: 'La oferta queda rechazada.' },
+    ledger(s).commitments.map(candidate => candidate.id === row.id ? changed : candidate));
+}
+
+export function activeCommitmentExtension(s: GameState, p: PoliticalContact, id: string) {
+  const meeting = availableMeeting(s, p);
+  if (!meeting || meeting.meeting?.extraordinary || meeting.meeting?.custodyCaseId) return undefined;
+  return contactCommitments(s, p.id).find(row => row.id === id && row.status === 'aceptado'
+    && !row.renegotiationAttempted && row.deadline > s.currentDate);
+}
+
+export function resolveCommitmentExtension(s: GameState, p: PoliticalContact, id: string, accepted: boolean) {
+  const row = activeCommitmentExtension(s, p, id);
+  const meeting = row && activeAppointment(s, p.id);
+  if (!row || !meeting) return { state: s };
+  const changed = { ...row, renegotiationAttempted: true, ...(accepted && { amendedFrom: row.deadline, deadline: addDays(row.deadline, 30) }) };
+  const reply = accepted ? 'Concedo 30 días adicionales.' : 'Mantengo el plazo que acordamos.';
+  return { state: record(s, p.id, { date: s.currentDate, topic: row.topic.id, action: 'compromiso', meetingId: meeting.id, reply },
+    ledger(s).commitments.map(candidate => candidate.id === row.id ? changed : candidate)), reply, ...(accepted && { commitmentId: id }) };
 }
 
 const ordinaryRules = { interval: 14, minimumPriority: 65, samePerson: 90, sameSubject: 180, sharedSubject: 60, offerChance: 25 } as const;

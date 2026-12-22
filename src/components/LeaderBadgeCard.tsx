@@ -250,6 +250,7 @@ export const LeaderBadgeCard: React.FC<LeaderBadgeCardProps> = ({
       onClick={player && onOpenProfile ? () => onOpenProfile(player.id) : undefined}
       onPointerDown={(e) => e.stopPropagation()}
       aria-haspopup="dialog"
+      title="Consultar ficha de personalidad"
       aria-label={`Abrir ficha de ${person.name}, ${title} · ${nation.name} (${leader.partyAcronym}). Popularidad ${rating}%`}
       className="leader-portrait relative h-[104px] w-[84px] shrink-0 cursor-pointer overflow-hidden border border-[#315473] bg-mandate-panel shadow-[0_0_22px_rgba(29,91,137,0.28)]"
     >

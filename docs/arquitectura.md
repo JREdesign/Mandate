@@ -197,6 +197,8 @@ Las obras de Interior y Justicia comparten `ServiceWorks.tsx` y la evaluación d
 
 ## Fichas y retención estadística
 
+Las ventanas de ficha y reunión mantienen su selección y estado visual en React. Ambas reciben el mismo identificador de personalidad del directorio. La ficha deriva atributos autorizados, vínculos y trayectoria al abrir su pestaña. Justicia y Compromisos conservan sus propios registros. Abrir la ficha sobre una cita mantiene montada la reunión y permite volver a los mismos términos. [Personalidades](personalidades.md) · [Negociación](propuestas-y-negociacion.md)
+
 La fecha de reiteración se calcula con meses gregorianos desde cada resolución y usa el mayor plazo vigente de la materia. Las reformas conservan las actas necesarias hasta que expire su plazo. El resultado parlamentario guarda el reparto y la identidad de los grupos de la votación. Para actas de partidas anteriores, el recuento procede del acta y los nombres que faltan se recuperan del catálogo de la partida. [Estabilidad y guardado](constitucion.md#historial-guardado-y-pruebas)
 
 `CountryProfile` se monta en la consulta de Internacional. La bandera de `TopHudBar` y las de las ventanas contextuales usan ese destino mediante el identificador del país. `regions.ts` coteja el país del atlas y los controladores de cada unidad mínima. `flags.ts` resuelve archivos por identificador y `foreignLeaders.ts` consulta las jefaturas existentes y selecciona el interlocutor del escenario. La ficha española consulta las disposiciones y las jefaturas vigentes. La agenda y las referencias conservan los mismos identificadores.

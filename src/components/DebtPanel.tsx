@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowUpRight, BadgePercent, BookOpen, CalendarDays, CalendarPlus, Landmark, Settings2, ShieldCheck, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { BadgePercent, BookOpen, CalendarDays, CalendarPlus, Landmark, Settings2, ShieldCheck, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { isAvailableInterlocutor, isMeetingSlotOpen } from '../game/appointments';
 import { fiscalMonthLabel } from '../game/finance/history';
 import { creditorIds, creditors, representative, type Creditor } from '../game/finance/credit';
@@ -7,7 +7,7 @@ import { principal } from '../game/finance/ledger';
 import { debtCalendar, interestDue } from '../game/finance/maturities';
 import { relationshipExplanation } from '../game/opinions';
 import type { GameState } from '../game/types';
-import { ContactPortrait } from './ContactPortrait';
+import { PersonalityPortraitButton } from './ContactPortrait';
 import { annualRate, debtDate, signedNumber } from './DebtFacts';
 import { Explain } from './Explain';
 import { RelationshipValue } from './RelationshipValue';
@@ -78,12 +78,11 @@ function CreditorCard({ state, creditor, id, meet, schedule, onLoans }: {
   const role = actor?.role.startsWith(`${name} · `) ? actor.role.slice(name.length + 3) : 'Representante de la entidad';
   return <article className="creditor-card" id={id} tabIndex={-1} aria-label={name}>
     <div className="creditor-person">
-      {actor ? <button className="creditor-portrait" type="button" aria-label={`Ver ficha de ${actor.name}`} onClick={() => meet(actor.id)}>
-        <ContactPortrait person={actor} state={state} />
-      </button> : <span className="creditor-portrait creditor-vacancy"><Landmark size={26} aria-hidden="true" /></span>}
+      {actor ? <PersonalityPortraitButton className="creditor-portrait" person={actor} state={state} onOpen={meet} />
+        : <span className="creditor-portrait creditor-vacancy"><Landmark size={26} aria-hidden="true" /></span>}
       <div>
         <h4>{name}</h4>
-        {actor ? <><button type="button" className="creditor-name" onClick={() => meet(actor.id)}>{actor.name}<ArrowUpRight size={13} aria-hidden="true" /></button>
+        {actor ? <><strong className="creditor-name">{actor.name}</strong>
           <p>{role}</p></> : <p>Representación vacante</p>}
       </div>
       <div className="creditor-figures">

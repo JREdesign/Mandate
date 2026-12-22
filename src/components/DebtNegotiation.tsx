@@ -5,7 +5,7 @@ import type { Request } from '../game/finance/debt';
 import { financeMeetingActions, negotiableDebts, negotiationQuote, type FinanceConfirmation, type FinanceMeetingAction,
   type NegotiatedQuote } from '../game/finance/negotiation';
 import type { GameState, PoliticalContact } from '../game/types';
-import { ContactPortrait } from './ContactPortrait';
+import { PersonalityPortraitButton } from './ContactPortrait';
 import { annualRate, debtDate, DebtMoney, debtTitle, DebtValue, signedNumber } from './DebtFacts';
 import { quantity, usd } from './IndicatorCharts';
 import { TreasuryDialog } from './TreasuryDialog';
@@ -70,9 +70,9 @@ function OfferedTerms({ quote, refinancing }: { quote: NegotiatedQuote; refinanc
   </>;
 }
 
-export function DebtNegotiation({ state, person, action, meetingId, confirm, onClose }: {
+export function DebtNegotiation({ state, person, action, meetingId, confirm, onClose, onProfile }: {
   state: GameState; person: PoliticalContact; action: FinanceMeetingAction; meetingId: string;
-  confirm: (confirmation: FinanceConfirmation) => string | undefined; onClose: () => void;
+  confirm: (confirmation: FinanceConfirmation) => string | undefined; onClose: () => void; onProfile: (id: string) => void;
 }) {
   const creditor = representedCreditor(state, person.id);
   const { title, kind } = financeMeetingActions[action];
@@ -107,7 +107,7 @@ export function DebtNegotiation({ state, person, action, meetingId, confirm, onC
       }}><HandCoins size={17} aria-hidden="true" />Confirmar operación</button>
     </>}>
     <div className="negotiation-body">
-      <div className="negotiation-person"><span className="creditor-portrait"><ContactPortrait person={person} state={state} /></span>
+      <div className="negotiation-person"><PersonalityPortraitButton className="creditor-portrait" person={person} state={state} onOpen={onProfile} />
         <strong>{person.name}</strong></div>
       {requiresDebt && <section aria-label="Obligación que se quiere negociar">
         <h3>Elige el préstamo</h3>

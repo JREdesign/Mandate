@@ -10,6 +10,18 @@ import type { GameState, PoliticalContact } from '../game/types';
 import { AffiliationLogo } from './AffiliationLogo';
 import { Explain, ModifierRows } from './Explain';
 import { CharacterPortrait } from './LeaderBadgeCard';
+import type { ReactNode } from 'react';
+
+export const consultPersonality = 'Consultar ficha de personalidad';
+
+export function PersonalityPortraitButton({ person, state, onOpen, className = '', children }: {
+  person: PoliticalContact; state: GameState; onOpen: (id: string) => void; className?: string; children?: ReactNode;
+}) {
+  return <button type="button" className={`personality-portrait-button ${className}`} aria-label={`Abrir ficha de ${person.name}`}
+    title={consultPersonality} onClick={() => onOpen(person.id)}>
+    <ContactPortrait person={person} state={state} />{children}
+  </button>;
+}
 
 export function ContactPortrait({ person, state }: { person: PoliticalContact; state: GameState }) {
   const party = state.politics.parties.find(item => item.id === partyMembership(person));

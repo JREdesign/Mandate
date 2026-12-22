@@ -4,7 +4,7 @@ import { appointmentAvailabilityMessage, isMeetingSlotOpen, MEETING_SLOTS, nextA
 import { addDays, agendaKindLabel, canCancelAgendaEvent, daysBetween, formatCalendarDateShort, formatClockTime, getWeekdayIndex, WEEKDAYS_ES } from '../game/calendar';
 import { MINISTRIES } from '../game/ministries';
 import type { AppointmentTarget, GameState, MeetingVisibility, ScheduledEvent, ScheduledEventKind } from '../game/types';
-import { ContactPortrait } from './ContactPortrait';
+import { PersonalityPortraitButton } from './ContactPortrait';
 import { appointmentPost as availablePost } from '../game/personnel';
 import { useDraggableWindow } from './useDraggableWindow';
 import { Explain } from './Explain';
@@ -43,6 +43,7 @@ interface Props {
   onSchedulePersonal: (subject: PersonalActivitySubject, slot: AgendaSlot, duration: number) => string | undefined;
   onFinishPersonalDraft: () => void;
   onMeeting: (event: ScheduledEvent, mode?: 'begin' | 'move') => void;
+  onProfile: (id: string) => void;
   onScheduleEvent: (input: NewScheduledEventInput) => void;
   onRemoveEvent: (eventId: string) => void;
   onOpenLegislation: () => void;
@@ -56,7 +57,7 @@ const meetingStatus = {
 } satisfies Record<ScheduledEvent['status'], string>;
 
 export function CalendarAgendaPanel({ state, draft, personalDraft, onPick, onRequest, onAcceptProposal, onFinishDraft, onSchedulePersonal,
-  onFinishPersonalDraft, onMeeting, onScheduleEvent, onRemoveEvent,
+  onFinishPersonalDraft, onMeeting, onProfile, onScheduleEvent, onRemoveEvent,
   onOpenLegislation, onOpenConstitution, onOpenJudicialCase, onClose }: Props) {
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const { currentDate, agenda } = state;
@@ -157,7 +158,7 @@ export function CalendarAgendaPanel({ state, draft, personalDraft, onPick, onReq
         }
       }}>
         <div className="agenda-request-person">
-          <span className="agenda-avatar"><ContactPortrait person={requester} state={state} /></span>
+          <PersonalityPortraitButton className="agenda-avatar" person={requester} state={state} onOpen={onProfile} />
           <div><strong>{requester.name}</strong>
             <small>{prisonVisit ? 'Visita penitenciaria discreta' : appointmentPost ? `Nombramiento · ${appointmentPost}` : draft.replacesId ? 'Reprogramar cita' : 'Nueva cita'}</small>
           </div>
@@ -213,10 +214,10 @@ export function CalendarAgendaPanel({ state, draft, personalDraft, onPick, onReq
               return <div key={slot} className={'agenda-slot' + (choosing ? ' agenda-slot-chosen' : '')}>
                 <div className="agenda-slot-time">{MEETING_SLOTS[slot].label} <time>{formatClockTime(MEETING_SLOTS[slot].minute)}</time></div>
                 {event && person ? <>
-                  <button type="button" className="agenda-person" onClick={() => onMeeting(event)}>
-                    <span className="agenda-avatar"><ContactPortrait person={person} state={state} /></span>
+                  <div className="agenda-person">
+                    <PersonalityPortraitButton className="agenda-avatar" person={person} state={state} onOpen={onProfile} />
                     <strong>{person.name}</strong>
-                  </button>
+                  </div>
                   {event.notes && <span>{event.notes}</span>}
                   <small>{event.meeting?.extraordinary ? 'Extraordinaria' : event.meeting?.visibility === 'publica' ? 'Pública' : 'Discreta'} · {meetingStatus[event.status]}</small>
                   {due?.id === event.id ? <button className="civic-primary" type="button" onClick={() => onMeeting(event, 'begin')}>

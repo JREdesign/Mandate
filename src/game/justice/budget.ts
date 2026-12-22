@@ -81,7 +81,8 @@ export function judgeStaffingOutlook(state: GameState, target: number, plan: Jus
   }
 }
 
-export function justiceBudgetAvailable(state: GameState, id: JusticeArea, level: number) {
+export function justiceBudgetAvailable(state: GameState, id: JusticeArea, level: number, allowCurrent = false) {
   return state.phase === 'playing' && !!state.finance && !!state.justice && canTakeDirectExecutiveDecision(state)
-    && Object.hasOwn(JUSTICE_BY_AREA, id) && Number.isInteger(level) && level >= MIN_LEVEL && level <= MAX_LEVEL && level !== justiceLevel(state, id);
+    && Object.hasOwn(JUSTICE_BY_AREA, id) && Number.isInteger(level) && level >= MIN_LEVEL && level <= MAX_LEVEL
+    && (allowCurrent || level !== justiceLevel(state, id));
 }

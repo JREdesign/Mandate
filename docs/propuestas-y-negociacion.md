@@ -1,6 +1,6 @@
 # Propuestas y negociación universal
 
-La etapa 2 lleva a la partida el editor y la negociación común de D-184 y D-196. La personalidad conserva su identidad al cambiar de profesión o cargo. Cualquier interlocutor elegible comparte la agenda, el trato personal y la consulta de propuestas y compromisos. Su responsabilidad individual o institucional determina las actuaciones disponibles.
+La etapa 2 lleva a la partida el editor y la negociación común de D-184 y D-196. La etapa 2B aplica D-197 y separa la ficha de la reunión. La personalidad conserva su identidad al cambiar de profesión o cargo. Cualquier interlocutor elegible comparte la agenda, el trato personal y la consulta de propuestas y compromisos. [Personalidades](personalidades.md)
 
 ## Alcance operativo
 
@@ -8,20 +8,25 @@ Una **propuesta** contiene las condiciones de una parte. La **negociación** es 
 
 | Actuación | Qué se configura | Resultado efectivo |
 | --- | --- | --- |
-| Ofrecer nombramiento | Cartera, Jefatura de Gabinete o vacante de personal disponible. Las vacantes empresariales usan el acceso contextual existente. | Relevo al aceptar, con la identidad y los datos de ambos titulares intactos. Se aplican las incompatibilidades, sucesiones y consecuencias ordinarias. |
-| Ofrecer compromiso presupuestario | Asunto pertinente de Interior o Justicia y nivel objetivo de la partida. Se ofrecen refuerzos de 5, 10 o 15 niveles que respeten el máximo del servicio. | Se abre la obligación en Presidencia. Un cierre mensual acredita la asignación y el pago. La decisión presupuestaria se toma en la cartera competente. |
-| Ofrecer compromiso legislativo | Expediente en trámite relacionado con un asunto del interlocutor. | La aprobación por el procedimiento vigente acredita la condición. El compromiso conserva su fecha y plazo. |
+| Ofrecer nombramiento | Cartera, Jefatura de Gabinete o vacante vigente de personal o dirección de empresa pública. | Relevo al aceptar, con la identidad y los datos de ambos titulares intactos. Se aplican las incompatibilidades, sucesiones y consecuencias ordinarias. |
+| Ofrecer compromiso presupuestario | Partida verificable de Interior o Justicia y nivel objetivo. Se ofrecen refuerzos de 5, 10 o 15 niveles que respeten el máximo del servicio. | Se abre la obligación en Presidencia. Un cierre mensual acredita la asignación y el pago. La decisión presupuestaria se toma en la cartera competente. |
+| Ofrecer compromiso legislativo | Expediente en trámite que pueda verificarse mediante su resolución. | La aprobación por el procedimiento vigente acredita la condición. El compromiso conserva su fecha y plazo. |
 | Solicitar respaldo legislativo | Expediente y respaldo ordinario o negociación del texto cuando la medida lo admite. | Se registra la posición del interlocutor. La moderación, cuando procede, usa el cambio ordinario del expediente. El pleno conserva la votación efectiva. |
 | Solicitar apoyo público | Asunto sobre el que el representante puede pronunciarse. | Declaración y repercusión programada por los canales ordinarios. |
+| Ofrecer afiliación | Partido vigente del jugador y una persona compatible con su incorporación. | Conserva las afiliaciones independientes y registra la respuesta y el plazo de espera de la invitación. |
+| Solicitar desconvocatoria | Movilización activa y representante vigente. | La entidad puede dar por terminada la movilización. |
+| Solicitar ampliación de plazo | Compromiso propio pendiente con la contraparte actual. | Una sola oportunidad por compromiso. Si se acepta, amplía 30 días el plazo original en el mismo registro de Presidencia. |
 | Motivos ideológicos | Se añade una vez cuando cada persona está vinculada a un partido identificable. | Refuerza la defensa de una condición en función de la distancia de los partidos. |
 
-La etapa admite una actuación verificable por propuesta y permite añadir un argumento complementario. Una columna vacía representa ausencia de contraprestación. Las ofertas de los NPC que ya nacen de la interlocución ordinaria se abren en el mismo editor desde **Compromisos** o **Propuestas**. El jugador puede aceptar, rechazar o formular otra condición sobre el mismo asunto. Se conserva el identificador de la oferta original y la cadencia existente de iniciativas.
+La etapa admite una actuación verificable por propuesta y permite añadir un argumento complementario. Una columna vacía representa ausencia de contraprestación. Cuando añadir un elemento resulta incompatible, el tooltip del estado vacío explica el motivo. El catálogo distingue permisos, contexto y disponibilidad de la valoración que realiza la contraparte. Los compromisos presupuestarios requieren un cierre que ya conserve el nivel y el pago de la partida. Los demás presupuestos quedan fuera de ese tipo de compromiso hasta contar con esa verificación.
+
+Las ofertas de los NPC que ya nacen de la interlocución ordinaria se abren en el mismo editor desde **Compromisos** o **Propuestas**. El jugador puede aceptar, rechazar o formular otra condición sobre el mismo asunto. Se conserva el identificador de la oferta original y la cadencia existente de iniciativas.
 
 ## Reunión e interfaz
 
-**Conversación** reúne el trato personal y los asuntos que corresponden al cargo. **Propuestas** concentra oferta, solicitud y respuestas. **Compromisos** consulta el mismo registro que las fichas y **Estado → Presidencia → Compromisos**. El médico se abre desde **Entorno cercano** y mantiene sus consultas en la agenda personal y las acciones sociales comunes. Un cambio de cargo conserva su profesión e identidad y se cubre la responsabilidad anterior con la sucesión ordinaria.
+**Conversación** reúne las intervenciones sociales y las actuaciones profesionales directas. **Propuestas** concentra oferta, solicitud y respuestas. **Compromisos** consulta el mismo registro que las fichas y **Estado → Presidencia → Compromisos**. El médico se abre desde **Entorno cercano** y mantiene sus consultas en la agenda personal y las acciones sociales comunes. Un cambio de cargo conserva su profesión e identidad y se cubre la responsabilidad anterior con la sucesión ordinaria.
 
-La cabecera mantiene el retrato y las pestañas. El editor presenta dos columnas, iconos por naturaleza de la actuación, una barra de disposición y cambios destacados en las contraofertas. Un relevo de titular requiere confirmar antes de enviar o aceptar los términos. La X cierra la ventana y permite volver a la reunión vigente. **Terminar reunión** cierra la cita y sus propuestas abiertas. Las reuniones extraordinarias o penitenciarias mantienen sus restricciones.
+La cabecera mantiene el retrato, la relación y las pestañas. El retrato abre la ficha encima de la reunión. El editor presenta dos columnas, categorías por actuación, un control separado para la cuantía presupuestaria, una barra de disposición y cambios destacados en las contraofertas. Un relevo de titular requiere confirmar antes de enviar o aceptar los términos. La X cierra la ventana y permite volver a la reunión vigente. **Terminar reunión** cierra la cita y sus propuestas abiertas. Las reuniones extraordinarias o penitenciarias mantienen sus restricciones.
 
 ## Persistencia y extensión
 

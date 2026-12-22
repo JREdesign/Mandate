@@ -170,6 +170,10 @@ La primera etapa incorpora patrimonio, sueldo, cinco niveles, mercado y mapa. La
 
 Las reuniones ordinarias comparten conversación, propuestas y compromisos. El editor habilita nombramientos, motivos ideológicos, respaldo legislativo, apoyo público y compromisos verificables sobre expedientes y partidas pertinentes. Los acuerdos se ejecutan mediante las reglas de cada sistema y las obligaciones se comprueban en el registro de Presidencia. [Propuestas y negociación](propuestas-y-negociacion.md)
 
+### Etapa 2B — Personalidades, reuniones y experiencia visual (D-197)
+
+Ficha universal independiente de la reunión, acceso por retrato, privacidad de características y consulta de la trayectoria, compromisos y expedientes conocidos. Conversación agrupa las intervenciones sociales y profesionales. Propuestas reúne los nombramientos, el apoyo, la afiliación, la desconvocatoria y la renegociación de compromisos. La etapa 3 conserva las obligaciones recíprocas y transferencias. [Personalidades](personalidades.md)
+
 ## Etapa 1B — bienestar, patrimonio y continuidad de interfaz
 
 D-189 a D-195 se trasladan a la base jugable: mediciones personales, presión y crisis, descanso y médico, saturación en tres familias, estabilidad de ventanas y límite de movimientos. Quedan fuera negociación universal, integración probabilística de corrupción, inteligencia, la nueva cartografía y el análisis de balance estructural. [Implementación y parámetros](bienestar-personal.md#implementación-de-la-etapa-1b).

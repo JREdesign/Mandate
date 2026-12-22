@@ -5,7 +5,7 @@ import { acceptCounterOffer, acceptMessageInvitation, appointmentAvailableOn, be
 import { addDays, daysBetween } from './calendar';
 import { canOfferCommitment, createCommitment, presidentialCommitments, settleCommitments, type Commitment } from './commitments';
 import { acknowledgeCriticalNotice, pendingCriticalNotice } from './interruptions';
-import { advanceInterlocution, answerCommitment, dialogueLog, issueContactInitiative, ordinaryInitiativeUnavailable,
+import { advanceInterlocution, dialogueLog, issueContactInitiative, ordinaryInitiativeUnavailable,
   speakAbout, topicsForContact } from './interlocution';
 import { setInteriorBudget } from './interior/portfolio';
 import { registerInteriorIncident } from './interior/emergency';
@@ -16,6 +16,7 @@ import { holdMeeting } from './meetings';
 import { groupExplanation, relationshipExplanation } from './opinions';
 import { leaveOffice } from './personnel';
 import { advancePrivateMessages } from './privateMessages';
+import { answerProposal, openCommitmentExtension, openCommitmentProposal } from './proposals';
 import { resolveRepercussions, scheduleRepercussion } from './repercussions';
 import { partyRelationship, relationshipModifiers, relationshipOwner } from './relationships';
 import { advanceEconomyAndConstruction } from './construction';
@@ -29,6 +30,8 @@ const securityRep = (s: GameState) => s.civic.contacts.find(p => p.postId === 's
 const atDay = (s: GameState, days: number) => ({ ...s, currentDate: addDays(s.currentDate, days), dayCount: s.dayCount + days });
 const withBook = (s: GameState, commitments: Commitment[]): GameState => ({ ...s, civic: { ...s.civic,
   interlocution: { commitments, contacts: s.civic.interlocution?.contacts ?? {} } } });
+const acceptOffer = (s: GameState, person: PoliticalContact, offer: Commitment) =>
+  answerProposal(openCommitmentProposal(withBook(s, [offer]), person.id, offer.id), person.id, 'accept');
 
 function audience(state: GameState, person: PoliticalContact) {
   const event: ScheduledEvent = { id: 'audiencia-prueba', kind: 'reunion', title: 'Reunión', date: state.currentDate,
@@ -139,7 +142,7 @@ test('an accepted bill commitment survives a mere filing and is completed by the
   const delegate = filed.civic.contacts.find(person => person.postId === 'parlamentario-psoe')!;
   const topic = topicsForContact(filed, delegate).find(row => row.billId === bill.id)!;
   const offer = createCommitment(filed, delegate, topic, 'publica', 'ofrecido');
-  const accepted = answerCommitment(withBook(audience(filed, delegate), [offer]), offer.id, 'aceptar');
+  const accepted = acceptOffer(audience(filed, delegate), delegate, offer);
   assert.equal(presidentialCommitments(settleCommitments(accepted))[0].status, 'aceptado');
   assert.equal(presidentialCommitments(accepted)[0].importance, 'importante');
   assert.equal(accepted.newsFeed.filter(row => row.id === 'aceptacion-' + offer.id).length, 1);
@@ -189,14 +192,16 @@ test('funding commitments use the actual close, keep their counterpart through s
   for (const [level, importance, fulfilled, missed, duration] of [[5, 'menor', 6, -8, 180], [10, 'importante', 12, -15, 365],
     [15, 'estrategico', 20, -25, 730]] as const) {
     const offer = createCommitment(base, actor, { ...topic, demand: { ...topic.demand, baseline: 25, threshold: 25 + level } }, 'discreta', 'ofrecido');
-    const accepted = answerCommitment(withBook(meeting, [offer]), offer.id, 'aceptar');
+    const accepted = acceptOffer(meeting, actor, offer);
     const agreement = presidentialCommitments(accepted)[0];
     assert.equal(agreement.importance, importance);
     assert.equal(relationshipModifiers(accepted, owner).find(row => row.id === 'aceptacion-' + offer.id)?.value, 1);
     assert.equal(canOfferCommitment(accepted, owner, offer.condition), false);
-    const renewed = answerCommitment(accepted, offer.id, 'renegociar');
+    const extension = openCommitmentExtension(accepted, actor.id, offer.id);
+    const renewed = answerProposal(extension, actor.id, 'send');
+    assert.equal(presidentialCommitments(renewed)[0].renegotiationAttempted, true);
     assert.equal(renewed.civic.organizations, accepted.civic.organizations);
-    assert.equal(answerCommitment(renewed, offer.id, 'renegociar'), renewed);
+    assert.equal(openCommitmentExtension(renewed, actor.id, offer.id), renewed);
 
     const funded = setInteriorBudget(accepted, 'publica', 25 + level);
     const paid = advanceEconomyAndConstruction({ ...funded, currentDate: '2027-02-01', dayCount: 31 });

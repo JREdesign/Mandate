@@ -157,7 +157,7 @@ export function JusticeWindow({ focusLawId, onFinanceAction, onScheduleMeeting, 
       {tab === 'construccion' && constructionControls && <ServiceWorks ministry="justicia" state={state} controls={constructionControls} focus={constructionFocus} />}
       {(tab === 'casos' || tab === 'encarceladas') && judicialNavigation && <JudicialDirectory state={state} mode={tab} navigation={judicialNavigation} />}
     </MinisterialWindow>
-    {adviceOpen && <MinisterAdviceWindow state={state} minister={minister} office={office} returnLabel="Volver a Justicia"
+    {adviceOpen && <MinisterAdviceWindow state={state} minister={minister} office={office} returnLabel="Volver a Justicia" onProfile={onMeet}
       title="Consejo de Justicia" assessment={assessment} advice={advice} onClose={() => setAdviceOpen(false)} onAction={follow} />}
     {historyId && <LawHistoryWindow state={state} lawId={historyId} onClose={() => setHistoryId(undefined)} />}
   </>;

@@ -17,6 +17,7 @@ import { RelationshipValue } from './RelationshipValue';
 import { organizationMemberships } from '../game/affiliations';
 import { isAvailableInterlocutor, isAvailablePerson } from '../game/appointments';
 import { appointmentIncompatibility } from '../game/personnel';
+import { knownPersonalityStats } from '../game/personality';
 import type { AppointmentTarget } from '../game/types';
 
 const CATEGORY_ICONS: Record<PersonalityCategory, typeof Crown> = {
@@ -39,11 +40,12 @@ interface PersonalityDirectoryProps {
   organizationCategory?: OrganizationCategory;
   organizationId?: string;
   onMeet: (id: string) => void;
+  onProfile?: (id: string) => void;
   onReference?: (reference: NewsReference) => void;
   selection?: PersonalitySelectionMode;
 }
 
-export function PersonalityDirectory({ state, organizationCategory, organizationId, onMeet, onReference, selection }: PersonalityDirectoryProps) {
+export function PersonalityDirectory({ state, organizationCategory, organizationId, onMeet, onProfile, onReference, selection }: PersonalityDirectoryProps) {
   const [category, setCategory] = useState<PersonalityCategory>();
   const [focusedOrganization, setFocusedOrganization] = useState(organizationId);
   const [query, setQuery] = useState('');
@@ -80,7 +82,7 @@ export function PersonalityDirectory({ state, organizationCategory, organization
     const text = `${contact.name} ${contactRole(state.civic, contact)} ${contactOrganization(contact, state.politics, state.civic)} ${countries} ${memberships.map(id => organizationById(state.civic, id)?.name).join(' ')}`;
     return normalizeSearchText(text).includes(normalizedQuery);
   }).map(({ contact }) => ({
-    contact, rank: sort === 'competencia' ? contact.competence
+    contact, rank: sort === 'competencia' ? knownPersonalityStats(state, contact).competence ?? -1
       : sort === 'relacion' ? -relationshipExplanation(state, contact).value : contact.influence,
   })).sort((a, b) => b.rank - a.rank) : [];
   const caption = organization?.name ?? (organizationCategory ? names[organizationCategory] : category ? PERSONALITY_CATEGORIES[category] : showAll ? 'Todas las personalidades' : 'Resultados');
@@ -92,7 +94,7 @@ export function PersonalityDirectory({ state, organizationCategory, organization
       <label className="directory-search"><Search size={14} /><input aria-label="Buscar personaje u organización" placeholder="Nombre, cargo, país u organización" value={query} onChange={e => setQuery(e.target.value)} /></label>
       {selection && !browsingPeople && <button className="civic-link" type="button" onClick={() => setShowAll(true)}>Ver todas las personalidades</button>}
       {browsingPeople && !browsingOrganizations && <select aria-label="Ordenar personajes" className="civic-select" value={sort} onChange={e => setSort(e.target.value)}>
-        {target && <option value="competencia">Mayor competencia</option>}
+        {target && <option value="competencia">Competencia conocida</option>}
         <option value="influencia">Más influyentes</option><option value="relacion">Relación más difícil</option>
       </select>}
     </div>
@@ -123,8 +125,13 @@ export function PersonalityDirectory({ state, organizationCategory, organization
             {formatCalendarDateShort(entry.date)} · {entry.label}</li>)}</ul></details>
       </section>}
       <div className="directory-caption"><span>{caption} · {contacts.length}</span><span>Relación con el Presidente</span></div>
-      <div className="directory-grid">{contacts.map(({ contact }) => <ContactCard key={contact.id} state={state} contact={contact} onMeet={onMeet}
-        selecting={selecting} note={target ? `Competencia ${contact.competence}/100 · Integridad ${contact.integrity}/100` : undefined} />)}</div>
+      <div className="directory-grid">{contacts.map(({ contact }) => {
+        const stats = target && knownPersonalityStats(state, contact);
+        const notes = stats && [stats.competence !== null && `Competencia ${stats.competence}/100`,
+          stats.integrity !== null && `Integridad ${stats.integrity}/100`].filter(Boolean).join(' · ');
+        return <ContactCard key={contact.id} state={state} contact={contact} onMeet={onMeet}
+          onProfile={onProfile} selecting={selecting} note={notes || undefined} />;
+      })}</div>
       {!contacts.length && <p className="civic-muted">Ningún personaje coincide con la búsqueda.</p>}</>}
   </section>;
 }

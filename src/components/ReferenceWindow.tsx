@@ -35,6 +35,7 @@ interface ReferenceWindowProps {
   atlas: LoadedWorldAtlas | null;
   selection?: PersonalitySelectionMode;
   onMeet: (contactId: string) => void;
+  onProfile?: (contactId: string) => void;
   onSchedule?: (contactId: string) => void;
   onShowRegion: (region: MapRegionMeta) => void;
   onShowCity: (city: MapCity) => void;
@@ -354,7 +355,7 @@ function Indicators({ id, state, onMeet, focusId, onOpenRegionEconomy, infrastru
   }
 }
 
-export function ReferenceWindow({ target, focusId, state, atlas, selection, onMeet, onSchedule, onShowRegion, onShowCity, onOpenRegionEconomy,
+export function ReferenceWindow({ target, focusId, state, atlas, selection, onMeet, onProfile, onSchedule, onShowRegion, onShowCity, onOpenRegionEconomy,
   physicalNavigation, infrastructureNavigation, businessNavigation, initialRegionSection, onTerritorial, onClose }: ReferenceWindowProps) {
   const headingId = useId();
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
@@ -397,6 +398,7 @@ export function ReferenceWindow({ target, focusId, state, atlas, selection, onMe
             organizationCategory={SOCIETY_SECTIONS.find(section => section.id === target.id)?.category}
             organizationId={focusId}
             onMeet={onMeet}
+            onProfile={onProfile}
             onReference={businessNavigation?.reference}
             selection={selection}
           />}

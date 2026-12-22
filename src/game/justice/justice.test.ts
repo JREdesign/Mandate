@@ -171,8 +171,8 @@ test('territorio, interlocución y gestión sostenida comparten cortes y el relo
     title: 'Reunión de Justicia', kind: 'reunion', status: 'active', meeting: { personId: actors[0].id, slot: 'manana', visibility: 'discreta' }, pauseOnReach: true }] };
   const topic = topicsForContact(meeting, actors[0]).find(row => row.id === 'justicia-balance')!;
   assert.ok(topic);
-  const spoken = speakAbout(meeting, actors[0].id, topic.id, 'explicacion');
-  assert.equal(dialogueLog(spoken, actors[0].id).length, 1);
+  assert.equal(speakAbout(meeting, actors[0].id, topic.id, 'explicacion'), meeting);
+  assert.equal(dialogueLog(meeting, actors[0].id).length, 0);
   let stressed = setJusticeBudget(state, 'tribunales', 1);
   for (let index = 0; index < 8; index++) stressed = advanceInitiatives(reviewManagement(nextMonth(stressed)));
   assert.ok(stressed.newsFeed.some(event => event.id.startsWith('balance-justicia-')));

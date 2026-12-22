@@ -7,7 +7,8 @@ import { advanceEconomyAndConstruction, evaluateConstruction, proposeConstructio
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
 import { latestEconomy } from '../economy/accounts';
 import { ministryPlans, spendingSchedule } from '../finance/spending';
-import { advanceInterlocution, answerCommitment, contactCommitments, dialogueLog, speakAbout, topicsForContact, type Commitment } from '../interlocution';
+import { advanceInterlocution, confirmDialogueProposal, contactCommitments, dialogueLog, topicsForContact, type Commitment } from '../interlocution';
+import { answerProposal, leaveProposal, openCommitmentProposal } from '../proposals';
 import { evaluateLawForecast, lawForecastReference } from '../lawForecast';
 import { advanceCivicDay, billOutlook, castPlenaryVote, proposalUnavailable, proposeBill, withdrawBill } from '../legislation';
 import { currentProvisions, currentValue } from '../policies';
@@ -223,20 +224,22 @@ test('un compromiso necesita hechos del cierre, persiste y se resuelve en ambos 
     organizationId: actor.affiliationId, topic, condition: topic.demand!, date: s.currentDate, deadline: addDays(s.currentDate, 62),
     visibility: 'discreta', status: 'ofrecido' };
   const offered = { ...s, civic: { ...s.civic, interlocution: { contacts: {}, commitments: [offer] } } };
-  const rejected = answerCommitment(offered, offer.id, 'rechazar');
+  const opened = openCommitmentProposal(offered, actor.id, offer.id);
+  const rejected = leaveProposal(opened, actor.id, true);
   assert.equal(contactCommitments(rejected, actor.id)[0].status, 'rechazado');
-  const accepted = answerCommitment(offered, offer.id, 'aceptar');
+  const accepted = answerProposal(opened, actor.id, 'accept');
   assert.equal(contactCommitments(accepted, actor.id)[0].status, 'aceptado');
   assert.equal(ministryPlans(accepted).interior.monthly, ministryPlans(s).interior.monthly);
   const advanced = advanceInterlocution(month(setInteriorBudget(accepted, 'publica', 30)));
   assert.equal(contactCommitments(advanced, actor.id)[0].status, 'cumplido');
   const saved = deserializeCampaign(serializeCampaign(advanced));
-  assert.deepEqual(saved.civic.interlocution, advanced.civic.interlocution);
+  assert.equal(JSON.stringify(saved.civic.interlocution), JSON.stringify(advanced.civic.interlocution));
   const missed = advanceInterlocution(withDate(month(accepted), offer.deadline));
   assert.equal(contactCommitments(missed, actor.id)[0].status, 'incumplido');
   assert.equal(advanceInterlocution(missed).civic.organizations[actor.affiliationId].modifiers?.filter(row => row.id === 'acuerdo-oferta').length, 1);
-  const asked = speakAbout(s, actor.id, topic.id, 'apoyo');
-  assert.equal(speakAbout(asked, actor.id, topic.id, 'apoyo'), asked);
+  const asked = confirmDialogueProposal(s, actor, topic, 'apoyo', 'apoyo-confirmado').state;
+  assert.notEqual(asked, s);
+  assert.equal(confirmDialogueProposal(asked, actor, topic, 'apoyo', 'apoyo-repetido').state, asked);
   assert.equal(asked.leader.popularity, s.leader.popularity);
   assert.equal(asked.civic.bills.length, 0);
 });

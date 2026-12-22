@@ -35,9 +35,7 @@
 .creditor-portrait.creditor-vacancy { display: grid; place-items: center; color: var(--treasury-muted); }
 .creditor-person h4 { margin: 0 0 .2rem; color: var(--treasury-ink); font: 700 1.025rem/1.18 var(--treasury-display); }
 .creditor-person p { color: var(--treasury-muted); font-size: .75rem; line-height: 1.28; }
-.creditor-name { display: inline-flex; gap: .24rem; align-items: center; color: var(--treasury-gold); text-align: start; font-size: .84rem; font-weight: 650; }
-.creditor-name svg { flex: none; }
-.creditor-name:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .15em; }
+.creditor-name { color: var(--treasury-gold); font-size: .84rem; font-weight: 650; }
 .creditor-figures { display: grid; grid-column: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; border-top: 1px solid #3a4e5b; padding-top: .28rem; }
 .creditor-figures small, .debt-value dt { display: block; color: var(--treasury-muted); font-size: .75rem; line-height: 1.25; }
 .creditor-figures strong, .debt-value dd { color: var(--treasury-ink); font: 700 1.01rem/1.24 var(--treasury-display); }
@@ -76,8 +74,6 @@
 .debt-switch input { accent-color: var(--treasury-gold); }
 .debt-amount input { max-width: 8rem; padding: .3rem .44rem; border: 1px solid #58666e; border-radius: 2px; background: #101c25; color: var(--treasury-ink); font-size: .88rem; }
 
-.finance-meeting-actions button { justify-content: flex-start; align-items: center; gap: .65rem; min-height: 3.95rem; }
-.finance-meeting-actions button > svg { color: #e0c799; }
 .treasury-negotiation { --treasury-dialog-width: 43.5rem; }
 .negotiation-body { display: grid; gap: .8rem; }
 .negotiation-person { display: flex; align-items: center; gap: .6rem; color: var(--treasury-ink); font: 700 1.14rem/1.22 var(--treasury-display); }

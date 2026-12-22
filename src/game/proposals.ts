@@ -2,7 +2,7 @@ import { activeAppointment, isAvailableInterlocutor } from './appointments';
 import { daysBetween } from './calendar';
 import { contactCommitments, type Commitment } from './commitments';
 import { pendingCriticalNotice } from './interruptions';
-import { activeCommitmentOffer, answerCommitment, dialogueActionsToday, topicsForContact } from './interlocution';
+import { activeCommitmentOffer, dialogueActionsToday, negotiableTopics, rejectCommitmentOffer } from './interlocution';
 import { relationshipExplanation } from './opinions';
 import { parliamentaryMatters } from './parliament';
 import { clamp } from './policies';
@@ -11,7 +11,7 @@ import { relationshipKey } from './relationships';
 import { playerWellbeing } from './wellbeing/model';
 import { alternativeElements, appointmentElement, availableProposalElements, commitmentElement, counterpartyOf, counterReason,
   elementGoal, elementTermsKey, evaluateElement, executeElement, ideologicalArgument, isSubstantive, proposalElementUnavailable,
-  proposalFamily, recordAppointmentRejection, type ProposalContext } from './proposals/catalog';
+  proposalFamily, recordProposalRefusal, type ProposalContext } from './proposals/catalog';
 import { EMPTY_TERMS, NEGOTIATION_RECOVERY_DAYS, storeNegotiation, type Negotiation, type ProposalAgreement,
   type ProposalElement, type ProposalSide, type ProposalTerms } from './proposals/model';
 import type { GameState } from './types';
@@ -40,7 +40,7 @@ export function proposalContext(state: GameState, personId: string): ProposalCon
   if (!isAvailableInterlocutor(state, person)) return undefined;
   const meeting = activeAppointment(state, personId);
   if (!meeting?.meeting || meeting.meeting.custodyCaseId || meeting.meeting.extraordinary) return undefined;
-  return { state, person, meeting, topics: topicsForContact(state, person), matters: parliamentaryMatters(state) };
+  return { state, person, meeting, topics: negotiableTopics(state, person), matters: parliamentaryMatters(state) };
 }
 
 function initialNegotiation(context: ProposalContext): Negotiation {
@@ -168,6 +168,17 @@ export function openCommitmentProposal(state: GameState, personId: string, offer
     response: { status: 'contraoferta', reply: 'Estas son las condiciones que propongo.' } });
 }
 
+export function openCommitmentExtension(state: GameState, personId: string, id: string): GameState {
+  const context = proposalContext(state, personId);
+  if (!context) return state;
+  const row = negotiationFor(context);
+  if (remainingTalk(context, row) || row.counter || !row.response && items(row.terms).length) return state;
+  const commitment = contactCommitments(state, personId).find(record => record.id === id);
+  if (!commitment) return state;
+  const terms: ProposalTerms = { offered: [], requested: [{ kind: 'extension', commitmentId: id, deadline: commitment.deadline }] };
+  return validateTerms(context, terms) ? state : storeNegotiation(state, { ...row, terms, response: undefined, sourceCommitmentId: undefined });
+}
+
 export function newProposal(state: GameState, personId: string): GameState {
   const context = proposalContext(state, personId);
   if (!context) return state;
@@ -182,7 +193,7 @@ export function leaveProposal(state: GameState, personId: string, reject = false
   const row = negotiationFor(context);
   if (row.response && !row.counter || !items(row.terms).length && !row.counter) return state;
   const source = proposalSource(context, row);
-  const next = reject && source ? answerCommitment(state, source.id, 'rechazar') : state;
+  const next = reject && source ? rejectCommitmentOffer(state, context.person, source.id) : state;
   return storeNegotiation(next, { ...row, terms: EMPTY_TERMS, counter: undefined, sourceCommitmentId: undefined,
     response: { status: reject ? 'rechazada' : 'abandonada', reply: reject ? 'Has rechazado estas condiciones.' : 'Has retirado la propuesta.' } });
 }
@@ -247,7 +258,7 @@ export function answerProposal(state: GameState, personId: string, action: 'send
     return finalize(context, accepted, row.counter!.terms, source);
   }
   const item = mainElement(row.terms)!;
-  const draw = randomDraw(state.civic.seed, `propuestas/${negotiationKey(context, item)}`);
+  const draw = randomDraw(state.civic.seed, item.kind === 'extension' ? 'renegociar/' + item.commitmentId : `propuestas/${negotiationKey(context, item)}`);
   const value = score(context, row.terms, source);
   const margin = value - draw;
   const { cost } = negotiationRules;
@@ -259,7 +270,7 @@ export function answerProposal(state: GameState, personId: string, action: 'send
   const alternative = !exhausted && margin >= -negotiationRules.counterReach ? proposeAlternative(context, row, draw, value, source) : undefined;
   if (alternative) return storeNegotiation(state, { ...next, terms: alternative.terms, counter: { terms: alternative.terms, previous: row.terms },
     response: { status: 'contraoferta', reply: counterReason(context, alternative.item, source) } });
-  const rejected = item.kind === 'appointment' && !source ? recordAppointmentRejection(context, item) : state;
+  const rejected = source ? state : recordProposalRefusal(context, item);
   return storeNegotiation(rejected, { ...next, counter: undefined, sourceCommitmentId: undefined,
     response: { status: exhausted ? 'agotada' : 'rechazada', reply: exhausted ? 'Doy por concluida la negociación.' : 'No puedo aceptar esas condiciones.' } });
 }

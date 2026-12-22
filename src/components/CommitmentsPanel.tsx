@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { CalendarClock, Handshake } from 'lucide-react';
+import { ArrowUpRight, CalendarClock, CircleCheck, CircleMinus, CircleX, FileText, Handshake } from 'lucide-react';
 import { levelFactor } from '../game/budgetLevels';
 import { daysBetween, formatCalendarDateShort } from '../game/calendar';
 import { LAW_BY_ID } from '../game/civicData';
@@ -25,6 +25,42 @@ function rank(row: Commitment) {
 function sortAgreements(a: Commitment, b: Commitment) {
   return rank(a) - rank(b) || (rank(a) === 2 ? (b.resolvedOn ?? b.date).localeCompare(a.resolvedOn ?? a.date) : a.deadline.localeCompare(b.deadline))
     || a.id.localeCompare(b.id);
+}
+
+const commitmentIcons = { aceptado: CalendarClock, ofrecido: FileText, cumplido: CircleCheck, incumplido: CircleX, rechazado: CircleX, 'sin efecto': CircleMinus };
+
+export function CompactCommitments({ state, rows, onReference, actions }: {
+  state: GameState; rows: Commitment[]; onReference?: (reference: NewsReference) => void; actions?: (row: Commitment) => ReactNode;
+}) {
+  if (!rows.length) return <div className="personality-empty"><Handshake size={24} aria-hidden="true" />Sin compromisos registrados</div>;
+  return <ul className="personality-records" aria-label="Compromisos con la Presidencia">{[...rows].sort(sortAgreements).map(row => {
+    const Icon = commitmentIcons[row.status];
+    const date = row.resolvedOn ?? row.deadline;
+    const reference = row.topic.references.find(ref => newsReferenceLabel(state, ref));
+    const condition = row.condition;
+    const impact = COMMITMENT_IMPACTS[commitmentImportance(state, row)];
+    const tone = row.status === 'cumplido' ? 'opinion-good' : row.status === 'incumplido' ? 'opinion-bad' : '';
+    return <li key={row.id} className={`personality-agreement ${tone}`}>
+      <Icon aria-hidden="true" size={19} /><div>
+        <strong>{row.topic.title}</strong>
+        <small>{row.status === 'ofrecido' ? 'Oferta a Presidencia' : 'Tu compromiso'} · {row.resolvedOn ? '' : 'Vence '}{formatCalendarDateShort(date)}</small>
+      </div>
+      <Explain title={statusLabels[row.status]} content={<>
+        <span className="tooltip-copy">{row.result ?? (condition.kind === 'allocation'
+          ? `Nivel acordado ${condition.threshold}. Un cierre debe acreditar el pago mínimo del ${Math.round(minimumCommitmentPayment(condition.threshold) * 100)} % de la dotación ordinaria.`
+          : 'El expediente debe aprobarse antes del plazo registrado.')}</span>
+        {(row.status === 'aceptado' || row.status === 'ofrecido') && <span className="tooltip-copy">
+          Cumplir aporta +{impact.fulfilled} pp a la relación. Incumplir resta {Math.abs(impact.missed)} pp.
+        </span>}
+      </>}><span className="personality-agreement-status">{statusLabels[row.status]}</span></Explain>
+      <div className="personality-agreement-actions">
+        {actions?.(row)}
+        {reference && onReference && <button className="civic-action" type="button" onClick={() => onReference(reference)} title="Abrir la actuación del compromiso">
+          Actuación <ArrowUpRight size={14} aria-hidden="true" />
+        </button>}
+      </div>
+    </li>;
+  })}</ul>;
 }
 
 export function CommitmentDetails({ state, row, onReference }: {

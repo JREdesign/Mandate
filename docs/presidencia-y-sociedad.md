@@ -16,7 +16,7 @@ La dirección de una empresa destacada usa la identidad, el retrato y la agenda 
 
 Las jefaturas del Estado y del Gobierno referencian personalidades del mismo directorio. La ficha muestra el cargo vigente, la interinidad cuando procede y la condición de anterior titular. Un cambio constitucional puede abrir una vacante o requerir una transición y conserva a la persona, su afiliación y la fecha de los mandatos. Los partidos valoran las reformas según sus posiciones institucionales, económicas, sociales y territoriales, con margen para compromisos personales.
 
-La barra de campaña, Presidencia y la ficha del titular muestran el retrato y el nombre de la misma personalidad del jugador. Su consulta muestra «Este es tu personaje actual».
+La barra de campaña, Presidencia y la ficha del titular muestran el retrato y el nombre de la misma personalidad del jugador. Su consulta muestra «Este es tu personaje actual». El retrato de cualquier interlocutor abre la ficha común desde el directorio, su cargo o una reunión. [Personalidades](personalidades.md)
 
 La situación jurídica de partidos, asociaciones, patronales, sindicatos, religiones y sectas se consulta en el marco constitucional. Las personas, las afiliaciones, las creencias y los intereses se conservan al restringir la actuación pública. Los partidos prohibidos conservan sus siglas, logotipos, posiciones, relaciones, simpatizantes, personalidades e historial. El distintivo de prohibición se muestra en el partido y en los retratos afiliados, y desaparece al recuperar el reconocimiento. Los representantes conservan sus escaños hasta una renovación válida de la cámara. Un afiliado retirado conserva su ficha y su trayectoria.
 
@@ -36,9 +36,9 @@ Las citas requieren un interlocutor distinto del personaje del jugador. Al recup
 
 El reloj se pausa en el turno confirmado y muestra un aviso central con la cita, la hora y el botón para iniciarla. La X permite continuar la misma reunión desde ese aviso o desde Agenda. **Terminar reunión** cierra la cita. Las reuniones públicas relevantes pueden generar cobertura. Las discretas aplican una probabilidad de filtración a partir de la exposición del interlocutor, su integridad y los asuntos tratados. También pueden circular rumores sobre una cita cancelada.
 
-Las citas con representantes de acreedores añaden el tema **Financiación** junto a la conversación. La competencia sigue al puesto de representación. Cada acuerdo se comprueba y confirma en la cita activa y se registra como intervención del encuentro. El ajuste de los tipos usa la relación con el acreedor que muestra la ficha. La operación formalizada conserva la comunicación prevista en Hacienda. [Negociación financiera](hacienda-publica.md#consulta-y-negociación)
+Las citas con representantes de acreedores agrupan las **Operaciones financieras** en Conversación. La competencia sigue al puesto de representación. Cada acuerdo se comprueba y confirma en la cita activa y se registra como intervención del encuentro. El ajuste de los tipos usa la relación con el acreedor que muestra la ficha. La operación formalizada conserva la comunicación prevista en Hacienda. [Negociación financiera](hacienda-publica.md#consulta-y-negociación)
 
-Las citas pertinentes habilitan temas como **Asuntos de Interior** dentro de **Conversación**. Las solicitudes de apoyo y los compromisos se formalizan en **Propuestas** según las facultades del interlocutor. Una oferta recibida por iniciativa ordinaria se abre en el mismo editor y conserva sus condiciones y su origen. El expediente o el cierre presupuestario verifica el resultado. Una declaración pública registra la posición del actor y el pleno resuelve los votos. [Interior](interior.md#consulta-territorial-y-acuerdos) · [Propuestas](propuestas-y-negociacion.md)
+Conversación reúne las actuaciones sociales y profesionales. Una convocatoria extraordinaria permite consultar el parte de su asunto. Las solicitudes de apoyo, afiliación, desconvocatoria y renegociación de compromisos entran en **Propuestas**. Una oferta recibida por iniciativa ordinaria se abre en el mismo editor y conserva sus condiciones y su origen. El expediente o el cierre presupuestario verifica el resultado. Una declaración pública registra la posición del actor y el pleno resuelve los votos. [Personalidades](personalidades.md#reuniones-y-auditoría-de-actuaciones) · [Propuestas](propuestas-y-negociacion.md)
 
 **Directriz de diseño acordada:** todas las personalidades comparten ficha, agenda y reunión. Las actuaciones específicas dependen del cargo, las competencias, los intereses y la situación de cada interlocutor. La iniciativa puede proceder de ambas partes. Las familias ya disponibles incluyen financiación y los asuntos de Interior. [Iniciativas](iniciativa-y-demandas.md) · [Cuaderno, sección 25](mandate-brainstorming-poder-territorio-identidad.md#25-interacciones-según-el-interlocutor-y-financiación)
 
@@ -46,7 +46,7 @@ La bandeja privada agrupa avisos de Jefatura de Gabinete y de otros interlocutor
 
 Propuestas permite ofrecer la Jefatura de Gabinete con o sin titular. El relevo solo se formaliza al aceptar y conserva ambas trayectorias. Los nuevos avisos salen del titular vigente y, si el cargo está vacante, Presidencia mantiene los informes esenciales.
 
-Justicia incorpora tres interlocutores institucionales mediante los cargos y la generación de identidades existentes. Los temas apropiados reutilizan citas, explicaciones y compromisos. El estado del trámite y el pago efectivo de servicios fundamentan las revisiones. [Interlocución de Justicia](justicia.md#interlocución-iniciativa-y-repercusión)
+Justicia incorpora tres interlocutores institucionales mediante los cargos y la generación de identidades existentes. Cada persona usa la ficha y las citas comunes. El estado del trámite y el pago efectivo de servicios fundamentan las revisiones y los compromisos. [Interlocución de Justicia](justicia.md#interlocución-iniciativa-y-repercusión)
 
 La disponibilidad se fija al cerrar la cita y se guarda en el mismo registro de agenda. Familiares, allegados, ministros y gabinete esperan 1–3 días. Los interlocutores nacionales de entidades, la esfera judicial y los dirigentes políticos esperan 15–20. Los dirigentes extranjeros esperan 30–40. El jugador puede reservar por adelantado a partir del primer turno disponible. La agenda distingue un turno incompatible, una cita ya confirmada y un rechazo del interlocutor. Las visitas penitenciarias siguen su procedimiento. Una convocatoria extraordinaria requiere una referencia vigente y limita la conversación a su asunto. Interior ya puede convocarla para un incidente con gravedad de al menos 0,68. [D-180](decisiones.md#d-180)
 
@@ -240,7 +240,7 @@ Pasaron TypeScript, 322 pruebas del motor y las compilaciones pública e interna
 
 ## Evolución aprobada de reuniones y compromisos
 
-[Diseño de patrimonio y negociación](patrimonio-y-negociacion.md). D-184 y D-185 prevén conversación, negociación combinable y compromisos recíprocos sobre el registro actual, conservando relaciones únicas y consecuencias aprobadas. Pendiente de implementación expresa.
+[Diseño de patrimonio y negociación](patrimonio-y-negociacion.md). Las etapas 2 y 2B implementan la conversación, el editor común y la consulta de compromisos de D-184 y D-197. D-185 recoge la etapa de obligaciones recíprocas sobre el mismo registro.
 
 ## Bienestar y médico personal
 

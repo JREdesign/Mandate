@@ -97,7 +97,7 @@ export function TreasuryWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
             businessNavigation={businessNavigation} onHistory={setHistoryLawId} />}
           {view.tab === 'financiacion' && <DebtPanel key={view.visit ?? 0} state={state} meet={onMeet} update={onFinanceAction}
             schedule={onScheduleMeeting} anchor={creditorsId} initialCalendar={view.calendar} />}
-  </MinisterialWindow>{adviceOpen && <MinisterAdviceWindow state={state} minister={minister} office={office} returnLabel="Volver a Hacienda"
+  </MinisterialWindow>{adviceOpen && <MinisterAdviceWindow state={state} minister={minister} office={office} returnLabel="Volver a Hacienda" onProfile={onMeet}
     title={minister ? `Consejo ${minister.gender === 'f' ? 'de la ministra' : 'del ministro'}` : 'Valoración de Hacienda'}
     assessment={overview.assessment} advice={overview.advice} onClose={() => setAdviceOpen(false)} onAction={followAdvice} />}
     {historyLawId && <LawHistoryWindow state={state} lawId={historyLawId} onClose={() => setHistoryLawId(undefined)} />}

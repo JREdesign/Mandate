@@ -16,6 +16,7 @@ import { normalizeSearchText } from '../game/regions';
 import type { AppointmentTarget, BillText, CivicIssue, Division, GameState, VoteResult } from '../game/types';
 import { AffiliationLogo } from './AffiliationLogo';
 import { CharacterPortrait } from './LeaderBadgeCard';
+import { PersonalityPortraitButton } from './ContactPortrait';
 import { ContactCard } from './ContactCard';
 import { CommitmentsPanel } from './CommitmentsPanel';
 import { PersonalBalance } from './PersonalAccount';
@@ -211,12 +212,10 @@ function Presidency({ state, onMeet, onPickCandidate, onReference, focusId }: Pi
       <section className="president-overview" aria-labelledby={`${headingId}-president`}>
         <div className="president-profile">
           <span className="audience-portrait president-portrait">
-            {player ? <button className="president-portrait-button" type="button" aria-haspopup="dialog"
-              aria-label={`Abrir ficha de ${player.name}`} onClick={() => onMeet(player.id)}>
-              <CharacterPortrait person={player} />
-            </button> : <CharacterPortrait person={person} />}
-            <span className="portrait-affiliations"><AffiliationLogo {...party} name={leader.party} color={leader.partyColor} initials={leader.partyAcronym}
-              prohibited={!!party && !partyRecognized(state.constitution, party.id)} focusable /></span>
+            {player ? <PersonalityPortraitButton className="president-portrait-button" state={state} person={player} onOpen={onMeet} />
+              : <><CharacterPortrait person={person} />
+                <span className="portrait-affiliations"><AffiliationLogo {...party} name={leader.party} color={leader.partyColor} initials={leader.partyAcronym}
+                  prohibited={!!party && !partyRecognized(state.constitution, party.id)} focusable /></span></>}
           </span>
           <div>
             <p className="president-office">{title}</p>

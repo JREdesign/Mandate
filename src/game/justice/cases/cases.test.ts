@@ -7,7 +7,7 @@ import { capitalSentenceAllowed } from '../../constitution/individualJustice';
 import { canExerciseExecutive } from '../../constitution/rules';
 import { closeFinance } from '../../finance/model';
 import { proposeBill } from '../../legislation';
-import { holdMeeting, meetingAssessment, meetingUnavailable, type MeetingSubject } from '../../meetings';
+import { holdMeeting, meetingAssessment, meetingUnavailable, resolveMeetingProposal, type MeetingSubject } from '../../meetings';
 import { newsReferenceDestination } from '../../navigation';
 import { dismissContact } from '../../personnel';
 import { randomDraw } from '../../random';
@@ -352,7 +352,7 @@ test('a lawful reappointment after 36 months uses the same public history and it
   assert.ok(initialWeight > archivedWeight && archivedWeight > laterWeight && laterWeight > 0);
   const subject = { portfolioId: 'interior' };
   const meeting = audienceFor(restored, candidateId, 'nombrar', subject, true);
-  const appointed = holdMeeting(meeting, candidateId, 'nombrar', subject);
+  const appointed = resolveMeetingProposal(meeting, candidateId, 'nombrar', subject, true);
   assert.equal(appointed.civic.cabinet.interior, candidateId);
   const controversy = appointed.civic.pendingRepercussions.find(item => item.id.includes('nuevo-cargo'))!;
   assert.ok(controversy.changes![0].satisfaction < 0);

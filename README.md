@@ -47,6 +47,7 @@ Ejecuta `npm run clean` y `npm run build` para regenerar `dist/`. El comando de 
 
 - [Patrimonio personal y diseño de negociación por etapas](docs/patrimonio-y-negociacion.md)
 - [Propuestas y negociación universal · Etapa 2](docs/propuestas-y-negociacion.md)
+- [Personalidades, fichas y reuniones · Etapa 2B](docs/personalidades.md)
 
 - [Bienestar personal, personalidad y refinamiento de patrimonio](docs/bienestar-personal.md) — diseño aprobado pendiente D-189–195.
 

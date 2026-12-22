@@ -21,7 +21,3 @@
 .interior-regional dl { margin: 0; }
 .interior-indicator-section { margin: 1rem 0; }
 .interior-chart-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
-.interior-interlocution { display: grid; gap: .7rem; margin-block: .65rem; }
-.interior-interlocution header { display: flex; align-items: center; gap: .55rem; }
-.interior-interlocution ul { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; }
-.interior-interlocution li { border-top: 1px solid #ffffff24; padding-top: .5rem; }

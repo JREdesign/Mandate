@@ -1,6 +1,6 @@
 # Patrimonio personal y motor común de negociación
 
-Diseño aprobado por Jorge el 21 de diciembre de 2026. La primera etapa de patrimonio, sueldo y mercado aplica D-158, D-171 y D-183. La etapa 2 aplica a D-184 el alcance de D-196. D-185 a D-188 conservan sus propios encargos. [Comprobaciones](#comprobaciones-de-la-primera-etapa) · [Propuestas operativas](propuestas-y-negociacion.md)
+Diseño aprobado por Jorge el 21 de diciembre de 2026. La primera etapa de patrimonio, sueldo y mercado aplica D-158, D-171 y D-183. La etapa 2 aplica a D-184 el alcance de D-196 y la etapa 2B consolida sus accesos con D-197. D-185 a D-188 conservan sus propios encargos. [Comprobaciones](#comprobaciones-de-la-primera-etapa) · [Propuestas operativas](propuestas-y-negociacion.md) · [Personalidades](personalidades.md)
 
 ## 1. Filosofía
 

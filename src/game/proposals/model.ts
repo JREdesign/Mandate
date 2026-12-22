@@ -7,6 +7,9 @@ export type ProposalElement =
   | { kind: 'commitment'; topicId: string; counterpart: RelationshipOwner; threshold?: number }
   | { kind: 'parliament'; matterId: string; revision: string; actor: RelationshipOwner; mode: 'support' | 'compromise' }
   | { kind: 'public-support'; topicId: string; actor: RelationshipOwner }
+  | { kind: 'affiliation'; partyId: string }
+  | { kind: 'mobilization'; organizationId: string; since?: string }
+  | { kind: 'extension'; commitmentId: string; deadline: string }
   | { kind: 'ideology' };
 
 export type ProposalKind = ProposalElement['kind'];

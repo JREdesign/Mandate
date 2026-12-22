@@ -6,7 +6,7 @@ import { contactRole } from '../game/characters';
 import { newsReferenceLabel } from '../game/news';
 import { inboxMessages } from '../game/privateMessages';
 import type { GameState, NewsReference } from '../game/types';
-import { ContactPortrait } from './ContactPortrait';
+import { ContactPortrait, PersonalityPortraitButton } from './ContactPortrait';
 import { EntityLinkedText } from './EntityLinkedText';
 import { useDraggableWindow } from './useDraggableWindow';
 import { InitiativeDetails, type InitiativeActions } from './InitiativeDetails';
@@ -86,10 +86,10 @@ export function PrivateInbox({ state, selectedId, onSelect, onDelete, onReferenc
       </ul>
       {!message && <p className="civic-muted inbox-empty">Selecciona un mensaje.</p>}
       {message && <article className="inbox-body atlas-scroll">
-        {person ? <button type="button" className="agenda-person" onClick={() => onReference({ kind: 'person', id: person.id })}>
-          <span className="agenda-avatar"><ContactPortrait person={person} state={state} /></span>
+        {person ? <div className="agenda-person">
+          <PersonalityPortraitButton className="agenda-avatar" person={person} state={state} onOpen={id => onReference({ kind: 'person', id })} />
           <span><strong>{person.name}</strong><small>{message.senderPost ?? contactRole(state.civic, person)} · {formatCalendarDateShort(message.date)}</small></span>
-        </button> : <p className="civic-muted">{message.senderPost ?? 'Presidencia'} · {formatCalendarDateShort(message.date)}</p>}
+        </div> : <p className="civic-muted">{message.senderPost ?? 'Presidencia'} · {formatCalendarDateShort(message.date)}</p>}
         <h3>{message.title}</h3>
         {message.body.split('\n').map((line, index) => <p key={index}><EntityLinkedText state={state} value={line} references={message.references ?? []} onReference={onReference} /></p>)}
         {!!message.references?.length && <div className="private-references">

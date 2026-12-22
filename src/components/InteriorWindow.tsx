@@ -224,7 +224,7 @@ export function InteriorWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
       </>}
       {tab === 'construccion' && constructionControls && <ServiceWorks ministry="interior" state={state} controls={constructionControls} focus={workFocus} />}
     </MinisterialWindow>
-    {adviceOpen && <MinisterAdviceWindow state={state} minister={minister} office={office} returnLabel="Volver a Interior"
+    {adviceOpen && <MinisterAdviceWindow state={state} minister={minister} office={office} returnLabel="Volver a Interior" onProfile={onMeet}
       title={minister ? 'Consejo ' + (minister.gender === 'f' ? 'de la ministra' : 'del ministro') : 'Valoración de Interior'}
       assessment={overview.assessment} advice={overview.advice} onClose={() => setAdviceOpen(false)} onAction={follow} />}
     {historyId && <LawHistoryWindow state={state} lawId={historyId} onClose={() => setHistoryId(undefined)} />}

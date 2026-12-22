@@ -11,7 +11,7 @@ import { advanceConfidence, changeGovernmentPact, dissolveParliament } from './g
 import { acknowledgeCriticalNotice, pendingCriticalNotice } from './interruptions';
 import { acknowledgeVote, castPlenaryVote, proposalUnavailable, proposeBill, proposeConstitutionalReform, withdrawParliamentaryMatter } from './legislation';
 import { constitutionalWait } from './legislativeStability';
-import { holdMeeting } from './meetingTestSupport';
+import { resolvedMeetingAction } from './meetingTestSupport';
 import { newsReferenceDestination } from './navigation';
 import { addNews, nationalNews } from './news';
 import { popularityExplanation } from './opinions';
@@ -182,7 +182,7 @@ test('las audiencias existentes registran un compromiso constitucional sin cambi
   const state = propose(start(), { 'duracion-legislatura': 'tres' });
   const reform = state.constitution.pending[0];
   const delegates = state.civic.contacts.filter(person => person.kind === 'parlamentario' && state.politics.parties.some(p => p.id === person.affiliationId && p.seats > 0));
-  const committed = delegates.map(person => holdMeeting(state, person.id, 'negociar', { billId: reform.id }))
+  const committed = delegates.map(person => resolvedMeetingAction(state, person.id, 'negociar', { billId: reform.id }, true))
     .find(next => next.constitution.pending[0].pledges.length > 0);
   assert.ok(committed);
   assert.deepEqual(committed.constitution.provisions, state.constitution.provisions);

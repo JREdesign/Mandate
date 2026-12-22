@@ -83,7 +83,8 @@ export function trainingCapacity(state: GameState, equipment: number) {
     * clamp(equipment, 0, 1.25) * (.35 + ministryManagement(state.civic, 'interior').effectiveness / 100)));
 }
 
-export function budgetChangeAvailable(state: GameState, id: InteriorArea, level: number) {
+export function budgetChangeAvailable(state: GameState, id: InteriorArea, level: number, allowCurrent = false) {
   return state.phase === 'playing' && !!state.finance && !!interiorProfile(state.playerNationId) && Object.hasOwn(INTERIOR_BY_AREA, id)
-    && canTakeDirectExecutiveDecision(state) && Number.isInteger(level) && level >= MIN_LEVEL && level <= MAX_LEVEL && level !== interiorLevel(state, id);
+    && canTakeDirectExecutiveDecision(state) && Number.isInteger(level) && level >= MIN_LEVEL && level <= MAX_LEVEL
+    && (allowCurrent || level !== interiorLevel(state, id));
 }

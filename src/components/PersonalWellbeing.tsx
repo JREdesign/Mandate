@@ -64,27 +64,14 @@ export function WellbeingReadings({ state, hud }: { state: GameState; hud?: bool
   return hud ? <span className="wellbeing-hud" aria-label="Bienestar personal">{readings}</span> : readings;
 }
 
-export function PlayerTraits({ person }: { person: PoliticalContact }) {
-  const profile = person.wellbeing;
-  if (!profile) return null;
-  const traits = [
-    ['Integridad', person.integrity, `Resistencia personal a la corrupción. Valor al inicio: ${personalPoints(profile.openingIntegrity)}. Los intentos de coacción o soborno registrados tienen mayor coste de estrés con integridad alta. Tras un periodo de conducta íntegra puedes recuperar el nivel inicial.`],
-    ['Ambición', person.ambition, 'Rasgo del personaje. Amplifica la satisfacción por adquisiciones y éxitos políticos, y aumenta el estrés de las derrotas.'],
-    ['Codicia', profile.greed, 'Rasgo inicial del personaje. Aumenta la satisfacción material de las adquisiciones.'],
-  ] as const;
-  return <>{traits.map(([label, value, description]) => <div key={label}><dt>{label}</dt>
-    <dd><Explain title={label} content={<span className="tooltip-copy">{description}</span>}>{personalPoints(value)}/100</Explain></dd>
-  </div>)}</>;
-}
-
 export function MedicalAppointments({ state, doctor, onSchedule }: { state: GameState; doctor: PoliticalContact;
   onSchedule: (subject: PersonalActivitySubject) => void }) {
   const emergency = emergencyCareAvailable(state);
-  return <section className="appointment-form medical-appointments" aria-label="Atención del médico personal">
-    <h3><Stethoscope size={16} aria-hidden="true" /> Médico personal</h3>
-    <p>{emergency ? 'Puedes agendar atención urgente tras la crisis reciente.' : 'Reserva tiempo en la agenda para recibir atención privada.'}</p>
-    <div className="agenda-options">{(Object.keys(MEDICAL_ACTIVITIES) as MedicalActivity[]).map(kind =>
+  return <section className="personality-specialty" aria-label="Atención del médico personal">
+    <h4><Stethoscope size={17} aria-hidden="true" /> Atención médica</h4>
+    <div>{(Object.keys(MEDICAL_ACTIVITIES) as MedicalActivity[]).map(kind =>
       <button key={kind} type="button" className="civic-action" disabled={!canUsePersonalTime(state)}
+        title={emergency ? 'Puedes agendar atención urgente tras la crisis reciente.' : 'Reserva un turno de atención privada.'}
         onClick={() => onSchedule({ kind, doctorId: doctor.id })}>{MEDICAL_ACTIVITIES[kind].title}</button>)}</div>
   </section>;
 }

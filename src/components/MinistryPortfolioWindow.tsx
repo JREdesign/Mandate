@@ -13,7 +13,7 @@ import { ministryManagement } from '../game/policyExecution';
 import type { LegislationActions } from './CivicWorkspace';
 import { InteriorWindow } from './InteriorWindow';
 import { JusticeWindow } from './JusticeWindow';
-import { ContactPortrait } from './ContactPortrait';
+import { PersonalityPortraitButton } from './ContactPortrait';
 import { Explain } from './Explain';
 import { renderMinistryIcon } from './MinistryDock';
 import { VacantPortrait } from './VacantPortrait';
@@ -204,10 +204,9 @@ function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusLawId, onPic
             <X size={19} aria-hidden="true" />
           </button>
           {minister ? <div className="portfolio-minister">
-            <button type="button" className="portfolio-portrait portfolio-minister-portrait" aria-label={`Ver ficha de ${minister.name}`} onClick={() => onMeet(minister.id)}>
-              <ContactPortrait person={minister} state={state} />
+            <PersonalityPortraitButton className="portfolio-portrait portfolio-minister-portrait" person={minister} state={state} onOpen={onMeet}>
               <ArrowUpRight className="portfolio-portrait-link" size={14} aria-hidden="true" />
-            </button>
+            </PersonalityPortraitButton>
             <div className="portfolio-minister-info">
               <span>{minister.gender === 'f' ? 'Ministra' : 'Ministro'}</span>
               <strong>{minister.name}</strong>
@@ -241,22 +240,18 @@ function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusLawId, onPic
               const toggle = () => setSectionId(current => current === section.id ? undefined : section.id);
               return <li key={section.id}>
                 {director ? <>
-                  <button type="button" className="portfolio-section-filter" aria-pressed={selected} aria-label={section.name} onClick={toggle}>
-                    <span className="portfolio-portrait portfolio-director-portrait" aria-hidden="true">
-                      <ContactPortrait person={director} state={state} />
-                    </span>
-                    <span>{section.name}</span>
-                  </button>
-                  <button type="button" className="portfolio-director-link" aria-label={`Ver ficha de ${director.name}`} onClick={() => onMeet(director.id)}>
-                    <span>{director.name}</span><ArrowUpRight size={12} aria-hidden="true" />
-                  </button>
+                  <div className="portfolio-section-filter">
+                    <PersonalityPortraitButton className="portfolio-portrait portfolio-director-portrait" person={director} state={state} onOpen={onMeet} />
+                    <button type="button" className="portfolio-section-name" aria-pressed={selected} onClick={toggle}>{section.name}</button>
+                  </div>
+                  <span className="portfolio-director-name">{director.name}</span>
                 </> : <>
                   <div className="portfolio-section-filter">
                     <VacantPortrait className="portfolio-portrait portfolio-director-portrait" label={`Buscar responsable · ${section.name}`}
                       onSelect={() => onPickCandidate({ postId })} />
                     <button type="button" className="portfolio-section-name" aria-pressed={selected} onClick={toggle}>{section.name}</button>
                   </div>
-                  <span className="portfolio-director-link">Dirección vacante</span>
+                  <span className="portfolio-director-name">Dirección vacante</span>
                 </>}
               </li>;
             })}

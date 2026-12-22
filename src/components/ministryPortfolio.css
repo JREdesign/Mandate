@@ -186,20 +186,17 @@
 .portfolio-section-filter[aria-pressed="true"] > span:last-child { border-bottom-color: var(--portfolio-active); }
 .portfolio-section-name[aria-pressed="true"] { color: var(--portfolio-active); border-bottom-color: var(--portfolio-active); }
 
-.portfolio-director-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .23rem;
+.portfolio-director-name {
+  display: block;
   max-width: 100%;
   padding: .1rem;
   color: var(--portfolio-muted);
   font-size: .71rem;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-
-.portfolio-director-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.portfolio-director-link svg { flex: 0 0 auto; }
-.portfolio-director-link:hover { color: #f3e7d0; text-decoration: underline; }
 
 .portfolio-tabs {
   display: grid;

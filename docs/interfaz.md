@@ -179,7 +179,7 @@ Las ventanas de construcción agregada y estratégica comparten una banda de inv
 
 La ventana ministerial común muestra hasta cuatro pestañas en una fila. Las pestañas siguientes ocupan filas de cuatro. Interior presenta **Resumen, Legislación, Presupuestos y Construcción** en una sola línea en las resoluciones de escritorio de referencia.
 
-Resumen reúne la lectura de seguridad y las cuentas. En Legislación se abren expedientes ordinarios, actuaciones administrativas y la declaración extraordinaria. Un mismo expediente permite elegir el régimen de cada sustancia. Presupuestos usa el control segmentado común y Construcción abre el evaluador de objetivos agregados y las fichas de seguimiento. En una audiencia pertinente se habilita **Asuntos de Interior**. El control **Capas** permite escoger la magnitud temática y volver al mapa político. [Interior](interior.md) · [Mapa](mapa.md)
+Resumen reúne la lectura de seguridad y las cuentas. En Legislación se abren expedientes ordinarios, actuaciones administrativas y la declaración extraordinaria. Un mismo expediente permite elegir el régimen de cada sustancia. Presupuestos usa el control segmentado común y Construcción abre el evaluador de objetivos agregados y las fichas de seguimiento. Los compromisos de Interior se ofrecen en **Propuestas**. El control **Capas** permite escoger la magnitud temática y volver al mapa político. [Interior](interior.md) · [Mapa](mapa.md)
 
 ### Controles comunes de Presupuestos y Legislación
 
@@ -236,3 +236,7 @@ D-189 mantiene la anchura, la altura y la posición del marco entre secciones. E
 ## Etapa 1B: bienestar y estabilidad de ventanas
 
 Bajo Popularidad, Salud se distingue por corazón y barra verde, y Estrés por cerebro y barra naranja. Los porcentajes y tooltips muestran factores actuales y el cambio estimado. Ficha propia, Presidencia y HUD comparten lecturas. Las actividades de ocio y las consultas médicas se reservan en la agenda. La cuenta muestra los últimos 30 movimientos efectivos dentro del periodo contable de 24 meses. [Bienestar y retención](bienestar-personal.md#implementación-de-la-etapa-1b)
+
+## Ficha de personalidad y reunión
+
+El retrato permite abrir la ficha individual, también durante una cita. La cabecera conserva retrato, nombre, contexto y relación destacada al desplazarse por el contenido o cambiar de pestaña. Las características se muestran como barras con su valor conocido o un candado con estado neutro. Los controles principales usan botones con icono y el detalle se consulta en tooltips. La reunión conserva su posición y negociación mientras se consulta la ficha. [Personalidades](personalidades.md)

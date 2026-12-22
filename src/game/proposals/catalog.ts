@@ -1,15 +1,20 @@
 import { partyMembership } from '../affiliations';
 import { MAX_LEVEL, levelFactor } from '../budgetLevels';
+import { formatCalendarDateShort } from '../calendar';
 import { playerCharacter, personalPriority } from '../characters';
 import { LAW_BY_ID } from '../civicData';
-import { canOfferCommitment, commitmentOwner, type Commitment } from '../commitments';
+import { canOfferCommitment, commitmentOwner, contactCommitments, type Commitment } from '../commitments';
 import { findReform, reformTitle } from '../constitution/model';
 import { canTakeDirectExecutiveDecision, partyRecognized } from '../constitution/rules';
-import { confirmDialogueProposal, dialogueAvailable, dialogueProposalScore, type DialogueTopic } from '../interlocution';
-import { meetingAssessment, meetingUnavailable, resolveMeetingProposal, type MeetingSubject } from '../meetings';
+import { companyPost, featuredCompanies, underPublicControl } from '../enterprises/queries';
+import { activeCommitmentExtension, confirmDialogueProposal, dialogueAvailable, dialogueProposalScore, resolveCommitmentExtension, type DialogueTopic } from '../interlocution';
+import { budgetChangeAvailable } from '../interior/budget';
+import { justiceBudgetAvailable } from '../justice/budget';
+import { meetingAssessment, meetingUnavailable, resolveMeetingProposal, type AgreedMeetingAction, type MeetingSubject } from '../meetings';
 import { getMinistryTitle, MINISTRIES } from '../ministries';
 import { appointmentPost, CHIEF_OF_STAFF_POST, postHolder } from '../personnel';
 import { isReformMatter, matterTitle, type ParliamentaryMatter } from '../parliament';
+import { organizationById } from '../organizations';
 import { billValue, clamp, lawTitle } from '../policies';
 import { relationshipKey, relationshipOwner, sameRelationship, type RelationshipOwner } from '../relationships';
 import type { GameState, PoliticalContact, ScheduledEvent } from '../types';
@@ -63,8 +68,12 @@ export function appointmentElement(context: ProposalContext, postId: string): El
 function appointmentOptions(context: ProposalContext) {
   const { state, meeting } = context;
   const target = meeting.meeting?.target?.postId;
+  const publicVacancies = featuredCompanies(state).filter(underPublicControl).flatMap(company => {
+    const id = companyPost(company.id);
+    return appointmentPost(state, id) ? [id] : [];
+  });
   const posts = new Set([CHIEF_OF_STAFF_POST, ...MINISTRIES.map(row => `ministro-${row.id}`),
-    ...Object.values(state.civic.vacantPosts).filter(post => post.kind !== 'ministro').map(post => post.postId), ...(target ? [target] : [])]);
+    ...Object.values(state.civic.vacantPosts).filter(post => post.kind !== 'ministro').map(post => post.postId), ...publicVacancies, ...(target ? [target] : [])]);
   return [...posts].map(postId => appointmentElement(context, postId));
 }
 
@@ -78,10 +87,10 @@ function appointmentFit(context: ProposalContext, item: Element<'appointment'>) 
   return ministry && Object.values(LAW_BY_ID).some(law => law.ministry === ministry && (law.issue === priority || law.relatedIssues?.includes(priority))) ? 7 : 0;
 }
 
-function meetingResult(context: ProposalContext, action: 'nombrar' | 'pedir' | 'negociar', subject: MeetingSubject): Resolution {
+function meetingResult(context: ProposalContext, action: AgreedMeetingAction, subject: MeetingSubject = {}): Resolution {
   const { state, person } = context;
   const next = resolveMeetingProposal(state, person.id, action, subject, true);
-  return { state: next, reply: next.civic.contacts.find(row => row.id === person.id)?.lastMeeting?.reply };
+  return { state: next, reply: next.civic.contacts.find(row => row.id === person.id)?.interactions.at(-1)?.reply };
 }
 
 const appointment: OperatingFamily<'appointment'> = {
@@ -150,7 +159,7 @@ const commitment: OperatingFamily<'commitment'> = {
     if (item.threshold === undefined) return { title: topic?.title ?? 'Expediente legislativo', detail: 'Compromiso legislativo',
       explanation: 'La aprobación y la verificación siguen el procedimiento ordinario del expediente.' };
     const baseline = topic?.demand?.kind === 'allocation' ? topic.demand.baseline : undefined;
-    return { title: topic?.title ?? 'Partida presupuestaria', detail: 'Compromiso presupuestario',
+    return { title: topic?.title ?? 'Partida presupuestaria', detail: topic ? getMinistryTitle(topic.ministryId) : 'Compromiso presupuestario',
       amount: baseline === undefined ? `Nivel ${item.threshold}` : `+${item.threshold - baseline} niveles`,
       explanation: `La asignación acordada es el nivel ${item.threshold}, equivalente al ${Math.round(levelFactor(item.threshold) * 100)} % de la dotación ordinaria. Un cierre debe acreditar el pago.` };
   },
@@ -161,8 +170,12 @@ const commitment: OperatingFamily<'commitment'> = {
     if (source && source.topic.id !== item.topicId) return 'La oferta recibida trata otro asunto.';
     const topic = conditionTopic(context, item, source);
     if (!topic) return 'La condición ya no corresponde a una actuación vigente.';
-    if (topic.demand?.kind === 'allocation' && (!state.finance || !canTakeDirectExecutiveDecision(state)))
-      return 'El jugador carece de competencias sobre la asignación de esta partida.';
+    if (topic.demand?.kind === 'allocation') {
+      const { ministryId, area, threshold } = topic.demand;
+      if (!state.finance || !canTakeDirectExecutiveDecision(state)) return 'La Presidencia carece de competencias sobre la asignación de esta partida.';
+      const valid = ministryId === 'interior' ? budgetChangeAvailable(state, area, threshold, true) : justiceBudgetAvailable(state, area, threshold, true);
+      if (!valid) return 'El nivel de asignación no está disponible en esta partida.';
+    }
     if (source ? !canOfferCommitment(state, owner, topic.demand, source.id) : !dialogueAvailable(state, person, topic, 'compromiso'))
       return 'La condición está satisfecha, tiene otro compromiso abierto o ya no se puede acordar.';
   },
@@ -231,7 +244,56 @@ const publicSupport: OperatingFamily<'public-support'> = {
   execute: (context, item, id) => confirmDialogueProposal(context.state, context.person, subjectTopic(context, item.topicId)!, 'apoyo', id),
 };
 
-const families: { [K in Executable['kind']]: OperatingFamily<K> } = { appointment, commitment, parliament, 'public-support': publicSupport };
+const affiliation: OperatingFamily<'affiliation'> = {
+  label: 'Ofrecer afiliación', side: 'offered',
+  options: ({ state }) => [{ kind: 'affiliation', partyId: state.politics.playerPartyId }],
+  card: ({ state }, item) => ({ title: state.politics.parties.find(row => row.id === item.partyId)?.name ?? 'Partido de la Presidencia',
+    detail: 'Afiliación política', explanation: 'Si acepta, se incorpora al partido mediante el procedimiento ordinario.' }),
+  unavailable: ({ state, person }, item) => item.partyId !== state.politics.playerPartyId ? 'Ha cambiado tu partido.' : meetingUnavailable(state, person, 'afiliar'),
+  score: ({ state, person }) => meetingAssessment(state, person, 'afiliar').value,
+  scope: ({ person }) => ({ kind: 'person', id: person.id }),
+  goal: item => item.partyId,
+  execute: context => meetingResult(context, 'afiliar'),
+};
+
+const mobilization: OperatingFamily<'mobilization'> = {
+  label: 'Desconvocar movilización', side: 'requested',
+  options: ({ state, person }) => {
+    const org = state.civic.organizations[person.affiliationId];
+    return org && org.mobilization !== 'calma'
+      ? [{ kind: 'mobilization', organizationId: person.affiliationId, since: org.lastActionDate }] : [];
+  },
+  card: ({ state }, item) => ({ title: organizationById(state.civic, item.organizationId)?.name ?? 'Organización',
+    detail: 'Desconvocar movilización', explanation: 'La organización puede aceptar poner fin a la movilización vigente.' }),
+  unavailable: ({ state, person }, item) => person.affiliationId !== item.organizationId
+    || state.civic.organizations[item.organizationId]?.lastActionDate !== item.since
+      ? 'La representación o la movilización ha cambiado.' : meetingUnavailable(state, person, 'calmar'),
+  score: ({ state, person }) => meetingAssessment(state, person, 'calmar').value,
+  scope: (_context, item) => ({ kind: 'organization', id: item.organizationId }),
+  goal: item => item.since ?? item.organizationId,
+  execute: context => meetingResult(context, 'calmar'),
+};
+
+const extension: OperatingFamily<'extension'> = {
+  label: 'Ampliar un plazo', side: 'requested',
+  options: ({ state, person }) => contactCommitments(state, person.id).flatMap(row => activeCommitmentExtension(state, person, row.id)
+    ? [{ kind: 'extension', commitmentId: row.id, deadline: row.deadline }] : []),
+  card: ({ state }, item) => {
+    const row = state.civic.interlocution?.commitments.find(record => record.id === item.commitmentId);
+    return { title: row?.topic.title ?? 'Compromiso', detail: 'Ampliación de plazo', amount: '+30 días',
+      explanation: `La ampliación se solicita una sola vez. Vencimiento acordado al preparar la solicitud: ${formatCalendarDateShort(item.deadline)}.` };
+  },
+  unavailable: ({ state, person }, item) => activeCommitmentExtension(state, person, item.commitmentId)?.deadline === item.deadline
+    ? undefined : 'El plazo ya no puede renegociarse.',
+  score: ({ state, person }, item) => dialogueProposalScore(state, person, activeCommitmentExtension(state, person, item.commitmentId)!.topic),
+  scope: ({ state, person }) => relationshipOwner(state.civic, person),
+  goal: item => item.commitmentId,
+  execute: ({ state, person }, item) => resolveCommitmentExtension(state, person, item.commitmentId, true),
+};
+
+const families: { [K in Executable['kind']]: OperatingFamily<K> } = {
+  appointment, commitment, parliament, 'public-support': publicSupport, affiliation, mobilization, extension,
+};
 const familyFor = <K extends Executable['kind']>(kind: K): OperatingFamily<K> => families[kind];
 export const isSubstantive = (item: ProposalElement): item is Executable => item.kind !== 'ideology';
 
@@ -275,6 +337,9 @@ export function elementTermsKey(item: ProposalElement): string {
     case 'commitment': return JSON.stringify([item.kind, item.topicId, relationshipKey(item.counterpart), item.threshold]);
     case 'parliament': return JSON.stringify([item.kind, item.matterId, item.revision, item.mode, relationshipKey(item.actor)]);
     case 'public-support': return JSON.stringify([item.kind, item.topicId, relationshipKey(item.actor)]);
+    case 'affiliation': return JSON.stringify([item.kind, item.partyId]);
+    case 'mobilization': return JSON.stringify([item.kind, item.organizationId, item.since]);
+    case 'extension': return JSON.stringify([item.kind, item.commitmentId, item.deadline]);
     case 'ideology': return item.kind;
   }
 }
@@ -287,8 +352,15 @@ export const alternativeElements = (context: ProposalContext, item: Executable, 
 export const executeElement = (context: ProposalContext, item: Executable, id: string, source?: Commitment) =>
   familyFor(item.kind).execute(context, item, id, source);
 
-export const recordAppointmentRejection = (context: ProposalContext, item: Element<'appointment'>) =>
-  resolveMeetingProposal(context.state, context.person.id, 'nombrar', appointmentSubject(item.postId), false);
+export function recordProposalRefusal({ state, person }: ProposalContext, item: Executable) {
+  switch (item.kind) {
+    case 'appointment': return resolveMeetingProposal(state, person.id, 'nombrar', appointmentSubject(item.postId), false);
+    case 'affiliation': return resolveMeetingProposal(state, person.id, 'afiliar', {}, false);
+    case 'mobilization': return resolveMeetingProposal(state, person.id, 'calmar', {}, false);
+    case 'extension': return resolveCommitmentExtension(state, person, item.commitmentId, false).state;
+    default: return state;
+  }
+}
 
 export function counterReason(context: ProposalContext, item: Executable, source?: Commitment) {
   if (item.kind === 'appointment') return `Estaría en disposición de asumir ${appointmentLabel(context, item.postId)}. Se ajusta mejor a mi trayectoria o a mis prioridades.`;

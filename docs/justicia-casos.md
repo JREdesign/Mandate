@@ -2,6 +2,8 @@
 
 La segunda fila de Justicia reúne **Casos judiciales** y **Personalidades encarceladas**. Interior ofrece **Órdenes de detención** en Legislación. La agenda, la ficha personal, los mensajes y la crónica enlazan el mismo expediente. La lista agrupa las causas abiertas y permite consultar las resueltas que siguen conservadas. La sección de custodia distingue detención provisional, prisión efectiva y custodia por condena capital.
 
+La pestaña **Casos judiciales** de la ficha común consulta por identidad los expedientes conocidos y la memoria pública conservada. El botón **Ver expediente** abre la vista original de Justicia. La custodia y la liquidación se leen del expediente vigente y el archivo muestra únicamente lo conservado. [Ficha de personalidad](personalidades.md#casos-judiciales)
+
 ## Hechos, expedientes y publicidad
 
 `justice/cases/` registra un hecho o indicio con identidad, ámbito y persona, conserva el cargo asociado y distingue la conducta interna, el rastro, la prueba acumulada, la acusación y las fechas en que la información llega al jugador y a la prensa. La información comunicada describe diligencias y resoluciones mediante hechos conocidos. La interfaz mantiene reservadas las probabilidades, la verdad interna y los desgloses probatorios. Las fichas de personas, los enlaces y los avisos comparten la misma comprobación de conocimiento.

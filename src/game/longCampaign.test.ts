@@ -8,7 +8,7 @@ import { advanceConfidence, canCallSnapElection, changeGovernmentPact } from './
 import { corruptionIndex, recordCorruption } from './integrity.ts';
 import { acknowledgeCriticalNotice, pendingCriticalNotice } from './interruptions';
 import { billOutlook, proposeBill } from './legislation.ts';
-import { holdMeeting } from './meetingTestSupport.ts';
+import { resolvedMeetingAction } from './meetingTestSupport.ts';
 import { popularityExplanation, relationshipExplanation } from './opinions.ts';
 import { leaveOffice } from './personnel.ts';
 import { simulateSingleDayStep } from './simulation.ts';
@@ -51,7 +51,7 @@ test('a physician can become minister, leaves a distinct successor and raises pe
   const doctor = original.civic.contacts.find(c => c.postId === 'asesor-medico')!;
   let s = original;
   for (let day = 0; day < 30 && s.civic.cabinet.sanidad !== doctor.id; day++) {
-    s = holdMeeting({ ...s, currentDate: addDays(original.currentDate, day) }, doctor.id, 'nombrar', { portfolioId: 'sanidad' });
+    s = resolvedMeetingAction({ ...s, currentDate: addDays(original.currentDate, day) }, doctor.id, 'nombrar', { portfolioId: 'sanidad' }, true);
   }
   assert.equal(s.civic.cabinet.sanidad, doctor.id);
   assert.equal(s.civic.contacts.find(c => c.id === doctor.id)?.name, doctor.name);

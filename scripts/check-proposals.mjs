@@ -38,7 +38,10 @@ function resolveInterruptions(input, exercise = false) {
   const context = exercise && proposals?.proposalContext(current, event.meeting.personId);
   if (context && !current.civic.interlocution?.negotiations?.some(row => row.meetingId === event.id)) {
     const row = proposals.negotiationFor(context);
-    const option = proposals.proposalChoices(context, row, 'offered').find(item => item.kind === 'commitment' && item.threshold !== undefined);
+    const choices = proposals.proposalChoices(context, row, 'offered');
+    const option = choices.find(item => item.kind === 'commitment' && item.topicId === 'cobertura')
+      ?? choices.find(item => item.kind === 'commitment' && context.topics.some(topic => topic.id === item.topicId
+        && topic.demand?.kind === 'allocation' && topic.demand.ministryId === 'interior'));
     if (option) {
       current = proposals.editProposal(current, context.person.id, { offered: [option], requested: [] });
       current = proposals.answerProposal(current, context.person.id, 'send');
@@ -71,6 +74,8 @@ function snapshot(current) {
     negotiations: current.civic.interlocution?.negotiations?.length ?? 0,
     agreements: current.civic.interlocution?.negotiations?.reduce((n, row) => n + row.agreements.length, 0) ?? 0,
     commitments: current.civic.interlocution?.commitments.length ?? 0,
+    judicialCases: current.judicialCases?.length ?? 0,
+    archivedJudicialCases: current.judicialMemory?.length ?? 0,
     fulfilled: current.civic.interlocution?.commitments.filter(row => row.status === 'cumplido').length ?? 0,
   };
 }

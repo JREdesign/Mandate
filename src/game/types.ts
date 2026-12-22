@@ -474,7 +474,7 @@ export interface PoliticalContact {
   trust: number;
   modifiers: OpinionModifier[];
   interactions: MeetingEntry[];
-  lastMeeting?: { date: string; reply: string };
+  lastMeeting?: { date: string; reply: string; meetingId?: string; action?: MeetingAction | 'explicar' | 'explicacion' };
 }
 
 export interface BillText {

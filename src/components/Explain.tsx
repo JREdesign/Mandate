@@ -87,7 +87,12 @@ export function Explain({ title, children, content, focusable = true, compact = 
       event.stopPropagation();
       show();
     }}
-    onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setOpen(false); } }}>
+    onKeyDown={event => {
+      if (event.key !== 'Escape' || !open) return;
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    }}>
     {children}
     {open && <ExplanationTooltip id={id} title={title} content={content} anchor={anchor.current} surfaceRef={surface} compact={compact}
       onEnter={() => clearTimeout(timer.current)} onLeave={hide} />}

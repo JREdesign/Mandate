@@ -1,4 +1,4 @@
-import { CalendarDays, Clock3, FileText, Gavel, HeartPulse, LockKeyhole, Scale, TriangleAlert } from 'lucide-react';
+import { CalendarDays, Clock3, FileText, FolderOpen, Gavel, HeartPulse, LockKeyhole, Scale, TriangleAlert } from 'lucide-react';
 import { formatCalendarDateLong, formatCalendarDateShort, formatClockTime } from '../game/calendar';
 import { canRequestAppointmentWith } from '../game/appointments';
 import { enactJudicialAction, judicialActionUnavailable } from '../game/justice/cases/actions';
@@ -7,7 +7,7 @@ import { activeJudicialCase, currentCustody, knownJudicialCase, knowsJudicialCas
 import { judicialCategories, judicialPublicOutcomes, phaseLabels, type JudicialAction, type JudicialCase, type JudicialPublicRecord } from '../game/justice/cases/types';
 import type { TransportGeography } from '../game/transportGeography';
 import type { GameState, ScheduledEvent } from '../game/types';
-import { ContactPortrait } from './ContactPortrait';
+import { PersonalityPortraitButton } from './ContactPortrait';
 import { Explain } from './Explain';
 import { wholeUSD } from './personalMoney';
 import type { FinanceUpdate } from './PublicFinance';
@@ -27,20 +27,24 @@ const custodyNames = { provisional: 'Detención provisional', prision: 'En cumpl
 const actions: Record<JudicialAction, string> = {
   detener: 'Tramitar detención', liberar: 'Levantar detención', indultar: 'Conceder indulto', conmutar: 'Conmutar la pena', 'pedir-clemencia': 'Solicitar clemencia',
 };
-function JudicialPortrait({ state, personId }: { state: GameState; personId: string }) {
+function JudicialPortrait({ state, personId, onOpen }: { state: GameState; personId: string; onOpen: (id: string) => void }) {
   const person = state.civic.contacts.find(item => item.id === personId);
-  return <span className="judicial-portrait">{person ? <ContactPortrait person={person} state={state} /> : <FileText size={23} aria-hidden="true" />}</span>;
+  return person ? <PersonalityPortraitButton className="judicial-portrait" person={person} state={state} onOpen={onOpen} />
+    : <span className="judicial-portrait"><FileText size={23} aria-hidden="true" /></span>;
 }
 
-function RecordRow({ state, row, open, current }: { state: GameState; row: JudicialCase; open: () => void; current?: boolean }) {
+function RecordRow({ state, row, navigation, current }: { state: GameState; row: JudicialCase; navigation: JudicialNavigation; current?: boolean }) {
   const custody = currentCustody(row);
   const status = current && custody ? custodyNames[custody.kind] : row.verdict ? verdictNames[row.verdict.kind] : phaseLabels[row.phase];
   const date = current && custody?.expectedEnd ? `Salida prevista · ${formatCalendarDateShort(custody.expectedEnd)}` : formatCalendarDateShort(row.openedOn);
-  return <button type="button" className="judicial-record" onClick={open} aria-label={`Abrir expediente de ${row.personName}`}>
-    <JudicialPortrait state={state} personId={row.lead.personId} />
+  return <div className="judicial-record">
+    <JudicialPortrait state={state} personId={row.lead.personId} onOpen={navigation.person} />
     <span className="judicial-record-person"><strong>{row.personName}</strong><small>{row.roleAtOpening}</small><span>{judicialCategories[row.lead.category]}</span></span>
     <span className="judicial-record-status"><strong>{status}</strong><small>{date}</small></span>
-  </button>;
+    <button className="treasury-action" type="button" aria-label={`Abrir expediente de ${row.personName}`} onClick={() => navigation.open(row.id)}>
+      <FolderOpen aria-hidden="true" size={15} /> Ver expediente
+    </button>
+  </div>;
 }
 
 export function JudicialDirectory({ state, mode, navigation }: {
@@ -54,10 +58,10 @@ export function JudicialDirectory({ state, mode, navigation }: {
     : mode === 'detenciones' ? 'No hay investigaciones conocidas para consultar una orden de detención.' : 'No hay expedientes en curso conocidos.';
   return <section className="transport-section judicial-directory">
     <h3>{heading}</h3>
-    {selected.length ? <div className="judicial-register">{selected.map(row => <RecordRow key={row.id} state={state} row={row} current={mode === 'encarceladas'} open={() => navigation.open(row.id)} />)}</div>
+    {selected.length ? <div className="judicial-register">{selected.map(row => <RecordRow key={row.id} state={state} row={row} current={mode === 'encarceladas'} navigation={navigation} />)}</div>
       : <p className="treasury-caption">{empty}</p>}
     {!!previous.length && <details className="treasury-detail"><summary>Expedientes resueltos</summary>
-      <div className="judicial-register">{previous.map(row => <RecordRow key={row.id} state={state} row={row} open={() => navigation.open(row.id)} />)}</div>
+      <div className="judicial-register">{previous.map(row => <RecordRow key={row.id} state={state} row={row} navigation={navigation} />)}</div>
     </details>}
   </section>;
 }
@@ -78,8 +82,8 @@ function ArchivedJudicialWindow({ state, record, close, navigation }: {
   const person = state.civic.contacts.find(item => item.id === record.personId);
   return <TreasuryDialog title="Antecedente judicial público" subtitle={judicialCategories[record.category]} icon={Scale}
     closeLabel="Cerrar antecedente judicial" onClose={close} className="judicial-dialog">
-    {person && <div className="judicial-subject"><JudicialPortrait state={state} personId={person.id} />
-      <h3><button className="treasury-link" type="button" onClick={() => navigation.person(person.id)}>{person.name}</button></h3>
+    {person && <div className="judicial-subject"><JudicialPortrait state={state} personId={person.id} onOpen={navigation.person} />
+      <h3>{person.name}</h3>
     </div>}
     <section className="judicial-section judicial-outcome">
       <h3>{judicialPublicOutcomes[record.outcome]}</h3>
@@ -113,8 +117,8 @@ export function JudicialCaseWindow({ state, id, close, navigation }: { state: Ga
   return <TreasuryDialog title="Expediente judicial" subtitle={judicialCategories[row.lead.category]} icon={Scale}
     closeLabel="Cerrar expediente judicial" onClose={close} className="judicial-dialog"
     footer={custodyVisit && <button className="treasury-action treasury-primary" type="button" onClick={() => navigation.schedule(row.lead.personId)}><CalendarDays size={16} aria-hidden="true" /> Solicitar visita</button>}>
-    <div className="judicial-subject"><JudicialPortrait state={state} personId={row.lead.personId} /><div>
-      <h3>{contact ? <button className="treasury-link" type="button" onClick={() => navigation.person(contact.id)}>{row.personName}</button> : row.personName}</h3>
+    <div className="judicial-subject"><JudicialPortrait state={state} personId={row.lead.personId} onOpen={navigation.person} /><div>
+      <h3>{row.personName}</h3>
       <p>{row.roleAtOpening}</p><small>{region && region + ' · '}Apertura {formatCalendarDateShort(row.openedOn)}</small>
     </div></div>
     <ol className="judicial-phases" aria-label="Fases del expediente">

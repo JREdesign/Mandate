@@ -13,6 +13,7 @@ import { ideologyMean } from './ideology.ts';
 import { addNews, linkEntityText, nationalNews } from './news.ts';
 import { newsReferenceDestination } from './navigation.ts';
 import { holdMeeting, meetingActionOffered, meetingUnavailable } from './meetings.ts';
+import { answerProposal, editProposal } from './proposals';
 import { advanceCivicDay, proposeBill } from './legislation.ts';
 import { getMinistryTitle } from './ministries.ts';
 import { appointMinister, canDismiss, dismissContact } from './personnel.ts';
@@ -173,7 +174,8 @@ test('affiliation acceptance and refusal preserve independent memberships and en
       ? { ...original, organizationIds: ['trabajo', 'transporte'], influence: 90 } : person) } };
     const booking = findBooking(enrolled, id);
     const active = beginAppointment(reachBooking(booking.state, booking.event), booking.event.id);
-    const result = holdMeeting(active, id, 'afiliar');
+    const draft = editProposal(active, id, { offered: [{ kind: 'affiliation', partyId: active.politics.playerPartyId }], requested: [] });
+    const result = answerProposal(draft, id, 'send');
     const person = contact(result, id);
     assert.deepEqual(organizationMemberships(person), ['trabajo', 'transporte']);
     assert.equal(person.id, original.id);

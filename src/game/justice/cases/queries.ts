@@ -17,6 +17,10 @@ export function knownJudicialCase(state: GameState, id: string) {
   return state.judicialCases?.find(row => row.id === id && knowsJudicialCase(state, row));
 }
 
+export function knownJudicialCasesFor(state: GameState, personId: string) {
+  return state.judicialCases?.filter(row => row.lead.personId === personId && knowsJudicialCase(state, row)) ?? [];
+}
+
 export function writeJudicialCase(state: GameState, row: JudicialCase): GameState {
   const rows = state.judicialCases ?? [];
   return { ...state, judicialCases: rows.some(item => item.id === row.id) ? rows.map(item => item.id === row.id ? row : item) : [...rows, row] };

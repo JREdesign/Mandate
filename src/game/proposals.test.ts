@@ -131,14 +131,15 @@ test('offers and requests are unilateral, refer to real stages, and respect capa
 });
 
 test('one response is drawn for unchanged terms and ordinary dialogue preserves the record after loading', () => {
-  const draft = budgetOffer(meeting(start(25), INTERIOR), 30);
+  const draft = budgetOffer(meeting(proposeBill(start(25), 'seguridad-ciudadana', 0), INTERIOR), 30);
   const sent = answerProposal(draft, INTERIOR, 'send');
   const saved = deserializeCampaign(serializeCampaign(sent));
   assert.deepEqual(row(sent, INTERIOR), row(saved, INTERIOR));
   assert.deepEqual(row(answerProposal(deserializeCampaign(serializeCampaign(draft)), INTERIOR, 'send'), INTERIOR), row(sent, INTERIOR));
   const current = context(saved, INTERIOR);
-  const topic = topicsForContact(saved, current.person).find(topic => dialogueAvailable(saved, current.person, topic, 'explicacion'))!;
-  const talked = speakAbout(saved, INTERIOR, topic.id, 'explicacion');
+  const topic = topicsForContact(saved, current.person).find(topic => dialogueAvailable(saved, current.person, topic, 'explicar'))!;
+  assert.ok(topic);
+  const talked = speakAbout(saved, INTERIOR, topic.id, 'explicar');
   assert.notEqual(talked, saved);
   assert.deepEqual(row(talked, INTERIOR), row(sent, INTERIOR));
 

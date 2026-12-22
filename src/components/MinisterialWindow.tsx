@@ -4,7 +4,7 @@ import { isAvailableInterlocutor, isMeetingSlotOpen } from '../game/appointments
 import { getMinistryTitle, type MinistryId } from '../game/ministries';
 import { ministryManagement } from '../game/policyExecution';
 import type { AppointmentTarget, GameState } from '../game/types';
-import { ContactPortrait } from './ContactPortrait';
+import { PersonalityPortraitButton } from './ContactPortrait';
 import { Explain } from './Explain';
 import { quantity } from './IndicatorCharts';
 import { MinistryPeople } from './MinistryPeople';
@@ -61,10 +61,9 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
         {brief && <div className="treasury-brief">
           <section className="treasury-minister" aria-label={office}>
             {minister ? <>
-              <button type="button" className="portfolio-portrait portfolio-minister-portrait treasury-portrait"
-                aria-label={`Ver ficha de ${minister.name}`} onClick={() => onMeet(minister.id)}>
-                <ContactPortrait person={minister} state={state} /><ArrowUpRight className="portfolio-portrait-link" size={14} aria-hidden="true" />
-              </button>
+              <PersonalityPortraitButton className="portfolio-portrait portfolio-minister-portrait treasury-portrait" person={minister} state={state} onOpen={onMeet}>
+                <ArrowUpRight className="portfolio-portrait-link" size={14} aria-hidden="true" />
+              </PersonalityPortraitButton>
               <div className="treasury-minister-info">
                 <h3>{office}</h3>
                 <strong>{minister.name}</strong>

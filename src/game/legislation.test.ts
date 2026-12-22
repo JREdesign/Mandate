@@ -7,7 +7,7 @@ import { MINISTRIES } from './ministries.ts';
 import { contactRole, randomDraw } from './characters.ts';
 import { acknowledgeVote, advanceCivicDay, billOutlook, castPlenaryVote, hasSimpleMajority, proposeBill, proposalUnavailable, withdrawBill } from './legislation.ts';
 import { ordinaryLawWait } from './legislativeStability.ts';
-import { holdMeeting } from './meetingTestSupport.ts';
+import { holdMeeting, resolvedMeetingAction } from './meetingTestSupport.ts';
 import { meetingAssessment, meetingUnavailable } from './meetings.ts';
 import { popularityExplanation, policyPreference, relationshipExplanation } from './opinions.ts';
 import { hemicycleVotes } from './parliament.ts';
@@ -192,7 +192,7 @@ test('support agreements are specific to a law and change the caucus forecast', 
   const bill = s.civic.bills[0];
   let agreed: GameState | undefined;
   for (let i = 0; i < 12; i++) {
-    const attempt = holdMeeting({ ...s, currentDate: addDays(s.currentDate, i) }, id, 'pedir', { billId: bill.id });
+    const attempt = resolvedMeetingAction({ ...s, currentDate: addDays(s.currentDate, i) }, id, 'pedir', { billId: bill.id }, true);
     if (attempt.civic.bills[0].pledges.includes(id)) { agreed = attempt; break; }
   }
   assert.ok(agreed);
@@ -210,10 +210,10 @@ test('a refused request cannot be retried by omitting the bill, and the daily qu
     return roll >= meetingAssessment({ ...s, currentDate: date }, contact(s, id), 'pedir').value;
   })!;
   assert.ok(day);
-  s = holdMeeting({ ...s, currentDate: day }, id, 'pedir', { billId: first.id });
+  s = resolvedMeetingAction({ ...s, currentDate: day }, id, 'pedir', { billId: first.id }, false);
   assert.equal(contact(s, id).interactions.at(-1)?.success, false);
-  assert.equal(holdMeeting(s, id, 'pedir'), s);
-  s = holdMeeting(s, id, 'pedir', { billId: s.civic.bills[1].id });
+  assert.equal(resolvedMeetingAction(s, id, 'pedir', {}, false), s);
+  s = resolvedMeetingAction(s, id, 'pedir', { billId: s.civic.bills[1].id }, true);
   for (const action of ['escuchar', 'cafe', 'adular', 'condecorar'] as const) s = holdMeeting(s, id, action);
   assert.equal(contact(s, id).interactions.length, 6);
   assert.equal(holdMeeting(s, id, 'investigar'), s);
@@ -258,7 +258,7 @@ test('family, interviews and cabinet appointments feed back into the President a
   s = { ...s, civic: { ...s.civic, contacts: s.civic.contacts.map(c => c.id === id ? { ...c, trust: 95, ambition: 100, competence: 95 } : c) } };
   let appointed: GameState | undefined;
   for (let i = 0; i < 10; i++) {
-    const attempt = holdMeeting({ ...s, currentDate: addDays(s.currentDate, i) }, id, 'nombrar', { portfolioId: 'trabajo' });
+    const attempt = resolvedMeetingAction({ ...s, currentDate: addDays(s.currentDate, i) }, id, 'nombrar', { portfolioId: 'trabajo' }, true);
     if (attempt.civic.cabinet.trabajo === id) { appointed = attempt; break; }
   }
   assert.ok(appointed);

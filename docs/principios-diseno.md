@@ -88,6 +88,8 @@ La interfaz de Mandate debe transmitir la sensación de jugar a un videojuego de
 
 Usa con moderación los recursos de navegación según la naturaleza del contenido: desplegables para detalles breves o complementarios cuando faciliten la consulta; iconos y enlaces reconocibles para accesos concretos; ventanas independientes para fichas, expedientes, negociaciones e informes con entidad propia; pestañas para grandes ámbitos; tooltips para explicar datos. Los desplegables son válidos: evita su abuso y el anidamiento excesivo, sin sustituirlos indiscriminadamente por ventanas o iconos. Conserva la coherencia visual, la libertad artística y el acceso claro a las acciones. Aplica este criterio progresivamente al trabajar cada pantalla, sin ordenar un rediseño global. [Interfaz](interfaz.md#criterio-de-navegación)
 
+La jerarquía, los iconos, las magnitudes y los estados hacen visible lo que importa en cada decisión. Las acciones principales usan botones reconocibles. Los datos básicos se consultan directamente y el detalle se explica con tooltips. Las fichas derivan del sistema responsable y representan la información reservada con estados neutros. La validación funcional y visual comprueba que las acciones tienen sentido, que el jugador puede encontrarlas y que el escritorio conserva una lectura clara. [D-197](decisiones.md#d-197) · [Ejemplo aplicado](personalidades.md)
+
 ## Principios de alcance mundial y temporalidad
 
 - **Simulación asimétrica.** El país controlado concentra el detalle. Los demás mantienen su trayectoria agregada. Las interacciones modifican las posibilidades de ambas partes.
