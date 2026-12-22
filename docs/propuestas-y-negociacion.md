@@ -26,7 +26,17 @@ Las ofertas de los NPC que ya nacen de la interlocución ordinaria se abren en e
 
 **Conversación** reúne las intervenciones sociales y las actuaciones profesionales directas. **Propuestas** concentra oferta, solicitud y respuestas. **Compromisos** consulta el mismo registro que las fichas y **Estado → Presidencia → Compromisos**. El médico se abre desde **Entorno cercano** y mantiene sus consultas en la agenda personal y las acciones sociales comunes. Un cambio de cargo conserva su profesión e identidad y se cubre la responsabilidad anterior con la sucesión ordinaria.
 
-La cabecera mantiene el retrato, la relación y las pestañas. El retrato abre la ficha encima de la reunión. El editor presenta dos columnas, categorías por actuación, un control separado para la cuantía presupuestaria, una barra de disposición y cambios destacados en las contraofertas. Un relevo de titular requiere confirmar antes de enviar o aceptar los términos. La X cierra la ventana y permite volver a la reunión vigente. **Terminar reunión** cierra la cita y sus propuestas abiertas. Las reuniones extraordinarias o penitenciarias mantienen sus restricciones.
+La cabecera mantiene el retrato, la relación y las pestañas. El retrato abre la ficha encima de la reunión. El editor mantiene las dos columnas, la barra de disposición y los cambios destacados en las contraofertas. Un relevo de titular requiere confirmar antes de enviar o aceptar los términos. La X cierra la ventana y permite volver a la reunión vigente. **Terminar reunión** cierra la cita y sus propuestas abiertas. Las reuniones extraordinarias o penitenciarias mantienen sus restricciones.
+
+### Claridad y acceso a las actuaciones
+
+**Elegir elemento** y **Modificar elemento** ofrecen la categoría, el ministerio o ámbito para leyes y presupuestos, el elemento y sus condiciones. Los nombramientos permiten elegir directamente entre los cargos habilitados. Cada paso se alimenta de las opciones válidas del mismo catálogo. La condición presupuestaria se cambia entre los niveles que admite el motor para esa partida y esa negociación.
+
+Los nombres y destinos se resuelven por identificador desde el cargo, ley o presupuesto original. El título temático queda como contexto. Por ejemplo, la iniciativa `supervision`, «Supervisión de actuaciones policiales», remite a la partida `interior/asuntos-internos`, **Interior → Presupuestos → Asuntos internos**. Las propuestas, contraofertas, acuerdos y nuevos avisos usan esa denominación. Los mensajes ya emitidos conservan el texto original.
+
+La comparación presupuestaria muestra nivel actual y mínimo acordado, aumento respecto al nivel de origen cuando consta y diferencia de asignación frente al plan vigente. Los importes se expresan al año y usan las mismas evaluaciones que la cartera a costes actuales. La asignación prevista puede variar. Un cierre posterior a la aceptación y hasta el vencimiento debe registrar al menos el nivel pactado y el pago mínimo. Para niveles superiores a 25 se exige el pago de la dotación ordinaria al nivel 25, conforme a la verificación existente.
+
+La confirmación utiliza **Ir a Presupuestos** y las tarjetas reutilizan **Ir a partida**. Se abre la cartera en Presupuestos y se destaca la fila identificada. **Abrir expediente** abre el trámite concreto o su resolución conservada. Si la partida no se puede ajustar o el expediente se ha perdido, aparece una explicación. Abrir la actuación permite revisarla y decidir por el cauce habitual. La reunión y sus términos permanecen disponibles al volver.
 
 ## Persistencia y extensión
 
@@ -37,6 +47,8 @@ Cada sesión identifica al personaje del jugador y al interlocutor, con independ
 El guardado conserva el borrador, el margen consumido, los términos de la contraoferta y los acuerdos. La limpieza común cierra negociaciones de citas que ya no están vigentes. Retiene intentos recientes durante 30 días y acuerdos inmediatos durante 90 días con revisión mensual. Las referencias a compromisos duran lo que dure el registro común. El juego valora propuestas bajo demanda.
 
 La validación de los términos completos y la ejecución por familia son los puntos de extensión para D-185 a D-188. La etapa 3 abarca obligaciones recíprocas, liquidez NPC, patrimonio entre personajes e intercambios indivisibles. Las etapas 4 y 5 abarcan la evaluación jurídica integral, el hecho verificable y sus posibles revelaciones. Gobernanza, favores, información reservada, inteligencia y oposición jugable conservan sus propios diseños. Las futuras propuestas de gobernanza representan apoyo y preservan la titularidad de los escaños y la investidura constitucional. [Diseño por etapas](patrimonio-y-negociacion.md) · [Oposición](partido-oposicion-y-final.md) · [Liquidez NPC](revisiones/sistemas/patrimonio.md#rev-pat-003--liquidez-npc)
+
+Las jefaturas de Gobierno extranjeras mantienen las incompatibilidades del Ejecutivo nacional. Los futuros acuerdos diplomáticos, comerciales, económicos y militares utilizarán este catálogo, con sus competencias y condiciones internacionales. El interés de cada parte se valorará al negociar.
 
 ## Calibración provisional
 

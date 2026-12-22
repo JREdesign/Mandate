@@ -6,15 +6,21 @@ import { endCampaign } from './campaignEnd';
 import { addDays, daysBetween, MEETING_SLOTS, MINUTES_PER_DAY } from './calendar';
 import { migrateCivicState } from './civicMigration';
 import { createCommitment, presidentialCommitments, settleCommitments } from './commitments';
+import { commitmentAction, commitmentActionLabel, commitmentDestination } from './commitmentActions';
+import { quoteCommitmentBudget } from './commitmentBudget';
+import { LAW_BY_ID } from './civicData';
+import { companyDirector, companyPost } from './enterprises/queries';
 import { dialogueAvailable, speakAbout, topicsForContact } from './interlocution';
-import { setInteriorBudget } from './interior/portfolio';
-import { proposeBill } from './legislation';
-import { meetingActionOffered } from './meetings';
-import { CHIEF_OF_STAFF_POST, dismissContact, postHolder } from './personnel';
+import { quoteInteriorBudget, setInteriorBudget } from './interior/portfolio';
+import { quoteJusticeBudget } from './justice/portfolio';
+import { proposeBill, withdrawParliamentaryMatter } from './legislation';
+import { meetingActionOffered, resolveMeetingProposal } from './meetings';
+import { appointmentPost, appointmentPostTitle, CHIEF_OF_STAFF_POST, dismissContact, postHolder } from './personnel';
+import { personalityCategories, personalityDirectoryContext } from './personalities';
 import { advancePrivateMessages } from './privateMessages';
 import { answerProposal, changeProposalElement, editProposal, hasExactCounter, isOriginalIncomingOffer, leaveProposal, negotiationFor, newProposal,
   openCommitmentProposal, proposalActionUnavailable, proposalChoices, proposalContext } from './proposals';
-import { appointmentElement, availableProposalElements, ideologicalArgument, parliamentElement } from './proposals/catalog';
+import { appointmentElement, availableProposalElements, ideologicalArgument, parliamentElement, proposalCard } from './proposals/catalog';
 import { EMPTY_TERMS, retainNegotiations, storeNegotiation } from './proposals/model';
 import { advanceFastForwardTick, advanceRealTimeMinutes } from './simulation';
 import type { GameState, ScheduledEvent } from './types';
@@ -179,6 +185,7 @@ test('counteroffers change actual terms and an unmodified agreement waits for pa
   assert.equal(commitment.condition.kind === 'allocation' && commitment.condition.threshold, 40);
   assert.equal(commitment.visibility, 'publica');
   assert.equal(answerProposal(agreed, INTERIOR, 'accept'), agreed);
+  assert.deepEqual(commitmentDestination(agreed, commitment.condition), { kind: 'allocation', ministryId: 'interior', area: 'publica' });
 
   let state = setInteriorBudget(finishAppointment(agreed, record.meetingId), 'publica', 40);
   assert.equal(presidentialCommitments(settleCommitments(state))[0].status, 'aceptado');
@@ -190,6 +197,91 @@ test('counteroffers change actual terms and an unmodified agreement waits for pa
   assert.equal(presidentialCommitments(state)[0].status, 'cumplido');
   assert.equal(presidentialCommitments(state)[0].resolvedOn, '2027-02-01');
   assert.equal(settleCommitments(state), state);
+});
+
+test('budget cards and public labels resolve the real line even when the subject has a thematic name', () => {
+  const initial = start();
+  const interior = initial.interior!;
+  const state = meeting({ ...initial, interior: { ...interior, opening: {
+    ...interior.opening, security: { ...interior.opening.security, trust: 58 },
+  } } }, INTERIOR);
+  const ctx = context(state, INTERIOR);
+  const supervision = availableProposalElements(ctx, 'offered').find(item =>
+    item.kind === 'commitment' && item.topicId === 'supervision' && item.threshold === 35)!;
+  const card = proposalCard(ctx, supervision);
+  assert.equal(card.title, 'Asuntos internos');
+  assert.equal(card.ministryId, 'interior');
+  assert.equal(card.detail, 'Supervisión de actuaciones policiales');
+  assert.ok(card.condition?.kind === 'allocation' && card.condition.ministryId === 'interior');
+  assert.equal(card.condition.area, 'asuntos-internos');
+  assert.equal(commitmentActionLabel(state, ctx.topics.find(topic => topic.id === 'supervision')!), 'Interior · Presupuestos · Asuntos internos');
+  const quote = quoteCommitmentBudget(state, card.condition)!;
+  assert.deepEqual([quote.before.level, quote.after.level], [25, 35]);
+  assert.equal(quote.annualChange, quoteInteriorBudget(state, 'asuntos-internos', 35)!.difference);
+  const justiceLine = ctx.topics.find(topic => topic.demand?.kind === 'allocation' && topic.demand.ministryId === 'justicia' && topic.demand.area === 'religion')!.demand!;
+  assert.ok(justiceLine.kind === 'allocation' && justiceLine.ministryId === 'justicia');
+  assert.equal(commitmentAction(state, justiceLine).title, 'Asuntos religiosos');
+  assert.equal(quoteCommitmentBudget(state, justiceLine)!.annualChange, quoteJusticeBudget(state, justiceLine.area, justiceLine.threshold)!.change);
+  assert.deepEqual(commitmentDestination(state, justiceLine), { kind: 'allocation', ministryId: 'justicia', area: 'religion' });
+  assert.equal(commitmentDestination({ ...state, justice: undefined }, justiceLine), undefined);
+});
+
+test('legislative terms keep the official law name and link to the exact active or resolved bill', () => {
+  const state = meeting(proposeBill(start(), 'iva', 18), INTERIOR);
+  const ctx = context(state, INTERIOR);
+  const item = availableProposalElements(ctx, 'offered').find(item => item.kind === 'commitment' && item.threshold === undefined)!;
+  const card = proposalCard(ctx, item);
+  const condition = card.condition!;
+  assert.equal(card.title, LAW_BY_ID.iva.title);
+  assert.equal(card.ministryId, 'hacienda');
+  assert.ok(condition.kind === 'bill');
+  assert.deepEqual(commitmentDestination(state, condition), { ...condition, archived: false });
+  assert.equal(commitmentDestination(state, { ...condition, billId: 'otro-expediente' }), undefined);
+  const withdrawn = withdrawParliamentaryMatter(state, condition.billId);
+  assert.deepEqual(commitmentDestination(withdrawn, condition), { ...condition, archived: true });
+  for (const appointment of availableProposalElements(ctx, 'offered').filter(item => item.kind === 'appointment'))
+    assert.equal(proposalCard(ctx, appointment).title, appointmentPostTitle(state, appointment.postId));
+});
+
+test('company directors can receive appointments and only a private company covers its own vacancy', () => {
+  const base = start();
+  for (const id of ['repsol', 'navantia']) {
+    const company = base.enterprises!.companies[id];
+    const director = companyDirector(base, company)!;
+    const state = meeting(base, director.id);
+    const ctx = context(state, director.id);
+    const office = 'ministro-industria';
+    const subject = { portfolioId: 'industria' };
+    assert.ok(availableProposalElements(ctx, 'offered').some(item => item.kind === 'appointment' && item.postId === office));
+    const refused = resolveMeetingProposal(state, director.id, 'nombrar', subject, false);
+    assert.equal(companyDirector(refused, company)?.id, director.id);
+    assert.equal(refused.civic.cabinet.industria, state.civic.cabinet.industria);
+    const accepted = resolveMeetingProposal(state, director.id, 'nombrar', subject, true);
+    const appointed = postHolder(accepted, office)!;
+    assert.equal(appointed.id, director.id);
+    assert.equal(appointed.competence, director.competence);
+    assert.equal(appointed.previousPost?.postId, companyPost(id));
+    assert.equal(accepted.personalFinances, state.personalFinances);
+    assert.equal(accepted.judicialCases, state.judicialCases);
+    assert.equal(companyDirector(accepted, company), undefined);
+    assert.ok(!personalityCategories(appointed, personalityDirectoryContext(accepted)).includes('directores-generales'));
+    assert.equal(!!appointmentPost(accepted, companyPost(id)), id === 'navantia');
+    assert.equal(companyDirector(dismissContact(accepted, director.id), company), undefined);
+
+    const atClose = { ...finishAppointment(accepted, ctx.meeting.id), currentDate: '2027-01-31', dayCount: 30, minutesOfDay: MINUTES_PER_DAY - 1 };
+    const normal = advanceRealTimeMinutes(atClose, 1).nextState;
+    const fast = advanceFastForwardTick(atClose, '2027-02-01', 'week').nextState;
+    assert.equal(normal.currentDate, '2027-02-01');
+    const successor = companyDirector(normal, company);
+    assert.equal(companyDirector(fast, company)?.id, successor?.id);
+    assert.equal(!!successor, id === 'repsol');
+    assert.equal(normal.civic.contacts.filter(person => person.postId === companyPost(id)).length, successor ? 1 : 0);
+    assert.equal(postHolder(normal, office)?.id, director.id);
+  }
+  const foreign = base.civic.contacts.find(person => person.foreignOffice)!;
+  const visiting = meeting(base, foreign.id);
+  assert.ok(!availableProposalElements(context(visiting, foreign.id), 'offered').some(item => item.kind === 'appointment'));
+  assert.equal(resolveMeetingProposal(visiting, foreign.id, 'nombrar', { portfolioId: 'industria' }, true), visiting);
 });
 
 test('the doctor keeps an identity and medical skills when appointed, and the previous minister and medical post both persist', () => {

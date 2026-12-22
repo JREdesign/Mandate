@@ -134,6 +134,8 @@ D-197 separa la ficha universal de la conversación y abre la primera por el ret
 
 La comprobación en el juego conserva el borrador y la contraoferta al reabrir y recargar, realiza nombramientos solo tras aceptar y confirma un compromiso presupuestario en el cierre de Interior. Cuatro recorridos llegaron a 30 años, incluidos los dos controles con y sin la etapa 2. [Resultados y reproducción](propuestas-y-negociacion.md#comprobaciones)
 
+D-198 completa la revisión de la etapa 2B. Los compromisos enlazan por identificador a la partida o al expediente y usan las cotizaciones de la cartera para comparar asignaciones. Los directores generales de empresas nacionales pueden recibir ofertas del Ejecutivo y la sucesión conserva las reglas de titularidad. Consultar [Propuestas](propuestas-y-negociacion.md#claridad-y-acceso-a-las-actuaciones) y [Empresas](empresas.md#constitución-propiedad-y-dirección) antes de retomar. La etapa 3 conserva su alcance aprobado.
+
 
 ### Campañas de referencia de la etapa 1B
 

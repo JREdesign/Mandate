@@ -4,7 +4,7 @@ import { justiceBudgetAvailable, justiceLevel, type JusticeBudgetPlan } from '..
 import { quoteJusticeBudget, setJusticeBudget } from '../game/justice/portfolio';
 import { JUSTICE_BY_AREA, type JusticeArea } from '../game/justice/profile';
 import type { GameState } from '../game/types';
-import { BudgetAllocationAmount, BudgetAllocationControl } from './BudgetAllocationControl';
+import { BudgetAllocationAmount, BudgetAllocationControl, BudgetAllocationRow } from './BudgetAllocationControl';
 import { ConstructionMetric } from './ConstructionAssessment';
 import { money } from './ConstructionEstimate';
 import { Explain } from './Explain';
@@ -33,19 +33,21 @@ function JusticeAdjustment({ state, area, update, close }: { state: GameState; a
   </TreasuryDialog>;
 }
 
-export function JusticeBudget({ state, plan, update, initialArea }: { state: GameState; plan: JusticeBudgetPlan; update?: FinanceUpdate; initialArea?: JusticeArea }) {
+export function JusticeBudget({ state, plan, update, initialArea, focusedArea }: {
+  state: GameState; plan: JusticeBudgetPlan; update?: FinanceUpdate; initialArea?: JusticeArea; focusedArea?: JusticeArea;
+}) {
   const [area, setArea] = useState(initialArea);
   const latest = state.finance?.monthly.at(-1);
   return <section className="transport-section">
     <h3>Asignaciones por área</h3>
-    <ul className="transport-ledger-list">{plan.lines.map(line => <li key={line.id}>
+    <ul className="transport-ledger-list">{plan.lines.map(line => <BudgetAllocationRow key={line.id} focused={line.id === focusedArea}>
       <div><strong>{line.name}</strong><small>{JUSTICE_BY_AREA[line.id][3]}</small></div>
       <BudgetAllocationAmount level={line.level} annual={money(line.planned * 12)} explanation={<>
         Plan anual a precios actuales. Capacidad ejecutable estimada {money(line.executable * 12)}.
         {latest && ' Pago del último cierre ' + money(latest.paidLines?.['justicia/' + line.item] ?? 0) + '.'}
       </>} />
       <button type="button" className="treasury-action" aria-label={'Ajustar ' + line.name} aria-haspopup="dialog" onClick={() => setArea(line.id)}>Ajustar</button>
-    </li>)}</ul>
+    </BudgetAllocationRow>)}</ul>
     <details className="treasury-detail"><summary>Nóminas, obligaciones y conservación</summary>
       <ul className="transport-fixed-lines">{Object.entries(plan.requirements).map(([name, value]) => <li key={name}><span>{name}</span>
         <Explain title={name} content="Importe mensual previsto en el libro compartido de Hacienda.">{money(value)} / mes</Explain></li>)}</ul>

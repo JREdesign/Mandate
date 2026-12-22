@@ -6,7 +6,7 @@ import { officerTarget } from '../game/interior/budget';
 import { activeEmergency, declareEmergency, emergencyDuration, emergencyExtensionUnavailable, emergencyStartUnavailable, endEmergency } from '../game/interior/emergency';
 import { EMERGENCY_EXTENSION, INTERIOR_MIGRATION_LAWS, INTERIOR_PUBLIC_ORDER, INTERIOR_SOCIAL_LAWS } from '../game/interior/laws';
 import { interiorOverview, type InteriorDestination } from '../game/interior/portfolio';
-import { INTERIOR_BY_AREA } from '../game/interior/profile';
+import { INTERIOR_BY_AREA, type InteriorArea } from '../game/interior/profile';
 import { recordedRate } from '../game/interior/security';
 import { sum } from '../game/policies';
 import type { AppointmentTarget, GameState } from '../game/types';
@@ -48,6 +48,7 @@ const groups = [
 type Props = LegislationActions & {
   judicialNavigation?: JudicialNavigation;
   focusLawId?: string;
+  focusBudgetArea?: InteriorArea;
   onFinanceAction?: FinanceUpdate;
   onScheduleMeeting: (id: string) => void;
   onPickCandidate: (target: AppointmentTarget) => void;
@@ -164,10 +165,10 @@ function EmergencyActions({ state, update, onExtension }: { state: GameState; up
   </section>;
 }
 
-export function InteriorWindow({ focusLawId, onFinanceAction, onScheduleMeeting, onPickCandidate, onClose,
+export function InteriorWindow({ focusLawId, focusBudgetArea, onFinanceAction, onScheduleMeeting, onPickCandidate, onClose,
   constructionControls, constructionFocus, judicialNavigation, ...actions }: Props) {
   const { state, onMeet } = actions;
-  const [tab, setTab] = useState<Tab>(constructionFocus ? 'construccion' : focusLawId ? 'legislacion' : 'resumen');
+  const [tab, setTab] = useState<Tab>(focusBudgetArea ? 'presupuestos' : constructionFocus ? 'construccion' : focusLawId ? 'legislacion' : 'resumen');
   const [destination, setDestination] = useState<InteriorDestination>();
   const [selectedLaw, setSelectedLaw] = useState(focusLawId);
   const [historyId, setHistoryId] = useState<string>();
@@ -190,7 +191,7 @@ export function InteriorWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
   const area = destination?.tab === 'presupuestos' ? destination.area : undefined;
   const workFocus = destination?.tab === 'construccion' ? { tab: 'construccion' as const, projectId: destination.projectId } : constructionFocus;
   return <>
-    <MinisterialWindow state={state} ministry="interior" icon={renderMinistryIcon('interior', 'size-6')}
+    <MinisterialWindow state={state} ministry="interior" icon={renderMinistryIcon('interior', 'size-6')} modal={!!focusBudgetArea}
       brief={{ assessment: overview.assessment, indicators: <InteriorIndicators state={state} overview={overview} /> }}
       tabs={tabs} active={tab} onTab={show} scroll={scroll} tabsStart={tabsStart}
       onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => setAdviceOpen(true)}>
@@ -216,11 +217,11 @@ export function InteriorWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
         && <LawDossier {...actions} lawId={EMERGENCY_EXTENSION} onClose={() => setSelectedLaw(undefined)} />}
       {tab === 'presupuestos' && overview.plan.interior && <>
         {constructionControls?.openTerritorial && <button type="button" className="treasury-action" aria-haspopup="dialog" onClick={() => {
-          const scoped = 'interior/' + (area ?? '');
+          const scoped = 'interior/' + (area ?? focusBudgetArea ?? '');
           constructionControls.openTerritorial?.({ ministry: 'interior', service: isTerritorialService(scoped) ? scoped : undefined });
         }}>Actuación territorial</button>}
         <InteriorBudget key={area ?? 'budget'} state={state} plan={overview.plan.interior}
-        update={onFinanceAction} initialArea={area} />
+        update={onFinanceAction} initialArea={area} focusedArea={destination ? undefined : focusBudgetArea} />
       </>}
       {tab === 'construccion' && constructionControls && <ServiceWorks ministry="interior" state={state} controls={constructionControls} focus={workFocus} />}
     </MinisterialWindow>

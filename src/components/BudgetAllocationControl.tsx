@@ -1,10 +1,24 @@
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { budgetLevelLabel, levelFactor, levelLabels, MAX_LEVEL, MIN_LEVEL } from '../game/budgetLevels';
 import { Explain } from './Explain';
 import './budgetAllocation.css';
 
 const fundingReference = (level: number) => Math.round(levelFactor(level) * 100) + ' % de la financiación ordinaria';
+const levelText = (level: number) => `Nivel ${level}/${MAX_LEVEL}`;
+
+export function BudgetAllocationRow({ focused, children }: { focused?: boolean; children: ReactNode }) {
+  const row = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (!focused) return;
+    const frame = requestAnimationFrame(() => {
+      row.current?.scrollIntoView({ block: 'center', inline: 'nearest' });
+      row.current?.querySelector('button')?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focused]);
+  return <li ref={row} data-budget-focus={focused || undefined}>{children}</li>;
+}
 
 export function BudgetFundingScale({ value, current, min = MIN_LEVEL, max = MAX_LEVEL, compact = false }: {
   value: number; current?: number; min?: number; max?: number; compact?: boolean;
@@ -25,7 +39,7 @@ export function BudgetAllocationAmount({ level, annual, explanation }: { level: 
     <span className="tooltip-copy">{explanation}</span>
     <span className="tooltip-copy">El marcador señala el {fundingReference(level)} de esta partida.</span>
   </>}>
-    <b>{annual}</b><small>{budgetLevelLabel(level)}</small>
+    <b>{annual}</b><small>{budgetLevelLabel(level)} · {levelText(level)}</small>
     <BudgetFundingScale value={level} compact />
   </Explain>;
 }
@@ -39,10 +53,10 @@ export function BudgetAllocationControl({ current, level, annual, onChange }: {
   return <>
     <div className="budget-allocation-labels">
       <span>Vigente <Explain title="Asignación vigente" content={<span className="tooltip-copy">{fundingReference(current)} de esta partida.</span>}>
-        <b>{budgetLevelLabel(current)}</b>
+        <b>{budgetLevelLabel(current)} · {levelText(current)}</b>
       </Explain></span>
       <label htmlFor={control}>Propuesta <Explain title="Asignación propuesta" content={<span className="tooltip-copy">{reference} de esta partida.</span>}>
-        <b>{budgetLevelLabel(level)}</b>
+        <b>{budgetLevelLabel(level)} · {levelText(level)}</b>
       </Explain></label>
     </div>
     <div className="budget-allocation-control">
@@ -50,7 +64,7 @@ export function BudgetAllocationControl({ current, level, annual, onChange }: {
       <div className="budget-allocation-rail">
         <BudgetFundingScale value={level} current={current} />
         <input id={control} type="range" min={MIN_LEVEL} max={MAX_LEVEL} step={1} value={level}
-          aria-label="Nivel de financiación propuesto" aria-valuetext={budgetLevelLabel(level) + ' · ' + reference + ' · ' + annual + ' al año'}
+          aria-label="Nivel de financiación propuesto" aria-valuetext={`${levelText(level)} · ${budgetLevelLabel(level)} · ${reference} · ${annual} al año`}
           onChange={event => onChange(event.currentTarget.valueAsNumber)} />
       </div>
       <button type="button" className="treasury-action" aria-label="Aumentar financiación" onClick={() => step(1)} disabled={level === MAX_LEVEL}><Plus size={19} /></button>

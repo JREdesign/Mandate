@@ -398,6 +398,7 @@ export function ReferenceWindow({ target, focusId, state, atlas, selection, onMe
             organizationCategory={SOCIETY_SECTIONS.find(section => section.id === target.id)?.category}
             organizationId={focusId}
             onMeet={onMeet}
+            onSchedule={onSchedule}
             onProfile={onProfile}
             onReference={businessNavigation?.reference}
             selection={selection}

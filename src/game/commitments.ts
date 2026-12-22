@@ -2,6 +2,7 @@ import { levelFactor } from './budgetLevels';
 import { recordPoliticalPressure } from './wellbeing/model';
 import { addDays, daysBetween, formatCalendarDateShort } from './calendar';
 import { LAW_BY_ID } from './civicData';
+import { commitmentActionLabel } from './commitmentActions';
 import { canExerciseExecutive, partyRecognized } from './constitution/rules';
 import { interiorLevel } from './interior/budget';
 import type { InteriorArea } from './interior/profile';
@@ -121,10 +122,11 @@ export function createCommitment(state: GameState, person: PoliticalContact, top
 const acceptanceId = (id: string) => `aceptacion-${id}`;
 export function recordCommitmentAcceptance(state: GameState, row: Commitment) {
   const id = acceptanceId(row.id);
-  const next = setRelationshipModifier(state, commitmentOwner(row), id, { id, label: `Compromiso adquirido · ${row.topic.title}`, value: 1,
+  const action = commitmentActionLabel(state, row.topic, row.condition);
+  const next = setRelationshipModifier(state, commitmentOwner(row), id, { id, label: `Compromiso adquirido · ${action}`, value: 1,
     expiresOn: addDays(state.currentDate, 30), detail: 'Apoyo inicial mientras se comprueba la condición acordada.' });
   if (row.visibility !== 'publica' || commitmentImportance(state, row) === 'menor') return next;
-  return addNews(next, [nationalNews(next, { id, category: 'politica', headline: 'Presidencia adquiere un compromiso · ' + row.topic.title,
+  return addNews(next, [nationalNews(next, { id, category: 'politica', headline: 'Presidencia adquiere un compromiso · ' + action,
     summary: 'El acuerdo se revisará el ' + formatCalendarDateShort(row.deadline) + '.', references: row.topic.references })]);
 }
 
@@ -148,7 +150,7 @@ function resolution(state: GameState, row: Commitment): Pick<Commitment, 'status
     if (condition.kind === 'bill' && !state.civic.bills.some(bill => bill.id === condition.billId))
       return { status: 'sin efecto', result: 'El expediente se cerró antes de aceptar la propuesta.' };
     if (condition.kind === 'allocation' && paidAtThreshold(state, condition))
-      return { status: 'sin efecto', result: 'El cierre acredita que la condición ya está satisfecha.' };
+      return { status: 'sin efecto', result: 'Ya se alcanzaron el nivel y el pago mínimo en un cierre mensual.' };
     return undefined;
   }
   if (condition.kind === 'bill') {
@@ -158,7 +160,7 @@ function resolution(state: GameState, row: Commitment): Pick<Commitment, 'status
   } else {
     const paid = paidAtThreshold(state, condition);
     if (paid && paid > (row.acceptedOn ?? row.date) && paid <= row.deadline)
-      return { status: 'cumplido', result: 'El cierre mensual acredita la asignación y el pago acordados.' };
+      return { status: 'cumplido', result: 'El cierre mensual registró el nivel acordado y el pago mínimo exigido.' };
   }
   if (row.deadline <= state.currentDate) return { status: 'incumplido', result: 'Venció el plazo sin que se cumpliera la condición registrada.' };
 }
@@ -171,7 +173,7 @@ function commitmentNotice(state: GameState, stage: 'plazo' | 'incumplimiento', r
     const name = owner.kind === 'organization' ? organizationById(state.civic, owner.id)?.name
       : owner.kind === 'party' ? state.politics.parties.find(party => party.id === owner.id)?.acronym
         : state.civic.contacts.find(contact => contact.id === row.actorId)?.name;
-    return [row.topic.title, name, formatCalendarDateShort(row.deadline), row.result].filter(Boolean).join(' · ');
+    return [commitmentActionLabel(state, row.topic, row.condition), name, formatCalendarDateShort(row.deadline), row.result].filter(Boolean).join(' · ');
   });
   const body = lines.join('\n');
   const existing = state.civic.messages.find(row => row.id === id);
@@ -204,7 +206,8 @@ export function settleCommitments(input: GameState): GameState {
     if (final.status === 'incumplido' || final.status === 'cumplido') {
       const scale = COMMITMENT_IMPACTS[commitmentImportance(state, row)];
       const id = `acuerdo-${row.id}`;
-      state = setRelationshipModifier(state, owner, id, { id, label: `${final.status === 'cumplido' ? 'Cumplimiento' : 'Incumplimiento'} · ${row.topic.title}`,
+      const action = commitmentActionLabel(state, row.topic, row.condition);
+      state = setRelationshipModifier(state, owner, id, { id, label: `${final.status === 'cumplido' ? 'Cumplimiento' : 'Incumplimiento'} · ${action}`,
         value: final.status === 'cumplido' ? scale.fulfilled : scale.missed, fadesFrom: state.currentDate,
         expiresOn: addDays(state.currentDate, scale.days), detail: changed.result });
       if (row.condition.kind !== 'bill' && row.presidentId === state.constitution.playerPersonId) {
@@ -212,7 +215,7 @@ export function settleCommitments(input: GameState): GameState {
         state = recordPoliticalPressure(state, pressure * .22);
       }
       if (row.visibility === 'publica') state = addNews(state, [nationalNews(state, {
-        id: 'acuerdo-publico-' + row.id, headline: `${final.status === 'cumplido' ? 'Se cumple' : 'Se incumple'} el compromiso sobre ${row.topic.title.toLocaleLowerCase('es')}`,
+        id: 'acuerdo-publico-' + row.id, headline: `${final.status === 'cumplido' ? 'Compromiso cumplido' : 'Compromiso incumplido'} · ${action}`,
         summary: changed.result!, category: 'politica', references: row.topic.references,
       })]);
     }

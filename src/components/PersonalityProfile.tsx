@@ -63,7 +63,7 @@ export function PersonalityProfile({ state, person, meetingVisible, onClose, onR
     {tab === 'relationships' && <ProfileRelationships state={state} person={person} onReference={onReference} />}
     {tab === 'career' && <ProfileCareer state={state} person={person} />}
     {tab === 'commitments' && <CompactCommitments state={state}
-      rows={own ? presidentialCommitments(state) : contactCommitments(state, person.id)} onReference={onReference} />}
+      rows={own ? presidentialCommitments(state) : contactCommitments(state, person.id)} />}
     {tab === 'justice' && <PersonalityJudicialCases state={state} person={person} onOpen={id => onReference({ kind: 'judicial-case', id })} />}
     {tab === 'finance' && own && <PersonalAccount state={state} onReference={onReference} onProperty={onProperty} />}
     {tab === 'properties' && own && <PersonalPropertyList state={state} onOpen={onProperty} />}

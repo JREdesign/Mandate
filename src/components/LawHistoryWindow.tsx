@@ -39,7 +39,7 @@ function TaxReceipts({ state, lawId }: { state: GameState; lawId: string }) {
   </section>;
 }
 
-export function LawHistoryWindow({ state, lawId, onClose }: { state: GameState; lawId: string; onClose: () => void }) {
+export function LawHistoryWindow({ state, lawId, billId, onClose }: { state: GameState; lawId: string; billId?: string; onClose: () => void }) {
   const law = LAW_BY_ID[lawId];
   const tax = Object.hasOwn(TAX_BASES, lawId);
   const opening = openingLawValue(lawId, state.playerNationId);
@@ -54,7 +54,7 @@ export function LawHistoryWindow({ state, lawId, onClose }: { state: GameState; 
     const after = record.status === 'aprobada' ? proposed : before;
     inForce = after;
     return { record, before, proposed, after };
-  }).reverse();
+  }).reverse().filter(({ record }) => !billId || record.id === billId);
 
   return <LawDossierDialog title={law.title} label="Expediente legislativo" closeLabel="Cerrar expediente" className="law-history-dossier" onClose={onClose}>
     <div className="law-dossier-body atlas-scroll">

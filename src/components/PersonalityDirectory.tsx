@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, BookOpen, BriefcaseBusiness, Building2, Church, Compass, Crown, Flag, Gem, Handshake, House, Landmark, Network, Palette, Search, Shield, Trophy, Users, Vote, Wallet } from 'lucide-react';
+import { ArrowLeft, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Church, Compass, Crown, Flag, Gem, Handshake, House, Landmark, Network, Palette, Search, Shield, Trophy, Users, Vote, Wallet } from 'lucide-react';
 import { contactOrganization, contactRole } from '../game/characters';
 import { ACTIVITY_BY_ID } from '../game/economy/activities';
 import { commitmentsForOwner } from '../game/commitments';
@@ -15,7 +15,7 @@ import { AffiliationLogo } from './AffiliationLogo';
 import { RelatedCommitments } from './CommitmentsPanel';
 import { RelationshipValue } from './RelationshipValue';
 import { organizationMemberships } from '../game/affiliations';
-import { isAvailableInterlocutor, isAvailablePerson } from '../game/appointments';
+import { canRequestAppointmentWith, isAvailableInterlocutor, isAvailablePerson } from '../game/appointments';
 import { appointmentIncompatibility } from '../game/personnel';
 import { knownPersonalityStats } from '../game/personality';
 import type { AppointmentTarget } from '../game/types';
@@ -40,12 +40,13 @@ interface PersonalityDirectoryProps {
   organizationCategory?: OrganizationCategory;
   organizationId?: string;
   onMeet: (id: string) => void;
+  onSchedule?: (id: string) => void;
   onProfile?: (id: string) => void;
   onReference?: (reference: NewsReference) => void;
   selection?: PersonalitySelectionMode;
 }
 
-export function PersonalityDirectory({ state, organizationCategory, organizationId, onMeet, onProfile, onReference, selection }: PersonalityDirectoryProps) {
+export function PersonalityDirectory({ state, organizationCategory, organizationId, onMeet, onSchedule, onProfile, onReference, selection }: PersonalityDirectoryProps) {
   const [category, setCategory] = useState<PersonalityCategory>();
   const [focusedOrganization, setFocusedOrganization] = useState(organizationId);
   const [query, setQuery] = useState('');
@@ -63,6 +64,8 @@ export function PersonalityDirectory({ state, organizationCategory, organization
     }));
   }, [state, target, selecting]);
   const organization = focusedOrganization ? organizationById(state.civic, focusedOrganization) : undefined;
+  const representative = organization && !selecting ? state.civic.contacts.find(person =>
+    person.kind === 'social' && person.affiliationId === organization.id && isAvailablePerson(person)) : undefined;
   const sectorUnion = focusedOrganization ? state.civic.sectorUnions?.[focusedOrganization] : undefined;
   const activeOrganizationType = organizationCategory ?? (category ? ORGANIZATION_TYPES[category] : undefined);
   const browsingOrganizations = !organization && (!!activeOrganizationType || category === 'organizaciones');
@@ -73,6 +76,7 @@ export function PersonalityDirectory({ state, organizationCategory, organization
     return normalizeSearchText(group.name + ' ' + group.description + ' ' + (chair?.name ?? '')).includes(normalizedQuery);
   }).sort((a, b) => b.reach - a.reach) : [];
   const contacts = browsingPeople ? directory.filter(({ contact, categories }) => {
+    if (contact.id === representative?.id) return false;
     const memberships = organizationMemberships(contact, state.civic);
     if (organization && !memberships.includes(organization.id)) return false;
     if (organizationCategory && !memberships.some(id => organizationById(state.civic, id)?.category === organizationCategory)) return false;
@@ -116,7 +120,17 @@ export function PersonalityDirectory({ state, organizationCategory, organization
         <AffiliationLogo {...organization} /><span><strong>{organization.name}</strong><small>{organization.description}</small></span>
         <RelationshipValue title={`Apoyo de ${organization.name}`} opinion={groupExplanation(state, organization.id)} onReference={onReference} />
       </div>}
-      {organization && <RelatedCommitments state={state} rows={commitmentsForOwner(state, { kind: 'organization', id: organization.id })} onReference={onReference} />}
+      {organization && !selecting && <>
+        <section className="civic-panel my-2" aria-label="Representante">
+          <h3>Representante</h3>
+          {representative ? <>
+            <ContactCard state={state} contact={representative} onMeet={onMeet} />
+            {onSchedule && canRequestAppointmentWith(state, representative) && <button className="civic-action mt-2 inline-flex items-center gap-1" type="button"
+              onClick={() => onSchedule(representative.id)}><CalendarDays size={15} aria-hidden="true" />Solicitar reunión</button>}
+          </> : <p className="civic-muted">La organización carece de representante disponible.</p>}
+        </section>
+        <RelatedCommitments state={state} rows={commitmentsForOwner(state, { kind: 'organization', id: organization.id })} onReference={onReference} showEmpty />
+      </>}
       {sectorUnion && <section className="civic-panel my-2"><h3>Actividad representada</h3>
         <button type="button" className="civic-link" onClick={() => onReference?.({ kind: 'economic-activity', id: sectorUnion.activityId })}>{ACTIVITY_BY_ID[sectorUnion.activityId].name}</button>
         <p className="civic-muted">Afiliación estimada {Math.round(sectorUnion.members * 1_000_000).toLocaleString('es-ES')} · Alcance {Math.round(sectorUnion.reach)}/100</p>
@@ -124,7 +138,9 @@ export function PersonalityDirectory({ state, organizationCategory, organization
           {[...sectorUnion.history].reverse().map((entry, index) => <li key={entry.date + '-' + index} className="py-1 text-sm">
             {formatCalendarDateShort(entry.date)} · {entry.label}</li>)}</ul></details>
       </section>}
-      <div className="directory-caption"><span>{caption} · {contacts.length}</span><span>Relación con el Presidente</span></div>
+      {(!organization || !!contacts.length || !!normalizedQuery || selecting) && <div className="directory-caption">
+        <span>{organization && !selecting ? 'Otros miembros' : caption} · {contacts.length}</span><span>Relación con el Presidente</span>
+      </div>}
       <div className="directory-grid">{contacts.map(({ contact }) => {
         const stats = target && knownPersonalityStats(state, contact);
         const notes = stats && [stats.competence !== null && `Competencia ${stats.competence}/100`,
@@ -132,6 +148,6 @@ export function PersonalityDirectory({ state, organizationCategory, organization
         return <ContactCard key={contact.id} state={state} contact={contact} onMeet={onMeet}
           onProfile={onProfile} selecting={selecting} note={notes || undefined} />;
       })}</div>
-      {!contacts.length && <p className="civic-muted">Ningún personaje coincide con la búsqueda.</p>}</>}
+      {!contacts.length && (!organization || !!normalizedQuery || selecting) && <p className="civic-muted">Ningún personaje coincide con la búsqueda.</p>}</>}
   </section>;
 }

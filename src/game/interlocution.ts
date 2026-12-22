@@ -3,6 +3,7 @@ import { MAX_LEVEL, requestedFundingLevel } from './budgetLevels';
 import { addDays, daysBetween } from './calendar';
 import { contactRole } from './characters';
 import { LAW_BY_ID } from './civicData';
+import { commitmentActionLabel } from './commitmentActions';
 import { canOfferCommitment, commitmentOpen, commitmentSubject, contactCommitments, createCommitment,
   interlocutionLedger as ledger, recordCommitmentAcceptance, settleCommitments, type Commitment, type CommitmentCondition } from './commitments';
 export { contactCommitments, minimumCommitmentPayment, type Commitment } from './commitments';
@@ -151,7 +152,7 @@ function statement(s: GameState, p: PoliticalContact, t: DialogueTopic, positive
   const ministry = getMinistryTitle(t.ministryId);
   const headline = p.name + (positive ? ' respalda la actuación del ' : ' pide explicaciones al ') + ministry;
   const id = 'interlocucion-' + sourceId;
-  const next = addNews(s, [nationalNews(s, { id, headline, summary: t.title + '. ' + t.summary
+  const next = addNews(s, [nationalNews(s, { id, headline, summary: commitmentActionLabel(s, t) + '. ' + t.summary
     + (proposal ? ' El representante propone acordar una condición verificable.' : ''), category: 'sociedad', references })]);
   return scheduleRepercussion(next, { id, title: headline, kind: 'declaracion', relatedNewsId: id, references,
     changes: [{ issue: t.issue, attention: Math.abs(effect), satisfaction: effect }],
@@ -337,7 +338,7 @@ export function issueContactInitiative(state: GameState, person: PoliticalContac
   const next = record(state, person.id, { date, action: 'iniciativa', topic: topic.id, subject: initiativeSubject(topic), channel }, commitments);
   if (channel === 'declaracion') return statement(next, person, topic, affinity > 2, key, proposed);
   const message: PrivateMessage = { id: key, topic: 'interlocucion-' + topic.id, senderId: person.id, senderPost: contactRole(state.civic, person),
-    title: slot ? 'Petición de reunión · ' + topic.title : 'Comunicación · ' + topic.title,
+    title: `${slot ? 'Petición de reunión' : 'Comunicación'} · ${commitmentActionLabel(state, topic)}`,
     body: topic.summary + (commitments.length > ledger(state).commitments.length ? ' Propone un compromiso verificable para tratar en audiencia.' : ''),
     date, references: topic.references, ...(slot && { invitation: { ...slot, visibility: 'discreta' as const } }),
   };

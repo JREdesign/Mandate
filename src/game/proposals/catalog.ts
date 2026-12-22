@@ -1,21 +1,22 @@
 import { partyMembership } from '../affiliations';
-import { MAX_LEVEL, levelFactor } from '../budgetLevels';
+import { MAX_LEVEL } from '../budgetLevels';
 import { formatCalendarDateShort } from '../calendar';
 import { playerCharacter, personalPriority } from '../characters';
 import { LAW_BY_ID } from '../civicData';
-import { canOfferCommitment, commitmentOwner, contactCommitments, type Commitment } from '../commitments';
+import { actionCategory, commitmentAction, commitmentActionLabel } from '../commitmentActions';
+import { canOfferCommitment, commitmentOwner, contactCommitments, type Commitment, type CommitmentCondition } from '../commitments';
 import { findReform, reformTitle } from '../constitution/model';
 import { canTakeDirectExecutiveDecision, partyRecognized } from '../constitution/rules';
-import { companyPost, featuredCompanies, underPublicControl } from '../enterprises/queries';
+import { companyIdFromPost, companyPost, featuredCompanies, underPublicControl } from '../enterprises/queries';
 import { activeCommitmentExtension, confirmDialogueProposal, dialogueAvailable, dialogueProposalScore, resolveCommitmentExtension, type DialogueTopic } from '../interlocution';
 import { budgetChangeAvailable } from '../interior/budget';
 import { justiceBudgetAvailable } from '../justice/budget';
 import { meetingAssessment, meetingUnavailable, resolveMeetingProposal, type AgreedMeetingAction, type MeetingSubject } from '../meetings';
-import { getMinistryTitle, MINISTRIES } from '../ministries';
-import { appointmentPost, CHIEF_OF_STAFF_POST, postHolder } from '../personnel';
-import { isReformMatter, matterTitle, type ParliamentaryMatter } from '../parliament';
+import { MINISTRIES, type MinistryId } from '../ministries';
+import { appointmentPost, appointmentPostTitle, CHIEF_OF_STAFF_POST, postHolder } from '../personnel';
+import { isReformMatter, type ParliamentaryMatter } from '../parliament';
 import { organizationById } from '../organizations';
-import { billValue, clamp, lawTitle } from '../policies';
+import { billValue, clamp, valueLabel } from '../policies';
 import { relationshipKey, relationshipOwner, sameRelationship, type RelationshipOwner } from '../relationships';
 import type { GameState, PoliticalContact, ScheduledEvent } from '../types';
 import type { ProposalElement, ProposalKind, ProposalSide } from './model';
@@ -30,6 +31,10 @@ export interface ProposalContext {
 
 export interface ElementCard {
   title: string;
+  category: string;
+  ministryId?: MinistryId;
+  scope?: string;
+  condition?: CommitmentCondition;
   detail?: string;
   amount?: string;
   explanation?: string;
@@ -54,12 +59,6 @@ type OperatingFamily<K extends Executable['kind']> = {
 
 const appointmentSubject = (postId: string): MeetingSubject => postId.startsWith('ministro-')
   ? { portfolioId: postId.slice('ministro-'.length) } : { postId };
-
-function appointmentLabel(context: ProposalContext, postId: string): string {
-  if (postId === CHIEF_OF_STAFF_POST) return 'Jefatura de Gabinete';
-  const portfolio = MINISTRIES.find(item => `ministro-${item.id}` === postId);
-  return portfolio ? getMinistryTitle(portfolio.id) : appointmentPost(context.state, postId)?.role ?? postHolder(context.state, postId)?.role ?? 'Cargo de personal';
-}
 
 export function appointmentElement(context: ProposalContext, postId: string): Element<'appointment'> {
   return { kind: 'appointment', postId, incumbentId: postHolder(context.state, postId)?.id ?? null };
@@ -97,12 +96,21 @@ const appointment: OperatingFamily<'appointment'> = {
   label: 'Ofrecer nombramiento', side: 'offered', options: appointmentOptions,
   card: (context, item) => {
     const former = item.incumbentId && context.state.civic.contacts.find(row => row.id === item.incumbentId);
-    const { person } = context;
-    const circle = item.postId.startsWith('ministro-') && (person.familyRole || person.kind === 'asesor' || person.formerAdvisor);
-    return { title: appointmentLabel(context, item.postId), detail: former ? `Relevo de ${former.name}` : 'Puesto vacante',
+    const { state, person } = context;
+    const ministerial = MINISTRIES.find(row => `ministro-${row.id}` === item.postId);
+    const post = appointmentPost(state, item.postId) ?? postHolder(state, item.postId);
+    const ministryId = ministerial?.id ?? MINISTRIES.find(row => row.id === post?.affiliationId)?.id;
+    const circle = ministerial && (person.familyRole || person.kind === 'asesor' || person.formerAdvisor);
+    const companyId = companyIdFromPost(person.postId);
+    const company = companyId && state.enterprises?.companies[companyId];
+    return { title: appointmentPostTitle(state, item.postId) ?? 'Cargo de personal', category: 'Nombramientos', ministryId,
+      scope: item.postId === CHIEF_OF_STAFF_POST ? 'Presidencia' : companyIdFromPost(item.postId) ? 'Empresa pública' : undefined,
+      detail: former ? `Relevo de ${former.name}` : 'Puesto vacante',
       replacement: former ? former.name : undefined,
-      explanation: circle ? 'Nombrar a alguien del círculo personal puede elevar la corrupción percibida.'
-        : 'El nombramiento se formaliza si acepta y conserva su identidad y trayectoria.' };
+      explanation: company ? `Si acepta, deja la dirección de ${company.name} y conserva su identidad y trayectoria. ` +
+        (underPublicControl(company) ? 'La dirección pública queda vacante.' : 'La empresa cubre su dirección en el siguiente cierre mensual.')
+        : circle ? 'Nombrar a alguien del círculo personal puede elevar la corrupción percibida.'
+          : 'El nombramiento se formaliza si acepta y conserva su identidad y trayectoria.' };
   },
   unavailable: (context, item) => {
     if ((postHolder(context.state, item.postId)?.id ?? null) !== item.incumbentId) return 'Ha cambiado el titular. Revisa el nombramiento.';
@@ -156,12 +164,15 @@ const commitment: OperatingFamily<'commitment'> = {
   card: (context, item, source) => {
     const topic = conditionTopic(context, item, source) ?? subjectTopic(context, item.topicId, source)
       ?? context.state.civic.interlocution?.commitments.find(row => row.topic.id === item.topicId)?.topic;
-    if (item.threshold === undefined) return { title: topic?.title ?? 'Expediente legislativo', detail: 'Compromiso legislativo',
-      explanation: 'La aprobación y la verificación siguen el procedimiento ordinario del expediente.' };
-    const baseline = topic?.demand?.kind === 'allocation' ? topic.demand.baseline : undefined;
-    return { title: topic?.title ?? 'Partida presupuestaria', detail: topic ? getMinistryTitle(topic.ministryId) : 'Compromiso presupuestario',
-      amount: baseline === undefined ? `Nivel ${item.threshold}` : `+${item.threshold - baseline} niveles`,
-      explanation: `La asignación acordada es el nivel ${item.threshold}, equivalente al ${Math.round(levelFactor(item.threshold) * 100)} % de la dotación ordinaria. Un cierre debe acreditar el pago.` };
+    const demand = topic?.demand;
+    const condition = demand?.kind === 'allocation' && item.threshold !== undefined ? { ...demand, threshold: item.threshold } : demand;
+    if (!condition) return item.threshold === undefined
+      ? { title: 'Expediente legislativo', category: 'Leyes', detail: 'Expediente no disponible' }
+      : { title: 'Partida presupuestaria', category: 'Presupuestos', amount: `Nivel ${item.threshold}` };
+    const action = commitmentAction(context.state, condition);
+    return { ...action, title: action.title ?? topic!.title, condition,
+      detail: condition.kind === 'bill' ? 'Aprobar el expediente' : topic!.title !== action.title ? topic!.title : undefined,
+      amount: condition.kind === 'allocation' ? `Nivel ${condition.threshold}` : undefined };
   },
   unavailable: (context, item, source) => {
     const { state, person } = context;
@@ -206,9 +217,14 @@ const parliament: OperatingFamily<'parliament'> = {
   card: (context, item) => {
     const matter = context.matters.find(row => row.id === item.matterId);
     const archived = context.state.civic.history.find(row => row.id === item.matterId);
-    const reform = findReform(context.state.constitution, item.matterId);
-    return { title: matter ? matterTitle(matter) : archived ? lawTitle(archived) : reform ? reformTitle(reform) : 'Expediente legislativo',
-      detail: item.mode === 'compromise' ? matter && isReformMatter(matter) ? 'Dialogar sobre el texto' : 'Apoyo al texto moderado' : 'Defender la iniciativa',
+    const reform = matter && isReformMatter(matter) ? matter : findReform(context.state.constitution, item.matterId);
+    const bill = matter && !isReformMatter(matter) ? matter : archived;
+    const law = bill && LAW_BY_ID[bill.lawId];
+    return { title: law?.title ?? (reform ? reformTitle(reform) : 'Expediente legislativo'), category: 'Leyes', ministryId: law?.ministry,
+      scope: reform ? 'Constitución' : undefined,
+      condition: bill && { kind: 'bill', lawId: bill.lawId, billId: bill.id },
+      detail: item.mode === 'compromise' ? reform ? 'Dialogar sobre el texto' : 'Apoyo al texto moderado' : 'Defender la iniciativa',
+      amount: bill && !bill.provisions ? bill.taxAction === 'suprimir' ? 'Supresión' : valueLabel(bill.lawId, billValue(bill)) : undefined,
       explanation: item.mode === 'compromise' && matter && !isReformMatter(matter)
         ? 'Si se acepta, el expediente se acerca al valor vigente y el interlocutor compromete su respaldo.'
         : 'El respaldo queda registrado. Cada grupo conserva su voto y la decisión corresponde al pleno.' };
@@ -230,8 +246,13 @@ const parliament: OperatingFamily<'parliament'> = {
 const publicSupport: OperatingFamily<'public-support'> = {
   label: 'Solicitar apoyo público', side: 'requested',
   options: context => context.topics.map(topic => ({ kind: 'public-support', topicId: topic.id, actor: relationshipOwner(context.state.civic, context.person) })),
-  card: (context, item) => ({ title: subjectTopic(context, item.topicId)?.title ?? 'Actuación pública', detail: 'Declaración favorable',
-    explanation: 'Su representante fijará una posición pública. La prensa y las repercusiones siguen sus canales ordinarios.' }),
+  card: (context, item) => {
+    const topic = subjectTopic(context, item.topicId);
+    const action = topic?.demand && commitmentAction(context.state, topic.demand);
+    return { title: action?.title ?? topic?.title ?? 'Actuación pública', ministryId: action?.ministryId ?? topic?.ministryId,
+      category: 'Apoyo público', detail: 'Declaración favorable',
+      explanation: 'Su representante fijará una posición pública. ' + (topic?.summary ?? '') };
+  },
   unavailable: (context, item) => {
     const { state, person } = context;
     const topic = subjectTopic(context, item.topicId);
@@ -248,7 +269,7 @@ const affiliation: OperatingFamily<'affiliation'> = {
   label: 'Ofrecer afiliación', side: 'offered',
   options: ({ state }) => [{ kind: 'affiliation', partyId: state.politics.playerPartyId }],
   card: ({ state }, item) => ({ title: state.politics.parties.find(row => row.id === item.partyId)?.name ?? 'Partido de la Presidencia',
-    detail: 'Afiliación política', explanation: 'Si acepta, se incorpora al partido mediante el procedimiento ordinario.' }),
+    category: 'Afiliación', detail: 'Afiliación política', explanation: 'Si acepta, se incorpora al partido mediante el procedimiento ordinario.' }),
   unavailable: ({ state, person }, item) => item.partyId !== state.politics.playerPartyId ? 'Ha cambiado tu partido.' : meetingUnavailable(state, person, 'afiliar'),
   score: ({ state, person }) => meetingAssessment(state, person, 'afiliar').value,
   scope: ({ person }) => ({ kind: 'person', id: person.id }),
@@ -264,7 +285,7 @@ const mobilization: OperatingFamily<'mobilization'> = {
       ? [{ kind: 'mobilization', organizationId: person.affiliationId, since: org.lastActionDate }] : [];
   },
   card: ({ state }, item) => ({ title: organizationById(state.civic, item.organizationId)?.name ?? 'Organización',
-    detail: 'Desconvocar movilización', explanation: 'La organización puede aceptar poner fin a la movilización vigente.' }),
+    category: 'Movilizaciones', detail: 'Desconvocar movilización', explanation: 'La organización puede aceptar poner fin a la movilización vigente.' }),
   unavailable: ({ state, person }, item) => person.affiliationId !== item.organizationId
     || state.civic.organizations[item.organizationId]?.lastActionDate !== item.since
       ? 'La representación o la movilización ha cambiado.' : meetingUnavailable(state, person, 'calmar'),
@@ -280,7 +301,9 @@ const extension: OperatingFamily<'extension'> = {
     ? [{ kind: 'extension', commitmentId: row.id, deadline: row.deadline }] : []),
   card: ({ state }, item) => {
     const row = state.civic.interlocution?.commitments.find(record => record.id === item.commitmentId);
-    return { title: row?.topic.title ?? 'Compromiso', detail: 'Ampliación de plazo', amount: '+30 días',
+    const action = row && commitmentAction(state, row.condition);
+    return { title: action?.title ?? row?.topic.title ?? 'Compromiso', category: action?.category ?? 'Compromisos',
+      ministryId: action?.ministryId, detail: 'Ampliación de plazo', amount: '+30 días',
       explanation: `La ampliación se solicita una sola vez. Vencimiento acordado al preparar la solicitud: ${formatCalendarDateShort(item.deadline)}.` };
   },
   unavailable: ({ state, person }, item) => activeCommitmentExtension(state, person, item.commitmentId)?.deadline === item.deadline
@@ -313,7 +336,7 @@ export const proposalFamily = (kind: ProposalKind) => kind === 'ideology' ? { la
 export const proposalCard = (context: ProposalContext, element: ProposalElement, source?: Commitment): ElementCard => {
   if (element.kind !== 'ideology') return familyFor(element.kind).card(context, element, source);
   const affinity = ideologicalArgument(context);
-  return { title: 'Motivos ideológicos', detail: affinity ? `${affinity.from} · ${affinity.to}` : undefined,
+  return { title: 'Motivos ideológicos', category: 'Argumentos', detail: affinity ? `${affinity.from} · ${affinity.to}` : undefined,
     explanation: affinity && affinity.score > 0 ? 'La cercanía entre las posiciones de ambos partidos ayuda a defender estas condiciones.'
       : 'Las posiciones actuales dejan poco margen para un argumento ideológico.' };
 };
@@ -363,8 +386,15 @@ export function recordProposalRefusal({ state, person }: ProposalContext, item: 
 }
 
 export function counterReason(context: ProposalContext, item: Executable, source?: Commitment) {
-  if (item.kind === 'appointment') return `Estaría en disposición de asumir ${appointmentLabel(context, item.postId)}. Se ajusta mejor a mi trayectoria o a mis prioridades.`;
-  if (item.kind === 'commitment') return `Podría aceptar un refuerzo mayor en ${subjectTopic(context, item.topicId, source)?.title.toLocaleLowerCase('es') ?? 'esta partida'}.`;
-  if (item.kind === 'parliament') return 'Podría comprometer mi respaldo si acordamos el alcance del texto.';
+  if (item.kind === 'appointment') return `Estaría en disposición de asumir ${appointmentPostTitle(context.state, item.postId) ?? 'ese cargo'}. Se ajusta mejor a mi trayectoria o a mis prioridades.`;
+  if (item.kind === 'commitment') {
+    const topic = conditionTopic(context, item, source);
+    if (topic?.demand?.kind === 'allocation') return `Podría aceptar un aumento mayor. ${commitmentActionLabel(context.state, topic)} al nivel ${item.threshold}.`;
+  }
+  if (item.kind === 'parliament') return `Podría respaldar el texto si acordamos los cambios. ${proposalCard(context, item).title}.`;
   return 'Necesito que ajustemos las condiciones.';
+}
+
+export function proposalCardContext(card: ElementCard) {
+  return card.scope ? `${card.scope} · ${card.category}` : actionCategory(card.category, card.ministryId);
 }

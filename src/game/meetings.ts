@@ -10,10 +10,10 @@ import { contactReferences, isForeignContact, partyMembership, recruitmentUnavai
 import { personalPriority, playerCharacter, randomDraw } from './characters';
 import { ISSUES, LAW_BY_ID } from './civicData';
 import { organizationById } from './organizations';
-import { companyIdFromPost } from './enterprises/queries';
+import { companyIdFromPost, underPublicControl } from './enterprises/queries';
 import { addNews, nationalNews } from './news';
 import { getMinistryTitle, MINISTRIES } from './ministries';
-import { appointmentIncompatibility, canDismiss, CHIEF_OF_STAFF_POST, formalizeAppointment, postHolder } from './personnel';
+import { appointmentIncompatibility, appointmentPostTitle, canDismiss, CHIEF_OF_STAFF_POST, formalizeAppointment, postHolder } from './personnel';
 import { corruptionIndex, recordCorruption } from './integrity';
 import { explainTotal, policyPreference, relationshipExplanation } from './opinions';
 import { applyPersonalMovements, personalBalanceUSD } from './personalFinances';
@@ -336,13 +336,21 @@ function resolveMeetingAction(state: GameState, contactId: string, action: Meeti
       relationship = success ? 12 : -1;
       if (subject.postId) reply = success ? 'Acepto el puesto. Prepararé el traspaso de mis funciones.' : 'Prefiero continuar con mi actividad actual.';
       if (success) {
-        civic = formalizeAppointment(state, contact, subject.postId ?? `ministro-${subject.portfolioId}`);
+        const postId = subject.postId ?? `ministro-${subject.portfolioId}`;
+        civic = formalizeAppointment(state, contact, postId);
         if (civic === state.civic) return state;
+        const title = appointmentPostTitle(state, postId);
+        if (title) reply = `Acepto el nombramiento en ${title}.`;
         if (subject.portfolioId && (contact.familyRole || contact.kind === 'asesor' || contact.formerAdvisor)) {
           civic = recordCorruption(civic, state.currentDate, `favoritismo-${contact.id}`, `Nombramiento del círculo personal · ${contact.name}`, contact.familyRole ? 18 : 12);
         }
         const replacement = contact.postId && civic.contacts.find(c => c.id !== contactId && c.postId === contact.postId);
         if (replacement) reply += ` ${replacement.name} ocupará mi puesto anterior.`;
+        const formerCompanyId = companyIdFromPost(contact.postId);
+        const formerCompany = formerCompanyId && state.enterprises?.companies[formerCompanyId];
+        if (formerCompany && formerCompany.status !== 'cerrada') reply += underPublicControl(formerCompany)
+          ? ` Dejaré vacante la dirección de ${formerCompany.name}.`
+          : ` ${formerCompany.name} asumirá el relevo de mi puesto en el próximo cierre mensual.`;
       }
       break;
     }
@@ -452,14 +460,15 @@ function resolveMeetingAction(state: GameState, contactId: string, action: Meeti
   }
   if (action === 'nombrar' && success) {
     if (subject.postId === CHIEF_OF_STAFF_POST) {
-      const title = 'Relevo en la Jefatura de Gabinete';
+      const office = appointmentPostTitle(next, subject.postId);
+      const title = 'Relevo · ' + office;
       return announcePublicRepercussion(next, { id, kind: 'reunion', title, references,
-        coverage: { headline: title, summary: `${contact.name} asume la Jefatura de Gabinete de Presidencia.`, category: 'politica' } });
+        coverage: { headline: title, summary: `${contact.name} asume el cargo de ${office} en Presidencia.`, category: 'politica' } });
     }
     const companyId = companyIdFromPost(subject.postId);
     const company = companyId ? next.enterprises?.companies[companyId] : undefined;
     if (company && next.civic.contacts.some(person => person.id === contactId && person.postId === subject.postId)) {
-      const title = 'Nombramiento en la dirección de ' + company.name;
+      const title = 'Nombramiento · ' + appointmentPostTitle(next, subject.postId!);
       const nextCompany = { ...company, events: [...company.events, { date: state.currentDate, label: title + ' · ' + contact.name }] };
       return announcePublicRepercussion({ ...next, enterprises: { ...next.enterprises!, companies: { ...next.enterprises!.companies, [company.id]: nextCompany } } },
         { id, kind: 'reunion', title, references: [...references, { kind: 'company', id: company.id }],

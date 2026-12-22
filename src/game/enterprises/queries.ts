@@ -5,6 +5,7 @@ import type { BusinessFigures, Company } from './types';
 
 const DIRECTOR_POST_PREFIX = 'direccion-empresa-';
 export const companyPost = (companyId: string) => DIRECTOR_POST_PREFIX + companyId;
+export const companyDirectorTitle = (company: Pick<Company, 'name'>) => `Dirección general de ${company.name}`;
 export const companyIdFromPost = (postId?: string | null) => postId?.startsWith(DIRECTOR_POST_PREFIX) ? postId.slice(DIRECTOR_POST_PREFIX.length) : undefined;
 export const isFeatured = (company: Company) => company.status === 'activa' || company.status === 'en dificultades';
 export const underPublicControl = (company: Pick<Company, 'publicShare'>) => company.publicShare > .5;

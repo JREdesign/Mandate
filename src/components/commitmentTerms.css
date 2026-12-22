@@ -1,0 +1,14 @@
+.commitment-budget { display: grid; gap: .28rem; max-width: 100%; }
+.commitment-budget-levels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: .35rem;
+  font-variant-numeric: tabular-nums;
+}
+.commitment-budget-levels dt, .commitment-note { color: var(--color-mandate-muted); font-size: .73rem; }
+.commitment-budget-levels dd { color: var(--color-mandate-text); font-size: .79rem; }
+.commitment-budget-levels svg, .commitment-term svg { color: var(--color-mandate-accent); }
+.commitment-budget-levels .commitment-money { font-size: .72rem; color: var(--color-mandate-light); }
+.commitment-term { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; font-size: .73rem; color: var(--color-mandate-light); }
+.commitment-link, .commitment-help { display: inline-flex; align-items: center; gap: .28rem; }

@@ -174,6 +174,8 @@ Las reuniones ordinarias comparten conversación, propuestas y compromisos. El e
 
 Ficha universal independiente de la reunión, acceso por retrato, privacidad de características y consulta de la trayectoria, compromisos y expedientes conocidos. Conversación agrupa las intervenciones sociales y profesionales. Propuestas reúne los nombramientos, el apoyo, la afiliación, la desconvocatoria y la renegociación de compromisos. La etapa 3 conserva las obligaciones recíprocas y transferencias. [Personalidades](personalidades.md)
 
+D-198 completa los ajustes de la etapa 2B con nombres oficiales, selector por categoría y ámbito, niveles e importes presupuestarios conciliados, navegación directa desde compromisos, orden de las organizaciones y acceso de los directores nacionales a cargos gubernamentales. [Acuerdos y navegación](propuestas-y-negociacion.md#claridad-y-acceso-a-las-actuaciones) · [Sucesión empresarial](empresas.md#constitución-propiedad-y-dirección)
+
 ## Etapa 1B — bienestar, patrimonio y continuidad de interfaz
 
 D-189 a D-195 se trasladan a la base jugable: mediciones personales, presión y crisis, descanso y médico, saturación en tres familias, estabilidad de ventanas y límite de movimientos. Quedan fuera negociación universal, integración probabilística de corrupción, inteligencia, la nueva cartografía y el análisis de balance estructural. [Implementación y parámetros](bienestar-personal.md#implementación-de-la-etapa-1b).

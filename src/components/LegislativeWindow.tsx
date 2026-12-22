@@ -20,6 +20,7 @@ import { interiorProfile } from '../game/interior/profile';
 import type { BillText, GameState } from '../game/types';
 import type { LegislationActions } from './CivicWorkspace';
 import { LawDossierDialog } from './LawDossierDialog';
+import { useLegislativeDraft } from './legislativeDrafts';
 import { LawHistoryWindow } from './LawHistoryWindow';
 import { LawVoteForecast } from './LawVoteForecast';
 import { LegislativeWaitNotice } from './LegislativeWaitNotice';
@@ -112,15 +113,17 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
   const summary = useId();
   const inputId = useId();
   const readingId = useId();
-  const [edited, setEdited] = useState<number | undefined>(control?.variants ? undefined
-    : salary || law.id === JUDGE_GOAL ? currentValue(state.civic, law.id) : control?.proposal ?? 1);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [provisionEdits, editProvisions] = useState<Record<string, number>>({});
   const { civic, politics, constitution } = state;
   const pending = civic.bills.find(bill => bill.lawId === law.id);
   const active = taxActive(civic, law.id);
   const current = currentValue(civic, law.id);
   const currentOptions = useMemo(() => composite ? currentProvisions(civic, law.id) : undefined, [civic, composite, law.id]);
+  const lastDossier = civic.history.filter(bill => bill.lawId === law.id).at(-1)?.id;
+  const { draft, change, clear } = useLegislativeDraft(lawId, JSON.stringify([current, active, currentOptions, pending?.id, lastDossier]),
+    control?.variants ? undefined : salary || law.id === JUDGE_GOAL ? current : control?.proposal ?? 1);
+  const { value: edited, provisions: provisionEdits } = draft;
+  const setEdited = (value: number | undefined) => change(previous => ({ ...previous, value }));
   const currentLabel = composite ? composite.length + ' disposiciones vigentes'
     : indexToAgents !== 1 ? (current * indexToAgents).toLocaleString('es-ES') + ' agentes de objetivo'
     : tax && !active ? civic.enacted[law.policyId] ? 'Suprimido' : 'Sin instaurar'
@@ -178,7 +181,10 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
   return <><LawDossierDialog title={law.title} label={law.administrative ? 'Actuación administrativa' : 'Proyecto de ley'} closeLabel={vat ? 'Cerrar ficha del IVA' : 'Cerrar ficha legislativa'} describedBy={summary} onClose={onClose} className={salary ? 'salary-dossier' : undefined}>
     <form className="law-dossier-form" noValidate onSubmit={event => {
       event.preventDefault();
-      if (canSubmit) onPropose(law.id, composite ? undefined : draftRate, repeal, text?.provisions);
+      if (canSubmit) {
+        clear();
+        onPropose(law.id, composite ? undefined : draftRate, repeal, text?.provisions);
+      }
     }}>
       <div className="law-dossier-body atlas-scroll">
         <p id={summary} className="law-summary">{law.summary}</p>
@@ -198,7 +204,10 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
                 <small>Vigente · {row.options[currentOptions?.[row.id] ?? row.baseline]}</small></span>
                 <select className="civic-select" aria-label={'Régimen de ' + row.label} disabled={!editable}
                   value={text?.provisions?.[row.id] ?? row.baseline}
-                  onChange={event => editProvisions(values => ({ ...values, [row.id]: Number(event.target.value) }))}>
+                  onChange={event => {
+                    const value = Number(event.currentTarget.value);
+                    change(previous => ({ ...previous, provisions: { ...previous.provisions, [row.id]: value } }));
+                  }}>
                   {row.options.map((option, index) => <option key={option} value={index}>{option}</option>)}
                 </select>
               </label>)}

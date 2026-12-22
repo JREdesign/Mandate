@@ -3,6 +3,7 @@ import test from 'node:test';
 import { acceptCounterOffer, acceptMessageInvitation, appointmentAvailableOn, beginAppointment, finishAppointment,
   firstMeetingSlot, nextAppointment, requestAppointment } from './appointments';
 import { addDays, daysBetween } from './calendar';
+import { commitmentActionLabel } from './commitmentActions';
 import { canOfferCommitment, createCommitment, presidentialCommitments, settleCommitments, type Commitment } from './commitments';
 import { acknowledgeCriticalNotice, pendingCriticalNotice } from './interruptions';
 import { advanceInterlocution, dialogueLog, issueContactInitiative, ordinaryInitiativeUnavailable,
@@ -169,7 +170,7 @@ test('simultaneous deadlines group their private reminder and organization press
   const warned = settleCommitments(withBook(initial, reminders));
   const notices = warned.civic.messages.filter(row => row.topic === 'compromisos');
   assert.equal(notices.length, 1);
-  assert.ok(reminders.every(row => notices[0].body.includes(row.topic.title)));
+  assert.ok(reminders.every(row => notices[0].body.includes(commitmentActionLabel(initial, row.topic, row.condition))));
   assert.equal(settleCommitments(warned), warned);
 
   const response = scheduleRepercussion(warned, { id: 'respuesta-unica', title: 'Reacción presupuestaria', kind: 'presupuesto',

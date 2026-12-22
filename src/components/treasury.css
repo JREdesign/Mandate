@@ -28,6 +28,17 @@
   height: min(100%, 55rem);
 }
 
+dialog.portfolio-window.treasury-window {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(calc(100vw - 3rem), 53rem);
+  height: min(calc(100dvh - var(--hud-bar-height, 3rem) - 7rem), 55rem);
+}
+dialog.treasury-window:not([open]) { display: none; }
+dialog.treasury-window::backdrop { background: #080f177a; }
+
 .portfolio-header.treasury-title {
   padding: .8rem 3.4rem .8rem 1.45rem;
   border-bottom-color: var(--treasury-line);

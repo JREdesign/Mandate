@@ -43,9 +43,13 @@ La ventana de reunión contiene Conversación, Propuestas y Compromisos. La cabe
 
 Las competencias y la verificabilidad determinan si se puede incluir una actuación. El interés y la relación intervienen al valorarla. Los presupuestos verificables proceden de las partidas que ya acreditan nivel y pago en el cierre de Interior y Justicia. El catálogo también recoge expedientes vigentes, apoyo público, nombramientos y las actuaciones institucionales disponibles. [Catálogo y persistencia](propuestas-y-negociacion.md)
 
+En las organizaciones se muestra **Representante** después de la cabecera. La tarjeta abre la ficha común y permite solicitar una reunión cuando la agenda lo admite. A continuación, **Compromisos** consulta los acuerdos atribuidos a la entidad y abre la partida o el expediente de cada obligación. El representante puede cambiar y el acuerdo sigue vinculado a la organización. [Compromisos](propuestas-y-negociacion.md#claridad-y-acceso-a-las-actuaciones)
+
 ## Cobertura de perfiles
 
 Las mismas rutas y consultas dan servicio a familiares, pareja, amistades, médico, ministros, Jefatura de Gabinete, representantes religiosos, sindicales y empresariales, empresarios, parlamentarios, dirigentes políticos, periodistas, personalidades extranjeras, acreedores, personalidades judiciales y personas sin responsabilidad actual. La pertenencia y la representación se leen del directorio. Las consultas profesionales aparecen por funciones efectivas y los perfiles históricos conservan su ficha sin cita cuando su situación la impide. Las fichas de personalidades extranjeras conservan los cargos registrados y la procedencia común de sus atributos de simulación. Los futuros cargos de gobiernos territoriales podrán utilizar este mismo acceso.
+
+La dirección de una empresa nacional puede recibir ofertas de nombramiento a través de Propuestas. Al aceptar, la misma personalidad deja la dirección y asume el nuevo cargo. El relevo empresarial depende de la titularidad de la empresa. [Empresas](empresas.md#constitución-propiedad-y-dirección)
 
 ## Persistencia y alcance pendiente
 

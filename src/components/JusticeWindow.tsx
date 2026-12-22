@@ -93,14 +93,14 @@ function JusticeAccounts({ accounts }: { accounts: ReturnType<typeof financeOver
 }
 
 type Destination = { tab: 'presupuestos'; area?: JusticeArea } | { tab: 'construccion' };
-type Props = LegislationActions & { focusLawId?: string; onFinanceAction?: FinanceUpdate; onScheduleMeeting: (id: string) => void; judicialNavigation?: JudicialNavigation;
+type Props = LegislationActions & { focusLawId?: string; focusBudgetArea?: JusticeArea; onFinanceAction?: FinanceUpdate; onScheduleMeeting: (id: string) => void; judicialNavigation?: JudicialNavigation;
   onPickCandidate: (target: AppointmentTarget) => void; onClose: () => void; constructionControls?: ConstructionControls; constructionFocus?: ConstructionFocus };
 
-export function JusticeWindow({ focusLawId, onFinanceAction, onScheduleMeeting, onPickCandidate, onClose, constructionControls,
+export function JusticeWindow({ focusLawId, focusBudgetArea, onFinanceAction, onScheduleMeeting, onPickCandidate, onClose, constructionControls,
   constructionFocus, judicialNavigation, ...actions }: Props) {
   const { state, onMeet } = actions;
   const { minister, office } = ministerIdentity(state, 'justicia');
-  const [tab, setTab] = useState<Tab>(constructionFocus ? 'construccion' : focusLawId ? 'legislacion' : 'resumen');
+  const [tab, setTab] = useState<Tab>(focusBudgetArea ? 'presupuestos' : constructionFocus ? 'construccion' : focusLawId ? 'legislacion' : 'resumen');
   const [area, setArea] = useState<JusticeArea>();
   const [historyId, setHistoryId] = useState<string>();
   const [adviceOpen, setAdviceOpen] = useState(false);
@@ -128,7 +128,7 @@ export function JusticeWindow({ focusLawId, onFinanceAction, onScheduleMeeting, 
     show(target.tab);
   }
   return <>
-    <MinisterialWindow state={state} ministry="justicia" icon={<Scale size={23} />} institutionalPosts={JUSTICE_POSTS}
+    <MinisterialWindow state={state} ministry="justicia" icon={<Scale size={23} />} institutionalPosts={JUSTICE_POSTS} modal={!!focusBudgetArea}
       brief={{ assessment, indicators: <ul className="treasury-indicators interior-indicators">{judicialDigits(cut).map((metric, index) => {
         const Icon = icons[index];
         return <li key={metric.key}><Icon size={20} aria-hidden="true" /><span>{metric.title}</span>
@@ -149,10 +149,11 @@ export function JusticeWindow({ focusLawId, onFinanceAction, onScheduleMeeting, 
       {tab === 'legislacion' && <LawCatalogue {...actions} groups={groups} focusLawId={focusLawId} ministry="justicia" onHistory={setHistoryId} />}
       {tab === 'presupuestos' && accounts.plan.justice && <>
         {constructionControls?.openTerritorial && <button type="button" className="treasury-action" aria-haspopup="dialog" onClick={() => {
-          const scoped = 'justicia/' + (area ?? '');
+          const scoped = 'justicia/' + (area ?? focusBudgetArea ?? '');
           constructionControls.openTerritorial?.({ ministry: 'justicia', service: isTerritorialService(scoped) ? scoped : undefined });
         }}>Actuación territorial</button>}
-        <JusticeBudget key={area ?? 'budget'} state={state} plan={accounts.plan.justice} update={onFinanceAction} initialArea={area} />
+        <JusticeBudget key={area ?? 'budget'} state={state} plan={accounts.plan.justice} update={onFinanceAction} initialArea={area}
+          focusedArea={area ? undefined : focusBudgetArea} />
       </>}
       {tab === 'construccion' && constructionControls && <ServiceWorks ministry="justicia" state={state} controls={constructionControls} focus={constructionFocus} />}
       {(tab === 'casos' || tab === 'encarceladas') && judicialNavigation && <JudicialDirectory state={state} mode={tab} navigation={judicialNavigation} />}

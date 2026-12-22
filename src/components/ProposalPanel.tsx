@@ -1,23 +1,23 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowDownUp, Banknote, BriefcaseBusiness, CalendarClock, Check, CircleHelp, Flag, Handshake, Landmark, Megaphone, MessageSquareQuote,
-  Minus, Pencil, Plus, ScrollText, Send, Users, X } from 'lucide-react';
+  Pencil, Plus, ScrollText, Send, Users, X } from 'lucide-react';
+import { commitmentActionLabel } from '../game/commitmentActions';
+import { AgreementCommitment } from './CommitmentsPanel';
+import { CommitmentLink, CommitmentTerms } from './CommitmentTerms';
 import { answerProposal, changeProposalElement, hasExactCounter, isOriginalIncomingOffer, leaveProposal, negotiationFor, newProposal, openCommitmentProposal,
   proposalActionUnavailable, proposalChoices, proposalContext, proposalSource, receivedCommitmentOffers, remainingTalk, replacementFor } from '../game/proposals';
-import { elementTermsKey, isSubstantive, proposalCard } from '../game/proposals/catalog';
-import type { ProposalElement, ProposalKind, ProposalSide } from '../game/proposals/model';
+import { elementTermsKey, isSubstantive, proposalCard, proposalCardContext } from '../game/proposals/catalog';
+import type { ProposalElement, ProposalSide } from '../game/proposals/model';
 import type { GameState, PoliticalContact } from '../game/types';
 import { Explain } from './Explain';
+import { ProposalPicker } from './ProposalPicker';
 import type { FinanceUpdate } from './PublicFinance';
 import './proposals.css';
 
-type Category = ProposalKind | 'budget';
-const categories = {
-  appointment: ['Nombramientos', BriefcaseBusiness], budget: ['Presupuestos', Banknote],
-  commitment: ['Compromisos legislativos', ScrollText], parliament: ['Respaldo legislativo', Landmark],
-  'public-support': ['Apoyo público', Megaphone], affiliation: ['Afiliación', Flag], mobilization: ['Movilizaciones', Users],
-  extension: ['Plazos', CalendarClock], ideology: ['Argumentos', MessageSquareQuote],
+const icons = {
+  appointment: BriefcaseBusiness, commitment: ScrollText, parliament: Landmark,
+  'public-support': Megaphone, affiliation: Flag, mobilization: Users, extension: CalendarClock, ideology: MessageSquareQuote,
 } as const;
-const categoryOf = (item: ProposalElement): Category => item.kind === 'commitment' && item.threshold !== undefined ? 'budget' : item.kind;
 const statuses = {
   contraoferta: 'Contraoferta', aceptada: 'Acuerdo alcanzado', rechazada: 'Propuesta rechazada',
   abandonada: 'Propuesta retirada', agotada: 'Negociación agotada', cerrada: 'Negociación cerrada',
@@ -27,10 +27,6 @@ const columns: ProposalSide[] = ['offered', 'requested'];
 interface Picker {
   side: ProposalSide;
   replace?: string;
-  category?: Category;
-  ministry?: string;
-  budget?: string;
-  quantity?: number;
 }
 
 export function ProposalPanel({ state, person, update, showCommitments, appointmentWarning }: {
@@ -57,7 +53,11 @@ export function ProposalPanel({ state, person, update, showCommitments, appointm
   const label = row.disposition <= 0 || row.round >= row.roundLimit ? 'Agotada'
     : row.roundLimit - row.round === 1 ? 'Última oportunidad' : row.disposition < 34 ? 'Baja' : row.disposition < 66 ? 'Moderada' : 'Alta';
   const hasTerms = row.terms.offered.length + row.terms.requested.length > 0;
-  const hasAgreement = row.response?.status === 'aceptada' && !!row.agreements.at(-1)?.commitmentId;
+  const agreement = row.response?.status === 'aceptada' ? row.agreements.at(-1) : undefined;
+  const commitmentId = agreement?.commitmentId;
+  const agreementCommitment = commitmentId ? state.civic.interlocution?.commitments.find(record => record.id === commitmentId) : undefined;
+  const termsSource = source ?? agreementCommitment;
+  const sideLabel = (side: ProposalSide) => side === 'offered' ? 'Tú ofreces' : person.gender === 'f' ? 'Ella ofrece' : 'Él ofrece';
   const mayReadOffer = !remaining && !row.counter && (!!row.response || !hasTerms);
   const choices = editable ? { offered: proposalChoices(context, row, 'offered'), requested: proposalChoices(context, row, 'requested') }
     : { offered: [], requested: [] };
@@ -94,9 +94,10 @@ export function ProposalPanel({ state, person, update, showCommitments, appointm
     {row.response && <div className="proposal-response" data-status={row.response.status} role="status">
       {row.response.status === 'aceptada' ? <Check size={17} aria-hidden="true" /> : row.response.status === 'contraoferta'
         ? <ArrowDownUp size={17} aria-hidden="true" /> : <MessageSquareQuote size={17} aria-hidden="true" />}
-      <div><strong>{incoming ? 'Propuesta recibida' : statuses[row.response.status]}</strong>
-        <p>«{row.response.reply}»</p></div>
-      {hasAgreement && <button type="button" className="civic-action" onClick={showCommitments}>Ver compromiso</button>}
+      <div className="proposal-response-content"><strong>{incoming ? 'Propuesta recibida' : statuses[row.response.status]}</strong>
+        <p>«{row.response.reply}»</p>
+        {agreementCommitment && <AgreementCommitment state={state} row={agreementCommitment} onContinue={showCommitments} />}
+      </div>
     </div>}
     {offered.length > 0 && !row.sourceCommitmentId && <div className="proposal-incoming">
       <small>Propuestas recibidas</small>
@@ -105,7 +106,7 @@ export function ProposalPanel({ state, person, update, showCommitments, appointm
         setPicker(undefined);
         setConfirmation(undefined);
         update(current => openCommitmentProposal(current, person.id, offer.id));
-      }}><ScrollText size={14} aria-hidden="true" />{offer.topic.title}</button>)}
+      }}><ScrollText size={14} aria-hidden="true" />{commitmentActionLabel(state, offer.topic, offer.condition)}</button>)}
     </div>}
     <div className="proposal-columns">
       {columns.map(side => {
@@ -113,23 +114,24 @@ export function ProposalPanel({ state, person, update, showCommitments, appointm
         const visible = row.terms[side];
         const previous = row.counter?.previous[side] ?? [];
         const removed = previous.filter(item => !visible.some(next => next.kind === item.kind));
-        return <section className="proposal-column" key={side} aria-label={side === 'offered' ? 'Tú ofreces' : person.gender === 'f' ? 'Ella ofrece' : 'Él ofrece'}>
-          <h3>{side === 'offered' ? 'Tú ofreces' : person.gender === 'f' ? 'Ella ofrece' : 'Él ofrece'}</h3>
+        return <section className="proposal-column" key={side} aria-label={sideLabel(side)}>
+          <h3>{sideLabel(side)}</h3>
           {visible.map(item => {
-            const card = proposalCard(context, item, source);
-            const [, Icon] = categories[categoryOf(item)];
+            const card = proposalCard(context, item, termsSource);
+            const Icon = card.condition?.kind === 'allocation' ? Banknote : icons[item.kind];
             const before = previous.find(candidate => candidate.kind === item.kind);
             const changed = !!row.counter && !previous.some(candidate => elementTermsKey(candidate) === elementTermsKey(item));
             const configurable = editable && proposalChoices(context, row, side, item).length > 0;
             const oldCard = changed && before ? proposalCard(context, before, source) : undefined;
+            const showTerms = item.kind === 'commitment' && card.condition && !agreementCommitment;
             return <article className="proposal-item" key={elementTermsKey(item)} data-changed={changed}>
               <span className="proposal-item-icon"><Icon size={17} aria-hidden="true" /></span>
               <div className="proposal-item-text">
-                <span className="proposal-item-type">{item.kind === 'appointment' ? 'Nombramiento' : card.detail}</span>
+                <span className="proposal-item-type">{proposalCardContext(card)}</span>
                 <strong>{card.title}</strong>
-                {card.amount && <b className="proposal-amount">{card.amount}</b>}
-                {item.kind === 'appointment' && card.detail && <small>{card.detail}</small>}
-                {changed && <small className="proposal-change">{oldCard ? `Antes · ${oldCard.amount ?? (item.kind === 'appointment' ? oldCard.title : oldCard.detail ?? oldCard.title)}` : 'Añadido'}</small>}
+                {!showTerms && card.amount && <b className="proposal-amount">{card.amount}</b>}
+                {!showTerms && card.detail && <small>{card.detail}</small>}
+                {changed && <small className="proposal-change">{oldCard ? `Antes · ${oldCard.title}${oldCard.amount ? ' · ' + oldCard.amount : oldCard.detail ? ' · ' + oldCard.detail : ''}` : 'Añadido'}</small>}
               </div>
               <div className="proposal-item-actions">
                 {card.explanation && <Explain title={card.title} content={<span className="tooltip-copy">{card.explanation}</span>}>
@@ -137,12 +139,16 @@ export function ProposalPanel({ state, person, update, showCommitments, appointm
                 </Explain>}
                 {configurable && <button type="button" className="proposal-icon-button" aria-label={`Modificar ${card.title}`} onClick={() => {
                   setConfirmation(undefined);
-                  setPicker({ side, replace: elementTermsKey(item), category: categoryOf(item) });
+                  setPicker({ side, replace: elementTermsKey(item) });
                 }}><Pencil size={14} aria-hidden="true" /></button>}
                 {editable && <button type="button" className="proposal-icon-button" aria-label={`Quitar ${card.title}`} onClick={() => choose(side, undefined, item)}>
                   <X size={15} aria-hidden="true" />
                 </button>}
               </div>
+              {showTerms && card.condition && <div className="proposal-item-terms"><CommitmentTerms state={state} condition={card.condition} topic={card.detail} /></div>}
+              {agreement && item.kind === 'parliament' && card.condition && <div className="proposal-item-terms">
+                <CommitmentLink state={state} condition={card.condition} confirmation />
+              </div>}
             </article>;
           })}
           {removed.map(item => <small className="proposal-change" key={elementTermsKey(item)}>Retirado · {proposalCard(context, item, source).title}</small>)}
@@ -161,8 +167,9 @@ export function ProposalPanel({ state, person, update, showCommitments, appointm
         </section>;
       })}
     </div>
-    {picker && options.length > 0 && <ElementPicker picker={picker} options={options} setPicker={setPicker}
-      details={item => proposalCard(context, item, source)} onChoose={item => choose(picker.side, item, replace || undefined)} />}
+    {picker && options.length > 0 && <ProposalPicker key={picker.replace ?? picker.side} state={state} sideLabel={sideLabel(picker.side)}
+      options={options} replacing={replace || undefined} details={item => proposalCard(context, item, source)} onCancel={() => setPicker(undefined)}
+      onChoose={item => choose(picker.side, item, replace || undefined)} />}
     {!hasTerms && !row.response && !options.length && !columns.some(side => choices[side].some(isSubstantive)) &&
       <p className="proposal-empty">No hay actuaciones disponibles con este interlocutor en este momento.</p>}
     {editable && appointmentWarning && row.terms.offered.some(item => item.kind === 'appointment' && item.postId.startsWith('ministro-')) &&
@@ -187,55 +194,5 @@ export function ProposalPanel({ state, person, update, showCommitments, appointm
         setPicker(undefined); setConfirmation(undefined); update(current => newProposal(current, person.id));
       }}><Plus size={16} aria-hidden="true" />Nueva propuesta</button>}
     </div>
-  </section>;
-}
-
-function ElementPicker({ picker, options, setPicker, details, onChoose }: {
-  picker: Picker; options: ProposalElement[]; setPicker: (next?: Picker) => void; details: (item: ProposalElement) => ReturnType<typeof proposalCard>;
-  onChoose: (item: ProposalElement) => void;
-}) {
-  const groups = [...new Set(options.map(categoryOf))];
-  const category = picker.category && groups.includes(picker.category) ? picker.category : groups.length === 1 ? groups[0] : undefined;
-  const filtered = category ? options.filter(item => categoryOf(item) === category) : [];
-  const ministries = category === 'budget' ? [...new Set(filtered.map(item => details(item).detail ?? 'Presupuestos'))] : [];
-  const ministry = ministries.includes(picker.ministry ?? '') ? picker.ministry : ministries[0];
-  const budgetOptions = filtered.filter((item): item is Extract<ProposalElement, { kind: 'commitment' }> =>
-    category === 'budget' && item.kind === 'commitment' && details(item).detail === ministry);
-  const amounts = budgetOptions.filter(item => item.topicId === picker.budget).sort((a, b) => a.threshold! - b.threshold!);
-  const index = Math.min(picker.quantity ?? 0, amounts.length - 1);
-  const line = amounts[index];
-  const entries = category === 'budget' ? [...new Map(budgetOptions.map(item => [item.topicId, item])).values()] : filtered;
-  return <section className="proposal-picker" aria-label={picker.replace ? 'Modificar elemento' : 'Elegir elemento'}>
-    <div className="proposal-picker-heading"><strong>{picker.replace ? 'Modificar elemento' : 'Elegir elemento'}</strong>
-      <button type="button" className="proposal-icon-button" onClick={() => setPicker(undefined)} aria-label="Cerrar selector"><X size={16} aria-hidden="true" /></button>
-    </div>
-    {groups.length > 1 && <div className="proposal-families">{groups.map(id => {
-      const [label, Icon] = categories[id];
-      return <button key={id} type="button" aria-pressed={id === category} onClick={() => setPicker({ side: picker.side, replace: picker.replace, category: id })}>
-        <Icon size={15} aria-hidden="true" />{label}
-      </button>;
-    })}</div>}
-    {ministries.length > 1 && <div className="proposal-families" aria-label="Ministerios con compromisos presupuestarios">
-      {ministries.map(name => <button type="button" key={name} aria-pressed={name === ministry}
-        onClick={() => setPicker({ ...picker, category, ministry: name, budget: undefined, quantity: undefined })}>{name.replace(/^Ministerio (de la |de |del )/u, '')}</button>)}
-    </div>}
-    {line ? <div className="proposal-budget-step">
-      <div><small>{details(line).detail}</small><strong>{details(line).title}</strong></div>
-      <div className="proposal-quantity">
-        <button className="civic-action" type="button" aria-label="Reducir refuerzo" disabled={index === 0}
-          onClick={() => setPicker({ ...picker, quantity: index - 1 })}><Minus size={15} aria-hidden="true" /></button>
-        <Explain title="Refuerzo al cierre" focusable content={details(line).explanation}><strong>{details(line).amount}</strong></Explain>
-        <button className="civic-action" type="button" aria-label="Aumentar refuerzo" disabled={index === amounts.length - 1}
-          onClick={() => setPicker({ ...picker, quantity: index + 1 })}><Plus size={15} aria-hidden="true" /></button>
-      </div>
-      <button className="civic-primary" type="button" onClick={() => onChoose(line)}>{picker.replace ? 'Aplicar' : 'Añadir'}</button>
-    </div> : !!entries.length && <ul className="proposal-options atlas-scroll">{entries.map(item => {
-      const card = details(item);
-      return <li key={elementTermsKey(item)}><button type="button" onClick={() => {
-        if (category === 'budget' && item.kind === 'commitment') setPicker({ ...picker, category, ministry, budget: item.topicId, quantity: 0 });
-        else onChoose(item);
-      }}><span><strong>{card.title}</strong>{category !== 'budget' && card.detail && <small>{card.detail}</small>}</span>
-        {category !== 'budget' && card.amount && <b>{card.amount}</b>}</button></li>;
-    })}</ul>}
   </section>;
 }

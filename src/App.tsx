@@ -24,6 +24,9 @@ import {
 } from './game/calendar';
 import { acknowledgeVote, castPlenaryVote, holdMeeting, plenaryOpen, proposeBill, proposeConstitutionalReform, withdrawParliamentaryMatter } from './game/legislation';
 import { confirmFinanceMeeting } from './game/meetings';
+import { commitmentDestination, type CommitmentDestination } from './game/commitmentActions';
+import { CommitmentNavigation } from './components/commitmentNavigation';
+import { LegislativeDrafts, type LegislativeDraftCache } from './components/legislativeDrafts';
 import { parliamentaryMatters } from './game/parliament';
 import type { ReformDraft } from './game/constitution/model';
 import { appointInterimStateHolder, confirmInterimGovernment } from './game/constitution/transitions';
@@ -33,7 +36,7 @@ import { archivedJudicialCase } from './game/justice/cases/memory';
 import { knownJudicialCase } from './game/justice/cases/queries';
 import { acknowledgeCriticalNotice, isCriticalNotice, pendingCriticalNotice } from './game/interruptions';
 import { CampaignEndDialog, CriticalPauseNotice, JudicialCaseWindow, type JudicialNavigation } from './components/JudicialCases';
-import { appointmentPost, dismissContact } from './game/personnel';
+import { appointmentPostTitle, dismissContact } from './game/personnel';
 import { enactBusinessIntervention } from './game/enterprises/interventions';
 import { featuredCompanies } from './game/enterprises/queries';
 import { buyProperty, personalPropertyMarkers, sellProperty } from './game/estate/market';
@@ -44,7 +47,6 @@ import { aggregateConstructionPosition, CONSTRUCTION_CATALOG, type SiteKind } fr
 import { controlsServiceRegion } from './game/territory/orders';
 import type { OpenTerritorial, TerritorialFocus } from './components/TerritorialDecision';
 import type { BusinessNavigation } from './components/EnterprisePanels';
-import { MINISTRIES } from './game/ministries';
 import { deletePrivateMessage, inboxMessages, readPrivateMessage } from './game/privateMessages';
 import { PactWarning, PlenarySession } from './components/ParliamentDialogs';
 import { newsReferenceDestination, type GameWindowTarget } from './game/navigation';
@@ -86,6 +88,8 @@ const StateFloatingWindow = lazy(async () => ({
 const MinistryPortfolioWindow = lazy(async () => ({
   default: (await import('./components/MinistryPortfolioWindow')).MinistryPortfolioWindow,
 }));
+const LawDossier = lazy(async () => ({ default: (await import('./components/LawDossier')).LawDossier }));
+const LawHistoryWindow = lazy(async () => ({ default: (await import('./components/LawHistoryWindow')).LawHistoryWindow }));
 const ReferenceWindow = lazy(async () => ({
   default: (await import('./components/ReferenceWindow')).ReferenceWindow,
 }));
@@ -191,8 +195,8 @@ export default function App() {
   const meetingPerson = meetingPersonId && gameState.civic.contacts.find(person => person.id === meetingPersonId);
   const meetingAppointment = meetingPerson && activeAppointment(gameState, meetingPerson.id);
   const selectionTarget = personSelection?.target;
-  const selectionPost = MINISTRIES.find(ministry => ministry.id === selectionTarget?.portfolioId)?.name
-    ?? appointmentPost(gameState, selectionTarget?.postId ?? '')?.role;
+  const selectionPostId = selectionTarget?.postId ?? (selectionTarget?.portfolioId && `ministro-${selectionTarget.portfolioId}`);
+  const selectionPost = selectionPostId && appointmentPostTitle(gameState, selectionPostId);
 
   // Geopolitical Simulator-style continuous real-time clock & animated D/S/M fast-forward state
   const [simSpeed, setSimSpeed] = useState<SimulationSpeed>(() => (initialAutostart ? 1 : 0));
@@ -202,6 +206,13 @@ export default function App() {
   const [activeMenu, setActiveMenu] = useState<DockMenuId | null>(null);
   const [openWindow, setOpenWindow] = useState<GameWindowTarget | null>(null);
   const [windowFocusId, setWindowFocusId] = useState<string>();
+  const [commitmentTarget, setCommitmentTarget] = useState<CommitmentDestination>();
+  const legislativeDrafts = useState<LegislativeDraftCache>({});
+  const [, clearLegislativeDrafts] = legislativeDrafts;
+  const openCommitmentTarget = useCallback((target: CommitmentDestination) => {
+    soundEngine.playSelect();
+    setCommitmentTarget(target);
+  }, []);
   const [constructionFocus, setConstructionFocus] = useState<ConstructionFocus & { sequence: number }>();
   const [territorialFocus, setTerritorialFocus] = useState<TerritorialFocus>();
   const [judicialFocus, setJudicialFocus] = useState<string>();
@@ -417,7 +428,9 @@ export default function App() {
     setNewsOpen(false);
     setActiveMenu(null);
     setOpenWindow(null);
-  }, [closeCalendar]);
+    setCommitmentTarget(undefined);
+    clearLegislativeDrafts({});
+  }, [closeCalendar, clearLegislativeDrafts]);
 
   const handleSetSimSpeed = useCallback((speed: SimulationSpeed) => {
     soundEngine.playSelect();
@@ -476,6 +489,7 @@ export default function App() {
     const agenda = target.menu === 'estado' && target.id === 'agenda';
     setOpenWindow(agenda ? null : target);
     setWindowFocusId(focusId);
+    setCommitmentTarget(undefined);
     setConstructionFocus(undefined);
     setInitialRegionSection(undefined);
     setSelectedPhysical(undefined);
@@ -999,7 +1013,18 @@ export default function App() {
     },
   };
 
+  const legislativeActions = { state: gameState, onPropose: handleProposeBill, onArticle: handleOpenConstitution,
+    onWithdraw: handleWithdrawBill, onMeet: handleMeet, onAdvance: handleAdvanceToVote };
+  const ministryActions = { ...legislativeActions, onFinanceAction: setGameState, judicialNavigation, physicalNavigation, businessNavigation,
+    onPickCandidate: handlePickCandidate, onScheduleMeeting: (id: string) => openAppointmentAgenda(id), onOpenRegionEconomy: handleOpenRegionEconomy,
+    constructionControls: { update: setGameState, selectPoint: selectConstructionPoint, selectingPoint: !!constructionPoint, showDraft: setConstructionDraft,
+      editRoute: setRouteEditor, geography: transportGeography, openTransport: handleOpenTransport, openTerritorial } };
+  const closeCommitmentTarget = () => setCommitmentTarget(undefined);
+  const exactBill = commitmentTarget?.kind === 'bill' ? commitmentDestination(gameState, commitmentTarget) : undefined;
+
   return (
+    <LegislativeDrafts.Provider value={legislativeDrafts}>
+    <CommitmentNavigation.Provider value={openCommitmentTarget}>
     <div className="relative h-screen w-screen overflow-hidden bg-mandate-canvas text-mandate-text">
       <main className="relative h-full w-full overflow-hidden">
         <WorldMap
@@ -1205,23 +1230,9 @@ export default function App() {
             <div hidden={constructionOnMap} className={constructionOnMap ? undefined : 'contents'}><MinistryPortfolioWindow
               key={openWindow.id + (windowFocusId ?? '') + (constructionFocus?.sequence ?? '')}
               ministryId={openWindow.id}
-              onFinanceAction={setGameState}
-              judicialNavigation={judicialNavigation}
+              {...ministryActions}
               focusLawId={windowFocusId}
               constructionFocus={constructionFocus}
-              state={gameState}
-              onPropose={handleProposeBill}
-              onArticle={handleOpenConstitution}
-              onWithdraw={handleWithdrawBill}
-              onMeet={handleMeet}
-              onScheduleMeeting={id => openAppointmentAgenda(id)}
-              onPickCandidate={handlePickCandidate}
-              onOpenRegionEconomy={handleOpenRegionEconomy}
-              constructionControls={{ update: setGameState, selectPoint: selectConstructionPoint, selectingPoint: !!constructionPoint, showDraft: setConstructionDraft,
-                editRoute: setRouteEditor, geography: transportGeography, openTransport: handleOpenTransport, openTerritorial }}
-              physicalNavigation={physicalNavigation}
-              businessNavigation={businessNavigation}
-              onAdvance={handleAdvanceToVote}
               onClose={() => setOpenWindow(null)}
             /></div>
           )}
@@ -1341,6 +1352,18 @@ export default function App() {
           onMeeting={event => handleAgendaMeeting(event, 'begin')}
           onAccept={id => setGameState(prev => acceptCounterOffer(prev, id))}
           onCancelMeeting={handleRemoveEvent} onDismiss={() => setGameState(prev => dismissContact(prev, profile.id))} /></Suspense>}
+        {gameState.phase === 'playing' && commitmentTarget && <Suspense fallback={null}>
+          {commitmentTarget.kind === 'allocation' && <MinistryPortfolioWindow {...ministryActions}
+            key={`${commitmentTarget.ministryId}/${commitmentTarget.area}`} ministryId={commitmentTarget.ministryId}
+            budgetFocus={commitmentTarget} onClose={closeCommitmentTarget}
+            onMeet={id => { closeCommitmentTarget(); handleMeet(id); }}
+            onScheduleMeeting={id => { closeCommitmentTarget(); openAppointmentAgenda(id); }}
+            onPickCandidate={target => { closeCommitmentTarget(); handlePickCandidate(target); }}
+          />}
+          {exactBill?.kind === 'bill' && (exactBill.archived
+            ? <LawHistoryWindow state={gameState} lawId={exactBill.lawId} billId={exactBill.billId} onClose={closeCommitmentTarget} />
+            : <LawDossier {...legislativeActions} lawId={exactBill.lawId} onClose={closeCommitmentTarget} />)}
+        </Suspense>}
         {gameState.phase === 'playing' && propertyId && <Suspense fallback={null}>
           <PropertyDetail key={propertyId} id={propertyId} state={gameState} onClose={() => setPropertyId(undefined)}
             onLocate={handleLocateProperty} onSchedule={openPersonalAgenda} transact={transactProperty} />
@@ -1414,5 +1437,7 @@ export default function App() {
         />
       )}
     </div>
+    </CommitmentNavigation.Provider>
+    </LegislativeDrafts.Provider>
   );
 }

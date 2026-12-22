@@ -1,4 +1,4 @@
-import { useId, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { useId, useLayoutEffect, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { ArrowUpRight, CalendarDays, MessageCircle, X, type LucideIcon } from 'lucide-react';
 import { isAvailableInterlocutor, isMeetingSlotOpen } from '../game/appointments';
 import { getMinistryTitle, type MinistryId } from '../game/ministries';
@@ -29,6 +29,7 @@ type Props<Tab extends string> = {
   onScheduleMeeting: (id: string) => void;
   onPickCandidate: (target: AppointmentTarget) => void;
   onAdvice: () => void;
+  modal?: boolean;
   children: ReactNode;
 };
 
@@ -39,10 +40,17 @@ export function ministerIdentity(state: GameState, ministry: MinistryId) {
 }
 
 export function MinisterialWindow<Tab extends string>({ state, ministry, icon, brief, institutionalPosts, tabs, active, onTab, scroll, tabsStart,
-  onClose, onMeet, onScheduleMeeting, onPickCandidate, onAdvice, children }: Props<Tab>) {
+  onClose, onMeet, onScheduleMeeting, onPickCandidate, onAdvice, modal, children }: Props<Tab>) {
   const titleId = useId();
   const paneId = useId();
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
+  const Frame = modal ? 'dialog' : 'section';
+  useLayoutEffect(() => {
+    const node = windowRef.current;
+    if (!(node instanceof HTMLDialogElement)) return;
+    node.showModal();
+    return () => node.close();
+  }, [modal, windowRef]);
   const { minister, title, office } = ministerIdentity(state, ministry);
   const management = ministryManagement(state.civic, ministry);
   const tabLayout = { '--ministerial-tab-columns': Math.min(4, Math.max(1, tabs.length)),
@@ -51,7 +59,8 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
     && (event.status === 'active' || event.status === 'pending' || event.status === 'proposed' && isMeetingSlotOpen(state, event.date, event.meeting.slot)));
 
   return <div data-map-ui="true" className="portfolio-window-layer treasury-window-layer">
-    <section ref={windowRef} role="dialog" aria-labelledby={titleId} data-testid="ministry-portfolio-window" data-tab={active} data-ministry={ministry}
+    <Frame ref={node => { windowRef.current = node; }} role="dialog" aria-labelledby={titleId} data-testid="ministry-portfolio-window" data-tab={active} data-ministry={ministry}
+      onCancel={modal ? event => { event.preventDefault(); event.stopPropagation(); onClose(); } : undefined}
       className="civic portfolio-window treasury-surface treasury-window" onPointerDown={event => event.stopPropagation()} onWheel={event => event.stopPropagation()}>
       <header className="portfolio-header treasury-title" {...dragHandle}>
         <h2 id={titleId}>{icon}{title}</h2>
@@ -110,6 +119,6 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
             onMeet={onMeet} onPickCandidate={onPickCandidate} />}
         </section>
       </div>
-    </section>
+    </Frame>
   </div>;
 }

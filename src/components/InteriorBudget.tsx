@@ -5,7 +5,7 @@ import { INTERIOR_SCOPE, quoteInteriorBudget, setInteriorBudget } from '../game/
 import type { InteriorArea } from '../game/interior/profile';
 import type { GameState } from '../game/types';
 import { presidentialProtection, serviceStaff } from '../game/interior/security';
-import { BudgetAllocationAmount, BudgetAllocationControl } from './BudgetAllocationControl';
+import { BudgetAllocationAmount, BudgetAllocationControl, BudgetAllocationRow } from './BudgetAllocationControl';
 import { ConstructionMetric } from './ConstructionAssessment';
 import { money } from './ConstructionEstimate';
 import { Explain } from './Explain';
@@ -45,8 +45,8 @@ function InteriorBudgetDecision({ state, area, update, close }: {
   </TreasuryDialog>;
 }
 
-export function InteriorBudget({ state, plan, update, initialArea }: {
-  state: GameState; plan: InteriorBudgetPlan; update?: FinanceUpdate; initialArea?: InteriorArea;
+export function InteriorBudget({ state, plan, update, initialArea, focusedArea }: {
+  state: GameState; plan: InteriorBudgetPlan; update?: FinanceUpdate; initialArea?: InteriorArea; focusedArea?: InteriorArea;
 }) {
   const [area, setArea] = useState(initialArea);
   const latest = state.finance?.monthly.at(-1);
@@ -56,7 +56,7 @@ export function InteriorBudget({ state, plan, update, initialArea }: {
   return <div className="interior-budget">
     {ranges.map(([from, to, label]) => <section key={label} className="transport-section">
       <div className="treasury-section-head"><h3>{label}</h3></div>
-      <ul className="transport-ledger-list">{plan.lines.slice(from, to).map(line => <li key={line.id}>
+      <ul className="transport-ledger-list">{plan.lines.slice(from, to).map(line => <BudgetAllocationRow key={line.id} focused={line.id === focusedArea}>
         <div><strong>{line.name}</strong><small>{INTERIOR_SCOPE[line.id]}</small></div>
         <BudgetAllocationAmount level={line.level} annual={money(line.planned * 12)} explanation={<>Plan anual a precios actuales. Capacidad ejecutable estimada {money(line.executable * 12)}.
           {latest && ' Pago ordinario del último cierre ' + money(latest.paidLines?.['interior/' + line.item] ?? 0) + '.'}
@@ -64,7 +64,7 @@ export function InteriorBudget({ state, plan, update, initialArea }: {
           {line.id === 'presidencia' && protection && ' Capacidad agregada de protección ' + Math.round(protection.value) + '/100 según dotación y recursos.'}
         </>} />
         <button type="button" className="treasury-action" aria-label={'Ajustar ' + line.name} aria-haspopup="dialog" onClick={() => setArea(line.id)}>Ajustar</button>
-      </li>)}</ul>
+      </BudgetAllocationRow>)}</ul>
     </section>)}
     <details className="treasury-detail"><summary>Nóminas, obligaciones y conservación</summary>
       <ul className="transport-fixed-lines">{Object.entries(plan.requirements).map(([name, value]) => <li key={name}>

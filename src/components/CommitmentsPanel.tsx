@@ -1,13 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowUpRight, CalendarClock, CircleCheck, CircleMinus, CircleX, FileText, Handshake } from 'lucide-react';
-import { levelFactor } from '../game/budgetLevels';
+import { CalendarClock, CircleCheck, CircleMinus, CircleX, FileText, Handshake } from 'lucide-react';
 import { daysBetween, formatCalendarDateShort } from '../game/calendar';
-import { LAW_BY_ID } from '../game/civicData';
-import { COMMITMENT_IMPACTS, commitmentImportance, commitmentOwner, minimumCommitmentPayment, presidentialCommitments,
+import { COMMITMENT_IMPACTS, commitmentImportance, commitmentOwner, presidentialCommitments,
   type Commitment, type CommitmentStatus } from '../game/commitments';
-import { getMinistryTitle } from '../game/ministries';
 import { newsReferenceLabel } from '../game/news';
 import type { GameState, NewsReference } from '../game/types';
+import { CommitmentHeading, CommitmentLink, CommitmentTerms } from './CommitmentTerms';
 import { Explain } from './Explain';
 
 const importanceLabels = { menor: 'Menor', importante: 'Importante', estrategico: 'Estratégico' } as const;
@@ -29,35 +27,56 @@ function sortAgreements(a: Commitment, b: Commitment) {
 
 const commitmentIcons = { aceptado: CalendarClock, ofrecido: FileText, cumplido: CircleCheck, incumplido: CircleX, rechazado: CircleX, 'sin efecto': CircleMinus };
 
-export function CompactCommitments({ state, rows, onReference, actions }: {
-  state: GameState; rows: Commitment[]; onReference?: (reference: NewsReference) => void; actions?: (row: Commitment) => ReactNode;
+function counterpart(state: GameState, row: Commitment) {
+  const owner = commitmentOwner(row);
+  const target: NewsReference = owner.kind === 'creditor' ? { kind: 'person', id: row.actorId } : { kind: owner.kind, id: owner.id };
+  const referenceLabel = newsReferenceLabel(state, target);
+  const label = referenceLabel ?? state.civic.contacts.find(person => person.id === row.actorId)?.name ?? 'Contraparte del acuerdo';
+  return { target, label, referenceLabel };
+}
+
+function Terms({ state, row }: { state: GameState; row: Commitment }) {
+  return <CommitmentTerms state={state} condition={row.condition} agreed={!!row.acceptedOn} topic={row.topic.summary} />;
+}
+
+export function AgreementCommitment({ state, row, onContinue }: { state: GameState; row: Commitment; onContinue: () => void }) {
+  return <div className="proposal-agreement">
+    <span className="commitment-note">{counterpart(state, row).label}</span>
+    <CommitmentHeading state={state} condition={row.condition} fallback={row.topic.title} />
+    <Terms state={state} row={row} />
+    <small className="commitment-note">Fecha límite {formatCalendarDateShort(row.deadline)}</small>
+    <div className="proposal-agreement-actions">
+      <button type="button" className="civic-action" onClick={onContinue}>Ver compromiso</button>
+      <CommitmentLink state={state} condition={row.condition} confirmation />
+    </div>
+  </div>;
+}
+
+export function CompactCommitments({ state, rows, actions }: {
+  state: GameState; rows: Commitment[]; actions?: (row: Commitment) => ReactNode;
 }) {
   if (!rows.length) return <div className="personality-empty"><Handshake size={24} aria-hidden="true" />Sin compromisos registrados</div>;
   return <ul className="personality-records" aria-label="Compromisos con la Presidencia">{[...rows].sort(sortAgreements).map(row => {
     const Icon = commitmentIcons[row.status];
     const date = row.resolvedOn ?? row.deadline;
-    const reference = row.topic.references.find(ref => newsReferenceLabel(state, ref));
-    const condition = row.condition;
     const impact = COMMITMENT_IMPACTS[commitmentImportance(state, row)];
     const tone = row.status === 'cumplido' ? 'opinion-good' : row.status === 'incumplido' ? 'opinion-bad' : '';
     return <li key={row.id} className={`personality-agreement ${tone}`}>
-      <Icon aria-hidden="true" size={19} /><div>
-        <strong>{row.topic.title}</strong>
-        <small>{row.status === 'ofrecido' ? 'Oferta a Presidencia' : 'Tu compromiso'} · {row.resolvedOn ? '' : 'Vence '}{formatCalendarDateShort(date)}</small>
-      </div>
-      <Explain title={statusLabels[row.status]} content={<>
-        <span className="tooltip-copy">{row.result ?? (condition.kind === 'allocation'
-          ? `Nivel acordado ${condition.threshold}. Un cierre debe acreditar el pago mínimo del ${Math.round(minimumCommitmentPayment(condition.threshold) * 100)} % de la dotación ordinaria.`
-          : 'El expediente debe aprobarse antes del plazo registrado.')}</span>
-        {(row.status === 'aceptado' || row.status === 'ofrecido') && <span className="tooltip-copy">
-          Cumplir aporta +{impact.fulfilled} pp a la relación. Incumplir resta {Math.abs(impact.missed)} pp.
-        </span>}
-      </>}><span className="personality-agreement-status">{statusLabels[row.status]}</span></Explain>
-      <div className="personality-agreement-actions">
-        {actions?.(row)}
-        {reference && onReference && <button className="civic-action" type="button" onClick={() => onReference(reference)} title="Abrir la actuación del compromiso">
-          Actuación <ArrowUpRight size={14} aria-hidden="true" />
-        </button>}
+      <Icon aria-hidden="true" size={19} />
+      <div className="space-y-1">
+        <div className="flex items-start justify-between gap-2">
+          <div><CommitmentHeading state={state} condition={row.condition} fallback={row.topic.title} /></div>
+          <Explain title={statusLabels[row.status]} content={<>
+            {row.result && <span className="tooltip-copy">{row.result}</span>}
+            <span className="tooltip-copy">Cumplir aporta +{impact.fulfilled} pp a la relación. Incumplir resta {Math.abs(impact.missed)} pp.</span>
+          </>}><span className="personality-agreement-status">{statusLabels[row.status]}</span></Explain>
+        </div>
+        <Terms state={state} row={row} />
+        <small>{row.resolvedOn ? 'Resuelto ' : 'Vence '}{formatCalendarDateShort(date)}</small>
+        <div className="personality-agreement-actions">
+          {actions?.(row)}
+          <CommitmentLink state={state} condition={row.condition} />
+        </div>
       </div>
     </li>;
   })}</ul>;
@@ -66,50 +85,43 @@ export function CompactCommitments({ state, rows, onReference, actions }: {
 export function CommitmentDetails({ state, row, onReference }: {
   state: GameState; row: Commitment; onReference?: (reference: NewsReference) => void;
 }) {
-  const owner = commitmentOwner(row);
-  const target: NewsReference = owner.kind === 'creditor' ? { kind: 'person', id: row.actorId } : { kind: owner.kind, id: owner.id };
-  const label = newsReferenceLabel(state, target) ?? state.civic.contacts.find(person => person.id === row.actorId)?.name ?? 'Contraparte del acuerdo';
+  const { target, label, referenceLabel } = counterpart(state, row);
   const importance = commitmentImportance(state, row);
   const effect = COMMITMENT_IMPACTS[importance];
   const remaining = daysBetween(state.currentDate, row.deadline);
   const urgent = row.status === 'aceptado' && remaining >= 0 && remaining <= 2;
-  const condition = row.condition;
-  const levels = condition.kind === 'allocation' ? condition.threshold - (condition.baseline ?? condition.threshold - 5) : undefined;
+  const levels = row.condition.kind === 'allocation' && row.condition.baseline !== undefined ? row.condition.threshold - row.condition.baseline : undefined;
   const tone = row.status === 'cumplido' ? 'opinion-good' : row.status === 'incumplido' ? 'opinion-bad' : urgent ? 'text-mandate-accent' : 'text-mandate-muted';
   return <>
     <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-      <strong className="text-mandate-text">{row.topic.title}</strong>
+      <div className="grid"><CommitmentHeading state={state} condition={row.condition} fallback={row.topic.title} /></div>
       <span className={`text-xs font-semibold ${tone}`}>
         {urgent ? <><CalendarClock size={14} className="mr-1 inline" aria-hidden="true" />{remaining === 0 ? 'Vence hoy' : remaining === 1 ? 'Vence mañana' : 'Vence en 2 días'}</> : statusLabels[row.status]}
       </span>
     </div>
     <div className="flex flex-wrap gap-x-2 gap-y-1 text-xs text-mandate-muted">
-      {onReference && newsReferenceLabel(state, target) ? <button className="civic-link" type="button" onClick={() => onReference(target)}>{label}</button> : <span>{label}</span>}
-      <span>· {getMinistryTitle(row.topic.ministryId)}</span>
+      {onReference && referenceLabel ? <button className="civic-link" type="button" onClick={() => onReference(target)}>{label}</button> : <span>{label}</span>}
       <span>· {row.visibility === 'publica' ? 'Público' : 'Reservado'}</span>
       <span>· <Explain title={`Compromiso ${importanceLabels[importance].toLowerCase()}`} content={<span className="tooltip-copy">
-        {levels === undefined ? 'La importancia depende del expediente, la prioridad y los intereses de la contraparte.' : `La asignación acordada aumenta ${levels} niveles internos.`}
+        {levels === undefined ? 'La importancia se determina al acordar la actuación.' : `El aumento acordado es de ${levels} niveles.`}
         {' '}Cumplir aporta +{effect.fulfilled} pp e incumplir resta {Math.abs(effect.missed)} pp a la relación. El efecto se atenúa a lo largo de {effect.days} días.
       </span>}>{importanceLabels[importance]}</Explain></span>
     </div>
-    <p className="mt-1 text-xs text-mandate-light">{condition.kind === 'allocation'
-      ? <Explain title="Condición presupuestaria" content={<span className="tooltip-copy">
-        El cierre debe acreditar el nivel {condition.threshold} de asignación ({Math.round(levelFactor(condition.threshold) * 100)} % de la referencia ordinaria)
-        y un pago de al menos el {Math.round(minimumCommitmentPayment(condition.threshold) * 100)} % de esa referencia.
-      </span>}>{condition.label}</Explain> : `Aprobar el expediente de ${LAW_BY_ID[condition.lawId]?.title ?? row.topic.title}.`}</p>
+    <div className="mt-2"><Terms state={state} row={row} /></div>
     <p className="mt-1 text-xs text-mandate-muted">
       {row.acceptedOn ? `Adquirido el ${formatCalendarDateShort(row.acceptedOn)}` : `Registrado el ${formatCalendarDateShort(row.date)}`}
       {' · '}Fecha límite {formatCalendarDateShort(row.deadline)}
       {row.resolvedOn && ` · Resuelto el ${formatCalendarDateShort(row.resolvedOn)}`}
     </p>
     {row.result && <p className="mt-1 text-xs text-mandate-light">{row.result}</p>}
+    <div className="mt-1 flex justify-end"><CommitmentLink state={state} condition={row.condition} /></div>
   </>;
 }
 
-export function RelatedCommitments({ state, rows, onReference, actions }: {
-  state: GameState; rows: Commitment[]; onReference?: (reference: NewsReference) => void; actions?: (row: Commitment) => ReactNode;
+export function RelatedCommitments({ state, rows, onReference, actions, showEmpty = false }: {
+  state: GameState; rows: Commitment[]; onReference?: (reference: NewsReference) => void; actions?: (row: Commitment) => ReactNode; showEmpty?: boolean;
 }) {
-  if (!rows.length) return null;
+  if (!rows.length && !showEmpty) return null;
   const listed = [...rows].sort(sortAgreements);
   const active = listed.filter(row => rank(row) < 2);
   const resolved = listed.filter(row => rank(row) === 2);
@@ -118,7 +130,8 @@ export function RelatedCommitments({ state, rows, onReference, actions }: {
     {rank(row) < 2 && actions?.(row)}
   </li>)}</ul>;
   return <section className="civic-panel my-2" aria-label="Compromisos con la Presidencia">
-    <h3 className="flex items-center gap-2"><Handshake size={16} aria-hidden="true" /> Compromisos con la Presidencia</h3>
+    <h3 className="flex items-center gap-2"><Handshake size={16} aria-hidden="true" /> Compromisos</h3>
+    {!rows.length && <p className="civic-muted">Sin compromisos registrados.</p>}
     {list(active)}
     {!!resolved.length && <details className="mt-1"><summary className="cursor-pointer text-xs text-mandate-light">Compromisos resueltos ({resolved.length})</summary>{list(resolved)}</details>}
   </section>;

@@ -2,8 +2,8 @@ import { addDays } from './calendar';
 import { contactReferences, hasIndependentOffice, isForeignContact, organizationMemberships, partyMembership } from './affiliations';
 import { assignMinisterialPost, characterFactory, randomDraw } from './characters';
 import { organizationById } from './organizations';
-import { companyDirector, companyIdFromPost, underPublicControl } from './enterprises/queries';
-import { MINISTRIES } from './ministries';
+import { companyDirector, companyDirectorTitle, companyIdFromPost, underPublicControl } from './enterprises/queries';
+import { getMinistryTitle, MINISTRIES } from './ministries';
 import { corruptionIndex } from './integrity';
 import { relationshipExplanation } from './opinions';
 import { clamp, round1 } from './policies';
@@ -39,14 +39,22 @@ export function appointmentPost(state: GameState, postId: string): ContactPost |
   if (!companyId) return state.civic.vacantPosts[postId];
   const company = state.enterprises?.companies[companyId];
   if (company && company.status !== 'cerrada' && underPublicControl(company) && !companyDirector(state, company) && canTakeDirectExecutiveDecision(state))
-    return { postId, kind: 'personalidad', affiliationId: companyId, role: 'Dirección general de ' + company.name };
+    return { postId, kind: 'personalidad', affiliationId: companyId, role: companyDirectorTitle(company) };
+}
+
+export function appointmentPostTitle(state: GameState, postId: string) {
+  const ministry = MINISTRIES.find(item => `ministro-${item.id}` === postId);
+  if (ministry) return getMinistryTitle(ministry.id);
+  const companyId = companyIdFromPost(postId);
+  const company = companyId && state.enterprises?.companies[companyId];
+  if (company) return companyDirectorTitle(company);
+  return appointmentPost(state, postId)?.role ?? postHolder(state, postId)?.role;
 }
 
 export function appointmentIncompatibility(state: GameState, person: PoliticalContact, postId?: string): string | undefined {
   if (!canExerciseExecutive(state)) return 'El nombramiento corresponde al Gobierno en ejercicio.';
   if (person.id === state.constitution.headOfState?.personId || person.id === currentGovernment(state)?.personId) return 'Su jefatura institucional es incompatible con el nombramiento.';
   if (person.deceased || person.retiredOn || person.custodyCaseId || isForeignContact(state, person) || hasIndependentOffice(person)) return 'Su situación es incompatible con un cargo del Ejecutivo.';
-  if (companyIdFromPost(person.postId)) return 'Esta persona ya ejerce una dirección empresarial.';
   if (postId) {
     const holder = postId === CHIEF_OF_STAFF_POST ? postHolder(state, postId) : undefined;
     if (holder?.id === person.id) return 'Ya ocupa este puesto.';
@@ -76,10 +84,21 @@ function successor(civic: CivicState, politics: PoliticalSystemState, post: Poli
 }
 
 function fillVacancy(civic: CivicState, politics: PoliticalSystemState, post: PoliticalContact): CivicState {
+  // Private companies fill their own vacancies at the enterprise close. A public vacancy awaits an authorized appointment.
   if (!post.postId || post.kind === 'familia' || post.kind === 'reserva' || companyIdFromPost(post.postId)) return civic;
   const person = successor(civic, politics, post);
   return { ...civic, nextPersonNumber: civic.nextPersonNumber + 1, contacts: [...civic.contacts, person],
     cabinet: person.portfolioId ? { ...civic.cabinet, [person.portfolioId]: person.id } : civic.cabinet };
+}
+
+function prepareAppointment(person: PoliticalContact): PoliticalContact {
+  const profile = person.publicProfile;
+  return {
+    ...person, previousPost: postOf(person) ?? person.previousPost,
+    ...(companyIdFromPost(person.postId) && profile && {
+      publicProfile: { ...profile, categories: profile.categories.filter(category => category !== 'directores-generales') },
+    }),
+  };
 }
 
 function releasePledges(civic: CivicState, personId: string): CivicState {
@@ -99,7 +118,7 @@ export function appointMinister(civic: CivicState, politics: PoliticalSystemStat
   return {
     ...next, vacantPosts, cabinet: { ...next.cabinet, [portfolio]: personId },
     contacts: next.contacts.map(c => {
-      if (c.id === personId) return assignMinisterialPost({ ...c, previousPost: postOf(c) ?? c.previousPost, formerMinister: true, publicReserveSince: undefined }, ministry);
+      if (c.id === personId) return assignMinisterialPost({ ...prepareAppointment(c), formerMinister: true, publicReserveSince: undefined }, ministry);
       if (c.id !== formerId) return c;
       return { ...c, kind: c.familyRole ? 'familia' : 'reserva', postId: null, affiliationId: '', portfolioId: undefined, role: c.familyRole ?? formerTitle, formerMinister: true,
         modifiers: [...c.modifiers.filter(m => m.id !== 'cese'), { id: 'cese', label: 'Cesado del ministerio', value: -18, expiresOn: dismissalExpiry }] };
@@ -115,7 +134,7 @@ export function appointStaff(civic: CivicState, politics: PoliticalSystemState, 
   const vacantPosts = { ...next.vacantPosts };
   delete vacantPosts[postId];
   return { ...next, vacantPosts, contacts: next.contacts.map(item => item.id === personId
-    ? { ...item, ...vacancy, previousPost: postOf(item) ?? item.previousPost, dismissal: undefined } : item) };
+    ? { ...prepareAppointment(item), ...vacancy, dismissal: undefined } : item) };
 }
 
 export function appointToVacancy(state: GameState, personId: string, postId: string): CivicState {
@@ -154,7 +173,8 @@ export function dismissContact(state: GameState, personId: string): GameState {
         : 'Me decepciona la decisión, pero respetaré el cese.';
   const reaction = person.trait === 'orgullo' ? -22 : relation < 40 ? -17 : person.trait === 'dialogo' ? -7 : -12;
   const prior = person.previousPost;
-  const canReturn = prior && prior.postId !== post.postId && prior.kind !== 'ministro' && (!state.civic.vacantPosts[prior.postId] || ['director', 'asesor'].includes(prior.kind))
+  const canReturn = prior && prior.postId !== post.postId && prior.kind !== 'ministro' && !companyIdFromPost(prior.postId)
+    && (!state.civic.vacantPosts[prior.postId] || ['director', 'asesor'].includes(prior.kind))
     && !state.civic.contacts.some(item => item.postId === prior.postId && item.id !== person.id && !item.deceased);
   const leavingParty = reaction <= -17 && Math.abs(state.civic.president.axis - person.axis) > 42
     && randomDraw(state.civic.seed, `baja-cese/${personId}/${state.currentDate}`) < 45 && !(canReturn && prior.kind === 'parlamentario');

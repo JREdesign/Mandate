@@ -4,7 +4,7 @@ import type { ActivityState } from '../economy/types';
 import type { GameState } from '../types';
 import { activityFigures, emptyHistory, openingBalance, openingFiscal, recordBusiness, seedBalance } from './accounts';
 import { ENTERPRISE_PROFILES } from './profile';
-import { businessTerritory, companyFigures, companyPost } from './queries';
+import { businessTerritory, companyDirectorTitle, companyFigures, companyPost } from './queries';
 import { initialPublicShare, isAdministration } from './rules';
 import type { BusinessCell, Company, EnterpriseState } from './types';
 
@@ -22,7 +22,7 @@ function initialCell(id: string, row: ActivityState, prices: number, share: numb
 }
 
 export function makeCompanyDirector(make: ReturnType<typeof characterFactory>, company: Company, id = 'direccion-' + company.id) {
-  const person = make(id, 'personalidad', company.id, 'Dirección general de ' + company.name, 24, 0, '#9b6bd3');
+  const person = make(id, 'personalidad', company.id, companyDirectorTitle(company), 24, 0, '#9b6bd3');
   return { ...person, postId: companyPost(company.id), role: (person.gender === 'f' ? 'Directora general de ' : 'Director general de ') + company.name,
     publicProfile: { categories: ['directores-generales' as const], interests: ['empresas' as const, 'empleo' as const] } };
 }

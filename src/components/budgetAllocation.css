@@ -22,6 +22,17 @@
 
 .transport-ledger-list .budget-funding-scale { margin-inline-start: auto; }
 
+.transport-ledger-list > [data-budget-focus] {
+  animation: budget-row-focus 3.2s ease-out both;
+}
+@keyframes budget-row-focus {
+  0%, 38% { background: #d7b98622; box-shadow: inset 3px 0 var(--treasury-gold); }
+  100% { background: transparent; box-shadow: inset 3px 0 transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .transport-ledger-list > [data-budget-focus] { animation-timing-function: steps(1, end); }
+}
+
 .budget-funding-track {
   position: relative;
   block-size: .75rem;

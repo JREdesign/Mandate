@@ -67,6 +67,8 @@ Los artículos 29 a 32 determinan qué iniciativa productiva privada es admisibl
 
 El control gubernamental requiere más del 50 % de participación pública. El Gobierno en ejercicio puede designar y cesar al director de una empresa controlada y orientar su actividad. Los nombramientos usan Personalidades, el selector de candidatos y la agenda. Una vacante permite que continúe la operación con capacidad de gestión provisional. Los relevos de empresas privadas son autónomos. Las cooperativas conservan una etiqueta propia.
 
+Una dirección general nacional puede negociar un cargo del Ejecutivo si reúne sus requisitos. Tras un rechazo, el puesto de origen sigue ocupado. Al aceptar, la persona conserva su identidad y deja la dirección, que pasa a constar como cargo anterior. Una empresa privada cubre la vacante por sucesión autónoma en el siguiente cierre empresarial. Una empresa pública conserva la vacante para un nombramiento autorizado. El cese posterior en el Gobierno tampoco concede un regreso automático a la dirección.
+
 | Directriz | Prioridad que usa la simulación |
 | --- | --- |
 | Maximizar rentabilidad | Retención de caja, inversión selectiva y contención del gasto operativo |
