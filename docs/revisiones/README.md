@@ -19,5 +19,6 @@ Jorge puede probar cualquier sistema mientras Codex trabaja en otro. Registrar h
 | REV-PAT-001 | [Diversidad económica NPC a largo plazo](sistemas/patrimonio.md) | Pendiente | Normal |
 | REV-PAT-002 | [Mercado y progresión patrimonial](sistemas/patrimonio.md) | Pendiente | Normal |
 | REV-PAT-003 | [Liquidez NPC antes de transferencias](sistemas/patrimonio.md) | Pendiente | Alta antes de transferencias |
+| REV-UI-001 | [Continuidad de borradores legislativos](sistemas/interfaz.md#rev-ui-001--continuidad-de-borradores-legislativos) | Pendiente | Normal (antes de negociación legislativa) |
 
 Las prioridades son propuestas organizativas, no cambios de roadmap. La etapa de bienestar y la secuencia de negociación conservan su planificación vigente.
