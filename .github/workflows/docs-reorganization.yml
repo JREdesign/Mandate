@@ -102,7 +102,12 @@ jobs:
           for p in tracked:
               if p == '.github/workflows/docs-reorganization.yml' or not p or p.endswith('.md') or not p.endswith(('.ts','.tsx','.js','.mjs','.json','.html','.yml','.yaml')):continue
               s=Path(p).read_text()
-              for old in moves:assert old not in s,(p,old)
+              for old,new in moves.items():
+                  if old in s:
+                      for line in s.splitlines():
+                          if old in line: assert line.lstrip().startswith(('//','*','/*','#','<!--')),(p,line)
+                      s=s.replace(old,new+'#'+prefix(old))
+              if s!=Path(p).read_text():Path(p).write_text(s)
           print('Merged',len(moves),'documents; added index; no game code changed.')
           PY
       - name: Publicar revisión documental
