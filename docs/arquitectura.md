@@ -10,7 +10,7 @@ El juego es una aplicación web de TypeScript con React 19 y Tailwind CSS 4. Vit
 
 El mapa usa D3 Geo y TopoJSON sobre Canvas 2D con capas SVG y controles HTML. Lucide React proporciona iconos de interfaz. El atlas conserva sus geometrías e identificadores. Las banderas nacionales y regionales se resuelven desde la biblioteca local y se solicitan al mostrarlas. [Mapa](mapa.md) · [Interfaz](interfaz.md)
 
-Vite publica `public/` en la raíz de la aplicación y lo copia a `dist/` al compilar. El catálogo provincial relaciona identificadores y regiones, y las topologías por países aportan la geometría que se solicita al acercar el mapa. Las banderas se resuelven por ruta territorial, por lo que varios archivos con el mismo dibujo pueden atender identificadores distintos. Los retratos actuales se dibujan como SVG en React. [Atlas y control territorial](mapa.md) · [Biblioteca de banderas](fase-8.1.md#biblioteca-de-banderas)
+Vite publica `public/` en la raíz de la aplicación y lo copia a `dist/` al compilar. El catálogo provincial relaciona identificadores y regiones, y las topologías por países aportan la geometría que se solicita al acercar el mapa. La biblioteca de banderas se conserva en cinco ZIP con manifiesto SHA-256; Vite recupera los SVG originales en `public/flags/` al preparar el desarrollo o la compilación. [Mantenimiento de paquetes](empaquetado-banderas.md). Las banderas se resuelven por ruta territorial, por lo que varios archivos con el mismo dibujo pueden atender identificadores distintos. Los retratos actuales se dibujan como SVG en React. [Atlas y control territorial](mapa.md) · [Biblioteca de banderas](fase-8.1.md#biblioteca-de-banderas)
 
 | Ubicación | Responsabilidad |
 | --- | --- |
