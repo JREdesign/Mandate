@@ -2,7 +2,7 @@
 
 ## Identidades, afiliaciones y crónica
 
-Las altas y los relevos de personas ficticias, incluidas las direcciones empresariales y las representaciones sindicales, usan el [motor de identidades](generacion-de-identidades.md). El país orienta la elección de un repertorio lingüístico. El origen del nombre es independiente de la ideología, la religión, las aptitudes y las relaciones. Los nombres de escenario y los guardados se conservan.
+Las altas y los relevos de personas ficticias, incluidas las direcciones empresariales y las representaciones sindicales, usan el [motor de identidades](personalidades.md#seccion-generacion-de-identidades). El país orienta la elección de un repertorio lingüístico. El origen del nombre es independiente de la ideología, la religión, las aptitudes y las relaciones. Los nombres de escenario y los guardados se conservan.
 
 En las nuevas campañas españolas el padre comparte el apellido de la presidencia y la hermana recibe los primeros apellidos del padre y la madre. Los apellidos compuestos se transmiten juntos. Dos familiares homónimos conservan sus propios identificadores. El directorio, la agenda y la crónica siguen enlazando a cada persona por su identificador.
 
@@ -155,7 +155,7 @@ Los cambios de estado de una obra o del servicio de una infraestructura pasan po
 
 El diseño de poder, corrupción, Justicia y patrimonio reutiliza personas, relaciones, reuniones y expedientes. Un favor puede ser legítimo, generar un conflicto de interés o constituir un abuso. Las causas contra el jugador por una conducta real parten de una actuación registrada. Las sospechas siguen el mismo procedimiento y su repercusión depende de la información pública. La cuenta, los bienes personales y el sueldo se consultan en la ficha del jugador. [Dimensión personal](poder-corrupcion-y-patrimonio.md) · [Patrimonio](patrimonio-y-negociacion.md)
 
-Los casos judiciales públicos relevantes conservan atribución e historial más allá de la crónica. Un nombramiento ministerial puede reactivar la valoración de una condena o una causa destacada, con un peso decreciente. La exoneración queda reflejada en el historial y pone a cero la repercusión del antecedente. La publicidad de una investigación durante el ejercicio del cargo puede generar una reacción antes del fallo. Los sucesos de especial relevancia usan los avisos y la pausa comunes. [Memoria judicial](justicia-casos.md#memoria-pública-y-nombramientos) · [Diseño de Justicia](justicia-diseno.md)
+Los casos judiciales públicos relevantes conservan atribución e historial más allá de la crónica. Un nombramiento ministerial puede reactivar la valoración de una condena o una causa destacada, con un peso decreciente. La exoneración queda reflejada en el historial y pone a cero la repercusión del antecedente. La publicidad de una investigación durante el ejercicio del cargo puede generar una reacción antes del fallo. Los sucesos de especial relevancia usan los avisos y la pausa comunes. [Memoria judicial](justicia.md#seccion-justicia-casos-memoria-pública-y-nombramientos) · [Diseño de Justicia](justicia.md#seccion-justicia-diseno)
 
 La ley de remuneración presidencial en Hacienda (D-158) usa la disposición parlamentaria y la repercusión legislativa de Fiscalidad. La calibración aprobada distingue la reacción puntual, el mínimo de 24 meses que limita los beneficios de reducir el sueldo y la insatisfacción sostenida por la proporción respecto al salario bruto medio. La aprobación y su cobertura comparten la ley de origen. [Remuneración y calibración](hacienda-publica.md#calibración-aprobada-de-d-158)
 
@@ -206,7 +206,7 @@ Los cortes se construyeron a partir de las revisiones fechadas de la lista de je
 
 ## Seguimiento de las crisis judiciales
 
-El [caso judicial público](justicia-casos.md#repercusiones-judiciales-públicas-y-multas-excepcionales) añade una huella temporal al desglose ordinario de popularidad. Es distinta de la memoria pública y de los cambios en satisfacción que aplican otros acontecimientos. La noticia y la repercusión reciente reflejan el efecto efectivo cuando se aplica y enlazan con el expediente. [Canales y plazos](acontecimientos.md#plazos-y-canales-informativos).
+El [caso judicial público](justicia.md#seccion-justicia-casos-repercusiones-judiciales-públicas-y-multas-excepcionales) añade una huella temporal al desglose ordinario de popularidad. Es distinta de la memoria pública y de los cambios en satisfacción que aplican otros acontecimientos. La noticia y la repercusión reciente reflejan el efecto efectivo cuando se aplica y enlazan con el expediente. [Canales y plazos](acontecimientos.md#plazos-y-canales-informativos).
 
 ## Comprobación de equilibrado y guardado
 

@@ -861,7 +861,7 @@ Estos escenarios son candidatos para pruebas futuras; no son resultados obtenido
 
 **Acordado.** Jorge está desarrollando un editor independiente de retratos en TypeScript, de ilustración editorial sin contornos. El sistema compone retratos vectoriales SVG a partir de modelos de cuerpo y piezas intercambiables: rostros, narices, ojos, bocas, cejas, cabello, ropa y accesorios. La intención es que Mandate sustituya sus retratos provisionales por este lenguaje gráfico cuando corresponda el rediseño artístico.
 
-Seguir el precedente de Nomenclátor, documentado en [Generación de nombres e identidades](generacion-de-identidades.md): revisar el proyecto original cuando Jorge lo facilite, integrar las piezas y la lógica necesarias, adaptar los contratos y sorteos al motor de campaña y dejar fuera la interfaz independiente del editor. No se ha revisado todavía el código del generador ni se ha determinado su formato de integración definitivo.
+Seguir el precedente de Nomenclátor, documentado en [Generación de nombres e identidades](personalidades.md#seccion-generacion-de-identidades): revisar el proyecto original cuando Jorge lo facilite, integrar las piezas y la lógica necesarias, adaptar los contratos y sorteos al motor de campaña y dejar fuera la interfaz independiente del editor. No se ha revisado todavía el código del generador ni se ha determinado su formato de integración definitivo.
 
 - Los nuevos personajes deberán recibir una identidad visual suficientemente variada y reconocible.
 - El motor funcionará localmente, sin necesidad de servicios de generación de imágenes ni llamadas de red durante la partida.

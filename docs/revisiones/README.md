@@ -14,11 +14,129 @@ Jorge puede probar cualquier sistema mientras Codex trabaja en otro. Registrar h
 
 | ID | Tema | Estado | Prioridad orientativa |
 | --- | --- | --- | --- |
-| REV-INT-001 | [Incidencia estimada frente a delitos registrados](ministerios/interior.md#rev-int-001--incidencia-y-registro) | Pendiente | Alta de presentación |
-| REV-INT-002 | [Presupuesto, agentes y comisarías](ministerios/interior.md#rev-int-002--eficacia-y-complementariedad) | Pendiente | Normal |
-| REV-PAT-001 | [Diversidad económica NPC a largo plazo](sistemas/patrimonio.md) | Pendiente | Normal |
-| REV-PAT-002 | [Mercado y progresión patrimonial](sistemas/patrimonio.md) | Pendiente | Normal |
-| REV-PAT-003 | [Liquidez NPC antes de transferencias](sistemas/patrimonio.md) | Pendiente | Alta antes de transferencias |
-| REV-UI-001 | [Continuidad de borradores legislativos](sistemas/interfaz.md#rev-ui-001--continuidad-de-borradores-legislativos) | Pendiente | Normal (antes de negociación legislativa) |
+| REV-INT-001 | [Incidencia estimada frente a delitos registrados](#seccion-interior-rev-int-001--incidencia-y-registro) | Pendiente | Alta de presentación |
+| REV-INT-002 | [Presupuesto, agentes y comisarías](#seccion-interior-rev-int-002--eficacia-y-complementariedad) | Pendiente | Normal |
+| REV-PAT-001 | [Diversidad económica NPC a largo plazo](#seccion-patrimonio) | Pendiente | Normal |
+| REV-PAT-002 | [Mercado y progresión patrimonial](#seccion-patrimonio) | Pendiente | Normal |
+| REV-PAT-003 | [Liquidez NPC antes de transferencias](#seccion-patrimonio) | Pendiente | Alta antes de transferencias |
+| REV-UI-001 | [Continuidad de borradores legislativos](#seccion-interfaz-rev-ui-001--continuidad-de-borradores-legislativos) | Pendiente | Normal (antes de negociación legislativa) |
 
 Las prioridades son propuestas organizativas, no cambios de roadmap. La etapa de bienestar y la secuencia de negociación conservan su planificación vigente.
+
+---
+
+<a name="seccion-interior"></a>
+<a name="seccion-interior-revisiones--interior"></a>
+# Revisiones — Interior
+
+Fecha: 21/12/2026. Fuente: resultados comunicados por Jorge durante pruebas de Madrid, mientras se desarrollaba bienestar personal. Versión exacta, semilla, fechas de partida, guardados y datos brutos no aportados. No se han reproducido ni auditado las fórmulas en esta revisión documental. Referencias de diseño: [decisiones](../decisiones.md), [gestión territorial](../mapa.md#seccion-gestion-territorial).
+
+<a name="seccion-interior-rev-int-001--incidencia-y-registro"></a>
+## REV-INT-001 — Incidencia y registro
+
+Estado: pendiente. Prioridad propuesta: alta de presentación, no bloqueo.
+
+<a name="seccion-interior-observación"></a>
+### Observación
+
+Seguridad pública nivel 25 a 50, comparación tras 12 meses con escenario sin cambio: cobertura 77,4 → 85,5 (+8,1 puntos), incidencia estimada −1,8%, delitos registrados +2,9%. Refuerzo operativo solo en Madrid produjo resultado parecido sin aumentar plantilla nacional. El mapa de registrados puede aparentar deterioro cuando la incidencia estimada mejora. Jorge propone mostrar juntos Registrados e Incidencia estimada en ficha regional, como en Indicadores → Seguridad ciudadana nacional.
+
+<a name="seccion-interior-interpretación-e-hipótesis"></a>
+### Interpretación e hipótesis
+
+Una mejor detección o denuncia puede elevar el registro aunque baje la incidencia. También podría ocurrir lo contrario al reducir recursos. No es por sí mismo un fallo del motor. Verificar causalidad y definiciones reales antes de modificar. No confundir estimación con verdad observada ni deducir automáticamente cambios de detección de dos tendencias.
+
+<a name="seccion-interior-propuestas-pendientes-de-aprobación"></a>
+### Propuestas pendientes de aprobación
+
+- Conservar ambas magnitudes; priorizar incidencia estimada para valorar delincuencia, registrados como complemento. Valores absolutos, tasas por 100.000 habitantes y variaciones con mismo periodo y denominador claramente identificado.
+- Estudiar modalidad predeterminada estimada en mapa, con alternativa registrada dentro de la misma capa; conservar escalas comparables, leyenda, periodo y tooltip. Verificar que la estimación es información legítimamente disponible al jugador, no un dato oculto del motor.
+- No colorear automáticamente de rojo todo aumento del registro. Explicar prevención, denuncia y detección mediante factores reales; si estimada baja y registrados suben, posible mejora de detección; ambas bajan, posible mejora; ambas suben, posible deterioro; estimada sube y registrados bajan, posible deterioro de detección. Son hipótesis, no diagnósticos automáticos.
+- No añadir un tercer índice sintético ni eliminar profundidad para resolver presentación. Mantener coherencia ficha regional, indicadores nacionales y mapa, una fuente de verdad. Integrar con futura revisión de capas sin adelantarla.
+
+<a name="seccion-interior-rev-int-002--eficacia-y-complementariedad"></a>
+## REV-INT-002 — Eficacia y complementariedad
+
+Estado: pendiente. Prioridad propuesta: normal de equilibrio.
+
+<a name="seccion-interior-resultados-comunicados"></a>
+### Resultados comunicados
+
+| Medida | Resultado |
+| --- | --- |
+| Prioridad Madrid «Muy prioritaria» | +8.515 agentes respecto a base, plantilla nacional sin cambio; esclarecimiento 37,7% → 43,2% (+5,5 puntos); cobertura apenas cambia. |
+| Objetivo nacional de plantilla +10% | Funciona según Jorge; sin nuevas incorporaciones en los tres primeros cierres. |
+| Dos comisarías nuevas | Entrada en servicio mes 11. |
+| Diez comisarías nuevas | Entrada en servicio mes 25; cobertura +0,4 puntos tras entrega; base 248 comisarías, incremento de infraestructura 4,03%. |
+
+<a name="seccion-interior-preguntas-de-revisión"></a>
+### Preguntas de revisión
+
+Presupuesto, agentes e instalaciones deben aportar funciones distintas y complementarias. Auditar prevención, cobertura, esclarecimiento, capacidad operativa, formación, dotación y conservación. El pequeño efecto de diez comisarías en Madrid puede ser razonable si ya está bien dotada; comprobar región deficitaria antes de recalibrar. Investigar si instalaciones sin personal/presupuesto y agentes sin instalaciones suficientes tienen eficacia limitada. Verificar rendimientos decrecientes, conservación de plantilla nacional y perjuicios en regiones donantes; evitar concentración ilimitada con beneficios sin coste. No son defectos confirmados.
+
+<a name="seccion-interior-plan-de-pruebas-conjunto"></a>
+### Plan de pruebas conjunto
+
+Comparar misma semilla, estado inicial y decisiones restantes, a 1, 3 y 5 años, incluyendo entregas efectivas y cierres posteriores. Escenarios: base Madrid; presupuesto máximo; refuerzo operativo local; prioridad máxima; plantilla nacional +10%; dos y diez comisarías; construcción en región deficitaria; combinación de presupuesto, agentes y obras; reducción fuerte de recursos. Repetir con otras semillas si hay variabilidad.
+
+Registrar incidencia estimada y registrada (absoluta y tasa comparable), cobertura, esclarecimiento, agentes efectivos y en formación, instalaciones operativas, gasto efectivamente pagado, población, distribución nacional y efectos en donantes. Comparar tendencias y diferencias frente a base, no solo antes/después. Auditar fórmulas y fuentes de UI, probar ambas resoluciones y coherencia mapa/ficha/indicadores. No modificar coeficientes sin resultados y aprobación. No interrumpir el encargo de bienestar ni la secuencia de negociación.
+
+---
+
+<a name="seccion-interfaz"></a>
+<a name="seccion-interfaz-revisiones--interfaz"></a>
+# Revisiones — Interfaz
+
+<a name="seccion-interfaz-rev-ui-001--continuidad-de-borradores-legislativos"></a>
+## REV-UI-001 — Continuidad de borradores legislativos
+
+Fecha: 22/12/2026. Estado: pendiente. Prioridad propuesta: normal, revisar antes de integrar negociación legislativa. Fuente: prueba de Jorge en navegador sobre commit [07932ef](https://github.com/JREdesign/Mandate/commit/07932ef47aca7c4253063c9e552325a2fca74e4e). Resoluciones 1366×768 y 1920×1080. Semilla y guardado no comunicados.
+
+<a name="seccion-interfaz-reproducción-comunicada"></a>
+### Reproducción comunicada
+
+1. Hacienda → Legislación → IVA general.
+2. Preparar una reducción al 18%, sin presentar la ley.
+3. Abrir ficha del representante del PSOE para consultar apoyos.
+4. Cerrar ficha y volver a modificar IVA.
+5. Resultado observado: borrador vuelve al 22% en ambas resoluciones. Esperado: conservar 18%.
+
+La agenda permite seleccionar el turno mediante teclado según Jorge; conservar ese comportamiento. No se presentó ninguna ley, concertó cita ni modificó repositorio durante la prueba. La pérdida al abrir agenda es una situación a comprobar, no un segundo fallo reproducido.
+
+<a name="seccion-interfaz-indicio-técnico"></a>
+### Indicio técnico
+
+[LegislativeWindow.tsx, línea 167 en versión probada](https://github.com/JREdesign/Mandate/blob/07932ef47aca7c4253063c9e552325a2fca74e4e/src/components/LegislativeWindow.tsx#L167): `const meet = (id: string) => { onClose(); onMeet(id); };`. Lectura de código confirma cierre explícito antes de abrir interlocución por esa ruta; investigar desmontaje, estado local y rutas de ficha/agenda antes de atribuir causa definitiva. No se ha reproducido independientemente en navegador.
+
+<a name="seccion-interfaz-propuesta-de-jorge-y-criterios-para-revisión"></a>
+### Propuesta de Jorge y criterios para revisión
+
+Conservar borrador al consultar representantes, apoyos o agenda, siguiendo el precedente de trazados de Transporte. Permitir volver sin rehacer decisiones. Alcance transversal del dossier legislativo compartido, no parche exclusivo del IVA. Separar borrador de ley vigente y propuesta formal. Estudiar conservación temporal por identidad de ley y campaña, sin contaminación entre leyes ni partidas. Definir descarte explícito, presentación efectiva y revalidación si cambia la situación vigente; no conservar indefinidamente borradores obsoletos ni exigir persistencia tras recarga sin decisión específica. Reutilizar patrón existente cuando sea adecuado.
+
+<a name="seccion-interfaz-validación-pendiente"></a>
+### Validación pendiente
+
+Repetir pasos en ambas resoluciones; comprobar ficha, agenda, regreso y navegación por teclado. Probar otras leyes numéricas y compuestas, cambio de ley, descarte, presentación, actualización de ley vigente, cambio de campaña y ausencia de modificaciones reales antes de presentar. Verificar previsión parlamentaria y consecuencias coherentes con borrador conservado; no congelar datos vivos. Mantener reglas, plazos, votaciones, efectos legislativos y agenda sin cambios. No implementar por este registro; revisar en hito oportuno con autorización explícita.
+
+---
+
+<a name="seccion-patrimonio"></a>
+<a name="seccion-patrimonio-revisiones--patrimonio-personal"></a>
+# Revisiones — Patrimonio personal
+
+Registro de pendientes ya recogidos en [bienestar personal, sección 9](../bienestar-personal.md). No sustituye dicho diseño ni autoriza cambios.
+
+<a name="seccion-patrimonio-rev-pat-001--diversidad-económica-npc"></a>
+## REV-PAT-001 — Diversidad económica NPC
+
+Pendiente. En simulaciones de 30 años casi desaparecen niveles bajo y muy bajo. España, semilla 42: cinco bandas 15/28/80/43/5 → 1/13/145/83/9; semilla 731: 17/31/79/41/3 → 1/11/125/76/4. Revisar ahorro, pérdidas, inflación, umbrales, contexto nacional y relevo. No imponer cuotas artificiales. Comparar distribución, medianas y cohortes a 5/10/30 años. Resultados previos, no nueva reproducción.
+
+<a name="seccion-patrimonio-rev-pat-002--mercado-y-progresión"></a>
+## REV-PAT-002 — Mercado y progresión
+
+Pendiente. Observar variedad, precios, renovación, atractivo, apreciación inmobiliaria, depreciación móvil, consecuencias políticas/sociales de remuneración, usabilidad del mapa y diversión de progresión. No son fallos confirmados. Recoger pruebas antes de proponer ajustes.
+
+<a name="seccion-patrimonio-rev-pat-003--liquidez-npc"></a>
+## REV-PAT-003 — Liquidez NPC
+
+Pendiente antes de transferencias negociadas. Auditar diferencia entre patrimonio agregado y liquidez disponible; no permitir gastar toda riqueza como efectivo. Resolver al diseñar transferencias, sin adelantar implementación ni fijar porcentajes ahora.

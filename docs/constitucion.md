@@ -118,7 +118,7 @@ El estado de emergencia habilita una coordinación temporal ante un suceso grave
 
 ### Justicia penal y organizaciones
 
-Las variantes de nombramiento, pena capital, prisión indefinida, matrimonio, adopción, cultos y regulación de organizaciones consultan sus disposiciones constitucionales aplicables. La pena capital exige habilitación del artículo 28 y una disposición ordinaria expresa al sentenciar y al ejecutar. El artículo 26 y las facultades de seguridad ciudadana condicionan la detención individual. El régimen de indultos distingue revisión institucional y actuación de la autoridad ejecutiva competente. El artículo 12 conserva la pluralidad general y D-160 establece la competencia y garantías de una futura actuación sobre una entidad concreta. [Procedimiento individual](justicia-casos.md#procedimiento-y-autoridad)
+Las variantes de nombramiento, pena capital, prisión indefinida, matrimonio, adopción, cultos y regulación de organizaciones consultan sus disposiciones constitucionales aplicables. La pena capital exige habilitación del artículo 28 y una disposición ordinaria expresa al sentenciar y al ejecutar. El artículo 26 y las facultades de seguridad ciudadana condicionan la detención individual. El régimen de indultos distingue revisión institucional y actuación de la autoridad ejecutiva competente. El artículo 12 conserva la pluralidad general y D-160 establece la competencia y garantías de una futura actuación sobre una entidad concreta. [Procedimiento individual](justicia.md#seccion-justicia-casos-procedimiento-y-autoridad)
 
 ## Estabilidad legislativa
 
@@ -152,7 +152,7 @@ La Fase 6 incorpora operaciones compensadas sobre la propiedad, inversión, inst
 
 El artículo 7 se consulta al presentar y resolver cada alta, cambio, supresión o reinstauración de un impuesto. La vía parlamentaria usa el pleno común, el calendario y las consecuencias de derrota. La vía ejecutiva exige dirección competente. El tramo administrativo de financiación y las operaciones de crédito comprueban la autoridad ejecutiva. La oposición conserva sus consultas, sin poder ordenar esos cambios. [Hacienda](hacienda-publica.md).
 
-Las decisiones de actuación territorial exigen competencias ejecutivas y control efectivo de la unidad regional. El mecanismo de consulta es el punto de extensión de las competencias derivadas del artículo 5; no habilita por sí solo gobiernos o presupuestos autonómicos. [Gestión territorial](gestion-territorial.md#autoridad-iniciativa-y-guardado)
+Las decisiones de actuación territorial exigen competencias ejecutivas y control efectivo de la unidad regional. El mecanismo de consulta es el punto de extensión de las competencias derivadas del artículo 5; no habilita por sí solo gobiernos o presupuestos autonómicos. [Gestión territorial](mapa.md#seccion-gestion-territorial-autoridad-iniciativa-y-guardado)
 
 ## Historial, guardado y pruebas
 

@@ -1,6 +1,6 @@
 # Partido propio, oposición y final de partida
 
-**Estado:** están operativos los finales por ingreso efectivo en prisión y ejecución judicial. El modo «Jugar como oposición» es una ampliación a largo plazo y la opción de inicio permanece desactivada. La gestión del partido, la elección tras la derrota y las demás condiciones conservan su diseño futuro. [Finales judiciales](justicia-casos.md#cargos-custodia-y-continuidad)
+**Estado:** están operativos los finales por ingreso efectivo en prisión y ejecución judicial. El modo «Jugar como oposición» es una ampliación a largo plazo y la opción de inicio permanece desactivada. La gestión del partido, la elección tras la derrota y las demás condiciones conservan su diseño futuro. [Finales judiciales](justicia.md#seccion-justicia-casos-cargos-custodia-y-continuidad)
 
 ## Principio de diseño
 
@@ -57,7 +57,7 @@ Las condiciones concretadas en esta conversación son:
 - El personaje es asesinado por un grupo terrorista.
 - Una sentencia judicial conduce al personaje a prisión efectiva.
 
-La **ejecución judicial del jugador** sigue la decisión D-154. Justicia ya aplica ese final y el ingreso efectivo en prisión por sentencia. Una investigación, detención provisional o multa permite continuar la campaña. [Procedimiento judicial](justicia-casos.md)
+La **ejecución judicial del jugador** sigue la decisión D-154. Justicia ya aplica ese final y el ingreso efectivo en prisión por sentencia. Una investigación, detención provisional o multa permite continuar la campaña. [Procedimiento judicial](justicia.md#seccion-justicia-casos)
 
 Las demás circunstancias, incluidas otras formas de fallecimiento o de pérdida del cargo, requieren definición posterior. La derrota electoral, la salida del Gobierno y el final definitivo son situaciones distintas.
 

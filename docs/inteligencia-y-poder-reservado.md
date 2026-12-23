@@ -1,6 +1,6 @@
 # Inteligencia, agentes especiales y poder reservado
 
-**Diseño acordado el 19 de diciembre de 2026 (D-171 a D-174).** La posición económica de D-171 está disponible. La codicia, las investigaciones y el poder reservado conservan sus propios encargos pendientes. Complementa [poder y patrimonio](poder-corrupcion-y-patrimonio.md), [Justicia](justicia-casos.md), [interlocución](presidencia-y-sociedad.md) y [partido y oposición](partido-oposicion-y-final.md).
+**Diseño acordado el 19 de diciembre de 2026 (D-171 a D-174).** La posición económica de D-171 está disponible. La codicia, las investigaciones y el poder reservado conservan sus propios encargos pendientes. Complementa [poder y patrimonio](poder-corrupcion-y-patrimonio.md), [Justicia](justicia.md#seccion-justicia-casos), [interlocución](presidencia-y-sociedad.md) y [partido y oposición](partido-oposicion-y-final.md).
 
 ## 1. Posición económica y personalidad
 

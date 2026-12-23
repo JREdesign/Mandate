@@ -81,7 +81,7 @@ Las comisarías, parques de bomberos y centros 112 se encargan por objetivos de 
 
 ### Ámbito de las obras agregadas
 
-La evaluación de Transporte, Interior y Justicia empieza en modo nacional. Se puede seleccionar una región compatible si se quiere encargar allí toda la ampliación; las cantidades regionales siguen formando parte de las metas nacionales. El reparto automático pondera necesidades, obra pendiente y prioridades según el recurso. Los costes, frentes, desembolsos y entrega usan el motor compartido en ambos ámbitos. [Gestión territorial](gestion-territorial.md#qué-puede-hacer-el-jugador)
+La evaluación de Transporte, Interior y Justicia empieza en modo nacional. Se puede seleccionar una región compatible si se quiere encargar allí toda la ampliación; las cantidades regionales siguen formando parte de las metas nacionales. El reparto automático pondera necesidades, obra pendiente y prioridades según el recurso. Los costes, frentes, desembolsos y entrega usan el motor compartido en ambos ámbitos. [Gestión territorial](mapa.md#seccion-gestion-territorial-qué-puede-hacer-el-jugador)
 
 ## Compromisos y pagos
 

@@ -39,7 +39,7 @@ La bandeja puede recibir un informe aparte al acercarse un pleno constitucional,
 
 ### Comercio, turismo e implantaciones
 
-Economía observa la presión de visitantes y Exteriores la exposición a suministros. Se requieren dos observaciones consecutivas. Una dirección extranjera puede solicitar una reunión sobre el proyecto o sobre su continuidad. El expediente conserva al emisor original, sus cifras, las referencias y la resolución por apertura, recuperación, cese o caducidad. Rechazar una solicitud privada afecta a la relación con quien la presentó y conserva la confidencialidad. [Sucesos](acontecimientos.md) · [Inversión](inversion-extranjera.md)
+Economía observa la presión de visitantes y Exteriores la exposición a suministros. Se requieren dos observaciones consecutivas. Una dirección extranjera puede solicitar una reunión sobre el proyecto o sobre su continuidad. El expediente conserva al emisor original, sus cifras, las referencias y la resolución por apertura, recuperación, cese o caducidad. Rechazar una solicitud privada afecta a la relación con quien la presentó y conserva la confidencialidad. [Sucesos](acontecimientos.md) · [Inversión](comercio-y-economia-mundial.md#seccion-inversion-extranjera)
 
 ## Actualización de las recomendaciones
 
@@ -63,11 +63,11 @@ Los balances judiciales, la dotación, la saturación, el acceso y la ejecución
 
 ## Necesidades de servicios territoriales
 
-Los titulares de Transporte, Interior y Justicia pueden señalar problemas persistentes en regiones concretas. El detector usa medidas de conservación, cobertura y capacidad del mismo cierre de servicios. El enlace abre la actuación común; la revisión distingue necesidad, ejecución con pagos efectivos y recuperación del servicio. Las recomendaciones regionales son secundarias ante los avisos generales y comparten su frecuencia y retención. [Gestión territorial](gestion-territorial.md#autoridad-iniciativa-y-guardado)
+Los titulares de Transporte, Interior y Justicia pueden señalar problemas persistentes en regiones concretas. El detector usa medidas de conservación, cobertura y capacidad del mismo cierre de servicios. El enlace abre la actuación común; la revisión distingue necesidad, ejecución con pagos efectivos y recuperación del servicio. Las recomendaciones regionales son secundarias ante los avisos generales y comparten su frecuencia y retención. [Gestión territorial](mapa.md#seccion-gestion-territorial-autoridad-iniciativa-y-guardado)
 
 ## Casos, favores y patrimonio — diseño pendiente
 
-Los casos judiciales relevantes pueden originar peticiones, citas, declaraciones, indultos, demandas legislativas y otras negociaciones de familiares, organizaciones, medios o personalidades. No generar reacciones por obligación en cada fase; usar relevancia, intereses, relaciones, competencias, conocimiento y semilla. Una sentencia capital origina oposición y petición de indulto antes de su ejecución, según canales y libertades. El motor de interlocución compartido admitirá ofertas legítimas o corruptas en ambos sentidos, vinculadas a hechos y transferencias reales cuando se implemente patrimonio. Las personalidades encarceladas mantienen contactos compatibles con su situación. [Justicia](justicia-diseno.md) · [Poder](poder-corrupcion-y-patrimonio.md)
+Los casos judiciales relevantes pueden originar peticiones, citas, declaraciones, indultos, demandas legislativas y otras negociaciones de familiares, organizaciones, medios o personalidades. No generar reacciones por obligación en cada fase; usar relevancia, intereses, relaciones, competencias, conocimiento y semilla. Una sentencia capital origina oposición y petición de indulto antes de su ejecución, según canales y libertades. El motor de interlocución compartido admitirá ofertas legítimas o corruptas en ambos sentidos, vinculadas a hechos y transferencias reales cuando se implemente patrimonio. Las personalidades encarceladas mantienen contactos compatibles con su situación. [Justicia](justicia.md#seccion-justicia-diseno) · [Poder](poder-corrupcion-y-patrimonio.md)
 
 ## Iniciativas sociales ordinarias
 

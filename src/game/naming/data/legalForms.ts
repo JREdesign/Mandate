@@ -1,4 +1,4 @@
-// Solo los países y las formas comprobados en docs/generacion-de-identidades.md.
+// Solo los países y las formas comprobados en docs/personalidades.md#seccion-generacion-de-identidades.
 const corporations: Record<string, readonly string[]> = {
   '724': ['S.A.', 'S.L.'], '276': ['GmbH', 'AG'], '250': ['SA', 'SAS', 'SARL'],
   '826': ['Ltd', 'PLC'], '840': ['Inc.', 'LLC'], '620': ['S.A.', 'Lda.'],

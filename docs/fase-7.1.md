@@ -19,7 +19,7 @@ Se mantienen el motor de juego, el calendario, la única campaña inicial, las i
 ### 57 archivos modificados
 
 - **Raíz** · [AGENTS.md](../AGENTS.md), [README.md](../README.md)
-- **docs** · [acontecimientos.md](acontecimientos.md), [arquitectura.md](arquitectura.md), [comercio-y-economia-mundial.md](comercio-y-economia-mundial.md), [construccion-infraestructuras.md](construccion-infraestructuras.md), [decisiones.md](decisiones.md), [economia-territorial.md](economia-territorial.md), [empresas.md](empresas.md), [generacion-de-identidades.md](generacion-de-identidades.md), [indicadores-y-graficos.md](indicadores-y-graficos.md), [iniciativa-y-demandas.md](iniciativa-y-demandas.md), [interfaz.md](interfaz.md), [inversion-extranjera.md](inversion-extranjera.md), [presidencia-y-sociedad.md](presidencia-y-sociedad.md), [principios-diseno.md](principios-diseno.md), [recursos-energia-medioambiente.md](recursos-energia-medioambiente.md), [roadmap.md](roadmap.md), [simulacion.md](simulacion.md), [turismo.md](turismo.md), [vision.md](vision.md)
+- **docs** · [acontecimientos.md](acontecimientos.md), [arquitectura.md](arquitectura.md), [comercio-y-economia-mundial.md](comercio-y-economia-mundial.md), [construccion-infraestructuras.md](construccion-infraestructuras.md), [decisiones.md](decisiones.md), [economia-territorial.md](economia-territorial.md), [empresas.md](empresas.md), [generacion-de-identidades.md](personalidades.md#seccion-generacion-de-identidades), [indicadores-y-graficos.md](interfaz.md#seccion-indicadores-y-graficos), [iniciativa-y-demandas.md](iniciativa-y-demandas.md), [interfaz.md](interfaz.md), [inversion-extranjera.md](comercio-y-economia-mundial.md#seccion-inversion-extranjera), [presidencia-y-sociedad.md](presidencia-y-sociedad.md), [principios-diseno.md](principios-diseno.md), [recursos-energia-medioambiente.md](recursos-energia-medioambiente.md), [roadmap.md](roadmap.md), [simulacion.md](simulacion.md), [turismo.md](comercio-y-economia-mundial.md#seccion-turismo), [vision.md](vision.md)
 - **scripts** · [check-exchange.mjs](../scripts/check-exchange.mjs)
 - **src/components** · [ConstructionEstimate.tsx](../src/components/ConstructionEstimate.tsx), [EnterprisePanels.tsx](../src/components/EnterprisePanels.tsx), [ExchangePanels.tsx](../src/components/ExchangePanels.tsx), [IndicatorCharts.tsx](../src/components/IndicatorCharts.tsx), [InitiativeDetails.tsx](../src/components/InitiativeDetails.tsx), [TradePanel.tsx](../src/components/TradePanel.tsx), [exchange.css](../src/components/exchange.css)
 - **src/game** · [construction.ts](../src/game/construction.ts), [constructionPublicity.ts](../src/game/constructionPublicity.ts), [constructionWork.ts](../src/game/constructionWork.ts), [initiativeTypes.ts](../src/game/initiativeTypes.ts), [initiatives.ts](../src/game/initiatives.ts), [news.ts](../src/game/news.ts), [personnel.ts](../src/game/personnel.ts), [simulation.ts](../src/game/simulation.ts)
@@ -57,7 +57,7 @@ Las comprobaciones reproducibles cubren las siguientes relaciones.
 - El gasto atendido de visitantes se concilia antes de liquidar el resto. Los viajes internacionales integran los servicios. Las ventas al exterior y la inversión recibida no se vuelven a sumar al PIB ni se ingresan como recaudación.
 - Los flujos de las seis ramas suman el total de exportaciones, importaciones e inversión. La alta tecnología sigue adscrita a Ciencia. En la prueba de equipos de telecomunicaciones la importación de componentes permite invertir y abrir con financiación y tecnología suficientes. Al interrumpir los insumos o rebajar la tecnología se detiene el arranque. La fabricación nacional de semiconductores permanece a cero.
 
-[Reglas de mercado](comercio-y-economia-mundial.md) · [Turismo](turismo.md) · [Balances físicos](recursos-energia-medioambiente.md)
+[Reglas de mercado](comercio-y-economia-mundial.md) · [Turismo](comercio-y-economia-mundial.md#seccion-turismo) · [Balances físicos](recursos-energia-medioambiente.md)
 
 ## 4. Equilibrio económico
 
@@ -84,7 +84,7 @@ En el diagnóstico inicial con la semilla 42 hubo 11 proyectos en veinte años, 
 
 En la campaña final de 50 años hubo 21 proyectos y 19 aperturas, frente a las 17 aperturas de la ejecución intermedia. Las 19 se alcanzaron ya en el año 30. Después hubo un desistimiento al 73 % y un proyecto todavía en curso. El último ejercicio recibe 1,245 miles de millones de USD. En la semilla 731, las 16 implantaciones siguen operativas en el año 30 con estabilidad 25 y sin nuevas entradas ese año. **La saturación y los intervalos largos entre aperturas siguen siendo posibles.**
 
-[Identidad, etapas y límites](inversion-extranjera.md)
+[Identidad, etapas y límites](comercio-y-economia-mundial.md#seccion-inversion-extranjera)
 
 ## 7. Ciclo empresarial
 
@@ -128,7 +128,7 @@ Los cambios de estado de proyectos, instalaciones y vías se incorporan a la cob
 
 **Indicadores → Economía** permite comparar los seis sectores o aislar uno. Se puede cambiar entre peso en el VAB, VAB real anualizado, empleo, inversión, exportaciones e importaciones. Se ajustan escala, unidades y valores consultables. Se omiten periodos sin desglose. La variación de parados se explica con activos y ocupados, las ventas exteriores con los mayores cambios por sector y la inflación con las presiones calculadas antes de límites. Estas diferencias no demuestran causalidad política.
 
-Comercio muestra la oferta y las necesidades de cada bien, incluidas las ramas ausentes. Las implantaciones explican el obstáculo observado. El expediente de obra indica el frente y los recursos que condicionan su avance. Los enlaces conducen a las fichas correspondientes. [Indicadores y gráficos](indicadores-y-graficos.md) · [Interfaz](interfaz.md)
+Comercio muestra la oferta y las necesidades de cada bien, incluidas las ramas ausentes. Las implantaciones explican el obstáculo observado. El expediente de obra indica el frente y los recursos que condicionan su avance. Los enlaces conducen a las fichas correspondientes. [Indicadores y gráficos](interfaz.md#seccion-indicadores-y-graficos) · [Interfaz](interfaz.md)
 
 ## 13. Comparación de campañas
 

@@ -96,7 +96,7 @@ Las inquietudes de empleo y economía leen la tasa de desempleo y el crecimiento
 
 ### Demanda exterior, turismo y capital
 
-El escenario detallado utiliza el mismo valor añadido para las cuentas empresariales, la especialización y el PIB. Los [intercambios](comercio-y-economia-mundial.md) atribuyen ventas y costes a esa producción. La demanda de base se conserva separada de las variaciones transitorias de visitantes y precios. La facturación turística se concilia con las ventas disponibles. Las pernoctaciones afectan al consumo, sin agregar residentes al padrón. La [inversión](inversion-extranjera.md) ejecutada alimenta la producción posterior.
+El escenario detallado utiliza el mismo valor añadido para las cuentas empresariales, la especialización y el PIB. Los [intercambios](comercio-y-economia-mundial.md) atribuyen ventas y costes a esa producción. La demanda de base se conserva separada de las variaciones transitorias de visitantes y precios. La facturación turística se concilia con las ventas disponibles. Las pernoctaciones afectan al consumo, sin agregar residentes al padrón. La [inversión](comercio-y-economia-mundial.md#seccion-inversion-extranjera) ejecutada alimenta la producción posterior.
 
 ### Recaudación y demanda
 
@@ -132,7 +132,7 @@ La simulación utiliza un deflactor común y una representación agregada de env
 
 ### Obra pública y conectividad
 
-Las obras agregadas pueden asignarse por necesidad automáticamente o concentrarse en una región indicada por el Gobierno. Comparten la oferta territorial de trabajadores, materiales y financiación. Los refuerzos graduales de servicios se reflejan en cobertura, actividad y costes a través de los modelos existentes, sin crear producción o empleo por decreto. [Gestión territorial](gestion-territorial.md)
+Las obras agregadas pueden asignarse por necesidad automáticamente o concentrarse en una región indicada por el Gobierno. Comparten la oferta territorial de trabajadores, materiales y financiación. Los refuerzos graduales de servicios se reflejan en cobertura, actividad y costes a través de los modelos existentes, sin crear producción o empleo por decreto. [Gestión territorial](mapa.md#seccion-gestion-territorial)
 
 Las obras ordinarias de Transporte entregadas modifican el inventario regional. Su escala y el servicio efectivo cambian el acceso de pasajeros, el acceso de carga y la demanda de combustible. El comercio, el turismo y los balances físicos consumen esas mismas señales. [Transporte](transporte.md#resultados-iniciativa-y-límites)
 

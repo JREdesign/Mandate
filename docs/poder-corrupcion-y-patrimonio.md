@@ -1,6 +1,6 @@
 # Poder, corrupción y patrimonio
 
-**Diseño aprobado en la Fase 7.1 y concretado el 17 de diciembre de 2026 (D-153 a D-157) · desarrollo por etapas.** La [cartera de Justicia](justicia-diseno.md), los [casos judiciales](justicia-casos.md) y la primera entrega de saldo privado, sueldo y multas están implementados. El modelo completo de corrupción y el catálogo de bienes quedan para encargos posteriores.
+**Diseño aprobado en la Fase 7.1 y concretado el 17 de diciembre de 2026 (D-153 a D-157) · desarrollo por etapas.** La [cartera de Justicia](justicia.md#seccion-justicia-diseno), los [casos judiciales](justicia.md#seccion-justicia-casos) y la primera entrega de saldo privado, sueldo y multas están implementados. El modelo completo de corrupción y el catálogo de bienes quedan para encargos posteriores.
 
 **En Mandate no solamente gobiernas un país: interpretas a una persona que ejerce el poder, tiene relaciones, intereses, ambiciones, responsabilidades y una trayectoria propia.**
 
@@ -28,7 +28,7 @@ Los dos ritmos serán independientes. Sin nuevos actos ilegales del jugador, la 
 
 ## Un registro común de casos
 
-El expediente judicial ya permite seguir una denuncia desde la actuación registrada hasta el fallo. Las sospechas autónomas sobre el jugador tienen su propio origen y no acreditan una conducta real. Para futuros sistemas, la entrada verifica la acción en su registro de origen y conserva su referencia. El diseño del registro completo de corrupción mantiene su fase propia. [Responsabilidad judicial](justicia-casos.md#hechos-expedientes-y-publicidad)
+El expediente judicial ya permite seguir una denuncia desde la actuación registrada hasta el fallo. Las sospechas autónomas sobre el jugador tienen su propio origen y no acreditan una conducta real. Para futuros sistemas, la entrada verifica la acción en su registro de origen y conserva su referencia. El diseño del registro completo de corrupción mantiene su fase propia. [Responsabilidad judicial](justicia.md#seccion-justicia-casos-hechos-expedientes-y-publicidad)
 
 | Grupo | Datos que deberá poder conservar |
 | --- | --- |
@@ -46,7 +46,7 @@ Mantener separados el hecho, la prueba, la publicidad y la fase judicial. Su ord
 
 La erosión ambiental afectará al indicador agregado de percepción sin revelar ni acreditar el caso ante la ciudadanía. Mientras la causa sea secreta, la actuación no descontará popularidad directamente por su condición corrupta. Un nombramiento inadecuado puede perjudicar la gestión. Un contrato irregular puede encarecer una obra. Una decisión empresarial puede deteriorar producción, empleo o instituciones. Las relaciones de quienes conocen el hecho también pueden cambiar. La ciudadanía podrá reaccionar al coste, a la ineficiencia o a los resultados que observa, sin recibir información privilegiada sobre su causa.
 
-La corrupción real acumulada alimentará las tiradas de medios y tribunales para descubrir casos concretos. Los actos reales atribuidos al jugador deberán proceder de su registro de acciones verificables conforme a [D-168](justicia-casos.md#hechos-expedientes-y-publicidad). Al revelarse públicamente un hecho acreditado, la corrupción percibida dará un salto mucho mayor y podrá superar a la real. El salto corresponde a la revelación y se aplica sin repetir la erosión que ya se hubiera contabilizado. Los antecedentes públicos relevantes se conservan para valorar nombramientos conforme a [D-169](justicia-casos.md#memoria-pública-y-nombramientos).
+La corrupción real acumulada alimentará las tiradas de medios y tribunales para descubrir casos concretos. Los actos reales atribuidos al jugador deberán proceder de su registro de acciones verificables conforme a [D-168](justicia.md#seccion-justicia-casos-hechos-expedientes-y-publicidad). Al revelarse públicamente un hecho acreditado, la corrupción percibida dará un salto mucho mayor y podrá superar a la real. El salto corresponde a la revelación y se aplica sin repetir la erosión que ya se hubiera contabilizado. Los antecedentes públicos relevantes se conservan para valorar nombramientos conforme a [D-169](justicia.md#seccion-justicia-casos-memoria-pública-y-nombramientos).
 
 Si una investigación posterior conecta una obra cara con un favor, el descubrimiento generará una evaluación de confianza y responsabilidad con la información disponible entonces. El coste de la obra ya habrá pasado por el motor de proyectos y las cuentas públicas. La revelación no volverá a cargarlo. Los canales privados, la prensa, los rumores y las comunicaciones judiciales mostrarán únicamente el conocimiento que les corresponda.
 
@@ -74,11 +74,11 @@ Interior aplica D-150 a solicitudes en ambos sentidos, apoyo público y compromi
 
 ## Justicia autónoma y simplificada
 
-Los expedientes, la custodia y los relevos ya están implementados. La multa conserva la obligación en USD en la resolución y el cierre mensual registra el cobro efectivo cuando la cuenta personal la cubre. [Funcionamiento de Justicia](justicia-casos.md#liquidación-de-multas)
+Los expedientes, la custodia y los relevos ya están implementados. La multa conserva la obligación en USD en la resolución y el cierre mensual registra el cobro efectivo cuando la cuenta personal la cubre. [Funcionamiento de Justicia](justicia.md#seccion-justicia-casos-liquidación-de-multas)
 
-El modelo agregado del Ministerio de Justicia aplica las disposiciones constitucionales, la independencia y las garantías. El motor individual aplica ese mismo marco a cada causa y mantiene un resumen de resoluciones públicas relevantes para los nombramientos. [Constitución](constitucion.md) · [Justicia agregada](justicia.md) · [Memoria judicial](justicia-casos.md#memoria-pública-y-nombramientos)
+El modelo agregado del Ministerio de Justicia aplica las disposiciones constitucionales, la independencia y las garantías. El motor individual aplica ese mismo marco a cada causa y mantiene un resumen de resoluciones públicas relevantes para los nombramientos. [Constitución](constitucion.md) · [Justicia agregada](justicia.md) · [Memoria judicial](justicia.md#seccion-justicia-casos-memoria-pública-y-nombramientos)
 
-El [diseño de Justicia](justicia-diseno.md#6-casos-judiciales-individuales) concreta tres fases visibles (instrucción, investigación y sentencia) y cuatro resoluciones (libertad, multa, prisión y pena de muerte excepcional si está habilitada). Las vacantes y otras consecuencias se derivan de la resolución, no son nuevas fases o sentencias. Los casos tienen identidad, origen e historial compactos; no se exige simular procedimientos exhaustivos. La Justicia puede actuar contra cualquier personalidad pertinente, con independencia y recursos efectivos, y los medios investigan según sus libertades. Las condenas ajenas al Gobierno no castigan directamente al jugador. La prisión efectiva o ejecución del personaje jugable terminan la partida. Los relevos, retorno probabilístico y archivo de personajes, los avisos con pausa y las peticiones de indulto se concretan en Justicia.
+El [diseño de Justicia](justicia.md#seccion-justicia-diseno-6-casos-judiciales-individuales) concreta tres fases visibles (instrucción, investigación y sentencia) y cuatro resoluciones (libertad, multa, prisión y pena de muerte excepcional si está habilitada). Las vacantes y otras consecuencias se derivan de la resolución, no son nuevas fases o sentencias. Los casos tienen identidad, origen e historial compactos; no se exige simular procedimientos exhaustivos. La Justicia puede actuar contra cualquier personalidad pertinente, con independencia y recursos efectivos, y los medios investigan según sus libertades. Las condenas ajenas al Gobierno no castigan directamente al jugador. La prisión efectiva o ejecución del personaje jugable terminan la partida. Los relevos, retorno probabilístico y archivo de personajes, los avisos con pausa y las peticiones de indulto se concretan en Justicia.
 
 ## Fortuna, remuneración y propiedades
 

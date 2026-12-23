@@ -34,7 +34,7 @@ El perfil toma como referencias el nombre, la sede o centro corporativo y una ac
 
 ## Aparición, dificultades e historial
 
-La Fase 6.1 conserva las 15 referencias iniciales y sustituye la etiqueta de actividad y localidad de las nuevas altas por una marca propia. El [motor de identidades](generacion-de-identidades.md) recibe el identificador de empresa, la semilla, la actividad, el país de origen, la localidad y el control efectivo. Reserva los nombres de las empresas activas y cerradas, los actores del escenario y las organizaciones. Si se agotan los intentos, la operación se detiene antes de transferir recursos.
+La Fase 6.1 conserva las 15 referencias iniciales y sustituye la etiqueta de actividad y localidad de las nuevas altas por una marca propia. El [motor de identidades](personalidades.md#seccion-generacion-de-identidades) recibe el identificador de empresa, la semilla, la actividad, el país de origen, la localidad y el control efectivo. Reserva los nombres de las empresas activas y cerradas, los actores del escenario y las organizaciones. Si se agotan los intentos, la operación se detiene antes de transferir recursos.
 
 La marca, el monograma, el origen y la denominación jurídica disponible se guardan en la empresa. Las transmisiones de propiedad, los cambios de dirección y la pérdida de relevancia conservan la identidad. Las partidas anteriores conservan también las etiquetas históricas de actividad y localidad. La forma que figura en la ayuda de la ficha es descriptiva y carece de efectos contables o de control.
 
@@ -52,7 +52,7 @@ El [cierre contable](../src/game/enterprises/accounts.ts) toma ventas efectivas 
 
 Cinco meses adversos pueden llevar a dificultades, catorce a pérdida de relevancia. Desde el mes 26, el cierre requiere además fallos de financiación persistentes, deuda excesiva o falta de capacidad. La recuperación exige seis meses favorables y, al volver desde el agregado, escala suficiente. En una quiebra se devuelve el saldo recuperable una vez y se retira parte de la capacidad en el cierre productivo siguiente. Las instalaciones físicas mantienen su propio ciclo. En un traslado se ajustan las cuotas de los demás titulares. Los puestos vuelven a determinarse a través del mercado laboral.
 
-El empleo y las necesidades físicas por unidad de inversión usan importes deflactados. El capital por origen se registra al ejecutar. El techo de representación depende del tamaño de la economía. [Implantaciones y competencia por recursos](inversion-extranjera.md)
+El empleo y las necesidades físicas por unidad de inversión usan importes deflactados. El capital por origen se registra al ejecutar. El techo de representación depende del tamaño de la economía. [Implantaciones y competencia por recursos](comercio-y-economia-mundial.md#seccion-inversion-extranjera)
 
 ## Calibración económica
 
@@ -111,7 +111,7 @@ El mismo cierre funciona con tiempo normal y acelerado. El autoguardado conserva
 
 El prototipo utiliza un solo perfil nacional detallado, valoración orientativa, financiación simplificada y participaciones en actividades. La fase deja para su planificación el comercio detallado entre terceros, la fiscalidad empresarial detallada, los mercados financieros, las adquisiciones privadas complejas, la propiedad de todas las instalaciones, la negociación colectiva completa y la memoria electoral. La Fase 7.1 resuelve el seguimiento de iniciativas y la capacidad constructiva a escala regional. [Roadmap](roadmap.md) · [Arquitectura](arquitectura.md)
 
-Las [implantaciones extranjeras](inversion-extranjera.md) aportan fondos desde el país de origen. Se conserva una sola identidad empresarial y se distinguen los estudios previos, la actividad, la pérdida de relevancia, el desistimiento y la deslocalización. El [roadmap](roadmap.md#propuestas-empresariales-posteriores-a-la-fase-6) distingue el cierre y el crédito comercial actuales del futuro régimen de insolvencia.
+Las [implantaciones extranjeras](comercio-y-economia-mundial.md#seccion-inversion-extranjera) aportan fondos desde el país de origen. Se conserva una sola identidad empresarial y se distinguen los estudios previos, la actividad, la pérdida de relevancia, el desistimiento y la deslocalización. El [roadmap](roadmap.md#propuestas-empresariales-posteriores-a-la-fase-6) distingue el cierre y el crédito comercial actuales del futuro régimen de insolvencia.
 
 ## Integración financiera de la Fase 8
 

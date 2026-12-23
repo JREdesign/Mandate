@@ -123,7 +123,7 @@ Los valores siguientes son reglas de simulación para sustituir cuando exista m�
 
 Las diez partidas de Justicia se imputan al libro común según ejecución. La apertura separa la nómina de jueces de Personal y la custodia del gasto protegido. Las obras conservan sus compromisos y las ampliaciones entregadas generan obligaciones de operación y conservación en el cierre siguiente. [Presupuestos y obras de Justicia](justicia.md#presupuestos-y-obras)
 
-Los refuerzos territoriales desglosan el reparto de las compras ordinarias futuras o añaden compras pagadas con caja sobrante. El asiento de Hacienda guarda región y referencia sin duplicar la partida. Los impagos ordinarios conservan su cauce; una compra adicional sin liquidez no genera deuda ni atraso. [Financiación territorial](gestion-territorial.md#cómo-lo-paga-hacienda)
+Los refuerzos territoriales desglosan el reparto de las compras ordinarias futuras o añaden compras pagadas con caja sobrante. El asiento de Hacienda guarda región y referencia sin duplicar la partida. Los impagos ordinarios conservan su cauce; una compra adicional sin liquidez no genera deuda ni atraso. [Financiación territorial](mapa.md#seccion-gestion-territorial-cómo-lo-paga-hacienda)
 
 ## Crédito y crisis
 
@@ -167,7 +167,7 @@ El cierre del día 1 cruza los mandatos y las actas de remuneración vigentes de
 
 Para cada tramo se restan los acumulados de sus dos límites, redondeados a USD completos. El acumulado se calcula como sueldo anual por `(meses previos + días transcurridos / días del mes) / 12`. Se usa aritmética entera para el redondeo, incluidos años bisiestos e importes grandes. Doce meses completos al mismo sueldo suman exactamente el importe anual. El cambio de 95.000 a 96.000 USD el 8 de enero devenga 1.788 USD por los primeros siete días y 6.194 por los veinticuatro restantes. Hacienda registra 7.982 USD de enero, en una sola obligación por mes y titular.
 
-El sueldo tiene prioridad de personal. La obligación y los atrasos conservan el mes y la identidad del titular. Cada pago efectivo crea la contrapartida privada con el mismo identificador, fecha e importe del libro. Los atrasos quedan en Hacienda hasta poder pagarlos. Las multas completas que puede cubrir la liquidez personal se cobran después de dichos abonos, como ingreso no tributario de Justicia con la referencia del expediente. Las obligaciones en competencia siguen pendientes si el saldo no cubre el total. La cuenta personal usa USD enteros y Hacienda conserva miles de millones USD. El corte mensual guarda ambos estados e impide repetir el cierre. [Liquidación penal y límites](justicia-casos.md#liquidación-de-multas)
+El sueldo tiene prioridad de personal. La obligación y los atrasos conservan el mes y la identidad del titular. Cada pago efectivo crea la contrapartida privada con el mismo identificador, fecha e importe del libro. Los atrasos quedan en Hacienda hasta poder pagarlos. Las multas completas que puede cubrir la liquidez personal se cobran después de dichos abonos, como ingreso no tributario de Justicia con la referencia del expediente. Las obligaciones en competencia siguen pendientes si el saldo no cubre el total. La cuenta personal usa USD enteros y Hacienda conserva miles de millones USD. El corte mensual guarda ambos estados e impide repetir el cierre. [Liquidación penal y límites](justicia.md#seccion-justicia-casos-liquidación-de-multas)
 
 ## Remuneración presidencial
 
@@ -193,4 +193,4 @@ Los identificadores y contrapartidas del sueldo y las multas servirán para futu
 
 ### Refuerzos territoriales y previsión
 
-D-164: las compras ordinarias de servicios regionalizables se atribuyen con la misma regla exista o no refuerzo. Las previsiones de Hacienda y las carteras incorporan las compras adicionales que admitiría la capacidad actual durante los cierres pendientes según vigencia, sin duplicar la redistribución ni garantizar caja. Consultar [conciliación territorial](gestion-territorial.md#conciliación-de-consultas-y-previsiones-d-164). Los cortes anteriores no se reescriben.
+D-164: las compras ordinarias de servicios regionalizables se atribuyen con la misma regla exista o no refuerzo. Las previsiones de Hacienda y las carteras incorporan las compras adicionales que admitiría la capacidad actual durante los cierres pendientes según vigencia, sin duplicar la redistribución ni garantizar caja. Consultar [conciliación territorial](mapa.md#seccion-gestion-territorial-conciliación-de-consultas-y-previsiones-d-164). Los cortes anteriores no se reescriben.

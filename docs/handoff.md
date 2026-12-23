@@ -42,7 +42,7 @@ Estado: implementado en 3f0db4b y revisado en código y documentación; valoraci
 
 ## Encargo anterior — Interior e interlocución
 
-La implementación se comprobó el 17/12/2026 en el árbol local sobre `242ef1f`. El diseño D-149 y D-150 aprobados el 16/12/2026 se conserva como referencia. D-151 fija cuatro pestañas por fila en la ventana ministerial común. Interior añade seguridad, migración, emergencias, gestión presupuestaria, obras de cobertura, indicadores, capas territoriales y acuerdos contextuales en la agenda compartida. Los arrestos individuales, Justicia, sobornos monetarios, patrimonio y crisis presidenciales siguen reservados para su fase. [Diseño](interior-diseno.md) · [Implementación y pruebas](interior.md#verificación)
+La implementación se comprobó el 17/12/2026 en el árbol local sobre `242ef1f`. El diseño D-149 y D-150 aprobados el 16/12/2026 se conserva como referencia. D-151 fija cuatro pestañas por fila en la ventana ministerial común. Interior añade seguridad, migración, emergencias, gestión presupuestaria, obras de cobertura, indicadores, capas territoriales y acuerdos contextuales en la agenda compartida. Los arrestos individuales, Justicia, sobornos monetarios, patrimonio y crisis presidenciales siguen reservados para su fase. [Diseño](interior.md#seccion-interior-diseno) · [Implementación y pruebas](interior.md#verificación)
 
 ## Encargo anterior — Ministerio de Justicia
 
@@ -52,19 +52,19 @@ D-162 aplica la rejilla con retratos al pie del Resumen de Hacienda, Transporte,
 
 ## Gestión territorial compartida
 
-Sobre `fbed02b`, la ampliación D-163 conserva la gestión automática y añade obras con ámbito regional, prioridad por servicio y refuerzos con previsión y pago efectivo. El acceso desde regiones, mapa y presupuestos abre el mismo expediente. Se reutilizan Hacienda, obras, inventarios, iniciativas y retención existentes. [Funcionamiento, verificaciones y límites](gestion-territorial.md). No se implementaron autoridades autonómicas ni se adelantaron nuevos casos o patrimonio.
+Sobre `fbed02b`, la ampliación D-163 conserva la gestión automática y añade obras con ámbito regional, prioridad por servicio y refuerzos con previsión y pago efectivo. El acceso desde regiones, mapa y presupuestos abre el mismo expediente. Se reutilizan Hacienda, obras, inventarios, iniciativas y retención existentes. [Funcionamiento, verificaciones y límites](mapa.md#seccion-gestion-territorial). No se implementaron autoridades autonómicas ni se adelantaron nuevos casos o patrimonio.
 
 ## Consolidación — D-164
 
-Jorge confirma que toda nueva cartera especializada incorpora desde el primer encargo la gestión territorial de sus servicios, dotaciones e instalaciones compatibles. La consolidación `4632ee2` corrige la previsión de refuerzos, la atribución ordinaria y la consulta nacional de conservación. Se ejecutaron sus regresiones con la etapa judicial y se actualizó el ensayo de Transporte para sumar todos los pagos de una partida. [Contrato de extensión](gestion-territorial.md#incorporar-una-nueva-cartera-o-servicio)
+Jorge confirma que toda nueva cartera especializada incorpora desde el primer encargo la gestión territorial de sus servicios, dotaciones e instalaciones compatibles. La consolidación `4632ee2` corrige la previsión de refuerzos, la atribución ordinaria y la consulta nacional de conservación. Se ejecutaron sus regresiones con la etapa judicial y se actualizó el ensayo de Transporte para sumar todos los pagos de una partida. [Contrato de extensión](mapa.md#seccion-gestion-territorial-incorporar-una-nueva-cartera-o-servicio)
 
 ## Expedientes judiciales y personalidades
 
-Sobre `d3e5b19`, D-154 y D-155 activan los expedientes, custodia, pausas, indultos, relevos y retorno de las personalidades. Los finales de prisión por sentencia y ejecución judicial de D-167 quedan operativos. Las dos pestañas de Justicia, Interior, Agenda y la crónica consultan fichas compartidas. D-161 habilita la categoría de terrorismo para hechos que lleguen al motor en fases futuras. [Implementación y pruebas](justicia-casos.md)
+Sobre `d3e5b19`, D-154 y D-155 activan los expedientes, custodia, pausas, indultos, relevos y retorno de las personalidades. Los finales de prisión por sentencia y ejecución judicial de D-167 quedan operativos. Las dos pestañas de Justicia, Interior, Agenda y la crónica consultan fichas compartidas. D-161 habilita la categoría de terrorismo para hechos que lleguen al motor en fases futuras. [Implementación y pruebas](justicia.md#seccion-justicia-casos)
 
 ## Último encargo — Responsabilidad del jugador y memoria judicial
 
-Sobre `659a820`, D-168 vincula las conductas reales del jugador a actos registrados y conserva las sospechas autónomas como indicios. D-169 mantiene una referencia pública compacta para los nombramientos tras el archivo ordinario. La exoneración neutraliza su peso y el paso del tiempo reduce el del resto de resoluciones. Las futuras conexiones de patrimonio y corrupción pueden usar la entrada de casos verificando su propio registro de acciones. [Implementación y verificación](justicia-casos.md)
+Sobre `659a820`, D-168 vincula las conductas reales del jugador a actos registrados y conserva las sospechas autónomas como indicios. D-169 mantiene una referencia pública compacta para los nombramientos tras el archivo ordinario. La exoneración neutraliza su peso y el paso del tiempo reduce el del resto de resoluciones. Las futuras conexiones de patrimonio y corrupción pueden usar la entrada de casos verificando su propio registro de acciones. [Implementación y verificación](justicia.md#seccion-justicia-casos)
 
 ## Primera entrega — Patrimonio, sueldo y multas
 
