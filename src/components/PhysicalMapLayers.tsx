@@ -1,14 +1,57 @@
-import { useId, useState } from 'react';
-import { Briefcase, ChevronUp, Grid2X2, House, Layers3, X, type LucideIcon } from 'lucide-react';
-import { MAP_LAYER_GROUPS, type MapLayer, type MapLayers, type PhysicalCluster } from '../game/resources/mapLayers';
+import { useEffect, useId, useMemo, useState } from 'react';
+import {
+  Briefcase,
+  ChevronUp,
+  Factory,
+  Globe2,
+  Grid2X2,
+  House,
+  Layers3,
+  Scale,
+  Search,
+  Shield,
+  TrendingUp,
+  Truck,
+  Users,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
+import {
+  activeThematicCategory,
+  areDefaultElementLayers,
+  getAvailableCategories,
+  getAvailableElementEntries,
+  getElementGroupsForCategory,
+  getThematicEntriesForCategory,
+  isCategoryActive,
+  normalizeLayerSearch,
+  resetDefaultElementLayers,
+  searchMapLayers,
+  setElementLayers,
+  type MapLayerTab,
+} from '../game/mapLayers';
+import type { MapLayer, MapLayerCategoryId, MapLayerGroupId, MapLayers, PhysicalCluster } from '../game/resources/mapLayers';
 import type { PhysicalTarget } from '../game/resources/types';
+import type { GameState } from '../game/types';
 import { CityLayerSymbol } from './CityMarkers';
 import { facilityIcon, PHYSICAL_LAYER_ICONS } from './facilityIcon';
 import { TransportLayerSymbol } from './TransportMapLayers';
 import { formatCalendarDateShort } from '../game/calendar';
-import { NO_THEME_DATA, thematicLayerGroups, type ThematicLayerId, type ThematicMapView } from '../game/thematicLayers';
+import { NO_THEME_DATA, thematicDefinitionById, type ThematicLayerId, type ThematicMapView } from '../game/thematicLayers';
 import { Explain } from './Explain';
+import { useDraggableWindow } from './useDraggableWindow';
 import './physicalMapLayers.css';
+
+const CATEGORY_ICONS: Record<MapLayerCategoryId, LucideIcon> = {
+  general: Globe2,
+  sociedad: Users,
+  economia: TrendingUp,
+  interior: Shield,
+  justicia: Scale,
+  transporte: Truck,
+  'energia-y-recursos': Factory,
+  patrimonio: House,
+};
 
 function PhysicalGlyph({ icon: Icon, deposit }: { icon: LucideIcon; deposit: boolean }) {
   return <>
@@ -19,7 +62,7 @@ function PhysicalGlyph({ icon: Icon, deposit }: { icon: LucideIcon; deposit: boo
   </>;
 }
 
-function MapLayerSymbol({ layer, group }: { layer: MapLayer; group: (typeof MAP_LAYER_GROUPS)[number]['id'] }) {
+function MapLayerSymbol({ layer, group }: { layer: MapLayer; group: MapLayerGroupId }) {
   switch (layer) {
     case 'borders': return <Grid2X2 size={16} className="text-mandate-light" />;
     case 'companies': return <span className="map-legend-physical business-marker"><Briefcase size={14} /></span>;
@@ -41,7 +84,8 @@ function MapLayerSymbol({ layer, group }: { layer: MapLayer; group: (typeof MAP_
   }
 }
 
-export function MapLayerSelector({ layers, hasPhysicalLayers, expanded, onToggle, onChange, thematic, onThematic }: {
+export function MapLayerSelector({ state, layers, hasPhysicalLayers, expanded, onToggle, onChange, thematic, onThematic }: {
+  state: GameState;
   layers: MapLayers;
   hasPhysicalLayers: boolean;
   expanded: boolean;
@@ -51,66 +95,345 @@ export function MapLayerSelector({ layers, hasPhysicalLayers, expanded, onToggle
   onThematic?: (id?: ThematicLayerId) => void;
 }) {
   const menuId = useId();
-  const groups = hasPhysicalLayers ? MAP_LAYER_GROUPS : MAP_LAYER_GROUPS.slice(0, 1);
-  const visibleLayers = groups.flatMap(group => group.entries.map(entry => entry.id));
-  const allSelected = visibleLayers.every(id => layers[id]);
-  const setLayers = (ids: readonly MapLayer[], enabled: boolean) => {
-    const next = { ...layers };
-    for (const id of ids) next[id] = enabled;
-    onChange(next);
+  const [tab, setTab] = useState<MapLayerTab>('thematic');
+  const [query, setQuery] = useState('');
+  const [selectedCategories, setSelectedCategories] = useState<Record<MapLayerTab, MapLayerCategoryId>>({
+    thematic: activeThematicCategory(thematic),
+    elements: 'general',
+  });
+  const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>(expanded);
+
+  useEffect(() => {
+    if (expanded) {
+      setSelectedCategories(previous => ({
+        ...previous,
+        thematic: activeThematicCategory(thematic),
+      }));
+    }
+  }, [expanded]);
+
+  const context = useMemo(() => ({ state, hasPhysicalLayers }), [state, hasPhysicalLayers]);
+  const categories = useMemo(() => getAvailableCategories(tab, context), [tab, context]);
+  const activeCategory = categories.find(category => category.id === selectedCategories[tab]) ?? categories[0];
+
+  const hasQuery = normalizeLayerSearch(query).length > 0;
+  const thematicResults = useMemo(
+    () => (hasQuery && tab === 'thematic' ? searchMapLayers('thematic', query, context) : []),
+    [hasQuery, tab, query, context]
+  );
+  const elementResults = useMemo(
+    () => (hasQuery && tab === 'elements' ? searchMapLayers('elements', query, context) : []),
+    [hasQuery, tab, query, context]
+  );
+
+  const visibleElementIds = useMemo(
+    () => getAvailableElementEntries(context).map(entry => entry.id),
+    [context]
+  );
+  const activeElementCount = visibleElementIds.filter(id => layers[id]).length;
+  const isDefaultElements = areDefaultElementLayers(layers, visibleElementIds);
+  const activeThematicDefinition = thematicDefinitionById(thematic);
+
+  const thematicEntries = useMemo(
+    () => (tab === 'thematic' && activeCategory ? getThematicEntriesForCategory(activeCategory.id, context) : []),
+    [tab, activeCategory, context]
+  );
+  const elementGroups = useMemo(
+    () => (tab === 'elements' && activeCategory ? getElementGroupsForCategory(activeCategory.id, context) : []),
+    [tab, activeCategory, context]
+  );
+  const categoryElementIds = elementGroups.flatMap(group => group.entries.map(entry => entry.id));
+  const allInCategory = categoryElementIds.length > 0 && categoryElementIds.every(id => layers[id]);
+
+  const selectCategory = (targetTab: MapLayerTab, categoryId: MapLayerCategoryId) => {
+    setSelectedCategories(previous => ({ ...previous, [targetTab]: categoryId }));
   };
+
   return <>
     <button type="button" className="map-layer-trigger ministry-trigger ministry-button map-control group pointer-events-auto flex h-11 items-center gap-1.5 text-sm font-semibold"
       aria-label="Capas del mapa" aria-expanded={expanded} aria-controls={expanded ? menuId : undefined} onClick={onToggle}>
       <Layers3 className="size-4 shrink-0" aria-hidden="true" /> Capas
       <ChevronUp className="ministry-chevron size-3.5 shrink-0 transition-transform group-aria-expanded:rotate-180" aria-hidden="true" />
     </button>
-    {expanded && <div id={menuId} role="group" aria-label="Capas del mapa"
-      className="map-layer-options ministry-subdock atlas-scroll pointer-events-auto grid gap-2">
-      {onThematic && <section className="map-layer-section" aria-labelledby={menuId + '-themes'}>
-        <h2 id={menuId + '-themes'}>Mapa temático</h2>
-        <label className="map-theme-option">
-          <input type="radio" name={menuId + '-theme'} checked={!thematic} onChange={() => onThematic()} />
-          <span>Mapa político</span>
-        </label>
-        {thematicLayerGroups.map(group => <fieldset key={group.id}>
-          <legend>{group.title}</legend>
-          {group.layers.map(layer => <label key={layer.id} className="map-theme-option">
-            <input type="radio" name={menuId + '-theme'} checked={thematic === layer.id} onChange={() => onThematic(layer.id)} />
-            <span>{layer.title}</span>
-          </label>)}
-        </fieldset>)}
-      </section>}
-      <section className="map-layer-section" aria-labelledby={menuId + '-features'}>
-        <header className="map-layer-heading">
-          <h2 id={menuId + '-features'}>Elementos del mapa</h2>
-          <button type="button" className="ministry-button map-control text-xs font-medium"
-            onClick={() => { setLayers(visibleLayers, !allSelected); if (allSelected) onThematic?.(); }}>
-            {allSelected ? 'Deseleccionar todo' : 'Seleccionar todo'}
+    {expanded && <section
+      ref={windowRef}
+      id={menuId}
+      data-map-ui="true"
+      data-testid="map-layers-window"
+      aria-label="Capas del mapa"
+      className="layers-window pointer-events-auto"
+      onPointerDown={event => event.stopPropagation()}
+      onWheel={event => event.stopPropagation()}
+    >
+      <header className="layers-header" {...dragHandle}>
+        <span className="layers-title">
+          <Layers3 className="size-4 shrink-0 text-mandate-accent" aria-hidden="true" />
+          <span>Capas del mapa</span>
+        </span>
+        <button type="button" className="layers-close" aria-label="Cerrar capas del mapa" onClick={onToggle}>
+          <X className="size-4" aria-hidden="true" />
+        </button>
+      </header>
+
+      <div className="layers-content">
+        <div className="layers-tabs" role="tablist" aria-label="Tipo de capas">
+          <button
+            type="button"
+            role="tab"
+            id={menuId + '-tab-thematic'}
+            aria-selected={tab === 'thematic'}
+            aria-controls={menuId + '-panel'}
+            className={`layers-tab${tab === 'thematic' ? ' selected' : ''}`}
+            onClick={() => setTab('thematic')}
+          >
+            Mapas temáticos
           </button>
-        </header>
-        {groups.map(group => {
-          const checked = group.entries.every(entry => layers[entry.id]);
-          const partial = group.entries.some(entry => layers[entry.id]) && !checked;
-          return <fieldset key={group.id}>
-            <legend>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" ref={element => { if (element) element.indeterminate = partial; }} checked={checked}
-                  onChange={event => setLayers(group.entries.map(entry => entry.id), event.target.checked)} />
-                {group.title}
-              </label>
-            </legend>
-            <div className="map-layer-entries ml-1 grid gap-1">
-              {group.entries.map(({ id, label }) => <label key={id} className="map-layer-entry text-xs text-mandate-text">
-                <input type="checkbox" checked={layers[id]} onChange={event => onChange({ ...layers, [id]: event.target.checked })} />
-                <span className="map-layer-symbol" aria-hidden="true"><MapLayerSymbol layer={id} group={group.id} /></span>
-                <span>{label}</span>
-              </label>)}
+          <button
+            type="button"
+            role="tab"
+            id={menuId + '-tab-elements'}
+            aria-selected={tab === 'elements'}
+            aria-controls={menuId + '-panel'}
+            className={`layers-tab${tab === 'elements' ? ' selected' : ''}`}
+            onClick={() => setTab('elements')}
+          >
+            Elementos
+          </button>
+        </div>
+
+        <div className="layers-search-wrap">
+          <Search className="layers-search-icon size-3.5" aria-hidden="true" />
+          <input
+            type="search"
+            className="layers-search"
+            placeholder="Buscar capas o categorías..."
+            aria-label="Buscar capas"
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === 'Escape') {
+                event.stopPropagation();
+                if (query) setQuery('');
+                else onToggle();
+              }
+            }}
+          />
+          {query && <button type="button" className="layers-search-clear" aria-label="Limpiar búsqueda" onClick={() => setQuery('')}>
+            <X className="size-3.5" aria-hidden="true" />
+          </button>}
+        </div>
+
+        {hasQuery ? (
+          <div id={menuId + '-panel'} role="tabpanel"
+            aria-labelledby={tab === 'thematic' ? menuId + '-tab-thematic' : menuId + '-tab-elements'}
+            className="layers-body layers-body-search">
+            <section className="layers-options layers-search-results atlas-scroll" aria-label="Resultados de búsqueda">
+              <div className="layers-options-header">
+                <h3>Resultados ({tab === 'thematic' ? thematicResults.length : elementResults.length})</h3>
+              </div>
+              {tab === 'thematic' ? (
+                thematicResults.length > 0 ? (
+                  <div className="layers-list">
+                    {thematicResults.map(({ entry, category }) => (
+                      <label key={entry.id} className="layer-option layer-result-option">
+                        <input
+                          type="radio"
+                          name={menuId + '-thematic-search'}
+                          checked={entry.thematicId ? thematic === entry.thematicId : !thematic}
+                          onChange={() => onThematic?.(entry.thematicId)}
+                        />
+                        <span className="layer-option-label">{entry.label}</span>
+                        <span className="layer-result-category">{category.title}</span>
+                      </label>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="layers-empty">Sin capas coincidentes en Mapas temáticos.</p>
+                )
+              ) : (
+                elementResults.length > 0 ? (
+                  <div className="layers-list">
+                    {elementResults.map(({ entry, category }) => (
+                      <label key={entry.id} className="layer-option layer-option-element layer-result-option">
+                        <input
+                          type="checkbox"
+                          checked={layers[entry.id]}
+                          onChange={event => onChange({ ...layers, [entry.id]: event.target.checked })}
+                        />
+                        <span className="map-layer-symbol" aria-hidden="true">
+                          <MapLayerSymbol layer={entry.id} group={entry.groupId} />
+                        </span>
+                        <span className="layer-option-label">{entry.label}</span>
+                        <span className="layer-result-category">{category.title}</span>
+                      </label>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="layers-empty">Sin capas coincidentes en Elementos.</p>
+                )
+              )}
+            </section>
+          </div>
+        ) : (
+          <div className="layers-body">
+            <nav className="layers-categories atlas-scroll" aria-label="Categorías de capas">
+              {categories.map(category => {
+                const Icon = CATEGORY_ICONS[category.id];
+                const selected = activeCategory?.id === category.id;
+                const active = isCategoryActive(tab, category.id, { thematic, layers, context });
+                return (
+                  <button
+                    key={category.id}
+                    type="button"
+                    className={`layers-category${selected ? ' selected' : ''}`}
+                    aria-current={selected ? 'true' : undefined}
+                    onClick={() => selectCategory(tab, category.id)}
+                  >
+                    <Icon className="category-icon size-4 shrink-0" aria-hidden="true" />
+                    <span className="layers-category-label">{category.title}</span>
+                    {active && <span className="category-active" aria-hidden="true" />}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <section
+              id={menuId + '-panel'}
+              role="tabpanel"
+              aria-labelledby={tab === 'thematic' ? menuId + '-tab-thematic' : menuId + '-tab-elements'}
+              className="layers-options atlas-scroll"
+            >
+              {activeCategory && tab === 'thematic' && <>
+                <div className="layers-options-header">
+                  <h3>{activeCategory.title}</h3>
+                </div>
+                <div className="layers-list">
+                  {thematicEntries.map(entry => (
+                    <label key={entry.id} className="layer-option">
+                      <input
+                        type="radio"
+                        name={menuId + '-thematic'}
+                        checked={entry.thematicId ? thematic === entry.thematicId : !thematic}
+                        onChange={() => onThematic?.(entry.thematicId)}
+                      />
+                      <span className="layer-option-label">{entry.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </>}
+
+              {activeCategory && tab === 'elements' && <>
+                <div className="layers-options-header">
+                  <h3>{activeCategory.title}</h3>
+                  {categoryElementIds.length > 1 && (
+                    <button
+                      type="button"
+                      className="layers-group-toggle"
+                      onClick={() => onChange(setElementLayers(layers, categoryElementIds, !allInCategory))}
+                    >
+                      {allInCategory ? 'Desactivar grupo' : 'Activar grupo'}
+                    </button>
+                  )}
+                </div>
+
+                {elementGroups.length === 1 ? (
+                  <div className="layers-list">
+                    {elementGroups[0].entries.map(entry => (
+                      <label key={entry.id} className="layer-option layer-option-element">
+                        <input
+                          type="checkbox"
+                          checked={layers[entry.id]}
+                          onChange={event => onChange({ ...layers, [entry.id]: event.target.checked })}
+                        />
+                        <span className="map-layer-symbol" aria-hidden="true">
+                          <MapLayerSymbol layer={entry.id} group={entry.groupId} />
+                        </span>
+                        <span className="layer-option-label">{entry.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="layers-subgroups">
+                    {elementGroups.map(group => {
+                      const ids = group.entries.map(entry => entry.id);
+                      const checked = ids.every(id => layers[id]);
+                      const partial = ids.some(id => layers[id]) && !checked;
+                      return (
+                        <fieldset key={group.groupId} className="layers-subgroup">
+                          <legend>
+                            <label className="layers-subgroup-toggle">
+                              <input
+                                type="checkbox"
+                                ref={element => { if (element) element.indeterminate = partial; }}
+                                checked={checked}
+                                onChange={event => onChange(setElementLayers(layers, ids, event.target.checked))}
+                              />
+                              <span>{group.title}</span>
+                            </label>
+                          </legend>
+                          <div className="layers-list">
+                            {group.entries.map(entry => (
+                              <label key={entry.id} className="layer-option layer-option-element">
+                                <input
+                                  type="checkbox"
+                                  checked={layers[entry.id]}
+                                  onChange={event => onChange({ ...layers, [entry.id]: event.target.checked })}
+                                />
+                                <span className="map-layer-symbol" aria-hidden="true">
+                                  <MapLayerSymbol layer={entry.id} group={entry.groupId} />
+                                </span>
+                                <span className="layer-option-label">{entry.label}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </fieldset>
+                      );
+                    })}
+                  </div>
+                )}
+              </>}
+            </section>
+          </div>
+        )}
+
+        <footer className="layers-footer">
+          {tab === 'thematic' ? <>
+            <span className="layers-footer-status">
+              {activeThematicDefinition ? `Activo: ${activeThematicDefinition.title}` : 'Selección exclusiva'}
+            </span>
+            <button
+              type="button"
+              className="layers-action"
+              disabled={!thematic}
+              onClick={() => onThematic?.(undefined)}
+            >
+              Volver al político
+            </button>
+          </> : <>
+            <span className="layers-footer-status">
+              {activeElementCount} de {visibleElementIds.length} activos
+            </span>
+            <div className="layers-footer-actions">
+              <button
+                type="button"
+                className="layers-action"
+                onClick={() => onChange(setElementLayers(layers, visibleElementIds, activeElementCount === 0))}
+              >
+                {activeElementCount > 0 ? 'Ocultar todo' : 'Mostrar todo'}
+              </button>
+              <button
+                type="button"
+                className="layers-action"
+                disabled={isDefaultElements}
+                onClick={() => onChange(resetDefaultElementLayers())}
+              >
+                Restablecer
+              </button>
             </div>
-          </fieldset>;
-        })}
-      </section>
-    </div>}
+          </>}
+        </footer>
+      </div>
+    </section>}
   </>;
 }
 
@@ -118,13 +441,15 @@ const themeNumber = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 })
 
 export function MapThemeLegend({ theme, nation }: { theme: ThematicMapView; nation: string }) {
   const { definition, date, nationalValue } = theme;
-  const period = theme.opening ? 'Apertura' : date ? 'Cierre · ' + formatCalendarDateShort(date) : 'Sin cierre';
+  const period = theme.live && date
+    ? 'Actual · ' + formatCalendarDateShort(date)
+    : theme.opening ? 'Apertura' : date ? 'Cierre · ' + formatCalendarDateShort(date) : 'Sin cierre';
   return <aside className="map-theme-legend" aria-label="Leyenda del mapa temático" data-map-ui="true">
     <h2>{definition.title}</h2>
     <div className="map-theme-summary">
       <span>{nation} · {period}</span>
       {nationalValue !== undefined && <Explain title={'Valor nacional · ' + definition.title} content={<span className="tooltip-copy">
-        {definition.explanation} Dato nacional del mismo periodo que el mapa.
+        {definition.explanation} {theme.live ? 'Valor nacional vigente en la simulación.' : 'Dato nacional del mismo periodo que el mapa.'}
       </span>}><strong className="font-mono-num">{themeNumber.format(nationalValue)}</strong></Explain>}
     </div>
     <p>{definition.unit}</p>

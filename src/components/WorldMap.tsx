@@ -697,7 +697,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
       const controllerId = getRegionControllerId(item.meta, regionControllers, nations);
       const isPlayerRegion = controllerId === playerNationId;
       const sovereign = nations[controllerId];
-      const fill = theme?.regions[item.meta.id]?.color ?? sovereign?.color ?? '#1c2b3a';
+      const fill = theme?.regions[item.meta.id]?.color ?? theme?.nations?.[controllerId]?.color ?? sovereign?.color ?? '#1c2b3a';
 
       ctx.globalAlpha = isPlayerRegion ? 0.94 : 0.87;
       ctx.fillStyle = fill;
@@ -726,7 +726,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
         for (const item of group.items) {
           const controller = getRegionControllerId(item.meta, regionControllers, nations);
           if (item.path2D && controller !== parentController) {
-            ctx.fillStyle = theme?.regions[regionId]?.color ?? nations[controller]?.color ?? '#1c2b3a';
+            ctx.fillStyle = theme?.regions[regionId]?.color ?? theme?.nations?.[controller]?.color ?? nations[controller]?.color ?? '#1c2b3a';
             ctx.fill(item.path2D);
           }
         }
@@ -1226,11 +1226,25 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
           {regionLevel && hoveredController && hoveredController.id !== hoveredNation.id && (
             <p className="mt-1 truncate text-[11px] text-mandate-muted">Control territorial · {hoveredController.name}</p>
           )}
-          {theme && theme.regions[hoveredItem.meta.id] && <div className="mt-1 text-[11px] text-mandate-text">
-            <strong>{theme.definition.title} · {theme.regions[hoveredItem.meta.id].value === undefined ? 'Sin datos'
-              : theme.regions[hoveredItem.meta.id].value!.toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' ' + theme.definition.unit}</strong>
-            <p className="text-mandate-muted">{theme.definition.explanation}</p>
-          </div>}
+          {theme && (() => {
+            const regionalReading = theme.regions[hoveredItem.meta.id];
+            const nationalReading = !regionalReading && hoveredControllerId ? theme.nations?.[hoveredControllerId] : undefined;
+            const reading = regionalReading ?? nationalReading;
+            if (!reading) return null;
+            const scopeNote = nationalReading && regionLevel && hoveredController
+              ? ` (dato nacional · ${hoveredController.name})`
+              : '';
+            return (
+              <div className="mt-1 text-[11px] text-mandate-text">
+                <strong>
+                  {theme.definition.title}{scopeNote} · {reading.value === undefined
+                    ? 'Sin datos'
+                    : reading.value.toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' ' + theme.definition.unit}
+                </strong>
+                <p className="text-mandate-muted">{theme.definition.explanation}</p>
+              </div>
+            );
+          })()}
           <div className="mt-1 flex items-center justify-between gap-1.5 text-[11px] text-mandate-muted">
             <span className="truncate">
               {hoveredNation.region} · {hoveredNation.bloc}

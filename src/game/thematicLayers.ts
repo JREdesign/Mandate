@@ -1,30 +1,91 @@
 import { interiorCut } from './interior/model';
 import { interiorRegions, recordedRate } from './interior/security';
 import { justiceCut, prisonOccupancy } from './justice/model';
+import type { MinistryId } from './ministries';
 import { regionControllersFor, type LoadedWorldAtlas } from './regions';
+import type { MapLayerCategoryId } from './resources/mapLayers';
+import type { TerritorialService } from './territory/orders';
 import type { GameState } from './types';
 
 type ThemeBand = { until: number; color: string };
+export type ThematicScope = 'regional' | 'world';
+
 export interface ThematicDefinition {
   id: string;
   title: string;
+  categoryId: MapLayerCategoryId;
+  ministryId?: MinistryId;
+  source: string;
+  scope: ThematicScope;
+  territorialService?: TerritorialService;
+  live?: boolean;
   unit: string;
   explanation: string;
   bands: readonly ThemeBand[];
+  available?(state: GameState): boolean;
   date(state: GameState): string | undefined;
   nationalValue(state: GameState): number | undefined;
   opening(state: GameState): boolean;
+  /** Real regional value when the simulation computes territorial breakdown; never fabricated from national values. */
   value(state: GameState, regionId: string): number | undefined;
+  /** National value per country when the indicator covers countries across the world map. */
+  nationValue?(state: GameState, nationId: string): number | undefined;
 }
 
-export const thematicLayerGroups = [{ id: 'seguridad', title: 'Seguridad ciudadana', layers: [
+export interface PlannedThematicDefinition {
+  id: string;
+  title: string;
+  categoryId: MapLayerCategoryId;
+  ministryId?: MinistryId;
+  source: 'pendiente';
+  status: 'pendiente';
+  note: string;
+}
+
+export const PLANNED_THEMATIC_LAYERS = [
+  { id: 'felicidad', title: 'Felicidad', categoryId: 'sociedad', source: 'pendiente', status: 'pendiente',
+    note: 'Indicador social sintético previsto en D-157; pendiente de su motor de simulación.' },
+  { id: 'libertad', title: 'Libertad', categoryId: 'sociedad', source: 'pendiente', status: 'pendiente',
+    note: 'Indicador de derechos y garantías previsto en D-157; pendiente de su motor de simulación.' },
+  { id: 'arraigo-nacional', title: 'Arraigo nacional', categoryId: 'sociedad', source: 'pendiente', status: 'pendiente',
+    note: 'Indicador territorial de cohesión e identidad nacional; pendiente de fuente de datos real.' },
+  { id: 'popularidad', title: 'Popularidad', categoryId: 'sociedad', source: 'pendiente', status: 'pendiente',
+    note: 'Representación territorial de apoyo al Ejecutivo; pendiente de desglose territorial real.' },
+] as const satisfies readonly PlannedThematicDefinition[];
+
+export const thematicLayerGroups = [{ id: 'sociedad', title: 'Sociedad', layers: [
   {
-    id: 'criminalidad', title: 'Criminalidad registrada', unit: 'delitos por 100.000 hab. al año',
+    id: 'estabilidad',
+    title: 'Estabilidad',
+    categoryId: 'sociedad',
+    source: 'nations.stability',
+    scope: 'world',
+    live: true,
+    unit: 'puntos sobre 100',
+    explanation: 'Estabilidad nacional vigente en la simulación (0–100). Muestra datos nacionales por país; preparada para desglose regional real cuando exista.',
+    bands: [
+      { until: 50, color: '#a45156' }, { until: 65, color: '#c7804f' },
+      { until: 80, color: '#a69d58' }, { until: Infinity, color: '#3e817c' },
+    ],
+    available: (s: GameState) => Object.keys(s.nations).length > 0,
+    date: (s: GameState) => s.currentDate,
+    opening: () => false,
+    nationalValue: (s: GameState) => s.nations[s.playerNationId]?.stability,
+    // Prepared for real regional stability in future phases; never attributes national stability to regions.
+    value: () => undefined,
+    nationValue: (s: GameState, nationId: string) => s.nations[nationId]?.stability,
+  },
+] }, { id: 'interior', title: 'Interior', ministryId: 'interior', layers: [
+  {
+    id: 'criminalidad', title: 'Criminalidad registrada', categoryId: 'interior', ministryId: 'interior',
+    source: 'interior.security', scope: 'regional', territorialService: 'interior/publica',
+    unit: 'delitos por 100.000 hab. al año',
     explanation: 'Delitos registrados en el corte, anualizados. La denuncia y la detección influyen en la cifra.',
     bands: [
       { until: 3500, color: '#3e817c' }, { until: 5000, color: '#a69d58' },
       { until: 6500, color: '#c7804f' }, { until: Infinity, color: '#a45156' },
     ],
+    available: (s: GameState) => Boolean(s.interior),
     date: (s: GameState) => interiorCut(s)?.date,
     opening: (s: GameState) => s.interior?.monthly.length === 0,
     nationalValue: (s: GameState) => {
@@ -37,30 +98,40 @@ export const thematicLayerGroups = [{ id: 'seguridad', title: 'Seguridad ciudada
     },
   },
   {
-    id: 'cobertura-policial', title: 'Cobertura policial efectiva', unit: 'puntos sobre 100',
+    id: 'cobertura-policial', title: 'Cobertura policial efectiva', categoryId: 'interior', ministryId: 'interior',
+    source: 'interior.security', scope: 'regional', territorialService: 'interior/publica',
+    unit: 'puntos sobre 100',
     explanation: 'Capacidad efectiva de patrullaje y vigilancia en relación con la población, la dotación, el equipamiento y las instalaciones.',
     bands: [
       { until: 45, color: '#a45156' }, { until: 65, color: '#c7804f' },
       { until: 80, color: '#a69d58' }, { until: Infinity, color: '#3e817c' },
     ],
+    available: (s: GameState) => Boolean(s.interior),
     date: (s: GameState) => interiorCut(s)?.date,
     opening: (s: GameState) => s.interior?.monthly.length === 0,
     nationalValue: (s: GameState) => interiorCut(s)?.security.coverage,
     value: (s: GameState, id: string) => interiorRegions(s)[id]?.coverage,
   },
-] }, { id: 'justicia', title: 'Justicia', layers: [
-  { id: 'eficacia-judicial', title: 'Eficacia judicial', unit: 'puntos sobre 100',
+] }, { id: 'justicia', title: 'Justicia', ministryId: 'justicia', layers: [
+  { id: 'eficacia-judicial', title: 'Eficacia judicial', categoryId: 'justicia', ministryId: 'justicia',
+    source: 'justice', scope: 'regional', territorialService: 'justicia/tribunales',
+    unit: 'puntos sobre 100',
     explanation: 'Índice de resolución, acceso y garantías. El tiempo de espera reduce el resultado cuando se acumula carga.',
     bands: [{ until: 50, color: '#a45156' }, { until: 65, color: '#c7804f' }, { until: 80, color: '#a69d58' }, { until: Infinity, color: '#3e817c' }],
+    available: (s: GameState) => Boolean(s.justice),
     date: (s: GameState) => justiceCut(s)?.date, opening: (s: GameState) => s.justice?.monthly.length === 0,
     nationalValue: (s: GameState) => justiceCut(s)?.efficacy, value: (s: GameState, id: string) => s.justice?.regions[id]?.efficacy },
-  { id: 'ocupacion-penitenciaria', title: 'Ocupación penitenciaria', unit: '% de las plazas físicas',
+  { id: 'ocupacion-penitenciaria', title: 'Ocupación penitenciaria', categoryId: 'justicia', ministryId: 'justicia',
+    source: 'justice', scope: 'regional', territorialService: 'justicia/prisiones',
+    unit: '% de las plazas físicas',
     explanation: 'Población reclusa dividida por las plazas físicas del mismo territorio. Desde el 100 % el mapa señala saturación de plazas.',
     bands: [{ until: 80, color: '#3e817c' }, { until: 100, color: '#a69d58' }, { until: 120, color: '#c7804f' }, { until: Infinity, color: '#a45156' }],
+    available: (s: GameState) => Boolean(s.justice),
     date: (s: GameState) => justiceCut(s)?.date, opening: (s: GameState) => s.justice?.monthly.length === 0,
     nationalValue: (s: GameState) => { const cut = justiceCut(s); return cut && prisonOccupancy(cut); },
     value: (s: GameState, id: string) => { const local = s.justice?.regions[id]; return local && prisonOccupancy(local); } },
-] }] as const satisfies readonly { id: string; title: string; layers: readonly ThematicDefinition[] }[];
+] }] as const satisfies readonly { id: MapLayerCategoryId; title: string; ministryId?: MinistryId; layers: readonly ThematicDefinition[] }[];
+
 export type ThematicLayerId = typeof thematicLayerGroups[number]['layers'][number]['id'];
 export const NO_THEME_DATA = '#59616e';
 
@@ -68,13 +139,23 @@ export interface ThematicMapView {
   definition: ThematicDefinition;
   date?: string;
   opening?: boolean;
+  live?: boolean;
   nationalValue?: number;
   regions: Record<string, { value?: number; color: string }>;
+  nations?: Record<string, { value?: number; color: string }>;
+}
+
+export function thematicDefinitionById(id?: string): ThematicDefinition | undefined {
+  if (!id) return undefined;
+  return thematicLayerGroups.flatMap<ThematicDefinition>(group => group.layers).find(layer => layer.id === id);
 }
 
 export function thematicView(state: GameState, atlas: LoadedWorldAtlas, id: ThematicLayerId): ThematicMapView | undefined {
-  const definition = thematicLayerGroups.flatMap<ThematicDefinition>(group => group.layers).find(layer => layer.id === id);
-  if (!definition) return;
+  const definition = thematicDefinitionById(id);
+  if (!definition || (definition.available && !definition.available(state))) return;
+  const bandColor = (value?: number) =>
+    value === undefined ? NO_THEME_DATA : definition.bands.find(band => value < band.until)?.color ?? NO_THEME_DATA;
+
   const regions: ThematicMapView['regions'] = {};
   for (const region of atlas.regions) {
     const controllers = regionControllersFor(region, atlas, state);
@@ -82,9 +163,31 @@ export function thematicView(state: GameState, atlas: LoadedWorldAtlas, id: Them
     // Theme data are attached to a statistical region, never copied to its provinces.
     const amount = definition.value(state, region.id);
     const value = amount !== undefined && Number.isFinite(amount) ? amount : undefined;
-    const color = value === undefined ? NO_THEME_DATA : definition.bands.find(band => value < band.until)?.color ?? NO_THEME_DATA;
-    regions[region.id] = { value, color };
+    if (definition.scope === 'world') {
+      // Only attach regional readings when real territorial data exist; never copy national values onto regions.
+      if (value !== undefined) regions[region.id] = { value, color: bandColor(value) };
+      continue;
+    }
+    regions[region.id] = { value, color: bandColor(value) };
   }
-  return { definition, date: definition.date(state), opening: definition.opening(state),
-    nationalValue: definition.nationalValue(state), regions };
+
+  let nations: ThematicMapView['nations'];
+  if (definition.nationValue) {
+    nations = {};
+    for (const nationId of Object.keys(state.nations)) {
+      const amount = definition.nationValue(state, nationId);
+      const value = amount !== undefined && Number.isFinite(amount) ? amount : undefined;
+      nations[nationId] = { value, color: bandColor(value) };
+    }
+  }
+
+  return {
+    definition,
+    date: definition.date(state),
+    opening: definition.opening(state),
+    live: definition.live,
+    nationalValue: definition.nationalValue(state),
+    regions,
+    nations,
+  };
 }

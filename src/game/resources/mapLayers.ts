@@ -1,31 +1,51 @@
+import type { MinistryId } from '../ministries';
 import { MAX_MAP_ZOOM } from '../regions';
 import { mapMarkerBuckets } from '../mapMarkerGroups';
 import { physicalEntity } from './queries';
 import type { Facility, PhysicalTarget, ResourceProfile } from './types';
 
+export type MapLayerCategoryId =
+  | 'general'
+  | 'sociedad'
+  | 'economia'
+  | 'interior'
+  | 'justicia'
+  | 'transporte'
+  | 'energia-y-recursos'
+  | 'patrimonio';
+
 export const MAP_LAYER_GROUPS = [
-  { id: 'territory', title: 'Política y territorio', kind: 'territorial', entries: [
+  { id: 'territory', title: 'Política y territorio', kind: 'territorial', categoryId: 'general', source: 'atlas', entries: [
     { id: 'borders', label: 'Divisiones territoriales' }, { id: 'capitals', label: 'Capitales' }, { id: 'cities', label: 'Ciudades' },
   ] },
-  { id: 'business', title: 'Empresas', kind: 'business', entries: [{ id: 'companies', label: 'Empresas destacadas' }] },
-  { id: 'personal', title: 'Patrimonio', kind: 'personal', entries: [{ id: 'properties', label: 'Propiedades personales' }] },
-  { id: 'energy', title: 'Generación eléctrica', kind: 'physical', entries: [
+  { id: 'business', title: 'Empresas', kind: 'business', categoryId: 'economia', ministryId: 'economia', source: 'enterprises', entries: [{ id: 'companies', label: 'Empresas destacadas' }] },
+  { id: 'personal', title: 'Patrimonio personal', kind: 'personal', categoryId: 'patrimonio', source: 'personalFinances.properties', entries: [{ id: 'properties', label: 'Propiedades personales' }] },
+  { id: 'energy', title: 'Generación eléctrica', kind: 'physical', categoryId: 'energia-y-recursos', ministryId: 'industria', source: 'territorialEconomy.resources', entries: [
     { id: 'nuclear', label: 'Centrales nucleares' }, { id: 'thermal', label: 'Centrales térmicas' }, { id: 'wind', label: 'Parques eólicos' },
     { id: 'solar', label: 'Parques solares' }, { id: 'hydro', label: 'Hidroeléctricas' }, { id: 'otherPower', label: 'Otras centrales' },
   ] },
-  { id: 'industry', title: 'Gran industria', kind: 'physical', entries: [
+  { id: 'industry', title: 'Gran industria', kind: 'physical', categoryId: 'energia-y-recursos', ministryId: 'industria', source: 'territorialEconomy.resources', entries: [
     { id: 'mines', label: 'Minas' }, { id: 'refineries', label: 'Refinerías' },
     { id: 'quarries', label: 'Canteras y salinas' }, { id: 'wells', label: 'Pozos de petróleo y gas' },
   ] },
-  { id: 'resources', title: 'Recursos naturales', kind: 'physical', entries: [
+  { id: 'resources', title: 'Recursos naturales', kind: 'physical', categoryId: 'energia-y-recursos', ministryId: 'industria', source: 'territorialEconomy.resources', entries: [
     { id: 'deposits', label: 'Yacimientos sin explotación' },
   ] },
-  { id: 'transport', title: 'Transporte y obras', kind: 'physical', entries: [
+  { id: 'transport', title: 'Transporte y obras', kind: 'physical', categoryId: 'transporte', ministryId: 'transporte', source: 'construction.transport', entries: [
     { id: 'autovia', label: 'Autovías' }, { id: 'alta-velocidad', label: 'Alta velocidad' },
     { id: 'puerto', label: 'Puertos' }, { id: 'aeropuerto', label: 'Aeropuertos' }, { id: 'works', label: 'Obras en curso' },
   ] },
-] as const;
+] as const satisfies readonly {
+  id: string;
+  title: string;
+  kind: 'territorial' | 'business' | 'personal' | 'physical';
+  categoryId: MapLayerCategoryId;
+  ministryId?: MinistryId;
+  source: string;
+  entries: readonly { id: string; label: string }[];
+}[];
 export type MapLayer = typeof MAP_LAYER_GROUPS[number]['entries'][number]['id'];
+export type MapLayerGroupId = typeof MAP_LAYER_GROUPS[number]['id'];
 export type MapLayers = Record<MapLayer, boolean>;
 export const DEFAULT_MAP_LAYERS = Object.fromEntries(MAP_LAYER_GROUPS.flatMap(group => group.entries.map(entry =>
   [entry.id, entry.id !== 'properties']))) as MapLayers;

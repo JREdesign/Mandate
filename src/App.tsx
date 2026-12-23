@@ -76,6 +76,7 @@ import type { RouteEditor } from './components/routeEditing';
 import { updateInitiative } from './game/initiatives';
 import type { Initiative } from './game/initiativeTypes';
 import { DEFAULT_MAP_LAYERS, physicalMapLocation } from './game/resources/mapLayers';
+import { thematicTerritorialService } from './game/mapLayers';
 import { thematicView, type ThematicLayerId } from './game/thematicLayers';
 import { MapThemeLegend } from './components/PhysicalMapLayers';
 import { resolveResourceProfile } from './game/resources/model';
@@ -160,7 +161,7 @@ export default function App() {
   const [mapLayers, setMapLayers] = useState(DEFAULT_MAP_LAYERS);
   const [thematicId, setThematicId] = useState<ThematicLayerId>();
   const thematic = useMemo(() => atlas && thematicId && gameState.phase === 'playing' ? thematicView(gameState, atlas, thematicId) : undefined,
-    [atlas, thematicId, gameState.phase, gameState.playerNationId, gameState.regionControllers, gameState.nations, gameState.interior, gameState.justice]);
+    [atlas, thematicId, gameState.phase, gameState.currentDate, gameState.playerNationId, gameState.regionControllers, gameState.nations, gameState.interior, gameState.justice]);
   const showRegionBorders = mapLayers.borders;
   const resourceState = gameState.territorialEconomy?.resources;
   const resourceProfile = resourceState && resolveResourceProfile(resourceState);
@@ -254,8 +255,7 @@ export default function App() {
   const player = gameState.nations[LOCKED_PLAYABLE_NATION_ID] ?? gameState.nations[gameState.playerNationId];
   const selectedTerritory = selectedRegionId ? atlas?.regionsById[selectedRegionId] : undefined;
   const mapServiceRegionId = selectedTerritory?.parentRegionId ?? selectedTerritory?.id;
-  const mapService = thematicId === 'eficacia-judicial' ? 'justicia/tribunales' : thematicId === 'ocupacion-penitenciaria'
-    ? 'justicia/prisiones' : thematicId ? 'interior/publica' : undefined;
+  const mapService = thematicTerritorialService(thematicId);
   const mapSelection = selectedTerritory && !selectedCityId
     ? resolveMapTerritory(selectedTerritory, mapZoom, gameState.regionControllers, gameState.nations) : undefined;
   const selectedCountry = mapSelection?.kind === 'nation' ? gameState.nations[mapSelection.id] : undefined;
@@ -1389,13 +1389,14 @@ export default function App() {
               onOpenProfile={handleMeet}
             />}
             <MinistryDock
+              state={gameState}
               activeMenu={activeMenu}
               openWindow={openWindow}
               onSelectMenu={handleSelectMenu}
               onSelectWindow={handleSelectWindow}
               mapLayers={mapLayers}
               thematic={thematicId}
-              onThematic={gameState.interior || gameState.justice ? setThematicId : undefined}
+              onThematic={setThematicId}
               hasPhysicalLayers={!!resourceProfile}
               onChangeMapLayers={setMapLayers}
             />

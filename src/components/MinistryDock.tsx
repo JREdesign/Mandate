@@ -46,10 +46,12 @@ import { GAME_MENUS, type GameMenuId, type GameWindowTarget } from '../game/navi
 import type { MapLayers } from '../game/resources/mapLayers';
 import { MapLayerSelector } from './PhysicalMapLayers';
 import type { ThematicLayerId } from '../game/thematicLayers';
+import type { GameState } from '../game/types';
 
 export type DockMenuId = GameMenuId | 'capas';
 
 interface MinistryDockProps {
+  state: GameState;
   activeMenu: DockMenuId | null;
   openWindow: GameWindowTarget | null;
   onSelectMenu: (menu: DockMenuId | null) => void;
@@ -143,7 +145,7 @@ export function renderGameSectionIcon(target: GameWindowTarget, className = 'siz
   return <Icon className={className} aria-hidden="true" />;
 }
 
-export function MinistryDock({ activeMenu, openWindow, onSelectMenu, onSelectWindow, mapLayers, hasPhysicalLayers, onChangeMapLayers, thematic, onThematic }: MinistryDockProps) {
+export function MinistryDock({ state, activeMenu, openWindow, onSelectMenu, onSelectWindow, mapLayers, hasPhysicalLayers, onChangeMapLayers, thematic, onThematic }: MinistryDockProps) {
   const dockId = useId();
 
   return (
@@ -202,7 +204,7 @@ export function MinistryDock({ activeMenu, openWindow, onSelectMenu, onSelectWin
           </Fragment>
         );
       })}
-      <MapLayerSelector layers={mapLayers} hasPhysicalLayers={hasPhysicalLayers} expanded={activeMenu === 'capas'}
+      <MapLayerSelector state={state} layers={mapLayers} hasPhysicalLayers={hasPhysicalLayers} expanded={activeMenu === 'capas'}
         onToggle={() => onSelectMenu(activeMenu === 'capas' ? null : 'capas')} onChange={onChangeMapLayers} thematic={thematic} onThematic={onThematic} />
     </nav>
   );
