@@ -2,6 +2,9 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { prepareFlags } from './scripts/prepare-flags';
+
+prepareFlags();
 
 export default defineConfig(({ command, isPreview, mode }) => ({
   plugins: [react(), tailwindcss()],

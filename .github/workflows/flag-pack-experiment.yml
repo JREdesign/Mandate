@@ -1,41 +1,66 @@
-name: Prueba de empaquetado de banderas
+name: Validar empaquetado de banderas
 on:
   push:
     branches: [experimento/empaquetado-banderas]
 permissions:
-  contents: read
+  contents: write
 jobs:
-  verify:
+  package:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - name: Comprimir y verificar sin modificar originales
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Crear paquetes reproducibles y manifiesto
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import zipfile, hashlib
+          import zipfile, hashlib, json
           root = Path('public/flags')
-          output = Path('tmp/flag-pack-test')
-          output.mkdir(parents=True, exist_ok=True)
-          originals = sorted(p for p in root.rglob('*') if p.is_file())
-          assert len(originals) == 3172, len(originals)
-          verified = 0
-          for folder in sorted(p for p in root.iterdir() if p.is_dir()):
-              files = sorted(p for p in folder.rglob('*') if p.is_file())
-              archive = output / (folder.name + '.zip')
-              with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-                  for p in files:
-                      z.write(p, p.relative_to(root).as_posix())
-              with zipfile.ZipFile(archive) as z:
-                  assert z.testzip() is None
-                  assert set(z.namelist()) == {p.relative_to(root).as_posix() for p in files}
-                  for p in files:
-                      assert hashlib.sha256(z.read(p.relative_to(root).as_posix())).digest() == hashlib.sha256(p.read_bytes()).digest()
-                      verified += 1
-              print(folder.name, len(files), archive.stat().st_size)
-          assert verified == len(originals)
-          print('Verified:', verified)
-          print('Original bytes:', sum(p.stat().st_size for p in originals))
-          print('ZIP bytes:', sum(p.stat().st_size for p in output.glob('*.zip')))
+          out = Path('assets/flags')
+          out.mkdir(parents=True, exist_ok=True)
+          manifest = {}
+          for folder in sorted(root.iterdir()):
+              assert folder.is_dir()
+              with zipfile.ZipFile(out / (folder.name + '.zip'), 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+                  for p in sorted(folder.rglob('*.svg')):
+                      name = p.relative_to(root).as_posix()
+                      data = p.read_bytes()
+                      manifest[name] = hashlib.sha256(data).hexdigest()
+                      info = zipfile.ZipInfo(name, (1980,1,1,0,0,0))
+                      info.compress_type = zipfile.ZIP_DEFLATED
+                      z.writestr(info, data, compresslevel=9)
+          assert len(manifest) == 3172
+          (out / 'manifest.json').write_text(json.dumps(manifest, indent=2, sort_keys=True)+'\n')
           PY
+          git rm -r public/flags
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Validar tipos y compilación pública desde cero
+        run: |
+          npm run lint
+          npm run build
+      - name: Verificar archivos generados y distribución
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, hashlib
+          manifest = json.loads(Path('assets/flags/manifest.json').read_text())
+          for root in [Path('public/flags'), Path('dist/flags')]:
+              actual = {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*.svg')}
+              assert actual == manifest, root
+          print('3172 original flags verified in public and dist')
+          PY
+          npm run build:internal
+      - name: Pruebas del motor
+        run: find src/game -name '*.test.ts' -print0 | xargs -0 node --import tsx --test
+      - name: Publicar únicamente en rama experimental
+        run: |
+          git add assets/flags
+          git diff --cached --stat | tail -n 10
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Empaqueta las 3172 banderas originales sin pérdida"
+          git push origin HEAD:refs/heads/experimento/empaquetado-banderas

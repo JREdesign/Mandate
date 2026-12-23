@@ -1,0 +1,3 @@
+# Biblioteca de banderas empaquetada (prueba experimental)
+
+Los cinco ZIP de `assets/flags/` conservan las rutas y bytes de los SVG originales. El manifiesto SHA-256 verifica cada entrada. Vite ejecuta `scripts/prepare-flags.ts` antes de servir o compilar; genera `public/flags/` (ignorado por Git). No cambia el motor, las rutas HTTP, los identificadores ni las partidas. No hay descompresión en el navegador. Los recursos generados no son la fuente de edición. Para modificar la biblioteca se deben actualizar los paquetes y el manifiesto conjuntamente; no editar solo los SVG generados. La prueba inicial verificó 3172 originales. La integración y la importación en AI Studio quedan pendientes de validación.

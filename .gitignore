@@ -38,3 +38,6 @@ savegames/
 playwright-report/
 test-results/
 .codex/
+
+# Generated from assets/flags archives by Vite
+/public/flags/
