@@ -151,3 +151,14 @@ D-194: preferir costes reales, saturación y recuperación gradual de eficacia f
 ## Bienestar personal sin tareas de rutina
 
 La personalidad modifica consecuencias, no elimina decisiones. Comprar y disfrutar bienes puede mejorar las condiciones de vida sin garantizar la supervivencia. Prefiere costes de tiempo real simulado, saturación compartida y recuperación antes que prohibiciones arbitrarias. Salud, estrés y desglose de factores deben consultar el mismo estado del personaje, y la interfaz debe mantener la posición elegida al navegar entre secciones. [Etapa 1B](bienestar-personal.md).
+
+## Conocimiento nacional, capas del mapa y futura armonización visual
+
+D-201 a D-203 fijan el criterio permanente para presentar la situación del país en **Estado de la nación**:
+
+- **Integración obligatoria en sistemas futuros:** cada nuevo sistema o ministerio que se incorpore a Mandate deberá evaluar qué resultados nacionales o territoriales relevantes conviene integrar en **Estado de la nación** (como materia nueva en `NATION_STATE_SUBJECTS` o dentro de una materia existente) y qué magnitudes territoriales deben añadirse al registro común de **Capas del mapa**, reutilizando siempre la fuente de verdad del motor.
+- **Separación entre conocimiento y gestión:** **Estado de la nación** sirve para comprender cómo está el país y enlazar con el ministerio, la región o la capa del mapa adecuados; las decisiones legislativas, presupuestarias, constructivas o administrativas se mantienen en sus ministerios y ventanas propias.
+- **Tres niveles de consulta:** comprender de un vistazo (cifra principal y visualización directa), explorar mediante relaciones y comparaciones (composición, evolución real, desglose territorial) e investigar bajo demanda en el detalle secundario (tablas y cifras exactas con trazabilidad).
+- **Rigor de datos:** nunca se inventan históricos previos a la campaña, pirámides demográficas inexistentes ni indicadores pendientes sin motor real, ni se revela información reservada como la corrupción real oculta.
+- **Armonización visual futura:** el lenguaje visual panorámico implantado en **Estado de la nación** establece una referencia de diseño de videojuego de estrategia; su extensión gradual al resto de ventanas de Mandate queda prevista como una línea de trabajo independiente y posterior.
+

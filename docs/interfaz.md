@@ -251,12 +251,26 @@ En Propuestas, los desplegables de **Elegir elemento** y **Modificar elemento** 
 
 <a name="seccion-indicadores-y-graficos"></a>
 <a name="seccion-indicadores-y-graficos-indicadores-y-gráficos"></a>
-# Indicadores y gráficos
+# Estado de la nación, indicadores y gráficos
 
-El menú **Indicadores** permite ver qué ha cambiado, desde cuándo y a quién afecta. La primera lectura combina tarjetas, líneas y barras. El detalle se consulta en los desplegables y en las fichas enlazadas. Las fuentes son las mismas que utilizan los ministerios. La pantalla no genera proyecciones ni observaciones de demostración. [Decisión D-112](decisiones.md) · [Interfaz](interfaz.md)
+El antiguo menú **Indicadores** de 14 ventanas independientes queda sustituido por una única ventana panorámica **Estado de la nación** ([D-201](decisiones.md#d-201) a [D-203](decisiones.md#d-203)), accesible en un solo clic desde el dock inferior. La ventana nacional de **Obras públicas** se traslada al menú **Territorio** (conservando el panel existente y un resumen con acceso directo desde *Estado de la nación*).
+
+### Organización y niveles de consulta
+
+**Estado de la nación** usa pestañas superiores sobre un registro extensible (`NATION_STATE_SUBJECTS`) con siete materias iniciales:
+
+1. **Visión general:** lectura panorámica inmediata (economía, finanzas públicas, empleo, población, sociedad, seguridad y justicia, y resumen con acceso a obras públicas).
+2. **Economía:** PIB nominal/real, crecimiento, inflación, PIB por habitante, treemap dinámico de estructura productiva por sector, distribución territorial del PIB y vistas integradas de *Comercio exterior*, *Turismo*, *Inversión*, *Empresas* y *Desarrollo*.
+3. **Finanzas públicas:** selector de periodo (*Último mes*, *Este año*, *Último año cerrado*, *Últimos doce meses*), barras comparadas de ingresos y gastos con distinción visual de déficit/superávit, relación explicativa «Por cada 100 USD…», gráfico circular interactivo de gasto por ministerio, evolución real distinguiendo cierres de campaña y referencia heredada 2026, y cuenta detallada desplegable.
+4. **Empleo:** separación explícita entre población activa y población en edad laboral, ocupación sectorial, disponibilidad frente a vacantes por cualificación en escala común y diferencias territoriales.
+5. **Población:** población total, distribución real por grandes grupos de edad disponibles (sin inventar pirámides por sexo), diagrama de flujo demográfico (*Nacimientos* e *Inmigración* → *Crecimiento neto* → *Fallecimientos* y *Emigración*), integración de inmigración y situación administrativa, evolución real y tabla regional.
+6. **Sociedad:** *Popularidad* con desglose causal real, *Estabilidad* con enlace directo al mapa temático, *Corrupción percibida* (sin revelar nunca corrupción real oculta), *Opinión pública e inquietudes ciudadanas* y nota honesta sobre los indicadores sociales pendientes de motor propio.
+7. **Seguridad y justicia:** resultados policiales y funcionamiento judicial diferenciados en bloques separados, ocupación penitenciaria con marcador real del 100 % y soporte de sobreocupación, accesos directos a los mapas temáticos de Interior y Justicia y enlaces a ambas carteras.
+
+Cada materia se estructura en tres niveles progresivos: **comprender** (cifra principal y visualización directa), **explorar** (composición, evolución real y desglose regional/subvistas) e **investigar** (tablas desplegables con cifras exactas y trazabilidad mediante tooltips). El lenguaje visual panorámico sigue `estado-nacion-referencia.html` (cabecera con bandera y fecha, pestañas sobrias, paleta oscura con acentos en oro envejecido, desplazamiento interno y marco estable adaptado a `1920 × 1080` y `1366 × 768`). La armonización visual general del resto de ventanas de Mandate queda reservada como una línea de trabajo posterior independiente.
 
 <a name="seccion-indicadores-y-graficos-lectura-de-las-secciones"></a>
-## Lectura de las secciones
+## Lectura de las secciones y materias integradas
 
 | Sección | Evolución | Consulta del último cierre o dato disponible |
 | --- | --- | --- |

@@ -16,4 +16,10 @@ export default defineConfig(({ command, isPreview, mode }) => ({
       '@': fileURLToPath(new URL('.', import.meta.url)),
     },
   },
+  server: {
+    allowedHosts: true,
+    cors: true,
+    hmr: process.env.DISABLE_HMR !== 'true',
+    ws: process.env.DISABLE_HMR === 'true' ? false : undefined,
+  },
 }));

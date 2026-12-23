@@ -94,6 +94,9 @@ const LawHistoryWindow = lazy(async () => ({ default: (await import('./component
 const ReferenceWindow = lazy(async () => ({
   default: (await import('./components/ReferenceWindow')).ReferenceWindow,
 }));
+const NationStateWindow = lazy(async () => ({
+  default: (await import('./components/NationStateWindow')).NationStateWindow,
+}));
 const PoliticalAudience = lazy(async () => ({
   default: (await import('./components/PoliticalAudience')).PoliticalAudience,
 }));
@@ -1260,7 +1263,24 @@ export default function App() {
               onClose={() => setOpenWindow(null)}
             />
           )}
-          {gameState.phase === 'playing' && openWindow && openWindow.menu !== 'estado' && openWindow.menu !== 'ministerios' && (
+          {gameState.phase === 'playing' && openWindow?.menu === 'indicadores' && (
+            <NationStateWindow
+              key={windowFocusId ?? 'estado-nacion'}
+              state={gameState}
+              focusId={windowFocusId}
+              onMeet={handleMeet}
+              onOpenRegion={handleOpenRegionEconomy}
+              onOpenMinistry={id => handleSelectWindow({ menu: 'ministerios', id })}
+              onOpenPublicWorks={() => handleSelectWindow({ menu: 'territorio', id: 'obras-publicas' })}
+              onOpenThematicLayer={id => {
+                setThematicId(id);
+                setOpenWindow(null);
+              }}
+              businessNavigation={businessNavigation}
+              onClose={() => setOpenWindow(null)}
+            />
+          )}
+          {gameState.phase === 'playing' && openWindow && openWindow.menu !== 'estado' && openWindow.menu !== 'ministerios' && openWindow.menu !== 'indicadores' && (
             <ReferenceWindow
               key={`${openWindow.menu}-${openWindow.id}-${windowFocusId ?? ''}-${initialRegionSection ?? ''}`}
               target={openWindow}

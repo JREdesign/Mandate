@@ -39,27 +39,15 @@ export const GAME_MENUS = [
     { id: 'regiones', label: 'Regiones' },
     { id: 'ciudades', label: 'Ciudades' },
     { id: 'recursos-naturales', label: 'Recursos naturales' },
+    { id: 'obras-publicas', label: 'Obras públicas' },
   ]),
   defineMenu('internacional', 'Internacional', [
     { id: 'paises', label: 'Países' },
     { id: 'organizaciones-internacionales', label: 'Organizaciones internacionales' },
     { id: 'conflictos', label: 'Conflictos' },
   ]),
-  defineMenu('indicadores', 'Indicadores', [
-    { id: 'economia', label: 'Economía' },
-    { id: 'finanzas', label: 'Finanzas públicas' },
-    { id: 'comercio', label: 'Comercio' },
-    { id: 'turismo', label: 'Turismo' },
-    { id: 'inversion', label: 'Inversión' },
-    { id: 'demografia', label: 'Demografía' },
-    { id: 'empleo', label: 'Empleo' },
-    { id: 'desarrollo', label: 'Desarrollo' },
-    { id: 'corrupcion', label: 'Corrupción' },
-    { id: 'opinion-publica', label: 'Opinión pública' },
-    { id: 'obras-publicas', label: 'Obras públicas' },
-    { id: 'seguridad-ciudadana', label: 'Seguridad ciudadana' },
-    { id: 'inmigracion', label: 'Inmigración' },
-    { id: 'justicia', label: 'Justicia' },
+  defineMenu('indicadores', 'Estado de la nación', [
+    { id: 'estado-nacion', label: 'Estado de la nación' },
   ]),
 ] as const;
 
@@ -111,7 +99,7 @@ export function newsReferenceDestination(
     case 'law': return { window: { menu: 'ministerios', id: LAW_BY_ID[id].ministry }, focusId: id };
     case 'constitutional-article':
     case 'constitutional-reform': return { window: { menu: 'estado', id: 'constitucion' }, focusId: id };
-    case 'issue': return { window: { menu: 'indicadores', id: 'opinion-publica' }, focusId: id };
+    case 'issue': return { window: { menu: 'indicadores', id: 'estado-nacion' }, focusId: `sociedad:opinion:${id}` };
     case 'resource': return { window: { menu: 'territorio', id: 'recursos-naturales' }, focusId: id };
     case 'facility':
     case 'deposit': return { physical: { kind: reference.kind, id } };

@@ -1,0 +1,2215 @@
+# Mandate — Reconstrucción integral de Indicadores y Estado de la nación
+
+## 1. Objetivo de la intervención
+
+Vamos a reconstruir completamente la sección Indicadores de Mandate, reorganizando sus contenidos, simplificando la presentación de información y mejorando sustancialmente su calidad visual.
+
+La estructura actual presenta demasiadas ventanas independientes, cifras, tablas y bloques estadísticos similares entre sí. Resulta difícil identificar rápidamente qué está ocurriendo en el país y qué información es realmente importante.
+
+Queremos sustituir esta estructura por un sistema integral denominado **Estado de la nación**, atractivo visualmente, fácil de consultar, profundo cuando sea necesario y preparado para crecer junto con el videojuego.
+
+### Primer precepto de diseño
+
+**Mandate es un videojuego. No es una hoja de Excel, una aplicación SaaS, un programa de contabilidad ni un panel de administración empresarial.**
+
+Este principio debe prevalecer durante toda la intervención.
+
+La profundidad de la simulación debe mantenerse, pero su complejidad no debe trasladarse directamente a la interfaz.
+
+Queremos que el jugador disfrute observando cómo evoluciona y se transforma el país que gobierna.
+
+## 2. Documentación y revisión inicial
+
+Antes de comenzar, consultar:
+
+- `AGENTS.md`
+- `docs/README.md`
+- `docs/handoff.md`
+- `docs/principios-diseno.md`
+- `docs/interfaz.md`
+- `docs/arquitectura.md`
+- `docs/decisiones.md`
+- `docs/roadmap.md`
+- `docs/simulacion.md`
+- `docs/mapa.md`
+
+Consultar la documentación especializada cuando sea necesario comprender el origen y significado de una magnitud.
+
+Revisar especialmente las implementaciones actuales de:
+
+- `navigation.ts`
+- `ReferenceWindow.tsx`
+- `IndicatorCharts.tsx`
+- `EconomyPanels.tsx`
+- `PublicFinance.tsx`
+- `ExchangePanels.tsx`
+- `InteriorIndicators.tsx`
+- `JusticeIndicators.tsx`
+- `PublicWorksPanel.tsx`
+- Componentes relacionados con opinión pública, corrupción, empresas, recursos y desarrollo.
+- `index.css` y estilos reutilizables de las ventanas existentes.
+
+Estudiar qué información existe realmente, cómo se calcula, qué periodos utiliza y dónde se encuentra su fuente de verdad.
+
+## 3. Nueva organización
+
+Sustituir las catorce entradas independientes actuales de Indicadores por un acceso principal a **Estado de la nación**.
+
+La nueva ventana contará con navegación interna mediante pestañas superiores y las siguientes materias iniciales:
+
+| Materia | Contenido |
+|---|---|
+| Visión general | Representación panorámica de la situación nacional. |
+| Economía | Producción, crecimiento, inflación, sectores, comercio, turismo, inversión y desarrollo. |
+| Finanzas públicas | Ingresos, gastos, saldo presupuestario, tesorería y deuda. |
+| Empleo | Mercado laboral, ocupación, desempleo, cualificaciones y necesidades productivas. |
+| Población | Demografía, estructura poblacional e inmigración. |
+| Sociedad | Opinión pública, popularidad, estabilidad y corrupción percibida. |
+| Seguridad y justicia | Resultados policiales, judiciales y penitenciarios. |
+
+No crear una ventana independiente para cada magnitud.
+
+Tampoco reproducir automáticamente la organización administrativa de los ministerios.
+
+**Los ministerios organizan las herramientas del poder. Estado de la nación organiza el conocimiento del país. La simulación conecta ambos.**
+
+## 4. Autorización para reconstruir, simplificar y eliminar
+
+Esta intervención no consiste en colocar una nueva ventana de resumen encima de los indicadores existentes.
+
+Se autoriza expresamente:
+
+- Eliminar las antiguas ventanas de indicadores que queden sustituidas.
+- Eliminar componentes de presentación obsoletos.
+- Eliminar gráficos redundantes o poco útiles.
+- Eliminar repeticiones innecesarias de información.
+- Fusionar y reorganizar contenidos.
+- Sustituir tablas por representaciones gráficas.
+- Relegar información secundaria a consultas detalladas.
+- Reconstruir componentes visuales existentes.
+- Crear componentes reutilizables.
+
+No es obligatorio mostrar todas las magnitudes disponibles en la simulación. Seleccionar aquellas que aporten información relevante y comprensible al jugador.
+
+Esta autorización afecta a la presentación y navegación, no a los motores, datos, registros o históricos de la simulación.
+
+Antes de eliminar un componente, comprobar que no siga siendo utilizado por ministerios, regiones u otras partes del videojuego.
+
+## 5. Arquitectura ampliable
+
+Crear una estructura común de registro de materias que permita incorporar nuevas secciones sin reconstruir Estado de la nación.
+
+Cada materia podrá definir su identificador, nombre, icono, disponibilidad, componente de presentación, resumen para la visión general y accesos relacionados.
+
+La estructura deberá permitir incorporar posteriormente ámbitos como Salud, Educación, Vivienda, Movilidad, Energía, Medio ambiente o Defensa.
+
+No crear ahora materias vacías, pestañas deshabilitadas ni estadísticas ficticias para representar sistemas todavía inexistentes.
+
+No todos los ministerios necesitarán una materia independiente. Una materia puede integrar resultados procedentes de varios sistemas y ministerios.
+
+No imponer una distribución gráfica idéntica a todas las materias.
+
+## 6. Dirección visual obligatoria
+
+La referencia visual principal de esta intervención son las maquetas funcionales incluidas al final de este encargo.
+
+Estas maquetas representan la composición y el lenguaje visual aprobados, no simplemente una enumeración de contenidos.
+
+### Respetar especialmente
+
+- La composición panorámica de Estado de la nación.
+- La información directamente visible desde el primer momento.
+- La navegación mediante pestañas superiores.
+- La jerarquía clara de las cifras protagonistas.
+- La variedad de representaciones gráficas.
+- La utilización de gráficos como parte fundamental de la composición.
+- La coherencia visual entre todas las materias.
+- Los separadores discretos y la organización mediante bloques de información.
+- La combinación de zonas amplias con otras más compactas.
+- La estética oscura azulada y los acentos dorados existentes en Mandate.
+
+### Evitar expresamente
+
+- Convertir Estado de la nación en una lista de materias con desplegables.
+- Sustituir las maquetas por una lista de enlaces.
+- Crear grandes retículas de tarjetas estadísticas idénticas.
+- Utilizar una apariencia genérica de Bootstrap o Tailwind.
+- Reproducir la estética de un dashboard SaaS.
+- Utilizar tablas como elemento protagonista de todas las materias.
+- Repetir constantemente barras de progreso sin aportar variedad.
+- Llenar las ventanas de cifras de idéntica importancia visual.
+- Introducir bordes redondeados excesivos.
+- Incorporar ornamentación innecesaria que perjudique la legibilidad.
+
+Tomar como inspiración conceptual la presentación de información de videojuegos como Victoria 3, Crusader Kings III, Europa Universalis IV y Suzerain, sin copiar sus interfaces ni sus recursos gráficos.
+
+Tailwind puede seguir utilizándose como herramienta técnica. Lo que debe evitarse es que su estética predeterminada determine el resultado visual.
+
+La renovación artística general de Mandate se realizará posteriormente. No extender esta intervención al rediseño completo de ministerios, personalidades, noticias, HUD o selector de capas.
+
+Sin embargo, reutilizar los estilos, tipografías, componentes y mecanismos comunes existentes cuando resulten adecuados.
+
+Las nuevas pantallas deben parecer parte del mismo videojuego y compartir una identidad visual entre sí.
+
+## 7. Tres niveles de consulta
+
+Organizar la información en tres niveles:
+
+### Comprender
+
+Identificar rápidamente la situación del país mediante magnitudes protagonistas y representaciones visuales comprensibles.
+
+### Explorar
+
+Profundizar mediante gráficos, comparaciones, distribuciones, históricos y diferencias territoriales.
+
+### Investigar
+
+Consultar cifras exactas, tablas, desgloses, definiciones y otros detalles cuando sean necesarios.
+
+No convertir estos tres niveles en tres pestañas obligatorias.
+
+Son criterios de jerarquía de información que deben aplicarse de manera natural en cada materia.
+
+## 8. Visión general de Estado de la nación
+
+Será la pantalla principal.
+
+Debe mostrar directamente información de todas las materias disponibles, sin exigir que el jugador abra desplegables o navegue a otras pantallas para conocer la situación básica del país.
+
+Utilizar una cabecera que identifique el país y la fecha.
+
+Composición inicial:
+
+- Economía: producción nacional protagonista y distribución sectorial.
+- Finanzas públicas: saldo presupuestario y comparación entre ingresos y gastos.
+- Empleo: desempleo y composición de la población activa.
+- Población: habitantes y estructura demográfica.
+- Sociedad: popularidad y estabilidad.
+- Seguridad y justicia: selección de resultados policiales y judiciales.
+
+Cada bloque permitirá acceder a su materia correspondiente.
+
+Utilizar una composición panorámica, con bloques de diferentes tamaños y representaciones adaptadas al contenido.
+
+No utilizar seis tarjetas idénticas.
+
+No crear un nuevo índice sintético de salud nacional, éxito gubernamental o rendimiento general.
+
+La pantalla debe responder a la pregunta:
+
+**¿Cómo está el país que estoy gobernando?**
+
+## 9. Economía
+
+Fusionar las consultas actuales de Economía, Comercio, Turismo, Inversión y Desarrollo.
+
+### Información protagonista
+
+- PIB nominal y real, correctamente diferenciados.
+- Crecimiento económico.
+- Inflación.
+- PIB por habitante.
+- Estructura productiva.
+
+### Representaciones visuales prioritarias
+
+- Treemap o mapa de rectángulos proporcional al peso de los sectores productivos.
+- Evolución histórica de la producción.
+- Comparaciones económicas territoriales mediante barras.
+- Evolución de los sectores productivos.
+
+El treemap debe permitir comprender inmediatamente qué sectores dominan la economía nacional.
+
+Incluir información exacta mediante etiquetas y tooltips.
+
+### Consultas complementarias
+
+- Comercio exterior.
+- Turismo.
+- Inversión.
+- Empresas.
+- Desarrollo territorial y tecnológico.
+
+Estas consultas pueden utilizar navegación secundaria dentro de Economía, con representaciones propias y sin saturar la pantalla principal.
+
+Conservar la información relevante de los sistemas actuales.
+
+No repetir deuda pública, tesorería o estadísticas laborales cuando ya tengan su espacio propio, salvo cuando sean necesarias para contextualizar una relación económica.
+
+Mantener las diferencias entre PIB, VAB, magnitudes nominales y reales.
+
+## 10. Finanzas públicas
+
+Reconstruir completamente su presentación.
+
+El jugador debe comprender inmediatamente cuánto ingresa el Estado, cuánto gasta, cuál es su saldo y qué situación financiera tiene.
+
+### Información protagonista
+
+- Saldo presupuestario.
+- Ingresos frente a gastos.
+- Tesorería.
+- Deuda pública y relación con el PIB.
+
+### Representaciones visuales prioritarias
+
+- Comparación proporcional entre ingresos y gastos.
+- Representación visual de la diferencia entre ambos.
+- Distribución del gasto por ministerios mediante un gráfico de anillo interactivo.
+- Evolución del saldo presupuestario.
+- Evolución de deuda y tesorería.
+
+Como ejemplo de contextualización:
+
+«Por cada 100 USD de gasto público, el Estado ingresa aproximadamente 94 USD».
+
+Este tipo de información deberá calcularse utilizando los valores reales y sus periodos correspondientes.
+
+### Información complementaria
+
+- Intereses.
+- Presión fiscal.
+- Desgloses financieros.
+- Históricos mensuales y anuales.
+- Información presupuestaria relevante.
+
+No confundir financiación mediante deuda con ingresos ordinarios.
+
+Respetar los criterios contables, cierres y fuentes de Hacienda.
+
+La ventana debe informar sobre la situación financiera, no sustituir las herramientas de gestión del Ministerio de Hacienda.
+
+## 11. Empleo
+
+Presentar visualmente el funcionamiento del mercado laboral.
+
+### Información protagonista
+
+- Tasa de desempleo.
+- Población ocupada.
+- Población activa.
+- Vacantes y necesidades de trabajadores.
+
+### Representaciones visuales prioritarias
+
+- Barra de composición de la población en edad laboral.
+- Distribución entre ocupados, desempleados e inactivos.
+- Empleo por sectores mediante barras comparativas.
+- Evolución histórica del desempleo.
+- Comparación entre trabajadores disponibles y necesidades productivas por cualificación.
+- Diferencias territoriales.
+
+La presentación debe ayudar a comprender situaciones como la coexistencia de desempleo y escasez de trabajadores cualificados.
+
+Conservar la distinción entre vacantes, desempleados disponibles y escasez local efectiva.
+
+Utilizar denominadores correctos en todas las composiciones.
+
+## 12. Población
+
+Fusionar Demografía e Inmigración.
+
+### Información protagonista
+
+- Población total.
+- Crecimiento poblacional.
+- Estructura demográfica.
+- Saldo natural y migratorio.
+
+### Representaciones visuales prioritarias
+
+- Distribución por grupos de edad disponibles.
+- Evolución histórica de la población.
+- Diagrama visual de flujos demográficos.
+- Distribución territorial.
+
+El diagrama demográfico debe representar las entradas y salidas de población y su resultado neto.
+
+Por ejemplo:
+
+- Nacimientos: +27.000.
+- Inmigración: +43.000.
+- Fallecimientos: −38.000.
+- Emigración: −19.000.
+- Crecimiento neto: +13.000 habitantes.
+
+Estas cifras son exclusivamente ilustrativas.
+
+No crear pirámides demográficas detalladas si la simulación no dispone de datos suficientes por edad y sexo.
+
+### Información complementaria
+
+- Población extranjera.
+- Situación administrativa estimada.
+- Solicitudes de asilo.
+- Regularizaciones.
+- Nacionalizaciones.
+
+Respetar la diferencia entre cambios de situación administrativa y cambios efectivos de población.
+
+## 13. Sociedad
+
+Reunir los indicadores relacionados con el estado social y político de la población.
+
+### Información actual
+
+- Popularidad.
+- Estabilidad.
+- Opinión pública.
+- Corrupción percibida.
+- Satisfacción y demandas existentes cuando corresponda.
+
+Utilizar medidores, escalas, gráficos históricos y representaciones comparativas.
+
+Conservar el acceso a los asuntos de opinión pública, sus detalles y las interacciones existentes.
+
+### Indicadores futuros documentados
+
+- Felicidad.
+- Libertad.
+- Arraigo nacional.
+- Popularidad territorial.
+- Estabilidad territorial calculada a partir de la simulación.
+
+Respetar las decisiones D-157 y D-200.
+
+Preparar la estructura para su futura incorporación, pero no implementar ahora estos indicadores mediante fórmulas improvisadas o datos de relleno.
+
+La estabilidad actual debe utilizar su fuente real existente.
+
+Mostrar únicamente la corrupción percibida que el jugador pueda conocer. No revelar corrupción real oculta ni información reservada.
+
+## 14. Seguridad y justicia
+
+Integrar Seguridad ciudadana y Justicia en una misma materia, manteniendo diferenciados ambos ámbitos.
+
+### Seguridad ciudadana
+
+- Criminalidad registrada.
+- Seguridad percibida.
+- Confianza policial.
+- Resolución de delitos.
+- Cobertura y recursos policiales.
+- Diferencias territoriales.
+
+### Justicia
+
+- Eficacia judicial.
+- Confianza en la justicia.
+- Asuntos pendientes y resueltos.
+- Capacidad judicial.
+- Ocupación penitenciaria.
+- Evolución y diferencias territoriales.
+
+Utilizar representaciones visuales que permitan comprender la presión sobre los servicios, sus resultados y sus diferencias regionales.
+
+Respetar la distinción entre delitos registrados e incidencia estimada.
+
+No interpretar automáticamente un aumento de delitos registrados como un aumento equivalente de criminalidad real.
+
+La ocupación penitenciaria debe poder representar situaciones superiores al 100 % de capacidad.
+
+No crear un nuevo índice conjunto de seguridad y justicia.
+
+No modificar los motores correspondientes.
+
+## 15. Obras públicas
+
+Conservar la ventana nacional existente de Obras públicas, que permite consultar todas las obras del país con sus filtros, estados, detalles y funcionalidades.
+
+Trasladar su acceso principal desde Indicadores al menú Territorio.
+
+Debe seguir siendo posible consultar todas las obras independientemente del ministerio responsable.
+
+Incluir un acceso desde Estado de la nación.
+
+Opcionalmente, incorporar un pequeño resumen visual utilizando el registro común existente.
+
+No crear un nuevo registro ni reconstruir innecesariamente la ventana de obras públicas.
+
+## 16. Relaciones con las herramientas de gobierno
+
+Cuando resulte apropiado, incorporar accesos directos a ministerios relacionados, consultas territoriales, capas temáticas existentes y registros de gestión.
+
+Un indicador puede estar relacionado con varios ministerios.
+
+Cuando la simulación disponga de explicaciones o desgloses causales reales, aprovecharlos para mostrar qué factores están influyendo en una magnitud.
+
+No inventar atribuciones causales.
+
+No afirmar que una política ha provocado una variación si el motor no permite justificarlo.
+
+No desarrollar ahora un nuevo motor de análisis causal.
+
+## 17. Componentes gráficos compartidos
+
+Crear o consolidar componentes reutilizables para:
+
+- Gráficos históricos.
+- Barras comparativas.
+- Barras de composición.
+- Treemaps.
+- Gráficos de anillo.
+- Medidores de índices.
+- Diagramas de flujos.
+- Clasificaciones territoriales.
+- Cifras protagonistas.
+- Variaciones temporales.
+- Tablas detalladas.
+- Estados sin información disponible.
+
+Reutilizar los componentes actuales cuando sean adecuados y reconstruirlos cuando no cumplan los objetivos visuales.
+
+No crear una implementación diferente del mismo gráfico para cada materia.
+
+Compartir criterios de color, tipografía, escalas, leyendas, interacción y presentación de valores.
+
+No utilizar gráficos simplemente como decoración.
+
+Evitar dependencias externas innecesarias.
+
+## 18. Formato y veracidad
+
+Todas las cifras deben proceder de la simulación real.
+
+Utilizar formatos abreviados y legibles en la presentación principal:
+
+- 1.750.000 millones USD → 1,75 billones USD.
+- 17.996.646 personas → 18 millones de personas.
+- 100,5 % del PIB.
+- 76 puntos sobre 100.
+
+Conservar acceso a valores exactos mediante detalles y tooltips.
+
+Diferenciar correctamente:
+
+- Porcentajes y puntos porcentuales.
+- Índices y porcentajes.
+- Magnitudes nominales y reales.
+- Datos mensuales y anuales.
+- Flujos y existencias.
+- Datos actuales y últimos cierres.
+- Estimaciones y datos observados.
+- Referencias iniciales heredadas e históricos generados durante la partida.
+
+Si no existen cierres históricos suficientes, comunicarlo discretamente.
+
+No presentar grandes gráficos vacíos como protagonistas.
+
+No inventar históricos anteriores al comienzo de la partida.
+
+No utilizar colores para introducir juicios políticos o ideológicos arbitrarios.
+
+## 19. Navegación y compatibilidad
+
+Conservar los accesos existentes desde noticias, referencias, regiones, ministerios y otros sistemas que actualmente conducen a ventanas de Indicadores.
+
+Adaptar sus destinos a la materia o consulta correspondiente dentro de Estado de la nación.
+
+Preservar los identificadores de enfoque necesarios para abrir asuntos concretos.
+
+Evitar enlaces rotos, ventanas duplicadas y destinos ambiguos.
+
+Reutilizar el sistema de ventanas desplazables.
+
+Comprobar el resultado en:
+
+- 1920 × 1080.
+- 1366 × 768.
+
+Priorizar escritorio. No desarrollar una interfaz móvil.
+
+## 20. Referencia visual funcional aprobada
+
+El siguiente archivo HTML autónomo contiene las referencias visuales de las siete pantallas principales.
+
+Puede abrirse directamente en un navegador para comprobar su composición, navegación, jerarquía y representaciones gráficas.
+
+**Esta referencia tiene prioridad sobre cualquier interpretación genérica de los requisitos visuales anteriores.**
+
+No sustituirla por listas de desplegables, una navegación lateral vacía, tarjetas SaaS ni tablas extensas.
+
+Adaptar su implementación a React, TypeScript y los componentes reales de Mandate.
+
+No copiar sus datos de ejemplo a la implementación definitiva.
+
+Las dimensiones pueden adaptarse al espacio disponible en el videojuego. La composición panorámica, las pestañas superiores, la riqueza gráfica y la jerarquía visual deben conservarse.
+
+Las maquetas no contienen todos los desgloses, consultas secundarias ni históricos requeridos. Estos deberán completarse utilizando la información real disponible.
+
+### Archivo de referencia: `estado-nacion-referencia.html`
+
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mandate — Estado de la nación</title>
+
+<style>
+:root {
+    --canvas: #111820;
+    --panel: #141d26;
+    --raised: #1d2730;
+    --header: #263746;
+    --hover: #34434e;
+    --border: #485561;
+    --accent: #b6a486;
+    --gold: #f3dfb8;
+    --text: #e5d7b7;
+    --body: #f1eee8;
+    --muted: #a7afb9;
+    --blue: #7497a8;
+    --green: #729b85;
+    --red: #d49a88;
+    --purple: #a28bb0;
+    --orange: #c78e59;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 24px;
+    background: var(--canvas);
+    color: var(--body);
+    font-family: "DM Sans", Arial, sans-serif;
+    font-size: 13px;
+}
+
+button {
+    font: inherit;
+    cursor: pointer;
+}
+
+.window {
+    width: min(1120px, 100%);
+    margin: 0 auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 18px 55px #0008;
+}
+
+.window-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 17px 22px;
+    background: linear-gradient(
+        110deg, #293d4d, #1d2b37
+    );
+    border-bottom: 1px solid var(--border);
+}
+
+.flag {
+    width: 48px;
+    height: 32px;
+    background: linear-gradient(
+        to bottom,
+        #aa3439 0 25%,
+        #e1bb4c 25% 75%,
+        #aa3439 75% 100%
+    );
+    border: 1px solid #ffffff25;
+}
+
+.window-title {
+    flex: 1;
+}
+
+h1 {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--gold);
+    margin: 0 0 4px;
+}
+
+.subtitle {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.close {
+    background: transparent;
+    border: 0;
+    color: var(--accent);
+    font-size: 24px;
+}
+
+.tabs {
+    display: flex;
+    background: var(--raised);
+    border-bottom: 1px solid var(--border);
+}
+
+.tab {
+    flex: 1;
+    min-width: 0;
+    padding: 13px 8px;
+    color: var(--muted);
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+}
+
+.tab:hover {
+    background: #ffffff06;
+    color: var(--body);
+}
+
+.tab.active {
+    background: var(--hover);
+    border-bottom-color: var(--accent);
+    color: var(--gold);
+}
+
+.content {
+    padding: 22px;
+    max-height: 75vh;
+    overflow: auto;
+}
+
+.page {
+    display: none;
+}
+
+.page.active {
+    display: block;
+}
+
+.section {
+    padding: 17px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.section:first-child {
+    padding-top: 0;
+}
+
+.section:last-child {
+    border-bottom: 0;
+}
+
+.section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+h3 {
+    margin: 0 0 12px;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.eyebrow {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.3px;
+    color: var(--accent);
+    margin-bottom: 8px;
+}
+
+.hero {
+    font-size: 36px;
+    line-height: 1.15;
+    font-weight: 600;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+}
+
+.hero-small {
+    font-size: 26px;
+    color: var(--text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.label {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+.note {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.negative {
+    color: var(--red);
+}
+
+.positive {
+    color: #92b99a;
+}
+
+.columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 26px;
+}
+
+.columns > * {
+    min-width: 0;
+}
+
+.overview-top {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 28px;
+}
+
+.overview-top > section + section,
+.columns > section + section {
+    border-left: 1px solid var(--border);
+    padding-left: 26px;
+}
+
+.link {
+    color: var(--accent);
+    background: transparent;
+    border: 0;
+    padding: 4px;
+}
+
+.link:hover {
+    color: var(--gold);
+}
+
+.metric-row {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin: 16px 0;
+}
+
+.metric-row > div {
+    flex: 1;
+    min-width: 120px;
+}
+
+.bar {
+    height: 13px;
+    background: #34434e;
+    overflow: hidden;
+    display: flex;
+    border-radius: 2px;
+}
+
+.bar.large {
+    height: 24px;
+}
+
+.bar > span {
+    display: block;
+    height: 100%;
+}
+
+.bar-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 9px 0 6px;
+}
+
+.bar-label span:first-child {
+    color: var(--muted);
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px 14px;
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.swatch {
+    width: 9px;
+    height: 9px;
+    display: inline-block;
+}
+
+.donut {
+    width: 155px;
+    height: 155px;
+    border-radius: 50%;
+    position: relative;
+    flex-shrink: 0;
+}
+
+.donut::after {
+    content: "";
+    position: absolute;
+    inset: 23%;
+    border-radius: 50%;
+    background: var(--panel);
+}
+
+.donut-center {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    color: var(--gold);
+    font-size: 17px;
+}
+
+.donut-center small {
+    display: block;
+    font-size: 10px;
+    color: var(--muted);
+}
+
+.donut-layout {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.treemap {
+    display: flex;
+    width: 100%;
+    height: 260px;
+    gap: 2px;
+    background: var(--panel);
+}
+
+.tree-major {
+    width: 72.89%;
+    background: #42697d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    gap: 8px;
+}
+
+.tree-major strong {
+    font-size: 32px;
+    color: var(--gold);
+}
+
+.tree-minor {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.tree-cell {
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    text-align: center;
+    padding: 3px;
+    color: #fff3df;
+    font-size: 12px;
+}
+
+.tree-cell strong {
+    font-size: 14px;
+}
+
+.ranking-row {
+    margin-bottom: 13px;
+}
+
+.ranking-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 6px;
+}
+
+.ranking-label small {
+    color: var(--muted);
+}
+
+.subnav {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.subnav button {
+    background: var(--raised);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 10px 14px;
+    border-radius: 2px;
+}
+
+.subnav button:hover {
+    background: var(--hover);
+    border-color: var(--accent);
+}
+
+.flow-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+.flow-item {
+    padding: 15px;
+    border-left: 2px solid var(--green);
+    background: #1d302d;
+}
+
+.flow-item.out {
+    border-left-color: var(--red);
+    background: #35282a;
+}
+
+.flow-result {
+    padding: 18px;
+    text-align: center;
+    background: var(--header);
+    border: 1px solid var(--accent);
+}
+
+.flow-arrow {
+    display: block;
+    width: 100%;
+    height: 48px;
+}
+
+.meter {
+    margin: 12px 0;
+}
+
+.meter .bar {
+    height: 10px;
+}
+
+.detail {
+    margin-top: 18px;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+}
+
+.detail summary {
+    cursor: pointer;
+    color: var(--accent);
+    padding: 6px 0;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    margin-top: 12px;
+    font-size: 12px;
+}
+
+th, td {
+    padding: 10px 8px;
+    text-align: right;
+    border-bottom: 1px solid #ffffff10;
+}
+
+th:first-child,
+td:first-child {
+    text-align: left;
+}
+
+th {
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--header);
+    color: var(--muted);
+    padding: 10px 22px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+}
+
+.chart-placeholder {
+    padding: 12px 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+@media (max-width: 850px) {
+    body {
+        padding: 12px;
+    }
+
+    .content {
+        padding: 16px;
+    }
+
+    .columns,
+    .overview-top {
+        gap: 18px;
+    }
+
+    .overview-top > section + section,
+    .columns > section + section {
+        padding-left: 18px;
+    }
+
+    .hero {
+        font-size: 28px;
+    }
+
+    .hero-small {
+        font-size: 21px;
+    }
+
+    .tab {
+        font-size: 11px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="window">
+
+    <header class="window-header">
+        <div class="flag"></div>
+        <div class="window-title">
+            <h1>Estado de la nación</h1>
+            <div class="subtitle">
+                España · 1 de enero de 2027
+            </div>
+        </div>
+        <button class="close"
+            aria-label="Cerrar maqueta"
+            onclick="document.querySelector('.window').hidden=true">
+            ×
+        </button>
+    </header>
+
+    <nav class="tabs" id="tabs"></nav>
+
+    <main class="content" id="content">
+
+        <!-- VISIÓN GENERAL -->
+
+        <article class="page active" id="general">
+
+            <div class="section overview-top">
+
+                <section>
+                    <div class="section-heading">
+                        <h2>Economía</h2>
+                        <button class="link"
+                            onclick="openPage('economia')">Ver detalle ›</button>
+                    </div>
+
+                    <div class="eyebrow">
+                        Producción nacional
+                    </div>
+
+                    <div class="hero">1,75 billones</div>
+                    <div class="label">PIB nominal · USD</div>
+
+                    <div class="metric-row">
+                        <div>
+                            <div class="hero-small">72,89 %</div>
+                            <div class="label">
+                                Peso de comercio y servicios
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="overview-sectors"></div>
+                </section>
+
+                <section>
+                    <div class="section-heading">
+                        <h2>Finanzas públicas</h2>
+                        <button class="link"
+                            onclick="openPage('finanzas')">Ver detalle ›</button>
+                    </div>
+
+                    <div class="hero negative">−2,6 %</div>
+                    <div class="label">Saldo presupuestario sobre PIB</div>
+
+                    <div id="overview-budget"></div>
+
+                    <div class="metric-row">
+                        <div>
+                            <div class="hero-small">245.000 M</div>
+                            <div class="label">Tesorería · USD</div>
+                        </div>
+                        <div>
+                            <div class="hero-small">100,5 %</div>
+                            <div class="label">Deuda sobre PIB</div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+            <div class="section columns">
+
+                <section>
+                    <div class="section-heading">
+                        <h2>Empleo</h2>
+                        <button class="link"
+                            onclick="openPage('empleo')">Ver detalle ›</button>
+                    </div>
+
+                    <div class="hero">11,8 %</div>
+                    <div class="label">Tasa de desempleo</div>
+
+                    <div class="bar-label">
+                        <span>Población activa</span>
+                    </div>
+
+                    <div id="overview-labor"></div>
+                </section>
+
+                <section>
+                    <div class="section-heading">
+                        <h2>Población</h2>
+                        <button class="link"
+                            onclick="openPage('poblacion')">Ver detalle ›</button>
+                    </div>
+
+                    <div class="hero">49,1 millones</div>
+                    <div class="label">Habitantes</div>
+
+                    <div class="bar-label">
+                        <span>Estructura demográfica</span>
+                    </div>
+
+                    <div id="overview-age"></div>
+                </section>
+
+            </div>
+
+            <div class="section columns">
+
+                <section>
+                    <div class="section-heading">
+                        <h2>Sociedad</h2>
+                        <button class="link"
+                            onclick="openPage('sociedad')">Ver detalle ›</button>
+                    </div>
+
+                    <div id="overview-social"></div>
+                </section>
+
+                <section>
+                    <div class="section-heading">
+                        <h2>Seguridad y justicia</h2>
+                        <button class="link"
+                            onclick="openPage('seguridad')">Ver detalle ›</button>
+                    </div>
+
+                    <div id="overview-security"></div>
+                </section>
+
+            </div>
+
+            <div class="section">
+                <button class="link"
+                    onclick="referenceNotice('Registro nacional de obras públicas')">
+                    Consultar todas las obras públicas del país ›
+                </button>
+            </div>
+
+        </article>
+
+        <!-- ECONOMÍA -->
+
+        <article class="page" id="economia">
+
+            <div class="section">
+                <div class="eyebrow">Producción nacional</div>
+                <div class="hero">1,75 billones USD</div>
+                <div class="label">PIB nominal</div>
+            </div>
+
+            <div class="section">
+                <h2>Estructura productiva</h2>
+                <p class="note">
+                    Participación de cada sector en el VAB nacional
+                </p>
+
+                <div class="treemap">
+                    <div class="tree-major"
+                        title="Comercio y servicios: 72,89 %">
+                        Comercio y servicios
+                        <strong>72,89 %</strong>
+                    </div>
+
+                    <div class="tree-minor">
+                        <div class="tree-cell"
+                            style="flex:12.28;background:#887457">
+                            Industria <strong>12,28 %</strong>
+                        </div>
+                        <div class="tree-cell"
+                            style="flex:5.71;background:#567f6c">
+                            Construcción <strong>5,71 %</strong>
+                        </div>
+                        <div class="tree-cell"
+                            style="flex:3.39;background:#887497">
+                            Alta tecnología <strong>3,39 %</strong>
+                        </div>
+                        <div class="tree-cell"
+                            style="flex:2.7;background:#ae7d4d">
+                            Energía <strong>2,7 %</strong>
+                        </div>
+                        <div class="tree-cell"
+                            style="flex:3.03;background:#536975">
+                            Resto <strong>3,03 %</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="economy-legend"></div>
+            </div>
+
+            <div class="section columns">
+
+                <section>
+                    <h2>Distribución territorial del PIB</h2>
+                    <p class="note">Principales economías regionales</p>
+                    <div id="regional-economy"></div>
+
+                    <p class="note">
+                        Madrid y Cataluña representan conjuntamente
+                        el 38,92 % del PIB nacional.
+                    </p>
+                </section>
+
+                <section>
+                    <h2>Consultas económicas</h2>
+
+                    <p class="note">
+                        Profundiza en los diferentes componentes
+                        de la economía nacional.
+                    </p>
+
+                    <div class="subnav">
+                        <button onclick="referenceNotice('Comercio exterior')">
+                            Comercio exterior
+                        </button>
+                        <button onclick="referenceNotice('Turismo')">
+                            Turismo
+                        </button>
+                        <button onclick="referenceNotice('Inversión')">
+                            Inversión
+                        </button>
+                        <button onclick="referenceNotice('Empresas')">
+                            Empresas
+                        </button>
+                        <button onclick="referenceNotice('Desarrollo')">
+                            Desarrollo
+                        </button>
+                    </div>
+
+                    <div class="detail">
+                        <h3>Evolución económica</h3>
+                        <div class="chart-placeholder">
+                            Todavía no existen cierres históricos
+                            suficientes para este periodo.
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+            <details class="detail">
+                <summary>Información sectorial detallada</summary>
+                <table id="sector-table"></table>
+            </details>
+
+        </article>
+
+        <!-- FINANZAS -->
+
+        <article class="page" id="finanzas">
+
+            <div class="section">
+
+                <div class="eyebrow">Situación presupuestaria</div>
+
+                <div class="columns">
+                    <div>
+                        <div class="hero negative">−45.500 M</div>
+                        <div class="label">Déficit público · USD</div>
+                    </div>
+
+                    <div>
+                        <div class="hero negative">2,6 %</div>
+                        <div class="label">Del PIB nacional</div>
+                    </div>
+                </div>
+
+                <div id="finance-budget"></div>
+
+                <p class="note">
+                    Por cada 100 USD de gasto público,
+                    el Estado ingresa aproximadamente 94 USD.
+                </p>
+
+                <div class="metric-row">
+                    <div>
+                        <div class="hero-small">245.000 M</div>
+                        <div class="label">Tesorería · USD</div>
+                    </div>
+
+                    <div>
+                        <div class="hero-small">100,5 %</div>
+                        <div class="label">Deuda sobre PIB</div>
+                    </div>
+
+                    <div>
+                        <div class="hero-small">43.824 M</div>
+                        <div class="label">Intereses generados · USD</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="section columns">
+
+                <section>
+                    <h2>Distribución del gasto público</h2>
+                    <p class="note">Participación por ministerios</p>
+
+                    <div class="donut-layout">
+                        <div class="donut"
+                            style="background:conic-gradient(
+                                #b6a486 0 8.5%,
+                                #729b85 8.5% 9.9%,
+                                #536975 9.9% 100%
+                            )">
+                            <div class="donut-center">
+                                805.000
+                                <small>M USD</small>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="legend-item">
+                                <i class="swatch"
+                                    style="background:#b6a486"></i>
+                                Hacienda · 8,5 %
+                            </div>
+                            <br>
+                            <div class="legend-item">
+                                <i class="swatch"
+                                    style="background:#729b85"></i>
+                                Exteriores · 1,4 %
+                            </div>
+                            <br>
+                            <div class="legend-item">
+                                <i class="swatch"
+                                    style="background:#536975"></i>
+                                Resto · 90,1 %
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section>
+                    <h2>Evolución financiera</h2>
+                    <p class="note">
+                        Saldo, deuda y tesorería.
+                    </p>
+                    <div class="chart-placeholder">
+                        Los históricos estarán disponibles
+                        conforme se produzcan cierres.
+                    </div>
+
+                    <div class="detail">
+                        <div class="label">
+                            Último ejercicio cerrado
+                        </div>
+                        <div class="hero-small">2026</div>
+                        <div class="note">Referencia heredada</div>
+                    </div>
+                </section>
+
+            </div>
+
+            <details class="detail">
+                <summary>Informe financiero detallado</summary>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Magnitud</th>
+                            <th>Millones USD</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Ingresos</td><td>759.500</td></tr>
+                        <tr><td>Gastos</td><td>805.000</td></tr>
+                        <tr><td>Saldo</td><td>−45.500</td></tr>
+                        <tr><td>Deuda</td><td>1.758.750</td></tr>
+                        <tr><td>Intereses</td><td>43.824</td></tr>
+                    </tbody>
+                </table>
+            </details>
+
+        </article>
+
+        <!-- EMPLEO -->
+
+        <article class="page" id="empleo">
+
+            <div class="section columns">
+                <section>
+                    <div class="eyebrow">Mercado laboral</div>
+                    <div class="hero">11,8 %</div>
+                    <div class="label">Tasa de desempleo</div>
+
+                    <div class="bar-label">
+                        <span>Composición de la población activa</span>
+                    </div>
+
+                    <div id="labor-composition"></div>
+                </section>
+
+                <section>
+                    <h2>Ocupación</h2>
+                    <div class="metric-row">
+                        <div>
+                            <div class="hero-small">88,2 %</div>
+                            <div class="label">
+                                Ocupados sobre población activa
+                            </div>
+                        </div>
+                    </div>
+                    <p class="note">
+                        La disponibilidad de trabajadores debe
+                        analizarse también por cualificación
+                        y territorio.
+                    </p>
+                </section>
+            </div>
+
+            <div class="section columns">
+                <section>
+                    <h2>Empleo por actividad</h2>
+                    <p class="note">Millones de trabajadores</p>
+                    <div id="sector-employment"></div>
+                </section>
+
+                <section>
+                    <h2>Disponibilidad y necesidades</h2>
+                    <p class="note">
+                        Comparación ilustrativa por cualificación.
+                    </p>
+                    <div id="qualification-chart"></div>
+                </section>
+            </div>
+
+            <details class="detail">
+                <summary>Información laboral detallada</summary>
+                <p class="note">
+                    Incorporar aquí los desgloses reales
+                    de población activa, inactiva, ocupada,
+                    desempleada, vacantes y escasez territorial.
+                </p>
+            </details>
+
+        </article>
+
+        <!-- POBLACIÓN -->
+
+        <article class="page" id="poblacion">
+
+            <div class="section">
+                <div class="eyebrow">Población nacional</div>
+                <div class="hero">49,1 millones</div>
+                <div class="label">Habitantes</div>
+
+                <div class="bar-label">
+                    <span>Distribución por grupos de edad</span>
+                </div>
+
+                <div id="population-age"></div>
+            </div>
+
+            <div class="section columns">
+
+                <section>
+                    <h2>Dinámica de la población</h2>
+                    <p class="note">
+                        Entradas, salidas y crecimiento neto
+                    </p>
+
+                    <div class="flow-grid">
+                        <div class="flow-item">
+                            <div class="label">Nacimientos</div>
+                            <div class="hero-small positive">+27.000</div>
+                        </div>
+                        <div class="flow-item">
+                            <div class="label">Inmigración</div>
+                            <div class="hero-small positive">+43.000</div>
+                        </div>
+                    </div>
+
+                    <svg class="flow-arrow" viewBox="0 0 400 48">
+                        <path d="M100 0V12L200 42L300 12V0"
+                            fill="none"
+                            stroke="#729b85"
+                            stroke-width="2"/>
+                        <path d="M193 35L200 42L207 35"
+                            fill="none"
+                            stroke="#729b85"
+                            stroke-width="2"/>
+                    </svg>
+
+                    <div class="flow-result">
+                        <div class="eyebrow">Crecimiento neto</div>
+                        <div class="hero">+13.000</div>
+                        <div class="label">Habitantes</div>
+                    </div>
+
+                    <svg class="flow-arrow" viewBox="0 0 400 48">
+                        <path d="M200 5L100 35V48M200 5L300 35V48"
+                            fill="none"
+                            stroke="#b77565"
+                            stroke-width="2"/>
+                        <path d="M94 41L100 48L106 41
+                                 M294 41L300 48L306 41"
+                            fill="none"
+                            stroke="#b77565"
+                            stroke-width="2"/>
+                    </svg>
+
+                    <div class="flow-grid">
+                        <div class="flow-item out">
+                            <div class="label">Fallecimientos</div>
+                            <div class="hero-small negative">−38.000</div>
+                        </div>
+                        <div class="flow-item out">
+                            <div class="label">Emigración</div>
+                            <div class="hero-small negative">−19.000</div>
+                        </div>
+                    </div>
+                </section>
+
+                <section>
+                    <h2>Composición demográfica</h2>
+
+                    <div class="donut-layout"
+                        style="margin-top:24px">
+                        <div class="donut"
+                            style="background:conic-gradient(
+                                #b6a486 0 15%,
+                                #7497a8 15% 79%,
+                                #a28bb0 79% 100%
+                            )">
+                            <div class="donut-center">
+                                49,1 M
+                                <small>Habitantes</small>
+                            </div>
+                        </div>
+                        <div id="age-legend"></div>
+                    </div>
+
+                    <div class="detail">
+                        <h3>Inmigración</h3>
+                        <p class="note">
+                            Consultar población extranjera,
+                            situación administrativa,
+                            asilo y regularizaciones.
+                        </p>
+
+                        <button class="link"
+                            onclick="referenceNotice('Información migratoria')">
+                            Consultar información migratoria ›
+                        </button>
+                    </div>
+                </section>
+
+            </div>
+
+        </article>
+
+        <!-- SOCIEDAD -->
+
+        <article class="page" id="sociedad">
+
+            <div class="section columns">
+                <section>
+                    <h2>Popularidad</h2>
+                    <div class="hero">58 / 100</div>
+                    <div class="label">Valoración del gobernante</div>
+                    <div class="bar" style="margin-top:15px">
+                        <span style="width:58%;background:#b6a486"></span>
+                    </div>
+                </section>
+
+                <section>
+                    <h2>Estabilidad</h2>
+                    <div class="hero">76 / 100</div>
+                    <div class="label">Estabilidad nacional</div>
+                    <div class="bar" style="margin-top:15px">
+                        <span style="width:76%;background:#729b85"></span>
+                    </div>
+                </section>
+            </div>
+
+            <div class="section columns">
+
+                <section>
+                    <h2>Opinión pública</h2>
+                    <p class="note">
+                        Preocupaciones, demandas y valoración
+                        de los asuntos públicos.
+                    </p>
+                    <button class="link"
+                        onclick="referenceNotice('Asuntos de opinión pública')">
+                        Consultar asuntos públicos ›
+                    </button>
+                </section>
+
+                <section>
+                    <h2>Corrupción percibida</h2>
+                    <p class="note">
+                        Mostrar el índice real disponible
+                        y sus factores públicos.
+                    </p>
+                    <button class="link"
+                        onclick="referenceNotice('Factores de corrupción percibida')">
+                        Consultar factores ›
+                    </button>
+                </section>
+
+            </div>
+
+            <div class="section">
+                <h2>Evolución social</h2>
+                <div class="chart-placeholder">
+                    Incorporar las series históricas reales
+                    de popularidad, satisfacción y corrupción percibida.
+                </div>
+            </div>
+
+        </article>
+
+        <!-- SEGURIDAD Y JUSTICIA -->
+
+        <article class="page" id="seguridad">
+
+            <div class="section columns">
+
+                <section>
+                    <div class="eyebrow">Seguridad ciudadana</div>
+                    <div class="hero">72 / 100</div>
+                    <div class="label">Seguridad percibida</div>
+                    <div id="police-meters"></div>
+                </section>
+
+                <section>
+                    <div class="eyebrow">Funcionamiento judicial</div>
+                    <div class="hero">68 / 100</div>
+                    <div class="label">Eficacia judicial</div>
+                    <div id="justice-meters"></div>
+                </section>
+
+            </div>
+
+            <div class="section columns">
+
+                <section>
+                    <h2>Capacidad penitenciaria</h2>
+                    <div class="hero">87 %</div>
+                    <div class="label">Ocupación de plazas disponibles</div>
+
+                    <div class="bar large" style="margin-top:15px">
+                        <span style="width:87%;background:#b6a486"></span>
+                    </div>
+
+                    <p class="note">
+                        Representar capacidad física, población
+                        penitenciaria y posibles excesos de ocupación.
+                    </p>
+                </section>
+
+                <section>
+                    <h2>Situación territorial</h2>
+                    <p class="note">
+                        Consultar las diferencias regionales
+                        de seguridad y eficacia judicial.
+                    </p>
+
+                    <div class="subnav">
+                        <button onclick="referenceNotice('Mapa de seguridad')">
+                            Mapa de seguridad
+                        </button>
+                        <button onclick="referenceNotice('Mapa judicial')">
+                            Mapa judicial
+                        </button>
+                    </div>
+                </section>
+
+            </div>
+
+            <details class="detail">
+                <summary>Información detallada</summary>
+                <p class="note">
+                    Delitos registrados, incidencia estimada,
+                    resolución de delitos, recursos policiales,
+                    asuntos judiciales, capacidad y ocupación penitenciaria.
+                </p>
+            </details>
+
+        </article>
+
+    </main>
+
+    <footer class="footer">
+        <span>Información nacional · Maqueta ilustrativa</span>
+        <span>MANDATE</span>
+    </footer>
+
+</div>
+
+<script>
+const pages = [
+    ["general", "Visión general"],
+    ["economia", "Economía"],
+    ["finanzas", "Finanzas"],
+    ["empleo", "Empleo"],
+    ["poblacion", "Población"],
+    ["sociedad", "Sociedad"],
+    ["seguridad", "Seguridad y justicia"]
+];
+
+const sectors = [
+    { name: "Comercio y servicios", value: 72.89, color: "#7497a8" },
+    { name: "Industria", value: 12.28, color: "#b6a486" },
+    { name: "Construcción", value: 5.71, color: "#729b85" },
+    { name: "Alta tecnología", value: 3.39, color: "#a28bb0" },
+    { name: "Energía", value: 2.7, color: "#c78e59" },
+    { name: "Resto", value: 3.03, color: "#536975" }
+];
+
+const ageGroups = [
+    { name: "Menores", value: 15, color: "#b6a486" },
+    { name: "Adultos", value: 64, color: "#7497a8" },
+    { name: "Mayores", value: 21, color: "#a28bb0" }
+];
+
+const labor = [
+    { name: "Ocupados", value: 88.2, color: "#729b85" },
+    { name: "Desempleados", value: 11.8, color: "#b77565" }
+];
+
+const social = [
+    { name: "Popularidad", value: 58, color: "#b6a486" },
+    { name: "Estabilidad", value: 76, color: "#729b85" }
+];
+
+const security = [
+    { name: "Seguridad percibida", value: 72, color: "#729b85" },
+    { name: "Eficacia judicial", value: 68, color: "#7497a8" },
+    {
+        name: "Ocupación penitenciaria",
+        value: 87,
+        color: "#b6a486",
+        unit: " %"
+    }
+];
+
+const regions = [
+    { name: "Madrid", value: 19.97 },
+    { name: "Cataluña", value: 18.95 },
+    { name: "Andalucía", value: 13.46 },
+    { name: "C. Valenciana", value: 9.3 },
+    { name: "País Vasco", value: 5.66 }
+];
+
+const employment = [
+    { name: "Servicios", value: 18 },
+    { name: "Industria", value: 1.96 },
+    { name: "Construcción", value: 1.48 },
+    { name: "Alta tecnología", value: 0.345 },
+    { name: "Energía", value: 0.234 }
+];
+
+const format = value =>
+    new Intl.NumberFormat("es-ES", {
+        maximumFractionDigits: 3
+    }).format(value);
+
+function openPage(id) {
+    document.querySelectorAll(".page").forEach(page => {
+        page.classList.toggle("active", page.id === id);
+    });
+
+    document.querySelectorAll(".tab").forEach(tab => {
+        const active = tab.dataset.page === id;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", String(active));
+    });
+
+    document.getElementById("content").scrollTop = 0;
+}
+
+function referenceNotice(name) {
+    alert(
+        name +
+        "\n\nAcceso ilustrativo de la maqueta. " +
+        "En Mandate debe abrir la consulta real correspondiente."
+    );
+}
+
+document.getElementById("tabs").innerHTML =
+    pages.map(([id, name], index) => `
+        <button
+            class="tab ${index === 0 ? "active" : ""}"
+            data-page="${id}"
+            aria-selected="${index === 0}"
+            onclick="openPage('${id}')">
+            ${name}
+        </button>
+    `).join("");
+
+function legend(items) {
+    return `
+        <div class="legend">
+            ${items.map(item => `
+                <div class="legend-item">
+                    <i class="swatch"
+                        style="background:${item.color}"></i>
+                    ${item.name} · ${format(item.value)} %
+                </div>
+            `).join("")}
+        </div>
+    `;
+}
+
+function composition(items) {
+    return `
+        <div class="bar large">
+            ${items.map(item => `
+                <span
+                    style="width:${item.value}%;background:${item.color}"
+                    title="${item.name}: ${format(item.value)} %">
+                </span>
+            `).join("")}
+        </div>
+        ${legend(items)}
+    `;
+}
+
+function meters(items) {
+    return items.map(item => `
+        <div class="meter">
+            <div class="bar-label">
+                <span>${item.name}</span>
+                <strong>
+                    ${format(item.value)}${item.unit || " / 100"}
+                </strong>
+            </div>
+            <div class="bar">
+                <span style="
+                    width:${Math.min(100, item.value)}%;
+                    background:${item.color}
+                "></span>
+            </div>
+        </div>
+    `).join("");
+}
+
+function ranking(items, max, unit, color) {
+    return items.map(item => `
+        <div class="ranking-row">
+            <div class="ranking-label">
+                <span>${item.name}</span>
+                <small>${format(item.value)}${unit}</small>
+            </div>
+            <div class="bar">
+                <span style="
+                    width:${item.value / max * 100}%;
+                    background:${color}
+                "></span>
+            </div>
+        </div>
+    `).join("");
+}
+
+function budget(large = false) {
+    return `
+        <div class="bar-label">
+            <span>Ingresos</span>
+            <strong>759.500 M</strong>
+        </div>
+
+        <div class="bar ${large ? "large" : ""}">
+            <span style="width:94.3478%;background:#729b85"></span>
+        </div>
+
+        <div class="bar-label">
+            <span>Gastos</span>
+            <strong>805.000 M</strong>
+        </div>
+
+        <div class="bar ${large ? "large" : ""}">
+            <span style="width:94.3478%;background:#b6a486"></span>
+            <span style="width:5.6522%;background:#b77565"></span>
+        </div>
+    `;
+}
+
+function render(id, html) {
+    document.getElementById(id).innerHTML = html;
+}
+
+render("overview-sectors", composition(sectors));
+render("overview-budget", budget());
+render("overview-labor", composition(labor));
+render("overview-age", composition(ageGroups));
+render("overview-social", meters(social));
+render("overview-security", meters(security));
+
+render("economy-legend", legend(sectors));
+render("regional-economy", ranking(regions, 20, " %", "#7497a8"));
+
+render("sector-table", `
+    <thead>
+        <tr><th>Sector</th><th>Participación en VAB</th></tr>
+    </thead>
+    <tbody>
+        ${sectors.map(item => `
+            <tr>
+                <td>${item.name}</td>
+                <td>${format(item.value)} %</td>
+            </tr>
+        `).join("")}
+    </tbody>
+`);
+
+render("finance-budget", budget(true));
+
+render("labor-composition", composition(labor));
+
+render(
+    "sector-employment",
+    ranking(employment, 18, " M", "#7497a8")
+);
+
+const qualifications = [
+    { name: "Básica", available: 75, required: 42 },
+    { name: "Media", available: 56, required: 64 },
+    { name: "Alta", available: 28, required: 82 }
+];
+
+render("qualification-chart", qualifications.map(item => `
+    <div class="ranking-row">
+        <h3>${item.name}</h3>
+        <div class="bar-label"><span>Disponibles</span></div>
+        <div class="bar">
+            <span style="
+                width:${item.available}%;
+                background:#7497a8
+            "></span>
+        </div>
+        <div class="bar-label"><span>Necesidades</span></div>
+        <div class="bar">
+            <span style="
+                width:${item.required}%;
+                background:#b6a486
+            "></span>
+        </div>
+    </div>
+`).join(""));
+
+render("population-age", composition(ageGroups));
+render("age-legend", legend(ageGroups));
+
+render("police-meters", meters([
+    { name: "Seguridad percibida", value: 72, color: "#729b85" },
+    { name: "Confianza policial", value: 74, color: "#7497a8" }
+]));
+
+render("justice-meters", meters([
+    { name: "Eficacia judicial", value: 68, color: "#7497a8" },
+    { name: "Confianza judicial", value: 65, color: "#b6a486" }
+]));
+</script>
+
+</body>
+</html>
+```
+
+### Consideraciones sobre la maqueta
+
+- Las pestañas principales son funcionales.
+- La visión general muestra información directamente, sin desplegables.
+- Las materias presentan composiciones diferentes, pero comparten el mismo lenguaje visual.
+- Las cifras son ilustrativas y no constituyen nuevos valores iniciales aprobados.
+- Los botones secundarios son demostraciones de navegación. En la implementación real deberán abrir sus correspondientes consultas.
+- El treemap está construido manualmente para ilustrar la composición. La implementación real deberá generarse dinámicamente a partir de los sectores existentes.
+- El gráfico presupuestario agrupa ministerios únicamente para simplificar la maqueta. La implementación definitiva utilizará la distribución real.
+- Las comparaciones de cualificación son ilustrativas. En producción deberán utilizar escalas comunes, valores reales y unidades explícitas.
+- Los medidores deberán admitir correctamente los rangos de cada magnitud, incluyendo ocupaciones superiores al 100 % cuando corresponda.
+- Los espacios reservados a históricos deberán sustituirse por gráficos reales cuando existan datos suficientes.
+- Incorporar los iconos reales de Mandate en cabeceras, pestañas y accesos cuando corresponda.
+- Utilizar la bandera real del país mediante el componente existente.
+- No trasladar literalmente el CSS si existen estilos comunes equivalentes que puedan reutilizarse.
+
+La maqueta debe servir como referencia compositiva concreta, evitando reinterpretaciones arbitrarias.
+
+## 21. Límites de la intervención
+
+No modificar:
+
+- Fórmulas económicas.
+- Motores de simulación.
+- Sistemas de legislación.
+- Funcionamiento de los ministerios.
+- Reglas de construcción.
+- Sistemas policiales o judiciales.
+- Sistemas de corrupción.
+- Motores cartográficos.
+- Relojes de simulación.
+- Valores iniciales aprobados.
+- Reglas de generación de acontecimientos.
+- Estructuras persistentes de partidas.
+
+No implementar nuevos ministerios ni nuevos indicadores sociales.
+
+No realizar una renovación visual general de todo Mandate.
+
+No introducir sistemas paralelos para calcular magnitudes que ya existen.
+
+## 22. Ejecución
+
+Realizar la intervención completa, organizando internamente el trabajo en este orden:
+
+1. Revisar la información y componentes existentes.
+2. Crear la estructura común de Estado de la nación.
+3. Consolidar los componentes visuales compartidos necesarios.
+4. Implementar la visión general siguiendo la maqueta.
+5. Reconstruir Economía.
+6. Reconstruir Finanzas públicas.
+7. Reconstruir Empleo.
+8. Reconstruir Población.
+9. Reconstruir Sociedad.
+10. Reconstruir Seguridad y justicia.
+11. Trasladar Obras públicas a Territorio.
+12. Adaptar los accesos y referencias existentes.
+13. Eliminar las implementaciones obsoletas.
+14. Validar el conjunto.
+
+No limitarse a realizar una propuesta, análisis o maqueta.
+
+Entregar la reconstrucción funcional completa dentro del videojuego.
+
+## 23. Validaciones
+
+Realizar las comprobaciones técnicas correspondientes al proyecto:
+
+- Comprobación de tipos y lint.
+- Compilación de producción.
+- Pruebas existentes afectadas.
+- Nuevas pruebas de navegación y selección de materias cuando corresponda.
+- Comprobación de fuentes de datos y magnitudes.
+- Compatibilidad con partidas existentes.
+- Conservación de referencias y accesos anteriores.
+- Ausencia de errores de consola.
+
+Comprobar visualmente todas las materias en 1920 × 1080 y 1366 × 768.
+
+Verificar especialmente:
+
+- Legibilidad.
+- Jerarquía visual.
+- Ausencia de desbordamientos.
+- Coherencia entre materias.
+- Variedad de representaciones gráficas.
+- Fidelidad a la composición de las maquetas.
+- Correcta presentación de datos sin históricos.
+- Funcionamiento con datos iniciales y partidas avanzadas.
+- Actualización correcta al avanzar la simulación.
+- Conservación de la ventana nacional de obras públicas.
+- Conservación de componentes compartidos utilizados por otras ventanas.
+
+Revisar el resultado como videojuego, no únicamente como interfaz técnicamente funcional.
+
+## 24. Documentación
+
+Actualizar la documentación existente que corresponda, especialmente:
+
+- `docs/decisiones.md`
+- `docs/interfaz.md`
+- `docs/arquitectura.md`
+- `docs/roadmap.md`
+- `docs/handoff.md`
+- `docs/principios-diseno.md`
+
+Documentar:
+
+- La sustitución de los indicadores independientes por Estado de la nación.
+- La organización inicial de materias.
+- El traslado de Obras públicas a Territorio.
+- La arquitectura ampliable.
+- Los criterios de presentación visual.
+- Los tres niveles de consulta.
+- La separación entre herramientas ministeriales y resultados nacionales.
+- La obligación de utilizar datos reales.
+- Los componentes compartidos creados o consolidados.
+- Las implementaciones eliminadas.
+- Las validaciones realizadas.
+- Las limitaciones o cuestiones pendientes.
+
+Establecer como criterio permanente que los futuros sistemas y ministerios deberán estudiar cómo incorporar sus resultados relevantes a Estado de la nación y, cuando corresponda, a las capas del mapa.
+
+Dejar documentada la futura armonización visual general de Mandate como una línea de trabajo posterior, sin ejecutarla en esta intervención.
+
+## 25. Criterio final de aceptación
+
+La intervención será satisfactoria si el jugador puede abrir Estado de la nación, comprender rápidamente cómo está su país, disfrutar observando sus resultados y profundizar en cualquier materia sin sentirse abrumado por una sucesión interminable de cifras.
+
+Queremos una ventana que sea interesante de contemplar, no solamente una ventana desde la que acceder a otras ventanas.
+
+Debe ser atractiva, visual, coherente, ampliable y fiel a la simulación.
+
+Debe parecer parte de Mandate.
+
+**Complejidad en la simulación, sencillez en la gestión y claridad en la presentación.**
+
+**Estamos desarrollando un videojuego, no una hoja de cálculo ni una aplicación SaaS.**

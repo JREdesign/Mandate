@@ -1,8 +1,5 @@
 import { Fragment, useId } from 'react';
 import {
-  ArrowLeftRight,
-  Plane,
-  Wallet,
   Briefcase,
   Building2,
   CalendarClock,
@@ -25,13 +22,11 @@ import {
   Landmark,
   Leaf,
   Map,
-  MessageCircle,
   Mountain,
   Network,
   Scale,
   ScrollText,
   Shield,
-  ShieldAlert,
   Stethoscope,
   Swords,
   TrendingUp,
@@ -115,23 +110,11 @@ const sectionIcons: Record<Exclude<GameWindowTarget, { menu: 'ministerios' }>['i
   regiones: Map,
   ciudades: Building2,
   'recursos-naturales': Mountain,
+  'obras-publicas': HardHat,
   paises: Globe2,
   'organizaciones-internacionales': Network,
   conflictos: Shield,
-  economia: Coins,
-  finanzas: Landmark,
-  comercio: ArrowLeftRight,
-  turismo: Plane,
-  inversion: Wallet,
-  demografia: Users,
-  empleo: Briefcase,
-  desarrollo: TrendingUp,
-  corrupcion: ShieldAlert,
-  'opinion-publica': MessageCircle,
-  'obras-publicas': HardHat,
-  'seguridad-ciudadana': Landmark,
-  'inmigracion': Users,
-  justicia: Landmark,
+  'estado-nacion': ChartNoAxesCombined,
 };
 
 export function renderMinistryIcon(id: MinistryId, className = 'size-3.5') {
@@ -159,7 +142,8 @@ export function MinistryDock({ state, activeMenu, openWindow, onSelectMenu, onSe
     >
       {GAME_MENUS.map(menu => {
         const Icon = menuIcons[menu.id];
-        const expanded = activeMenu === menu.id;
+        const isDirect = menu.sections.length === 1;
+        const expanded = !isDirect && activeMenu === menu.id;
         const triggerId = `${dockId}-${menu.id}`;
         const sectionsId = `${triggerId}-sections`;
         return (
@@ -169,14 +153,24 @@ export function MinistryDock({ state, activeMenu, openWindow, onSelectMenu, onSe
               type="button"
               data-testid={`ministry-btn-${menu.id}`}
               data-window-open={openWindow?.menu === menu.id}
-              aria-expanded={expanded}
+              aria-haspopup={isDirect ? 'dialog' : undefined}
+              aria-expanded={isDirect ? undefined : expanded}
               aria-controls={expanded ? sectionsId : undefined}
-              onClick={() => onSelectMenu(expanded ? null : menu.id)}
+              onClick={() => {
+                if (isDirect) {
+                  onSelectMenu(null);
+                  onSelectWindow(menu.sections[0].target);
+                } else {
+                  onSelectMenu(expanded ? null : menu.id);
+                }
+              }}
               className="ministry-trigger ministry-button map-control group pointer-events-auto flex h-11 items-center gap-1.5 text-sm font-semibold"
             >
               <Icon className="size-4 shrink-0" aria-hidden="true" />
               <span>{menu.label}</span>
-              <ChevronUp className="ministry-chevron size-3.5 shrink-0 transition-transform group-aria-expanded:rotate-180" aria-hidden="true" />
+              {!isDirect && (
+                <ChevronUp className="ministry-chevron size-3.5 shrink-0 transition-transform group-aria-expanded:rotate-180" aria-hidden="true" />
+              )}
             </button>
             {expanded && (
               <div

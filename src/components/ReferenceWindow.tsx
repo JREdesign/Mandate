@@ -1,27 +1,20 @@
-import { PublicFinance, RegionalFinance } from './PublicFinance';
-import { AreaMarket, MarketPanel } from './ExchangePanels';
-import { IndicatorTrends } from './IndicatorCharts';
-import { InteriorIndicatorPanel, RegionalSecurity } from './InteriorIndicators';
-import { JusticeIndicatorPanel, RegionalJustice } from './JusticeIndicators';
+import { RegionalFinance } from './PublicFinance';
+import { AreaMarket } from './ExchangePanels';
+import { RegionalSecurity } from './InteriorIndicators';
+import { RegionalJustice } from './JusticeIndicators';
 import { useId, useMemo, useState } from 'react';
 import { MapPin, Search, X } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
-import { LAW_BY_ID } from '../game/civicData';
-import { corruptionFactors, corruptionIndex } from '../game/integrity';
 import { GAME_MENUS, SOCIETY_SECTIONS, type ReferenceWindowTarget } from '../game/navigation';
-import { explainTotal } from '../game/opinions';
-import { currentValue, valueLabel } from '../game/policies';
 import { SPAIN_REGION_PROFILES } from '../game/regionProfiles';
 import { formatRegionArea, getCityControllerId, normalizeSearchText, type LoadedWorldAtlas } from '../game/regions';
 import type { GameState, MapCity, MapRegionMeta, Nation } from '../game/types';
-import { PublicOpinion } from './CivicWorkspace';
-import { ModifierRows } from './Explain';
 import { renderGameSectionIcon } from './MinistryDock';
 import { NationFlag, RegionFlag } from './NationFlag';
 import { PersonalityDirectory, type PersonalitySelectionMode } from './PersonalityDirectory';
 import { CountryProfile } from './CountryProfile';
 import { useDraggableWindow } from './useDraggableWindow';
-import { MetricGrid as Metrics, NationalEconomyPanel, RegionEconomyPanel, persons } from './EconomyPanels';
+import { RegionEconomyPanel, persons } from './EconomyPanels';
 import { RegionalResourcesPanel, ResourceInventory, type PhysicalNavigation } from './ResourcePanels';
 import { PublicWorksPanel, type InfrastructureNavigation } from './PublicWorksPanel';
 import { RegionInfrastructure } from './RegionInfrastructure';
@@ -212,6 +205,11 @@ function Territory({ id, state, atlas, focusId, onShowRegion, onShowCity, physic
     'infrastructureNavigation' | 'businessNavigation' | 'initialRegionSection' | 'onTerritorial'> & {
   id: Extract<ReferenceWindowTarget, { menu: 'territorio' }>['id'];
 }) {
+  if (id === 'obras-publicas') {
+    return infrastructureNavigation
+      ? <PublicWorksPanel state={state} navigation={infrastructureNavigation} />
+      : <p className="civic-muted">El registro nacional de obras públicas no está disponible.</p>;
+  }
   if (id === 'recursos-naturales') {
     const territorial = state.territorialEconomy;
     return territorial?.resources && physicalNavigation ? <ResourceInventory territorial={territorial} navigation={physicalNavigation} focusId={focusId} />
@@ -297,65 +295,7 @@ function International({ id, state, focusId, atlas, onMeet, onSchedule, onShowRe
   );
 }
 
-function Indicators({ id, state, onMeet, focusId, onOpenRegionEconomy, infrastructureNavigation, businessNavigation, atlas }:
-  Pick<ReferenceWindowProps, 'state' | 'onMeet' | 'focusId' | 'onOpenRegionEconomy' | 'infrastructureNavigation' | 'businessNavigation' | 'atlas'> & {
-  id: Extract<ReferenceWindowTarget, { menu: 'indicadores' }>['id'];
-}) {
-  const nation = state.nations[state.playerNationId];
-  if(id==='finanzas') return <PublicFinance state={state}/>;
-  if (id === 'seguridad-ciudadana' || id === 'inmigracion') return <InteriorIndicatorPanel state={state} kind={id} atlas={atlas} onOpenRegion={onOpenRegionEconomy} />;
-  if (id === 'justicia') return <JusticeIndicatorPanel state={state} atlas={atlas} onOpenRegion={onOpenRegionEconomy} />;
-  if(id==='comercio'||id==='turismo'||id==='inversion') return businessNavigation && <MarketPanel key={id} state={state} id={id} navigation={businessNavigation}/>;
-  const laborLaws = [
-    { label: 'Atención pública al empleo', value: `${formatNumber(state.civic.attention.empleo)}/100` },
-    ...['smi', 'jornada', 'prestacion-paro'].map(lawId => ({
-      label: LAW_BY_ID[lawId].title, value: valueLabel(lawId, currentValue(state.civic, lawId)),
-    })),
-  ];
-  if (state.territorialEconomy && (id === 'economia' || id === 'demografia' || id === 'empleo' || id === 'desarrollo')) {
-    return <div className="space-y-4">
-      <NationalEconomyPanel id={id} economy={state.territorialEconomy} nation={nation} onOpenRegion={onOpenRegionEconomy} />
-      {id === 'economia' && businessNavigation && <BusinessOverview state={state} navigation={businessNavigation} />}
-      {id === 'empleo' && <section className="civic-panel"><h3>Políticas laborales vigentes</h3><Metrics values={laborLaws} /></section>}
-    </div>;
-  }
-
-  switch (id) {
-    case 'economia':
-      return <Metrics values={[
-        { label: 'PIB', value: `${formatNumber(nation.gdp)} mil millones USD` },
-        { label: 'Crecimiento anualizado', value: `${formatNumber(nation.gdpGrowth)} %` },
-        { label: 'Inflación anual', value: `${formatNumber(nation.inflation)} %` },
-        { label: 'Tesoro', value: `${formatNumber(nation.treasury)} mil millones USD` },
-        { label: 'Deuda pública', value: `${formatNumber(nation.debtRatio)} % del PIB` },
-      ]} />;
-    case 'demografia':
-      return <Metrics values={[{ label: 'Población total', value: `${formatNumber(nation.population)} millones` }]} />;
-    case 'empleo':
-      return <Metrics values={laborLaws} />;
-    case 'desarrollo':
-      return <Metrics values={[
-        { label: 'Tecnología', value: `${formatNumber(nation.technology)}/100` },
-        { label: 'PIB por habitante', value: nation.population > 0 ? `${formatNumber(nation.gdp * 1000 / nation.population)} USD` : 'Sin datos' },
-      ]} />;
-    case 'corrupcion':
-      return (
-        <div className="space-y-4">
-          <Metrics values={[{ label: 'Corrupción percibida', value: `${formatNumber(corruptionIndex(state.civic))}/100` }]} />
-          <section className="civic-panel">
-            <h3>Factores del indicador</h3>
-            <ModifierRows modifiers={explainTotal(corruptionFactors(state.civic)).modifiers} />
-          </section>
-        </div>
-      );
-    case 'opinion-publica':
-      return <PublicOpinion state={state} onMeet={onMeet} focusId={focusId} />;
-    case 'obras-publicas':
-      return infrastructureNavigation && <PublicWorksPanel state={state} navigation={infrastructureNavigation} />;
-  }
-}
-
-export function ReferenceWindow({ target, focusId, state, atlas, selection, onMeet, onProfile, onSchedule, onShowRegion, onShowCity, onOpenRegionEconomy,
+export function ReferenceWindow({ target, focusId, state, atlas, selection, onMeet, onProfile, onSchedule, onShowRegion, onShowCity,
   physicalNavigation, infrastructureNavigation, businessNavigation, initialRegionSection, onTerritorial, onClose }: ReferenceWindowProps) {
   const headingId = useId();
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
@@ -407,9 +347,6 @@ export function ReferenceWindow({ target, focusId, state, atlas, selection, onMe
             onShowCity={onShowCity} physicalNavigation={physicalNavigation} infrastructureNavigation={infrastructureNavigation} businessNavigation={businessNavigation} initialRegionSection={initialRegionSection} onTerritorial={onTerritorial} />}
           {target.menu === 'internacional' && <International id={target.id} state={state} focusId={focusId} atlas={atlas}
             onMeet={onMeet} onSchedule={onSchedule} onShowRegion={onShowRegion} />}
-          {target.menu === 'indicadores' && !['comercio','turismo','inversion'].includes(target.id)&&<IndicatorTrends key={target.id} id={target.id} state={state}/>}
-          {target.menu === 'indicadores' && <Indicators id={target.id} state={state} onMeet={onMeet} focusId={focusId} atlas={atlas}
-            onOpenRegionEconomy={onOpenRegionEconomy} infrastructureNavigation={infrastructureNavigation} businessNavigation={businessNavigation} />}
         </div>
       </section>
     </div>

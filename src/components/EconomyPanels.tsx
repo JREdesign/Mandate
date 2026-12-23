@@ -275,53 +275,6 @@ export function RegionEconomyPanel({ economy, regionId, geography, physical, inf
   </div>;
 }
 
-export type EconomyIndicatorId = 'economia' | 'demografia' | 'empleo' | 'desarrollo';
-
-export function NationalEconomyPanel({ economy, nation, id, onOpenRegion }: {
-  economy: TerritorialEconomy; nation: GameState['nations'][string]; id: EconomyIndicatorId; onOpenRegion?: (id: string) => void;
-}) {
-  const snapshot = latestEconomy(economy);
-  const { national: figures, date } = snapshot;
-  const needs = useMemo(() => id === 'empleo' ? hiringNeedsBySector(economy.regions, snapshot) : undefined, [id, economy.regions, snapshot]);
-  const { flows } = figures;
-  const populationGrowth = (figures.population / economy.history.initial.national.population - 1) * 100;
-  const production = economy.history.monthly.length ? productionMetrics(figures) : productionMetrics(figures, 'Crecimiento de referencia inicial', economy.trend);
-  return <div className="space-y-4">
-    <p className="civic-muted">Último corte · {formatCalendarDateShort(date)}</p>
-    {id === 'economia' && <>
-      <MetricGrid values={[...production, { label: 'PIB real por ocupado', value: persons(perCapita(figures.realGdp, count(figures.employed))) + ' USD' },
-        { label: 'Inflación anual', value: percentage(nation.inflation) },
-        { label: 'Tesoro', value: money(nation.treasury) }, { label: 'Deuda pública (% del PIB)', value: percentage(nation.debtRatio) }]} />
-      <SectorTable figures={figures} priceIndex={economy.priceIndex} />
-      <RegionalRanking economy={economy} title="Participación territorial" metric={row => row.nominalGdp} select={onOpenRegion} />
-      <EconomyHistory economy={economy} />
-    </>}
-    {id === 'demografia' && <>
-      <MetricGrid values={[
-        { label: 'Población total', value: persons(figures.population) }, { label: 'Crecimiento desde el inicio', value: percentage(populationGrowth) },
-        { label: 'Población de 16 años o más', value: persons(figures.workingAge) },
-        { label: 'Nacimientos del periodo', value: persons(flows.births) }, { label: 'Defunciones del periodo', value: persons(flows.deaths) },
-        { label: 'Inmigración exterior del periodo', value: persons(flows.immigration) }, { label: 'Emigración exterior del periodo', value: persons(flows.emigration) },
-      ]} />
-      <EconomyHistory economy={economy} initialView="demografia" />
-    </>}
-    {needs && <>
-      <LaborTable figures={figures} shortage={needs.shortage} />
-      <SectorLaborTable figures={figures} needs={needs} />
-      <EconomyHistory economy={economy} initialView="cualificacion" />
-    </>}
-    {id === 'desarrollo' && <>
-      <MetricGrid values={[
-        { label: 'Tecnología nacional', value: numeric(nation.technology) + '/100' },
-        { label: 'Desarrollo territorial ponderado', value: numeric(figures.development) + '/100' },
-        { label: 'PIB por habitante', value: perPerson(figures) },
-      ]} />
-      <RegionalRanking economy={economy} title="Desarrollo por regiones" metric={row => row.development} select={onOpenRegion} />
-      <EconomyHistory economy={economy} />
-    </>}
-  </div>;
-}
-
 const MINISTRY_SECTORS: Partial<Record<MinistryId, EconomicSector[]>> = {
   agricultura: ['agricultura'], industria: ['industria', 'energia'], ciencia: ['tecnologia'], economia: ['servicios'],
 };
