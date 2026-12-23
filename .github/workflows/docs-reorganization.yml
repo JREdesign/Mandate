@@ -100,7 +100,7 @@ jobs:
                   target=posixpath.normpath(posixpath.join(posixpath.dirname(p),url.split('#')[0]))
                   assert target not in moves,(p,url)
           for p in tracked:
-              if not p or p.endswith('.md') or not p.endswith(('.ts','.tsx','.js','.mjs','.json','.html','.yml','.yaml')):continue
+              if p == '.github/workflows/docs-reorganization.yml' or not p or p.endswith('.md') or not p.endswith(('.ts','.tsx','.js','.mjs','.json','.html','.yml','.yaml')):continue
               s=Path(p).read_text()
               for old in moves:assert old not in s,(p,old)
           print('Merged',len(moves),'documents; added index; no game code changed.')
