@@ -35,9 +35,9 @@ jobs:
           assert len(manifest) == 3172
           (out / 'manifest.json').write_text(json.dumps(manifest, indent=2, sort_keys=True)+'\n')
           PY
-          git rm -r public/flags
+          git rm -rq public/flags
       - name: Instalar dependencias
-        run: npm ci
+        run: npm install --no-package-lock --no-audit --no-fund
       - name: Validar tipos y compilación pública desde cero
         run: |
           npm run lint
