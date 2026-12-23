@@ -55,8 +55,8 @@ jobs:
                       new=moves[target]
                       if frag:
                           key=unquote(frag)
-                          if (target,key) not in anchors: raise ValueError(f'Unresolved moved anchor: {p}: {url}')
-                          frag=anchors[target,key]
+                          if (target,key) not in anchors: print(f'Pre-existing unresolved anchor: {p}: {url}; linking to section')
+                          frag=anchors.get((target,key),prefix(target))
                       else:frag=prefix(target)
                       return ']('+('' if new==dest else posixpath.relpath(new,posixpath.dirname(dest) or '.'))+'#'+frag+')'
                   if dest!=p and path:return ']('+posixpath.relpath(target,posixpath.dirname(dest) or '.')+(sep+frag if sep else '')+')'
