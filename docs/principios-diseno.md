@@ -172,4 +172,12 @@ D-201 a D-203 fijan el criterio permanente para presentar la situación del paí
 - **Separación frente a colores categóricos:** los colores identificativos o categóricos (ejes ideológicos de la población, partidos políticos, ministerios, sectores productivos) utilizan paletas distintas a las de valoración favorable/desfavorable para evitar confundir pertenencia o distribución con juicio de valor.
 - **Aplicación progresiva:** el criterio se aplica mediante tokens y utilidades compartidas desde **Opinión pública** y deberá respetarse en toda nueva ventana o revisión futura, sin obligar a reescribir de golpe pantallas existentes fuera del alcance autorizado.
 
+## Transformaciones estructurales y dinámica política (D-207 a D-209)
 
+**Mandate no juzga las decisiones del gobernante: simula sus consecuencias. A grandes transformaciones, grandes reacciones. La sociedad, las instituciones y los resultados determinarán su sentido.**
+
+La neutralidad ideológica no implica neutralidad de consecuencias: distinguir legalidad, derechos efectivos, intereses, bienestar y valoración social. La magnitud, alcance, velocidad, contexto y acumulación de cambios condicionan la capacidad de reacción, que puede ser favorable, desfavorable o simultáneamente ambas entre distintos sectores. No equiparar automáticamente reformas económicas o migratorias con restricciones de derechos. No medir profundidad por número de leyes.
+
+La popularidad debe tener recorrido efectivo, permitir recuperación y picos excepcionales, y constituir una oportunidad política temporal, sin garantizar respaldo electoral. El tiempo puede reducir reacciones inmediatas, pero no borra automáticamente agravios, derechos perdidos ni efectos materiales. La calma observable no equivale a aceptación. Las consecuencias institucionales deben emerger de mecanismos reales, no de un umbral de derrota arbitrario.
+
+[Diseño pendiente y criterios](presidencia-y-sociedad.md#dinámica-política-y-social-pendiente) · [Revisiones](revisiones/README.md#rev-soc-001)

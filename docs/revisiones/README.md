@@ -21,6 +21,9 @@ Jorge puede probar cualquier sistema mientras Codex trabaja en otro. Registrar h
 | REV-PAT-003 | [Liquidez NPC antes de transferencias](#seccion-patrimonio) | Pendiente | Alta antes de transferencias |
 | REV-UI-001 | [Continuidad de borradores legislativos](#seccion-interfaz-rev-ui-001--continuidad-de-borradores-legislativos) | Pendiente | Normal (antes de negociación legislativa) |
 
+| REV-SOC-001 | [Recorrido y recuperación de popularidad](#rev-soc-001) | Pendiente | Normal |
+| REV-SOC-002 | [Acumulación de reacciones y memoria](#rev-soc-002) | Pendiente | Normal |
+
 Las prioridades son propuestas organizativas, no cambios de roadmap. La etapa de bienestar y la secuencia de negociación conservan su planificación vigente.
 
 ---
@@ -140,3 +143,15 @@ Pendiente. Observar variedad, precios, renovación, atractivo, apreciación inmo
 ## REV-PAT-003 — Liquidez NPC
 
 Pendiente antes de transferencias negociadas. Auditar diferencia entre patrimonio agregado y liquidez disponible; no permitir gastar toda riqueza como efectivo. Resolver al diseñar transferencias, sin adelantar implementación ni fijar porcentajes ahora.
+
+# Revisiones — Dinámica política y social
+
+<a name="rev-soc-001"></a>
+## REV-SOC-001 — Recorrido y recuperación de popularidad
+
+Fecha: 24/12/2026. Pendiente. Prioridad orientativa: normal. Jorge plantea que incluso una gestión excelente podría no alcanzar popularidades muy altas; no ha realizado pruebas exhaustivas. Lectura de código en `opinions.ts`: base ponderada 40 % economía/estabilidad, 35 % organizaciones, 25 % inquietudes; penalización por corrupción percibida y modificadores adicionales. `management/catalog.ts` presenta coeficientes de pérdida superiores a los de ganancia en las siete áreas actuales; `management/influence.ts` atenúa contribuciones coincidentes. Son indicios, no demostración de desequilibrio. No se dispone de campañas, semillas ni máximos observados para esta revisión. Medir máximos, mínimos, recuperación, duración de picos y contribuciones en escenarios reales y varias semillas; distinguir posibilidad matemática de accesibilidad jugable. Verificar relación electoral sin equiparar popularidad a voto. No asignar directamente el índice como prueba de alcanzabilidad. [D-208](../decisiones.md#d-208).
+
+<a name="rev-soc-002"></a>
+## REV-SOC-002 — Acumulación de reacciones y memoria
+
+Fecha: 24/12/2026. Pendiente. Prioridad orientativa: normal. Hipótesis de diseño, no defecto confirmado: transformaciones próximas pueden generar reacciones encadenadas que el motor actual quizá no represente suficientemente. Auditar reacciones temporales, memoria, inquietudes, movilización y acontecimientos; comparar cambios de distinta magnitud y contexto, apoyo y oposición, persistencia de efectos y ausencia de duplicidades. Determinar si basta reutilizar mecanismos existentes o se necesita acumulador compartido. No fijar decay, umbrales ni nuevos índices antes de acordar solución. [D-207](../decisiones.md#d-207) · [D-209](../decisiones.md#d-209).

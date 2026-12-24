@@ -245,3 +245,25 @@ Pasaron TypeScript, 322 pruebas del motor y las compilaciones pública e interna
 ## Bienestar y médico personal
 
 El HUD, Presidencia y la ficha propia leen salud y estrés del personaje jugable. La ficha propia añade integridad, ambición y codicia como atributos reservados. El contacto médico permite reservar reconocimiento, consulta por estrés o tratamiento. Agenda y calendario comparten turnos, duración, cancelaciones y efectos aplicados con las actividades de bienes. Las pestañas de conversación siguen visibles al desplazarse dentro de una reunión activa. [Bienestar y agenda](bienestar-personal.md#implementación-de-la-etapa-1b)
+
+## Dinámica política y social pendiente
+
+Diseño de alto nivel aprobado el 24/12/2026 (D-207 a D-209). No implementado; requiere encargo posterior y auditoría de motores existentes.
+
+### Popularidad y oportunidad política
+
+La escala 0–100 debe tener recorrido efectivo: valores extremos excepcionales pero alcanzables mediante la simulación, no mediante asignación directa. Permitir legislaturas con picos, desgaste, crisis y recuperación, sin trayectoria predeterminada ni bonificación automática por proximidad electoral. Diferenciar valoración estructural de resultados y reacciones temporales utilizando los mecanismos existentes. Mantener popularidad, satisfacción, intención de voto, resultado y representación como magnitudes distintas. La oportunidad de adelanto electoral depende de las facultades constitucionales y del contexto; la convocatoria no congela la opinión ni garantiza victoria. La simulación sigue avanzando hasta la votación. Los riesgos futuros se interpretan a partir de información disponible, nunca de conocimiento oculto o predicciones infalibles.
+
+### Transformaciones y reacciones
+
+Evaluar profundidad efectiva, alcance, afinidad con valores e intereses, legitimidad institucional, resultados y acumulación temporal. Una misma medida puede suscitar respuestas diferentes según sociedad, territorio y momento; pueden coexistir apoyo y oposición intensos. Separar anuncio, debate, aprobación, ejecución y resultado, sin duplicar efectos por cada fase. Una transformación abrupta puede generar reacciones encadenadas; una gradual no garantiza aceptación ni ausencia de resistencia. Las restricciones de derechos conservan sus consecuencias jurídicas y materiales independientemente de su popularidad.
+
+### Memoria, conflictividad e indicadores
+
+Separar reacciones recientes de agravios persistentes y condiciones estructurales. Auditar modificadores temporales, inquietudes, organizaciones, movilización, memoria y acontecimientos antes de decidir si hace falta un acumulador compartido con pérdida temporal de intensidad. No aprobar aún fórmula, semivida, umbral, ponderación ni nuevo indicador. Evitar duplicidades y retroalimentaciones descontroladas. La reacción puede expresarse en demandas, protestas, huelgas, respaldo público y respuestas institucionales; la protesta pacífica no implica por sí sola inestabilidad. La pérdida del poder requiere un mecanismo político o institucional contemplado, no alcanzar un valor de tensión.
+
+Libertad (percepción y experiencia de derechos), Felicidad (bienestar), Estabilidad (funcionamiento y cohesión) y Popularidad (valoración presidencial) conservan funciones diferenciadas; no usar los dos primeros como simples acumuladores de malestar. Coordinar con D-157 y D-200, sin adelantar su implementación. Preferir señales cualitativas trazables en Opinión pública, Noticias, demandas y comunicaciones existentes frente a otro contador visible. No revelar información reservada.
+
+### Validación futura
+
+Auditar primero el comportamiento actual y sus límites efectivos; comparar varias semillas, legislaturas completas, gestión favorable/desfavorable, crisis y recuperación, reacciones temporales y cambios estructurales de distinta intensidad. Registrar contribuciones reales, máximos, mínimos, duración y recuperación, y verificar continuidad electoral, guardado y relojes. Usar Debug bajo demanda y motores ordinarios cuando aporte valor. No cambiar coeficientes sin presentar evidencia y acordar ajustes. [Registro de revisiones](revisiones/README.md#rev-soc-001).
