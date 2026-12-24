@@ -1,0 +1,486 @@
+import { IDEOLOGY_BANDS, ideologyMean } from './ideology';
+import { CIVIC_ISSUES, ISSUES, type CivicIssue } from './issues';
+import { groupExplanation, organizationOpinions } from './opinions';
+import type { Explanation } from './opinionModifiers';
+import { organizationsWithVoice, type OrganizationCategory, type SocialGroup } from './organizations';
+import { clamp, round1 } from './policies';
+import { normalizeSearchText } from './regions';
+import type { GameState, OpinionModifier, PoliticalContact } from './types';
+
+// ---------------------------------------------------------------------------
+// Permanent semantic color model (meaning overrides mathematical sign)
+// ---------------------------------------------------------------------------
+
+/**
+ * Semantic interpretation of a numeric variation or modifier:
+ * - 'higher-is-better': positive is favorable (green), negative is unfavorable (red)
+ * - 'lower-is-better': positive is unfavorable (red), negative is favorable (green)
+ * - 'neutral': always neutral (structural baselines, descriptive values, or non-evaluative metrics)
+ */
+export type SemanticDirection = 'higher-is-better' | 'lower-is-better' | 'neutral';
+
+export type SemanticTone = 'favorable' | 'unfavorable' | 'neutral';
+
+/**
+ * Structural modifier IDs that represent a starting scale reference (e.g. 50/100)
+ * rather than a positive or negative driver. Identified by stable engine ID, never by UI copy.
+ */
+const REFERENCE_MODIFIER_IDS = new Set<string>(['partida', 'base']);
+
+export function isReferenceModifier(modifier: Pick<OpinionModifier, 'id' | 'baseline'>): boolean {
+  return modifier.baseline === true || REFERENCE_MODIFIER_IDS.has(modifier.id);
+}
+
+export function semanticModifierTone(
+  value: number,
+  direction: SemanticDirection = 'higher-is-better',
+  isReference = false,
+): SemanticTone {
+  if (!Number.isFinite(value) || value === 0 || isReference || direction === 'neutral') {
+    return 'neutral';
+  }
+  if (direction === 'lower-is-better') {
+    return value > 0 ? 'unfavorable' : 'favorable';
+  }
+  return value > 0 ? 'favorable' : 'unfavorable';
+}
+
+export function semanticToneClassName(tone: SemanticTone): string {
+  if (tone === 'favorable') return 'semantic-favorable';
+  if (tone === 'unfavorable') return 'semantic-unfavorable';
+  return 'semantic-neutral';
+}
+
+const oneDecimalEs = new Intl.NumberFormat('es-ES', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+const intOrOneDecimalEs = new Intl.NumberFormat('es-ES', {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 1,
+});
+
+/**
+ * Formats a modifier value preserving its true mathematical sign (+ / −)
+ * and Spanish decimal comma, omitting the sign for structural references and zero.
+ */
+export function formatModifierValue(value: number, isReference = false): string {
+  const rounded = round1(value);
+  if (!Number.isFinite(rounded) || Object.is(rounded, -0) || rounded === 0) {
+    return '0';
+  }
+  if (isReference) {
+    return intOrOneDecimalEs.format(rounded);
+  }
+  const absFormatted = oneDecimalEs.format(Math.abs(rounded));
+  return rounded > 0 ? `+${absFormatted}` : `−${absFormatted}`;
+}
+
+export function formatIndexScore(value: number, decimals = 1): string {
+  if (!Number.isFinite(value)) return '0';
+  const clamped = clamp(round1(value), 0, 100);
+  return decimals === 0
+    ? Math.round(clamped).toLocaleString('es-ES')
+    : oneDecimalEs.format(clamped);
+}
+
+// ---------------------------------------------------------------------------
+// Civic issue sorting, filtering, trends, and representative icon categories
+// ---------------------------------------------------------------------------
+
+export type IssueSortMode = 'concern' | 'satisfaction';
+export type ConcernTrendState = 'rising' | 'falling' | 'stable';
+
+export interface IssueSummaryRow {
+  id: CivicIssue;
+  name: string;
+  concern: number;
+  satisfaction: number;
+  trend: number;
+  trendState: ConcernTrendState;
+  trendTone: SemanticTone;
+  trendSymbol: '↑' | '↓' | '—';
+  trendLabel: string;
+  iconKey: IssueIconKey;
+}
+
+export function concernTrendInfo(trend: number): {
+  state: ConcernTrendState;
+  tone: SemanticTone;
+  symbol: '↑' | '↓' | '—';
+  label: string;
+} {
+  if (trend > 0.3) {
+    return {
+      state: 'rising',
+      tone: 'unfavorable',
+      symbol: '↑',
+      label: `Preocupación al alza (${formatModifierValue(trend)})`,
+    };
+  }
+  if (trend < -0.3) {
+    return {
+      state: 'falling',
+      tone: 'favorable',
+      symbol: '↓',
+      label: `Preocupación a la baja (${formatModifierValue(trend)})`,
+    };
+  }
+  return {
+    state: 'stable',
+    tone: 'neutral',
+    symbol: '—',
+    label: 'Preocupación estable',
+  };
+}
+
+export type IssueIconKey =
+  | 'housing'
+  | 'work'
+  | 'health'
+  | 'economy'
+  | 'tax'
+  | 'pension'
+  | 'security'
+  | 'education'
+  | 'energy'
+  | 'environment'
+  | 'transport'
+  | 'justice'
+  | 'rights'
+  | 'media'
+  | 'culture'
+  | 'science'
+  | 'defense'
+  | 'diplomacy'
+  | 'religion'
+  | 'sport'
+  | 'agriculture'
+  | 'digital'
+  | 'family'
+  | 'industry'
+  | 'social';
+
+const ISSUE_ICON_MAP: Record<CivicIssue, IssueIconKey> = {
+  vivienda: 'housing',
+  arquitectura: 'housing',
+  empleo: 'work',
+  'sector-publico': 'work',
+  'renta-universal': 'economy',
+  sanidad: 'health',
+  cancer: 'health',
+  sida: 'health',
+  tabaco: 'health',
+  alcohol: 'health',
+  cannabis: 'health',
+  eutanasia: 'health',
+  aborto: 'health',
+  'poder-adquisitivo': 'economy',
+  empresas: 'economy',
+  turismo: 'economy',
+  fiscalidad: 'tax',
+  pensiones: 'pension',
+  'personas-ancianas': 'pension',
+  seguridad: 'security',
+  antiterrorismo: 'security',
+  'armas-de-fuego': 'security',
+  'restriccion-armas': 'security',
+  educacion: 'education',
+  jovenes: 'education',
+  energia: 'energy',
+  'independencia-energetica': 'energy',
+  medioambiente: 'environment',
+  animales: 'environment',
+  meteorologia: 'environment',
+  transporte: 'transport',
+  'transporte-aereo': 'transport',
+  'transporte-ferroviario': 'transport',
+  'transporte-terrestre': 'transport',
+  aeronautica: 'transport',
+  automovilismo: 'transport',
+  justicia: 'justice',
+  'pena-de-muerte': 'justice',
+  libertades: 'rights',
+  'derechos-mujer': 'rights',
+  'derechos-lgtb': 'rights',
+  'adopcion-homoparental': 'rights',
+  integracion: 'rights',
+  'inmigracion-controlada': 'rights',
+  privacidad: 'rights',
+  humanitario: 'rights',
+  medios: 'media',
+  cultura: 'culture',
+  cine: 'culture',
+  danza: 'culture',
+  literatura: 'culture',
+  'musica-clasica': 'culture',
+  'musica-variada': 'culture',
+  pintura: 'culture',
+  rock: 'culture',
+  teatro: 'culture',
+  videojuegos: 'culture',
+  investigacion: 'science',
+  'fisica-quimica': 'science',
+  genetica: 'science',
+  'investigacion-espacial': 'science',
+  defensa: 'defense',
+  'servicio-nacional': 'defense',
+  'retirada-tropas': 'defense',
+  exteriores: 'diplomacy',
+  'union-europea': 'diplomacy',
+  religion: 'religion',
+  laicismo: 'religion',
+  'lucha-sectas': 'religion',
+  'valores-conservadores': 'religion',
+  deporte: 'sport',
+  futbol: 'sport',
+  tenis: 'sport',
+  agricultura: 'agriculture',
+  pesca: 'agriculture',
+  digital: 'digital',
+  'ia-etica': 'digital',
+  'robotizacion-etica': 'digital',
+  familia: 'family',
+  infancia: 'family',
+  industria: 'industry',
+  social: 'social',
+  discapacidad: 'social',
+};
+
+export function issueIconKey(issue: CivicIssue): IssueIconKey {
+  return ISSUE_ICON_MAP[issue] ?? 'social';
+}
+
+export function buildIssueSummaryRow(state: Pick<GameState, 'civic'>, issue: CivicIssue): IssueSummaryRow {
+  const concern = clamp(round1(state.civic.attention[issue] ?? 0), 0, 100);
+  const satisfaction = clamp(round1(state.civic.satisfaction[issue] ?? 50), 0, 100);
+  const trend = round1(state.civic.attentionTrend[issue] ?? 0);
+  const trendInfo = concernTrendInfo(trend);
+  return {
+    id: issue,
+    name: ISSUES[issue],
+    concern,
+    satisfaction,
+    trend,
+    trendState: trendInfo.state,
+    trendTone: trendInfo.tone,
+    trendSymbol: trendInfo.symbol,
+    trendLabel: trendInfo.label,
+    iconKey: issueIconKey(issue),
+  };
+}
+
+export function sortAndFilterIssues(
+  state: Pick<GameState, 'civic'>,
+  query = '',
+  sortBy: IssueSortMode = 'concern',
+): IssueSummaryRow[] {
+  const term = normalizeSearchText(query);
+  const rows = CIVIC_ISSUES
+    .filter(issue => !term || normalizeSearchText(ISSUES[issue]).includes(term))
+    .map(issue => buildIssueSummaryRow(state, issue));
+
+  return rows.sort((a, b) => {
+    if (sortBy === 'satisfaction') {
+      return (a.satisfaction - b.satisfaction) || (b.concern - a.concern) || a.name.localeCompare(b.name, 'es');
+    }
+    return (b.concern - a.concern) || (a.satisfaction - b.satisfaction) || a.name.localeCompare(b.name, 'es');
+  });
+}
+
+/**
+ * Shared top-concerns selector used by Estado de la nación (Visión general & Sociedad)
+ * and the default initial selection of the standalone Opinión pública window.
+ */
+export function topConcernIssues(state: Pick<GameState, 'civic'>, limit: number): IssueSummaryRow[] {
+  return sortAndFilterIssues(state, '', 'concern').slice(0, Math.max(0, limit));
+}
+
+// ---------------------------------------------------------------------------
+// Related organizations for a civic issue (real data, zero fabricated fields)
+// ---------------------------------------------------------------------------
+
+export interface RelatedOrganizationSummary {
+  group: SocialGroup;
+  interestWeight: number;
+  interestLabel: string;
+  reach: number;
+  mobilization: 'calma' | 'protesta' | 'huelga';
+  mobilizationLabel: string;
+  opinion: Explanation;
+  /** Exact attributable contribution to the issue's aggregate 'malestar' concern modifier. */
+  unrestContribution: number;
+  representative?: PoliticalContact;
+  directorySectionId: 'sindicatos' | 'asociaciones' | 'religiones' | 'sectas' | 'personalidades';
+}
+
+const MOBILIZATION_LABELS: Record<'calma' | 'protesta' | 'huelga', string> = {
+  calma: 'En calma',
+  protesta: 'En protesta',
+  huelga: 'En huelga',
+};
+
+const CATEGORY_SECTION_MAP: Record<OrganizationCategory, RelatedOrganizationSummary['directorySectionId']> = {
+  sindicato: 'sindicatos',
+  asociacion: 'asociaciones',
+  religion: 'religiones',
+  secta: 'sectas',
+  patronal: 'personalidades',
+  medio: 'personalidades',
+};
+
+export function interestDegreeLabel(weight: number): string {
+  if (weight >= 0.85) return 'Prioritario';
+  if (weight >= 0.6) return 'Alto';
+  if (weight >= 0.35) return 'Moderado';
+  return 'Relevante';
+}
+
+/**
+ * Returns organizations with real interest in `issue` (`Math.abs(interest) > 0.2`),
+ * reusing the exact unrest formula from `concernDrivers` so any attributable
+ * contribution to aggregate unrest reconciles directly with the simulation.
+ */
+export function relatedOrganizationsForIssue(
+  state: GameState,
+  issue: CivicIssue,
+): { items: RelatedOrganizationSummary[]; totalUnrestContribution: number } {
+  const opinions = organizationOpinions(state);
+  const groups = organizationsWithVoice(state.civic, state.constitution.provisions)
+    .filter(group => Math.abs(group.interests[issue] ?? 0) > 0.2);
+
+  let rawTotalUnrest = 0;
+  const items: RelatedOrganizationSummary[] = groups.map(group => {
+    const interestWeight = Math.abs(group.interests[issue] ?? 0);
+    const mobilization = state.civic.organizations[group.id]?.mobilization ?? 'calma';
+    const opinionValue = opinions[group.id] ?? 50;
+    const pressure = mobilization === 'huelga' ? 3 : mobilization === 'protesta' ? 2 : 0;
+    const rawUnrest = interestWeight * (Math.max(0, 40 - opinionValue) * 0.1 + pressure);
+    rawTotalUnrest += rawUnrest;
+
+    const representative = state.civic.contacts.find(
+      contact => contact.kind === 'social' && contact.affiliationId === group.id,
+    );
+
+    return {
+      group,
+      interestWeight,
+      interestLabel: interestDegreeLabel(interestWeight),
+      reach: group.reach,
+      mobilization,
+      mobilizationLabel: MOBILIZATION_LABELS[mobilization],
+      opinion: groupExplanation(state, group.id),
+      unrestContribution: round1(rawUnrest),
+      representative,
+      directorySectionId: CATEGORY_SECTION_MAP[group.category],
+    };
+  });
+
+  items.sort((a, b) =>
+    (b.unrestContribution - a.unrestContribution)
+    || (b.reach - a.reach)
+    || (b.interestWeight - a.interestWeight)
+    || a.group.name.localeCompare(b.group.name, 'es'),
+  );
+
+  return {
+    items,
+    totalUnrestContribution: round1(rawTotalUnrest),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Electorate ideology distribution (two real axes, categorical political palette)
+// ---------------------------------------------------------------------------
+
+export interface IdeologyBandSegment {
+  id: string;
+  label: string;
+  bandValue: number;
+  share: number;
+  color: string;
+}
+
+export interface IdeologyAxisSummary {
+  id: 'economic' | 'social';
+  title: string;
+  leftPole: string;
+  rightPole: string;
+  mean: number;
+  positionLabel: string;
+  segments: IdeologyBandSegment[];
+}
+
+// Categorical political palette — deliberately distinct from red/green semantic concern/satisfaction colors
+const ECONOMIC_BAND_META = [
+  { id: 'izq', label: 'Izquierda', color: '#8f6b96' },
+  { id: 'cizq', label: 'Centroizquierda', color: '#7a7fa8' },
+  { id: 'centro', label: 'Centro', color: '#6b7e8d' },
+  { id: 'cder', label: 'Centroderecha', color: '#5e88a3' },
+  { id: 'der', label: 'Derecha', color: '#4d7798' },
+] as const;
+
+const SOCIAL_BAND_META = [
+  { id: 'prog', label: 'Progresista', color: '#5b8a9b' },
+  { id: 'cprog', label: 'Moderadamente progresista', color: '#6f8ea1' },
+  { id: 's-centro', label: 'Centro', color: '#77858f' },
+  { id: 'ccons', label: 'Moderadamente conservador', color: '#9c8b73' },
+  { id: 'cons', label: 'Conservador', color: '#aa8b60' },
+] as const;
+
+function describeEconomicMean(mean: number): string {
+  if (mean <= -45) return 'Orientación hacia la izquierda';
+  if (mean < -12) return 'Inclinación de centroizquierda';
+  if (mean >= 45) return 'Orientación hacia la derecha';
+  if (mean > 12) return 'Inclinación de centroderecha';
+  return 'Equilibrio de centro';
+}
+
+function describeSocialMean(mean: number): string {
+  if (mean <= -45) return 'Orientación progresista';
+  if (mean < -12) return 'Inclinación moderadamente progresista';
+  if (mean >= 45) return 'Orientación conservadora';
+  if (mean > 12) return 'Inclinación moderadamente conservadora';
+  return 'Equilibrio de centro';
+}
+
+export function buildIdeologyAxes(state: Pick<GameState, 'civic'>): [IdeologyAxisSummary, IdeologyAxisSummary] {
+  const ecoDist = state.civic.ideology.economic;
+  const socDist = state.civic.ideology.social;
+  const ecoMean = round1(ideologyMean(ecoDist));
+  const socMean = round1(ideologyMean(socDist));
+
+  return [
+    {
+      id: 'economic',
+      title: 'Eje económico',
+      leftPole: 'Izquierda',
+      rightPole: 'Derecha',
+      mean: ecoMean,
+      positionLabel: describeEconomicMean(ecoMean),
+      segments: IDEOLOGY_BANDS.map((bandValue, index) => ({
+        id: ECONOMIC_BAND_META[index].id,
+        label: ECONOMIC_BAND_META[index].label,
+        bandValue,
+        share: round1(ecoDist[index] ?? 0),
+        color: ECONOMIC_BAND_META[index].color,
+      })),
+    },
+    {
+      id: 'social',
+      title: 'Eje social y cultural',
+      leftPole: 'Progresista',
+      rightPole: 'Conservador',
+      mean: socMean,
+      positionLabel: describeSocialMean(socMean),
+      segments: IDEOLOGY_BANDS.map((bandValue, index) => ({
+        id: SOCIAL_BAND_META[index].id,
+        label: SOCIAL_BAND_META[index].label,
+        bandValue,
+        share: round1(socDist[index] ?? 0),
+        color: SOCIAL_BAND_META[index].color,
+      })),
+    },
+  ];
+}

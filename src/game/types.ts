@@ -388,6 +388,8 @@ export interface OpinionModifier {
   fadesFrom?: string;
   /** Direct relationship contributions are distinct from the aggregate of ordinary public reactions. */
   relationship?: true;
+  /** Structural reference row (e.g. starting scale baseline of 50) shown in neutral tone without +/- sign. */
+  baseline?: true;
   reference?: NewsReference;
 }
 

@@ -162,3 +162,14 @@ D-201 a D-203 fijan el criterio permanente para presentar la situación del paí
 - **Rigor de datos:** nunca se inventan históricos previos a la campaña, pirámides demográficas inexistentes ni indicadores pendientes sin motor real, ni se revela información reservada como la corrupción real oculta.
 - **Armonización visual futura:** el lenguaje visual panorámico implantado en **Estado de la nación** establece una referencia de diseño de videojuego de estrategia; su extensión gradual al resto de ventanas de Mandate queda prevista como una línea de trabajo independiente y posterior.
 
+## Significado visual semántico frente al signo matemático
+
+[D-205](decisiones.md#d-205) establece como principio permanente de interfaz que el color de cualquier magnitud, variación, tendencia o modificador causal expresa su **significado favorable, desfavorable o neutro** para la situación del país o del asunto, y nunca el signo aritmético `+` o `−` de forma mecánica:
+
+- **Dirección explícita por magnitud:** cuando un valor menor es mejor (como *preocupación ciudadana*, *paro*, *criminalidad*, *déficit*, *deuda*, *estrés* o *corrupción percibida*), un incremento `+` o una tendencia al alza es **desfavorable** (rojo apagado) y una reducción `−` o bajada es **favorable** (verde apagado). Cuando un valor mayor es mejor (como *satisfacción*, *popularidad*, *estabilidad*, *ocupación* o *salud*), un incremento `+` es **favorable** y una reducción `−` es **desfavorable**.
+- **Neutralidad de referencias y valores nulos:** las bases de partida (`Valoración de referencia`, `partida`, `base`) y las contribuciones nulas (`0`) se representan siempre en tono neutro y sin signo artificial, nunca coloreadas como mejoras ni deterioros.
+- **No depender solo del color:** los signos reales (`+` / `−`), las flechas de tendencia, los rótulos y las barras mantienen su información literal para garantizar legibilidad sin apoyarse únicamente en el color.
+- **Separación frente a colores categóricos:** los colores identificativos o categóricos (ejes ideológicos de la población, partidos políticos, ministerios, sectores productivos) utilizan paletas distintas a las de valoración favorable/desfavorable para evitar confundir pertenencia o distribución con juicio de valor.
+- **Aplicación progresiva:** el criterio se aplica mediante tokens y utilidades compartidas desde **Opinión pública** y deberá respetarse en toda nueva ventana o revisión futura, sin obligar a reescribir de golpe pantallas existentes fuera del alcance autorizado.
+
+

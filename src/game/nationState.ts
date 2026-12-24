@@ -183,7 +183,10 @@ export function parseNationStateFocus(focusId?: string): ParsedNationFocus {
 export function legacyIndicatorTarget(
   legacyId: string,
   focusId?: string,
-): { menu: 'indicadores'; id: 'estado-nacion'; focusId?: string } | { menu: 'territorio'; id: 'obras-publicas'; focusId?: string } {
+):
+  | { menu: 'indicadores'; id: 'estado-nacion'; focusId?: string }
+  | { menu: 'territorio'; id: 'obras-publicas'; focusId?: string }
+  | { menu: 'sociedad'; id: 'opinion-publica'; focusId?: string } {
   switch (legacyId) {
     case 'obras-publicas':
       return { menu: 'territorio', id: 'obras-publicas', focusId };
@@ -206,7 +209,7 @@ export function legacyIndicatorTarget(
     case 'inmigracion':
       return { menu: 'indicadores', id: 'estado-nacion', focusId: 'poblacion:inmigracion' };
     case 'opinion-publica':
-      return { menu: 'indicadores', id: 'estado-nacion', focusId: focusId ? `sociedad:opinion:${focusId}` : 'sociedad:opinion' };
+      return { menu: 'sociedad', id: 'opinion-publica', focusId };
     case 'corrupcion':
       return { menu: 'indicadores', id: 'estado-nacion', focusId: 'sociedad:corrupcion' };
     case 'seguridad-ciudadana':

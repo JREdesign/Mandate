@@ -17,13 +17,16 @@ async function startServer() {
 
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
+    const disableHmr = process.env.DISABLE_HMR === 'true';
+    const extraHosts = process.env.NG_ALLOWED_HOSTS
+      ?.split(',')
+      .map((host) => host.trim())
+      .filter(Boolean);
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
-        allowedHosts: true,
-        cors: true,
-        hmr: process.env.DISABLE_HMR !== 'true',
-        ws: process.env.DISABLE_HMR === 'true' ? false : undefined,
+        ...(extraHosts?.length ? { allowedHosts: extraHosts } : {}),
+        ...(disableHmr ? { hmr: false, ws: false } : {}),
       },
       appType: 'spa',
     });

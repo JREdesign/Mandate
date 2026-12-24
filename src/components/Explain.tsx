@@ -1,5 +1,12 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { formatCalendarDateShort } from '../game/calendar';
+import {
+  formatModifierValue,
+  isReferenceModifier,
+  semanticModifierTone,
+  semanticToneClassName,
+  type SemanticDirection,
+} from '../game/publicOpinion';
 import type { NewsReference, OpinionModifier } from '../game/types';
 import './civic.css';
 
@@ -99,13 +106,34 @@ export function Explain({ title, children, content, focusable = true, compact = 
   </span>;
 }
 
-export function ModifierRows({ modifiers, onReference }: { modifiers: OpinionModifier[]; onReference?: (reference: NewsReference) => void }) {
-  return <span className="modifier-rows">{modifiers.filter(m => m.value !== 0).map(m => <span key={m.id} className="modifier-row">
-    <span>{m.reference && onReference ? <button type="button" className="civic-link modifier-reference" title={m.detail}
-      onClick={() => onReference(m.reference!)}>{m.label}</button>
-      : m.detail ? <Explain title={m.label} content={<span className="tooltip-copy">{m.detail}</span>}>{m.label}</Explain> : m.label}
-      {m.expiresOn && <small>Hasta el {formatCalendarDateShort(m.expiresOn)}</small>}
-    </span>
-    <b className={m.value > 0 ? 'opinion-good' : 'opinion-bad'}>{m.value > 0 ? '+' : ''}{Number(m.value.toFixed(1))}</b>
-  </span>)}</span>;
+export function ModifierRows({
+  modifiers,
+  onReference,
+  direction,
+}: {
+  modifiers: OpinionModifier[];
+  onReference?: (reference: NewsReference) => void;
+  direction?: SemanticDirection;
+}) {
+  return <span className="modifier-rows">{modifiers.filter(m => m.value !== 0).map(m => {
+    const isRef = isReferenceModifier(m);
+    const toneClass = direction
+      ? semanticToneClassName(semanticModifierTone(m.value, direction, isRef))
+      : isRef
+        ? 'semantic-neutral'
+        : m.value > 0 ? 'opinion-good' : 'opinion-bad';
+    const formatted = direction
+      ? formatModifierValue(m.value, isRef)
+      : isRef
+        ? formatModifierValue(m.value, true)
+        : `${m.value > 0 ? '+' : ''}${Number(m.value.toFixed(1))}`;
+    return <span key={m.id} className="modifier-row">
+      <span>{m.reference && onReference ? <button type="button" className="civic-link modifier-reference" title={m.detail}
+        onClick={() => onReference(m.reference!)}>{m.label}</button>
+        : m.detail ? <Explain title={m.label} content={<span className="tooltip-copy">{m.detail}</span>}>{m.label}</Explain> : m.label}
+        {m.expiresOn && <small>Hasta el {formatCalendarDateShort(m.expiresOn)}</small>}
+      </span>
+      <b className={toneClass}>{formatted}</b>
+    </span>;
+  })}</span>;
 }

@@ -68,7 +68,7 @@ test('los destinos heredados y las referencias de noticias preservan la navegaci
 
   assert.deepEqual(
     newsReferenceDestination(state, { kind: 'issue', id: 'vivienda' }),
-    { window: { menu: 'indicadores', id: 'estado-nacion' }, focusId: 'sociedad:opinion:vivienda' },
+    { window: { menu: 'sociedad', id: 'opinion-publica' }, focusId: 'vivienda' },
   );
 
   assert.deepEqual(parseNationStateFocus('sociedad:opinion:vivienda'), {
@@ -100,9 +100,9 @@ test('los destinos heredados y las referencias de noticias preservan la navegaci
     focusId: 'poblacion:inmigracion',
   });
   assert.deepEqual(legacyIndicatorTarget('opinion-publica', 'empleo'), {
-    menu: 'indicadores',
-    id: 'estado-nacion',
-    focusId: 'sociedad:opinion:empleo',
+    menu: 'sociedad',
+    id: 'opinion-publica',
+    focusId: 'empleo',
   });
   assert.deepEqual(legacyIndicatorTarget('justicia'), {
     menu: 'indicadores',

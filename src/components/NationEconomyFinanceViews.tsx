@@ -24,11 +24,12 @@ import {
   type NationStateSubjectId,
 } from '../game/nationState';
 import { formatCalendarDateShort } from '../game/calendar';
-import type { GameState } from '../game/types';
+import type { CivicIssue, GameState } from '../game/types';
 import type { FinanceReportPeriod } from '../game/finance/types';
 import { Explain } from './Explain';
 import { MarketPanel } from './ExchangePanels';
 import { BusinessOverview, type BusinessNavigation } from './EnterprisePanels';
+import { CompactPublicOpinionSummary } from './PublicOpinionSummary';
 import {
   BudgetBalanceBars,
   CompositionBar,
@@ -47,6 +48,7 @@ export interface NationSubjectProps {
   onOpenRegion?: (regionId: string) => void;
   onOpenMinistry?: (ministryId: MinistryId) => void;
   onOpenPublicWorks?: () => void;
+  onOpenPublicOpinion?: (issueId?: CivicIssue) => void;
   businessNavigation?: BusinessNavigation;
 }
 
@@ -58,6 +60,7 @@ export function NationOverviewSubject({
   state,
   onSelectSubject,
   onOpenPublicWorks,
+  onOpenPublicOpinion,
 }: NationSubjectProps) {
   const nation = state.nations[state.playerNationId];
   const economy = state.territorialEconomy;
@@ -343,6 +346,13 @@ export function NationOverviewSubject({
               formatValue: formatScore(nation.stability, 1),
               tooltip: 'Estabilidad nacional vigente en la simulación (0 a 100).',
             }}
+          />
+          <CompactPublicOpinionSummary
+            state={state}
+            limit={3}
+            title="Principales inquietudes"
+            actionLabel="Consultar opinión pública completa"
+            onOpenPublicOpinion={onOpenPublicOpinion}
           />
         </section>
 

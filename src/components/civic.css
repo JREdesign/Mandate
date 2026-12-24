@@ -109,6 +109,9 @@
 .modifier-row .modifier-reference { text-align: left; }
 .modifier-row b { font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .opinion-good { color: #86c5a6; } .opinion-bad { color: #df9995; }
+.semantic-favorable { color: var(--semantic-favorable, #92b99a); }
+.semantic-unfavorable { color: var(--semantic-unfavorable, #d49a88); }
+.semantic-neutral { color: var(--semantic-neutral, #a7afb9); }
 .measure-detail { min-width: 0; }
 .measure-detail .bill-summary { margin: 7px 0 13px; }
 .law-baseline { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; font-size: 12px; padding: 8px 0; border-block: 1px solid var(--line); color: #a8bdca; }

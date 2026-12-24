@@ -21,6 +21,13 @@
   :root {
     --hud-bar-height: 3.75rem;
     --hud-panel-top: calc(var(--hud-bar-height) + .75rem);
+    /* Permanent semantic meaning palette (distinct from categorical/political colors) */
+    --semantic-favorable: #92b99a;
+    --semantic-favorable-bar: #729b85;
+    --semantic-unfavorable: #d49a88;
+    --semantic-unfavorable-bar: #b77565;
+    --semantic-neutral: #a7afb9;
+    --semantic-neutral-bar: #536975;
   }
 
   html,

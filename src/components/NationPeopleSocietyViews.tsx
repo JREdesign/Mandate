@@ -24,9 +24,9 @@ import {
 } from '../game/nationState';
 import { explainTotal, popularityExplanation } from '../game/opinions';
 import type { ThematicLayerId } from '../game/thematicLayers';
-import type { GameState } from '../game/types';
-import { PublicOpinion } from './CivicWorkspace';
+import type { CivicIssue, GameState } from '../game/types';
 import { Explain, ModifierRows } from './Explain';
+import { CompactPublicOpinionSummary } from './PublicOpinionSummary';
 import {
   CompositionBar,
   DemographicFlowDiagram,
@@ -44,6 +44,7 @@ export interface PeopleSocietyProps {
   onMeet: (contactId: string) => void;
   onOpenRegion?: (regionId: string) => void;
   onOpenMinistry?: (ministryId: MinistryId) => void;
+  onOpenPublicOpinion?: (issueId?: CivicIssue) => void;
   onOpenThematicLayer?: (layerId: ThematicLayerId) => void;
 }
 
@@ -605,8 +606,7 @@ export function NationPopulationSubject({
 
 export function NationSocietySubject({
   state,
-  focusItemId,
-  onMeet,
+  onOpenPublicOpinion,
   onOpenThematicLayer,
 }: PeopleSocietyProps) {
   const nation = state.nations[state.playerNationId];
@@ -692,6 +692,22 @@ export function NationSocietySubject({
         </section>
       </div>
 
+      {/* Prominent compact summary of top citizen concerns with direct access to standalone Opinión pública */}
+      <div className="ns-section">
+        <div className="ns-section-heading">
+          <h2>Opinión pública e inquietudes ciudadanas</h2>
+        </div>
+        <CompactPublicOpinionSummary
+          state={state}
+          limit={6}
+          columns={2}
+          standaloneSection
+          title="Asuntos de mayor preocupación ciudadana"
+          actionLabel="Abrir Opinión pública completa"
+          onOpenPublicOpinion={onOpenPublicOpinion}
+        />
+      </div>
+
       {/* Perceived Corruption + Social Evolution */}
       <div className="ns-section ns-columns">
         <section>
@@ -730,14 +746,6 @@ export function NationSocietySubject({
             se incorporarán al registro común cuando dispongan de cálculo propio en la simulación.
           </p>
         </section>
-      </div>
-
-      {/* Full Public Opinion workspace (preserving search, issue details, focusId, and contacts) */}
-      <div className="ns-section">
-        <div className="ns-section-heading">
-          <h2>Opinión pública e inquietudes ciudadanas</h2>
-        </div>
-        <PublicOpinion state={state} onMeet={onMeet} focusId={focusItemId} />
       </div>
     </div>
   );

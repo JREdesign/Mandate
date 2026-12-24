@@ -19,7 +19,7 @@ import {
   type NationSubjectIcon,
 } from '../game/nationState';
 import type { ThematicLayerId } from '../game/thematicLayers';
-import type { GameState } from '../game/types';
+import type { CivicIssue, GameState } from '../game/types';
 import type { BusinessNavigation } from './EnterprisePanels';
 import { NationFlag } from './NationFlag';
 import { useDraggableWindow } from './useDraggableWindow';
@@ -54,6 +54,7 @@ interface NationStateWindowProps {
   onOpenRegion?: (regionId: string) => void;
   onOpenMinistry?: (ministryId: MinistryId) => void;
   onOpenPublicWorks?: () => void;
+  onOpenPublicOpinion?: (issueId?: CivicIssue) => void;
   onOpenThematicLayer?: (layerId: ThematicLayerId) => void;
   businessNavigation?: BusinessNavigation;
 }
@@ -66,6 +67,7 @@ export function NationStateWindow({
   onOpenRegion,
   onOpenMinistry,
   onOpenPublicWorks,
+  onOpenPublicOpinion,
   onOpenThematicLayer,
   businessNavigation,
 }: NationStateWindowProps) {
@@ -171,6 +173,7 @@ export function NationStateWindow({
             onOpenRegion={onOpenRegion}
             onOpenMinistry={onOpenMinistry}
             onOpenPublicWorks={onOpenPublicWorks}
+            onOpenPublicOpinion={onOpenPublicOpinion}
             businessNavigation={businessNavigation}
           />
         )}
@@ -221,6 +224,7 @@ export function NationStateWindow({
             onMeet={onMeet}
             onOpenRegion={onOpenRegion}
             onOpenMinistry={onOpenMinistry}
+            onOpenPublicOpinion={onOpenPublicOpinion}
             onOpenThematicLayer={onOpenThematicLayer}
           />
         )}

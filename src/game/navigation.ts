@@ -8,6 +8,7 @@ import type { PhysicalTarget } from './resources/types';
 import { parseTerritorialKey, type TerritorialTarget } from './territory/orders';
 
 export const SOCIETY_SECTIONS = [
+  { id: 'opinion-publica', label: 'Opinión pública', category: undefined },
   { id: 'personalidades', label: 'Personalidades', category: undefined },
   { id: 'empresas', label: 'Empresas', category: undefined },
   { id: 'asociaciones', label: 'Asociaciones', category: 'asociacion' },
@@ -54,7 +55,10 @@ export const GAME_MENUS = [
 type GameMenu = (typeof GAME_MENUS)[number];
 export type GameMenuId = GameMenu['id'];
 export type GameWindowTarget = GameMenu['sections'][number]['target'];
-export type ReferenceWindowTarget = Exclude<GameWindowTarget, { menu: 'estado' | 'ministerios' }>;
+export type ReferenceWindowTarget = Exclude<
+  GameWindowTarget,
+  { menu: 'estado' | 'ministerios' | 'indicadores' } | { menu: 'sociedad'; id: 'opinion-publica' }
+>;
 type ConstructionDestination = { ministry: 'transporte' | 'industria' | 'interior' | 'justicia'; entity: 'project'; id: string };
 
 export function newsReferenceDestination(
@@ -99,7 +103,7 @@ export function newsReferenceDestination(
     case 'law': return { window: { menu: 'ministerios', id: LAW_BY_ID[id].ministry }, focusId: id };
     case 'constitutional-article':
     case 'constitutional-reform': return { window: { menu: 'estado', id: 'constitucion' }, focusId: id };
-    case 'issue': return { window: { menu: 'indicadores', id: 'estado-nacion' }, focusId: `sociedad:opinion:${id}` };
+    case 'issue': return { window: { menu: 'sociedad', id: 'opinion-publica' }, focusId: id };
     case 'resource': return { window: { menu: 'territorio', id: 'recursos-naturales' }, focusId: id };
     case 'facility':
     case 'deposit': return { physical: { kind: reference.kind, id } };

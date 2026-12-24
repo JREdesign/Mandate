@@ -41,3 +41,8 @@ test-results/
 
 # Generated from assets/flags archives by Vite
 /public/flags/
+
+# Archivos auxiliares de Google AI Studio
+.aistudio/
+public/assets/aistudio/
+

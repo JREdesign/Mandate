@@ -67,10 +67,10 @@ Los seis menús se definen en `navigation.ts`. Las secciones de Estado y las car
 | --- | --- |
 | Estado | Constitución, Legislatura, Parlamento, Leyes, Presidencia, Partidos, Elecciones y Agenda. Los rótulos Legislatura y Parlamento conservan internamente `gobierno` y `parlamento`. |
 | Ministerios | 17 carteras con subsecciones y pestañas de Legislación, Presupuesto, Construcción y Operaciones. |
-| Sociedad | Personalidades, Empresas, Asociaciones, Sindicatos, Religiones y Sectas. |
-| Territorio | Regiones, Ciudades y Recursos naturales. |
+| Sociedad | Opinión pública, Personalidades, Empresas, Asociaciones, Sindicatos, Religiones y Sectas. |
+| Territorio | Regiones, Ciudades, Obras públicas y Recursos naturales. |
 | Internacional | Países, Organizaciones internacionales y Conflictos. |
-| Indicadores | Economía, Comercio, Turismo, Inversión, Demografía, Empleo, Desarrollo, Corrupción, Opinión pública y Obras públicas. |
+| Estado de la nación | Ventana panorámica directa desde el dock con pestañas por materias (*Visión general*, *Economía*, *Finanzas públicas*, *Empleo*, *Población*, *Sociedad* y *Seguridad y justicia*). |
 
 El desarrollo económico se integra principalmente en las carteras, las fichas territoriales y los indicadores nacionales correspondientes. Las secciones visibles pueden estar en distintos estados de desarrollo. [Navegación](../src/game/navigation.ts) · [Definición de menús](../src/game/ministries.ts) · [Inventario de funcionalidades](roadmap.md)
 
@@ -264,10 +264,20 @@ El antiguo menú **Indicadores** de 14 ventanas independientes queda sustituido 
 3. **Finanzas públicas:** selector de periodo (*Último mes*, *Este año*, *Último año cerrado*, *Últimos doce meses*), barras comparadas de ingresos y gastos con distinción visual de déficit/superávit, relación explicativa «Por cada 100 USD…», gráfico circular interactivo de gasto por ministerio, evolución real distinguiendo cierres de campaña y referencia heredada 2026, y cuenta detallada desplegable.
 4. **Empleo:** separación explícita entre población activa y población en edad laboral, ocupación sectorial, disponibilidad frente a vacantes por cualificación en escala común y diferencias territoriales.
 5. **Población:** población total, distribución real por grandes grupos de edad disponibles (sin inventar pirámides por sexo), diagrama de flujo demográfico (*Nacimientos* e *Inmigración* → *Crecimiento neto* → *Fallecimientos* y *Emigración*), integración de inmigración y situación administrativa, evolución real y tabla regional.
-6. **Sociedad:** *Popularidad* con desglose causal real, *Estabilidad* con enlace directo al mapa temático, *Corrupción percibida* (sin revelar nunca corrupción real oculta), *Opinión pública e inquietudes ciudadanas* y nota honesta sobre los indicadores sociales pendientes de motor propio.
+6. **Sociedad:** *Popularidad* con desglose causal real, *Estabilidad* con enlace directo al mapa temático, *Corrupción percibida* (sin revelar nunca corrupción real oculta), un **resumen compacto de Opinión pública** (las 6 principales inquietudes ciudadanas con acceso directo a la ventana independiente **Sociedad → Opinión pública**, sin duplicar su detalle completo) y nota honesta sobre los indicadores sociales pendientes de motor propio. En *Visión general*, el bloque de *Sociedad* incluye asimismo un resumen compacto de las 3 principales inquietudes con enlace directo.
 7. **Seguridad y justicia:** resultados policiales y funcionamiento judicial diferenciados en bloques separados, ocupación penitenciaria con marcador real del 100 % y soporte de sobreocupación, accesos directos a los mapas temáticos de Interior y Justicia y enlaces a ambas carteras.
 
 Cada materia se estructura en tres niveles progresivos: **comprender** (cifra principal y visualización directa), **explorar** (composición, evolución real y desglose regional/subvistas) e **investigar** (tablas desplegables con cifras exactas y trazabilidad mediante tooltips). El lenguaje visual panorámico sigue `estado-nacion-referencia.html` (cabecera con bandera y fecha, pestañas sobrias, paleta oscura con acentos en oro envejecido, desplazamiento interno y marco estable adaptado a `1920 × 1080` y `1366 × 768`). La armonización visual general del resto de ventanas de Mandate queda reservada como una línea de trabajo posterior independiente.
+
+<a name="seccion-opinion-publica"></a>
+### Opinión pública (**Sociedad → Opinión pública**) y significado visual semántico
+
+**Opinión pública** es la primera entrada del menú **Sociedad** y se abre como ventana independiente movible con marco estable adaptado a `1920 × 1080` y `1366 × 768` ([D-204](decisiones.md#d-204) a [D-206](decisiones.md#d-206)). Los enlaces a asuntos sociales desde noticias y desde los resúmenes de **Estado de la nación** abren directamente esta ventana enfocada en el asunto seleccionado:
+
+- **Columna izquierda (inquietudes ciudadanas):** lista desplazable de todos los asuntos reales de la partida (83 asuntos) con buscador insensible a tildes y mayúsculas, ordenación por *Mayor preocupación* o *Menor satisfacción*, icono representativo por ámbito y dos barras independientes sobre escala 0–100 (preocupación en tono rojo apagado con flecha de tendencia semántica y satisfacción en tono verde apagado).
+- **Columna derecha (asunto seleccionado):** lectura destacada de preocupación y satisfacción, bloques separados de **Factores de preocupación** y **Factores de satisfacción** con trazabilidad exacta del motor y, debajo, **Colectivos relacionados** con lista desplazable propia (asociaciones, sindicatos, religiones y sectas interesadas en el asunto, con logotipo, alcance, opinión y desglose en tooltip, movilización activa, contribución real al malestar cuando existe y representante con acceso directo a la ficha del colectivo).
+- **Bloque inferior (orientación ideológica de la población):** ambos ejes reales de la simulación (**Eje económico** y **Eje social**) presentados con colores categóricos propios distintos del rojo/verde semántico, medias actuales, aclaración explícita frente a la popularidad del Gobierno y la intención de voto, y tabla plegable de evolución mensual disponible.
+- **Convención cromática semántica:** los valores, tendencias y factores se colorean por su significado favorable (`--semantic-favorable`), desfavorable (`--semantic-unfavorable`) o neutro (`--semantic-neutral`) —nunca por el signo aritmético en bruto— manteniendo siempre los signos `+` / `−`, flechas y valores de referencia neutros sin signo. [Principio permanente](principios-diseno.md#significado-visual-semántico-frente-al-signo-matemático)
 
 <a name="seccion-indicadores-y-graficos-lectura-de-las-secciones"></a>
 ## Lectura de las secciones y materias integradas

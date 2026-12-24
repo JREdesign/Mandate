@@ -97,6 +97,9 @@ const ReferenceWindow = lazy(async () => ({
 const NationStateWindow = lazy(async () => ({
   default: (await import('./components/NationStateWindow')).NationStateWindow,
 }));
+const PublicOpinionWindow = lazy(async () => ({
+  default: (await import('./components/PublicOpinionWindow')).PublicOpinionWindow,
+}));
 const PoliticalAudience = lazy(async () => ({
   default: (await import('./components/PoliticalAudience')).PoliticalAudience,
 }));
@@ -1272,6 +1275,7 @@ export default function App() {
               onOpenRegion={handleOpenRegionEconomy}
               onOpenMinistry={id => handleSelectWindow({ menu: 'ministerios', id })}
               onOpenPublicWorks={() => handleSelectWindow({ menu: 'territorio', id: 'obras-publicas' })}
+              onOpenPublicOpinion={issueId => handleSelectWindow({ menu: 'sociedad', id: 'opinion-publica' }, issueId)}
               onOpenThematicLayer={id => {
                 setThematicId(id);
                 setOpenWindow(null);
@@ -1280,7 +1284,19 @@ export default function App() {
               onClose={() => setOpenWindow(null)}
             />
           )}
-          {gameState.phase === 'playing' && openWindow && openWindow.menu !== 'estado' && openWindow.menu !== 'ministerios' && openWindow.menu !== 'indicadores' && (
+          {gameState.phase === 'playing' && openWindow?.menu === 'sociedad' && openWindow.id === 'opinion-publica' && (
+            <PublicOpinionWindow
+              key="opinion-publica"
+              state={gameState}
+              focusId={windowFocusId}
+              onMeet={handleMeet}
+              onOpenOrganization={(sectionId, organizationId) =>
+                handleSelectWindow({ menu: 'sociedad', id: sectionId }, organizationId)
+              }
+              onClose={() => setOpenWindow(null)}
+            />
+          )}
+          {gameState.phase === 'playing' && openWindow && openWindow.menu !== 'estado' && openWindow.menu !== 'ministerios' && openWindow.menu !== 'indicadores' && !(openWindow.menu === 'sociedad' && openWindow.id === 'opinion-publica') && (
             <ReferenceWindow
               key={`${openWindow.menu}-${openWindow.id}-${windowFocusId ?? ''}-${initialRegionSection ?? ''}`}
               target={openWindow}
