@@ -81,7 +81,8 @@ export const EVENT_KIND_LABELS: Record<ScheduledEventKind, string> = {
   evento: 'Compromiso',
 };
 
-export function agendaKindLabel(event: Pick<ScheduledEvent, 'kind' | 'linkedEntityId' | 'personalActivity'>): string {
+export function agendaKindLabel(event: Pick<ScheduledEvent, 'kind' | 'linkedEntityId' | 'personalActivity' | 'agendaNoteId'>): string {
+  if (event.agendaNoteId) return 'Agenda presidencial';
   if (event.personalActivity) return 'Tiempo personal';
   if (event.linkedEntityId === 'mocion-censura') return 'Moción de censura';
   return event.kind === 'votacion_ley' && !event.linkedEntityId ? 'Recordatorio de pleno' : EVENT_KIND_LABELS[event.kind];

@@ -28,6 +28,7 @@ import {
 } from '../game/types';
 import { MEETING_SLOTS } from '../game/appointments';
 import {
+  addDays,
   agendaKindLabel,
   formatCalendarDateCompact,
   formatCalendarDateLong,
@@ -83,18 +84,39 @@ interface TopHudBarProps {
   onDismissDueEvents: () => void;
   onOpenCalendarToToday: () => void;
   onBeginAppointment: (id: string) => void;
+  onOpenAgendaNote?: (date: string) => void;
+  onCompleteAgendaNote?: (noteId: string) => void;
+  onPostponeAgendaNote?: (noteId: string, nextDate: string) => void;
 }
 
-function DueAgendaNotice({ events, dateLabel, meeting, stoppedEarlyForEvent, onDismiss, onOpenCalendar, onBeginAppointment }: {
+function DueAgendaNotice({
+  events,
+  currentDate,
+  dateLabel,
+  meeting,
+  stoppedEarlyForEvent,
+  onDismiss,
+  onOpenCalendar,
+  onBeginAppointment,
+  onOpenAgendaNote,
+  onCompleteAgendaNote,
+  onPostponeAgendaNote,
+}: {
   events: ScheduledEvent[];
+  currentDate: string;
   dateLabel: string;
   meeting?: ScheduledEvent;
   stoppedEarlyForEvent: boolean;
   onDismiss: () => void;
   onOpenCalendar: () => void;
   onBeginAppointment: (id: string) => void;
+  onOpenAgendaNote?: (date: string) => void;
+  onCompleteAgendaNote?: (noteId: string) => void;
+  onPostponeAgendaNote?: (noteId: string, nextDate: string) => void;
 }) {
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
+  const [postponingNoteId, setPostponingNoteId] = useState<string | null>(null);
+  const [postponeDate, setPostponeDate] = useState(() => addDays(currentDate, 1));
   const orderedEvents = meeting ? [meeting, ...events.filter(event => event.id !== meeting.id)] : events;
   const meetingTime = meeting?.meeting && formatClockTime(MEETING_SLOTS[meeting.meeting.slot].minute);
   const date = meeting ? formatCalendarDateLong(meeting.date) : dateLabel;
@@ -130,12 +152,85 @@ function DueAgendaNotice({ events, dateLabel, meeting, stoppedEarlyForEvent, onD
             {event.id === meeting?.id ? (
               <p className="text-3xl leading-tight font-semibold wrap-break-word text-mandate-text sm:text-4xl">{event.title}</p>
             ) : (
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate font-semibold text-mandate-text">{event.title}</span>
+              <div className="flex items-start justify-between gap-2">
+                <span className={event.agendaNoteId ? 'font-semibold wrap-break-word text-mandate-text' : 'truncate font-semibold text-mandate-text'}>{event.title}</span>
                 <span className="shrink-0 text-[11px] text-mandate-muted">{agendaKindLabel(event)}</span>
               </div>
             )}
             {event.notes && <p className={event.id === meeting?.id ? 'mt-2 text-sm text-mandate-muted' : 'mt-0.5 text-[11px] leading-snug text-mandate-muted'}>{event.notes}</p>}
+            {event.agendaNoteId && (
+              <div className="mt-2 flex flex-col gap-1.5" data-testid={`due-note-actions-${event.agendaNoteId}`}>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {onOpenAgendaNote && (
+                    <button
+                      type="button"
+                      className="map-control px-2 py-1 text-[11px] font-medium"
+                      onClick={() => onOpenAgendaNote(event.date)}
+                    >
+                      Abrir agenda
+                    </button>
+                  )}
+                  {onCompleteAgendaNote && (
+                    <button
+                      type="button"
+                      className="map-control flex items-center gap-1 px-2 py-1 text-[11px] font-medium"
+                      onClick={() => {
+                        setPostponingNoteId(null);
+                        onCompleteAgendaNote(event.agendaNoteId!);
+                      }}
+                    >
+                      <Check className="size-3" aria-hidden="true" /> Marcar realizada
+                    </button>
+                  )}
+                  {onPostponeAgendaNote && (
+                    <button
+                      type="button"
+                      className="map-control px-2 py-1 text-[11px] font-medium"
+                      onClick={() => {
+                        setPostponeDate(addDays(currentDate, 1));
+                        setPostponingNoteId(prev => (prev === event.agendaNoteId ? null : event.agendaNoteId!));
+                      }}
+                    >
+                      Posponer
+                    </button>
+                  )}
+                </div>
+                {postponingNoteId === event.agendaNoteId && onPostponeAgendaNote && (
+                  <form
+                    className="flex flex-wrap items-center gap-1.5 pt-0.5"
+                    onSubmit={submitEvent => {
+                      submitEvent.preventDefault();
+                      if (postponeDate <= currentDate) return;
+                      onPostponeAgendaNote(event.agendaNoteId!, postponeDate);
+                      setPostponingNoteId(null);
+                    }}
+                  >
+                    <input
+                      type="date"
+                      aria-label="Nueva fecha para el aviso"
+                      className="border border-mandate-border bg-mandate-panel px-1.5 py-0.5 text-[11px] text-mandate-text"
+                      min={addDays(currentDate, 1)}
+                      value={postponeDate}
+                      onChange={changeEvent => setPostponeDate(changeEvent.target.value)}
+                      required
+                    />
+                    <button
+                      type="submit"
+                      className="map-control px-2 py-0.5 text-[11px] font-semibold"
+                    >
+                      Guardar fecha
+                    </button>
+                    <button
+                      type="button"
+                      className="map-control px-2 py-0.5 text-[11px]"
+                      onClick={() => setPostponingNoteId(null)}
+                    >
+                      Cancelar
+                    </button>
+                  </form>
+                )}
+              </div>
+            )}
             {event.meeting && <button type="button"
               className="mt-5 min-h-11 cursor-pointer bg-mandate-light px-5 py-2 text-base font-semibold text-mandate-canvas hover:bg-mandate-accent"
               onClick={() => onBeginAppointment(event.id)}>{event.status === 'active' ? 'Continuar reunión' : 'Iniciar reunión'}</button>}
@@ -195,6 +290,9 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
   onDismissDueEvents,
   onOpenCalendarToToday,
   onBeginAppointment,
+  onOpenAgendaNote,
+  onCompleteAgendaNote,
+  onPostponeAgendaNote,
 }) => {
   const fiscalBalance = useMemo(() => finance && fiscalBalanceReport(finance), [finance]);
   const balance = fiscalBalance?.ratio;
@@ -653,8 +751,13 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
       </header>
 
       {showAgendaNotice && <DueAgendaNotice key={dueMeeting?.id ?? 'agenda'} events={dueEventsToday}
+        currentDate={currentDate}
         dateLabel={fullDate} meeting={dueMeeting} stoppedEarlyForEvent={stoppedEarlyForEvent}
-        onDismiss={onDismissDueEvents} onBeginAppointment={onBeginAppointment} onOpenCalendar={() => {
+        onDismiss={onDismissDueEvents} onBeginAppointment={onBeginAppointment}
+        onOpenAgendaNote={onOpenAgendaNote}
+        onCompleteAgendaNote={onCompleteAgendaNote}
+        onPostponeAgendaNote={onPostponeAgendaNote}
+        onOpenCalendar={() => {
           setCalendarMeetingId(dueMeeting?.id);
           onOpenCalendarToToday();
         }} />}

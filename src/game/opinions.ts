@@ -126,19 +126,59 @@ export function organizationOpinions(context: CivicContext): Record<string, numb
   return Object.fromEntries(organizationsWithVoice(context.civic, context.constitution?.provisions).map(g => [g.id, groupExplanation(context, g.id).value]));
 }
 
+export interface OrganizationUnrestContribution {
+  group: SocialGroup;
+  interestWeight: number;
+  mobilization: 'calma' | 'protesta' | 'huelga';
+  opinion: number;
+  rawContribution: number;
+  contribution: number;
+}
+
+export interface IssueUnrestBreakdown {
+  contributions: OrganizationUnrestContribution[];
+  rawTotal: number;
+  total: number;
+}
+
+/**
+ * Single source of truth for per-organization and aggregate unrest contributions on a civic issue.
+ * Evaluates every organization with voice without any presentation filter.
+ */
+export function issueOrganizationUnrest(
+  context: CivicContext,
+  issue: CivicIssue,
+  opinions = organizationOpinions(context),
+): IssueUnrestBreakdown {
+  let rawTotal = 0;
+  const contributions = organizationsWithVoice(context.civic, context.constitution?.provisions).map(group => {
+    const interestWeight = Math.abs(group.interests[issue] ?? 0);
+    const mobilization = context.civic.organizations[group.id]?.mobilization ?? 'calma';
+    const opinion = opinions[group.id] ?? 50;
+    const pressure = mobilization === 'huelga' ? 3 : mobilization === 'protesta' ? 2 : 0;
+    const rawContribution = interestWeight * (Math.max(0, 40 - opinion) * .1 + pressure);
+    rawTotal += rawContribution;
+    return {
+      group,
+      interestWeight,
+      mobilization,
+      opinion,
+      rawContribution,
+      contribution: round1(rawContribution),
+    };
+  });
+  return { contributions, rawTotal, total: round1(rawTotal) };
+}
+
 export function concernDrivers(context: CivicContext, issue: CivicIssue, opinions: Record<string, number>): OpinionModifier[] {
   const baseline = issueBaseline(issue, context.civic.performance);
   const debate = context.civic.bills.reduce((total, bill) => total +
     9 * (lawIssueWeights(LAW_BY_ID[bill.lawId]).find(([id]) => id === issue)?.[1] ?? 0), 0);
-  const unrest = organizationsWithVoice(context.civic, context.constitution?.provisions).reduce((total, group) => {
-    const mobilisation = context.civic.organizations[group.id]?.mobilization;
-    const pressure = mobilisation === 'huelga' ? 3 : mobilisation === 'protesta' ? 2 : 0;
-    return total + Math.abs(group.interests[issue] ?? 0) * (Math.max(0, 40 - (opinions[group.id] ?? 50)) * .1 + pressure);
-  }, 0);
+  const unrest = issueOrganizationUnrest(context, issue, opinions).total;
   return [
     { id: 'situacion', label: 'Situación social y económica', value: round1(baseline) },
     { id: 'debate', label: 'Debate parlamentario abierto', value: debate },
-    { id: 'malestar', label: 'Malestar de los grupos afectados', value: round1(unrest) },
+    { id: 'malestar', label: 'Malestar de los grupos afectados', value: unrest },
   ];
 }
 

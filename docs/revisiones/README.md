@@ -19,7 +19,10 @@ Jorge puede probar cualquier sistema mientras Codex trabaja en otro. Registrar h
 | REV-PAT-001 | [Diversidad económica NPC a largo plazo](#seccion-patrimonio) | Pendiente | Normal |
 | REV-PAT-002 | [Mercado y progresión patrimonial](#seccion-patrimonio) | Pendiente | Normal |
 | REV-PAT-003 | [Liquidez NPC antes de transferencias](#seccion-patrimonio) | Pendiente | Alta antes de transferencias |
-| REV-UI-001 | [Continuidad de borradores legislativos](#seccion-interfaz-rev-ui-001--continuidad-de-borradores-legislativos) | Pendiente | Normal (antes de negociación legislativa) |
+| REV-UI-001 | [Continuidad de borradores legislativos](#seccion-interfaz-rev-ui-001--continuidad-de-borradores-legislativos) | Pendiente (flujos originales IVA 18 % validados) | Normal (antes de negociación legislativa) |
+
+| REV-SOC-001 | [Recorrido y recuperación de popularidad](#rev-soc-001) | Pendiente | Normal |
+| REV-SOC-002 | [Acumulación de reacciones y memoria](#rev-soc-002) | Pendiente | Normal |
 
 | REV-SOC-001 | [Recorrido y recuperación de popularidad](#rev-soc-001) | Pendiente | Normal |
 | REV-SOC-002 | [Acumulación de reacciones y memoria](#rev-soc-002) | Pendiente | Normal |
@@ -120,6 +123,14 @@ Conservar borrador al consultar representantes, apoyos o agenda, siguiendo el pr
 ### Validación pendiente
 
 Repetir pasos en ambas resoluciones; comprobar ficha, agenda, regreso y navegación por teclado. Probar otras leyes numéricas y compuestas, cambio de ley, descarte, presentación, actualización de ley vigente, cambio de campaña y ausencia de modificaciones reales antes de presentar. Verificar previsión parlamentaria y consecuencias coherentes con borrador conservado; no congelar datos vivos. Mantener reglas, plazos, votaciones, efectos legislativos y agenda sin cambios. No implementar por este registro; revisar en hito oportuno con autorización explícita.
+
+### Validación comunicada (24/12/2026)
+
+Jorge confirmó en navegador que los dos flujos originales con el borrador del **IVA general al 18 %** conservan el borrador correctamente:
+1. Abrir y cerrar la ficha del representante del PSOE desde el expediente legislativo conserva el IVA en el 18 %.
+2. Abrir y cerrar la agenda sin formalizar una cita conserva también el IVA en el 18 %.
+
+No se ha reimplementado ninguna corrección adicional sobre este punto. Quedan pendientes únicamente las comprobaciones ampliadas descritas arriba (otras leyes numéricas y compuestas, cambio de ley o campaña, descarte y revalidación tras cambios de la ley vigente) cuando proceda cerrar definitivamente el registro.
 
 ---
 

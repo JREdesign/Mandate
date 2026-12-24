@@ -30,7 +30,9 @@ El partido conserva su relación política. Las empresas destacadas y los acreed
 
 ## Agenda y comunicaciones
 
-La agenda comparte el estado y el reloj de las elecciones y los plenos. Reserva dos turnos presidenciales diarios, a las 09:00 y a las 16:00. Las fichas abren la agenda semanal para elegir turno y visibilidad, con el motivo opcional en el modelo. El mismo directorio de Personalidades selecciona interlocutores y candidatos para las vacantes. Los acontecimientos del mundo y los recordatorios se muestran junto a la semana. Una contrapropuesta se reserva cuando el jugador la acepta. Si se reprograma una cita, el turno anterior queda libre tras confirmar el nuevo.
+La agenda comparte el estado y el reloj de las elecciones y los plenos, y se presenta como una agenda de mano en doble página semanal ([D-210](decisiones.md#d-210)). Reserva dos turnos presidenciales diarios, a las 09:00 y a las 16:00. Todo flujo de creación de una nueva reunión —tanto desde un turno libre de la agenda como desde una ficha personal— exige elegir explícitamente entre **Reunión discreta** y **Reunión pública** (con motivo opcional en el modelo), mientras que las visitas penitenciarias mantienen la visibilidad discreta y las reprogramaciones, contrapropuestas y convocatorias extraordinarias conservan su visibilidad previa. El mismo directorio de Personalidades selecciona interlocutores y candidatos para las vacantes. Los acontecimientos del mundo y los recordatorios se muestran en los días correspondientes de la semana. Una contrapropuesta se reserva cuando el jugador la acepta. Si se reprograma una cita, el turno anterior queda libre tras confirmar el nuevo.
+
+Debajo del domingo, el bloque **Notas de la semana** permite al jugador escribir anotaciones personales libres y, opcionalmente, programar un aviso en un día de esa semana. Estas notas son recordatorios estrictamente personales sin efectos sobre la simulación y son independientes de **Compromisos**. Su aviso reutiliza `state.agenda`, `advanceCalendar`, `dueEventsToday` y el aviso común de agenda (`DueAgendaNotice`), que permite abrir la semana de la nota, marcarla como realizada o posponer su aviso a una fecha futura. Marcar una nota como realizada o eliminarla cancela su aviso pendiente o vencido, y las notas persisten al cambiar de semana y al guardar o cargar la partida.
 
 Las citas requieren un interlocutor distinto del personaje del jugador. Al recuperar una partida de prueba, las citas previas con el propio personaje que sigan abiertas pasan a canceladas y liberan su turno.
 
@@ -198,11 +200,11 @@ Los cortes se construyeron a partir de las revisiones fechadas de la lista de je
 | Sistema | Archivos |
 |---|---|
 | Identidades, afiliaciones y relevo | `types.ts`, `characters.ts`, `affiliations.ts`, `personalities.ts`, `personnel.ts`, `organizations.ts`, `foreignLeaders.ts`, `foreignLeaderData.ts`, `worldData.ts` en `src/game/` |
-| Agenda, reuniones y mensajes | `appointments.ts`, `calendar.ts`, `meetings.ts`, `privateMessages.ts`, `simulation.ts`, `retention.ts` en `src/game/` |
+| Agenda, reuniones y mensajes | `appointments.ts`, `agendaNotes.ts`, `calendar.ts`, `meetings.ts`, `privateMessages.ts`, `simulation.ts`, `retention.ts` en `src/game/` |
 | Legislación, opinión y noticias | `legislation.ts`, `policyExecution.ts`, `ideology.ts`, `opinions.ts`, `politics.ts`, `news.ts` y `repercussions.ts` en `src/game/` |
 | Carga de partidas | `src/game/civicMigration.ts`, `src/utils/storage.ts` |
-| Interfaz | `src/App.tsx` y los componentes `AffiliationLogo`, `ContactPortrait`, `ContactCard`, `PersonalityDirectory`, `PoliticalAudience`, `VacantPortrait`, `PrivateInbox`, `CalendarAgendaPanel`, `CivicWorkspace`, `MinistryPortfolioWindow`, `MinistryFloatingWindow`, `PoliticsWorkspace`, `LeaderBadgeCard`, `TopHudBar`, `NewsChroniclePanel`, `EntityLinkedText`, `ReferenceWindow` y `RegionDetails`. Los estilos específicos están en `presidency.css`. |
-| Pruebas | `presidency.test.ts`, `legislation.test.ts`, `longCampaign.test.ts`, `society.test.ts` y el apoyo de pruebas de reuniones en `meetingTestSupport.ts` |
+| Interfaz | `src/App.tsx` y los componentes `AffiliationLogo`, `ContactPortrait`, `ContactCard`, `PersonalityDirectory`, `PoliticalAudience`, `VacantPortrait`, `PrivateInbox`, `CalendarAgendaPanel`, `CivicWorkspace`, `MinistryPortfolioWindow`, `MinistryFloatingWindow`, `PoliticsWorkspace`, `LeaderBadgeCard`, `TopHudBar`, `NewsChroniclePanel`, `EntityLinkedText`, `ReferenceWindow` y `RegionDetails`. Los estilos específicos están en `presidency.css` y `agendaBook.css`. |
+| Pruebas | `presidency.test.ts`, `agendaNotes.test.ts`, `legislation.test.ts`, `longCampaign.test.ts`, `society.test.ts` y el apoyo de pruebas de reuniones en `meetingTestSupport.ts` |
 
 ## Seguimiento de las crisis judiciales
 

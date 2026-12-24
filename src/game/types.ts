@@ -241,9 +241,23 @@ export interface ScheduledEvent {
     owner?: import('./relationships').RelationshipOwner; availableOn?: string; extraordinary?: ExtraordinaryMeeting };
   personalActivity?: import('./wellbeing/activityTypes').PersonalActivity;
   judicialCaseId?: string;
+  agendaNoteId?: string;
   critical?: import('./interruptions').CriticalContext;
   recordedConduct?: { personId: string; regionId: string; category: import('./justice/cases/types').JudicialCategory };
   closedOn?: string;
+}
+
+export interface AgendaNote {
+  id: string;
+  /** Monday ISO date (YYYY-MM-DD) of the week this note belongs to */
+  weekStart: string;
+  text: string;
+  done: boolean;
+  /** Optional ISO date (YYYY-MM-DD) for an automatic reminder in the shared agenda */
+  reminderDate?: string;
+  /** Linked ScheduledEvent ID in state.agenda while an alert is active */
+  reminderEventId?: string;
+  createdOn: string;
 }
 
 export interface PrivateMessage {
@@ -608,6 +622,8 @@ export interface GameState {
   initiatives?: import('./initiativeTypes').InitiativeState;
   /** National agenda of scheduled meetings, law votes, elections, summits, and dates */
   agenda: ScheduledEvent[];
+  /** Weekly personal notes and optional linked reminders in the presidential pocket agenda */
+  agendaNotes?: AgendaNote[];
   /** Events reached on the latest time advance awaiting player review */
   dueEventsToday: ScheduledEvent[];
   /** True when a week/month advance paused early because a blocking agenda date arrived */

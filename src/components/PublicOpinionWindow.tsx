@@ -7,6 +7,7 @@ import {
   buildIdeologyAxes,
   buildIssueSummaryRow,
   formatIndexScore,
+  formatModifierValue,
   relatedOrganizationsForIssue,
   semanticToneClassName,
   sortAndFilterIssues,
@@ -346,10 +347,24 @@ export function PublicOpinionWindow({
               </div>
 
               {relatedOrgs.totalUnrestContribution > 0 && (
-                <p className="po-unrest-note">
+                <p className="po-unrest-note" data-testid="po-unrest-note">
                   Malestar agregado de colectivos sobre este asunto:{' '}
-                  <strong className="semantic-unfavorable">+{formatIndexScore(relatedOrgs.totalUnrestContribution, 1)}</strong>{' '}
-                  puntos de preocupación.
+                  <strong className="semantic-unfavorable">{formatModifierValue(relatedOrgs.totalUnrestContribution)}</strong>{' '}
+                  puntos de preocupación
+                  {relatedOrgs.otherOrganizationsCount > 0 && relatedOrgs.otherUnrestContribution > 0 && (
+                    <>
+                      {' '}· Otros {relatedOrgs.otherOrganizationsCount}{' '}
+                      {relatedOrgs.otherOrganizationsCount === 1 ? 'colectivo no mostrado' : 'colectivos no mostrados'}:{' '}
+                      <strong className="semantic-unfavorable">{formatModifierValue(relatedOrgs.otherUnrestContribution)}</strong>
+                    </>
+                  )}
+                  {relatedOrgs.roundingAdjustment !== 0 && (
+                    <>
+                      {' '}· Ajuste por redondeo:{' '}
+                      <span className="semantic-neutral">{formatModifierValue(relatedOrgs.roundingAdjustment)}</span>
+                    </>
+                  )}
+                  .
                 </p>
               )}
 
@@ -421,7 +436,7 @@ export function PublicOpinionWindow({
                           </span>
                           {item.unrestContribution > 0 && (
                             <span>
-                              Malestar: <strong className="semantic-unfavorable">+{formatIndexScore(item.unrestContribution, 1)}</strong>
+                              Malestar: <strong className="semantic-unfavorable">{formatModifierValue(item.unrestContribution)}</strong>
                             </span>
                           )}
                         </div>

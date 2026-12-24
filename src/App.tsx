@@ -4,6 +4,7 @@ import {
   AppointmentTarget,
   MapCity,
   MapRegionMeta,
+  MeetingVisibility,
   NewsReference,
   ScheduledEvent,
   SimulatedNewsEvent,
@@ -22,6 +23,15 @@ import {
   daysBetween,
   formatCalendarDateShort,
 } from './game/calendar';
+import {
+  clearAgendaNoteReminder,
+  createAgendaNote,
+  deleteAgendaNote,
+  moveAgendaNoteToNextWeek,
+  postponeAgendaNoteReminder,
+  toggleAgendaNoteDone,
+  updateAgendaNote,
+} from './game/agendaNotes';
 import { acknowledgeVote, castPlenaryVote, holdMeeting, plenaryOpen, proposeBill, proposeConstitutionalReform, withdrawParliamentaryMatter } from './game/legislation';
 import { confirmFinanceMeeting } from './game/meetings';
 import { commitmentDestination, type CommitmentDestination } from './game/commitmentActions';
@@ -184,6 +194,7 @@ export default function App() {
   const mapRouteOptions = useMemo(() => routeMode && transportGeography ? routeOptions(gameState, transportGeography, routeMode) : undefined,
     [transportGeography, routeMode, gameState.playerNationId, gameState.regionControllers, gameState.construction?.transport, resourceState]);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [agendaFocusDate, setAgendaFocusDate] = useState<string>();
   const [agendaDraft, setAgendaDraft] = useState<AgendaDraft>();
   const [personalDraft, setPersonalDraft] = useState<PersonalActivitySubject>();
   const [newsOpen, setNewsOpen] = useState(false);
@@ -193,7 +204,7 @@ export default function App() {
   const [propertyId, setPropertyId] = useState<string>();
   const propertyMarkers = useMemo(() => personalPropertyMarkers(gameState),
     [gameState.personalFinances?.properties, gameState.constitution.playerPersonId]);
-  const [personSelection, setPersonSelection] = useState<{ preferredSlot?: AgendaSlot; target?: AppointmentTarget }>();
+  const [personSelection, setPersonSelection] = useState<{ preferredSlot?: AgendaSlot; target?: AppointmentTarget; visibility?: MeetingVisibility }>();
   const [inboxOpen, setInboxOpen] = useState(false);
   const [messageId, setMessageId] = useState<string>();
   const [breakPartyId, setBreakPartyId] = useState<string | null>(null);
@@ -230,6 +241,7 @@ export default function App() {
   const portfolioSequence = useRef(0);
   const closeCalendar = useCallback(() => {
     setCalendarOpen(false);
+    setAgendaFocusDate(undefined);
     setAgendaDraft(undefined);
     setPersonalDraft(undefined);
   }, []);
@@ -239,6 +251,7 @@ export default function App() {
     setOpenWindow(null);
     setNewsOpen(false);
     setInboxOpen(false);
+    setAgendaFocusDate(undefined);
     setAgendaDraft(undefined);
     setPersonalDraft(undefined);
     setCalendarOpen(open => !open);
@@ -283,7 +296,7 @@ export default function App() {
   }, [gameState.phase, gameState.currentDate, gameState.minutesOfDay, simSpeed, fastForward]);
 
   // Persist active campaign cleanly on meaningful day/agenda/political changes (never on intraday minute ticks)
-  const persistSignature = `${gameState.phase}|${gameState.currentDate}|${gameState.dayCount}|${gameState.agenda.length}|${gameState.politics.legislatureNumber}|${gameState.politics.coalitionPartyIds.join(',')}|${gameState.politics.calledElectionDate ?? ''}`;
+  const persistSignature = `${gameState.phase}|${gameState.currentDate}|${gameState.dayCount}|${gameState.agenda.length}|${gameState.agendaNotes?.length ?? 0}|${gameState.politics.legislatureNumber}|${gameState.politics.coalitionPartyIds.join(',')}|${gameState.politics.calledElectionDate ?? ''}`;
   const latestGameStateRef = useRef(gameState);
   latestGameStateRef.current = gameState;
 
@@ -294,7 +307,7 @@ export default function App() {
       setSaveResult(result);
       if (result === 'saved') setSavedCampaign(campaign);
     }
-  }, [persistSignature, gameState.leader, gameState.politics, gameState.civic, gameState.constitution, gameState.agenda, gameState.dueEventsToday, gameState.territorialEconomy, gameState.territorialManagement, gameState.interior, gameState.construction, gameState.initiatives, gameState.enterprises, gameState.exchange, gameState.finance, gameState.personalFinances, gameState.judicialCases, gameState.campaignEnd]);
+  }, [persistSignature, gameState.leader, gameState.politics, gameState.civic, gameState.constitution, gameState.agenda, gameState.agendaNotes, gameState.dueEventsToday, gameState.territorialEconomy, gameState.territorialManagement, gameState.interior, gameState.construction, gameState.initiatives, gameState.enterprises, gameState.exchange, gameState.finance, gameState.personalFinances, gameState.judicialCases, gameState.campaignEnd]);
 
   // Surface newest simulated news event cleanly as a live breaking-news strip
   const prevTopNewsIdRef = useRef<string | null>(gameState.newsFeed[0]?.id ?? null);
@@ -534,16 +547,26 @@ export default function App() {
   };
   const handlePickCandidate = (target: AppointmentTarget) => setPersonSelection({ target });
 
-  const openAppointmentAgenda = (personId: string, existing?: ScheduledEvent, target?: AppointmentTarget, slot?: AgendaSlot) => {
+  const openAppointmentAgenda = (
+    personId: string,
+    existing?: ScheduledEvent,
+    target?: AppointmentTarget,
+    slot?: AgendaSlot,
+    visibility?: MeetingVisibility
+  ) => {
     const person = gameState.civic.contacts.find(item => item.id === personId);
     if (!canRequestAppointmentWith(gameState, person)) return;
     const appointment = existing?.meeting;
     if (appointment?.extraordinary) return;
     const availableOn = appointmentAvailableOn(gameState, person);
     const preferred = slot ?? (existing && appointment ? { date: existing.date, slot: appointment.slot } : undefined);
+    setAgendaFocusDate(undefined);
     setPersonalDraft(undefined);
     setAgendaDraft({
-      personId, target: target ?? appointment?.target, replacesId: existing?.id, visibility: person.custodyCaseId ? 'discreta' : appointment?.visibility,
+      personId,
+      target: target ?? appointment?.target,
+      replacesId: existing?.id,
+      visibility: person.custodyCaseId ? 'discreta' : visibility ?? appointment?.visibility,
       preferredSlot: (preferred?.date ?? gameState.currentDate) < availableOn ? firstMeetingSlot(gameState, availableOn, existing?.id, person) : preferred,
     });
     setPersonSelection(undefined);
@@ -723,6 +746,7 @@ export default function App() {
       if (removed?.personalActivity) return stopPersonalActivity(prev, eventId);
       if (removed?.meeting) return cancelAppointment(prev, eventId);
       if (!removed || !canCancelAgendaEvent(removed)) return prev;
+      if (removed.agendaNoteId) return clearAgendaNoteReminder(prev, removed.agendaNoteId);
       if (removed.linkedEntityId && (removed.kind === 'votacion_ley' || removed.kind === 'votacion_constitucional')) {
         return withdrawParliamentaryMatter(prev, removed.linkedEntityId);
       }
@@ -731,6 +755,60 @@ export default function App() {
         agenda: prev.agenda.filter((ev) => ev.id !== eventId),
         dueEventsToday: prev.dueEventsToday.filter((ev) => ev.id !== eventId),
       };
+    });
+  }, []);
+
+  const handleCreateAgendaNote = useCallback((input: { weekStart: string; text: string; reminderDate?: string }) => {
+    soundEngine.playOrderAdd();
+    setGameState(prev => {
+      const next = createAgendaNote(prev, input);
+      latestGameStateRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const handleUpdateAgendaNote = useCallback((noteId: string, patch: { text?: string; reminderDate?: string | null }) => {
+    soundEngine.playSelect();
+    setGameState(prev => {
+      const next = updateAgendaNote(prev, noteId, patch);
+      latestGameStateRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const handleToggleAgendaNoteDone = useCallback((noteId: string, forceDone?: boolean) => {
+    soundEngine.playSelect();
+    setGameState(prev => {
+      const next = toggleAgendaNoteDone(prev, noteId, forceDone);
+      latestGameStateRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const handleDeleteAgendaNote = useCallback((noteId: string) => {
+    soundEngine.playSelect();
+    setGameState(prev => {
+      const next = deleteAgendaNote(prev, noteId);
+      latestGameStateRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const handleMoveAgendaNoteNextWeek = useCallback((noteId: string) => {
+    soundEngine.playSelect();
+    setGameState(prev => {
+      const next = moveAgendaNoteToNextWeek(prev, noteId);
+      latestGameStateRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const handlePostponeAgendaNote = useCallback((noteId: string, nextDate: string) => {
+    soundEngine.playSelect();
+    setGameState(prev => {
+      const next = postponeAgendaNoteReminder(prev, noteId, nextDate);
+      latestGameStateRef.current = next;
+      return next;
     });
   }, []);
 
@@ -1154,11 +1232,23 @@ export default function App() {
               setActiveMenu(null);
               setOpenWindow(null);
               setNewsOpen(false);
+              setAgendaFocusDate(undefined);
               setAgendaDraft(undefined);
               setPersonalDraft(undefined);
               setCalendarOpen(true);
               handleDismissDueEvents();
             }}
+            onOpenAgendaNote={date => {
+              setActiveMenu(null);
+              setOpenWindow(null);
+              setNewsOpen(false);
+              setAgendaDraft(undefined);
+              setPersonalDraft(undefined);
+              setAgendaFocusDate(date);
+              setCalendarOpen(true);
+            }}
+            onCompleteAgendaNote={noteId => handleToggleAgendaNoteDone(noteId, true)}
+            onPostponeAgendaNote={handlePostponeAgendaNote}
           />
         )}
 
@@ -1185,6 +1275,7 @@ export default function App() {
             state={gameState}
             draft={agendaDraft}
             personalDraft={personalDraft}
+            focusDate={agendaFocusDate}
             onSchedulePersonal={(subject, slot, duration) => {
               const result = schedulePersonalActivity(latestGameStateRef.current, subject, slot.date, slot.slot, duration);
               if (!result.event) return result.reason;
@@ -1193,7 +1284,7 @@ export default function App() {
               soundEngine.playOrderAdd();
             }}
             onFinishPersonalDraft={() => setPersonalDraft(undefined)}
-            onPick={(preferredSlot, target) => setPersonSelection({ preferredSlot, target })}
+            onPick={(preferredSlot, target, visibility) => setPersonSelection({ preferredSlot, target, visibility })}
             onRequest={(personId, request, replacesId) => {
               const response = requestAppointment(latestGameStateRef.current, personId, request, replacesId);
               latestGameStateRef.current = response.state;
@@ -1213,6 +1304,11 @@ export default function App() {
             onProfile={handleMeet}
             onScheduleEvent={handleScheduleEvent}
             onRemoveEvent={handleRemoveEvent}
+            onCreateNote={handleCreateAgendaNote}
+            onUpdateNote={handleUpdateAgendaNote}
+            onToggleNoteDone={noteId => handleToggleAgendaNoteDone(noteId)}
+            onDeleteNote={handleDeleteAgendaNote}
+            onMoveNoteNextWeek={handleMoveAgendaNoteNextWeek}
             onOpenLegislation={() => handleSelectWindow({ menu: 'estado', id: 'legislacion' })}
             onOpenConstitution={handleOpenConstitution}
             onOpenJudicialCase={openJudicialCase}
@@ -1350,7 +1446,7 @@ export default function App() {
             selection={{ label: selectionPost ? `Seleccionar candidato · ${selectionPost}` : 'Elegir interlocutor', target: selectionTarget }}
             onMeet={personId => {
               const existing = gameState.agenda.find(event => event.status === 'pending' && event.meeting?.personId === personId);
-              openAppointmentAgenda(personId, existing, personSelection.target, personSelection.preferredSlot);
+              openAppointmentAgenda(personId, existing, personSelection.target, personSelection.preferredSlot, personSelection.visibility);
             }}
             onProfile={handleMeet}
             onShowRegion={handleShowRegion}

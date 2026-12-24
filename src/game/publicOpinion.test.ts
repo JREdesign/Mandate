@@ -1,13 +1,25 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { axisLabel } from './civicData';
 import { CIVIC_ISSUES } from './issues';
 import { GAME_MENUS, newsReferenceDestination, SOCIETY_SECTIONS } from './navigation';
-import { concernExplanation, satisfactionExplanation } from './opinions';
+import {
+  concernDrivers,
+  concernExplanation,
+  issueOrganizationUnrest,
+  organizationOpinions,
+  satisfactionExplanation,
+} from './opinions';
+import { round1 } from './policies';
 import {
   buildIdeologyAxes,
   concernTrendInfo,
+  describeEconomicMean,
+  describeSocialMean,
   formatModifierValue,
+  interestDegreeLabel,
   isReferenceModifier,
+  RELATED_ORGANIZATION_MIN_INTEREST,
   relatedOrganizationsForIssue,
   semanticModifierTone,
   sortAndFilterIssues,
@@ -112,33 +124,122 @@ test('el listado completo de inquietudes soporta búsqueda sin tildes, ordenaci�
   assert.equal(semanticModifierTone(partida.value, 'higher-is-better', isReferenceModifier(partida)), 'neutral');
 });
 
-test('los colectivos relacionados derivan de intereses reales y concilian el malestar con concernExplanation', () => {
+test('los colectivos relacionados derivan de la función compartida del motor y concilian exactamente con el malestar agregado', () => {
   let state = createInitialGameState('playing', 42);
-  // Advance a few days so dynamic modifiers and unrest are realistic
   for (let day = 0; day < 5; day++) {
     state = simulateSingleDayStep(state).nextState;
   }
 
-  const related = relatedOrganizationsForIssue(state, 'vivienda');
-  assert.ok(related.items.length > 0);
-  for (const item of related.items) {
-    assert.ok(item.interestWeight > 0.2);
-    assert.ok(item.reach >= 0 && item.reach <= 100);
-    assert.ok(item.opinion.value >= 0 && item.opinion.value <= 100);
+  const opinions = organizationOpinions(state);
+  for (const issue of CIVIC_ISSUES) {
+    const engineBreakdown = issueOrganizationUnrest(state, issue, opinions);
+    const malestarDriver = concernDrivers(state, issue, opinions).find(m => m.id === 'malestar');
+    const related = relatedOrganizationsForIssue(state, issue);
+
+    assert.ok(malestarDriver, `Debe existir el modificador malestar en ${issue}`);
+    assert.equal(malestarDriver.value, engineBreakdown.total);
+    assert.equal(related.totalUnrestContribution, malestarDriver.value);
+    assert.ok(
+      Math.abs((related.displayedRawUnrestContribution + related.otherRawUnrestContribution) - related.rawTotalUnrestContribution) < 1e-12,
+      `Suma exacta sin redondear desajustada en ${issue}`,
+    );
+    assert.equal(
+      round1(related.displayedRawUnrestContribution + related.otherRawUnrestContribution),
+      malestarDriver.value,
+      `Suma real redondeada desajustada en ${issue}`,
+    );
+    assert.equal(
+      round1(related.displayedUnrestSum + related.otherUnrestContribution + related.roundingAdjustment),
+      malestarDriver.value,
+      `Desglose mostrado + subtotal oculto + ajuste por redondeo debe conciliar exactamente en ${issue}`,
+    );
+
+    for (const item of related.items) {
+      assert.ok(item.interestWeight > RELATED_ORGANIZATION_MIN_INTEREST);
+      assert.ok(item.reach >= 0 && item.reach <= 100);
+      assert.ok(item.opinion.value >= 0 && item.opinion.value <= 100);
+    }
   }
 
-  // Verify unrest reconciliation against concernExplanation's 'malestar' modifier
-  const concern = concernExplanation(state, 'vivienda');
+  // Verify concernExplanation exposes the exact same 'malestar' value when non-zero
+  const concern = concernExplanation(state, 'vivienda', opinions);
   const malestarMod = concern.modifiers.find(m => m.id === 'malestar');
+  const viviendaRelated = relatedOrganizationsForIssue(state, 'vivienda');
   if (malestarMod) {
-    assert.ok(
-      Math.abs(malestarMod.value - related.totalUnrestContribution) <= 0.2,
-      `El malestar agregado (${related.totalUnrestContribution}) debe conciliar con el modificador del motor (${malestarMod.value})`,
-    );
+    assert.equal(malestarMod.value, viviendaRelated.totalUnrestContribution);
   }
 });
 
-test('la orientación ideológica conserva los dos ejes reales y colores categóricos distintos de la escala semántica', () => {
+test('el desglose separa el filtro de presentación (> 0,2) del cálculo real y concilia colectivos ocultos y redondeos', () => {
+  const baseState = createInitialGameState('playing', 42);
+
+  // 1) Colectivo con interés absoluto = 0,2 (agricultores en vivienda: -0,2) movilizado en huelga:
+  //    el motor lo computa (0,2 * 3 = 0,6), pero la presentación filtra > 0,2 y lo refleja en subtotal no mostrado.
+  const stateWithHiddenUnrest = {
+    ...baseState,
+    civic: {
+      ...baseState.civic,
+      organizations: {
+        ...baseState.civic.organizations,
+        agricultores: {
+          ...(baseState.civic.organizations.agricultores ?? { modifiers: [] }),
+          mobilization: 'huelga' as const,
+        },
+      },
+    },
+  };
+
+  const opinions = organizationOpinions(stateWithHiddenUnrest);
+  const malestarDriver = concernDrivers(stateWithHiddenUnrest, 'vivienda', opinions).find(m => m.id === 'malestar');
+  const related = relatedOrganizationsForIssue(stateWithHiddenUnrest, 'vivienda');
+
+  assert.ok(malestarDriver);
+  assert.equal(related.items.some(item => item.group.id === 'agricultores'), false);
+  assert.equal(related.otherOrganizationsCount, 1);
+  assert.ok(related.otherUnrestContribution >= 0.6, `Esperado subtotal oculto >= 0,6, obtenido ${related.otherUnrestContribution}`);
+  assert.equal(related.totalUnrestContribution, malestarDriver.value);
+  assert.equal(
+    round1(related.displayedUnrestSum + related.otherUnrestContribution + related.roundingAdjustment),
+    malestarDriver.value,
+  );
+
+  // 2) Escenario de redondeo donde varias contribuciones fraccionarias suman diferente antes y después de redondear a 1 decimal
+  //    (p. ej. vivienda: inquilinos=1, propietarios=1, estudiantes=0.8, consumidores=0.7, migrantes=0.7, confesiones=0.6, islamica=0.6 y agricultores=0.2)
+  //    Ajustamos modificadores de relación reales para obtener decimales intermedios sin tocar fórmulas.
+  const roundingOrgs = { ...baseState.civic.organizations };
+  for (const id of ['inquilinos', 'propietarios', 'estudiantes', 'consumidores', 'migrantes', 'confesiones', 'islamica', 'agricultores']) {
+    roundingOrgs[id] = {
+      ...(roundingOrgs[id] ?? { mobilization: 'calma' as const, modifiers: [] }),
+      mobilization: 'calma' as const,
+      modifiers: [
+        ...(roundingOrgs[id]?.modifiers ?? []),
+        { id: `test-drop-${id}`, label: 'Prueba de redondeo', value: -13.4, relationship: true },
+      ],
+    };
+  }
+  const roundingState = {
+    ...baseState,
+    civic: { ...baseState.civic, organizations: roundingOrgs },
+  };
+  const roundingOpinions = organizationOpinions(roundingState);
+  const roundingMalestar = concernDrivers(roundingState, 'vivienda', roundingOpinions).find(m => m.id === 'malestar');
+  const roundingRelated = relatedOrganizationsForIssue(roundingState, 'vivienda');
+
+  assert.ok(roundingMalestar);
+  assert.ok(roundingRelated.otherUnrestContribution > 0, 'Debe existir subtotal de colectivos con interés ≤ 0,2');
+  assert.notEqual(roundingRelated.roundingAdjustment, 0, 'Debe ejercitar un ajuste de redondeo no nulo');
+  assert.equal(roundingRelated.totalUnrestContribution, roundingMalestar.value);
+  assert.equal(
+    round1(roundingRelated.displayedRawUnrestContribution + roundingRelated.otherRawUnrestContribution),
+    roundingMalestar.value,
+  );
+  assert.equal(
+    round1(roundingRelated.displayedUnrestSum + roundingRelated.otherUnrestContribution + roundingRelated.roundingAdjustment),
+    roundingMalestar.value,
+  );
+});
+
+test('los umbrales descriptivos de orientación ideológica e interés son coherentes con las categorías existentes', () => {
   const state = createInitialGameState('playing', 42);
   const [economic, social] = buildIdeologyAxes(state);
 
@@ -157,4 +258,30 @@ test('la orientación ideológica conserva los dos ejes reales y colores categó
   for (const seg of [...economic.segments, ...social.segments]) {
     assert.ok(!semanticFills.has(seg.color.toLowerCase()), `El color ideológico ${seg.color} no debe coincidir con la escala semántica`);
   }
+
+  // Economic descriptive labels must reuse exact axisLabel boundaries (-50 / -15 / +15 / +50)
+  for (const value of [-80, -50, -49.9, -40, -15.1, -15, 0, 15, 15.1, 40, 49.9, 50, 80]) {
+    assert.equal(describeEconomicMean(value), axisLabel(value));
+  }
+  assert.equal(economic.positionLabel, axisLabel(economic.mean));
+
+  // Social descriptive labels follow the same symmetric boundaries and match the 5 band labels
+  assert.equal(describeSocialMean(-50), 'Progresista');
+  assert.equal(describeSocialMean(-49.9), 'Moderadamente progresista');
+  assert.equal(describeSocialMean(-15.1), 'Moderadamente progresista');
+  assert.equal(describeSocialMean(-15), 'Centro');
+  assert.equal(describeSocialMean(15), 'Centro');
+  assert.equal(describeSocialMean(15.1), 'Moderadamente conservador');
+  assert.equal(describeSocialMean(49.9), 'Moderadamente conservador');
+  assert.equal(describeSocialMean(50), 'Conservador');
+
+  // Organization interest labels are strictly monotonic and aligned with 0.8, 0.5 (personalPriority), and 0.2 (presentation cutoff)
+  assert.equal(interestDegreeLabel(1.0), 'Prioritario');
+  assert.equal(interestDegreeLabel(0.8), 'Prioritario');
+  assert.equal(interestDegreeLabel(0.79), 'Alto');
+  assert.equal(interestDegreeLabel(0.5), 'Alto');
+  assert.equal(interestDegreeLabel(0.49), 'Moderado');
+  assert.equal(interestDegreeLabel(0.21), 'Moderado');
+  assert.equal(interestDegreeLabel(0.2), 'Bajo');
+  assert.equal(interestDegreeLabel(0), 'Bajo');
 });

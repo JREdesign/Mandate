@@ -1,9 +1,10 @@
+import { axisLabel } from './civicData';
 import { IDEOLOGY_BANDS, ideologyMean } from './ideology';
 import { CIVIC_ISSUES, ISSUES, type CivicIssue } from './issues';
-import { groupExplanation, organizationOpinions } from './opinions';
+import { groupExplanation, issueOrganizationUnrest } from './opinions';
 import type { Explanation } from './opinionModifiers';
-import { organizationsWithVoice, type OrganizationCategory, type SocialGroup } from './organizations';
-import { clamp, round1 } from './policies';
+import type { OrganizationCategory, SocialGroup } from './organizations';
+import { clamp, round1, sum } from './policies';
 import { normalizeSearchText } from './regions';
 import type { GameState, OpinionModifier, PoliticalContact } from './types';
 
@@ -301,6 +302,12 @@ export function topConcernIssues(state: Pick<GameState, 'civic'>, limit: number)
 // Related organizations for a civic issue (real data, zero fabricated fields)
 // ---------------------------------------------------------------------------
 
+/**
+ * Presentation-only threshold for listing related organizations in the UI.
+ * The simulation engine (`issueOrganizationUnrest`) always evaluates all organizations with voice.
+ */
+export const RELATED_ORGANIZATION_MIN_INTEREST = 0.2;
+
 export interface RelatedOrganizationSummary {
   group: SocialGroup;
   interestWeight: number;
@@ -309,10 +316,32 @@ export interface RelatedOrganizationSummary {
   mobilization: 'calma' | 'protesta' | 'huelga';
   mobilizationLabel: string;
   opinion: Explanation;
-  /** Exact attributable contribution to the issue's aggregate 'malestar' concern modifier. */
+  /** Exact unrounded contribution from the engine's `issueOrganizationUnrest`. */
+  rawUnrestContribution: number;
+  /** Rounded 1-decimal attributable contribution to the issue's aggregate 'malestar' modifier. */
   unrestContribution: number;
   representative?: PoliticalContact;
   directorySectionId: 'sindicatos' | 'asociaciones' | 'religiones' | 'sectas' | 'personalidades';
+}
+
+export interface RelatedOrganizationsBreakdown {
+  items: RelatedOrganizationSummary[];
+  /** Exact value of the engine's aggregate 'malestar' modifier (`round1(rawTotalUnrestContribution)`). */
+  totalUnrestContribution: number;
+  /** Exact unrounded aggregate unrest from `issueOrganizationUnrest`. */
+  rawTotalUnrestContribution: number;
+  /** Sum of rounded 1-decimal individual unrest contributions shown in `items`. */
+  displayedUnrestSum: number;
+  /** Exact unrounded unrest sum of organizations shown in `items`. */
+  displayedRawUnrestContribution: number;
+  /** Rounded subtotal of unrest from organizations excluded by the presentation filter (`<= 0.2`). */
+  otherUnrestContribution: number;
+  /** Exact unrounded unrest sum of organizations excluded by the presentation filter (`<= 0.2`). */
+  otherRawUnrestContribution: number;
+  /** Count of non-displayed organizations (`<= 0.2` interest) contributing positive unrest. */
+  otherOrganizationsCount: number;
+  /** Rounding bridge guaranteeing `round1(displayedUnrestSum + otherUnrestContribution + roundingAdjustment) === totalUnrestContribution`. */
+  roundingAdjustment: number;
 }
 
 const MOBILIZATION_LABELS: Record<'calma' | 'protesta' | 'huelga', string> = {
@@ -330,63 +359,82 @@ const CATEGORY_SECTION_MAP: Record<OrganizationCategory, RelatedOrganizationSumm
   medio: 'personalidades',
 };
 
+/**
+ * Descriptive label aligned with existing interest bands in the codebase:
+ * - >= 0.8: core/primary agenda issues in `organizations.ts`
+ * - >= 0.5: priority issue pool in `characters.ts` (`personalPriority`)
+ * - > 0.2: secondary displayed organizations (`RELATED_ORGANIZATION_MIN_INTEREST`)
+ * - <= 0.2: low interest (excluded from the UI list, still counted by the engine)
+ */
 export function interestDegreeLabel(weight: number): string {
-  if (weight >= 0.85) return 'Prioritario';
-  if (weight >= 0.6) return 'Alto';
-  if (weight >= 0.35) return 'Moderado';
-  return 'Relevante';
+  if (weight >= 0.8) return 'Prioritario';
+  if (weight >= 0.5) return 'Alto';
+  if (weight > RELATED_ORGANIZATION_MIN_INTEREST) return 'Moderado';
+  return 'Bajo';
 }
 
 /**
- * Returns organizations with real interest in `issue` (`Math.abs(interest) > 0.2`),
- * reusing the exact unrest formula from `concernDrivers` so any attributable
- * contribution to aggregate unrest reconciles directly with the simulation.
+ * Builds the related organizations panel from the engine's shared `issueOrganizationUnrest`.
+ * Separates the `> 0.2` presentation filter from the real aggregate calculation and reconciles
+ * non-displayed organizations and 1-decimal rounding with the aggregate 'malestar' modifier.
  */
 export function relatedOrganizationsForIssue(
   state: GameState,
   issue: CivicIssue,
-): { items: RelatedOrganizationSummary[]; totalUnrestContribution: number } {
-  const opinions = organizationOpinions(state);
-  const groups = organizationsWithVoice(state.civic, state.constitution.provisions)
-    .filter(group => Math.abs(group.interests[issue] ?? 0) > 0.2);
+): RelatedOrganizationsBreakdown {
+  const breakdown = issueOrganizationUnrest(state, issue);
+  const visibleEntries = breakdown.contributions.filter(
+    entry => entry.interestWeight > RELATED_ORGANIZATION_MIN_INTEREST,
+  );
+  const hiddenWithUnrest = breakdown.contributions.filter(
+    entry => entry.interestWeight <= RELATED_ORGANIZATION_MIN_INTEREST && entry.rawContribution > 0,
+  );
 
-  let rawTotalUnrest = 0;
-  const items: RelatedOrganizationSummary[] = groups.map(group => {
-    const interestWeight = Math.abs(group.interests[issue] ?? 0);
-    const mobilization = state.civic.organizations[group.id]?.mobilization ?? 'calma';
-    const opinionValue = opinions[group.id] ?? 50;
-    const pressure = mobilization === 'huelga' ? 3 : mobilization === 'protesta' ? 2 : 0;
-    const rawUnrest = interestWeight * (Math.max(0, 40 - opinionValue) * 0.1 + pressure);
-    rawTotalUnrest += rawUnrest;
-
+  const items: RelatedOrganizationSummary[] = visibleEntries.map(entry => {
     const representative = state.civic.contacts.find(
-      contact => contact.kind === 'social' && contact.affiliationId === group.id,
+      contact => contact.kind === 'social' && contact.affiliationId === entry.group.id,
     );
 
     return {
-      group,
-      interestWeight,
-      interestLabel: interestDegreeLabel(interestWeight),
-      reach: group.reach,
-      mobilization,
-      mobilizationLabel: MOBILIZATION_LABELS[mobilization],
-      opinion: groupExplanation(state, group.id),
-      unrestContribution: round1(rawUnrest),
+      group: entry.group,
+      interestWeight: entry.interestWeight,
+      interestLabel: interestDegreeLabel(entry.interestWeight),
+      reach: entry.group.reach,
+      mobilization: entry.mobilization,
+      mobilizationLabel: MOBILIZATION_LABELS[entry.mobilization],
+      opinion: groupExplanation(state, entry.group.id),
+      rawUnrestContribution: entry.rawContribution,
+      unrestContribution: entry.contribution,
       representative,
-      directorySectionId: CATEGORY_SECTION_MAP[group.category],
+      directorySectionId: CATEGORY_SECTION_MAP[entry.group.category],
     };
   });
 
   items.sort((a, b) =>
     (b.unrestContribution - a.unrestContribution)
+    || (b.rawUnrestContribution - a.rawUnrestContribution)
     || (b.reach - a.reach)
     || (b.interestWeight - a.interestWeight)
     || a.group.name.localeCompare(b.group.name, 'es'),
   );
 
+  const displayedRawUnrestContribution = sum(items.map(item => item.rawUnrestContribution));
+  const displayedUnrestSum = round1(sum(items.map(item => item.unrestContribution)));
+  const otherRawUnrestContribution = sum(hiddenWithUnrest.map(entry => entry.rawContribution));
+  const otherUnrestContribution = round1(otherRawUnrestContribution);
+  const totalUnrestContribution = breakdown.total;
+  const roundingAdjustment = round1(totalUnrestContribution - displayedUnrestSum - otherUnrestContribution);
+
   return {
     items,
-    totalUnrestContribution: round1(rawTotalUnrest),
+    totalUnrestContribution,
+    rawTotalUnrestContribution: breakdown.rawTotal,
+    displayedUnrestSum,
+    displayedRawUnrestContribution,
+    otherUnrestContribution,
+    otherRawUnrestContribution,
+    otherOrganizationsCount: hiddenWithUnrest.length,
+    roundingAdjustment,
   };
 }
 
@@ -429,20 +477,23 @@ const SOCIAL_BAND_META = [
   { id: 'cons', label: 'Conservador', color: '#aa8b60' },
 ] as const;
 
-function describeEconomicMean(mean: number): string {
-  if (mean <= -45) return 'Orientación hacia la izquierda';
-  if (mean < -12) return 'Inclinación de centroizquierda';
-  if (mean >= 45) return 'Orientación hacia la derecha';
-  if (mean > 12) return 'Inclinación de centroderecha';
-  return 'Equilibrio de centro';
+/**
+ * Reuses the existing `axisLabel` classification (`-50 / -15 / +15 / +50`) from `civicData.ts`
+ * so the electorate's economic summary matches parties, laws, and personalities.
+ */
+export function describeEconomicMean(mean: number): string {
+  return axisLabel(mean);
 }
 
-function describeSocialMean(mean: number): string {
-  if (mean <= -45) return 'Orientación progresista';
-  if (mean < -12) return 'Inclinación moderadamente progresista';
-  if (mean >= 45) return 'Orientación conservadora';
-  if (mean > 12) return 'Inclinación moderadamente conservadora';
-  return 'Equilibrio de centro';
+/**
+ * Mirrors `axisLabel`'s exact symmetric boundaries (`-50 / -15 / +15 / +50`) on the social axis
+ * using the same five descriptive categories shown in the band legend.
+ */
+export function describeSocialMean(mean: number): string {
+  if (mean <= -50) return 'Progresista';
+  if (mean < -15) return 'Moderadamente progresista';
+  if (mean >= 50) return 'Conservador';
+  return mean > 15 ? 'Moderadamente conservador' : 'Centro';
 }
 
 export function buildIdeologyAxes(state: Pick<GameState, 'civic'>): [IdeologyAxisSummary, IdeologyAxisSummary] {

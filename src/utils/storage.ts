@@ -10,6 +10,7 @@ import { startExchange } from '../game/exchange/world';
 import { GameState } from '../game/types';
 import { gzipSync, gunzipSync, strFromU8, strToU8 } from 'fflate';
 import { cancelSelfAppointments } from '../game/appointments';
+import { normalizeAgendaNotes } from '../game/agendaNotes';
 import { isValidIsoDate } from '../game/calendar';
 import {
   buildLeaderFromParty,
@@ -126,6 +127,7 @@ export function loadCampaign(): GameState | null {
     if (!Array.isArray(parsed.agenda)) {
       parsed.agenda = [];
     }
+    parsed.agendaNotes = normalizeAgendaNotes(parsed.agendaNotes);
     if (!Array.isArray(parsed.dueEventsToday)) {
       parsed.dueEventsToday = [];
     }
