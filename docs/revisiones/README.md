@@ -20,10 +20,6 @@ Jorge puede probar cualquier sistema mientras Codex trabaja en otro. Registrar h
 | REV-PAT-002 | [Mercado y progresión patrimonial](#seccion-patrimonio) | Pendiente | Normal |
 | REV-PAT-003 | [Liquidez NPC antes de transferencias](#seccion-patrimonio) | Pendiente | Alta antes de transferencias |
 | REV-UI-001 | [Continuidad de borradores legislativos](#seccion-interfaz-rev-ui-001--continuidad-de-borradores-legislativos) | Pendiente (flujos originales IVA 18 % validados) | Normal (antes de negociación legislativa) |
-
-| REV-SOC-001 | [Recorrido y recuperación de popularidad](#rev-soc-001) | Pendiente | Normal |
-| REV-SOC-002 | [Acumulación de reacciones y memoria](#rev-soc-002) | Pendiente | Normal |
-
 | REV-SOC-001 | [Recorrido y recuperación de popularidad](#rev-soc-001) | Pendiente | Normal |
 | REV-SOC-002 | [Acumulación de reacciones y memoria](#rev-soc-002) | Pendiente | Normal |
 

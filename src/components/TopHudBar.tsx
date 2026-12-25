@@ -41,6 +41,13 @@ import {
   LoadedWorldAtlas,
   normalizeSearchText,
 } from '../game/regions';
+import {
+  buildNewsTickerSegment,
+  computeNewsTickerDurationSeconds,
+  formatEditionDate,
+  formatNewsTickerDate,
+  selectNewsTickerItems,
+} from '../game/newsEditorial';
 import { NationFlag } from './NationFlag';
 
 interface TopHudBarProps {
@@ -64,7 +71,7 @@ interface TopHudBarProps {
   newsOpen: boolean;
   unreadNewsCount: number;
   newsFeed: SimulatedNewsEvent[];
-  latestBreakingEvent: SimulatedNewsEvent | null;
+  hideNewsTicker?: boolean;
   dueEventsToday: ScheduledEvent[];
   stoppedEarlyForEvent: boolean;
   onBackToTitle: () => void;
@@ -76,11 +83,10 @@ interface TopHudBarProps {
   onJumpToCity: (city: MapCity) => void;
   onToggleCalendar: () => void;
   onToggleNews: () => void;
-  onOpenNews: (id: string) => void;
+  onOpenNews: (id?: string) => void;
   onSetSimSpeed: (speed: SimulationSpeed) => void;
   onStartFastForward: (step: TimeAdvanceStep) => void;
   onCancelFastForward: () => void;
-  onDismissBreakingEvent: () => void;
   onDismissDueEvents: () => void;
   onOpenCalendarToToday: () => void;
   onBeginAppointment: (id: string) => void;
@@ -270,7 +276,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
   newsOpen,
   unreadNewsCount,
   newsFeed,
-  latestBreakingEvent,
+  hideNewsTicker = false,
   dueEventsToday,
   stoppedEarlyForEvent,
   onBackToTitle,
@@ -286,7 +292,6 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
   onSetSimSpeed,
   onStartFastForward,
   onCancelFastForward,
-  onDismissBreakingEvent,
   onDismissDueEvents,
   onOpenCalendarToToday,
   onBeginAppointment,
@@ -307,6 +312,14 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
   const fullDate = formatCalendarDateLong(currentDate);
   const clockLabel = formatClockTime(minutesOfDay);
   const isFastForwarding = activeFastForwardStep !== null;
+
+  const tickerItems = useMemo(() => selectNewsTickerItems(newsFeed), [newsFeed]);
+  const tickerSegment = useMemo(() => buildNewsTickerSegment(tickerItems), [tickerItems]);
+  const tickerDurationSeconds = useMemo(
+    () => computeNewsTickerDurationSeconds(tickerSegment),
+    [tickerSegment],
+  );
+  const showNewsTicker = !hideNewsTicker && !calendarOpen && !newsOpen && dueEventsToday.length === 0;
 
   const mapSearchResults = useMemo<Array<{ region: MapRegionMeta; city?: MapCity }>>(() => {
     if (!atlas || !regionSearchOpen) return [];
@@ -762,29 +775,99 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           onOpenCalendarToToday();
         }} />}
 
-      {/* Full-width breaking-news ticker */}
-      {latestBreakingEvent && !calendarOpen && !newsOpen && dueEventsToday.length === 0 && (
-          <aside
-            role="status"
-            aria-label="Teletipo de última hora"
-            data-map-ui="true"
-            data-testid="breaking-news-strip"
-            onPointerDown={(e) => e.stopPropagation()}
-            className="breaking-news-ticker fixed top-[var(--hud-bar-height)] inset-x-0 z-10 flex h-9 items-center overflow-hidden border-b border-[#31577a] bg-[#0b2740]/90 px-5 shadow-lg backdrop-blur-md"
+      {/* Full-width editorial breaking-news ticker */}
+      {showNewsTicker && (
+        <aside
+          role="region"
+          aria-label="Carrusel de actualidad"
+          data-map-ui="true"
+          data-testid="breaking-news-strip"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => onOpenNews()}
+          className="news-ticker fixed top-[var(--hud-bar-height)] inset-x-0 z-10"
+        >
+          <span className="news-ticker-label">Última hora</span>
+
+          <div className="news-ticker-viewport" data-testid="news-ticker-viewport">
+            {tickerItems.length === 0 ? (
+              <div className="news-ticker-empty" data-testid="news-ticker-empty">
+                Sin nuevos despachos informativos
+              </div>
+            ) : (
+              <div
+                className="news-ticker-track"
+                data-testid="news-ticker-track"
+                style={{ '--news-ticker-duration': `${tickerDurationSeconds}s` } as React.CSSProperties}
+              >
+                {[0, 1].map((copyIndex) => (
+                  <div
+                    key={copyIndex}
+                    className="news-ticker-group"
+                    aria-hidden={copyIndex === 1 ? true : undefined}
+                  >
+                    {tickerSegment.map((event, idx) => {
+                      const nation = nations[event.nationId];
+                      const isRumor = event.certainty === 'rumor';
+                      const isPrimaryInteractive = copyIndex === 0 && idx < tickerItems.length;
+                      return (
+                        <span
+                          key={`${copyIndex}-${idx}-${event.id}`}
+                          className="news-ticker-item"
+                          aria-hidden={!isPrimaryInteractive ? true : undefined}
+                        >
+                          {nation && <NationFlag nation={nation} size="xs" />}
+                          <time
+                            className="news-ticker-time"
+                            dateTime={event.date}
+                            title={formatEditionDate(event.date)}
+                          >
+                            {formatNewsTickerDate(event.date)}
+                          </time>
+                          {isRumor && (
+                            <span
+                              className="news-ticker-rumor"
+                              title="Información sin confirmar"
+                            >
+                              Sin confirmar
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            tabIndex={isPrimaryInteractive ? undefined : -1}
+                            data-testid={isPrimaryInteractive ? `ticker-headline-${event.id}` : undefined}
+                            className="news-ticker-headline"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenNews(event.id);
+                            }}
+                          >
+                            {event.headline}
+                          </button>
+                          <span className="news-ticker-separator" aria-hidden="true">•</span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            data-testid="news-ticker-open-btn"
+            aria-label="Abrir Crónica Nacional y Mundial"
+            title="Abrir Crónica Nacional y Mundial"
+            className="news-ticker-open"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenNews();
+            }}
           >
-            <span className="mr-5 shrink-0 font-mono-num text-[10px] font-bold uppercase tracking-[0.18em] text-[#f0c36d]">Última hora</span>
-            <div className="min-w-0 flex-1 overflow-hidden"><div className="breaking-news-track flex min-w-max items-center gap-10">
-              {[latestBreakingEvent, ...newsFeed.filter(event => event.id !== latestBreakingEvent.id).slice(0, 4)].map(event => (
-                <button key={event.id} type="button" onClick={() => onOpenNews(event.id)} className="flex items-center gap-2 text-left text-xs text-[#e2edf7] hover:text-white">
-                  <span className="font-semibold text-[#9ec7ed]">{event.nationName}</span>
-                  <span className="text-[#6f8da8]">·</span>
-                  <span className="font-semibold">{event.headline}</span>
-                </button>
-              ))}
-            </div></div>
-            <button type="button" aria-label="Ocultar teletipo" onClick={onDismissBreakingEvent} className="ml-auto grid h-6 w-6 shrink-0 place-items-center text-[#8ba7c0] hover:text-white"><X className="h-3.5 w-3.5" /></button>
-          </aside>
-        )}
+            <Newspaper className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </aside>
+      )}
     </>
   );
 };

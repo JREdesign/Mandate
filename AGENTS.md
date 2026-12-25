@@ -42,6 +42,13 @@
 - Limita los cambios al alcance solicitado. Realiza commits, publicaciones en GitHub u operaciones destructivas solo con autorización.
 - Atribuye la valoración de los resultados sostenidos al titular competente. Usa cierres comparables, conserva la referencia heredada y limita los efectos correlacionados. La persistencia y la recuperación deben ser graduales y trazables. [Responsabilidad por los resultados sostenidos](docs/principios-diseno.md#responsabilidad-por-los-resultados-sostenidos)
 
+## Priorización, control del alcance y finalización
+
+- Distingue cuatro niveles orientativos de intervención: (1) profundidad jugable y nuevas decisiones significativas, (2) coherencia, integridad y equilibrio de la simulación, (3) usabilidad y comprensión de la información, y (4) pulido artístico y mejoras secundarias. Este orden orienta prioridades sin impedir corregir problemas urgentes de interfaz, mantenimiento o arquitectura.
+- Antes de plantear una nueva funcionalidad o intervención, valora si aporta decisiones interesantes al jugador, si resuelve un problema observado en partidas, si es requisito para otros sistemas, cuál es su coste de implementación, mantenimiento y validación, y si puede aplazarse sin perjudicar el desarrollo.
+- Una idea interesante no constituye por sí sola una prioridad ni autorización para implementarla. Evita la expansión innecesaria del alcance de los encargos, registra las propuestas secundarias para revisiones futuras sin interrumpir la hoja de ruta y no alteres el orden de las fases aprobadas sin autorización expresa de Jorge.
+- Una intervención se considera terminada cuando cumple sus objetivos funcionales y visuales aprobados, conserva la integridad del proyecto y supera las validaciones correspondientes. No prolongues indefinidamente una tarea con mejoras menores aplazables; distingue entre defectos que impiden cerrar, regresiones que deben corregirse, mejoras convenientes pero aplazables y preferencias estéticas menores, registrando solo mejoras pendientes con valor real.
+
 ## Herramientas de depuración
 
 - Mantén Debug como módulo auxiliar, localizado, desacoplado y eliminable. Puede utilizar motores ordinarios. Los motores funcionan de forma independiente, sin procesos periódicos, históricos adicionales, estructuras persistentes ni cálculos permanentes para Debug. Las herramientas se ejecutan bajo demanda y su código queda fuera de las compilaciones públicas. La retirada del módulo permite conservar todas las funcionalidades jugables. [Arquitectura de Debug](docs/debug.md)

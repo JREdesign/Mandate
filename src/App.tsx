@@ -7,7 +7,6 @@ import {
   MeetingVisibility,
   NewsReference,
   ScheduledEvent,
-  SimulatedNewsEvent,
   SimulationSpeed,
   TimeAdvanceStep,
 } from './game/types';
@@ -199,6 +198,7 @@ export default function App() {
   const [personalDraft, setPersonalDraft] = useState<PersonalActivitySubject>();
   const [newsOpen, setNewsOpen] = useState(false);
   const [newsArticleId, setNewsArticleId] = useState<string>();
+  const [newsPausedForContext, setNewsPausedForContext] = useState(false);
   const [profileId, setProfileId] = useState<string>();
   const [meetingPersonId, setMeetingPersonId] = useState<string>();
   const [propertyId, setPropertyId] = useState<string>();
@@ -219,7 +219,6 @@ export default function App() {
   // Geopolitical Simulator-style continuous real-time clock & animated D/S/M fast-forward state
   const [simSpeed, setSimSpeed] = useState<SimulationSpeed>(() => (initialAutostart ? 1 : 0));
   const [fastForward, setFastForward] = useState<ActiveFastForward | null>(null);
-  const [latestBreakingEvent, setLatestBreakingEvent] = useState<SimulatedNewsEvent | null>(null);
 
   const [activeMenu, setActiveMenu] = useState<DockMenuId | null>(null);
   const [openWindow, setOpenWindow] = useState<GameWindowTarget | null>(null);
@@ -309,21 +308,6 @@ export default function App() {
     }
   }, [persistSignature, gameState.leader, gameState.politics, gameState.civic, gameState.constitution, gameState.agenda, gameState.agendaNotes, gameState.dueEventsToday, gameState.territorialEconomy, gameState.territorialManagement, gameState.interior, gameState.construction, gameState.initiatives, gameState.enterprises, gameState.exchange, gameState.finance, gameState.personalFinances, gameState.judicialCases, gameState.campaignEnd]);
 
-  // Surface newest simulated news event cleanly as a live breaking-news strip
-  const prevTopNewsIdRef = useRef<string | null>(gameState.newsFeed[0]?.id ?? null);
-  useEffect(() => {
-    const newest = gameState.newsFeed[0];
-    if (
-      gameState.phase === 'playing' &&
-      newest &&
-      newest.id !== prevTopNewsIdRef.current &&
-      !newest.id.startsWith('news-init-')
-    ) {
-      setLatestBreakingEvent(newest);
-    }
-    prevTopNewsIdRef.current = newest?.id ?? null;
-  }, [gameState.phase, gameState.newsFeed]);
-
   // Continuous Real-Time Clock & Animated Fast-Forward Loop
   const inPlenary = plenaryOpen(gameState);
   const criticalNotice = pendingCriticalNotice(gameState);
@@ -396,7 +380,6 @@ export default function App() {
     setFocusTarget(null);
     closeCalendar();
     setNewsOpen(false);
-    setLatestBreakingEvent(null);
     setFastForward(null);
     setSimSpeed(1);
     setActiveMenu(null);
@@ -414,7 +397,6 @@ export default function App() {
     setFocusTarget(null);
     closeCalendar();
     setNewsOpen(false);
-    setLatestBreakingEvent(null);
     setFastForward(null);
     setSimSpeed(plenaryOpen(savedCampaign) || pendingCriticalNotice(savedCampaign) || savedCampaign.campaignEnd ? 0 : 1);
     setActiveMenu(null);
@@ -473,24 +455,25 @@ export default function App() {
     soundEngine.playSelect();
     setNewsArticleId(articleId);
     setNewsOpen(true);
+    setNewsPausedForContext(false);
     setInboxOpen(false);
     closeCalendar();
     setActiveMenu(null);
     setOpenWindow(null);
     setSelectedPhysical(undefined);
     setSelectedTransportId(undefined);
-    setLatestBreakingEvent(null);
     setGameState(prev => prev.unreadNewsCount > 0 ? { ...prev, unreadNewsCount: 0 } : prev);
   }, [closeCalendar]);
 
   const handleToggleNews = useCallback(() => {
-    if (newsOpen) {
+    if (newsOpen && !newsPausedForContext) {
       soundEngine.playSelect();
       setNewsOpen(false);
+      setNewsPausedForContext(false);
     } else {
       handleOpenNews();
     }
-  }, [newsOpen, handleOpenNews]);
+  }, [newsOpen, newsPausedForContext, handleOpenNews]);
 
   const handleSelectMenu = useCallback((menu: DockMenuId | null) => {
     soundEngine.playSelect();
@@ -499,10 +482,11 @@ export default function App() {
       setOpenWindow(null);
       setSelectedPhysical(undefined);
       setSelectedTransportId(undefined);
+      setNewsPausedForContext(false);
     }
   }, []);
 
-  const handleSelectWindow = useCallback((target: GameWindowTarget, focusId?: string) => {
+  const handleSelectWindow = useCallback((target: GameWindowTarget, focusId?: string, preserveNews = false) => {
     soundEngine.playSelect();
     setActiveMenu(null);
     const agenda = target.menu === 'estado' && target.id === 'agenda';
@@ -515,7 +499,10 @@ export default function App() {
     setSelectedTransportId(undefined);
     setCalendarOpen(agenda);
     setAgendaDraft(undefined);
-    setNewsOpen(false);
+    if (!preserveNews) {
+      setNewsOpen(false);
+      setNewsPausedForContext(false);
+    }
     setInboxOpen(false);
   }, []);
 
@@ -573,6 +560,7 @@ export default function App() {
     setProfileId(undefined);
     setMeetingPersonId(undefined);
     setNewsOpen(false);
+    setNewsPausedForContext(false);
     setInboxOpen(false);
     setActiveMenu(null);
     setCalendarOpen(true);
@@ -586,6 +574,7 @@ export default function App() {
     setPropertyId(undefined);
     setPersonSelection(undefined);
     setNewsOpen(false);
+    setNewsPausedForContext(false);
     setInboxOpen(false);
     setActiveMenu(null);
     setCalendarOpen(true);
@@ -623,17 +612,20 @@ export default function App() {
     setGameState(prev => deletePrivateMessage(prev, id));
   };
 
-  const openConstruction = (ministry: 'industria' | 'transporte' | 'interior' | 'justicia', focus: ConstructionFocus) => {
-    handleSelectWindow({ menu: 'ministerios', id: ministry });
+  const openConstruction = (ministry: 'industria' | 'transporte' | 'interior' | 'justicia', focus: ConstructionFocus, preserveNews = false) => {
+    handleSelectWindow({ menu: 'ministerios', id: ministry }, undefined, preserveNews);
     setConstructionFocus({ ...focus, sequence: ++portfolioSequence.current });
   };
 
-  const handleOpenTransport = useCallback((id: string) => {
+  const handleOpenTransport = useCallback((id: string, preserveNews = false) => {
     soundEngine.playSelect();
     setSelectedPhysical(undefined);
     setSelectedCityId(null);
     setSelectedTransportId(id);
-    setNewsOpen(false);
+    if (!preserveNews) {
+      setNewsOpen(false);
+      setNewsPausedForContext(false);
+    }
   }, []);
 
   const handleOpenProject = (id: string) => {
@@ -658,31 +650,54 @@ export default function App() {
     geography: transportGeography,
   };
 
-  const handleNewsReference = (reference: NewsReference) => {
+  const handleNewsReference = (reference: NewsReference, preserveNews = false) => {
     const destination = newsReferenceDestination(gameState, reference);
     if (!destination) return;
     setInboxOpen(false);
+    if (preserveNews) {
+      setNewsPausedForContext(true);
+    }
     if ('contactId' in destination) {
-      setNewsOpen(false);
+      if (!preserveNews) setNewsOpen(false);
       handleMeet(destination.contactId);
     } else if ('physical' in destination) {
-      setNewsOpen(false);
+      if (!preserveNews) setNewsOpen(false);
       handleOpenPhysical(destination.physical);
     } else if ('transportId' in destination) {
-      handleOpenTransport(destination.transportId);
+      handleOpenTransport(destination.transportId, preserveNews);
     } else if ('territorial' in destination) {
-      setNewsOpen(false);
+      if (!preserveNews) setNewsOpen(false);
       openTerritorial(destination.territorial);
     } else if ('judicialCaseId' in destination) {
-      setNewsOpen(false);
+      if (!preserveNews) setNewsOpen(false);
       openJudicialCase(destination.judicialCaseId);
     } else if ('construction' in destination) {
       const { ministry, id } = destination.construction;
-      openConstruction(ministry, { tab: 'construccion', projectId: id });
+      openConstruction(ministry, { tab: 'construccion', projectId: id }, preserveNews);
     } else {
-      handleSelectWindow(destination.window, destination.focusId);
+      handleSelectWindow(destination.window, destination.focusId, preserveNews);
     }
   };
+
+  const hasContextualOverlayFromNews = Boolean(
+    openWindow ||
+    profileId ||
+    selectedPhysical ||
+    selectedTransportId ||
+    territorialFocus ||
+    judicialFocus ||
+    meetingPersonId ||
+    personSelection ||
+    propertyId ||
+    commitmentTarget ||
+    calendarOpen,
+  );
+
+  useEffect(() => {
+    if (newsPausedForContext && !hasContextualOverlayFromNews) {
+      setNewsPausedForContext(false);
+    }
+  }, [newsPausedForContext, hasContextualOverlayFromNews]);
 
   const handleInitiativeAction = (entry: Initiative) => {
     const { action } = entry;
@@ -853,6 +868,12 @@ export default function App() {
             closeCalendar();
           } else if (activeMenu === 'capas') {
             setActiveMenu(null);
+          } else if (profileId) {
+            setProfileId(undefined);
+          } else if (judicialFocus) {
+            setJudicialFocus(undefined);
+          } else if (territorialFocus) {
+            setTerritorialFocus(undefined);
           } else if (selectedTransportId) {
             setSelectedTransportId(undefined);
           } else if (selectedPhysical) {
@@ -861,7 +882,7 @@ export default function App() {
             setOpenWindow(null);
           } else if (activeMenu) {
             setActiveMenu(null);
-          } else if (newsOpen) {
+          } else if (newsOpen && !newsPausedForContext) {
             setNewsOpen(false);
           } else if (selectedCityId) {
             setSelectedCityId(null);
@@ -915,6 +936,10 @@ export default function App() {
     openWindow,
     calendarOpen,
     newsOpen,
+    newsPausedForContext,
+    profileId,
+    judicialFocus,
+    territorialFocus,
     inboxOpen,
     personSelection,
     routeEditor,
@@ -1206,7 +1231,7 @@ export default function App() {
             newsOpen={newsOpen}
             unreadNewsCount={gameState.unreadNewsCount}
             newsFeed={gameState.newsFeed}
-            latestBreakingEvent={inPlenary ? null : latestBreakingEvent}
+            hideNewsTicker={inPlenary || Boolean(criticalNotice || gameState.campaignEnd)}
             dueEventsToday={inPlenary || criticalNotice || gameState.campaignEnd ? [] : gameState.dueEventsToday}
             stoppedEarlyForEvent={gameState.stoppedEarlyForEvent}
             onBackToTitle={handleBackToTitle}
@@ -1222,7 +1247,6 @@ export default function App() {
             onSetSimSpeed={handleSetSimSpeed}
             onStartFastForward={handleStartFastForward}
             onCancelFastForward={handleCancelFastForward}
-            onDismissBreakingEvent={() => setLatestBreakingEvent(null)}
             onDismissDueEvents={handleDismissDueEvents}
             onBeginAppointment={id => {
               const event = gameState.agenda.find(item => item.id === id);
@@ -1320,9 +1344,13 @@ export default function App() {
           <NewsChroniclePanel
             state={gameState}
             articleId={newsArticleId}
+            hidden={newsPausedForContext}
             onSelectArticle={setNewsArticleId}
-            onReference={handleNewsReference}
-            onClose={() => setNewsOpen(false)}
+            onReference={reference => handleNewsReference(reference, true)}
+            onClose={() => {
+              setNewsOpen(false);
+              setNewsPausedForContext(false);
+            }}
           />
         )}
         </Suspense>

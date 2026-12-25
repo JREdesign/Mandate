@@ -2,6 +2,12 @@
 
 Estos principios orientan el desarrollo de los sistemas descritos en el [modelo de simulación](simulacion.md). Los estados de desarrollo y las decisiones vigentes se registran en el [roadmap](roadmap.md) y el [registro de decisiones](decisiones.md).
 
+## Prioridad de la experiencia jugable
+
+> Mandate debe ser interesante de jugar antes de ser perfecto de contemplar.
+
+La calidad visual importa y refuerza la inmersión, pero no debe retrasar indefinidamente el desarrollo de sistemas que aportan decisiones significativas, consecuencias verificables, profundidad y variedad a las partidas.
+
 ## Trazabilidad de los datos y explicaciones contextuales
 
 **Principio básico y permanente: todo dato relevante que ve el jugador debe permitirle comprender de dónde procede y por qué tiene ese valor.**
@@ -22,7 +28,9 @@ Al volver a un territorio tras años de partida, el jugador debe poder reconocer
 
 ## Profundidad en la simulación, sencillez en la gestión
 
-La dificultad surge de gobernar, tomar decisiones y afrontar sus consecuencias. El jugador fija prioridades e interviene con las herramientas del Gobierno. El motor gestiona los parámetros y la operación cotidiana mediante reglas compartidas y agregados adecuados. Los ministerios comparten la ejecución de proyectos, y las instalaciones iniciales y nuevas se rigen por las mismas reglas operativas. [Construcción e infraestructuras](construccion-infraestructuras.md) · [Interfaz](interfaz.md#profundidad-informativa)
+> Complejidad en la simulación, simplicidad en la gestión.
+
+La dificultad surge de gobernar, tomar decisiones y afrontar sus consecuencias. El jugador fija prioridades e interviene con las herramientas del Gobierno sin quedar abrumado por cifras, menús o procedimientos innecesarios. El motor gestiona los parámetros y la operación cotidiana mediante reglas compartidas y agregados adecuados. Los ministerios comparten la ejecución de proyectos, y las instalaciones iniciales y nuevas se rigen por las mismas reglas operativas. [Construcción e infraestructuras](construccion-infraestructuras.md) · [Interfaz](interfaz.md#profundidad-informativa)
 
 La profundidad se mide por las situaciones y consecuencias que produce la simulación, no por el número de controles, indicadores o personajes visibles. Priorizar una lectura inmediata reducida, detalle voluntario y asesoramiento basado en datos; reutilizar colectivos existentes antes de crear nuevos representantes. [Interior, diseño](interior.md#seccion-interior-diseno-1-cartera-y-profundidad-informativa)
 
@@ -154,13 +162,15 @@ La personalidad modifica consecuencias, no elimina decisiones. Comprar y disfrut
 
 ## Conocimiento nacional, capas del mapa y futura armonización visual
 
-D-201 a D-203 fijan el criterio permanente para presentar la situación del país en **Estado de la nación**:
+> Los ministerios organizan las herramientas del poder. Estado de la nación organiza el conocimiento del país. La simulación conecta ambos.
+
+D-201 a D-203 fijan el criterio permanente para presentar la situación del país en **Estado de la nación** sin duplicar sistemas de información y gestión:
 
 - **Integración obligatoria en sistemas futuros:** cada nuevo sistema o ministerio que se incorpore a Mandate deberá evaluar qué resultados nacionales o territoriales relevantes conviene integrar en **Estado de la nación** (como materia nueva en `NATION_STATE_SUBJECTS` o dentro de una materia existente) y qué magnitudes territoriales deben añadirse al registro común de **Capas del mapa**, reutilizando siempre la fuente de verdad del motor.
 - **Separación entre conocimiento y gestión:** **Estado de la nación** sirve para comprender cómo está el país y enlazar con el ministerio, la región o la capa del mapa adecuados; las decisiones legislativas, presupuestarias, constructivas o administrativas se mantienen en sus ministerios y ventanas propias.
 - **Tres niveles de consulta:** comprender de un vistazo (cifra principal y visualización directa), explorar mediante relaciones y comparaciones (composición, evolución real, desglose territorial) e investigar bajo demanda en el detalle secundario (tablas y cifras exactas con trazabilidad).
 - **Rigor de datos:** nunca se inventan históricos previos a la campaña, pirámides demográficas inexistentes ni indicadores pendientes sin motor real, ni se revela información reservada como la corrupción real oculta.
-- **Armonización visual futura:** el lenguaje visual panorámico implantado en **Estado de la nación** establece una referencia de diseño de videojuego de estrategia; su extensión gradual al resto de ventanas de Mandate queda prevista como una línea de trabajo independiente y posterior.
+- **Armonización visual progresiva:** la identidad visual consolidada en la agenda presidencial ([D-210](decisiones.md#d-210)), **Crónica Nacional y Mundial** ([D-211](decisiones.md#d-211)), **Estado de la nación** ([D-201](decisiones.md#d-201)) y **Opinión pública** ([D-204](decisiones.md#d-204)) orienta la evolución hacia una estética editorial e institucional contemporánea diferenciada de una aplicación administrativa; debe alcanzarse progresivamente aprovechando futuras intervenciones funcionales, sin reconstruir simultáneamente todas las ventanas.
 
 ## Significado visual semántico frente al signo matemático
 
@@ -181,3 +191,18 @@ La neutralidad ideológica no implica neutralidad de consecuencias: distinguir l
 La popularidad debe tener recorrido efectivo, permitir recuperación y picos excepcionales, y constituir una oportunidad política temporal, sin garantizar respaldo electoral. El tiempo puede reducir reacciones inmediatas, pero no borra automáticamente agravios, derechos perdidos ni efectos materiales. La calma observable no equivale a aceptación. Las consecuencias institucionales deben emerger de mecanismos reales, no de un umbral de derrota arbitrario.
 
 [Diseño pendiente y criterios](presidencia-y-sociedad.md#dinámica-política-y-social-pendiente) · [Revisiones](revisiones/README.md#rev-soc-001)
+
+## Veracidad, trazabilidad y acceso contextual a la información
+
+[D-211 a D-213](decisiones.md#d-211) fijan como principios permanentes para la información pública y la prensa de Mandate:
+
+> Toda noticia de Mandate debe tener su origen en un hecho, actuación, declaración, reacción o situación realmente registrada por el motor del juego. La prensa comunica la simulación, no la inventa.
+
+> Las noticias constituyen una fuente fundamental de información para el gobernante y un punto de acceso contextual a la simulación. Todo acontecimiento público debe permitir investigar sus protagonistas, causas y elementos relacionados, dentro de los límites de la información disponible para el jugador.
+
+> La simulación genera la historia. La prensa cuenta la historia. El jugador interviene en la historia.
+
+- **Origen trazable y adaptación a la simulación:** no todos los acontecimientos deben generar noticia, pero toda noticia debe estar respaldada por un hecho, indicador, expediente, obra, movilización o declaración real de la partida. Nunca se inventan despachos para rellenar portadas, completar columnas o forzar una frecuencia fija de publicación; la ausencia de noticias en un ámbito o periodo es un resultado válido. Consultar o publicar una noticia no duplica ni reaplica efectos de simulación.
+- **Niveles de conocimiento y veracidad:** distinguir siempre entre (1) el **hecho realmente ocurrido**, (2) la **afirmación** realizada por una persona u organización, (3) la **información públicamente conocida**, (4) la **información no contrastada o rumor** (identificada de forma explícita y visible sin revelar anticipadamente su veracidad real) y (5) la **información reservada** (que no puede quedar expuesta mediante titulares ni enlaces contextuales).
+- **Dirección artística editorial e institucional contemporánea:** la agenda presidencial de mano ([D-210](decisiones.md#d-210)) y **Crónica Nacional y Mundial** ([D-211](decisiones.md#d-211)) establecen una referencia de diseño editorial e institucional contemporáneo (marco petróleo oscuro, lectura sobre papel marfil, jerarquía tipográfica con serif, líneas finas y protagonismo de banderas y retratos reales) para futuras revisiones visuales. Este criterio orienta evoluciones graduales futuras y no autoriza por sí solo el rediseño general de todas las ventanas existentes.
+

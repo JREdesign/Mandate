@@ -197,18 +197,159 @@
     }
   }
 
-  .breaking-news-track {
-    animation: breaking-news-scroll 34s linear infinite;
+  /* Editorial top news ticker (Crónica Nacional y Mundial companion) */
+  .news-ticker {
+    display: flex;
+    align-items: stretch;
+    height: 2.125rem;
+    min-width: 0;
+    overflow: hidden;
+    background: #26353d;
+    border-bottom: 1px solid #56636a;
+    color: #f4eedf;
+    box-shadow: 0 3px 10px rgba(9, 14, 18, 0.28);
+    cursor: pointer;
+    user-select: none;
   }
 
-  .breaking-news-ticker:hover .breaking-news-track,
-  .breaking-news-ticker:focus-within .breaking-news-track {
+  .news-ticker-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0 12px;
+    border-right: 1px solid #56636a;
+    background: #934c43;
+    color: #fff0df;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .news-ticker-viewport {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .news-ticker-empty {
+    padding: 0 14px;
+    color: #b6a486;
+    font-size: 12px;
+    font-style: italic;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .news-ticker-track {
+    display: flex;
+    align-items: center;
+    width: max-content;
+    white-space: nowrap;
+    will-change: transform;
+    animation: news-ticker-scroll var(--news-ticker-duration, 36s) linear infinite;
+  }
+
+  .news-ticker-group {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .news-ticker-item {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 8px;
+    padding: 6px 0 6px 12px;
+    color: #f4eedf;
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .news-ticker-time {
+    color: #b6a486;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .news-ticker-rumor {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 5px;
+    border: 1px solid rgba(214, 170, 92, 0.55);
+    border-radius: 2px;
+    background: rgba(146, 102, 27, 0.28);
+    color: #f1cf88;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1.25;
+  }
+
+  .news-ticker-headline {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .news-ticker-headline:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    color: #fff8ea;
+  }
+
+  .news-ticker-separator {
+    flex-shrink: 0;
+    margin: 0 4px 0 8px;
+    color: #b6a486;
+    font-size: 10px;
+  }
+
+  .news-ticker-open {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0 12px;
+    border: 0;
+    border-left: 1px solid #56636a;
+    background: #26353d;
+    color: #e5d7b9;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+  }
+
+  .news-ticker-open:hover {
+    background: #30424c;
+    color: #fff0df;
+  }
+
+  .news-ticker-viewport:hover .news-ticker-track,
+  .news-ticker-viewport:focus-within .news-ticker-track {
     animation-play-state: paused;
   }
 
-  @keyframes breaking-news-scroll {
+  .news-ticker-headline:focus-visible,
+  .news-ticker-open:focus-visible {
+    outline: 2px solid #b6a486;
+    outline-offset: -2px;
+  }
+
+  @keyframes news-ticker-scroll {
     from { transform: translateX(0); }
-    to { transform: translateX(-28%); }
+    to { transform: translateX(-50%); }
   }
 }
 
