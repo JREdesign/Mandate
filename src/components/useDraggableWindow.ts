@@ -1,15 +1,20 @@
-import { useLayoutEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useLayoutEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import './windowDragging.css';
 
 const EDGE = 8;
 const controls = 'button, a, input, select, textarea, summary, [contenteditable="true"], [role="tooltip"]';
 
-export function useDraggableWindow<T extends HTMLElement>(visible = true) {
+export function useDraggableWindow<T extends HTMLElement>(
+  visible = true,
+  options?: { onMoveEnd?: (rect: DOMRect) => void },
+) {
   const windowRef = useRef<T>(null);
   const position = useRef<{ x: number; y: number }>(null);
   const drag = useRef<{ id: number; x: number; y: number; left: number; top: number }>(null);
+  const onMoveEndRef = useRef(options?.onMoveEnd);
+  onMoveEndRef.current = options?.onMoveEnd;
 
-  function move(x: number, y: number) {
+  const move = useCallback((x: number, y: number) => {
     const node = windowRef.current;
     if (!node) return;
     const rect = node.getBoundingClientRect();
@@ -27,7 +32,7 @@ export function useDraggableWindow<T extends HTMLElement>(visible = true) {
     node.style.setProperty('--window-offset-x', next.x + 'px');
     node.style.setProperty('--window-offset-y', next.y + 'px');
     node.classList.add('game-window-moved');
-  }
+  }, []);
 
   useLayoutEffect(() => {
     drag.current = null;
@@ -51,10 +56,13 @@ export function useDraggableWindow<T extends HTMLElement>(visible = true) {
     if (drag.current?.id !== event.pointerId) return;
     drag.current = null;
     delete event.currentTarget.dataset.draggingWindow;
+    const node = windowRef.current;
+    if (node) onMoveEndRef.current?.(node.getBoundingClientRect());
   }
 
   return {
     windowRef,
+    moveTo: move,
     dragHandle: {
       'data-window-handle': '',
       'aria-description': 'Arrastra para mover la ventana. También puedes usar las flechas.',
@@ -85,7 +93,11 @@ export function useDraggableWindow<T extends HTMLElement>(visible = true) {
         event.preventDefault();
         event.stopPropagation();
         const rect = windowRef.current?.getBoundingClientRect();
-        if (rect) move(rect.left + direction[0], rect.top + direction[1]);
+        if (rect) {
+          move(rect.left + direction[0], rect.top + direction[1]);
+          const updated = windowRef.current?.getBoundingClientRect();
+          if (updated) onMoveEndRef.current?.(updated);
+        }
       },
     },
   };

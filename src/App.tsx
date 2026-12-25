@@ -57,6 +57,7 @@ import { controlsServiceRegion } from './game/territory/orders';
 import type { OpenTerritorial, TerritorialFocus } from './components/TerritorialDecision';
 import type { BusinessNavigation } from './components/EnterprisePanels';
 import { deletePrivateMessage, inboxMessages, readPrivateMessage } from './game/privateMessages';
+import { DEFAULT_INBOX_TAB, INBOX_DEFAULT_SPLIT_PCT } from './game/privateInboxLayout';
 import { PactWarning, PlenarySession } from './components/ParliamentDialogs';
 import { newsReferenceDestination, type GameWindowTarget } from './game/navigation';
 import {
@@ -72,7 +73,7 @@ import { MapFocusTarget, WorldMap, WorldMapHandle } from './components/WorldMap'
 import { TitleOverlay } from './components/TitleOverlay';
 import { TopHudBar } from './components/TopHudBar';
 import type { AgendaDraft, AgendaSlot, NewScheduledEventInput } from './components/CalendarAgendaPanel';
-import { PrivateInbox, PrivateMessageNotice } from './components/PrivateInbox';
+import { PrivateInbox, PrivateMessageNotice, type InboxSessionLayout } from './components/PrivateInbox';
 import { MinistryDock, type DockMenuId } from './components/MinistryDock';
 import { LeaderBadgeCard } from './components/LeaderBadgeCard';
 import { CountryDetails, RegionDetails } from './components/RegionDetails';
@@ -82,7 +83,7 @@ import { isCorridor, type TransportAsset, type TransportPoint } from './game/tra
 import { effectiveNetwork } from './game/transport/services';
 import { createTransportGeography, routeOptions } from './game/transportGeography';
 import type { RouteEditor } from './components/routeEditing';
-import { updateInitiative } from './game/initiatives';
+import { hideTerminalInitiative, updateInitiative } from './game/initiatives';
 import type { Initiative } from './game/initiativeTypes';
 import { DEFAULT_MAP_LAYERS, physicalMapLocation } from './game/resources/mapLayers';
 import { thematicTerritorialService } from './game/mapLayers';
@@ -206,7 +207,15 @@ export default function App() {
     [gameState.personalFinances?.properties, gameState.constitution.playerPersonId]);
   const [personSelection, setPersonSelection] = useState<{ preferredSlot?: AgendaSlot; target?: AppointmentTarget; visibility?: MeetingVisibility }>();
   const [inboxOpen, setInboxOpen] = useState(false);
+  const [inboxPausedForContext, setInboxPausedForContext] = useState(false);
   const [messageId, setMessageId] = useState<string>();
+  const [inboxSessionLayout, setInboxSessionLayout] = useState<InboxSessionLayout>({
+    tab: DEFAULT_INBOX_TAB,
+    splitPct: INBOX_DEFAULT_SPLIT_PCT,
+  });
+  const handleInboxLayoutChange = useCallback((patch: Partial<InboxSessionLayout>) => {
+    setInboxSessionLayout(prev => ({ ...prev, ...patch }));
+  }, []);
   const [breakPartyId, setBreakPartyId] = useState<string | null>(null);
   const breakParty = gameState.politics.parties.find(p => p.id === breakPartyId && gameState.politics.coalitionPartyIds.includes(p.id));
   const profile = profileId && gameState.civic.contacts.find(person => person.id === profileId);
@@ -415,6 +424,7 @@ export default function App() {
     setSimSpeed(0);
     setGameState(createInitialGameState());
     setInboxOpen(false);
+    setInboxPausedForContext(false);
     setJudicialFocus(undefined);
     setPersonSelection(undefined);
     setProfileId(undefined);
@@ -457,6 +467,7 @@ export default function App() {
     setNewsOpen(true);
     setNewsPausedForContext(false);
     setInboxOpen(false);
+    setInboxPausedForContext(false);
     closeCalendar();
     setActiveMenu(null);
     setOpenWindow(null);
@@ -486,7 +497,7 @@ export default function App() {
     }
   }, []);
 
-  const handleSelectWindow = useCallback((target: GameWindowTarget, focusId?: string, preserveNews = false) => {
+  const handleSelectWindow = useCallback((target: GameWindowTarget, focusId?: string, preserveNews = false, preserveInbox = false) => {
     soundEngine.playSelect();
     setActiveMenu(null);
     const agenda = target.menu === 'estado' && target.id === 'agenda';
@@ -503,7 +514,10 @@ export default function App() {
       setNewsOpen(false);
       setNewsPausedForContext(false);
     }
-    setInboxOpen(false);
+    if (!preserveInbox) {
+      setInboxOpen(false);
+      setInboxPausedForContext(false);
+    }
   }, []);
 
   const handleProposeBill = (lawId: string, value?: number, repeal?: boolean, provisions?: Record<string, number>) => {
@@ -562,6 +576,7 @@ export default function App() {
     setNewsOpen(false);
     setNewsPausedForContext(false);
     setInboxOpen(false);
+    setInboxPausedForContext(false);
     setActiveMenu(null);
     setCalendarOpen(true);
   };
@@ -576,6 +591,7 @@ export default function App() {
     setNewsOpen(false);
     setNewsPausedForContext(false);
     setInboxOpen(false);
+    setInboxPausedForContext(false);
     setActiveMenu(null);
     setCalendarOpen(true);
   };
@@ -612,8 +628,13 @@ export default function App() {
     setGameState(prev => deletePrivateMessage(prev, id));
   };
 
-  const openConstruction = (ministry: 'industria' | 'transporte' | 'interior' | 'justicia', focus: ConstructionFocus, preserveNews = false) => {
-    handleSelectWindow({ menu: 'ministerios', id: ministry }, undefined, preserveNews);
+  const openConstruction = (
+    ministry: 'industria' | 'transporte' | 'interior' | 'justicia',
+    focus: ConstructionFocus,
+    preserveNews = false,
+    preserveInbox = false,
+  ) => {
+    handleSelectWindow({ menu: 'ministerios', id: ministry }, undefined, preserveNews, preserveInbox);
     setConstructionFocus({ ...focus, sequence: ++portfolioSequence.current });
   };
 
@@ -650,10 +671,17 @@ export default function App() {
     geography: transportGeography,
   };
 
-  const handleNewsReference = (reference: NewsReference, preserveNews = false) => {
+  const handleNewsReference = (reference: NewsReference, preserveNews = false, preserveInbox = false) => {
     const destination = newsReferenceDestination(gameState, reference);
     if (!destination) return;
-    setInboxOpen(false);
+    if (preserveInbox) {
+      if (!('contactId' in destination)) {
+        setInboxPausedForContext(true);
+      }
+    } else {
+      setInboxOpen(false);
+      setInboxPausedForContext(false);
+    }
     if (preserveNews) {
       setNewsPausedForContext(true);
     }
@@ -673,9 +701,9 @@ export default function App() {
       openJudicialCase(destination.judicialCaseId);
     } else if ('construction' in destination) {
       const { ministry, id } = destination.construction;
-      openConstruction(ministry, { tab: 'construccion', projectId: id }, preserveNews);
+      openConstruction(ministry, { tab: 'construccion', projectId: id }, preserveNews, preserveInbox);
     } else {
-      handleSelectWindow(destination.window, destination.focusId, preserveNews);
+      handleSelectWindow(destination.window, destination.focusId, preserveNews, preserveInbox);
     }
   };
 
@@ -697,19 +725,24 @@ export default function App() {
     if (newsPausedForContext && !hasContextualOverlayFromNews) {
       setNewsPausedForContext(false);
     }
-  }, [newsPausedForContext, hasContextualOverlayFromNews]);
+    if (inboxPausedForContext && !hasContextualOverlayFromNews) {
+      setInboxPausedForContext(false);
+    }
+  }, [newsPausedForContext, inboxPausedForContext, hasContextualOverlayFromNews]);
 
   const handleInitiativeAction = (entry: Initiative) => {
     const { action } = entry;
     setGameState(previous => updateInitiative(previous, entry.id, 'en consideración'));
+    const keepInbox = inboxOpen;
+    if (keepInbox) setInboxPausedForContext(true);
     switch (action.kind) {
-      case 'reference': handleNewsReference(action.reference); break;
-      case 'power-balance': openConstruction('industria', { tab: 'physical' }); break;
-      case 'site-planning': openConstruction('industria', { tab: 'construccion', planning: action }); break;
+      case 'reference': handleNewsReference(action.reference, false, keepInbox); break;
+      case 'power-balance': openConstruction('industria', { tab: 'physical' }, false, keepInbox); break;
+      case 'site-planning': openConstruction('industria', { tab: 'construccion', planning: action }, false, keepInbox); break;
       case 'evaluate': {
         const { proposal } = action;
         const ministry = 'transportKind' in proposal || 'transportId' in proposal || 'aggregate' in proposal ? 'transporte' : 'industria';
-        openConstruction(ministry, { tab: 'action' in proposal ? 'operaciones' : 'construccion', proposal });
+        openConstruction(ministry, { tab: 'action' in proposal ? 'operaciones' : 'construccion', proposal }, false, keepInbox);
         break;
       }
     }
@@ -862,14 +895,15 @@ export default function App() {
             setConstructionPoint(undefined);
           } else if (personSelection) {
             setPersonSelection(undefined);
-          } else if (inboxOpen) {
+          } else if (profileId) {
+            setProfileId(undefined);
+          } else if (inboxOpen && !inboxPausedForContext) {
             setInboxOpen(false);
+            setInboxPausedForContext(false);
           } else if (calendarOpen) {
             closeCalendar();
           } else if (activeMenu === 'capas') {
             setActiveMenu(null);
-          } else if (profileId) {
-            setProfileId(undefined);
           } else if (judicialFocus) {
             setJudicialFocus(undefined);
           } else if (territorialFocus) {
@@ -941,6 +975,7 @@ export default function App() {
     judicialFocus,
     territorialFocus,
     inboxOpen,
+    inboxPausedForContext,
     personSelection,
     routeEditor,
     constructionPoint,
@@ -1277,21 +1312,43 @@ export default function App() {
         )}
 
         {gameState.phase === 'playing' && !inPlenary && <PrivateMessageNotice state={gameState} onOpen={() => {
-          setInboxOpen(!inboxOpen);
-          if (!inboxOpen) {
-            const messages = inboxMessages(gameState);
-            const newest = messages.find(message => !message.read && message.priority === 'importante')
-              ?? messages.find(message => !message.read) ?? messages[0];
-            if (newest) handleOpenMessage(newest.id);
+          const visible = inboxOpen && !inboxPausedForContext;
+          if (visible) {
+            setInboxOpen(false);
+            setInboxPausedForContext(false);
+            return;
           }
+          setInboxOpen(true);
+          setInboxPausedForContext(false);
+          const messages = inboxMessages(gameState);
+          const newest = messages.find(message => !message.read && message.priority === 'importante')
+            ?? messages.find(message => !message.read)
+            ?? (messageId && messages.find(message => message.id === messageId))
+            ?? messages[0];
+          if (newest) handleOpenMessage(newest.id);
         }} />}
 
-        {gameState.phase === 'playing' && inboxOpen && !inPlenary && <PrivateInbox state={gameState} selectedId={messageId}
-          onClose={() => setInboxOpen(false)} onSelect={handleOpenMessage} onDelete={handleDeleteMessage} onReference={handleNewsReference}
+        {gameState.phase === 'playing' && inboxOpen && !inPlenary && <PrivateInbox
+          state={gameState}
+          selectedId={messageId}
+          hidden={inboxPausedForContext}
+          geography={transportGeography}
+          sessionLayout={inboxSessionLayout}
+          onSessionLayoutChange={handleInboxLayoutChange}
+          onClose={() => { setInboxOpen(false); setInboxPausedForContext(false); }}
+          onSelect={handleOpenMessage}
+          onDelete={handleDeleteMessage}
+          onHideInitiative={id => setGameState(previous => hideTerminalInitiative(previous, id))}
+          onOpenProfile={id => {
+            if (inboxOpen) setInboxPausedForContext(true);
+            handleMeet(id);
+          }}
+          onReference={reference => handleNewsReference(reference, false, true)}
           onInitiativeAction={handleInitiativeAction}
           onRejectInitiative={id => setGameState(previous => updateInitiative(previous, id, 'rechazada'))}
           onRequestMeeting={id => openAppointmentAgenda(id)}
-          onAccept={id => setGameState(prev => acceptMessageInvitation(prev, id))} />}
+          onAccept={id => setGameState(prev => acceptMessageInvitation(prev, id))}
+        />}
 
         <Suspense fallback={<span role="status" className="sr-only">Abriendo panel…</span>}>
         {gameState.phase === 'playing' && calendarOpen && (

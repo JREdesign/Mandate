@@ -97,6 +97,33 @@ const DETECTORS = [
   { observe: businessInitiatives, issuers: businessInitiativeIssuers } satisfies Detector];
 const empty = (): InitiativeState => ({ entries: [], signals: {}, recent: {}, lastChannel: {} });
 export const activeInitiative = (entry: Initiative) => !entry.closedOn;
+export const terminalInitiative = (entry: Initiative) => !activeInitiative(entry);
+
+/** Returns initiatives still visible in PrivateInbox, keeping their existing order. */
+export function visibleInitiatives(state: GameState): Initiative[] {
+  return (state.initiatives?.entries ?? []).filter(entry => !entry.hiddenFromInbox);
+}
+
+/**
+ * Soft-hides a terminal initiative from PrivateInbox while preserving its full record,
+ * status, history, resolution reason, references, and engine anti-duplication memory.
+ * Active initiatives cannot be hidden with this action.
+ */
+export function hideTerminalInitiative(state: GameState, id: string): GameState {
+  const ledger = state.initiatives;
+  if (!ledger) return state;
+  const entry = ledger.entries.find(candidate => candidate.id === id);
+  if (!entry || activeInitiative(entry) || entry.hiddenFromInbox) return state;
+  return {
+    ...state,
+    initiatives: {
+      ...ledger,
+      entries: ledger.entries.map(candidate =>
+        candidate.id === id ? { ...candidate, hiddenFromInbox: true } : candidate,
+      ),
+    },
+  };
+}
 
 function projectInProgress(project: ConstructionProject) {
   return ['planificado', 'en construcción', 'ralentizado'].includes(project.status);

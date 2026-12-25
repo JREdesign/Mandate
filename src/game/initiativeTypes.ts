@@ -77,6 +77,8 @@ export interface Initiative extends InitiativeObservation {
   lastMessageOn: string;
   communicatedPriority: number;
   messageId: string;
+  /** Soft-hides a terminal initiative from PrivateInbox while preserving all simulation history and cooldown memory. */
+  hiddenFromInbox?: boolean;
 }
 
 export interface InitiativeState {
