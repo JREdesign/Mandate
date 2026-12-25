@@ -1,5 +1,13 @@
 # Interfaz y navegación
 
+## Dirección artística de referencia
+
+Los [cuatro pilares](principios-diseno.md#dirección-artística-y-funcional-cuatro-pilares) orientan una evolución contemporánea editorial, no describen todavía el tema implementado. La referencia Ratecountry inspira el contraste y la variedad cromática, no la copia de su interfaz ni de su identidad social.
+
+Paleta exploratoria: tinta `#14161c`, grafito `#292c32`, marfil `#f3efe6`, superficie secundaria `#ebe6da`, lima `#c4e842` para interacción y selección, granate `#934c43` para notificaciones. Incorporar colores categóricos diferenciados (azul mineral, lavanda, terracota, mostaza, oliva y jade) donde ayuden a leer gráficos o distinguir contenidos. Los valores exactos son referencias de boceto, no tokens globales aprobados. Mantener las formas rectangulares de los controles de Mandate y separar acentos de interacción de colores semánticos D-205.
+
+La exploración de Mensajes privados combina marco oscuro y lectura marfil, con la estructura actual de dos columnas. Criterios de boceto: Todos como filtro conjunto sin duplicar registros, conservar Bandeja, Avisos importantes e Iniciativas, eliminación y motor actuales; aviso compacto «Tienes mensajes pendientes» con retrato del último remitente, distintivo de organización y contador granate; acceso desde nombre o retrato a la ficha universal conservando el contexto; dimensiones ajustables y separación adaptable de columnas. No constituye encargo de implementación ni autorización de un gestor global de ventanas. Conservar agenda y periódico como objetos editoriales diferenciados.
+
 ## Identidad visual actual
 
 La interfaz superpone paneles y controles sobre el mapa. El tema compartido está en `src/index.css` y las vistas de gestión, Presidencia, ministerios y ciudades tienen hojas específicas. Conserva la jerarquía, los estados de interacción y los patrones de las fichas al ampliar el juego. [Estilos globales](../src/index.css) · [Estilos de gestión](../src/components/civic.css) · [Estilos de Presidencia](../src/components/presidency.css)

@@ -242,9 +242,6 @@ Se ejecutó la auditoría de código y limpieza técnica segura tras los redise�
 
 Tras la revisión y aprobación de esta auditoría técnica por parte de Jorge, se retomará la hoja de ruta de sistemas jugables pendientes según las prioridades vigentes, sin emprender ahora una homogeneización visual general de Mandate.
 
+## Referencia artística y funcional (25 de diciembre de 2026)
 
-
-
-
-
-
+Jorge aprueba conservar los [cuatro pilares de identidad visual](principios-diseno.md#dirección-artística-y-funcional-cuatro-pilares): contraste contemporáneo, riqueza informativa, personalidad editorial y ergonomía de escritorio. La [referencia de interfaz](interfaz.md#dirección-artística-de-referencia) recoge la paleta exploratoria y el boceto de correspondencia. La captura de los cuatro pilares queda conservada por Jorge fuera del repositorio. No hay autorización de implementación ni de rediseño global; se mantiene la prioridad de sistemas jugables.

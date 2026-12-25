@@ -10,6 +10,8 @@
 
 ## Desarrollo
 
+- Orienta las nuevas interfaces y revisiones autorizadas por los [cuatro pilares de identidad visual](docs/principios-diseno.md#dirección-artística-y-funcional-cuatro-pilares): contraste contemporáneo, riqueza informativa, personalidad editorial y ergonomía de escritorio. No confundir coherencia con uniformidad cromática ni esta referencia con autorización de rediseño global.
+
 - Conserva la filosofía del proyecto y la coherencia visual y funcional de la interfaz. Reutiliza sistemas, modelos y componentes existentes para resolver cada necesidad una sola vez.
 - Mantén una identidad de videojuego de estrategia. Utiliza desplegables, ventanas independientes, iconos, pestañas y tooltips con moderación y según el contexto; evita el abuso de desplegables anidados sin prohibirlos ni sustituirlos indiscriminadamente. [Navegación](docs/interfaz.md#criterio-de-navegación)
 - Comparte el motor de fichas, agenda y reuniones; las actuaciones específicas dependen del cargo, competencias y circunstancias del interlocutor. Amplíalas solo en el alcance autorizado. [Interlocución](docs/presidencia-y-sociedad.md#agenda-y-comunicaciones)

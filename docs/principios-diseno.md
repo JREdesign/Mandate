@@ -8,6 +8,23 @@ Estos principios orientan el desarrollo de los sistemas descritos en el [modelo 
 
 La calidad visual importa y refuerza la inmersión, pero no debe retrasar indefinidamente el desarrollo de sistemas que aportan decisiones significativas, consecuencias verificables, profundidad y variedad a las partidas.
 
+## Dirección artística y funcional: cuatro pilares
+
+Referencia de diseño aprobada por Jorge el 25 de diciembre de 2026, a partir de la exploración de Ratecountry y de la identidad editorial propia de Mandate. Orienta las nuevas interfaces y las revisiones autorizadas; no implica una migración general inmediata.
+
+- **Contraste contemporáneo:** fondos neutros, superficies claras cálidas y acentos vivos. La interfaz debe resultar moderna, atractiva y reconocible, sin depender siempre del azul petróleo y el dorado.
+- **Riqueza informativa:** el color ayuda a comprender, distinguir y recordar los datos. Diferenciar categorías y series, conservar etiquetas y trazabilidad, y respetar la semántica favorable/desfavorable/neutra de D-205; no depender exclusivamente del color.
+- **Personalidad editorial:** objetos reconocibles, ilustraciones y composiciones con carácter propio. La agenda y el periódico conservan su personalidad; la coherencia no exige que todas las ventanas tengan idéntico aspecto.
+- **Ergonomía de escritorio:** ventanas adaptables cuando resulte útil, navegación contextual y continuidad del trabajo. Facilitar la lectura, la consulta y la actuación sin perder el contexto ni crear motores paralelos.
+
+> La profundidad de Mandate debe estar en gobernar un país, no en aprender a manejar su interfaz.
+
+> La coherencia visual no exige uniformidad cromática.
+
+> La seriedad de la simulación no exige solemnidad en la experiencia de juego.
+
+Evaluar las revisiones por utilidad, eficacia, comprensión, comodidad e identidad. La interfaz forma parte de la jugabilidad; la mejora artística también tiene valor, pero no debe desplazar indefinidamente el desarrollo de sistemas jugables. Véase [dirección artística de la interfaz](interfaz.md#dirección-artística-de-referencia).
+
 ## Trazabilidad de los datos y explicaciones contextuales
 
 **Principio básico y permanente: todo dato relevante que ve el jugador debe permitirle comprender de dónde procede y por qué tiene ese valor.**
