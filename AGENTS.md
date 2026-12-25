@@ -72,6 +72,7 @@ Al modificar la lógica, añade o actualiza las pruebas pertinentes. Comprueba l
 - Al implementar una funcionalidad, actualiza su estado en el [roadmap](docs/roadmap.md). Al aprobar o modificar un diseño, actualiza el [registro de decisiones](docs/decisiones.md) y conserva el vínculo entre la decisión sustituida y la vigente.
 - Documenta los cambios de estructura técnica y sus limitaciones en [Arquitectura](docs/arquitectura.md). Actualiza el documento especializado de cada mecánica afectada y la guía de [Interfaz](docs/interfaz.md) cuando cambien las convenciones visuales.
 - Actualiza las secciones afectadas y corrige las descripciones que hayan quedado obsoletas. Conserva la visión y los principios permanentes salvo instrucción expresa.
+- **Mantenimiento técnico continuo:** el mantenimiento debe ser una práctica habitual del desarrollo. Al sustituir componentes, estilos CSS, funciones, recursos o dependencias, retira los restos cuya falta de uso quede confirmada dentro del mismo encargo o en revisiones acotadas, siempre con evidencias y validaciones completas, sin emprender refactorizaciones generalizadas ni eliminar elementos de uso incierto o compatibilidad pendiente.
 - Al cerrar una tarea, indica los cambios, los archivos creados o modificados, las decisiones técnicas relevantes, las pruebas y resultados, las limitaciones, los pendientes y la documentación actualizada.
 
 ## Cobertura pública y cifras de diseño

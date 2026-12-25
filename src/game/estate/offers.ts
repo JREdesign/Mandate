@@ -5,7 +5,7 @@ import { randomDraw } from '../random';
 import { SPAIN_PROVINCIAL_CAPITALS } from '../spainCities';
 import { isPort, transportNetwork } from '../transportInfrastructure';
 import type { GameState } from '../types';
-import { MARKET_REPLACEMENTS, PROPERTY_CATEGORIES, PROPERTY_CATEGORY_IDS, PROPERTY_TYPE_IDS, propertyType, type PropertyCategory } from './catalog';
+import { MARKET_REPLACEMENTS, PROPERTY_CATEGORIES, PROPERTY_CATEGORY_IDS, PROPERTY_TYPE_IDS, propertyType } from './catalog';
 import type { PropertyLocation, PropertyMarket, PropertyOffer } from './types';
 
 const SPAIN = '724';

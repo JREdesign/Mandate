@@ -10,7 +10,6 @@ import { SECTOR_LABELS } from '../game/economy/activities';
 import { count } from '../game/economy/labor';
 import { hiringNeedsBySector, productionByActivity, shortageByGrade, type ActivityFigures } from '../game/economy/queries';
 import { ECONOMIC_SECTORS, GRADES, QUALIFICATIONS, type Counts, type EconomicSector, type EconomyFigures, type TerritorialEconomy } from '../game/economy/types';
-import type { GameState } from '../game/types';
 
 const number = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
 const integer = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });

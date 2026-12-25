@@ -18,7 +18,6 @@ import {
 import type { GameState } from './types';
 
 export type MapLayerTab = 'thematic' | 'elements';
-export type MapLayerKind = 'thematic' | 'element';
 
 export interface MapLayerCategory {
   id: MapLayerCategoryId;

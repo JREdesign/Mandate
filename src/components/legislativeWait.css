@@ -16,4 +16,4 @@
 .legislative-wait p { display: flex; flex-wrap: wrap; column-gap: .55rem; margin: 0; }
 .legislative-wait p > :last-child { flex-basis: 100%; color: #f0dfc1; }
 .law-dossier-footer .legislative-wait { flex-basis: 100%; }
-.measure-detail > .legislative-wait, .constitution-article > .legislative-wait { margin-block: .4rem; }
+.constitution-article > .legislative-wait { margin-block: .4rem; }

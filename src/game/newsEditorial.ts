@@ -3,6 +3,7 @@ import { archivedJudicialCase } from './justice/cases/memory';
 import { knownJudicialCase } from './justice/cases/queries';
 import { newsReferenceDestination } from './navigation';
 import { eventReferences, linkEntityText } from './news';
+import { semanticModifierTone, type SemanticTone } from './publicOpinion';
 import type {
   GameState,
   NewsReference,
@@ -20,7 +21,7 @@ export interface EditorialEdition {
   total: number;
 }
 
-export type EditorialEffectTone = 'favorable' | 'unfavorable' | 'neutral';
+export type EditorialEffectTone = SemanticTone;
 
 export function filterNewsByScope(
   events: readonly SimulatedNewsEvent[],
@@ -148,9 +149,7 @@ export function semanticEffectTone(
   kind: 'attention' | 'satisfaction' | 'popularity' | 'organization',
   value: number,
 ): EditorialEffectTone {
-  if (!Number.isFinite(value) || value === 0) return 'neutral';
-  if (kind === 'attention') return value > 0 ? 'unfavorable' : 'favorable';
-  return value > 0 ? 'favorable' : 'unfavorable';
+  return semanticModifierTone(value, kind === 'attention' ? 'lower-is-better' : 'higher-is-better');
 }
 
 /**

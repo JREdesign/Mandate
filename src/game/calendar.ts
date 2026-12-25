@@ -70,8 +70,6 @@ export const WEEKDAYS_ES = [
   'Sábado',
 ] as const;
 
-export const WEEKDAYS_SHORT_MON_FIRST_ES = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;
-
 export const EVENT_KIND_LABELS: Record<ScheduledEventKind, string> = {
   reunion: 'Reunión',
   votacion_ley: 'Votación de ley',
@@ -288,14 +286,4 @@ export function formatCalendarDateShort(isoDate: string): string {
 export function formatMonthYear(year: number, month: number): string {
   const name = MONTHS_ES[month - 1] ?? MONTHS_ES[0];
   return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${year}`;
-}
-
-/** Relative label from currentDate to targetDate in Spanish */
-export function formatRelativeDayLabel(currentDate: string, targetDate: string): string {
-  const diff = daysBetween(currentDate, targetDate);
-  if (diff === 0) return 'Hoy';
-  if (diff === 1) return 'Mañana';
-  if (diff === -1) return 'Ayer';
-  if (diff > 1) return `En ${diff} días`;
-  return `Hace ${Math.abs(diff)} días`;
 }

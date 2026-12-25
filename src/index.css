@@ -381,31 +381,6 @@
   background: #3a516c;
 }
 
-/* Range slider styling for Economic Policy controls */
-input[type="range"].atlas-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  background: #1b2838;
-  height: 6px;
-  border-radius: 3px;
-  cursor: pointer;
-}
-
-input[type="range"].atlas-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 2px;
-  background: var(--color-mandate-accent);
-  border: 1px solid #f4ddb2;
-  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-input[type="range"].atlas-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.12);
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

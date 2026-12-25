@@ -22,6 +22,7 @@ Jorge puede probar cualquier sistema mientras Codex trabaja en otro. Registrar h
 | REV-UI-001 | [Continuidad de borradores legislativos](#seccion-interfaz-rev-ui-001--continuidad-de-borradores-legislativos) | Pendiente (flujos originales IVA 18 % validados) | Normal (antes de negociación legislativa) |
 | REV-SOC-001 | [Recorrido y recuperación de popularidad](#rev-soc-001) | Pendiente | Normal |
 | REV-SOC-002 | [Acumulación de reacciones y memoria](#rev-soc-002) | Pendiente | Normal |
+| REV-TEC-001 | [Hallazgos arquitectónicos y deuda técnica no crítica (auditoría `7ad635a`)](#rev-tec-001) | Pendiente | Baja / mantenimiento |
 
 Las prioridades son propuestas organizativas, no cambios de roadmap. La etapa de bienestar y la secuencia de negociación conservan su planificación vigente.
 
@@ -162,3 +163,31 @@ Fecha: 24/12/2026. Pendiente. Prioridad orientativa: normal. Jorge plantea que i
 ## REV-SOC-002 — Acumulación de reacciones y memoria
 
 Fecha: 24/12/2026. Pendiente. Prioridad orientativa: normal. Hipótesis de diseño, no defecto confirmado: transformaciones próximas pueden generar reacciones encadenadas que el motor actual quizá no represente suficientemente. Auditar reacciones temporales, memoria, inquietudes, movilización y acontecimientos; comparar cambios de distinta magnitud y contexto, apoyo y oposición, persistencia de efectos y ausencia de duplicidades. Determinar si basta reutilizar mecanismos existentes o se necesita acumulador compartido. No fijar decay, umbrales ni nuevos índices antes de acordar solución. [D-207](../decisiones.md#d-207) · [D-209](../decisiones.md#d-209).
+
+---
+
+# Revisiones — Mantenimiento técnico y arquitectura
+
+<a name="rev-tec-001"></a>
+## REV-TEC-001 — Hallazgos arquitectónicos y deuda técnica no crítica (auditoría sobre `7ad635a`)
+
+Fecha: 25/12/2026. Estado: pendiente. Prioridad orientativa: baja (mantenimiento aplazable; no bloquea el desarrollo jugable ni autoriza refactorizaciones sin encargo). Fuente: auditoría de código y mantenimiento técnico ejecutada sobre la versión basada en `7ad635a66f23150184c27d136f4f8d3f7d9274b7`.
+
+### Defectos confirmados
+
+- Ninguno pendiente tras la auditoría. Durante la línea base inicial se confirmó una prueba desactualizada (`src/game/ministries.test.ts`, que comprobaba el antiguo menú de *Indicadores* previo a D-201/D-202/D-204), corregida dentro del alcance de la intervención (405/405 pruebas superadas).
+
+### Posibles redundancias
+
+- Ninguna crítica pendiente tras consolidar `semanticEffectTone` (`src/game/newsEditorial.ts`) sobre `semanticModifierTone` (`src/game/publicOpinion.ts`).
+
+### Mejoras de arquitectura (Categoría C — no modificadas)
+
+- **Identificación heurística de protagonista en prensa (`resolveNewsProtagonist` en `src/game/newsEditorial.ts`):** cuando un despacho incluye varias referencias `{ kind: 'person' }`, la selección de protagonista depende de heurísticas sobre titular, resumen y rol. Como mejora futura cuando se amplíe el motor de acontecimientos, convendría emitir metadatos explícitos de protagonista en el propio despacho.
+- **Módulos extensos con responsabilidades concentradas:** `src/App.tsx` (~1.605 líneas), `src/components/CalendarAgendaPanel.tsx` (~1.642 líneas) y `src/components/NationPeopleSocietyViews.tsx` concentran coordinación o subvistas extensas. Funcionan correctamente y no requieren reconstrucción inmediata; valorar descomposición gradual solo cuando un encargo funcional actúe sobre esas áreas.
+- **Clasificación de paquetes de tipos en `package.json`:** `@types/d3-geo` y `@types/topojson-client` figuran en `dependencies` en lugar de `devDependencies`. No afecta al cliente compilado en `dist/`, pero conviene reubicarlos en una limpieza de dependencias de producción.
+- **Aviso de configuración en Vite (`vite.config.ts:5`):** `import "./scripts/prepare-flags"` omite la extensión `.mjs`/`.ts` explícita, generando un aviso no bloqueante durante la carga de configuración de Vite.
+
+### Hipótesis pendientes
+
+- **Exportaciones internas de `src/game/` sin consumidores actuales:** existen funciones y constantes exportadas en módulos de dominio (`politics.ts`, `regions.ts`, `opinions.ts`, `constitution/rules.ts`, entre otros) sin llamadas externas detectadas en la interfaz actual. Se han conservado de forma preventiva porque podrían actuar como API del motor para futuras fases (sistema electoral, expansión territorial o nuevas carteras) o requerir revisión específica por dominio antes de retirarse.

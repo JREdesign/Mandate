@@ -12,13 +12,9 @@
   --ns-text: #e5d7b7;
   --ns-body: #f1eee8;
   --ns-muted: #a7afb9;
-  --ns-blue: #7497a8;
   --ns-green: #729b85;
   --ns-green-text: #92b99a;
   --ns-red: #d49a88;
-  --ns-red-bar: #b77565;
-  --ns-purple: #a28bb0;
-  --ns-orange: #c78e59;
 
   position: fixed;
   top: var(--hud-panel-top);
@@ -219,10 +215,6 @@
 
 .ns-positive {
   color: var(--ns-green-text);
-}
-
-.ns-neutral {
-  color: var(--ns-text);
 }
 
 .ns-columns {

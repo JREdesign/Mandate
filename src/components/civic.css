@@ -13,13 +13,11 @@
 .civic-panel { min-width: 0; padding-top: 12px; border-top: 1px solid var(--line); }
 .civic h3 { font-weight: 650; font-size: 15px; line-height: 1.4; }
 .civic h4 { font-size: 12px; font-weight: 650; }
-.civic-kicker { display: flex; align-items: center; gap: 6px; color: var(--gold); font-size: 11px; font-weight: 600; margin-bottom: 6px; }
 .civic-select.draft { font-family: var(--font-display); font-size: 17px; font-weight: 600; line-height: 1.4; }
 .civic-select { max-width: 100%; background-color: #101f2d; border: 1px solid var(--line); border-radius: 3px; color: var(--paper); }
 .civic-select.draft { width: 100%; padding: 6px 3px; }
 .civic-select.small { padding: 4px 5px; font-size: 11px; }
 .civic select option, .civic select optgroup { font: 13px var(--font-sans); background: #10202f; color: var(--paper); }
-.bill-summary { font-size: 13px; line-height: 1.5; color: #d3dce1; }
 .vote-forecast { padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line); }
 .division-track { display: flex; gap: 1px; background: #172b37; height: 7px; overflow: hidden; border-radius: 2px; margin: 9px 0 6px; }
 .division-track i { display: block; }
@@ -27,7 +25,7 @@
 .division-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: 11px; color: #bfccd4; }
 .division-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .division-legend i, .civic-table th i { display: inline-block; width: 7px; height: 7px; border-radius: 1px; }
-.division-legend b, .issue-row b, .civic-table td { font-variant-numeric: tabular-nums; }
+.division-legend b, .civic-table td { font-variant-numeric: tabular-nums; }
 .division-legend b { color: var(--paper); }
 .civic-muted { color: var(--muted); font-size: 11.5px; line-height: 1.5; margin: 6px 0; }
 .civic-muted strong { display: inline-block; color: var(--paper); }
@@ -59,13 +57,6 @@
 .civic-table th:first-child { text-align: left; }
 .civic-table th i { margin-right: 6px; }
 .civic-table thead th { color: var(--muted); font-size: 11px; font-weight: 500; }
-.issue-list { margin-top: 10px; }
-.issue-row { display: block; width: 100%; padding: 6px 0; text-align: left; }
-.issue-row > span { display: flex; align-items: baseline; justify-content: space-between; font-size: 12px; }
-.issue-row b { color: var(--gold); font-size: 11px; }
-.issue-row > i { display: block; margin-top: 4px; height: 3px; background: #253b48; }
-.issue-row > i > i { height: 100%; background: #a78e68; display: block; }
-.issue-row[aria-pressed="true"] { color: var(--gold); }
 .enacted-law { display: flex; align-items: center; gap: 8px; }
 .enacted-law { margin-top: 9px; }.enacted-law svg { color: var(--gold); flex-shrink: 0; }
 .audience-dialog { padding: 0; margin: auto; width: min(460px, calc(100% - 24px)); max-height: calc(100dvh - 30px); overflow: auto; border: 1px solid #496071; border-radius: 5px; background: #0d1b28; color: var(--paper); box-shadow: 0 22px 70px #0009; }
@@ -112,20 +103,9 @@
 .semantic-favorable { color: var(--semantic-favorable, #92b99a); }
 .semantic-unfavorable { color: var(--semantic-unfavorable, #d49a88); }
 .semantic-neutral { color: var(--semantic-neutral, #a7afb9); }
-.measure-detail { min-width: 0; }
-.measure-detail .bill-summary { margin: 7px 0 13px; }
-.law-baseline { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; font-size: 12px; padding: 8px 0; border-block: 1px solid var(--line); color: #a8bdca; }
-.law-baseline strong { color: #f0e9db; }.law-baseline > span { margin-left: auto; font-size: 11px; color: #ddbe87; }
 .measure-field { display: grid; gap: 7px; margin: 12px 0; color: #bcccd6; font-size: 12px; }
 .measure-field select { width: 100%; padding: 8px; font-size: 13px; }
-.amount-input { display: flex; align-items: center; gap: 8px; border: 1px solid #456075; border-radius: 3px; padding: 4px; background: #0b1723; }
-.amount-input button { padding: 3px 8px; border: 1px solid #3d5264; border-radius: 2px; font-size: 18px; line-height: 1; }
-.amount-input input { width: 90px; flex: 1; min-width: 0; background: transparent; padding: 3px 7px; color: #eee5d5; font: 600 18px var(--font-mono); }
 .measure-field input[type="range"] { accent-color: #d6ae67; width: 100%; cursor: pointer; }
-.policy-cost { padding: 8px 0; color: #b7cad6; font-size: 12px; }
-.policy-cost b { margin-left: 12px; color: #e2c186; }.policy-cost small { margin-left: 8px; font-size: 11px; }
-.pending-measure { display: flex; align-items: center; gap: 9px; padding: 11px; margin: 12px 0; border: 1px solid #706044; background: #272b27; color: #e5c991; }
-.pending-measure small { display: block; font-size: 11px; margin-top: 4px; }
 .contact-row { position: relative; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid #203443; padding: 8px 0; }
 .contact-card-access { display: flex; flex: 1; align-items: center; gap: .55rem; min-width: 0; }
 .contact-card-access > .explain { flex: 1; min-width: 0; }
@@ -148,16 +128,6 @@
 .directory-caption { display: flex; justify-content: space-between; color: #91a9ba; font-size: 11px; margin-bottom: 8px; }
 .directory-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 25px; }
 .gps-opinion { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 16px; }
-.gps-opinion .issue-row { width: 100%; padding: 9px 0; }.gps-opinion .civic-panel > .explain { display: block; }
-.gps-opinion .issue-list { max-height: min(54dvh, 29rem); margin: 0; padding-right: 5px; overflow-y: auto; }
-.gps-opinion .issue-list li + li { border-top: 1px solid var(--line); }
-.gps-opinion .issue-stats, .issue-stats-heading { display: grid; grid-template-columns: minmax(0, 1fr) 5.2rem 5rem; gap: .6rem; align-items: center; }
-.issue-stats-heading { margin-top: 12px; padding: 0 5px 5px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 10px; }
-.issue-stats-heading span:not(:first-child), .issue-stats strong { text-align: right; }
-.issue-stats b { display: flex; justify-content: flex-end; align-items: center; gap: 5px; }
-.issue-stats strong { color: var(--paper); font-size: 11px; font-variant-numeric: tabular-nums; }
-.opinion-issue-factors { display: grid; gap: 12px; margin: 10px 0 14px; }
-.opinion-issue-factors h4, .gps-opinion .civic-panel > h4 { margin: 0 0 5px; color: var(--muted); font-size: 11px; }
 .presidency { display: grid; gap: 1.1rem; }
 .president-overview {
   display: grid;
@@ -207,4 +177,3 @@
 .audience-topics { display: flex; gap: 5px; border-bottom: 1px solid var(--line); margin-top: 8px; overflow-x: auto; }
 .audience-topics button { color: #a9bfcc; font-size: 12px; padding: 8px 10px; border-bottom: 2px solid transparent; }
 .audience-topics button[aria-pressed="true"] { color: #e3bd76; border-color: #e3bd76; }
-.dossier-summary { padding: 10px; border: 1px solid #47535f; font-size: 12px; margin-top: 10px; background: #172430; }.dossier-summary p { margin-top: 5px; color: #c8d1d6; }.dossier-summary small { color: #a0b5c4; }

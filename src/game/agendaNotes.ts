@@ -21,10 +21,6 @@ export function noteReminderEventId(noteId: string): string {
   return `${AGENDA_NOTE_EVENT_PREFIX}${noteId}`;
 }
 
-export function isAgendaNoteEvent(event: Pick<ScheduledEvent, 'agendaNoteId'>): boolean {
-  return Boolean(event.agendaNoteId);
-}
-
 /** Returns the Monday ISO date (YYYY-MM-DD) for the week containing isoDate. */
 export function weekMonday(isoDate: string): string {
   const dow = getWeekdayIndex(isoDate); // 0 = Sun, 1 = Mon, ..., 6 = Sat

@@ -267,7 +267,6 @@
 .portfolio-law-button strong { display: block; font-size: .88rem; font-weight: 600; }
 .portfolio-law-button small { color: var(--portfolio-muted); font-size: .72rem; }
 .portfolio-law-button .portfolio-law-status { color: #e6c594; }
-.portfolio-law-editor { padding: .2rem .7rem .75rem 1.9rem; }
 
 .portfolio-budget-overview { display: flex; gap: 1.25rem; align-items: center; margin-block: .7rem .5rem; }
 

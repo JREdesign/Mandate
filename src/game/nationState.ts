@@ -298,13 +298,6 @@ export function formatPct(value: number, digits = 1, signed = false): string {
   return `${sign}${fmt.format(abs)} %`;
 }
 
-export function formatPp(value: number, digits = 1): string {
-  const abs = Math.abs(value);
-  const sign = abs < 1e-6 ? '' : signPrefix(value, true);
-  const fmt = digits === 2 ? twoDecFmt : oneDecFmt;
-  return `${sign}${fmt.format(abs)} pp`;
-}
-
 export function formatScore(value: number, digits = 0): string {
   const fmt = digits === 0 ? intFmt : oneDecFmt;
   return `${fmt.format(digits === 0 ? Math.round(value) : value)} / 100`;

@@ -26,9 +26,9 @@ test('the game menu exposes the requested sections in order', () => {
   assert.deepEqual(GAME_MENUS.map(({ label, sections }) => [label, sections.map(section => section.label)]), [
     ['Estado', ['Constitución', 'Legislatura', 'Parlamento', 'Leyes', 'Presidencia', 'Partidos', 'Elecciones', 'Agenda']],
     ['Ministerios', MINISTRIES.map(ministry => ministry.name)],
-    ['Sociedad', ['Personalidades', 'Empresas', 'Asociaciones', 'Sindicatos', 'Religiones', 'Sectas']],
-    ['Territorio', ['Regiones', 'Ciudades', 'Recursos naturales']],
+    ['Sociedad', ['Opinión pública', 'Personalidades', 'Empresas', 'Asociaciones', 'Sindicatos', 'Religiones', 'Sectas']],
+    ['Territorio', ['Regiones', 'Ciudades', 'Recursos naturales', 'Obras públicas']],
     ['Internacional', ['Países', 'Organizaciones internacionales', 'Conflictos']],
-    ['Indicadores', ['Economía', 'Finanzas públicas', 'Comercio', 'Turismo', 'Inversión', 'Demografía', 'Empleo', 'Desarrollo', 'Corrupción', 'Opinión pública', 'Obras públicas', 'Seguridad ciudadana', 'Inmigración', 'Justicia']],
+    ['Estado de la nación', ['Estado de la nación']],
   ]);
 });

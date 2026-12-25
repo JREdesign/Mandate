@@ -16,10 +16,8 @@
 
 .news-editorial-window {
   --news-cover: #26353d;
-  --news-cover-light: #35464c;
   --news-paper: #f4eedf;
   --news-paper-edge: #c6b89a;
-  --news-paper-inset: #ebe2cd;
   --news-ink: #273439;
   --news-ink-blue: #2d404a;
   --news-body-ink: #4b4337;
@@ -30,7 +28,6 @@
   --news-link: #3d5665;
   --news-rumor: #8f6223;
   --news-rumor-bg: rgba(148, 111, 53, 0.1);
-  --news-rumor-border: rgba(148, 111, 53, 0.42);
   --news-favorable: #3e6c4e;
   --news-unfavorable: #9c4b3f;
 

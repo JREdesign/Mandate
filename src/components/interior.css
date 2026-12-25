@@ -2,10 +2,9 @@
 .interior-indicators li { min-width: 0; }
 .interior-indicator-unit { text-wrap: balance; }
 .interior-indicators strong { font-variant-numeric: tabular-nums; }
-.interior-work-label, .interior-pending-action { display: flex; align-items: center; gap: .75rem; }
+.interior-work-label { display: flex; align-items: center; gap: .75rem; }
 .interior-work-label svg, .interior-powers h3 svg { color: var(--mandate-accent, #c8a576); flex: none; }
 .interior-powers h3 { display: flex; align-items: center; gap: .5rem; }
-.interior-pending-action { justify-content: space-between; }
 .interior-work-stocks { display: flex; margin: 0; gap: .8rem; }
 .interior-work-stocks dt { font-size: .73rem; color: var(--treasury-muted, #acb6c4); }
 .interior-work-stocks dd { margin: .2rem 0 0; font-variant-numeric: tabular-nums; }
@@ -15,9 +14,6 @@
 .interior-provision small { display: block; opacity: .8; }
 .interior-provision select { width: 100%; }
 .interior-provisions legend { margin-bottom: .65rem; }
-.interior-forecast { text-align: left; max-width: 100%; }
 .interior-capacity { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); margin-block: .7rem; }
 .interior-regional { display: grid; gap: .5rem; }
 .interior-regional dl { margin: 0; }
-.interior-indicator-section { margin: 1rem 0; }
-.interior-chart-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }

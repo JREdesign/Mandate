@@ -1,19 +1,16 @@
 import { TAX_BASES } from '../game/finance/catalog';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, FileText, Minus, Search } from 'lucide-react';
+import { useId, useState } from 'react';
+import { FileText } from 'lucide-react';
 import { corruptionFactors, corruptionIndex } from '../game/integrity';
 import { formatCalendarDateShort } from '../game/calendar';
 import { playerCharacter, PLAYER_CHARACTER_NOTE } from '../game/characters';
-import { axisLabel, CIVIC_ISSUES, ISSUES, LAW_BY_ID } from '../game/civicData';
-import { organizationsWithVoice } from '../game/organizations';
+import { axisLabel, LAW_BY_ID } from '../game/civicData';
 import { billOutlook } from '../game/legislation';
 import { MINISTRIES } from '../game/ministries';
-import { IDEOLOGY_BANDS, ideologyMean } from '../game/ideology';
 import { ministryManagement } from '../game/policyExecution';
-import { concernExplanation, explainTotal, popularityExplanation, satisfactionExplanation } from '../game/opinions';
+import { explainTotal, popularityExplanation } from '../game/opinions';
 import { billValue, currentValue, lawTitle, policyChange, policyEffects, valueLabel } from '../game/policies';
-import { normalizeSearchText } from '../game/regions';
-import type { AppointmentTarget, BillText, CivicIssue, Division, GameState, VoteResult } from '../game/types';
+import type { AppointmentTarget, BillText, Division, GameState, VoteResult } from '../game/types';
 import { AffiliationLogo } from './AffiliationLogo';
 import { CharacterPortrait } from './LeaderBadgeCard';
 import { PersonalityPortraitButton } from './ContactPortrait';
@@ -81,105 +78,6 @@ function PolicyTooltip({ state, text, inForce = false }: { state: GameState; tex
   return <><span className="tooltip-copy">{law.summary}<br />Vigente {valueLabel(law.id, currentValue(state.civic, law.id))}{!inForce && <><br />Propuesto {valueLabel(law.id, billValue(text))}</>}</span>
     <span className="tooltip-subtitle">{inForce ? 'Efecto vigente respecto al inicio de la partida' : 'Variación si se aprueba'}</span>
     <span className="tooltip-copy">Tesoro {money(effects.budget)} / mes<br />PIB {number.format(effects.growth)} pp · Inflación {number.format(effects.inflation)} pp<br />Estabilidad {number.format(effects.stability)} · Tecnología {number.format(effects.technology)}</span></>;
-}
-
-const indexFormat = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
-
-function ElectoratePanel({ state }: { state: GameState }) {
-  const { ideology } = state.civic;
-  const government = state.politics.parties.find(party => party.id === state.politics.rulingPartyId);
-  return <section className="civic-panel electorate-panel">
-    <h3>Ideología de la población</h3>
-    <div className="electorate-axes">
-      {([
-        ['Económico', ideology.economic, 'Izquierda', 'Derecha'],
-        ['Social', ideology.social, 'Progresista', 'Conservador'],
-      ] as const).map(([label, distribution, left, right]) => <div key={label}>
-        <h4>{label} · media {indexFormat.format(ideologyMean(distribution))}</h4>
-        <ul className="ideology-bars" aria-label={'Distribución en el eje ' + label.toLocaleLowerCase('es')}>
-          {distribution.map((share, index) => <li key={IDEOLOGY_BANDS[index]}>
-            <span>{indexFormat.format(share)} %</span>
-            <i aria-hidden="true" style={{ height: Math.min(100, share * 1.65) + '%' }} />
-            <small>{IDEOLOGY_BANDS[index]}</small>
-          </li>)}
-        </ul>
-        <div className="axis-labels"><span>{left}</span><span>{right}</span></div>
-      </div>)}
-    </div>
-    <p className="civic-muted">Popularidad presidencial {indexFormat.format(state.leader.popularity)} % · Intención de voto de {government?.acronym} {indexFormat.format(government?.pollingShare ?? 0)} %</p>
-    <details className="ideology-history"><summary>Evolución mensual</summary>
-      <table className="civic-table"><thead><tr><th>Fecha</th><th>Media económica</th><th>Media social</th></tr></thead>
-        <tbody>{[...ideology.history].reverse().map(point => <tr key={point.date}><th scope="row">{formatCalendarDateShort(point.date)}</th>
-          <td>{indexFormat.format(point.economic)}</td><td>{indexFormat.format(point.social)}</td></tr>)}</tbody>
-      </table>
-    </details>
-  </section>;
-}
-
-export function PublicOpinion({ state, onMeet, focusId }: Pick<LegislationActions, 'state' | 'onMeet'> & { focusId?: string }) {
-  const [selected, setSelected] = useState<CivicIssue | undefined>(() => CIVIC_ISSUES.find(issue => issue === focusId));
-  const [query, setQuery] = useState('');
-  const activeRow = useRef<HTMLButtonElement>(null);
-  const { attention, satisfaction, attentionTrend } = state.civic;
-  const term = normalizeSearchText(query);
-  const priorities = useMemo(() => CIVIC_ISSUES.filter(issue => normalizeSearchText(ISSUES[issue]).includes(term))
-    .sort((a, b) => attention[b] - attention[a]), [attention, term]);
-  const issue = selected && priorities.includes(selected) ? selected : priorities[0];
-  const explanation = useMemo(() => issue && {
-    attention: concernExplanation(state, issue),
-    satisfaction: satisfactionExplanation(state, issue),
-  }, [state.civic, state.politics, state.constitution, state.currentDate, issue]);
-  useEffect(() => {
-    if (focusId) activeRow.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [focusId]);
-  const groups = issue ? organizationsWithVoice(state.civic, state.constitution.provisions).filter(g => Math.abs(g.interests[issue] ?? 0) > .2).sort((a, b) => b.reach - a.reach) : [];
-  return <div className="gps-opinion">
-    <ElectoratePanel state={state} />
-    <section className="civic-panel">
-      <h3>Inquietudes sociales</h3>
-      <label className="directory-search">
-        <Search size={14} aria-hidden="true" />
-        <input type="search" aria-label="Buscar inquietud social" placeholder="Buscar inquietud social" value={query} onChange={event => setQuery(event.target.value)} />
-      </label>
-      <div className="issue-stats-heading" aria-hidden="true"><span>Asunto</span><span>Preocupación</span><span>Satisfacción</span></div>
-      <ul className="issue-list atlas-scroll" aria-label="Inquietudes ordenadas por preocupación">
-        {priorities.map(topic => {
-          const direction = attentionTrend[topic];
-          const Trend = direction > 0 ? ArrowUp : direction < 0 ? ArrowDown : Minus;
-          const trend = direction > 0 ? 'Ascendente' : direction < 0 ? 'Descendente' : 'Estable';
-          return <li key={topic}>
-            <button type="button" className="issue-row" aria-pressed={issue === topic}
-              ref={issue === topic ? activeRow : undefined} onClick={() => setSelected(topic)}
-              aria-label={`${ISSUES[topic]}. Preocupación ${indexFormat.format(attention[topic])}, tendencia ${trend.toLocaleLowerCase('es')}. Satisfacción ${indexFormat.format(satisfaction[topic])}.`}>
-              <span className="issue-stats">
-                <span>{ISSUES[topic]}</span>
-                <b><Trend size={13} aria-label={trend} />{indexFormat.format(attention[topic])}</b>
-                <strong>{indexFormat.format(satisfaction[topic])}</strong>
-              </span>
-              <i aria-hidden="true"><i style={{ width: `${attention[topic]}%` }} /></i>
-            </button>
-          </li>;
-        })}
-      </ul>
-      {!priorities.length && <p className="civic-muted">Ninguna inquietud coincide con la búsqueda.</p>}
-    </section>
-    {issue && explanation && <section className="civic-panel">
-      <h3>{ISSUES[issue]}</h3>
-      <div className="opinion-issue-factors">
-        <div><h4>Preocupación · {indexFormat.format(attention[issue])}/100</h4>
-          <ModifierRows modifiers={explanation.attention.modifiers} /></div>
-        <div><h4>Satisfacción con la gestión · {indexFormat.format(satisfaction[issue])}/100</h4>
-          <ModifierRows modifiers={explanation.satisfaction.modifiers} /></div>
-      </div>
-      {!!groups.length && <h4>Organizaciones interesadas</h4>}
-      {groups.map(g => {
-        const contact = state.civic.contacts.find(person => person.kind === 'social' && person.affiliationId === g.id);
-        const mobilization = state.civic.organizations[g.id].mobilization;
-        return contact && <ContactCard key={g.id} state={state} contact={contact}
-          note={mobilization === 'calma' ? undefined : mobilization === 'huelga' ? 'Huelga activa' : 'Protesta activa'} onMeet={onMeet} organizationFirst />;
-      })}
-    </section>}
-  </div>;
 }
 
 function Presidency({ state, onMeet, onPickCandidate, onReference, focusId }: Pick<Props, 'state' | 'onMeet' | 'onPickCandidate' | 'onReference' | 'focusId'>) {

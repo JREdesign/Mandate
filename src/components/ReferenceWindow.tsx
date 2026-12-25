@@ -50,9 +50,6 @@ interface DirectoryEntry {
   onOpen?: () => void;
 }
 
-const number = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
-const formatNumber = (value: number) => number.format(value);
-
 function ReferenceDirectory({ entries, searchLabel, initialQuery = '' }: { entries: DirectoryEntry[]; searchLabel: string; initialQuery?: string }) {
   const [query, setQuery] = useState(initialQuery);
   const term = normalizeSearchText(query);
