@@ -63,6 +63,10 @@
 - No implementes variantes móviles ni realices pruebas de viewports móviles salvo petición expresa del usuario. La adaptación móvil queda aplazada y no es un requisito de aceptación actual.
 - Esta directriz prevalece sobre las recomendaciones de adaptación móvil de las skills utilizadas.
 
+## Comprensión y navegación del jugador
+
+- **Criterio obligatorio:** diseña para un jugador que desconoce Mandate. Armoniza denominaciones, explica significado, unidad, periodo, causas conocidas y actuaciones reales; evita lenguaje interno sin explicación. Cada enlace de actuación debe abrir su destino exacto, no un ministerio genérico. Si no existe actuación directa, indícalo. Comprueba en navegador el recorrido detectar → comprender → decidir → actuar → evaluar, con retorno contextual, y documenta evidencia y limitaciones. El manual no sustituye la orientación del juego. [Principio](docs/principios-diseno.md#comprensión-de-la-simulación-y-capacidad-de-actuación).
+
 ## Comprobaciones
 
 Al modificar la lógica, añade o actualiza las pruebas pertinentes. Comprueba los recorridos afectados y las funcionalidades previas relacionadas. Ejecuta las comprobaciones de tipos y compilación disponibles y verifica el avance normal y acelerado cuando corresponda. Busca duplicidades, referencias inválidas y estados incoherentes. Informa únicamente de las comprobaciones realizadas y de su resultado.
