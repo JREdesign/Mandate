@@ -1,5 +1,19 @@
 # Directrices de desarrollo de Mandate
 
+## Lenguaje natural obligatorio en todo Mandate
+
+**Requisito de aceptación para todos los agentes de desarrollo (Codex, Gemini y cualquier otro): si un texto visible para el jugador no suena natural, no resulta comprensible o no cumple una función informativa o narrativa útil, no está terminado y debe reescribirse.**
+
+- Queda prohibido el lenguaje robótico, telegráfico, críptico, artificial o innecesariamente técnico en toda la experiencia de juego. Esta regla incluye tooltips, indicadores, etiquetas, gráficos, ventanas, mensajes, informes, noticias, conversaciones, iniciativas, alertas, restricciones, confirmaciones, estados vacíos y textos generados dinámicamente.
+- Escribe como una persona que comprende el asunto y quiere explicárselo a otra. No traslades nombres de variables, fórmulas, rutinas ni jerga interna del motor al jugador. Evita sucesiones de palabras clave, frases inconexas, explicaciones circulares y expresiones ambiguas como «en cada cierre» sin indicar el periodo real.
+- Los términos económicos, jurídicos, políticos y administrativos legítimos pueden conservarse; explica su significado cuando sea necesario. Los rótulos breves y las unidades convencionales son válidos si resultan claros en contexto. La brevedad nunca justifica la incomprensión.
+- Un tooltip debe aportar conocimiento: explica qué representa el dato, su unidad y periodo, su relevancia, los factores reales y las vías de actuación disponibles cuando proceda. No basta con repetir el nombre del indicador usando otras palabras. No inventes causas, efectos ni posibilidades de actuación, ni reveles información reservada.
+- Adapta el registro al contexto: un ministro, un periodista y una ayuda de interfaz no tienen por qué expresarse igual, pero todos deben resultar naturales y comprensibles. No confundas claridad con infantilización ni con pérdida de profundidad.
+- Antes de cerrar cualquier tarea, revisa todos los textos visibles nuevos o modificados, incluidos los generados dinámicamente y los tooltips, en su contexto real de uso. Comprueba en navegador los recorridos afectados cuando sea posible y declara las limitaciones. Compilar y superar pruebas automatizadas no sustituye esta revisión editorial. Corrige los defectos lingüísticos dentro del alcance autorizado antes de dar la tarea por terminada.
+- Aplica esta norma a todo desarrollo futuro y a las revisiones autorizadas de textos existentes. No constituye por sí sola autorización para una reescritura masiva fuera del encargo vigente.
+
+**Mandate puede ser un videojuego complejo, pero nunca debe ser un videojuego difícil de entender por culpa de su lenguaje.**
+
 ## Contexto antes de trabajar
 
 - Trabaja sobre la versión local más reciente. Revisa el estado de Git, incluidos los cambios pendientes de publicar, y lee el código afectado.
