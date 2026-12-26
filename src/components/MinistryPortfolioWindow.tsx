@@ -6,6 +6,7 @@ import { ArrowUpRight, Briefcase, ChartColumn, ChevronDown, ClipboardList, FileT
 import { formatCalendarDateShort } from '../game/calendar';
 import { LAWS, LAW_BY_ID, TRAITS } from '../game/civicData';
 import type { CommitmentDestination } from '../game/commitmentActions';
+import type { MinistryFocusTab } from '../game/navigation';
 import { getMinistryTitle, type MinistryId } from '../game/ministries';
 import { lawMatchesMinistry, ministryActivity, ministryBudget } from '../game/ministryData';
 import { directorPostId, MINISTRY_PROFILES, sectionForLaw } from '../game/ministrySections';
@@ -102,8 +103,10 @@ interface MinistryPortfolioProps extends LegislationActions {
   onFinanceAction?: FinanceUpdate;
   judicialNavigation?: JudicialNavigation;
   ministryId: MinistryId;
+  focusTab?: MinistryFocusTab;
   focusLawId?: string;
   budgetFocus?: Extract<CommitmentDestination, { kind: 'allocation' }>;
+  modal?: boolean;
   onPickCandidate: (target: AppointmentTarget) => void;
   onScheduleMeeting: (id: string) => void;
   onClose: () => void;
@@ -114,7 +117,7 @@ interface MinistryPortfolioProps extends LegislationActions {
   businessNavigation?: BusinessNavigation;
 }
 
-export function MinistryPortfolioWindow({ onScheduleMeeting, ...props }: MinistryPortfolioProps) {
+export function MinistryPortfolioWindow({ onScheduleMeeting, focusTab, modal, ...props }: MinistryPortfolioProps) {
   if (props.ministryId === 'hacienda' && props.state.finance && props.state.territorialEconomy) {
     const { state, focusLawId, onFinanceAction, onPropose, onWithdraw, onMeet, onAdvance, onArticle, onPickCandidate, onClose, businessNavigation } = props;
     return <TreasuryWindow state={state} focusLawId={focusLawId} onFinanceAction={onFinanceAction}
@@ -125,6 +128,7 @@ export function MinistryPortfolioWindow({ onScheduleMeeting, ...props }: Ministr
     return <TransportWindow {...props} onScheduleMeeting={onScheduleMeeting} />;
   if (props.ministryId === 'interior' && props.state.interior?.nationId === props.state.playerNationId && props.state.finance && props.state.territorialEconomy)
     return <InteriorWindow {...props} onScheduleMeeting={onScheduleMeeting}
+      focusTab={focusTab} modal={modal}
       focusBudgetArea={props.budgetFocus?.ministryId === 'interior' ? props.budgetFocus.area : undefined} />;
   if (props.ministryId === 'justicia' && props.state.justice?.nationId === props.state.playerNationId && props.state.finance && props.state.territorialEconomy)
     return <JusticeWindow {...props} onScheduleMeeting={onScheduleMeeting}

@@ -2,12 +2,15 @@ import { useMemo, useRef, useState } from 'react';
 import { BookOpen, Fingerprint, HardHat, ScrollText, ShieldCheck, Siren, UsersRound, Wallet } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { LAW_BY_ID } from '../game/civicData';
+import { ASYLUM_ADMIN_WEIGHTS_NOTE, INTERIOR_CONCEPTS, formatDataPeriod } from '../game/concepts';
 import { officerTarget } from '../game/interior/budget';
 import { activeEmergency, declareEmergency, emergencyDuration, emergencyExtensionUnavailable, emergencyStartUnavailable, endEmergency } from '../game/interior/emergency';
+import { asylumAdminCapacity } from '../game/interior/initiatives';
 import { EMERGENCY_EXTENSION, INTERIOR_MIGRATION_LAWS, INTERIOR_PUBLIC_ORDER, INTERIOR_SOCIAL_LAWS } from '../game/interior/laws';
 import { interiorOverview, type InteriorDestination } from '../game/interior/portfolio';
 import { INTERIOR_BY_AREA, type InteriorArea } from '../game/interior/profile';
-import { recordedRate } from '../game/interior/security';
+import { estimatedRate, recordedRate, solvedShare } from '../game/interior/security';
+import type { MinistryFocusTab } from '../game/navigation';
 import { sum } from '../game/policies';
 import type { AppointmentTarget, GameState } from '../game/types';
 import { quantity } from './IndicatorCharts';
@@ -39,16 +42,31 @@ const tabs = [
   ['presupuestos', 'Presupuestos', Wallet], ['construccion', 'Construcción', HardHat],
 ] as const;
 type Tab = typeof tabs[number][0];
+
 const groups = [
-  { label: 'Seguridad y orden público', laws: [LAW_BY_ID['plantilla-policia'], ...INTERIOR_PUBLIC_ORDER, LAW_BY_ID.vigilancia] },
-  { label: 'Regulación social y digital', laws: INTERIOR_SOCIAL_LAWS },
-  { label: 'Inmigración y fronteras', laws: INTERIOR_MIGRATION_LAWS },
+  {
+    label: 'Seguridad y orden público',
+    description: 'Fija el tamaño objetivo de la policía, el despliegue de cámaras y las facultades de control e intervención en la vía pública.',
+    laws: [LAW_BY_ID['plantilla-policia'], ...INTERIOR_PUBLIC_ORDER, LAW_BY_ID.vigilancia],
+  },
+  {
+    label: 'Regulación social y digital',
+    description: 'Establece el marco legal sobre acceso a Internet, sustancias reguladas, prostitución y juegos de azar.',
+    laws: INTERIOR_SOCIAL_LAWS,
+  },
+  {
+    label: 'Inmigración y fronteras',
+    description: 'Define las reglas legales de entrada, concesión de asilo, regularización y nacionalidad. La velocidad para resolver solicitudes pendientes depende de la capacidad administrativa en Presupuestos (Policía migratoria).',
+    laws: INTERIOR_MIGRATION_LAWS,
+  },
 ];
 
 type Props = LegislationActions & {
   judicialNavigation?: JudicialNavigation;
+  focusTab?: MinistryFocusTab;
   focusLawId?: string;
   focusBudgetArea?: InteriorArea;
+  modal?: boolean;
   onFinanceAction?: FinanceUpdate;
   onScheduleMeeting: (id: string) => void;
   onPickCandidate: (target: AppointmentTarget) => void;
@@ -59,30 +77,191 @@ type Props = LegislationActions & {
 
 function InteriorIndicators({ state, overview }: { state: GameState; overview: ReturnType<typeof interiorOverview> }) {
   const { cut } = overview;
+  const isOpening = cut === state.interior!.opening;
   const previous = state.interior!.monthly.at(-2);
   const s = cut.security;
-  const period = cut === state.interior!.opening ? 'Referencia de apertura' : 'Cierre del ' + formatCalendarDateShort(cut.date);
+  const period = formatDataPeriod(cut.date, isOpening);
+  const estimated = estimatedRate(s);
+  const targetOfficers = officerTarget(state);
   const rows = [
-    { Icon: Fingerprint, label: 'Criminalidad registrada', figure: recordedRate(s), before: previous && recordedRate(previous.security),
-      unit: ' por 100.000 hab.', source: 'Hechos registrados en el corte, anualizados y divididos por la población. Dependen también de la denuncia y la detección.' },
-    { Icon: ShieldCheck, label: 'Seguridad percibida', figure: s.safety, before: previous?.security.safety,
-      unit: ' / 100', source: 'Estimación del motor a partir de la incidencia material, la confianza policial, el contexto y la presión de los controles.' },
-    { Icon: UsersRound, label: 'Agentes en servicio', figure: s.officers, before: previous?.security.officers,
-      unit: '', source: 'Efectivos distribuidos según población y necesidades. El objetivo es ' + quantity(officerTarget(state), 0) + '; requiere formación, financiación y disponibilidad de trabajadores.' },
-    { Icon: ShieldCheck, label: 'Confianza policial', figure: s.trust, before: previous?.security.trust,
-      unit: ' / 100', source: 'Índice de cooperación y confianza que responde gradualmente a la prestación, la supervisión y la presión policial.' },
+    {
+      Icon: Fingerprint,
+      label: INTERIOR_CONCEPTS.recordedCrimeRate.label,
+      figure: recordedRate(s),
+      before: previous && recordedRate(previous.security),
+      unit: ' por 100.000 hab.',
+      subline: `Tasa estimada: ${quantity(estimated, 0)} / 100.000`,
+      source: `${INTERIOR_CONCEPTS.recordedCrimeRate.definition} ${INTERIOR_CONCEPTS.recordedCrimeRate.distinction}`,
+    },
+    {
+      Icon: ShieldCheck,
+      label: INTERIOR_CONCEPTS.perceivedSafety.label,
+      figure: s.safety,
+      before: previous?.security.safety,
+      unit: ' / 100',
+      subline: undefined,
+      source: `${INTERIOR_CONCEPTS.perceivedSafety.definition} ${INTERIOR_CONCEPTS.perceivedSafety.distinction}`,
+    },
+    {
+      Icon: UsersRound,
+      label: INTERIOR_CONCEPTS.policeOfficers.label,
+      figure: s.officers,
+      before: previous?.security.officers,
+      unit: '',
+      subline: `Objetivo legal: ${quantity(targetOfficers, 0)}`,
+      source: `${INTERIOR_CONCEPTS.policeOfficers.definition} Objetivo actual: ${quantity(targetOfficers, 0)} agentes. ${INTERIOR_CONCEPTS.policeOfficers.timeframe}`,
+    },
+    {
+      Icon: ShieldCheck,
+      label: INTERIOR_CONCEPTS.policeTrust.label,
+      figure: s.trust,
+      before: previous?.security.trust,
+      unit: ' / 100',
+      subline: undefined,
+      source: `${INTERIOR_CONCEPTS.policeTrust.definition} Factores: ${INTERIOR_CONCEPTS.policeTrust.factors.join(' ')}`,
+    },
   ];
   return <ul className="treasury-indicators interior-indicators" aria-label="Situación de Interior">
-    {rows.map(({ Icon, label, figure, before, unit, source }) => <li key={label}>
+    {rows.map(({ Icon, label, figure, before, unit, subline, source }) => <li key={label}>
       <Icon aria-hidden="true" size={22} /><span>{label}</span>
       <Explain title={label} content={<span className="tooltip-copy">{period}. {source}</span>}>
         <strong className="treasury-indicator-value">{quantity(figure, unit === ' / 100' ? 1 : 0)}{unit === ' / 100' && unit}</strong>
       </Explain>
       {unit.startsWith(' por') && <small className="interior-indicator-unit">Delitos anuales por 100.000 hab.</small>}
-      <small>{before === undefined ? period : Math.abs(figure - before) < .05 ? 'Estable frente al cierre previo'
-        : (figure >= before ? '+' : '') + quantity(figure - before, unit === ' / 100' ? 1 : 0) + ' desde el cierre previo'}</small>
+      {subline && <small className="interior-indicator-subline">{subline}</small>}
+      <small>{before === undefined ? period : Math.abs(figure - before) < .05 ? 'Sin variación frente al mes anterior'
+        : (figure >= before ? '+' : '') + quantity(figure - before, unit === ' / 100' ? 1 : 0) + ' frente al mes anterior'}</small>
     </li>)}
   </ul>;
+}
+
+function InteriorOperationsStrip({
+  state,
+  overview,
+  onFollow,
+}: {
+  state: GameState;
+  overview: ReturnType<typeof interiorOverview>;
+  onFollow: (target: InteriorDestination) => void;
+}) {
+  const interior = state.interior!;
+  const { cut } = overview;
+  const sec = cut.security;
+  const mig = cut.migration;
+  const adminPct = Math.round(asylumAdminCapacity(interior) * 100);
+  const clearancePct = solvedShare(sec);
+
+  return (
+    <section className="transport-section interior-operations" aria-label="Panorama operativo de Interior">
+      <div className="treasury-section-head">
+        <h3>Panorama operativo del ministerio</h3>
+        <span className="transport-caption">{formatDataPeriod(cut.date, cut === interior.opening)}</span>
+      </div>
+      <div className="interior-ops-grid">
+        <article className="interior-ops-card">
+          <h4>Seguridad e investigación</h4>
+          <dl>
+            <div>
+              <dt>Tasa estimada</dt>
+              <dd>
+                <Explain title={INTERIOR_CONCEPTS.estimatedCrimeRate.label} content={<span className="tooltip-copy">{INTERIOR_CONCEPTS.estimatedCrimeRate.definition} {INTERIOR_CONCEPTS.estimatedCrimeRate.distinction}</span>}>
+                  {quantity(estimatedRate(sec), 0)} / 100.000
+                </Explain>
+              </dd>
+            </div>
+            <div>
+              <dt>Esclarecimiento</dt>
+              <dd>
+                <Explain title={INTERIOR_CONCEPTS.crimeClearance.label} content={<span className="tooltip-copy">{INTERIOR_CONCEPTS.crimeClearance.definition} {INTERIOR_CONCEPTS.crimeClearance.factors.join(' ')}</span>}>
+                  {quantity(clearancePct, 1)} %
+                </Explain>
+              </dd>
+            </div>
+            <div>
+              <dt>Cobertura policial</dt>
+              <dd>
+                <Explain title={INTERIOR_CONCEPTS.policeCoverage.label} content={<span className="tooltip-copy">{INTERIOR_CONCEPTS.policeCoverage.definition} {INTERIOR_CONCEPTS.policeCoverage.factors.join(' ')}</span>}>
+                  {quantity(sec.coverage, 0)} / 100
+                </Explain>
+              </dd>
+            </div>
+          </dl>
+          <div className="interior-ops-links">
+            <button type="button" className="treasury-link" onClick={() => onFollow({ tab: 'presupuestos', area: 'publica' })}>Seguridad pública</button>
+            <button type="button" className="treasury-link" onClick={() => onFollow({ tab: 'presupuestos', area: 'investigacion' })}>Investigación criminal</button>
+          </div>
+        </article>
+
+        <article className="interior-ops-card">
+          <h4>Inmigración y asilo</h4>
+          <dl>
+            <div>
+              <dt>Solicitudes de asilo pendientes</dt>
+              <dd>
+                <Explain title={INTERIOR_CONCEPTS.asylumPending.label} content={<span className="tooltip-copy">{INTERIOR_CONCEPTS.asylumPending.definition} {INTERIOR_CONCEPTS.asylumPending.distinction}</span>}>
+                  {quantity(mig.asylumPending, 0)}
+                </Explain>
+              </dd>
+            </div>
+            <div>
+              <dt>Nuevas solicitudes (mes)</dt>
+              <dd>
+                <Explain title={INTERIOR_CONCEPTS.asylumApplications.label} content={<span className="tooltip-copy">{INTERIOR_CONCEPTS.asylumApplications.definition} Concesiones del mes: {quantity(mig.asylumGranted, 0)}.</span>}>
+                  {quantity(mig.asylumApplications, 0)}
+                </Explain>
+              </dd>
+            </div>
+            <div>
+              <dt>Capacidad de tramitación</dt>
+              <dd>
+                <Explain title={INTERIOR_CONCEPTS.asylumAdminCapacity.label} content={<span className="tooltip-copy">{INTERIOR_CONCEPTS.asylumAdminCapacity.definition} {ASYLUM_ADMIN_WEIGHTS_NOTE}</span>}>
+                  {adminPct} %
+                </Explain>
+              </dd>
+            </div>
+          </dl>
+          <div className="interior-ops-links">
+            <button type="button" className="treasury-link" onClick={() => onFollow({ tab: 'presupuestos', area: 'migratoria' })}>Policía migratoria</button>
+            <button type="button" className="treasury-link" onClick={() => onFollow({ tab: 'legislacion', lawId: 'asilo' })}>Derecho de asilo</button>
+          </div>
+        </article>
+
+        <article className="interior-ops-card">
+          <h4>Emergencias y despliegue</h4>
+          <dl>
+            <div>
+              <dt>Respuesta ante emergencias</dt>
+              <dd>
+                <Explain title={INTERIOR_CONCEPTS.emergencyResponse.label} content={<span className="tooltip-copy">{INTERIOR_CONCEPTS.emergencyResponse.definition} {INTERIOR_CONCEPTS.emergencyResponse.factors.join(' ')}</span>}>
+                  {quantity(sec.emergency, 0)} / 100
+                </Explain>
+              </dd>
+            </div>
+            <div>
+              <dt>Cámaras instaladas</dt>
+              <dd>
+                <Explain title="Cámaras policiales" content={<span className="tooltip-copy">Operatividad técnica actual: {quantity(Math.round(interior.cameraReady * 1000) / 10, 1)} %. Depende del mantenimiento, Ciberseguridad y privacidad.</span>}>
+                  {quantity(interior.cameras, 0)}
+                </Explain>
+              </dd>
+            </div>
+            <div>
+              <dt>Estancia irregular estimada</dt>
+              <dd>
+                <Explain title={INTERIOR_CONCEPTS.irregularResidents.label} content={<span className="tooltip-copy">{INTERIOR_CONCEPTS.irregularResidents.definition} {INTERIOR_CONCEPTS.irregularResidents.distinction}</span>}>
+                  {quantity(mig.irregularResidents, 0)}
+                </Explain>
+              </dd>
+            </div>
+          </dl>
+          <div className="interior-ops-links">
+            <button type="button" className="treasury-link" onClick={() => onFollow({ tab: 'presupuestos', area: '112' })}>Emergencias 112</button>
+            <button type="button" className="treasury-link" onClick={() => onFollow({ tab: 'construccion' })}>Instalaciones</button>
+          </div>
+        </article>
+      </div>
+    </section>
+  );
 }
 
 function InteriorAccounts({ state, overview }: { state: GameState; overview: ReturnType<typeof interiorOverview> }) {
@@ -104,7 +283,7 @@ function InteriorAccounts({ state, overview }: { state: GameState; overview: Ret
     grouped.set(destination, [...(grouped.get(destination) ?? []), [id, value]]);
   }
   const expense = [...grouped].map(([label, parts]) => ({ id: label, label, amount: sum(parts.map(([, value]) => value)), parts }));
-  const scope = opening ? { label: 'Apertura · estimación anual de gasto', origin: 'Plan de Interior en Hacienda, anualizado a precios de campaña.', inherited: false }
+  const scope = opening ? { label: 'Previsión anual inicial de gasto', origin: 'Plan vigente de Interior en Hacienda, anualizado a precios actuales.', inherited: false }
     : p === overview.current ? fiscalScope(p, 'current', state.currentDate) : fiscalScope(p, 'year');
   const forecast = overview.forecast;
   return <>
@@ -117,21 +296,21 @@ function InteriorAccounts({ state, overview }: { state: GameState; overview: Ret
       <p className="transport-caption">{scope.label}</p>
       <div className="treasury-budget-rings transport-rings">
         <TreasuryDistribution title="Gasto por áreas" rows={expense} total={sum(Object.values(spending))}
-          scope={scope} kind="expense" interactive totalOrigin="Partidas de Interior registradas en el libro de Hacienda." />
+          scope={scope} kind="expense" interactive totalOrigin="Partidas de Interior registradas en Hacienda." />
         <TreasuryDistribution title="Ingresos de Interior" rows={source(p.sources)} total={p.income} scope={scope} kind="income"
-          interactive totalOrigin="Tasas administrativas y licencias contabilizadas para Interior." />
+          interactive totalOrigin="Tasas administrativas de extranjería y licencias de mercados regulados." />
       </div>
     </section>
     <TreasuryTrend history={overview.history} title="Evolución mensual de Interior" />
     <section className="transport-section">
-      <h3>Informe financiero ministerial</h3>
+      <h3>Previsión financiera del ejercicio</h3>
       <dl className="transport-budget-costs">
-        <ConstructionMetric label="Inversión ejecutada" explanation="Pagos de las obras de Interior en el periodo elegido.">{money(p.lines.Obras ?? 0)}</ConstructionMetric>
-        <ConstructionMetric label="Comprometido en obras" explanation="Coste pendiente de las obras aprobadas que permanecen abiertas.">{money(overview.committed)}</ConstructionMetric>
-        <ConstructionMetric label="Ingresos previstos al cierre" explanation={'Tasas y licencias al volumen del último cierre durante ' + overview.upcoming + ' meses restantes. Requiere un cierre comparable.'}>
+        <ConstructionMetric label="Inversión ejecutada" explanation="Pagos realizados en obras de Interior durante el periodo seleccionado.">{money(p.lines.Obras ?? 0)}</ConstructionMetric>
+        <ConstructionMetric label="Comprometido en obras" explanation="Coste pendiente de las obras de Interior ya aprobadas que siguen abiertas.">{money(overview.committed)}</ConstructionMetric>
+        <ConstructionMetric label="Ingresos previstos en el año" explanation={'Tasas y licencias proyectadas al ritmo del último mes durante los ' + overview.upcoming + ' meses restantes del año. Requiere al menos un mes completo.'}>
           {forecast?.income === undefined ? '—' : money(forecast.income)}
         </ConstructionMetric>
-        <ConstructionMetric label="Gasto previsto al cierre" explanation={'Devengado acumulado más ' + overview.upcoming + ' mensualidades al ritmo ejecutable. El ritmo de obra se estima tras tres cierres. Incluye hasta ' + money(forecast?.territorialExtra ?? 0) + ' de refuerzos adicionales según vigencia y capacidad actual, sujetos a caja.'}>
+        <ConstructionMetric label="Gasto previsto en el año" explanation={'Gasto ya contabilizado más ' + overview.upcoming + ' mensualidades al ritmo ejecutable. El ritmo de obra se estima tras tres meses completos. Incluye hasta ' + money(forecast?.territorialExtra ?? 0) + ' en refuerzos territoriales según vigencia y disponibilidad de caja.'}>
           {forecast ? money(forecast.expense) : '—'}
         </ConstructionMetric>
       </dl>
@@ -145,8 +324,8 @@ function EmergencyActions({ state, update, onExtension }: { state: GameState; up
   const warning = active ? emergencyExtensionUnavailable(state) : emergencyStartUnavailable(state);
   return <section className="transport-section interior-powers">
     <h3><Siren size={19} aria-hidden="true" /> Potestades extraordinarias</h3>
-    <p>{active ? 'Coordinación extraordinaria vigente hasta el ' + formatCalendarDateShort(active.endsOn) + '.'
-      : 'Estado de emergencia · régimen ordinario vigente.'}</p>
+    <p>{active ? 'El estado de emergencia está activo hasta el ' + formatCalendarDateShort(active.endsOn) + ', reforzando la coordinación operativa de los servicios.'
+      : 'Régimen ordinario vigente. El estado de emergencia solo puede declararse ante un incidente grave activo para reforzar temporalmente la coordinación.'}</p>
     <div className="treasury-actions">
       {active ? <>
         <button type="button" className="treasury-action" disabled={!!warning} onClick={onExtension}>Estudiar prórroga</button>
@@ -159,16 +338,22 @@ function EmergencyActions({ state, update, onExtension }: { state: GameState; up
     {confirm && <TreasuryDialog title="Declarar el estado de emergencia" subtitle="Potestad extraordinaria" icon={Siren}
       closeLabel="Cerrar declaración de emergencia" onClose={() => setConfirm(false)} footer={<button type="button" className="treasury-action treasury-primary"
         disabled={!!emergencyStartUnavailable(state)} onClick={() => { update?.(declareEmergency); setConfirm(false); }}>Confirmar declaración</button>}>
-      <p>Durante {emergencyDuration(state)} días se refuerza la coordinación de emergencias activas. Se mantienen los derechos y las garantías judiciales vigentes.</p>
-      <p>La prórroga vuelve a evaluar la causa y requiere el procedimiento que marque la Constitución.</p>
+      <p>Durante {emergencyDuration(state)} días se refuerza la coordinación de las emergencias activas (+6 puntos de capacidad de respuesta). Se mantienen los derechos y las garantías judiciales vigentes.</p>
+      <p>Si necesitas prorrogarla, se volverá a evaluar la causa y se aplicará el procedimiento que fije la Constitución.</p>
     </TreasuryDialog>}
   </section>;
 }
 
-export function InteriorWindow({ focusLawId, focusBudgetArea, onFinanceAction, onScheduleMeeting, onPickCandidate, onClose,
+export function InteriorWindow({ focusTab, focusLawId, focusBudgetArea, modal, onFinanceAction, onScheduleMeeting, onPickCandidate, onClose,
   constructionControls, constructionFocus, judicialNavigation, ...actions }: Props) {
   const { state, onMeet } = actions;
-  const [tab, setTab] = useState<Tab>(focusBudgetArea ? 'presupuestos' : constructionFocus ? 'construccion' : focusLawId ? 'legislacion' : 'resumen');
+  const [tab, setTab] = useState<Tab>(
+    focusBudgetArea ? 'presupuestos'
+      : focusTab ? focusTab
+        : constructionFocus ? 'construccion'
+          : focusLawId ? 'legislacion'
+            : 'resumen',
+  );
   const [destination, setDestination] = useState<InteriorDestination>();
   const [selectedLaw, setSelectedLaw] = useState(focusLawId);
   const [historyId, setHistoryId] = useState<string>();
@@ -177,6 +362,7 @@ export function InteriorWindow({ focusLawId, focusBudgetArea, onFinanceAction, o
   const { minister, office } = ministerIdentity(state, 'interior');
   const overview = useMemo(() => interiorOverview(state), [state.finance, state.construction, state.interior, state.territorialEconomy,
     state.civic, state.currentDate, state.nations, state.enterprises, state.exchange, state.territorialManagement, state.regionControllers, state.justice, state.transport]);
+
   function show(next: Tab) {
     if (scroll.current && tabsStart.current && scroll.current.scrollTop > tabsStart.current.offsetTop)
       scroll.current.scrollTop = tabsStart.current.offsetTop;
@@ -188,10 +374,11 @@ export function InteriorWindow({ focusLawId, focusBudgetArea, onFinanceAction, o
     if (target.tab === 'legislacion') setSelectedLaw(target.lawId);
     show(target.tab);
   }
-  const area = destination?.tab === 'presupuestos' ? destination.area : undefined;
+  const focusedArea = destination ? (destination.tab === 'presupuestos' ? destination.area : undefined) : focusBudgetArea;
   const workFocus = destination?.tab === 'construccion' ? { tab: 'construccion' as const, projectId: destination.projectId } : constructionFocus;
+
   return <>
-    <MinisterialWindow state={state} ministry="interior" icon={renderMinistryIcon('interior', 'size-6')} modal={!!focusBudgetArea}
+    <MinisterialWindow state={state} ministry="interior" icon={renderMinistryIcon('interior', 'size-6')} modal={Boolean(modal)}
       brief={{ assessment: overview.assessment, indicators: <InteriorIndicators state={state} overview={overview} /> }}
       tabs={tabs} active={tab} onTab={show} scroll={scroll} tabsStart={tabsStart}
       onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => setAdviceOpen(true)}>
@@ -204,10 +391,19 @@ export function InteriorWindow({ focusLawId, focusBudgetArea, onFinanceAction, o
               <button type="button" className="treasury-link" onClick={() => follow(item.action.target)}>{item.action.label}</button></div>
           </li>)}</ul>
         </section>}
+        <InteriorOperationsStrip state={state} overview={overview} onFollow={follow} />
         <InteriorAccounts state={state} overview={overview} />
       </>}
       {tab === 'legislacion' && <LawCatalogue {...actions} focusLawId={selectedLaw} groups={groups} ministry="interior" onHistory={setHistoryId}
         key={selectedLaw ?? 'catalogue'}>
+        <section className="transport-section interior-leg-callout">
+          <p className="transport-caption">
+            ¿Buscas agilizar las solicitudes de asilo pendientes sin cambiar las leyes? El ritmo de resolución administrativa se ajusta en <strong>Presupuestos → Policía migratoria</strong>.
+          </p>
+          <button type="button" className="treasury-link" onClick={() => follow({ tab: 'presupuestos', area: 'migratoria' })}>
+            Ir a financiación de Policía migratoria
+          </button>
+        </section>
         <EmergencyActions state={state} update={onFinanceAction} onExtension={() => setSelectedLaw(EMERGENCY_EXTENSION)} />
         {judicialNavigation && <details className="treasury-detail"><summary>Órdenes de detención</summary>
           <JudicialDirectory state={state} navigation={judicialNavigation} mode="detenciones" />
@@ -217,11 +413,11 @@ export function InteriorWindow({ focusLawId, focusBudgetArea, onFinanceAction, o
         && <LawDossier {...actions} lawId={EMERGENCY_EXTENSION} onClose={() => setSelectedLaw(undefined)} />}
       {tab === 'presupuestos' && overview.plan.interior && <>
         {constructionControls?.openTerritorial && <button type="button" className="treasury-action" aria-haspopup="dialog" onClick={() => {
-          const scoped = 'interior/' + (area ?? focusBudgetArea ?? '');
+          const scoped = 'interior/' + (focusedArea ?? '');
           constructionControls.openTerritorial?.({ ministry: 'interior', service: isTerritorialService(scoped) ? scoped : undefined });
         }}>Actuación territorial</button>}
-        <InteriorBudget key={area ?? 'budget'} state={state} plan={overview.plan.interior}
-        update={onFinanceAction} initialArea={area} focusedArea={destination ? undefined : focusBudgetArea} />
+        <InteriorBudget key={focusedArea ?? 'budget'} state={state} plan={overview.plan.interior}
+          update={onFinanceAction} focusedArea={focusedArea} />
       </>}
       {tab === 'construccion' && constructionControls && <ServiceWorks ministry="interior" state={state} controls={constructionControls} focus={workFocus} />}
     </MinisterialWindow>

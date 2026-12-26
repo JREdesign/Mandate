@@ -53,7 +53,7 @@ export function interiorObservation(state: GameState, closedOn?: string): Situat
   const favorable = clamp((1 - incidence) * 3.2 + (trust - opening.trust) / 75 + (safety - opening.safety) / 82, 0, .8) * (1 - adverse);
   return { severity: adverse, adverse, favorable, adverseLabel: 'Deterioro sostenido de la seguridad y la confianza',
     favorableLabel: 'Mejora sostenida de la seguridad ciudadana',
-    detail: 'Media de tres cierres. ' + Math.round(records) + ' delitos registrados por 100.000 hab. al año, '
+    detail: 'Media de los últimos tres meses: ' + Math.round(records).toLocaleString('es-ES') + ' delitos registrados por 100.000 hab. al año, '
       + Math.round(safety) + '/100 de seguridad percibida y ' + Math.round(trust) + '/100 de confianza policial.' };
 }
 

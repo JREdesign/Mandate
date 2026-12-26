@@ -94,9 +94,9 @@ export function negotiableTopics(state: GameState, person: PoliticalContact) {
     if (baseline >= MAX_LEVEL || verified.has('interior/' + area)) continue;
     const priority = state.civic.attention[issue];
     topics.push({ id: 'presupuesto/interior/' + area, title, issue, priority, summary: title, ministryId: 'interior',
-      references: [{ kind: 'ministry', id: 'interior' }],
+      references: [{ kind: 'ministry-budget', id: 'interior/' + area }, { kind: 'ministry', id: 'interior' }],
       demand: { kind: 'allocation', ministryId: 'interior', area, baseline, threshold: requestedFundingLevel(baseline, priority),
-        label: 'Mantener la financiación acordada hasta un cierre efectivo.' } });
+        label: 'Mantener la financiación acordada al menos hasta el siguiente mes efectivo.' } });
   }
   if (state.justice) for (const [area, title, , summary] of JUSTICE_AREAS) {
     const baseline = justiceLevel(state, area);

@@ -16,6 +16,39 @@ import { findReform, reformTitle } from './constitution/model';
 import { parseTerritorialKey, territorialServices } from './territory/orders';
 import { archivedJudicialCase } from './justice/cases/memory';
 import { knownJudicialCase } from './justice/cases/queries';
+import { INTERIOR_BY_AREA, type InteriorArea } from './interior/profile';
+import { JUSTICE_BY_AREA, type JusticeArea } from './justice/profile';
+import { availableNationSubjects, parseNationStateFocus } from './nationState';
+
+const MINISTRY_TAB_LABELS: Record<string, string> = {
+  resumen: 'Resumen',
+  legislacion: 'Legislación',
+  presupuestos: 'Presupuestos',
+  construccion: 'Construcción',
+};
+
+const NATION_SUBVIEW_LABELS: Record<string, string> = {
+  inmigracion: 'Inmigración',
+  justicia: 'Justicia',
+  corrupcion: 'Corrupción percibida',
+  comercio: 'Comercio',
+  turismo: 'Turismo',
+  inversion: 'Inversión',
+  empresas: 'Empresas',
+  desarrollo: 'Desarrollo',
+};
+
+export function ministryBudgetAreaName(state: GameState, id: string): { ministryId: 'interior' | 'justicia'; area: string; name: string } | undefined {
+  const [ministryId, area] = id.split('/');
+  if (!area) return undefined;
+  if (ministryId === 'interior' && state.interior?.nationId === state.playerNationId && Object.hasOwn(INTERIOR_BY_AREA, area)) {
+    return { ministryId: 'interior', area, name: INTERIOR_BY_AREA[area as InteriorArea][1] };
+  }
+  if (ministryId === 'justicia' && state.justice?.nationId === state.playerNationId && Object.hasOwn(JUSTICE_BY_AREA, area)) {
+    return { ministryId: 'justicia', area, name: JUSTICE_BY_AREA[area as JusticeArea][1] };
+  }
+  return undefined;
+}
 
 export function addNews(state: GameState, items: SimulatedNewsEvent[]): GameState {
   if (!items.length) return state;
@@ -78,6 +111,25 @@ export function newsReferenceLabel(state: GameState, reference: NewsReference): 
       const ministry = MINISTRIES.find(item => item.id === reference.id);
       return ministry ? getMinistryTitle(ministry.id) : undefined;
     }
+    case 'ministry-budget': {
+      const target = ministryBudgetAreaName(state, reference.id);
+      if (!target) return undefined;
+      const ministry = MINISTRIES.find(item => item.id === target.ministryId);
+      return ministry ? `${target.name} (${ministry.name})` : target.name;
+    }
+    case 'ministry-tab': {
+      const [ministryId, tab] = reference.id.split('/');
+      const ministry = MINISTRIES.find(item => item.id === ministryId);
+      const tabLabel = tab && MINISTRY_TAB_LABELS[tab];
+      return ministry && tabLabel ? `${tabLabel} de ${ministry.name}` : undefined;
+    }
+    case 'nation-subject': {
+      const parsed = parseNationStateFocus(reference.id);
+      const subject = availableNationSubjects(state).find(item => item.id === parsed.subject);
+      if (!subject) return undefined;
+      const subLabel = parsed.subView && NATION_SUBVIEW_LABELS[parsed.subView];
+      return subLabel ? `${subLabel} · Estado de la nación` : `${subject.label} · Estado de la nación`;
+    }
     case 'nation': return state.nations[reference.id]?.name;
     case 'region': return state.territorialEconomy?.regions[reference.id]?.name;
     case 'territorial-service': {
@@ -129,6 +181,10 @@ export function linkEntityText(state: GameState, value: string, references: News
       if (party) labels.push(party.acronym);
     }
     if (reference.kind === 'ministry') labels.push(name.replace(/^Ministerio/, 'Ministro'), name.replace(/^Ministerio/, 'Ministra'));
+    if (reference.kind === 'ministry-budget') {
+      const target = ministryBudgetAreaName(state, reference.id);
+      if (target) labels.push(target.name);
+    }
     for (const label of labels.filter(Boolean)) mentions.set(collator(label), reference);
   }
   if (!mentions.size) return [{ text: value }];

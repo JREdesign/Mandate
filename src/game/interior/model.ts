@@ -8,7 +8,7 @@ import { advanceLocalDelivery, type LocalDelivery } from '../territory/budget';
 import { deploymentWeight, territorialNeeds } from '../territory/needs';
 import { deployRoster } from '../territory/roster';
 import type { TransportGeography } from '../transportGeography';
-import type { GameState } from '../types';
+import type { CivicIssue, GameState, NewsReference } from '../types';
 import { CAMERA_ACQUISITION, CAMERA_UPKEEP, INTERIOR_OPERATION, INTERIOR_UPKEEP, POLICE_PAY, officerTarget, trainingCapacity, type InteriorBudgetPlan } from './budget';
 import { interiorRegulations, nextRegulation, openingMigration, settleMigration } from './migration';
 import { combineSecurity, effectiveService, estimatedRate, interiorRegions, observeSecurity, recordedRate, referencePoliceDeployment, substanceOutcomes } from './security';
@@ -128,18 +128,30 @@ function reportSecurityTrend(state: GameState): GameState {
   const shift = (recordedRate(current.security) - recordedRate(before.security)) / Math.max(1, recordedRate(before.security));
   const trust = current.security.trust - before.security.trust;
   const backlog = current.migration.asylumPending / Math.max(1, current.migration.asylumApplications);
-  const issue = Math.abs(shift) >= .055 ? 'seguridad' : Math.abs(trust) >= 4 ? 'libertades' : backlog > 17 ? 'integracion' : undefined;
+  const issue: CivicIssue | undefined = Math.abs(shift) >= .055 ? 'seguridad' : Math.abs(trust) >= 4 ? 'libertades' : backlog > 17 ? 'integracion' : undefined;
   if (!issue) return state;
   const next = { ...state, interior: { ...i, lastSecurityNotice: state.currentDate } };
-  return addNews(next, [nationalNews(next, { id: 'interior-balance-' + state.currentDate, category: 'seguridad',
-    headline: issue === 'seguridad' ? 'Interior publica una variación relevante de los delitos registrados'
-      : issue === 'libertades' ? 'Cambia la confianza ciudadana en la policía' : 'Aumenta la presión sobre la tramitación de asilo',
-    summary: issue === 'seguridad' ? 'La tasa registrada varía un ' + Math.round(100 * shift)
-      + ' % en tres cierres. La denuncia y la detección influyen en el registro.'
-      : issue === 'libertades' ? 'La confianza cambia ' + Math.round(trust) + ' puntos respecto a hace tres cierres.'
-        : 'El volumen de solicitudes pendientes rebasa la capacidad ordinaria de resolución.',
-    references: [{ kind: 'ministry', id: 'interior' }, { kind: 'issue', id: issue }],
-  })]);
+  const recordedNow = Math.round(recordedRate(current.security));
+  const recordedBefore = Math.round(recordedRate(before.security));
+  const estimatedNow = Math.round(estimatedRate(current.security));
+  const estimatedBefore = Math.round(estimatedRate(before.security));
+  const pct = Math.abs(Math.round(100 * shift));
+  const headline = issue === 'seguridad'
+    ? (shift > 0 ? `Aumentan un ${pct} % los delitos registrados en tres meses` : `Descienden un ${pct} % los delitos registrados en tres meses`)
+    : issue === 'libertades'
+      ? (trust > 0 ? 'Mejora la confianza ciudadana en la policía' : 'Cae la confianza ciudadana en la policía')
+      : 'Las solicitudes de asilo pendientes superan el ritmo de tramitación';
+  const summary = issue === 'seguridad'
+    ? `Los delitos registrados ${shift > 0 ? 'suben' : 'bajan'} de ${recordedBefore.toLocaleString('es-ES')} a ${recordedNow.toLocaleString('es-ES')} por 100.000 hab. al año en tres meses, mientras la tasa estimada total pasa de ${estimatedBefore.toLocaleString('es-ES')} a ${estimatedNow.toLocaleString('es-ES')}. La evolución refleja tanto la delincuencia real como los cambios en denuncias y detección policial.`
+    : issue === 'libertades'
+      ? `La confianza ciudadana en la policía ${trust > 0 ? 'sube' : 'desciende'} ${Math.abs(Math.round(trust))} puntos en tres meses, de ${Math.round(before.security.trust)}/100 a ${Math.round(current.security.trust)}/100, reflejando el equilibrio entre servicio policial, supervisión interna y presión en los controles.`
+      : `Las solicitudes de asilo pendientes alcanzan ${current.migration.asylumPending.toLocaleString('es-ES')} expedientes, equivalentes a unos ${Math.round(backlog)} meses al ritmo actual de ${current.migration.asylumApplications.toLocaleString('es-ES')} nuevas solicitudes mensuales. La carga supera la capacidad administrativa ordinaria de resolución.`;
+  const references: NewsReference[] = issue === 'seguridad'
+    ? [{ kind: 'nation-subject', id: 'seguridad' }, { kind: 'ministry-budget', id: 'interior/publica' }, { kind: 'ministry-budget', id: 'interior/investigacion' }, { kind: 'ministry', id: 'interior' }, { kind: 'issue', id: issue }]
+    : issue === 'libertades'
+      ? [{ kind: 'ministry-budget', id: 'interior/asuntos-internos' }, { kind: 'nation-subject', id: 'seguridad' }, { kind: 'ministry', id: 'interior' }, { kind: 'issue', id: issue }]
+      : [{ kind: 'ministry-budget', id: 'interior/migratoria' }, { kind: 'law', id: 'asilo' }, { kind: 'nation-subject', id: 'poblacion:inmigracion' }, { kind: 'ministry', id: 'interior' }, { kind: 'issue', id: issue }];
+  return addNews(next, [nationalNews(next, { id: 'interior-balance-' + state.currentDate, category: 'seguridad', headline, summary, references })]);
 }
 
 /** Split existing administration for the working roster, then let the ordinary labour matcher fill posts. */

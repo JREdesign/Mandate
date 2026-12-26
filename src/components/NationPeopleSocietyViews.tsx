@@ -1,9 +1,11 @@
 import { useMemo } from 'react';
 import { Landmark, Map as MapIcon } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
+import { ASYLUM_ADMIN_WEIGHTS_NOTE, INTERIOR_CONCEPTS, formatDataPeriod } from '../game/concepts';
 import { latestEconomy, unemploymentRate } from '../game/economy/accounts';
 import { count as sumCounts } from '../game/economy/labor';
 import { corruptionFactors, corruptionIndex } from '../game/integrity';
+import { asylumAdminCapacity } from '../game/interior/initiatives';
 import { interiorCut } from '../game/interior/model';
 import { crimeCategories, CRIME_CATEGORIES } from '../game/interior/profile';
 import { estimatedRate, interiorRegions, recordedRate, solvedShare } from '../game/interior/security';
@@ -24,7 +26,7 @@ import {
 } from '../game/nationState';
 import { explainTotal, popularityExplanation } from '../game/opinions';
 import type { ThematicLayerId } from '../game/thematicLayers';
-import type { CivicIssue, GameState } from '../game/types';
+import type { CivicIssue, GameState, NewsReference } from '../game/types';
 import { Explain, ModifierRows } from './Explain';
 import { CompactPublicOpinionSummary } from './PublicOpinionSummary';
 import {
@@ -41,9 +43,11 @@ import {
 export interface PeopleSocietyProps {
   state: GameState;
   focusItemId?: string;
+  subFocus?: string;
   onMeet: (contactId: string) => void;
   onOpenRegion?: (regionId: string) => void;
   onOpenMinistry?: (ministryId: MinistryId) => void;
+  onReference?: (reference: NewsReference) => void;
   onOpenPublicOpinion?: (issueId?: CivicIssue) => void;
   onOpenThematicLayer?: (layerId: ThematicLayerId) => void;
 }
@@ -337,8 +341,10 @@ export function NationEmploymentSubject({
 
 export function NationPopulationSubject({
   state,
+  subFocus,
   onOpenRegion,
   onOpenMinistry,
+  onReference,
 }: PeopleSocietyProps) {
   const nation = state.nations[state.playerNationId];
   const economy = state.territorialEconomy;
@@ -486,7 +492,10 @@ export function NationPopulationSubject({
 
       {/* Immigration & Regional distribution */}
       <div className="ns-section ns-columns">
-        <section>
+        <section
+          data-nation-subfocus="inmigracion"
+          className={subFocus === 'inmigracion' ? 'ns-subfocus-section' : undefined}
+        >
           <h2>Inmigración y situación administrativa</h2>
           {migration ? (
             <>
@@ -494,47 +503,72 @@ export function NationPopulationSubject({
                 <div>
                   <div className="ns-hero-small">
                     <Explain
-                      title="Población extranjera residente"
-                      content={`${formatPeopleExact(migration.foreignResidents, 'residentes extranjeros')} (${formatPct(currentPop > 0 ? (migration.foreignResidents / currentPop) * 100 : 0, 1)} de la población).`}
+                      title={INTERIOR_CONCEPTS.foreignResidents.label}
+                      content={`${formatPeopleExact(migration.foreignResidents, 'residentes extranjeros')} (${formatPct(currentPop > 0 ? (migration.foreignResidents / currentPop) * 100 : 0, 1)} de la población). ${INTERIOR_CONCEPTS.foreignResidents.distinction}`}
                     >
                       {formatPeopleAbbrev(migration.foreignResidents)}
                     </Explain>
                   </div>
-                  <div className="ns-label">Población extranjera residente</div>
+                  <div className="ns-label">{INTERIOR_CONCEPTS.foreignResidents.label}</div>
                 </div>
                 <div>
-                  <div className="ns-hero-small">{formatInteger(migration.irregularResidents)}</div>
-                  <div className="ns-label">Estancia irregular estimada</div>
+                  <div className="ns-hero-small">
+                    <Explain
+                      title={INTERIOR_CONCEPTS.irregularResidents.label}
+                      content={`${INTERIOR_CONCEPTS.irregularResidents.definition} ${INTERIOR_CONCEPTS.irregularResidents.distinction}`}
+                    >
+                      {formatInteger(migration.irregularResidents)}
+                    </Explain>
+                  </div>
+                  <div className="ns-label">{INTERIOR_CONCEPTS.irregularResidents.label}</div>
                 </div>
               </div>
 
               <div className="ns-metric-row">
                 <div>
-                  <div className="ns-hero-small">{formatInteger(migration.asylumPending)}</div>
-                  <div className="ns-label">Solicitudes de asilo pendientes</div>
+                  <div className="ns-hero-small">
+                    <Explain
+                      title={INTERIOR_CONCEPTS.asylumPending.label}
+                      content={`${INTERIOR_CONCEPTS.asylumPending.definition} ${INTERIOR_CONCEPTS.asylumPending.distinction} ${state.interior ? `Capacidad administrativa actual: ${Math.round(asylumAdminCapacity(state.interior) * 100)} %. ` : ''}${ASYLUM_ADMIN_WEIGHTS_NOTE}`}
+                    >
+                      {formatInteger(migration.asylumPending)}
+                    </Explain>
+                  </div>
+                  <div className="ns-label">{INTERIOR_CONCEPTS.asylumPending.label}</div>
                 </div>
                 <div>
                   <div className="ns-hero-small">{formatInteger(migration.regularized)}</div>
-                  <div className="ns-label">Regularizaciones (último corte)</div>
+                  <div className="ns-label">Regularizaciones (último mes)</div>
                 </div>
                 <div>
                   <div className="ns-hero-small">{formatInteger(migration.naturalized)}</div>
-                  <div className="ns-label">Nacionalizaciones (último corte)</div>
+                  <div className="ns-label">Nacionalizaciones (último mes)</div>
                 </div>
               </div>
 
               <p className="ns-note">
-                Último corte ({formatCalendarDateShort(interior!.date)}): {formatInteger(migration.entries)} entradas,{' '}
+                {formatDataPeriod(interior!.date, interior === state.interior?.opening)}: {formatInteger(migration.entries)} entradas,{' '}
                 {formatInteger(migration.irregularEntries)} entradas irregulares, {formatInteger(migration.exits)} salidas,{' '}
-                {formatInteger(migration.asylumApplications)} solicitudes de asilo y {formatInteger(migration.asylumGranted)} concesiones.
-                Las regularizaciones y nacionalizaciones modifican la situación administrativa, no el total de población residente.
+                {formatInteger(migration.asylumApplications)} nuevas solicitudes de asilo y {formatInteger(migration.asylumGranted)} concesiones de asilo.
+                Las regularizaciones y nacionalizaciones cambian la situación administrativa, no el total de población residente.
               </p>
 
-              {onOpenMinistry && (
+              {(onReference || onOpenMinistry) && (
                 <div className="ns-subnav">
-                  <button type="button" onClick={() => onOpenMinistry('interior')}>
-                    <Landmark size={13} aria-hidden="true" /> Gestión migratoria en Interior
-                  </button>
+                  {onReference ? (
+                    <>
+                      <button type="button" onClick={() => onReference({ kind: 'ministry-budget', id: 'interior/migratoria' })}>
+                        <Landmark size={13} aria-hidden="true" /> Financiación de Policía migratoria
+                      </button>
+                      <button type="button" onClick={() => onReference({ kind: 'ministry-tab', id: 'interior/legislacion' })}>
+                        <Landmark size={13} aria-hidden="true" /> Leyes de inmigración y asilo
+                      </button>
+                    </>
+                  ) : onOpenMinistry && (
+                    <button type="button" onClick={() => onOpenMinistry('interior')}>
+                      <Landmark size={13} aria-hidden="true" /> Ministerio del Interior
+                    </button>
+                  )}
                 </div>
               )}
             </>
@@ -759,6 +793,7 @@ export function NationSecurityJusticeSubject({
   state,
   onOpenRegion,
   onOpenMinistry,
+  onReference,
   onOpenThematicLayer,
 }: PeopleSocietyProps) {
   const interior = interiorCut(state);
@@ -838,13 +873,15 @@ export function NationSecurityJusticeSubject({
           {interior ? (
             <>
               <div className="ns-hero">{formatScore(interior.security.safety, 0)}</div>
-              <div className="ns-label">Seguridad percibida · Corte {formatCalendarDateShort(interior.date)}</div>
+              <div className="ns-label">
+                {INTERIOR_CONCEPTS.perceivedSafety.label} · {formatDataPeriod(interior.date, interior === state.interior?.opening)}
+              </div>
 
               <div style={{ marginTop: 14 }}>
                 <IndexMeter
                   item={{
                     id: 'police-trust',
-                    label: 'Confianza policial',
+                    label: INTERIOR_CONCEPTS.policeTrust.label,
                     value: interior.security.trust,
                     color: '#7497a8',
                     formatValue: formatScore(interior.security.trust, 0),
@@ -853,7 +890,7 @@ export function NationSecurityJusticeSubject({
                 <IndexMeter
                   item={{
                     id: 'police-coverage',
-                    label: 'Cobertura policial efectiva',
+                    label: INTERIOR_CONCEPTS.policeCoverage.label,
                     value: interior.security.coverage,
                     color: '#729b85',
                     formatValue: formatScore(interior.security.coverage, 0),
@@ -863,7 +900,7 @@ export function NationSecurityJusticeSubject({
                   <IndexMeter
                     item={{
                       id: 'clearance',
-                      label: 'Resolución de delitos registrados',
+                      label: INTERIOR_CONCEPTS.crimeClearance.label,
                       value: clearance,
                       color: '#b6a486',
                       formatValue: formatPct(clearance, 1),
@@ -876,28 +913,35 @@ export function NationSecurityJusticeSubject({
                 <div>
                   <div className="ns-hero-small">
                     <Explain
-                      title="Delitos registrados anualizados"
-                      content="Tasa registrada por 100.000 habitantes al año. Depende tanto de la delincuencia como del nivel de denuncia y detección policial; una subida registrada no implica automáticamente un aumento equivalente de la criminalidad real."
+                      title={INTERIOR_CONCEPTS.recordedCrimeRate.label}
+                      content={`${INTERIOR_CONCEPTS.recordedCrimeRate.definition} ${INTERIOR_CONCEPTS.recordedCrimeRate.distinction}`}
                     >
                       {formatInteger(recorded ?? 0)}
                     </Explain>
                   </div>
-                  <div className="ns-label">Registrados / 100.000 hab.</div>
+                  <div className="ns-label">Delitos registrados / 100.000 hab.</div>
                 </div>
                 <div>
                   <div className="ns-hero-small">
                     <Explain
-                      title="Incidencia estimada anualizada"
-                      content="Estimación total de delitos por 100.000 habitantes al año, incluyendo hechos no denunciados."
+                      title={INTERIOR_CONCEPTS.estimatedCrimeRate.label}
+                      content={`${INTERIOR_CONCEPTS.estimatedCrimeRate.definition} ${INTERIOR_CONCEPTS.estimatedCrimeRate.distinction}`}
                     >
                       {formatInteger(estimated ?? 0)}
                     </Explain>
                   </div>
-                  <div className="ns-label">Incidencia estimada / 100.000</div>
+                  <div className="ns-label">Tasa estimada / 100.000 hab.</div>
                 </div>
                 <div>
-                  <div className="ns-hero-small">{formatInteger(state.interior!.officers)}</div>
-                  <div className="ns-label">Agentes en servicio</div>
+                  <div className="ns-hero-small">
+                    <Explain
+                      title={INTERIOR_CONCEPTS.policeOfficers.label}
+                      content={`${INTERIOR_CONCEPTS.policeOfficers.definition} ${INTERIOR_CONCEPTS.policeOfficers.timeframe}`}
+                    >
+                      {formatInteger(state.interior!.officers)}
+                    </Explain>
+                  </div>
+                  <div className="ns-label">{INTERIOR_CONCEPTS.policeOfficers.label}</div>
                 </div>
               </div>
             </>
@@ -1033,14 +1077,28 @@ export function NationSecurityJusticeSubject({
             </div>
           )}
 
-          {onOpenMinistry && (
+          {(onReference || onOpenMinistry) && (
             <div className="ns-subnav" style={{ marginTop: 10 }}>
-              <button type="button" onClick={() => onOpenMinistry('interior')}>
-                <Landmark size={13} aria-hidden="true" /> Ministerio del Interior
-              </button>
-              <button type="button" onClick={() => onOpenMinistry('justicia')}>
-                <Landmark size={13} aria-hidden="true" /> Ministerio de Justicia
-              </button>
+              {onReference && interior && (
+                <>
+                  <button type="button" onClick={() => onReference({ kind: 'ministry-budget', id: 'interior/publica' })}>
+                    <Landmark size={13} aria-hidden="true" /> Seguridad pública (Interior)
+                  </button>
+                  <button type="button" onClick={() => onReference({ kind: 'ministry-budget', id: 'interior/investigacion' })}>
+                    <Landmark size={13} aria-hidden="true" /> Investigación criminal
+                  </button>
+                </>
+              )}
+              {onOpenMinistry && (
+                <>
+                  <button type="button" onClick={() => onOpenMinistry('interior')}>
+                    <Landmark size={13} aria-hidden="true" /> Ministerio del Interior
+                  </button>
+                  <button type="button" onClick={() => onOpenMinistry('justicia')}>
+                    <Landmark size={13} aria-hidden="true" /> Ministerio de Justicia
+                  </button>
+                </>
+              )}
             </div>
           )}
 

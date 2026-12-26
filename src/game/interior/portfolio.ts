@@ -13,24 +13,24 @@ import { INTERIOR_BY_AREA, type InteriorArea } from './profile';
 import { estimatedRate, interiorRegions, solvedShare } from './security';
 
 export const INTERIOR_SCOPE: Record<InteriorArea, string> = {
-  presidencia: 'Protección agregada del titular y disponibilidad del servicio presidencial.',
-  publica: 'Patrullaje, prevención, cobertura territorial y gestión de cámaras.',
-  carretera: 'Supervisión de la circulación y respuesta ante siniestros.',
-  investigacion: 'Recursos para tramitar y esclarecer los delitos registrados.',
-  ciberseguridad: 'Investigación de ciberdelitos y capacidad técnica de procesamiento.',
-  estupefacientes: 'Actuación sobre mercados ilícitos y carga policial de la regulación.',
-  'asuntos-internos': 'Supervisión, control de abusos y confianza institucional.',
-  local: 'Proximidad, capacidad de denuncia y cobertura en los municipios.',
-  antivicio: 'Inspección de actividades reguladas y detección de explotación.',
-  institucional: 'Protección institucional dentro de las garantías y competencias vigentes.',
-  migratoria: 'Tramitación de expedientes de residencia, asilo y nacionalidad.',
-  fronteras: 'Capacidad administrativa y supervisión de entradas y salidas.',
-  financiera: 'Investigación económica, esclarecimiento y cobro del IRPF devengado.',
-  'violencia-sexual': 'Atención, denuncia e investigación de delitos sexuales.',
-  menores: 'Prevención y protección especializada de menores.',
-  bomberos: 'Disponibilidad de personal y equipos de respuesta.',
-  proteccion: 'Coordinación territorial de los servicios de emergencia.',
-  '112': 'Recepción, clasificación y coordinación del aviso de emergencia.',
+  presidencia: 'Seguridad personal del titular de la Presidencia y disponibilidad del dispositivo de escolta.',
+  publica: 'Patrullaje preventivo, presencia policial en la calle, cobertura territorial y gestión de cámaras.',
+  carretera: 'Vigilancia del tráfico, prevención de accidentes y atención en carreteras.',
+  investigacion: 'Investigación y esclarecimiento de delitos registrados (54 % del peso en el cálculo de esclarecimiento).',
+  ciberseguridad: 'Investigación de ciberdelitos (16 % del peso en esclarecimiento) y soporte técnico de cámaras.',
+  estupefacientes: 'Actuación policial sobre mercados ilícitos de sustancias y cumplimiento del régimen vigente.',
+  'asuntos-internos': 'Supervisión de actuaciones policiales, prevención de abusos y refuerzo de la confianza ciudadana.',
+  local: 'Policía de proximidad, atención al ciudadano, denuncia cercana y apoyo a la cobertura municipal.',
+  antivicio: 'Inspección de actividades reguladas y persecución de redes de explotación y trata.',
+  institucional: 'Protección de sedes y autoridades dentro de las garantías y competencias constitucionales.',
+  migratoria: 'Tramitación de solicitudes de asilo, regularizaciones y nacionalidad (65 % del peso en el cálculo de capacidad administrativa).',
+  fronteras: 'Control de fronteras, guardacostas y entradas irregulares (21 % del peso en el cálculo de capacidad administrativa).',
+  financiera: 'Investigación de delitos económicos (30 % del peso en esclarecimiento) y apoyo al cobro del IRPF.',
+  'violencia-sexual': 'Atención especializada a víctimas, denuncia e investigación de delitos sexuales.',
+  menores: 'Prevención, protección especializada de menores y respaldo a la confianza social.',
+  bomberos: 'Personal y equipos de extinción y rescate (55 % del peso en respuesta ante emergencias).',
+  proteccion: 'Coordinación territorial de emergencias (25 % en emergencias) y apoyo administrativo (14 % en tramitación migratoria).',
+  '112': 'Recepción de avisos y coordinación rápida de emergencias (20 % del peso en respuesta ante emergencias).',
 };
 
 export type InteriorDestination =
@@ -45,40 +45,96 @@ export function interiorAdvice(s: GameState) {
   const sec = current.security;
   const cut = current.migration;
   const advice: MinisterAdvice<InteriorDestination>[] = [];
-  const add = (id: string, title: string, finding: string, consequence: string, target: InteriorDestination, recommendation: string,
-    tone: MinisterAdvice<InteriorDestination>['tone'] = 'risk') =>
-    advice.push({ id, title, finding, consequence, recommendation, tone, action: { label: 'Consultar actuación', target } });
+  const add = (
+    id: string,
+    title: string,
+    finding: string,
+    consequence: string,
+    target: InteriorDestination,
+    recommendation: string,
+    actionLabel: string,
+    tone: MinisterAdvice<InteriorDestination>['tone'] = 'risk',
+  ) => advice.push({ id, title, finding, consequence, recommendation, tone, action: { label: actionLabel, target } });
   const reports = ministryManagement(s.civic, 'interior').effectiveness;
   const arrears = sum((s.finance?.pending ?? []).filter(line => line.ministry === 'interior').map(line => line.amount));
-  if (arrears > .002) add('arrears', 'Pagos pendientes', (arrears * 1000).toFixed(1) + ' M USD pendientes en el libro de Hacienda.',
-    'La falta de pago reduce lo que pueden sostener los servicios.', { tab: 'presupuestos' }, 'Revisa primero las obligaciones y las asignaciones ejecutables.', 'problem');
-  if (sec.officers < officerTarget(s) * .975) add('staff', 'Dotación por debajo del objetivo',
-    'Están en servicio ' + sec.officers.toLocaleString('es-ES') + ' agentes frente a un objetivo de ' + officerTarget(s).toLocaleString('es-ES') + '.',
-    reports < 45 ? 'Con la capacidad de gestión actual puede retrasarse el relevo de personal.' : 'Las plazas tardan varios cierres en cubrirse.',
-    { tab: 'legislacion', lawId: 'plantilla-policia' }, 'Comprueba la formación, las bajas y el coste del objetivo antes de volver a ampliarlo.');
-  if (estimatedRate(sec) > estimatedRate(a.security) * 1.035 || solvedShare(sec) < 33)
-    add('crime', 'Presión sobre la investigación', 'La incidencia estimada ha aumentado o la proporción de casos esclarecidos ha bajado del 33 %.',
-      'El registro depende también de la denuncia y de la detección.', { tab: 'presupuestos', area: 'investigacion' }, 'Compara la financiación y la cobertura real de investigación.');
-  if (sec.trust < a.security.trust - 2 || sec.pressure > .24)
-    add('trust', 'Confianza en retroceso', 'La supervisión o el alcance de las actuaciones están debilitando la cooperación ciudadana.',
-      'La denuncia puede caer aunque aumente la incidencia.', { tab: 'presupuestos', area: 'asuntos-internos' }, 'Revisa supervisión y proporcionalidad en los controles.');
-  if (current !== i.opening && cut.asylumPending > Math.max(1, cut.asylumApplications) * 14)
-    add('asylum', 'Presión sobre asilo y residencia', 'El volumen pendiente supera catorce meses de nuevas solicitudes al último ritmo.',
-      'Los expedientes pendientes limitan los cambios de estatus.', { tab: 'presupuestos', area: 'migratoria' }, 'Compara los recursos de tramitación con las condiciones vigentes.');
-  if (current.problemUse > i.opening.problemUse * 1.04)
-    add('drugs', 'Aumenta la presión asistencial por drogas', 'La estimación de consumo problemático supera la referencia de apertura más de un 4 %.',
-      'La composición por sustancia y el mercado ilegal pueden reaccionar de forma diferente.',
-      { tab: 'legislacion', lawId: 'estupefacientes' }, 'Consulta las disposiciones por sustancia y los efectos sobre los servicios sanitarios.');
+  if (arrears > .002) add(
+    'arrears',
+    'Pagos pendientes del ministerio',
+    (arrears * 1000).toFixed(1) + ' M USD pendientes de pago en Hacienda.',
+    'Mientras persistan atrasos, los servicios reciben menos capacidad real de la presupuestada.',
+    { tab: 'presupuestos' },
+    'Revisa las obligaciones fijas y la financiación realmente utilizable antes de ampliar partidas.',
+    'Revisar presupuestos de Interior',
+    'problem',
+  );
+  if (sec.officers < officerTarget(s) * .975) add(
+    'staff',
+    'Agentes por debajo del objetivo legal',
+    'Hay ' + sec.officers.toLocaleString('es-ES') + ' agentes en servicio frente a un objetivo legal de ' + officerTarget(s).toLocaleString('es-ES') + '.',
+    reports < 45 ? 'Con la efectividad de gestión actual puede ralentizarse la incorporación de nuevas promociones.' : 'Las plazas nuevas se cubren de forma progresiva tras varios meses de academia.',
+    { tab: 'legislacion', lawId: 'plantilla-policia' },
+    'Comprueba la capacidad mensual de formación, las bajas y el coste salarial antes de modificar el objetivo.',
+    'Revisar objetivo de plantilla policial',
+  );
+  if (estimatedRate(sec) > estimatedRate(a.security) * 1.035 || solvedShare(sec) < 33) add(
+    'crime',
+    'Repunte delictivo o bajo esclarecimiento',
+    'La tasa estimada de delitos ha subido (' + Math.round(estimatedRate(sec)).toLocaleString('es-ES') + ' por 100.000 hab.) o el esclarecimiento ha bajado del 33 % (' + Math.round(solvedShare(sec)) + ' %).',
+    'El volumen de delitos registrados depende también de las denuncias y de la detección policial.',
+    { tab: 'presupuestos', area: 'investigacion' },
+    'Refuerza Investigación criminal y revisa si Ciberseguridad o Policía financiera necesitan más medios.',
+    'Revisar financiación de Investigación criminal',
+  );
+  if (sec.trust < a.security.trust - 2 || sec.pressure > .24) add(
+    'trust',
+    'Descenso de la confianza policial',
+    'La confianza ciudadana en la policía (' + Math.round(sec.trust) + '/100) se debilita por falta de supervisión o exceso de presión en controles.',
+    'Una menor confianza reduce las denuncias y dificulta la colaboración ciudadana.',
+    { tab: 'presupuestos', area: 'asuntos-internos' },
+    'Refuerza Asuntos internos y revisa en Legislación el alcance de los controles de identidad y seguridad ciudadana.',
+    'Revisar financiación de Asuntos internos',
+  );
+  if (current !== i.opening && cut.asylumPending > Math.max(1, cut.asylumApplications) * 14) add(
+    'asylum',
+    'Solicitudes de asilo pendientes',
+    'Se acumulan ' + cut.asylumPending.toLocaleString('es-ES') + ' solicitudes de asilo pendientes (más de 14 meses al ritmo actual de ' + cut.asylumApplications.toLocaleString('es-ES') + ' nuevas al mes).',
+    'La acumulación retrasa las resoluciones de asilo, regularización y nacionalidad.',
+    { tab: 'presupuestos', area: 'migratoria' },
+    'Refuerza Policía migratoria para aumentar la capacidad de tramitación (y revisa Derecho de asilo o Extranjería si quieres cambiar los criterios legales).',
+    'Revisar financiación de Policía migratoria',
+  );
+  if (current.problemUse > i.opening.problemUse * 1.04) add(
+    'drugs',
+    'Aumento del consumo problemático de sustancias',
+    'El consumo problemático estimado supera la referencia inicial en más de un 4 %.',
+    'Cada sustancia reacciona de forma distinta según el régimen legal, el mercado ilícito y la prevención.',
+    { tab: 'legislacion', lawId: 'estupefacientes' },
+    'Revisa en Legislación el régimen aplicable a cada sustancia y su impacto en salud y seguridad.',
+    'Revisar Ley de estupefacientes',
+  );
   const weak = Object.entries(interiorRegions(s)).sort(([, a], [, b]) => Math.min(a.coverage, a.emergency) - Math.min(b.coverage, b.emergency))[0];
   if (weak && Math.min(weak[1].coverage, weak[1].emergency) < 60) {
     const region = s.territorialEconomy?.regions[weak[0]]?.name ?? weak[0];
-    add('coverage', 'Cobertura territorial insuficiente', region + ' queda por debajo de 60/100 en cobertura policial o de emergencias.',
-      'El servicio depende del personal, los equipos y la disponibilidad de instalaciones.', { tab: 'construccion' },
-      'Consulta la oferta de instalaciones y la capacidad de servicio de la región antes de ampliar.');
+    add(
+      'coverage',
+      'Cobertura territorial insuficiente',
+      region + ' está por debajo de 60/100 en cobertura policial o respuesta ante emergencias.',
+      'El servicio depende de agentes, financiación y número de comisarías, estaciones de bomberos y centrales.',
+      { tab: 'construccion' },
+      'Valora encargar nuevas instalaciones en esa región o aprobar un refuerzo territorial desde Presupuestos.',
+      'Revisar construcción de instalaciones',
+    );
   }
   const problem = s.construction?.projects.find(p => p.ministry === 'interior' && projectProblem(p, s.currentDate));
-  if (problem) add('works', 'Obra con limitaciones', problem.name + ' · ' + (problem.delays.join(', ') || 'plazo aplazado') + '.',
-    'La obra sigue fuera del inventario operativo.', { tab: 'construccion', projectId: problem.id }, 'Consulta los frentes y las causas del retraso.');
+  if (problem) add(
+    'works',
+    'Obra de Interior con retrasos',
+    problem.name + ' · ' + (problem.delays.join(', ') || 'plazo aplazado') + '.',
+    'La instalación no entra en servicio hasta que finalizan todos sus trabajos.',
+    { tab: 'construccion', projectId: problem.id },
+    'Abre la obra para revisar las causas del retraso y el ritmo de ejecución.',
+    'Abrir obra con retrasos',
+  );
   return advice;
 }
 
@@ -111,8 +167,8 @@ export function interiorOverview(state: GameState) {
   for (const line of plan.interior?.lines ?? []) plannedRows[line.name] = line.planned;
   return { plan, cut, advice, current, history, committed, upcoming, plannedRows,
     assessment: advice[0]?.finding ?? (cut === state.interior!.opening
-      ? 'El primer cierre de seguridad permitirá comparar los servicios con la referencia que recibe el Gobierno.'
-      : 'Los últimos cierres sitúan la seguridad y la capacidad de respuesta dentro de los márgenes de seguimiento.'),
+      ? 'Al completarse el primer mes de datos podrás comparar seguridad, emergencias y migración con la referencia inicial.'
+      : 'Los datos del último mes sitúan la seguridad ciudadana, la tramitación y las emergencias dentro de márgenes ordinarios.'),
     forecast: upcoming > 0 ? { income: recent.length ? current.income + (receipts.reclassified + receipts.licensing) * upcoming : undefined,
       expense: current.expense + (plan.monthly - plan.service + sum(plan.interior?.lines.map(line => line.executable) ?? [])) * upcoming
         + Math.min(committed, (workRate ?? 0) * upcoming) + territorialExtra, workRate, territorialExtra } : undefined,
@@ -136,8 +192,17 @@ export function setInteriorBudget(state: GameState, area: InteriorArea, level: n
   if (Math.abs(quote.capability) < .14 || state.interior.lastBudgetNotice?.slice(0, 7) === date.slice(0, 7)) return next;
   next.interior.lastBudgetNotice = date;
   const direction = clamp(quote.capability, -.65, .65);
-  return financeNews(next, quote.after.name + ' · nueva asignación',
-    'Interior actualiza la financiación prevista. La capacidad de servicio evolucionará según pagos, personal y equipamiento.',
-    direction, 'interior', state.civic.cabinet.interior, direction * Math.abs(INTERIOR_BY_AREA[area][2]) / 28);
+  const verb = direction > 0 ? 'amplía' : 'reduce';
+  const diffM = Math.abs(quote.difference * 1000).toLocaleString('es-ES', { maximumFractionDigits: 0 });
+  return financeNews(
+    next,
+    quote.after.name + ' · nueva asignación en Interior',
+    `El Ministerio del Interior ${verb} en torno a ${diffM} M USD anuales la financiación prevista para ${quote.after.name}. La capacidad real del servicio se adaptará de forma progresiva según los pagos mensuales, el personal y el equipamiento disponible.`,
+    direction,
+    'interior',
+    state.civic.cabinet.interior,
+    direction * Math.abs(INTERIOR_BY_AREA[area][2]) / 28,
+    [{ kind: 'ministry-budget', id: 'interior/' + area }],
+  );
 }
 

@@ -19,7 +19,7 @@ import {
   type NationSubjectIcon,
 } from '../game/nationState';
 import type { ThematicLayerId } from '../game/thematicLayers';
-import type { CivicIssue, GameState } from '../game/types';
+import type { CivicIssue, GameState, NewsReference } from '../game/types';
 import type { BusinessNavigation } from './EnterprisePanels';
 import { NationFlag } from './NationFlag';
 import { useDraggableWindow } from './useDraggableWindow';
@@ -53,6 +53,7 @@ interface NationStateWindowProps {
   onMeet: (contactId: string) => void;
   onOpenRegion?: (regionId: string) => void;
   onOpenMinistry?: (ministryId: MinistryId) => void;
+  onReference?: (reference: NewsReference) => void;
   onOpenPublicWorks?: () => void;
   onOpenPublicOpinion?: (issueId?: CivicIssue) => void;
   onOpenThematicLayer?: (layerId: ThematicLayerId) => void;
@@ -66,6 +67,7 @@ export function NationStateWindow({
   onMeet,
   onOpenRegion,
   onOpenMinistry,
+  onReference,
   onOpenPublicWorks,
   onOpenPublicOpinion,
   onOpenThematicLayer,
@@ -98,10 +100,20 @@ export function NationStateWindow({
     }
   }, [activeSubject, subjectIdsKey]);
 
+  useEffect(() => {
+    if (!subViewHint || !contentRef.current) return;
+    const container = contentRef.current;
+    const frame = window.requestAnimationFrame(() => {
+      const target = container.querySelector<HTMLElement>(`[data-nation-subfocus="${subViewHint}"]`);
+      target?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeSubject, subViewHint]);
+
   const handleSelectSubject = (subject: NationStateSubjectId, subView?: string) => {
     setActiveSubject(subject);
     setSubViewHint(subView);
-    if (contentRef.current) contentRef.current.scrollTop = 0;
+    if (contentRef.current && !subView) contentRef.current.scrollTop = 0;
   };
 
   useEffect(() => {
@@ -211,9 +223,11 @@ export function NationStateWindow({
         {activeSubject === 'poblacion' && (
           <NationPopulationSubject
             state={state}
+            subFocus={subViewHint}
             onMeet={onMeet}
             onOpenRegion={onOpenRegion}
             onOpenMinistry={onOpenMinistry}
+            onReference={onReference}
             onOpenThematicLayer={onOpenThematicLayer}
           />
         )}
@@ -234,6 +248,7 @@ export function NationStateWindow({
             onMeet={onMeet}
             onOpenRegion={onOpenRegion}
             onOpenMinistry={onOpenMinistry}
+            onReference={onReference}
             onOpenThematicLayer={onOpenThematicLayer}
           />
         )}

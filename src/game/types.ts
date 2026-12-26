@@ -165,6 +165,7 @@ export interface ReportedPeriod {
 
 export type NewsReference =
   | { kind: 'person' | 'organization' | 'party' | 'ministry' | 'nation' | 'law' | 'region' | 'facility' | 'deposit' | 'resource' | 'city' | 'transport' | 'project' | 'constitutional-article' | 'constitutional-reform' | 'company' | 'economic-activity'; id: string }
+  | { kind: 'ministry-budget' | 'ministry-tab' | 'nation-subject'; id: string }
   | { kind: 'territorial-service'; id: string }
   | { kind: 'judicial-case'; id: string }
   | { kind: 'commitments'; id: 'presidencia' }

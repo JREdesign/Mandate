@@ -56,6 +56,7 @@ import {
 } from '../game/initiativeEditorial';
 import { activeInitiative } from '../game/initiatives';
 import type { Initiative, InitiativeActor, InitiativeStatus } from '../game/initiativeTypes';
+import { referenceActionLabel, referenceUnavailableReason } from '../game/navigation';
 import { newsReferenceLabel } from '../game/news';
 import { referenceTagTone } from '../game/privateInboxLayout';
 import type { TransportGeography } from '../game/transportGeography';
@@ -326,12 +327,15 @@ export function InitiativeDetails({
   const revisionTrends = entry.changes?.length ? extractRevisionComparisons(entry) : [];
 
   const actionLabel = action.kind === 'reference'
-    ? 'Consultar expediente'
+    ? referenceActionLabel(state, action.reference)
     : action.kind === 'power-balance'
       ? 'Abrir balance eléctrico'
       : action.kind === 'site-planning'
         ? 'Planificar emplazamiento'
         : 'Evaluar actuación';
+  const actionUnavailableNote = action.kind === 'reference'
+    ? referenceUnavailableReason(state, action.reference)
+    : undefined;
 
   const uniqueReferences = [...new Map(
     latest.references.map(ref => [ref.kind + ':' + ref.id, ref]),
@@ -445,7 +449,7 @@ export function InitiativeDetails({
           <PauseCircle size={18} aria-hidden="true" />
           <div>
             <strong>Recomendación en suspenso</strong>
-            <p>En seguimiento sin nueva propuesta del responsable. La recomendación anterior queda en suspenso hasta el próximo cierre.</p>
+            <p>En seguimiento sin nueva propuesta del responsable. La recomendación anterior queda en suspenso hasta la próxima revisión mensual.</p>
           </div>
         </section>
       )}
@@ -634,6 +638,9 @@ export function InitiativeDetails({
             Rechazar iniciativa
           </button>
         </footer>
+      )}
+      {active && recommendation && actionUnavailableNote && (
+        <p className="estimate-note">{actionUnavailableNote}</p>
       )}
 
       {full && timeline && timeline.steps.length > 1 && (

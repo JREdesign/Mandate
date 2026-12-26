@@ -237,6 +237,9 @@ export function referenceTagTone(reference: NewsReference): InboxReferenceTagTon
     case 'nation':
     case 'party':
     case 'ministry':
+    case 'ministry-budget':
+    case 'ministry-tab':
+    case 'nation-subject':
     case 'constitutional-article':
     case 'constitutional-reform':
     case 'commitments':

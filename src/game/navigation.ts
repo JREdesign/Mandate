@@ -1,11 +1,12 @@
-import { MINISTRIES, STATE_SECTIONS, STATE_TITLE } from './ministries';
+import { MINISTRIES, STATE_SECTIONS, STATE_TITLE, getMinistryTitle, type MinistryId } from './ministries';
 import { LAW_BY_ID } from './civicData';
-import { newsReferenceLabel } from './news';
+import { ministryBudgetAreaName, newsReferenceLabel } from './news';
 import { organizationById, type OrganizationCategory } from './organizations';
 import { ACTIVITY_BY_ID } from './economy/activities';
 import type { GameState, NewsReference } from './types';
 import type { PhysicalTarget } from './resources/types';
-import { parseTerritorialKey, type TerritorialTarget } from './territory/orders';
+import { parseTerritorialKey, territorialServices, type TerritorialTarget } from './territory/orders';
+import { availableNationSubjects, parseNationStateFocus } from './nationState';
 
 export const SOCIETY_SECTIONS = [
   { id: 'opinion-publica', label: 'Opinión pública', category: undefined },
@@ -61,9 +62,19 @@ export type ReferenceWindowTarget = Exclude<
 >;
 type ConstructionDestination = { ministry: 'transporte' | 'industria' | 'interior' | 'justicia'; entity: 'project'; id: string };
 
+export type MinistryFocusTab = 'resumen' | 'legislacion' | 'presupuestos' | 'construccion';
+export interface MinistryNavigationFocus {
+  ministryId: MinistryId;
+  tab?: MinistryFocusTab;
+  budgetArea?: string;
+  lawId?: string;
+}
+
+const VALID_MINISTRY_TABS = new Set<string>(['resumen', 'legislacion', 'presupuestos', 'construccion']);
+
 export function newsReferenceDestination(
   state: GameState, reference: NewsReference,
-): { contactId: string } | { window: GameWindowTarget; focusId?: string } | { physical: PhysicalTarget } |
+): { contactId: string } | { window: GameWindowTarget; focusId?: string; ministryFocus?: MinistryNavigationFocus } | { physical: PhysicalTarget } |
   { transportId: string } | { construction: ConstructionDestination } | { territorial: TerritorialTarget } | { judicialCaseId: string } | undefined {
   if (!newsReferenceLabel(state, reference)) return;
   const { id } = reference;
@@ -87,6 +98,28 @@ export function newsReferenceDestination(
       if (ministry) return { window: { menu: 'ministerios', id: ministry.id } };
       return;
     }
+    case 'ministry-budget': {
+      const target = ministryBudgetAreaName(state, id);
+      if (!target) return;
+      return {
+        window: { menu: 'ministerios', id: target.ministryId },
+        ministryFocus: { ministryId: target.ministryId, tab: 'presupuestos', budgetArea: target.area },
+      };
+    }
+    case 'ministry-tab': {
+      const [ministryId, tab] = id.split('/');
+      const ministry = MINISTRIES.find(item => item.id === ministryId);
+      if (!ministry || !tab || !VALID_MINISTRY_TABS.has(tab)) return;
+      return {
+        window: { menu: 'ministerios', id: ministry.id },
+        ministryFocus: { ministryId: ministry.id, tab: tab as MinistryFocusTab },
+      };
+    }
+    case 'nation-subject': {
+      const parsed = parseNationStateFocus(id);
+      if (!availableNationSubjects(state).some(subject => subject.id === parsed.subject)) return;
+      return { window: { menu: 'indicadores', id: 'estado-nacion' }, focusId: id };
+    }
     case 'nation': return { window: { menu: 'internacional', id: 'paises' }, focusId: id };
     case 'region': return { window: { menu: 'territorio', id: 'regiones' }, focusId: id };
     case 'territorial-service': {
@@ -100,7 +133,14 @@ export function newsReferenceDestination(
       if (project) return { construction: { ministry: project.ministry, entity: 'project', id } };
       return;
     }
-    case 'law': return { window: { menu: 'ministerios', id: LAW_BY_ID[id].ministry }, focusId: id };
+    case 'law': {
+      const law = LAW_BY_ID[id];
+      return {
+        window: { menu: 'ministerios', id: law.ministry },
+        focusId: id,
+        ministryFocus: { ministryId: law.ministry, tab: 'legislacion', lawId: id },
+      };
+    }
     case 'constitutional-article':
     case 'constitutional-reform': return { window: { menu: 'estado', id: 'constitucion' }, focusId: id };
     case 'issue': return { window: { menu: 'sociedad', id: 'opinion-publica' }, focusId: id };
@@ -108,4 +148,88 @@ export function newsReferenceDestination(
     case 'facility':
     case 'deposit': return { physical: { kind: reference.kind, id } };
   }
+}
+
+export type ReferenceActionKind = 'actionable' | 'informative';
+
+/** Distinguishes references that lead directly to an executive/legislative/budget tool from informative views. */
+export function referenceActionKind(reference: NewsReference): ReferenceActionKind {
+  switch (reference.kind) {
+    case 'ministry-budget':
+    case 'ministry-tab':
+    case 'law':
+    case 'territorial-service':
+    case 'project':
+    case 'constitutional-reform':
+      return 'actionable';
+    default:
+      return 'informative';
+  }
+}
+
+/** Explicit, player-facing action button label for contextual references (avoiding vague labels like "Consultar expediente"). */
+export function referenceActionLabel(state: GameState, reference: NewsReference): string {
+  switch (reference.kind) {
+    case 'ministry-budget': {
+      const target = ministryBudgetAreaName(state, reference.id);
+      return target ? `Revisar financiación de ${target.name}` : 'Revisar financiación';
+    }
+    case 'ministry-tab': {
+      const label = newsReferenceLabel(state, reference);
+      return label ? `Abrir ${label}` : 'Abrir sección ministerial';
+    }
+    case 'law': {
+      const law = LAW_BY_ID[reference.id];
+      return law ? `Revisar ley · ${law.title}` : 'Revisar ley';
+    }
+    case 'territorial-service': {
+      const target = parseTerritorialKey(reference.id);
+      const region = target && state.territorialEconomy?.regions[target.regionId];
+      if (target && region) return `Revisar ${territorialServices[target.service].name.toLocaleLowerCase('es')} en ${region.name}`;
+      return 'Revisar refuerzo territorial';
+    }
+    case 'project': {
+      const project = state.construction?.projects.find(item => item.id === reference.id);
+      return project ? `Abrir obra · ${project.name}` : 'Abrir obra';
+    }
+    case 'ministry': {
+      const ministry = MINISTRIES.find(item => item.id === reference.id);
+      return ministry ? `Abrir ${getMinistryTitle(ministry.id)}` : 'Abrir ministerio';
+    }
+    case 'nation-subject': {
+      const label = newsReferenceLabel(state, reference);
+      return label ? `Ver ${label}` : 'Abrir Estado de la nación';
+    }
+    case 'constitutional-article':
+    case 'constitutional-reform': {
+      const label = newsReferenceLabel(state, reference);
+      return label ? `Revisar ${label}` : 'Consultar Constitución';
+    }
+    case 'company': {
+      const company = state.enterprises?.companies[reference.id];
+      return company ? `Abrir ficha de ${company.name}` : 'Consultar empresa';
+    }
+    case 'region': {
+      const region = state.territorialEconomy?.regions[reference.id];
+      return region ? `Consultar ${region.name}` : 'Consultar región';
+    }
+    default: {
+      const label = newsReferenceLabel(state, reference);
+      return label ? `Abrir ${label}` : 'Consultar información';
+    }
+  }
+}
+
+/** Explains clearly when a contextual actuation cannot be modified right now without faking availability. */
+export function referenceUnavailableReason(state: GameState, reference: NewsReference): string | undefined {
+  if (!newsReferenceLabel(state, reference)) {
+    return 'Este destino no está disponible para el país o el estado actual de la campaña.';
+  }
+  if (reference.kind === 'ministry-budget' && state.politics.playerRole !== 'gobierno') {
+    return 'Solo puedes consultar esta partida: mientras no estés en el Gobierno no es posible modificar el presupuesto ministerial.';
+  }
+  if (reference.kind === 'territorial-service' && state.politics.playerRole !== 'gobierno') {
+    return 'Puedes consultar la situación territorial, pero solo el Gobierno puede aprobar refuerzos.';
+  }
+  return undefined;
 }

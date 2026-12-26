@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { Gauge, Wallet } from 'lucide-react';
+import { ASYLUM_ADMIN_WEIGHTS_NOTE } from '../game/concepts';
 import { budgetChangeAvailable, interiorLevel, type InteriorBudgetPlan } from '../game/interior/budget';
+import { asylumAdminCapacity } from '../game/interior/initiatives';
+import { interiorCut } from '../game/interior/model';
 import { INTERIOR_SCOPE, quoteInteriorBudget, setInteriorBudget } from '../game/interior/portfolio';
 import type { InteriorArea } from '../game/interior/profile';
 import type { GameState } from '../game/types';
-import { presidentialProtection, serviceStaff } from '../game/interior/security';
+import { estimatedRate, presidentialProtection, serviceStaff, solvedShare } from '../game/interior/security';
 import { BudgetAllocationAmount, BudgetAllocationControl, BudgetAllocationRow } from './BudgetAllocationControl';
 import { ConstructionMetric } from './ConstructionAssessment';
 import { money } from './ConstructionEstimate';
@@ -12,6 +15,70 @@ import { Explain } from './Explain';
 import { LawConsequences } from './LawConsequences';
 import type { FinanceUpdate } from './PublicFinance';
 import { TreasuryDialog } from './TreasuryDialog';
+
+const intFmt = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
+
+function areaLiveContext(state: GameState, area: InteriorArea): { metrics: { label: string; value: string; help: string }[]; note?: string } | undefined {
+  const interior = state.interior;
+  const cut = interiorCut(state);
+  if (!interior || !cut) return undefined;
+  const sec = cut.security;
+  const mig = cut.migration;
+  const adminPct = Math.round(asylumAdminCapacity(interior) * 100);
+
+  if (area === 'migratoria') {
+    return {
+      metrics: [
+        { label: 'Solicitudes de asilo pendientes', value: intFmt.format(mig.asylumPending), help: 'Volumen acumulado pendiente de resolución al final del último mes.' },
+        { label: 'Nuevas solicitudes (mes)', value: intFmt.format(mig.asylumApplications), help: 'Solicitudes de asilo registradas durante el último mes completo.' },
+        { label: 'Capacidad de tramitación', value: `${adminPct} %`, help: ASYLUM_ADMIN_WEIGHTS_NOTE },
+      ],
+      note: ASYLUM_ADMIN_WEIGHTS_NOTE + ' Los criterios legales de admisión, concesión o regularización se ajustan aparte en Legislación.',
+    };
+  }
+  if (area === 'fronteras') {
+    return {
+      metrics: [
+        { label: 'Entradas irregulares (mes)', value: intFmt.format(mig.irregularEntries), help: 'Entradas irregulares estimadas en el último mes completo.' },
+        { label: 'Capacidad de tramitación', value: `${adminPct} %`, help: ASYLUM_ADMIN_WEIGHTS_NOTE },
+      ],
+      note: 'Vigilancia de fronteras y guardacostas influye en el control de entradas irregulares y aporta el 21 % del peso en el cálculo de capacidad administrativa de tramitación.',
+    };
+  }
+  if (area === 'publica' || area === 'local') {
+    return {
+      metrics: [
+        { label: 'Cobertura policial', value: `${Math.round(sec.coverage)} / 100`, help: 'Presencia policial disponible en relación con las necesidades del país.' },
+        { label: 'Agentes en servicio', value: intFmt.format(sec.officers), help: 'Plantilla policial activa actual.' },
+      ],
+    };
+  }
+  if (area === 'investigacion' || area === 'ciberseguridad' || area === 'financiera') {
+    return {
+      metrics: [
+        { label: 'Esclarecimiento de delitos', value: `${Math.round(solvedShare(sec))} %`, help: 'Proporción de delitos registrados esclarecidos en el último mes.' },
+        { label: 'Tasa estimada de delitos', value: `${intFmt.format(Math.round(estimatedRate(sec)))} / 100.000`, help: 'Estimación anualizada de delitos totales (incluidos no denunciados).' },
+      ],
+    };
+  }
+  if (area === 'asuntos-internos') {
+    return {
+      metrics: [
+        { label: 'Confianza policial', value: `${Math.round(sec.trust)} / 100`, help: 'Confianza y cooperación ciudadana con la policía.' },
+        { label: 'Seguridad percibida', value: `${Math.round(sec.safety)} / 100`, help: 'Sensación ciudadana de seguridad.' },
+      ],
+    };
+  }
+  if (area === 'bomberos' || area === 'proteccion' || area === '112') {
+    return {
+      metrics: [
+        { label: 'Respuesta ante emergencias', value: `${Math.round(sec.emergency)} / 100`, help: 'Capacidad agregada de respuesta frente a incendios, catástrofes e incidentes graves.' },
+        ...(area === 'proteccion' ? [{ label: 'Capacidad de tramitación', value: `${adminPct} %`, help: ASYLUM_ADMIN_WEIGHTS_NOTE }] : []),
+      ],
+    };
+  }
+  return undefined;
+}
 
 function InteriorBudgetDecision({ state, area, update, close }: {
   state: GameState; area: InteriorArea; update?: FinanceUpdate; close: () => void;
@@ -22,26 +89,43 @@ function InteriorBudgetDecision({ state, area, update, close }: {
   if (!quote) return null;
   const { before, after, scope, capability, difference } = quote;
   const direction = Math.abs(capability) < .001 ? 'steady' : capability > 0 ? 'up' : 'down';
+  const context = areaLiveContext(state, area);
+  const canConfirm = Boolean(update) && budgetChangeAvailable(state, area, level);
+  const disabledReason = !update || state.politics.playerRole !== 'gobierno'
+    ? 'Solo el Gobierno en ejercicio puede modificar el presupuesto de Interior.'
+    : level === current
+      ? 'Mueve el control para proponer un nivel distinto al vigente.'
+      : undefined;
+
   return <TreasuryDialog title={after.name} subtitle="Presupuestos · Interior" icon={Wallet} className="transport-budget-dialog"
     closeLabel="Cerrar asignación" onClose={close} footer={<>
       <button type="button" className="treasury-action treasury-action-quiet" onClick={close}>Cancelar</button>
-      <button type="button" className="treasury-action treasury-primary" disabled={!update || !budgetChangeAvailable(state, area, level)}
+      <button type="button" className="treasury-action treasury-primary" disabled={!canConfirm}
         onClick={() => { update?.(previous => setInteriorBudget(previous, area, level)); close(); }}>Confirmar financiación</button>
     </>}>
     <p>{scope}</p>
+    {context && <div className="interior-budget-context">
+      <dl className="transport-budget-costs">
+        {context.metrics.map(item => (
+          <ConstructionMetric key={item.label} label={item.label} explanation={item.help}>{item.value}</ConstructionMetric>
+        ))}
+      </dl>
+      {context.note && <p className="transport-caption">{context.note}</p>}
+    </div>}
     <BudgetAllocationControl current={current} level={level} annual={money(after.planned * 12)} onChange={setLevel} />
     <dl className="transport-budget-costs">
-      <ConstructionMetric label="Coste anual vigente" explanation="Doce mensualidades del plan ordinario con los precios y necesidades actuales.">{money(before.planned * 12)}</ConstructionMetric>
-      <ConstructionMetric label="Coste anual propuesto" explanation={'Doce mensualidades aprobadas. A capacidad actual se podrían ejecutar ' + money(after.executable * 12) + '. Los pagos efectivos se deciden en el cierre de Hacienda.'}>{money(after.planned * 12)}</ConstructionMetric>
-      <ConstructionMetric label="Variación anual" explanation="Diferencia entre ambas asignaciones, antes de restricciones de ejecución.">{difference > 0 ? '+' : ''}{money(difference)}</ConstructionMetric>
+      <ConstructionMetric label="Coste anual vigente" explanation="Doce mensualidades del plan actual a los precios y necesidades vigentes.">{money(before.planned * 12)}</ConstructionMetric>
+      <ConstructionMetric label="Coste anual propuesto" explanation={'Doce mensualidades con el nivel elegido. Con la plantilla y los medios actuales podrían utilizarse efectivamente ' + money(after.executable * 12) + ' al año; el pago real se ejecuta cada mes en Hacienda.'}>{money(after.planned * 12)}</ConstructionMetric>
+      <ConstructionMetric label="Variación anual" explanation="Diferencia entre el gasto anual vigente y el propuesto antes de límites de ejecución o caja.">{difference > 0 ? '+' : ''}{money(difference)}</ConstructionMetric>
     </dl>
-    <LawConsequences title="Consecuencias previstas" items={[{ id: 'delivery', Icon: Gauge, title: 'Capacidad del servicio',
+    <LawConsequences title="Evolución prevista" items={[{ id: 'delivery', Icon: Gauge, title: 'Capacidad real del servicio',
       tone: direction === 'up' ? 'favorable' : direction === 'down' ? 'unfavorable' : level === current ? 'neutral' : 'risk', direction,
-      detail: direction === 'up' ? 'Los recursos podrían ampliar la prestación en los próximos cierres.'
-        : direction === 'down' ? 'La prestación podría perder capacidad si se mantiene el ajuste.'
-          : level === current ? 'Se mantiene la asignación vigente.' : 'La capacidad disponible limita el cambio ejecutable.',
-      explanation: scope + ' Los servicios siguen los pagos efectivos y la plantilla. Los resultados se ajustan gradualmente.',
+      detail: direction === 'up' ? 'La capacidad del servicio crecerá de forma progresiva en los próximos meses si Hacienda cubre los pagos.'
+        : direction === 'down' ? 'La capacidad del servicio irá bajando de forma progresiva si se mantiene el recorte.'
+          : level === current ? 'Se mantiene la asignación vigente.' : 'La plantilla o los medios disponibles limitan por ahora el aumento utilizable.',
+      explanation: scope + ' El rendimiento evoluciona mes a mes con los pagos efectivos y los agentes disponibles.',
     }]} />
+    {disabledReason && <p className="transport-caption">{disabledReason}</p>}
   </TreasuryDialog>;
 }
 
@@ -52,23 +136,30 @@ export function InteriorBudget({ state, plan, update, initialArea, focusedArea }
   const latest = state.finance?.monthly.at(-1);
   const staff = state.interior && serviceStaff(state.interior);
   const protection = presidentialProtection(state);
+  const adminPct = state.interior ? Math.round(asylumAdminCapacity(state.interior) * 100) : undefined;
   const ranges = [[0, 7, 'Servicios policiales'], [7, 15, 'Unidades territoriales y especializadas'], [15, 18, 'Emergencias']] as const;
+
   return <div className="interior-budget">
+    <p className="transport-caption interior-budget-guide">
+      Cada servicio se ajusta en una escala de 0 a 50 (25 es el nivel ordinario de referencia). Los cambios aumentan o reducen la capacidad real de forma gradual tras cada pago mensual en Hacienda.
+      {adminPct !== undefined && <> Capacidad actual de tramitación de asilo y extranjería: <strong>{adminPct} %</strong> (pesos del cálculo: 65 % Policía migratoria, 21 % Vigilancia de fronteras y guardacostas, 14 % Protección Civil — pesos de capacidad, no cuotas presupuestarias).</>}
+    </p>
     {ranges.map(([from, to, label]) => <section key={label} className="transport-section">
       <div className="treasury-section-head"><h3>{label}</h3></div>
       <ul className="transport-ledger-list">{plan.lines.slice(from, to).map(line => <BudgetAllocationRow key={line.id} focused={line.id === focusedArea}>
         <div><strong>{line.name}</strong><small>{INTERIOR_SCOPE[line.id]}</small></div>
-        <BudgetAllocationAmount level={line.level} annual={money(line.planned * 12)} explanation={<>Plan anual a precios actuales. Capacidad ejecutable estimada {money(line.executable * 12)}.
-          {latest && ' Pago ordinario del último cierre ' + money(latest.paidLines?.['interior/' + line.item] ?? 0) + '.'}
-          {staff?.[line.id] !== undefined && ' Dotación imputada ' + staff[line.id]?.toLocaleString('es-ES') + ' agentes del servicio compartido.'}
-          {line.id === 'presidencia' && protection && ' Capacidad agregada de protección ' + Math.round(protection.value) + '/100 según dotación y recursos.'}
+        <BudgetAllocationAmount level={line.level} annual={money(line.planned * 12)} explanation={<>Plan anual a precios actuales. Financiación realmente utilizable estimada: {money(line.executable * 12)}.
+          {latest && ' Pago efectivo del último mes: ' + money(latest.paidLines?.['interior/' + line.item] ?? 0) + '.'}
+          {staff?.[line.id] !== undefined && ' Agentes asignados a esta unidad: ' + staff[line.id]?.toLocaleString('es-ES') + '.'}
+          {line.id === 'presidencia' && protection && ' Protección presidencial actual: ' + Math.round(protection.value) + '/100 según agentes y medios.'}
+          {line.id === 'migratoria' && ' ' + ASYLUM_ADMIN_WEIGHTS_NOTE}
         </>} />
         <button type="button" className="treasury-action" aria-label={'Ajustar ' + line.name} aria-haspopup="dialog" onClick={() => setArea(line.id)}>Ajustar</button>
       </BudgetAllocationRow>)}</ul>
     </section>)}
-    <details className="treasury-detail"><summary>Nóminas, obligaciones y conservación</summary>
+    <details className="treasury-detail"><summary>Nóminas, obligaciones fijas y mantenimiento</summary>
       <ul className="transport-fixed-lines">{Object.entries(plan.requirements).map(([name, value]) => <li key={name}>
-        <span>{name}</span><Explain title={name} content={<span className="tooltip-copy">Importe previsto para el próximo cierre en el libro de Hacienda. La nómina policial se separa de la nómina de apertura de Interior.</span>}>
+        <span>{name}</span><Explain title={name} content={<span className="tooltip-copy">Importe mensual previsto en Hacienda para el próximo mes. La nómina policial se contabiliza aparte de la administración general de Interior.</span>}>
           {money(value)} / mes
         </Explain>
       </li>)}</ul>

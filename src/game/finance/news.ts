@@ -8,10 +8,10 @@ import { dueTotal } from './maturities';
 import { consolidate } from './ledger';
 
 export function financeNews(s: GameState, title: string, summary: string, direction: number,
-  ministry: MinistryId = 'hacienda', representative?: string, impact = 0) {
+  ministry: MinistryId = 'hacienda', representative?: string, impact = 0, extraReferences: NewsReference[] = []) {
   const f = s.finance!;
   const id = 'hacienda-' + (f.sequence + 1);
-  const references: NewsReference[] = [{kind:'ministry',id:ministry},{kind:'issue',id:'fiscalidad'}];
+  const references: NewsReference[] = [...extraReferences, {kind:'ministry',id:ministry},{kind:'issue',id:'fiscalidad'}];
   if (representative) references.push({kind:'person',id:representative});
   const news = nationalNews(s,{id,category:'economia',headline:title,summary,references});
   const next = addNews({...s,finance:{...f,sequence:f.sequence+1}},[news]);

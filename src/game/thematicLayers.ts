@@ -77,10 +77,10 @@ export const thematicLayerGroups = [{ id: 'sociedad', title: 'Sociedad', layers:
   },
 ] }, { id: 'interior', title: 'Interior', ministryId: 'interior', layers: [
   {
-    id: 'criminalidad', title: 'Criminalidad registrada', categoryId: 'interior', ministryId: 'interior',
+    id: 'criminalidad', title: 'Delitos registrados', categoryId: 'interior', ministryId: 'interior',
     source: 'interior.security', scope: 'regional', territorialService: 'interior/publica',
     unit: 'delitos por 100.000 hab. al año',
-    explanation: 'Delitos registrados en el corte, anualizados. La denuncia y la detección influyen en la cifra.',
+    explanation: 'Delitos denunciados o detectados en el último mes, anualizados por cada 100.000 habitantes. Una mayor denuncia o presencia policial puede elevar la cifra registrada sin significar más delincuencia real.',
     bands: [
       { until: 3500, color: '#3e817c' }, { until: 5000, color: '#a69d58' },
       { until: 6500, color: '#c7804f' }, { until: Infinity, color: '#a45156' },
@@ -98,10 +98,10 @@ export const thematicLayerGroups = [{ id: 'sociedad', title: 'Sociedad', layers:
     },
   },
   {
-    id: 'cobertura-policial', title: 'Cobertura policial efectiva', categoryId: 'interior', ministryId: 'interior',
+    id: 'cobertura-policial', title: 'Cobertura policial', categoryId: 'interior', ministryId: 'interior',
     source: 'interior.security', scope: 'regional', territorialService: 'interior/publica',
     unit: 'puntos sobre 100',
-    explanation: 'Capacidad efectiva de patrullaje y vigilancia en relación con la población, la dotación, el equipamiento y las instalaciones.',
+    explanation: 'Presencia policial y vigilancia disponibles en cada región en relación con su población, agentes en servicio, equipamiento, cámaras y comisarías.',
     bands: [
       { until: 45, color: '#a45156' }, { until: 65, color: '#c7804f' },
       { until: 80, color: '#a69d58' }, { until: Infinity, color: '#3e817c' },

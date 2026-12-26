@@ -34,8 +34,8 @@ export function ServiceWorks({ ministry, state, controls, focus }: {
   const justiceStock = justice ? justiceInventory(state) : undefined;
   return <>
     <section className="transport-section">
-      <h3>Construcción agregada</h3>
-      <p className="transport-caption">Fija un objetivo nacional con reparto por necesidades o encarga una ampliación en una región. Se evalúan con el mismo motor de obras.</p>
+      <h3>Planificación de instalaciones</h3>
+      <p className="transport-caption">Fija un objetivo nacional —el ministerio reparte las nuevas unidades según las necesidades de cada región— o encarga directamente una ampliación en una región concreta. Las nuevas instalaciones entran en servicio al finalizar todos sus trabajos.</p>
       <ul className="transport-ledger-list interior-goals">{ids.map(id => {
         const { existing, committed, target } = id === 'juzgados' || id === 'prisiones'
           ? justiceInventoryPosition(state, id, justiceStock, controls.geography) : interiorInventoryPosition(state, id, interiorStock, controls.geography);
@@ -45,9 +45,9 @@ export function ServiceWorks({ ministry, state, controls, focus }: {
         return <li key={id}>
           <div className="interior-work-label"><Icon size={20} aria-hidden="true" /><strong>{def.name}</strong></div>
           <dl className="interior-work-stocks">
-            <div><dt>En servicio</dt><dd><Explain title="Inventario" content="Unidades de apertura más obras entregadas en territorio bajo control.">{quantity(existing)}</Explain></dd></div>
-            <div><dt>En cartera</dt><dd><Explain title="En cartera" content="Unidades de obras abiertas. Se incorporan al completar todos los frentes.">{quantity(committed)}</Explain></dd></div>
-            <div><dt>Objetivo</dt><dd><Explain title="Objetivo nacional" content={'Quedan ' + quantity(waiting) + ' unidades por encargar.' + (estimate === undefined ? '' : ' Coste estimado ' + money(estimate) + '.')}>{quantity(target)}</Explain></dd></div>
+            <div><dt>En servicio</dt><dd><Explain title="Instalaciones en servicio" content="Unidades iniciales más obras ya terminadas en regiones bajo control del Gobierno.">{quantity(existing)}</Explain></dd></div>
+            <div><dt>En construcción</dt><dd><Explain title="Obras en curso" content="Unidades ya aprobadas y en marcha. Se incorporan al servicio cuando terminan todos sus trabajos.">{quantity(committed)}</Explain></dd></div>
+            <div><dt>Objetivo</dt><dd><Explain title="Objetivo nacional" content={waiting ? 'Quedan ' + quantity(waiting) + ' unidades por encargar.' + (estimate === undefined ? '' : ' Coste estimado: ' + money(estimate) + '.') : 'El objetivo vigente ya está cubierto entre unidades en servicio y obras en curso.'}>{quantity(target)}</Explain></dd></div>
           </dl>
           <button type="button" className="treasury-action" aria-label={'Fijar objetivo de ' + def.name} aria-haspopup="dialog" onClick={() => setObjective({ id })}>Fijar objetivo</button>
         </li>;

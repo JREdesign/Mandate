@@ -54,7 +54,7 @@ export function reportTerritorialBalance(before: GameState, state: GameState, ge
   const region = state.territorialEconomy?.regions[order.regionId]?.name ?? order.regionId;
   return addNews(state, [nationalNews(state, { id: 'balance-territorial-' + date, category: 'economia',
     headline: region + ' actualiza el balance de ' + territorialServices[order.service].name.toLocaleLowerCase('es'),
-    summary: `${current.label} ${shift > 0 ? 'sube' : 'baja'} a ${current.value.toLocaleString('es-ES', { maximumFractionDigits: 1 })} ${current.unit}. El cierre registra pagos vinculados al refuerzo y recoge también la evolución ordinaria del servicio.`,
+    summary: `${current.label} en ${region} ${shift > 0 ? 'sube' : 'baja'} a ${current.value.toLocaleString('es-ES', { maximumFractionDigits: 1 })} ${current.unit}. El resultado refleja tanto el refuerzo territorial aplicado como la evolución ordinaria del servicio en el último mes.`,
     references: territorialReferences(order),
   })]);
 }

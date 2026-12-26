@@ -17,3 +17,17 @@
 .interior-capacity { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); margin-block: .7rem; }
 .interior-regional { display: grid; gap: .5rem; }
 .interior-regional dl { margin: 0; }
+.interior-indicator-subline { display: block; color: var(--treasury-muted, #acb6c4); font-size: .74rem; }
+.interior-ops-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin-top: .6rem; }
+.interior-ops-card { display: grid; gap: .55rem; padding: .85rem .95rem; border: 1px solid rgba(255, 255, 255, .09); border-radius: .45rem; background: rgba(15, 22, 29, .45); }
+.interior-ops-card h4 { margin: 0; font-size: .86rem; font-weight: 600; color: var(--mandate-accent, #c8a576); letter-spacing: .01em; }
+.interior-ops-card dl { display: grid; gap: .38rem; margin: 0; }
+.interior-ops-card dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.interior-ops-card dt { font-size: .78rem; color: var(--treasury-muted, #acb6c4); }
+.interior-ops-card dd { margin: 0; font-size: .86rem; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.interior-ops-links { display: flex; flex-wrap: wrap; gap: .4rem .85rem; padding-top: .35rem; border-top: 1px solid rgba(255, 255, 255, .07); font-size: .78rem; }
+.interior-budget-guide { margin: 0 0 .75rem; line-height: 1.48; }
+.interior-budget-context { display: grid; gap: .45rem; padding: .65rem .8rem; border: 1px solid rgba(200, 165, 118, .22); border-radius: .4rem; background: rgba(200, 165, 118, .06); }
+.interior-leg-callout { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; padding: .7rem .85rem; border: 1px solid rgba(200, 165, 118, .22); border-radius: .4rem; background: rgba(200, 165, 118, .06); }
+.interior-leg-callout p { margin: 0; flex: 1 1 20rem; }
+@media (max-width: 980px) { .interior-ops-grid { grid-template-columns: 1fr; } }

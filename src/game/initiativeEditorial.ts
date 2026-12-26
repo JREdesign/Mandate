@@ -11,7 +11,7 @@ import type {
   InitiativeStatus,
   InitiativeTone,
 } from './initiativeTypes';
-import { MINISTRIES } from './ministries';
+import { getMinistryTitle, MINISTRIES } from './ministries';
 import { newsReferenceLabel } from './news';
 import type { TransportGeography } from './transportGeography';
 import type { GameState, PoliticalContact } from './types';
@@ -230,7 +230,7 @@ export function resolveInstitutionMeta(
   const subtitle = initiativeKindSubtitle(kind);
   if (actor.ministryId) {
     const ministry = MINISTRIES.find(item => item.id === actor.ministryId);
-    const eyebrow = (ministry ? `Ministerio de ${ministry.name}` : actor.post).toLocaleUpperCase('es-ES');
+    const eyebrow = (ministry ? getMinistryTitle(ministry.id) : actor.post).toLocaleUpperCase('es-ES');
     const iconByMinistry: Record<string, InitiativeInstitutionIcon> = {
       transporte: 'transport',
       industria: 'industry',
@@ -319,6 +319,11 @@ export function formatMagnitude(value: number, unit: string): FormattedMagnitude
     personas: 'personas',
     puestos: 'puestos',
     plazas: 'plazas',
+    agentes: 'agentes',
+    solicitudes: 'solicitudes',
+    'solicitudes/mes': 'solicitudes/mes',
+    'concesiones/mes': 'concesiones/mes',
+    'por 100.000 hab.': 'por 100.000 hab./año',
     'asuntos/mes': 'asuntos/mes',
   };
   const labelUnit = unitSpoken[trimmedUnit] ?? trimmedUnit;
@@ -346,6 +351,9 @@ export function isBoundedPercentageFact(fact: InitiativeFact): boolean {
     'obra ejecutada',
     'cobertura',
     'capacidad de respuesta',
+    'confianza policial',
+    'seguridad percibida',
+    'esclarecimiento',
     'ocupación',
     'saturación',
     'dependencia',
@@ -388,16 +396,18 @@ function buildGaugeMetric(fact: InitiativeFact, objective: InitiativeObjective):
     } else {
       tone = 'calm';
     }
-  } else if (lower.includes('cobertura') || lower.includes('capacidad de respuesta')) {
-    if (fact.value < 65) {
-      caption = 'Cobertura bajo umbral';
+  } else if (lower.includes('cobertura') || lower.includes('capacidad de respuesta') || lower.includes('confianza policial') || lower.includes('seguridad percibida')) {
+    if (fact.value < 60) {
+      caption = 'Nivel bajo de referencia';
       tone = 'alert';
-    } else if (fact.value < 85) {
+    } else if (fact.value < 78) {
       caption = 'Margen ajustado';
       tone = 'warm';
     } else {
       tone = 'calm';
     }
+  } else if (lower.includes('esclarecimiento')) {
+    tone = fact.value < 35 ? 'alert' : fact.value < 50 ? 'warm' : 'calm';
   } else if (lower.includes('déficit') || lower.includes('saturación') || lower.includes('dependencia') || lower.includes('ocupación')) {
     if (fact.value >= 65 || (lower.includes('déficit') && fact.value >= 5)) {
       tone = 'alert';
@@ -432,13 +442,20 @@ function protagonistIconKind(fact: InitiativeFact): ProtagonistMetric['iconKind'
   if (unit === 't') return 'cargo';
   if (unit === 'viajes') return 'passengers';
   if (unit.includes('USD')) return 'money';
-  if (unit === 'personas' || unit === 'puestos' || unit === 'plazas') return 'users';
+  if (unit === 'personas' || unit === 'puestos' || unit === 'plazas' || unit === 'agentes' || unit === 'solicitudes') return 'users';
   if (unit === 'MWh' || lower.includes('eléctric')) return 'energy';
   return 'metric';
 }
 
 function diagnosisTitleFor(objective: InitiativeObjective, facts: InitiativeFact[]): string {
   const labels = facts.map(f => f.label.toLocaleLowerCase('es-ES'));
+  if (objective.kind === 'interior') {
+    if (objective.topicId === 'tramitacion') return 'TRAMITACIÓN DE ASILO';
+    if (objective.topicId === 'emergencias') return 'RESPUESTA ANTE EMERGENCIAS';
+    if (objective.topicId === 'investigacion') return 'DELINCUENCIA E INVESTIGACIÓN';
+    if (objective.topicId === 'supervision') return 'CONFIANZA Y SUPERVISIÓN POLICIAL';
+    return 'SITUACIÓN DE INTERIOR';
+  }
   if (objective.kind === 'transport' && (objective.measure === 'saturation' || objective.measure === 'underuse')) {
     return 'DIAGNÓSTICO DE CAPACIDAD';
   }
@@ -557,8 +574,9 @@ export function classifyInitiativeFacts(
   if (remaining.length > 0 && !comparison) {
     const pick = remaining.find(f => {
       const l = f.label.toLocaleLowerCase('es-ES');
-      return l.includes('sin cubrir') || l.includes('demanda') || l.includes('atrasos') || l.includes('vence')
-        || l.includes('saldo') || l.includes('inversión') || l.includes('plantilla') || l.includes('reserva');
+      return l.includes('sin cubrir') || l.includes('solicitudes de asilo pendientes') || l.includes('tasa estimada')
+        || l.includes('demanda') || l.includes('atrasos') || l.includes('vence')
+        || l.includes('saldo') || l.includes('inversión') || l.includes('plantilla') || l.includes('agentes') || l.includes('reserva');
     }) ?? remaining[0];
     const formatted = formatMagnitude(pick.value, pick.unit);
     // Append temporal qualifier for annual unmet demand when unit is tonnes/trips
@@ -567,6 +585,7 @@ export function classifyInitiativeFacts(
       formatted.unitLabel = `${formatted.unitLabel} anuales`;
     }
     const isWarning = lower.includes('sin cubrir') || lower.includes('atrasos') || lower.includes('déficit')
+      || lower.includes('pendientes') || lower.includes('tasa estimada')
       || (lower.includes('saldo') && pick.value < 0) || (lower.includes('beneficio') && pick.value < 0);
     protagonist = {
       label: lower.includes('demanda anual sin cubrir') ? 'Demanda sin cubrir' : pick.label,

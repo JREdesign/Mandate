@@ -15,7 +15,7 @@ import type { LawDefinition } from '../game/measures';
 type Selection = { lawId: string; repeal: boolean };
 
 export function LawCatalogue({ focusLawId, onHistory, groups, children, ministry = 'hacienda', ...actions }: LegislationActions & {
-  focusLawId?: string; onHistory: (lawId: string) => void; groups: readonly { label: string; laws: LawDefinition[] }[];
+  focusLawId?: string; onHistory: (lawId: string) => void; groups: readonly { label: string; description?: string; laws: LawDefinition[] }[];
   children?: ReactNode; ministry?: string;
 }) {
   const { state } = actions;
@@ -35,10 +35,10 @@ export function LawCatalogue({ focusLawId, onHistory, groups, children, ministry
     return <li className="treasury-law" key={law.id}>
       <Icon className="treasury-law-icon" size={19} aria-hidden="true" />
       <div className="treasury-law-name">
-        <button type="button" className="treasury-law-reference" aria-haspopup="dialog" title="Consultar el expediente"
+        <button type="button" className="treasury-law-reference" aria-haspopup="dialog" title="Consultar historial y expediente legal"
           onClick={() => onHistory(law.id)}>{law.title}</button>
         <small><Explain title="Estado de la ley" content={<span className="tooltip-copy">
-          {state.civic.enacted[law.policyId] ? 'Último texto aprobado.' : 'Referencia de apertura de la campaña.'} {tax ? TAX_BASES[law.id] : law.summary}
+          {state.civic.enacted[law.policyId] ? 'Último texto aprobado.' : 'Normativa vigente desde el inicio de la campaña.'} {tax ? TAX_BASES[law.id] : law.summary}
         </span>}>{status}</Explain>{law.ministry !== ministry && ` · ${getMinistryById(law.ministry).name}`}</small>
       </div>
       <div className="treasury-actions">
@@ -53,7 +53,11 @@ export function LawCatalogue({ focusLawId, onHistory, groups, children, ministry
   }
 
   return <div className="treasury-laws">
-    {groups.filter(group => group.laws.length > 0).map(group => <section key={group.label}><h3>{group.label}</h3><ul>{group.laws.map(row)}</ul></section>)}
+    {groups.filter(group => group.laws.length > 0).map(group => <section key={group.label}>
+      <h3>{group.label}</h3>
+      {group.description && <p className="transport-caption">{group.description}</p>}
+      <ul>{group.laws.map(row)}</ul>
+    </section>)}
     {children}
     {selection && <LawDossier {...actions} lawId={selection.lawId} repeal={selection.repeal} onClose={() => setSelection(undefined)} />}
   </div>;

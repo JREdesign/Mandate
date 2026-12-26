@@ -59,7 +59,7 @@ import type { BusinessNavigation } from './components/EnterprisePanels';
 import { deletePrivateMessage, inboxMessages, readPrivateMessage } from './game/privateMessages';
 import { DEFAULT_INBOX_TAB, INBOX_DEFAULT_SPLIT_PCT } from './game/privateInboxLayout';
 import { PactWarning, PlenarySession } from './components/ParliamentDialogs';
-import { newsReferenceDestination, type GameWindowTarget } from './game/navigation';
+import { newsReferenceDestination, type GameWindowTarget, type MinistryNavigationFocus } from './game/navigation';
 import {
   advanceFastForwardTick,
   advanceRealTimeMinutes,
@@ -232,6 +232,7 @@ export default function App() {
   const [activeMenu, setActiveMenu] = useState<DockMenuId | null>(null);
   const [openWindow, setOpenWindow] = useState<GameWindowTarget | null>(null);
   const [windowFocusId, setWindowFocusId] = useState<string>();
+  const [ministryFocus, setMinistryFocus] = useState<MinistryNavigationFocus & { sequence: number }>();
   const [commitmentTarget, setCommitmentTarget] = useState<CommitmentDestination>();
   const legislativeDrafts = useState<LegislativeDraftCache>({});
   const [, clearLegislativeDrafts] = legislativeDrafts;
@@ -497,12 +498,19 @@ export default function App() {
     }
   }, []);
 
-  const handleSelectWindow = useCallback((target: GameWindowTarget, focusId?: string, preserveNews = false, preserveInbox = false) => {
+  const handleSelectWindow = useCallback((
+    target: GameWindowTarget,
+    focusId?: string,
+    preserveNews = false,
+    preserveInbox = false,
+    nextMinistryFocus?: MinistryNavigationFocus,
+  ) => {
     soundEngine.playSelect();
     setActiveMenu(null);
     const agenda = target.menu === 'estado' && target.id === 'agenda';
     setOpenWindow(agenda ? null : target);
     setWindowFocusId(focusId);
+    setMinistryFocus(nextMinistryFocus ? { ...nextMinistryFocus, sequence: ++portfolioSequence.current } : undefined);
     setCommitmentTarget(undefined);
     setConstructionFocus(undefined);
     setInitialRegionSection(undefined);
@@ -703,7 +711,7 @@ export default function App() {
       const { ministry, id } = destination.construction;
       openConstruction(ministry, { tab: 'construccion', projectId: id }, preserveNews, preserveInbox);
     } else {
-      handleSelectWindow(destination.window, destination.focusId, preserveNews, preserveInbox);
+      handleSelectWindow(destination.window, destination.focusId, preserveNews, preserveInbox, destination.ministryFocus);
     }
   };
 
@@ -1415,12 +1423,16 @@ export default function App() {
         <Suspense fallback={<span role="status" className="sr-only">Abriendo sección…</span>}>
           {gameState.phase === 'playing' && openWindow?.menu === 'ministerios' && (
             <div hidden={constructionOnMap} className={constructionOnMap ? undefined : 'contents'}><MinistryPortfolioWindow
-              key={openWindow.id + (windowFocusId ?? '') + (constructionFocus?.sequence ?? '')}
+              key={openWindow.id + (windowFocusId ?? '') + (ministryFocus?.sequence ?? '') + (constructionFocus?.sequence ?? '')}
               ministryId={openWindow.id}
               {...ministryActions}
-              focusLawId={windowFocusId}
+              focusTab={ministryFocus?.ministryId === openWindow.id ? ministryFocus.tab : undefined}
+              focusLawId={ministryFocus?.ministryId === openWindow.id && ministryFocus.lawId ? ministryFocus.lawId : windowFocusId}
+              budgetFocus={ministryFocus?.ministryId === openWindow.id && ministryFocus.budgetArea && (openWindow.id === 'interior' || openWindow.id === 'justicia')
+                ? { kind: 'allocation', ministryId: openWindow.id, area: ministryFocus.budgetArea } as Extract<CommitmentDestination, { kind: 'allocation' }>
+                : undefined}
               constructionFocus={constructionFocus}
-              onClose={() => setOpenWindow(null)}
+              onClose={() => { setOpenWindow(null); setMinistryFocus(undefined); }}
             /></div>
           )}
           {gameState.phase === 'playing' && openWindow?.menu === 'estado' && player && (
@@ -1455,6 +1467,7 @@ export default function App() {
               onMeet={handleMeet}
               onOpenRegion={handleOpenRegionEconomy}
               onOpenMinistry={id => handleSelectWindow({ menu: 'ministerios', id })}
+              onReference={reference => handleNewsReference(reference)}
               onOpenPublicWorks={() => handleSelectWindow({ menu: 'territorio', id: 'obras-publicas' })}
               onOpenPublicOpinion={issueId => handleSelectWindow({ menu: 'sociedad', id: 'opinion-publica' }, issueId)}
               onOpenThematicLayer={id => {
@@ -1572,7 +1585,7 @@ export default function App() {
         {gameState.phase === 'playing' && commitmentTarget && <Suspense fallback={null}>
           {commitmentTarget.kind === 'allocation' && <MinistryPortfolioWindow {...ministryActions}
             key={`${commitmentTarget.ministryId}/${commitmentTarget.area}`} ministryId={commitmentTarget.ministryId}
-            budgetFocus={commitmentTarget} onClose={closeCommitmentTarget}
+            budgetFocus={commitmentTarget} modal onClose={closeCommitmentTarget}
             onMeet={id => { closeCommitmentTarget(); handleMeet(id); }}
             onScheduleMeeting={id => { closeCommitmentTarget(); openAppointmentAgenda(id); }}
             onPickCandidate={target => { closeCommitmentTarget(); handlePickCandidate(target); }}

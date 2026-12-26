@@ -16,6 +16,7 @@ import { transportNetwork } from './transportInfrastructure';
 import { buildTransportGraph, corridorConnection, nodeKey } from './transportNetwork';
 import { projectProblem } from './constructionWork';
 import { observeProjects, terminalMetrics, transportInitiatives } from './transportInitiatives';
+import { interiorInitiatives } from './interior/initiatives';
 import { interiorTopics } from './interior/interlocution';
 import { justiceConcerns } from './justice/observations';
 import { territorialInitiativeReview, territorialObservations } from './territory/initiatives';
@@ -80,11 +81,7 @@ const DETECTORS = [
   ]), institutional,
   ministry('interior', (state, geography) => [
     ...observeProjects(state, 'interior'), ...territorialObservations(state, 'interior', geography),
-    ...interiorTopics(state).filter(topic => topic.priority >= 59 && !topic.billId).map((topic): InitiativeObservation => ({
-      situationId: 'interior/' + topic.id, kind: 'recomendación', objective: { kind: 'interior', topicId: topic.id },
-      title: topic.title, summary: topic.summary, priority: topic.priority, persistence: 2, facts: [], references: topic.references,
-      action: { kind: 'reference', reference: { kind: 'ministry', id: 'interior' } },
-    })),
+    ...interiorInitiatives(state),
   ]),
   ministry('justicia', (state, geography) => [
     ...observeProjects(state, 'justicia'), ...territorialObservations(state, 'justicia', geography),
@@ -170,7 +167,7 @@ function review(state: GameState, entry: Initiative, geography?: TransportGeogra
       break;
     case 'interior':
       if (!interiorTopics(state).some(topic => topic.id === objective.topicId && topic.priority >= 59))
-        return resolved('El último cierre ya no registra la necesidad que motivó el aviso.');
+        return resolved('Los datos del último mes ya no muestran la presión que motivó esta recomendación.');
       break;
     case 'finance':
       if (!fiscalSignalsForActors(state).some(o=>o.situationId===entry.situationId))
@@ -282,9 +279,8 @@ function toneFor(state: GameState, actor: PoliticalContact, priority: number): I
 }
 
 function privateAdvice(state: GameState, entry: Initiative, issuer: InitiativeActor, tone: InitiativeTone): PrivateMessage {
-  const greeting = tone === 'preocupado' ? 'Le traslado una advertencia que merece atención.'
-    : tone === 'crítico' ? 'Considero necesario revisar la situación.' : tone === 'cordial' ? 'Le propongo que estudiemos esta opción.'
-      : tone === 'colaborador' ? 'El ministerio puede ayudarle a valorar las alternativas.' : '';
+  const greeting = tone === 'preocupado' ? 'Le traslado este asunto por su prioridad actual.'
+    : tone === 'crítico' ? 'Considero necesario revisar esta situación cuanto antes.' : '';
   return { id: entry.messageId, topic: `iniciativa-${entry.situationId}`, initiativeId: entry.id, senderId: issuer.personId,
     senderPost: issuer.post, date: state.currentDate, title: entry.title, body: [greeting, entry.summary].filter(Boolean).join('\n'),
     references: [...entry.references, ...(issuer.represented ? [issuer.represented] : [])] };

@@ -20,6 +20,7 @@ Jorge puede probar cualquier sistema mientras Codex trabaja en otro. Registrar h
 | REV-PAT-002 | [Mercado y progresión patrimonial](#seccion-patrimonio) | Pendiente | Normal |
 | REV-PAT-003 | [Liquidez NPC antes de transferencias](#seccion-patrimonio) | Pendiente | Alta antes de transferencias |
 | REV-UI-001 | [Continuidad de borradores legislativos](#seccion-interfaz-rev-ui-001--continuidad-de-borradores-legislativos) | Pendiente (flujos originales IVA 18 % validados) | Normal (antes de negociación legislativa) |
+| REV-UI-002 | [Revisión integral de comunicación y experiencia jugable](#rev-ui-002) | En revisión (Fase 1 implementada: fundamentos comunes + Interior) | Alta de usabilidad y comprensión |
 | REV-SOC-001 | [Recorrido y recuperación de popularidad](#rev-soc-001) | Pendiente | Normal |
 | REV-SOC-002 | [Acumulación de reacciones y memoria](#rev-soc-002) | Pendiente | Normal |
 | REV-TEC-001 | [Hallazgos arquitectónicos y deuda técnica no crítica (auditoría `7ad635a`)](#rev-tec-001) | Pendiente | Baja / mantenimiento |
@@ -128,6 +129,53 @@ Jorge confirmó en navegador que los dos flujos originales con el borrador del *
 2. Abrir y cerrar la agenda sin formalizar una cita conserva también el IVA en el 18 %.
 
 No se ha reimplementado ninguna corrección adicional sobre este punto. Quedan pendientes únicamente las comprobaciones ampliadas descritas arriba (otras leyes numéricas y compuestas, cambio de ley o campaña, descarte y revalidación tras cambios de la ley vigente) cuando proceda cerrar definitivamente el registro.
+
+<a name="rev-ui-002"></a>
+## REV-UI-002 — Revisión integral de comunicación y experiencia jugable
+
+Fecha de inicio: 25/12/2026. Estado: **en revisión** (Fase 1 implementada y validada; pendientes las fases siguientes del resto de sistemas y carteras). Prioridad orientativa: alta de usabilidad y comprensión (sin cambios de simulación). Decisión de referencia: [D-216](../decisiones.md#d-216).
+
+Esta revisión integral abarca la inteligibilidad jugable, la coherencia terminológica, las explicaciones integradas, la navegación contextual exacta y la **armonización y riqueza narrativa de las noticias** en todo Mandate, ejecutada de forma progresiva por fases. No se declara completada la armonización global tras esta primera fase.
+
+### Sistemas revisados (Fase 1)
+
+- Fundamentos comunes de comunicación y navegación contextual (`src/game/concepts.ts`, `src/game/types.ts`, `src/game/news.ts`, `src/game/navigation.ts`, `src/game/privateInboxLayout.ts`, `src/App.tsx`, `src/components/MinistryPortfolioWindow.tsx`, `src/components/NationStateWindow.tsx`).
+- Iniciativas y comunicaciones del **Ministerio del Interior** (`src/game/interior/initiatives.ts`, `src/game/interior/interlocution.ts`, `src/game/initiatives.ts`, `src/game/territory/initiatives.ts`, `src/game/initiativeEditorial.ts`, `src/components/InitiativeDetails.tsx`, `src/game/interlocution.ts`).
+- Cartera del **Ministerio del Interior** (`src/game/interior/portfolio.ts`, `src/game/interior/laws.ts`, `src/components/InteriorWindow.tsx`, `src/components/InteriorBudget.tsx`, `src/components/InteriorCapacityNotes.tsx`, `src/components/FinanceLegislation.tsx`, `src/components/ServiceWorks.tsx`, `src/components/interior.css`).
+- Armonización de conceptos de Interior en **Estado de la nación**, **Ficha regional** y **Capas del mapa** (`src/components/NationPeopleSocietyViews.tsx`, `src/components/InteriorIndicators.tsx`, `src/game/thematicLayers.ts`, `src/components/nationState.css`).
+- **Noticias de Interior** (`src/game/interior/model.ts`, `src/game/interior/emergency.ts`, `src/game/interior/security.ts`, `src/game/territory/outcomes.ts`, `src/game/finance/news.ts`).
+
+### Deficiencias corregidas en Fase 1
+
+- **Lenguaje técnico y críptico en iniciativas y noticias:** sustituidas fórmulas como *«tramitación de asilo muy tensionada»*, *«en el cierre»*, *«media de tres cierres»*, *«cierre territorial»* y fechas ISO literales (`YYYY-MM-DD`) por redacción institucional natural con fechas españolas (`formatCalendarDateShort`) y cifras reales del motor.
+- **Desconexión entre problema, factores y herramienta:** la iniciativa **Solicitudes de asilo pendientes** muestra ahora pendientes, nuevas solicitudes mensuales, concesiones, meses equivalentes de bolsa, tendencia frente al mes anterior, capacidad administrativa real (`asylumAdminCapacity`) y el desglose calificado `65 % / 21 % / 14 %` aclarando que son pesos del cálculo de capacidad administrativa y no porcentajes del presupuesto ni garantías directas de resolución, separando explícitamente **Presupuestos** de **Legislación**.
+- **Navegación imprecisa hacia ventanas genéricas:** sustituido el acceso genérico al ministerio o a pestañas sin foco por referencias tipadas `ministry-budget`, `ministry-tab` y `nation-subject` que abren, desplazan y destacan la partida presupuestaria exacta, la pestaña ministerial, la ley concreta o la subsección `poblacion:inmigracion` de *Estado de la nación*, conservando el contexto de retorno sin ejecutar actuaciones automáticamente.
+- **Discrepancia terminológica entre ventanas:** unificada la etiqueta **Solicitudes de asilo pendientes** (antes *Asilo pendiente* en *Estado de la nación*), tasa estimada junto a delitos registrados y objetivo legal de plantilla en Interior, *Estado de la nación*, ficha regional y capas temáticas.
+- **Detalles de pulido corregidos tras verificación en navegador:** cabecera `MINISTERIO DEL INTERIOR` (antes `MINISTERIO DE INTERIOR`), etiqueta concisa de medidor de emergencias sin truncamiento, no división de `44 / 100` en el panorama operativo de Interior y desplazamiento/resaltado automático de `Inmigración y situación administrativa` al abrir `poblacion:inmigracion`.
+
+### Fundamentos comunes reutilizables introducidos
+
+- Diccionario conceptual compartido (`src/game/concepts.ts`) con definiciones, distinciones, notas de pesos y formateador común de periodo (`formatDataPeriod`).
+- Referencias tipadas `ministry-budget`, `ministry-tab` y `nation-subject` integradas en `NewsReference`, `newsReferenceLabel`, `linkEntityText`/`EntityLinkedText`, `newsReferenceDestination`, `referenceActionLabel`, `referenceUnavailableReason` y `referenceTagTone`.
+- Soporte común `ministryFocus` (`tab`, `budgetArea`, `lawId`) en `App.tsx` y `MinistryPortfolioWindow`, y desplazamiento a subsecciones (`data-nation-subfocus`) en `NationStateWindow`.
+
+### Recorridos verificados
+
+- Pruebas automatizadas (`src/game/interior/communication.test.ts` + suites relacionadas): paridad exacta de simulación y relojes normal/acelerado (0 cambios en cifras), iniciativa de asilo completa con aumento voluntario de `Policía migratoria` y reducción posterior real de `asylumPending`, navegación tipada y motivo explicativo fuera de gobierno, iniciativas de cobertura/supervisión/investigación/emergencias, noticias de Interior sin jerga ni fechas ISO y compatibilidad con partidas antiguas.
+- Verificación interactiva en Chromium (`1920 × 1080` y `1366 × 768`): lectura completa de **Solicitudes de asilo pendientes** y **Respuesta ante emergencias · Región de Murcia**, acceso directo y foco en **Policía migratoria**, apertura de decisión presupuestaria y ajuste voluntario (`Nivel 1/50 → 2/50`), acceso directo a **Derecho de asilo**, salto con desplazamiento automático a **Estado de la nación → Población (Inmigración)** y regreso a **Policía migratoria**, lectura de **Seguridad y justicia** e **Interior (Resumen y Legislación)**, y apertura de noticia de emergencia de Interior con salto directo a **Bomberos (Interior)** y retorno automático a la misma noticia, sin errores de consola de la aplicación.
+
+### Limitaciones conocidas
+
+- La Fase 1 no modifica fórmulas, pesos (`0,65 / 0,21 / 0,14`), umbrales ni probabilidades de simulación; tampoco reescribe textos históricos almacenados en partidas ya guardadas.
+- Las noticias de Hacienda (asignaciones presupuestarias), Economía, Comercio, Industria, Transporte, Justicia, Exteriores y resto de carteras conservan todavía sus plantillas editoriales anteriores a la espera de sus fases correspondientes.
+- El entorno de ejecución carece de directorio `.git`, por lo que no se realizó commit ni publicación en GitHub.
+
+### Sistemas pendientes de fases siguientes de REV-UI-002
+
+- **Ministerios especializados restantes:** Hacienda, Transporte y Justicia (iniciativas, descripciones de partidas, explicaciones integradas, enlaces tipados y noticias propias).
+- **Otras carteras y áreas transversales:** Economía, Comercio exterior, Turismo, Inversión extranjera, Empresas, Obras públicas, Territorio y Construcción estratégica.
+- **Presidencia, Sociedad, Parlamento, Constitución y Justicia individual:** armonización de iniciativas sociales/empresariales, avisos importantes, reuniones, compromisos y fichas.
+- **Armonización y riqueza narrativa global de Noticias (`Crónica Nacional y Mundial`):** ampliación del tratamiento narrativo, contexto y referencias tipadas exactas al resto de generadores de noticias del juego (economía, comercio, finanzas, obras, política, sociedad, diplomacia y justicia).
 
 ---
 
