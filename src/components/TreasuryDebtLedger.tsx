@@ -7,12 +7,12 @@ import { usd } from './IndicatorCharts';
 import { exactUsd } from './treasuryFigures';
 
 function description(entry: Entry) {
-  if (entry.kind === 'emisión') return { label: 'Fondos recibidos', detail: 'Entrada de caja que aumenta el principal pendiente de devolver.' };
+  if (entry.kind === 'emisión') return { label: 'Fondos recibidos', detail: 'Dinero recibido mediante un préstamo, que deberá devolverse en el futuro.' };
   if (entry.kind === 'principal') return { label: 'Devolución de principal', detail: 'Pago que reduce la deuda. Se registra por separado del gasto por intereses.' };
-  if (entry.kind === 'ingreso' && entry.item === 'Ayuda no reembolsable') return { label: entry.item, detail: 'Aportación registrada como ingreso. No genera principal pendiente.' };
+  if (entry.kind === 'ingreso' && entry.item === 'Ayuda no reembolsable') return { label: entry.item, detail: 'Ayuda que se contabiliza como ingreso y no hay que devolver.' };
   if (entry.item === 'Intereses' && entry.cash < 0) return {
     label: entry.kind === 'atrasos' ? 'Pago de intereses atrasados' : 'Pago de intereses',
-    detail: 'Intereses efectivamente abonados. El pago no reduce el principal.',
+    detail: 'Intereses ya pagados. Este pago no reduce el importe del préstamo que queda por devolver.',
   };
 }
 
@@ -33,7 +33,7 @@ export function TreasuryDebtLedger({ finance, onLoan }: { finance: Finance; onLo
           <Arrow size={17} aria-hidden="true" />
           <div><strong>{label}</strong><small>{debtDate(entry.date)}{creditor && ` · ${creditors[creditor].name}`}</small></div>
           <Explain title={label} content={<span className="tooltip-copy">
-            {exactUsd(entry.amount)} según el apunte del {debtDate(entry.date)} en el libro de Hacienda. {detail}
+            {exactUsd(entry.amount)} según las cuentas de Hacienda del {debtDate(entry.date)}. {detail}
           </span>}><b>{entry.cash > 0 ? '+' : '−'}{usd(entry.amount)}</b></Explain>
           {creditor && debt && <button type="button" className="treasury-action" aria-haspopup="dialog" onClick={() => onLoan(creditor, debt.id)}>
             <BookOpen size={15} aria-hidden="true" />Ver préstamo

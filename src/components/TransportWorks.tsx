@@ -44,7 +44,7 @@ export function TransportWorks({ state, controls, focus }: { state: GameState; c
       <TransportOperations state={state} controls={controls} focus={focus?.tab === 'operaciones' ? focus : undefined} />
     </section>
     <section className="transport-section">
-      <h3>Construcción agregada</h3>
+      <h3>Ampliación de redes e instalaciones</h3>
       <table className="civic-table transport-goals">
         <thead><tr><th>Infraestructura</th><th>En servicio</th><th>Objetivo</th><th>En cartera</th><th>Por encargar</th><th><span className="sr-only">Actuación</span></th></tr></thead>
         <tbody>{transportInventories.map(id => {
@@ -55,12 +55,12 @@ export function TransportWorks({ state, controls, focus }: { state: GameState; c
           const value = projects.reduce((sum, project) => sum + project.cost, 0);
           return <tr key={id}>
             <th scope="row"><Icon size={17} aria-hidden="true" /> {definition.name}</th>
-            <td><Explain title="Inventario en servicio" content={<span className="tooltip-copy">Cantidades iniciales y obras entregadas hasta {state.currentDate}. El inventario coincide con el de las fichas territoriales.</span>}>{quantity(existing)} {definition.unit}</Explain></td>
-            <td><Explain title="Objetivo vigente" content={<span className="tooltip-copy">Último objetivo aprobado. Si el inventario supera el objetivo, se conserva lo ya entregado.</span>}>{quantity(target)} {definition.unit}</Explain></td>
-            <td><Explain title="Ampliaciones encargadas" content={<span className="tooltip-copy">Suma de las cantidades correspondientes a obras abiertas. Avance medio ponderado por su coste.</span>}>
+            <td><Explain title="Inventario en servicio" content={<span className="tooltip-copy">Infraestructuras que ya están en servicio, incluidas las obras terminadas hasta {state.currentDate}. Coincide con las cifras de las fichas territoriales.</span>}>{quantity(existing)} {definition.unit}</Explain></td>
+            <td><Explain title="Objetivo vigente" content={<span className="tooltip-copy">Último objetivo aprobado. Si ya hay más infraestructuras que las previstas por el objetivo, se conservan las que están en servicio.</span>}>{quantity(target)} {definition.unit}</Explain></td>
+            <td><Explain title="Ampliaciones encargadas" content={<span className="tooltip-copy">Cantidad de infraestructura encargada en obras todavía abiertas. El porcentaje de avance da más peso a las obras de mayor coste.</span>}>
               {quantity(committed)}{value > 0 && <small>{quantity(100 * weighted / value)} % · {money(value)}</small>}
             </Explain></td>
-            <td><Explain title="Pendiente de encargar" content={<span className="tooltip-copy">Diferencia entre objetivo, inventario y obras comprometidas. Coste calculado con el reparto y el catálogo de construcción.</span>}>
+            <td><Explain title="Pendiente de encargar" content={<span className="tooltip-copy">Lo que falta por encargar para alcanzar el objetivo, descontando lo que ya está construido y en obras. El coste estimado tiene en cuenta dónde se construiría.</span>}>
               {quantity(Math.max(0, target - existing - committed))}{estimate !== undefined && <small>{money(estimate)}</small>}
             </Explain></td>
             <td><button type="button" className="treasury-action" aria-label={(editable ? 'Fijar objetivo de ' : 'Consultar objetivo de ') + definition.name} aria-haspopup="dialog"

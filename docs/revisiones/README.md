@@ -20,7 +20,7 @@ Jorge puede probar cualquier sistema mientras Codex trabaja en otro. Registrar h
 | REV-PAT-002 | [Mercado y progresión patrimonial](#seccion-patrimonio) | Pendiente | Normal |
 | REV-PAT-003 | [Liquidez NPC antes de transferencias](#seccion-patrimonio) | Pendiente | Alta antes de transferencias |
 | REV-UI-001 | [Continuidad de borradores legislativos](#seccion-interfaz-rev-ui-001--continuidad-de-borradores-legislativos) | Pendiente (flujos originales IVA 18 % validados) | Normal (antes de negociación legislativa) |
-| REV-UI-002 | [Revisión integral de comunicación y experiencia jugable](#rev-ui-002) | Fases 1 a 3 publicadas. Fase 4 en revisión de entrega | Alta de usabilidad y comprensión |
+| REV-UI-002 | [Revisión integral de comunicación y experiencia jugable](#rev-ui-002) | Fases 1 a 4 publicadas; corrección editorial de Fase 4 validada | Alta de usabilidad y comprensión |
 | REV-SOC-001 | [Recorrido y recuperación de popularidad](#rev-soc-001) | Pendiente | Normal |
 | REV-SOC-002 | [Acumulación de reacciones y memoria](#rev-soc-002) | Pendiente | Normal |
 | REV-TEC-001 | [Hallazgos arquitectónicos y deuda técnica no crítica (auditoría `7ad635a`)](#rev-tec-001) | Pendiente | Baja / mantenimiento |
@@ -133,7 +133,7 @@ No se ha reimplementado ninguna corrección adicional sobre este punto. Quedan p
 <a name="rev-ui-002"></a>
 ## REV-UI-002 — Revisión integral de comunicación, armonización conceptual y experiencia jugable
 
-Fecha de inicio: 25/12/2026. Las fases 1, 1B, 2 y 3 están publicadas en `eb1f568`, `5c4d7ba`, `f4b2e9c` y `81f2dc0`. La Fase 4 queda a revisión de Jorge. [D-216](../decisiones.md#d-216) · [Principios de diseño](../principios-diseno.md#comprensión-de-la-simulación-y-capacidad-de-actuación).
+Fecha de inicio: 25/12/2026. Las fases 1, 1B, 2, 3 y 4 originales están publicadas en `eb1f568`, `5c4d7ba`, `f4b2e9c`, `81f2dc0` y `8c44297`. La corrección editorial de Fase 4 queda validada y a revisión de Jorge, que ha autorizado su publicación. [D-216](../decisiones.md#d-216) · [Principios de diseño](../principios-diseno.md#comprensión-de-la-simulación-y-capacidad-de-actuación).
 
 ### Origen y evidencia inicial comunicada por Jorge
 
@@ -235,6 +235,17 @@ La intervención recorre los generadores de prensa nacionales e internacionales 
 ### Fase 4 — Modelo ministerial
 
 Consolidación del modelo ministerial, revisión de Hacienda, Interior y Justicia, auditoría de Transporte y preparación de la transformación progresiva de las restantes carteras. La auditoría distingue las herramientas especializadas de las competencias y accesos heredados. [Informe y matrices](rev-ui-002-fase-4.md) · [Guía de incorporación](../arquitectura.md#incorporar-una-cartera-especializada)
+
+<a name="rev-ui-002-fase-4-retorno-contextual"></a>
+#### Hallazgo pendiente de navegación — Escape inmediato al volver a Crónica
+
+**Fecha:** 27/12/2026. **Estado:** defecto reproducido; pendiente de revisión independiente, no corregido en la intervención editorial. **Prioridad orientativa:** normal (continuidad contextual, con alternativa disponible). Evidencia: navegador a 1366 × 768, campaña desechable en oposición, compilación y fixture de prueba originales del commit publicado `8c44297ef75476964c40967b041fdb2309ae91b6` y versión local de corrección editorial. Se reprodujo dos veces de dos en la versión corregida y también en la compilación original sin cambios.
+
+1. En oposición, abrir una noticia que enlace a la partida «Tribunales y juzgados» de Justicia.
+2. Seguir el enlace contextual, consultar el presupuesto en modo de solo lectura y pulsar «Cerrar cartera» para retornar al artículo.
+3. Pulsar Escape inmediatamente tras el retorno, sin esperar al próximo repintado.
+
+**Resultado esperado:** Escape cierra el artículo al que se acaba de volver, respetando la navegación contextual. **Resultado observado:** se abre Inicio en su lugar. Si se esperan dos fotogramas de navegador (`requestAnimationFrame`) antes de pulsar Escape, o se cierra explícitamente el artículo con su X, el recorrido pasa. No se detectaron pérdida de datos ni modificaciones de partidas reales. La incidencia antecede a la corrección editorial; no implica una causa interna confirmada ni autoriza modificar la navegación. Revisar la entrega del foco y la prioridad de Escape al retornar de carteras en una intervención futura.
 
 ---
 

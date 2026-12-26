@@ -45,17 +45,17 @@ const facilities = interiorInventoryIds.map(id => ({ id, name: INTERIOR_INFRASTR
 const groups = [
   {
     label: 'Seguridad y orden público',
-    description: 'Fija el tamaño objetivo de la policía, el despliegue de cámaras y las facultades de control e intervención en la vía pública.',
+    description: 'Aquí puede revisar cuántos agentes y cámaras debe tener la policía y qué facultades tiene para intervenir en la vía pública.',
     laws: [LAW_BY_ID['plantilla-policia'], ...INTERIOR_PUBLIC_ORDER, LAW_BY_ID.vigilancia],
   },
   {
     label: 'Regulación social y digital',
-    description: 'Establece el marco legal sobre acceso a Internet, sustancias reguladas, prostitución y juegos de azar.',
+    description: 'Estas leyes regulan el acceso a Internet, el consumo y venta de sustancias, la prostitución y el juego.',
     laws: INTERIOR_SOCIAL_LAWS,
   },
   {
     label: 'Inmigración y fronteras',
-    description: 'Define las reglas legales de entrada, concesión de asilo, regularización y nacionalidad. La velocidad para resolver solicitudes pendientes depende de la capacidad administrativa en Presupuestos (Policía migratoria).',
+    description: 'Estas leyes determinan quién puede entrar en el país, recibir asilo, regularizar su residencia u obtener la nacionalidad. El ritmo de resolución de las solicitudes depende de los medios de la Policía migratoria, que puede revisar en Presupuestos.',
     laws: INTERIOR_MIGRATION_LAWS,
   },
 ];
@@ -154,7 +154,7 @@ function InteriorOperationsStrip({
   return (
     <section className="transport-section interior-operations" aria-label="Panorama operativo de Interior">
       <div className="treasury-section-head">
-        <h3>Panorama operativo del ministerio</h3>
+        <h3>Situación de los servicios del ministerio</h3>
         <span className="transport-caption">{formatDataPeriod(cut.date, cut === interior.opening)}</span>
       </div>
       <div className="interior-ops-grid">
@@ -240,7 +240,7 @@ function InteriorOperationsStrip({
             <div>
               <dt>Cámaras instaladas</dt>
               <dd>
-                <Explain title="Cámaras policiales" content={<span className="tooltip-copy">Operatividad técnica actual: {quantity(Math.round(interior.cameraReady * 1000) / 10, 1)} %. Depende del mantenimiento, Ciberseguridad y privacidad.</span>}>
+                <Explain title="Cámaras policiales" content={<span className="tooltip-copy">Las cámaras funcionan al {quantity(Math.round(interior.cameraReady * 1000) / 10, 1)} % de su capacidad habitual. Influyen el mantenimiento, los medios de Ciberseguridad y las garantías de privacidad.</span>}>
                   {quantity(interior.cameras, 0)}
                 </Explain>
               </dd>
@@ -283,7 +283,7 @@ function InteriorAccounts({ state, overview }: { state: GameState; overview: Ret
     grouped.set(destination, [...(grouped.get(destination) ?? []), [id, value]]);
   }
   const expense = [...grouped].map(([label, parts]) => ({ id: label, label, amount: sum(parts.map(([, value]) => value)), parts }));
-  const scope = opening ? { label: 'Previsión anual inicial de gasto', origin: 'Plan vigente de Interior en Hacienda, anualizado a precios actuales.', inherited: false }
+  const scope = opening ? { label: 'Previsión anual inicial de gasto', origin: 'Estimación de doce meses de gasto según el presupuesto vigente y los precios actuales.', inherited: false }
     : p === overview.current ? fiscalScope(p, 'current', state.currentDate) : fiscalScope(p, 'year');
   const forecast = overview.forecast;
   return <>
@@ -307,10 +307,10 @@ function InteriorAccounts({ state, overview }: { state: GameState; overview: Ret
       <dl className="budget-costs">
         <ConstructionMetric label="Inversión ejecutada" explanation="Pagos realizados en obras de Interior durante el periodo seleccionado.">{money(p.lines.Obras ?? 0)}</ConstructionMetric>
         <ConstructionMetric label="Comprometido en obras" explanation="Coste pendiente de las obras de Interior ya aprobadas que siguen abiertas.">{money(overview.committed)}</ConstructionMetric>
-        <ConstructionMetric label="Ingresos previstos en el año" explanation={'Tasas y licencias proyectadas al ritmo del último mes durante los ' + overview.upcoming + ' meses restantes del año. Requiere al menos un mes completo.'}>
+        <ConstructionMetric label="Ingresos previstos en el año" explanation={'Se estima cuánto se recaudará por tasas y licencias durante los ' + overview.upcoming + ' meses que quedan, suponiendo que se mantenga el ritmo del último mes completo. Ya incluye lo ingresado en el año.'}>
           {forecast?.income === undefined ? '—' : money(forecast.income)}
         </ConstructionMetric>
-        <ConstructionMetric label="Gasto previsto en el año" explanation={'Gasto ya contabilizado más ' + overview.upcoming + ' mensualidades al ritmo ejecutable. El ritmo de obra se estima tras tres meses completos. Incluye hasta ' + money(forecast?.territorialExtra ?? 0) + ' en refuerzos territoriales según vigencia y disponibilidad de caja.'}>
+        <ConstructionMetric label="Gasto previsto en el año" explanation={'Se suma el gasto ya registrado al previsto para las ' + overview.upcoming + ' mensualidades restantes, según los medios disponibles. Para estimar el gasto en obras hacen falta tres meses completos. Incluye hasta ' + money(forecast?.territorialExtra ?? 0) + ' en refuerzos territoriales mientras duren y Hacienda disponga de dinero para pagarlos.'}>
           {forecast ? money(forecast.expense) : '—'}
         </ConstructionMetric>
       </dl>
@@ -332,7 +332,7 @@ function EmergencyActions({ state, update, onExtension, focused }: { state: Game
   return <section ref={section} tabIndex={focused ? -1 : undefined} className={'transport-section interior-powers' + (focused ? ' ns-subfocus-section' : '')}>
     <h3><Siren size={19} aria-hidden="true" /> Estado de emergencia</h3>
     <p>{active ? 'El estado de emergencia está activo hasta el ' + formatSpanishDateLong(active.endsOn) + ', reforzando la coordinación de los servicios ante el incidente.'
-      : 'Funcionamiento habitual vigente. El estado de emergencia solo puede declararse ante una emergencia grave en curso para reforzar temporalmente la respuesta.'}</p>
+      : 'En estos momentos no hay un estado de emergencia declarado. Esta medida solo puede adoptarse ante una emergencia grave en curso para reforzar temporalmente la respuesta de los servicios.'}</p>
     <div className="treasury-actions">
       {active ? <>
         <button type="button" className="treasury-action" disabled={!!warning} onClick={onExtension}>Estudiar prórroga</button>
@@ -342,12 +342,12 @@ function EmergencyActions({ state, update, onExtension, focused }: { state: Game
       </button>}
     </div>
     {warning && <p className="transport-caption">{warning}</p>}
-    {active && !canEnd && <p className="transport-caption">El Gobierno puede dar por terminada la declaración cuando ejerce el mando ejecutivo.</p>}
+    {active && !canEnd && <p className="transport-caption">Solo el Gobierno en ejercicio puede dar por terminada la declaración.</p>}
     {confirm && <TreasuryDialog title="Declarar el estado de emergencia" subtitle="Medidas excepcionales" icon={Siren}
       closeLabel="Cerrar declaración de emergencia" onClose={() => setConfirm(false)} footer={<button type="button" className="treasury-action treasury-primary"
         disabled={!!emergencyStartUnavailable(state)} onClick={() => { update?.(declareEmergency); setConfirm(false); }}>Confirmar declaración</button>}>
-      <p>Durante {emergencyDuration(state)} días se refuerza la coordinación de las emergencias activas (+6 puntos de capacidad de respuesta). Se mantienen intactos los derechos y las garantías judiciales vigentes.</p>
-      <p>Si necesitas prorrogarla, se volverá a evaluar la causa y se aplicará el procedimiento que fije la Constitución.</p>
+      <p>Durante {emergencyDuration(state)} días, los servicios recibirán apoyo adicional para coordinar la respuesta a las emergencias activas (+6 puntos en el indicador de capacidad de respuesta). Los derechos y las garantías judiciales vigentes seguirán intactos.</p>
+      <p>Si necesita prolongar la declaración, habrá que comprobar que la emergencia sigue activa y seguir el procedimiento establecido por la Constitución.</p>
     </TreasuryDialog>}
   </section>;
 }
@@ -385,7 +385,7 @@ export function InteriorWindow({ focusTab, focusLawId, focusBudgetArea, focusEme
       onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => setAdviceOpen(true)}>
       {tab === 'resumen' && <>
         {overview.advice.length > 0 && <section className="transport-section">
-          <div className="treasury-section-head"><h3>Asuntos que requieren tu atención</h3>
+          <div className="treasury-section-head"><h3>Asuntos que requieren su atención</h3>
             <button type="button" className="treasury-link" onClick={() => setAdviceOpen(true)}>Consultar al ministerio</button></div>
           <ul className="transport-advice">{overview.advice.slice(0, 3).map(item => <li key={item.id} data-tone={item.tone}>
             <AdviceIcon item={item} /><div><h4>{item.title}</h4><p>{item.finding}</p>
@@ -399,7 +399,7 @@ export function InteriorWindow({ focusTab, focusLawId, focusBudgetArea, focusEme
         key={selectedLaw ?? 'catalogue'}>
         <section className="transport-section interior-leg-callout">
           <p className="transport-caption">
-            ¿Buscas agilizar las solicitudes de asilo pendientes sin cambiar las leyes? El ritmo de resolución administrativa se ajusta en <strong>Presupuestos → Policía migratoria</strong>.
+            Para agilizar las solicitudes de asilo sin modificar la ley, puede estudiar los medios disponibles en <strong>Presupuestos → Policía migratoria</strong>.
           </p>
           <button type="button" className="treasury-link" onClick={() => follow({ tab: 'presupuestos', area: 'migratoria' })}>
             Ir a financiación de Policía migratoria

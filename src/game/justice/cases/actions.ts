@@ -68,24 +68,24 @@ export function judicialActionUnavailable(state: GameState, row: JudicialCase, a
   const custody = currentCustody(row);
   if (action === 'pedir-clemencia') {
     if (row.verdict?.kind !== 'pena de muerte' || !row.executionDue || row.petition) return 'Ya existe una petición o no hay una pena capital pendiente.';
-    if (!self && !canTakeDirectExecutiveDecision(state)) return 'La solicitud institucional requiere autoridad ejecutiva.';
+    if (!self && !canTakeDirectExecutiveDecision(state)) return 'Solo quien tenga autoridad ejecutiva puede presentar una solicitud en nombre de las instituciones.';
     return;
   }
   if (self || !canTakeDirectExecutiveDecision(state) || !controlsServiceRegion(state, row.lead.regionId, geography))
-    return 'La actuación requiere autoridad sobre el expediente y el territorio.';
+    return 'No puede intervenir sin la autoridad ejecutiva necesaria sobre este expediente y su territorio. Tampoco puede intervenir en su propio expediente.';
   if (action === 'detener') {
-    if (row.phase !== 'investigacion' || row.verdict || custody || row.detention?.endedOn) return 'La detención exige una investigación activa sin una detención anterior.';
+    if (row.phase !== 'investigacion' || row.verdict || custody || row.detention?.endedOn) return 'La persona solo puede ser detenida si la investigación sigue abierta y no existe una detención anterior.';
     if (row.detention?.authority === 'judicial' || row.detention && detentionLawful(state, row)) return;
     if (canOrderExecutiveDetention(state) && row.accusationOn && row.lead.severity >= .64) return;
-    return 'Se requiere una orden judicial o la autorización excepcional prevista en el marco de garantías.';
+    return 'Hace falta una orden judicial o que concurran las condiciones excepcionales de detención por el Gobierno que permiten las garantías judiciales vigentes.';
   }
   if (action === 'liberar') {
     if (custody?.kind !== 'provisional' || row.detention?.authority !== 'ejecutiva') return 'La liberación de una detención judicial corresponde al tribunal.';
     return;
   }
   const pendingSentence = custody?.kind === 'prision' || custody?.kind === 'capital' || !!row.entryDue;
-  if (!row.verdict || !pendingSentence || row.clemency?.action === 'indultar') return 'Actualmente no existe una pena susceptible de esta actuación.';
-  if (!executiveClemencyAuthority(state)) return 'El régimen vigente reserva la decisión a la autoridad de revisión.';
+  if (!row.verdict || !pendingSentence || row.clemency?.action === 'indultar') return 'No hay una condena pendiente a la que pueda aplicarse esta medida.';
+  if (!executiveClemencyAuthority(state)) return 'Según la normativa vigente, solo la autoridad encargada de revisar las penas puede adoptar esa decisión.';
   if (action === 'conmutar' && row.verdict.kind !== 'pena de muerte' && !(row.verdict.kind === 'prision' && row.verdict.months === undefined))
     return 'La conmutación de este expediente requiere una pena capital o indefinida.';
   if (action === 'conmutar' && row.clemency?.action === 'conmutar') return 'La pena ya fue conmutada.';

@@ -1,14 +1,14 @@
 export const JUSTICE_AREAS = [
-  ['tribunales', 'Tribunales y juzgados', 24, 'Resolución de asuntos y funcionamiento de las salas.'],
-  ['fiscalia', 'Fiscalía', 11, 'Tramitación de los asuntos penales procedentes de Interior.'],
-  ['anticorrupcion', 'Lucha contra la corrupción', 4, 'Capacidad especializada para revisar indicios y proteger el trámite.'],
-  ['administracion', 'Administración de Justicia', 16, 'Gestión de expedientes y apoyo al personal judicial.'],
-  ['asistencia', 'Asistencia jurídica gratuita', 8, 'Acceso de la población a los procedimientos y a la defensa.'],
-  ['registro', 'Registro Civil', 5, 'Gestión registral y tramitación de asuntos civiles.'],
-  ['prisiones', 'Instituciones penitenciarias', 22, 'Plazas operativas y condiciones de los centros.'],
+  ['tribunales', 'Tribunales y juzgados', 24, 'Medios para que los tribunales puedan resolver asuntos y mantener sus salas en funcionamiento.'],
+  ['fiscalia', 'Fiscalía', 11, 'Recursos para que la Fiscalía tramite los asuntos penales que remite Interior.'],
+  ['anticorrupcion', 'Lucha contra la corrupción', 4, 'Medios especializados para examinar indicios de corrupción y garantizar la tramitación de esos asuntos.'],
+  ['administracion', 'Administración de Justicia', 16, 'Organización de expedientes y medios de apoyo a quienes trabajan en la Justicia.'],
+  ['asistencia', 'Asistencia jurídica gratuita', 8, 'Medios para facilitar el acceso de la población a los procedimientos judiciales y a la defensa.'],
+  ['registro', 'Registro Civil', 5, 'Medios para inscribir y tramitar los asuntos del estado civil de las personas.'],
+  ['prisiones', 'Instituciones penitenciarias', 22, 'Recursos para que los centros penitenciarios puedan alojar a personas en condiciones adecuadas.'],
   ['reinsercion', 'Reinserción penitenciaria', 5, 'Programas de reinserción y seguimiento de las salidas.'],
-  ['victimas', 'Atención a víctimas', 4, 'Asistencia, acceso a Justicia y confianza.'],
-  ['religion', 'Asuntos religiosos', 1, 'Registro y supervisión conforme al ordenamiento.'],
+  ['victimas', 'Atención a víctimas', 4, 'Medios para ayudar a las víctimas y facilitar su acceso a la Justicia.'],
+  ['religion', 'Asuntos religiosos', 1, 'Recursos para el registro y la supervisión de las entidades religiosas conforme a la ley.'],
 ] as const;
 
 export type JusticeArea = typeof JUSTICE_AREAS[number][0];

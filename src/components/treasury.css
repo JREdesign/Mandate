@@ -100,8 +100,7 @@ dialog.treasury-window::backdrop { background: #080f177a; }
 
 .treasury-assessment { padding: .58rem .8rem; background: var(--treasury-raised); }
 .treasury-assessment h3 { color: var(--treasury-muted); font-size: .72rem; font-weight: 630; margin-bottom: .12rem; }
-.treasury-assessment :is(blockquote, p), .minister-advice-identity blockquote { color: var(--treasury-gold); font-size: .88rem; line-height: 1.42; }
-.treasury-assessment blockquote, .minister-advice-identity blockquote { font-style: italic; }
+.treasury-assessment p, .minister-advice-identity p { color: var(--treasury-gold); font-size: .88rem; line-height: 1.42; font-style: italic; }
 
 .treasury-indicators { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; text-align: center; }
 .treasury-indicators > li { display: grid; align-content: start; justify-items: center; gap: .1rem; padding: .16rem .25rem .25rem; }
@@ -221,7 +220,7 @@ dialog.treasury-window::backdrop { background: #080f177a; }
 .minister-advice-portrait { flex: 0 0 5.65rem; height: 6.6rem; border-radius: 2px; border-color: #917c58; }
 .minister-advice-portrait .contact-portrait { width: 100%; height: 100%; }
 .minister-advice-identity span:not(.contact-portrait) { font-size: .79rem; color: var(--treasury-muted); }
-.minister-advice-identity blockquote { margin-top: .35rem; }
+.minister-advice-identity p { margin-top: .35rem; }
 .minister-advice-list li { padding-block: .92rem; border-top: 1px solid var(--treasury-line); }
 .minister-advice-list li:last-child { padding-bottom: 0; }
 .minister-advice-list h3 { margin-bottom: .35rem; }

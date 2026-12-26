@@ -32,8 +32,8 @@ function TaxReceipts({ state, lawId }: { state: GameState; lawId: string }) {
     {last && receipts !== undefined ? <p>{fiscalMonthLabel(last.date)}{isInheritedFinance(last) && ' · Referencia heredada'} · <strong>{usd(receipts)}</strong>
       {delta !== undefined && ` · ${delta > 0 ? '+' : ''}${usd(delta)} frente al mes anterior${previous && isInheritedFinance(previous) && !isInheritedFinance(last) ? ' (heredado)' : ''}`}</p>
       : <p>{last ? 'La referencia de apertura no incluye un importe para este impuesto.' : 'La recaudación estará disponible tras el primer cierre.'}</p>}
-    {households && <p>Tipo medio estimado sobre el salario · {quantity(100 * households.incomeTax / Math.max(.001, households.gross), 2)} %.</p>}
-    {rows.some(isInheritedFinance) && <p>La serie mensual incluye referencias heredadas de 2026.</p>}
+    {households && <p>El tipo medio estimado sobre el salario es del {quantity(100 * households.incomeTax / Math.max(.001, households.gross), 2)} %.</p>}
+    {rows.some(isInheritedFinance) && <p>El gráfico incluye estimaciones de 2026, anteriores al inicio de la campaña.</p>}
     {rows.length > 0 && <Lines title="Recaudación mensual" unit="mil millones USD" rows={rows}
       annual={false} flow series={[[ 'Recaudación', month => month.amount ]]} />}
   </section>;
@@ -80,7 +80,7 @@ export function LawHistoryWindow({ state, lawId, billId, onClose }: { state: Gam
               {record.result.yes} a favor · {record.result.no} en contra · {record.result.abstain} {record.result.abstain === 1 ? 'abstención' : 'abstenciones'}
             </p> : record.authority === 'ejecutiva' && <p className="law-history-vote">Aprobación directa del Ejecutivo</p>}
           </li>)}
-        </ol> : <p>Aún no hay propuestas resueltas para esta ley.</p>}
+        </ol> : <p>Todavía no se ha resuelto ninguna propuesta sobre esta ley.</p>}
       </section>
       {tax && <TaxReceipts state={state} lawId={lawId} />}
     </div>

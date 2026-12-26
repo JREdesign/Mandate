@@ -1,18 +1,18 @@
 import type { CivicIssue } from '../types';
 
 export const TRANSPORT_AREAS = {
-  publico: { name: 'Subvenciones y financiación del transporte público', issue: 'transporte', scope: 'Frecuencia y cobertura del servicio colectivo.' },
-  ciclista: { name: 'Movilidad ciclista', issue: 'medioambiente', scope: 'Continuidad y uso de los itinerarios ciclistas.' },
-  carretera: { name: 'Transporte por carretera y rutas interurbanas', issue: 'transporte-terrestre', scope: 'Operación de las rutas interurbanas por carretera.' },
-  ferroviario: { name: 'Transporte ferroviario', issue: 'transporte-ferroviario', scope: 'Frecuencia y oferta de los servicios ferroviarios.' },
-  aereo: { name: 'Transporte aéreo', issue: 'transporte-aereo', scope: 'Conectividad del servicio aéreo disponible.' },
-  maritimo: { name: 'Transporte marítimo', issue: 'transporte', scope: 'Conectividad de los servicios marítimos.' },
-  accesibilidad: { name: 'Accesibilidad para personas con discapacidad', issue: 'discapacidad', scope: 'Proporción de la oferta que puede utilizarse de forma accesible.' },
-  'conservacion-viaria': { name: 'Mantenimiento general de la red viaria', issue: 'transporte-terrestre', scope: 'Conservación de carreteras y autovías.' },
-  'conservacion-ferroviaria': { name: 'Mantenimiento de la red ferroviaria', issue: 'transporte-ferroviario', scope: 'Conservación de las vías y redes ferroviarias.' },
-  seguridad: { name: 'Seguridad vial', issue: 'seguridad', scope: 'Supervisión de las vías y eficacia de las medidas de seguridad.' },
-  modernizacion: { name: 'Modernización del transporte', issue: 'digital', scope: 'Uso efectivo de nuevas tecnologías, recarga y gestión logística.' },
-  rural: { name: 'Transporte rural', issue: 'transporte-terrestre', scope: 'Cobertura de localidades de baja densidad.' },
+  publico: { name: 'Subvenciones y financiación del transporte público', issue: 'transporte', scope: 'Financia la frecuencia y cobertura del transporte público.' },
+  ciclista: { name: 'Movilidad ciclista', issue: 'medioambiente', scope: 'Ayuda a mantener conectados los itinerarios ciclistas y facilita su uso.' },
+  carretera: { name: 'Transporte por carretera y rutas interurbanas', issue: 'transporte-terrestre', scope: 'Financia el funcionamiento de los servicios de transporte entre localidades por carretera.' },
+  ferroviario: { name: 'Transporte ferroviario', issue: 'transporte-ferroviario', scope: 'Financia la frecuencia de los trenes y la oferta de servicios ferroviarios.' },
+  aereo: { name: 'Transporte aéreo', issue: 'transporte-aereo', scope: 'Contribuye a mantener las conexiones aéreas disponibles.' },
+  maritimo: { name: 'Transporte marítimo', issue: 'transporte', scope: 'Contribuye a mantener las conexiones por mar.' },
+  accesibilidad: { name: 'Accesibilidad para personas con discapacidad', issue: 'discapacidad', scope: 'Facilita que una mayor parte de los servicios pueda utilizarse por personas con discapacidad.' },
+  'conservacion-viaria': { name: 'Mantenimiento general de la red viaria', issue: 'transporte-terrestre', scope: 'Financia la conservación de carreteras y autovías.' },
+  'conservacion-ferroviaria': { name: 'Mantenimiento de la red ferroviaria', issue: 'transporte-ferroviario', scope: 'Financia la conservación de las vías y otras infraestructuras ferroviarias.' },
+  seguridad: { name: 'Seguridad vial', issue: 'seguridad', scope: 'Contribuye a la vigilancia de las vías y a que las medidas de seguridad sean eficaces.' },
+  modernizacion: { name: 'Modernización del transporte', issue: 'digital', scope: 'Ayuda a incorporar nuevas tecnologías, puntos de recarga y mejoras en la gestión logística.' },
+  rural: { name: 'Transporte rural', issue: 'transporte-terrestre', scope: 'Ayuda a mantener servicios de transporte en localidades con poca población.' },
 } as const satisfies Record<string, { name: string; issue: CivicIssue; scope: string }>;
 
 export type TransportArea = keyof typeof TRANSPORT_AREAS;

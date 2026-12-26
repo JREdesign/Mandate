@@ -44,13 +44,13 @@ function areaLiveContext(
         { label: INTERIOR_CONCEPTS.asylumAdminCapacity.label, value: `${adminPct} %`, help: `${INTERIOR_CONCEPTS.asylumAdminCapacity.definition} ${ASYLUM_ADMIN_WEIGHTS_NOTE}` },
       ],
       breakdown: INTERIOR_FACTOR_BREAKDOWNS.tramitacion,
-      note: 'Las normas sobre entrada, concesión de asilo o regularización se ajustan aparte en Legislación.',
+      note: 'Si desea modificar los requisitos de entrada, asilo o regularización, debe hacerlo en Legislación.',
     };
   }
   if (area === 'fronteras') {
     return {
       metrics: [
-        { label: 'Entradas irregulares (mes)', value: formatSpanishInteger(mig.irregularEntries), help: 'Entradas irregulares estimadas en el último mes completo.' },
+        { label: 'Entradas irregulares (mes)', value: formatSpanishInteger(mig.irregularEntries), help: 'Estimación del número de personas que entraron de forma irregular durante el último mes completo.' },
         { label: INTERIOR_CONCEPTS.asylumAdminCapacity.label, value: `${adminPct} %`, help: `${INTERIOR_CONCEPTS.asylumAdminCapacity.definition} ${ASYLUM_ADMIN_WEIGHTS_NOTE}` },
       ],
       breakdown: INTERIOR_FACTOR_BREAKDOWNS.tramitacion,
@@ -92,7 +92,7 @@ function areaLiveContext(
           : []),
       ],
       breakdown: INTERIOR_FACTOR_BREAKDOWNS.emergencias,
-      note: area === 'proteccion' ? 'Protección Civil también contribuye a la capacidad de tramitar solicitudes de asilo.' : undefined,
+      note: area === 'proteccion' ? 'Protección Civil también aporta medios para tramitar solicitudes de asilo.' : undefined,
     };
   }
   return undefined;
@@ -126,10 +126,10 @@ function InteriorBudgetDecision({ state, area, update, close }: {
       const direction = Math.abs(capability) < .001 ? 'steady' : capability > 0 ? 'up' : 'down';
       return <LawConsequences title="Evolución prevista" items={[{ id: 'delivery', Icon: Gauge, title: 'Capacidad del servicio',
         tone: direction === 'up' ? 'favorable' : direction === 'down' ? 'unfavorable' : level === current ? 'neutral' : 'risk', direction,
-        detail: direction === 'up' ? 'El servicio podría ganar capacidad en los próximos meses si Hacienda cubre los pagos.'
+        detail: direction === 'up' ? 'Si Hacienda puede pagar la nueva asignación, el servicio dispondría gradualmente de más medios.'
           : direction === 'down' ? 'El servicio podría perder capacidad de forma gradual si se mantiene el recorte.'
-            : level === current ? 'Se mantiene la asignación vigente.' : 'Los medios disponibles limitan cuánto puede aprovechar el servicio.',
-        explanation: scope + ' La prestación cambia mes a mes según los pagos efectivos y los agentes disponibles.',
+            : level === current ? 'Se mantiene la asignación vigente.' : 'Aunque cambie la asignación, el servicio tiene medios limitados para aprovecharla.',
+        explanation: scope + ' El servicio se adapta cada mes a los pagos realizados y a los agentes de que dispone.',
       }]} />;
     } : undefined} />;
 }
@@ -146,12 +146,12 @@ export function InteriorBudget({ state, plan, update, initialArea, focusedArea }
 
   return <div className="interior-budget">
     <p className="transport-caption interior-budget-guide">
-      La financiación se ajusta del {MIN_LEVEL} al {MAX_LEVEL}. El nivel {OPENING_LEVEL} corresponde a la asignación ordinaria. Los servicios se adaptan gradualmente conforme reciben los pagos mensuales.
+      Puede ajustar la financiación del nivel {MIN_LEVEL} al {MAX_LEVEL}; el nivel {OPENING_LEVEL} es la asignación ordinaria. Los servicios se adaptarán progresivamente a los fondos que reciban cada mes.
       {adminPct !== undefined && <> {INTERIOR_CONCEPTS.asylumAdminCapacity.label}:{' '}
         <Explain title={INTERIOR_CONCEPTS.asylumAdminCapacity.label} content={<span className="tooltip-copy">{INTERIOR_CONCEPTS.asylumAdminCapacity.definition} {ASYLUM_ADMIN_WEIGHTS_NOTE}</span>}>
           <strong>{adminPct} %</strong>
         </Explain>
-        {' '}— abre una partida para consultar de qué depende su capacidad.
+        {' '}(puede abrir una partida para consultar qué factores influyen en la capacidad de su servicio).
       </>}
     </p>
     {ranges.map(([from, to, label]) => <section key={label} className="transport-section">
@@ -159,13 +159,13 @@ export function InteriorBudget({ state, plan, update, initialArea, focusedArea }
       <BudgetAllocations lines={plan.lines.slice(from, to)} focusedArea={focusedArea} describe={line => ({ name: line.name, scope: INTERIOR_SCOPE[line.id], facts: <>
           {latest?.paidLines && `Pago de ${fiscalMonthLabel(latest.date).toLocaleLowerCase('es')}: ${money(latest.paidLines['interior/' + line.item] ?? 0)}.`}
           {staff?.[line.id] !== undefined && ' Agentes asignados a esta unidad: ' + formatSpanishInteger(staff[line.id]!) + '.'}
-          {line.id === 'presidencia' && protection && ' Protección presidencial actual: ' + Math.round(protection.value) + '/100 según agentes y medios.'}
+          {line.id === 'presidencia' && protection && ' Protección que recibe la Presidencia: ' + Math.round(protection.value) + '/100. Depende de los agentes y medios disponibles.'}
           {line.id === 'migratoria' && ' ' + ASYLUM_ADMIN_WEIGHTS_NOTE}
         </> })} canEdit={line => !!update && budgetChangeAvailable(state, line.id, line.level, true)} onOpen={setArea} />
     </section>)}
     <details className="treasury-detail"><summary>Nóminas, obligaciones fijas y mantenimiento</summary>
       <ul className="transport-fixed-lines">{Object.entries(plan.requirements).map(([name, value]) => <li key={name}>
-        <span>{name}</span><Explain title={name} content={<span className="tooltip-copy">Importe mensual previsto en Hacienda para el próximo mes. La nómina policial se contabiliza aparte de la administración general de Interior.</span>}>
+        <span>{name}</span><Explain title={name} content={<span className="tooltip-copy">Importe que Hacienda prevé pagar el próximo mes. Los sueldos de la policía se registran por separado de los gastos generales de Interior.</span>}>
           {money(value)} / mes
         </Explain>
       </li>)}</ul>

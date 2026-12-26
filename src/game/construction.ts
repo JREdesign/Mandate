@@ -245,21 +245,21 @@ export function aggregateConstructionQuote(state: GameState, id: AggregateInvent
   const definition = interiorId ? INTERIOR_INFRASTRUCTURES[interiorId] : justiceId ? JUSTICE_FACILITIES[justiceId] : TRANSPORT_INVENTORIES[transportId!];
   if (!definition || !(interiorId ? interiorProfile(state.playerNationId) : justiceId ? justiceProfile(state.playerNationId) : state.playerNationId === '724')
     || !state.territorialEconomy || !Number.isSafeInteger(target) || ((interiorId || justiceId) && target > 10_000))
-    return { error: 'Introduce un objetivo entero para una red disponible.', project: undefined };
+    return { error: 'Indique una cantidad entera para una red de la que disponga el Ministerio.', project: undefined };
   const eligible = aggregateConstructionRegions(state, id, geography);
   if (regionId && !eligible.some(region => region.id === regionId))
-    return { error: 'La región no dispone de autoridad, capacidad constructiva o una red compatible para esta obra.', project: undefined };
+    return { error: 'La obra no está disponible en esta región: es necesario que el Gobierno tenga autoridad, que haya capacidad de construcción y que exista una red compatible.', project: undefined };
   const transportStock = transportId ? ordinaryInventory(state) : {};
   const interiorStock = interiorId ? interiorInventory(state) : {};
   const justiceStock = justiceId ? justiceInventory(state) : {};
   const { existing, committed } = aggregateConstructionPosition(state, id, geography, regionId);
-  if (target < existing) return { error: 'El objetivo no puede retirar infraestructura que ya está en servicio.', project: undefined };
+  if (target < existing) return { error: 'El objetivo no puede ser inferior a la cantidad de infraestructura que ya está en servicio.', project: undefined };
   const amount = Math.max(0, target - existing - committed);
   if (!amount) return { remaining: 0, project: undefined };
   const allocations = regionId ? [{ regionId, amount }] : interiorId ? distributeInteriorExpansion(state, interiorId, amount, interiorStock, geography)
     : justiceId ? distributeJusticeExpansion(state, justiceId, amount, justiceStock, geography)
     : distributeExpansion(state, transportId!, amount, transportStock, regionId => eligible.some(row => row.id === regionId));
-  if (!allocations.length) return { error: 'No hay regiones disponibles con capacidad de construcción para esta ampliación.', project: undefined };
+  if (!allocations.length) return { error: 'No hay ninguna región que reúna las condiciones y disponga de capacidad para ejecutar esta ampliación.', project: undefined };
   const largest = allocations.reduce((a, b) => a.amount > b.amount ? a : b);
   const work = Math.ceil(amount * definition.work);
   const crew = Math.ceil(Math.sqrt(work) * 2.3);

@@ -28,7 +28,7 @@ export function MinistryPeople({ state, ministry, institutionalPosts = {}, onMee
   ];
 
   return <section className="civic-panel ministry-people" aria-labelledby={headingId}>
-    <h3 id={headingId}>Personas vinculadas</h3>
+    <h3 id={headingId}>Responsables y otras personalidades vinculadas</h3>
     <ul className="contact-card-grid">
       {posts.map(({ postId, role, executiveAppointment }) => {
         const person = state.civic.contacts.find(contact => contact.postId === postId && isAvailablePerson(contact));
@@ -36,7 +36,7 @@ export function MinistryPeople({ state, ministry, institutionalPosts = {}, onMee
         return <li key={postId}>
           {person ? <ContactCard state={state} contact={person} onMeet={onMeet} />
             : <div className="contact-row">
-              <VacantPortrait className="contact-thumb" label={`Buscar candidato · ${role}`}
+              <VacantPortrait className="contact-thumb" label={`Buscar candidato para ${role}`}
                 onSelect={vacancy ? () => onPickCandidate({ postId }) : undefined} />
               <span className="contact-identity"><strong>{role}</strong><small>Vacante</small></span>
             </div>}

@@ -68,7 +68,7 @@ export function TransportDetailWindow({ asset, network, state, atlas, geography,
     ]} />
     {corridor ? <>
       <ResourceSection title="Trazado estratégico">
-        <p className="text-sm"><strong className="font-mono-num">{quantity(routeKm(asset.points))} km</strong> de trazado a escala del juego</p>
+        <p className="text-sm"><strong className="font-mono-num">{quantity(routeKm(asset.points))} km</strong> de recorrido representado en el mapa</p>
         {!!links.length && <ol className="space-y-1 text-xs text-mandate-muted">
           {links.map(({ index, title, label }) => <li key={index}><span className="text-mandate-light">{label}</span> · {title}</li>)}
         </ol>}
@@ -89,10 +89,10 @@ export function TransportDetailWindow({ asset, network, state, atlas, geography,
             { label: 'Capacidad operativa', value: flow(use.capacity) },
             { label: 'Demanda estimada', value: flow(use.demand) },
             { label: asset.kind === 'aeropuerto' ? 'Pasajeros atendidos' : 'Mercancía atendida', value: flow(use.served) },
-            { label: 'Utilización operativa', value: use.capacity > 0 ? quantity(use.served / use.capacity * 100) + ' %' : 'Sin servicio' },
+            { label: 'Uso de la capacidad disponible', value: use.capacity > 0 ? quantity(use.served / use.capacity * 100) + ' %' : 'Sin servicio' },
           ] : []),
         ]} />
-        <p className="civic-muted">Estimaciones anuales de la simulación.</p>
+        <p className="civic-muted">Las cifras corresponden a estimaciones de un año.</p>
       </ResourceSection>
       {position && <ResourceSection title="Emplazamiento">
         <button type="button" className="civic-link" onClick={() => onRegion(position.regionId)}>Ficha regional · {regionName(position.regionId)}</button>

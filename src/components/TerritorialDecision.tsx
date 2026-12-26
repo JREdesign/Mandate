@@ -71,11 +71,11 @@ export function TerritorialDecision({ state, focus, geography, update, close }: 
         {available.map(item => <option key={item.regionId} value={item.regionId}>{nameOf(item.regionId)}</option>)}
       </select></label>
     </div>
-    {!row && <p className="construction-note" role="status">No hay una actuación de este servicio disponible en la región seleccionada.</p>}
+    {!row && <p className="construction-note" role="status">Este servicio no admite actuaciones en la región seleccionada.</p>}
     {row && <>
       <section className="territory-section" aria-label="Distribución territorial">
         <h3>{title}</h3>
-        <p>La gestión ordinaria sigue siendo automática. La prioridad orienta el reparto de recursos nuevos; no ordena un traslado inmediato.</p>
+        <p>El Ministerio seguirá repartiendo automáticamente los recursos ordinarios. Una prioridad mayor favorece a esta región en las próximas asignaciones, pero no supone trasladar de inmediato los recursos existentes.</p>
         <div className="territory-priority">
           <div className="territory-fields"><label>Prioridad de dotación
             <select aria-label="Prioridad de dotación" value={priority} disabled={!enabled} onChange={event => setPriorityEdit({ key, value: event.currentTarget.value as TerritorialPriority })}>
@@ -84,11 +84,11 @@ export function TerritorialDecision({ state, focus, geography, update, close }: 
           </label>
           <button type="button" className="treasury-action" disabled={!enabled || priority === currentPriority}
             onClick={() => update(previous => setTerritorialPriority(previous, target, priority, geography))}>Guardar prioridad</button></div>
-          <dl><ConstructionMetric label="Peso de necesidad en el reparto"
+          <dl><ConstructionMetric label="Necesidad relativa en el reparto"
             explanation={<>{needFacts.map(fact => <span className="territory-tooltip-line" key={fact.label}>
               {fact.label}: {quantity(fact.value, 2)} {fact.unit}
-            </span>)}<span className="territory-tooltip-line">Peso bruto = base {quantity(row.basis, 2)} × presión {quantity(row.pressure, 3)}.
-              Las dotaciones o nuevas obras correspondientes aplican además el factor de prioridad vigente ×{priorities[currentPriority]}.</span></>}>
+            </span>)}<span className="territory-tooltip-line">La necesidad parte de {quantity(row.basis, 2)} y se ajusta según la presión sobre el servicio ({quantity(row.pressure, 3)}).
+              Al repartir nuevas dotaciones u obras también se tiene en cuenta la prioridad vigente, con un factor de {priorities[currentPriority]}.</span></>}>
             {quantity(100 * needWeight(row) / Math.max(1e-8, available.reduce((total, item) => total + needWeight(item), 0)), 2)} %
           </ConstructionMetric></dl>
         </div>
@@ -101,7 +101,7 @@ export function TerritorialDecision({ state, focus, geography, update, close }: 
           disabled={!enabled || !aggregateConstructionRegions(state, id, geography).some(region => region.id === regionId)}
           onClick={() => setWork(id)}>{workNames[id].name}</button>)}
       </details>}
-      {!enabled && <p className="construction-note" role="status">Para aplicar cambios hacen falta competencias ejecutivas y control efectivo del territorio.</p>}
+      {!enabled && <p className="construction-note" role="status">Puede consultar la situación. Para aprobar cambios necesita formar parte del Gobierno en ejercicio y tener control efectivo de la región.</p>}
     </>}
   </TreasuryDialog>
     {work && <AggregateWorkDecision state={state} id={work} initialRegionId={regionId} controls={{ update, geography }}
@@ -127,7 +127,7 @@ function ReinforcementDecision({ state, geography, target, enabled, update, acti
     <h3><Wallet size={16} aria-hidden="true" /> Refuerzo del servicio</h3>
     {active && <div className="territory-order" role="status">
       <span>{active.startsOn > state.currentDate ? 'Autorizado' : 'En vigor'} · {modes[active.mode]} · {active.intensity}
-        {active.expiresOn ? ' · finaliza al cierre del ' + dateLabel(active.expiresOn) : ' · sin vencimiento'}</span>
+        {active.expiresOn ? ' · termina al cerrar las cuentas del ' + dateLabel(active.expiresOn) : ' · sin vencimiento'}</span>
       <button type="button" className="treasury-action treasury-action-quiet" disabled={!enabled} onClick={() => {
         update(previous => removeTerritorialReinforcement(previous, target, geography)); setRequested(false);
       }}>Retirar refuerzo</button>
@@ -145,29 +145,29 @@ function ReinforcementDecision({ state, geography, target, enabled, update, acti
       </select></label>
     </div>
     {!requested ? <button type="button" className="treasury-action" onClick={() => setRequested(true)}>Evaluar refuerzo</button>
-      : !quote ? <p className="construction-note" role="status">No hay una partida ejecutable para estimar este refuerzo.</p>
+      : !quote ? <p className="construction-note" role="status">No hay una partida desde la que se pueda financiar y estimar este refuerzo.</p>
         : <div className="territory-quote">
           <h4>Previsión del {dateLabel(quote.date)}</h4>
           <dl className="territory-quote-metrics">
             <ConstructionMetric label="Refuerzo solicitado" explanation={'Asignación de referencia de esta región (' + money(quote.beneficiary.base) +
-              ' por cierre) por la intensidad elegida. No es un compromiso de pago.'}>{money(quote.beneficiary.requested)} / mes</ConstructionMetric>
+              ' al mes), multiplicada por la intensidad que ha elegido. El importe solicitado no garantiza que se pague por completo.'}>{money(quote.beneficiary.requested)} / mes</ConstructionMetric>
             <ConstructionMetric label={mode === 'adicional' ? 'Compra adicional estimada' : 'Traspaso estimado'}
-              explanation={mode === 'adicional' ? 'Previsión de gasto adicional pagado en el próximo cierre con la caja restante tras obligaciones ordinarias y vencidas.'
-                : 'Parte pagada estimada del traspaso de asignación ordinaria entre regiones. No aumenta el gasto planificado.'}>{money(quote.paid)} / mes</ConstructionMetric>
+              explanation={mode === 'adicional' ? 'Importe adicional que podría abonarse en el próximo pago mensual con el dinero que quede tras atender las obligaciones ordinarias y las vencidas.'
+                : 'Importe que podría pagarse al trasladar parte de la asignación ordinaria desde otras regiones. No aumenta el gasto previsto.'}>{money(quote.paid)} / mes</ConstructionMetric>
             {quote.before && quote.after && <ConstructionMetric label={quote.after.label} explanation={
-              'Mismo cierre simulado con y sin refuerzo, a condiciones actuales. Los pagos afectan gradualmente al servicio; ' +
+              'Compara cómo podría quedar el servicio tras el próximo pago mensual, con y sin el refuerzo, manteniendo las condiciones actuales. Los pagos repercuten en el servicio de forma gradual; ' +
               'la cifra no garantiza el resultado de meses posteriores.'
             }>{quantity(quote.before.value, 2)} → {quantity(quote.after.value, 2)} {quote.after.unit}</ConstructionMetric>}
           </dl>
           {mode === 'redistribucion' && (quote.donors.length ? <details className="construction-disclosure">
-            <summary>Regiones aportantes · menor asignación ordinaria</summary>
-            <p>La previsión reparte {money(quote.redistributed)} de las compras ordinarias. Protege las obligaciones y un mínimo por región.</p>
+            <summary>Regiones que ceden parte de su asignación</summary>
+            <p>Se estima que podrían trasladarse {money(quote.redistributed)} de las compras ordinarias. Se mantiene una asignación mínima por región y se respetan las obligaciones.</p>
             <ul>{quote.donors.map(donor => <li key={donor.regionId}>
               {state.territorialEconomy?.regions[donor.regionId]?.name ?? donor.regionId} · −{money(-donor.redistributed)} / mes
             </li>)}</ul>
-          </details> : <p className="construction-note">No quedan asignaciones ordinarias disponibles para transferir.</p>)}
-          <p>El importe puede variar en cada cierre. {mode === 'adicional' ? 'La caja y la capacidad del servicio limitan cuánto puede comprarse tras atender obligaciones.' :
-            'Los servicios que aportan fondos pueden perder capacidad. No se toca el gasto ya comprometido.'}</p>
+          </details> : <p className="construction-note">No quedan fondos ordinarios que se puedan trasladar desde otras regiones.</p>)}
+          <p>El importe pagado puede variar de un mes a otro. {mode === 'adicional' ? 'Tras atender las obligaciones, el dinero disponible y la capacidad del servicio limitan cuánto se puede comprar.' :
+            'Los servicios de las regiones que ceden fondos pueden perder capacidad. El gasto ya comprometido se mantiene.'}</p>
           <button type="button" className="treasury-action treasury-primary" disabled={!enabled || !quote.canAssign} onClick={() => {
             update(previous => authorizeReinforcement(previous, draft, geography)); setRequested(false);
           }}>{active ? 'Actualizar refuerzo' : 'Autorizar refuerzo'}</button>

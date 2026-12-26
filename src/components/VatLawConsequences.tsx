@@ -34,7 +34,7 @@ export function VatLawConsequences({ forecast }: { forecast?: VatConsequences })
     items.push({
       id: 'opinion', title: popularity ? 'Popularidad y voto' : 'Intención de voto', Icon: Vote,
       direction: mixed ? 'mixed' : polling, tone: 'risk',
-      detail: mixed ? 'La valoración pública y el sondeo podrían divergir.'
+      detail: mixed ? 'La popularidad y la intención de voto podrían evolucionar en sentidos distintos.'
         : polling === 'up' ? 'La reacción social podría favorecer al Gobierno en los sondeos.'
         : 'La reacción social podría castigar al Gobierno en los sondeos.',
     });

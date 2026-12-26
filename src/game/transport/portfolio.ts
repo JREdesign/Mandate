@@ -106,29 +106,29 @@ export function transportOverview(state: GameState) {
   const advice: MinisterAdvice<TransportAdviceTarget>[] = [];
   const distressed = (f.pending ?? []).filter(line => line.ministry === 'transporte').reduce((sum, item) => sum + item.amount, 0);
   if (distressed > .005) advice.push({ id: 'arrears', tone: 'problem', title: 'Pagos pendientes',
-    finding: transportMoney(distressed) + ' en obligaciones pendientes de Transporte en el libro de Hacienda.',
-    consequence: 'La falta de pago puede reducir la capacidad de servicio de los próximos cierres.',
-    recommendation: 'Revisa primero las obligaciones protegidas y las asignaciones ajustables.', action: { label: 'Consultar presupuestos', target: { tab: 'presupuestos' } } });
+    finding: `Quedan ${transportMoney(distressed)} por pagar en las cuentas de Transporte.`,
+    consequence: 'Si los pagos se siguen retrasando, algunos servicios podrían disponer de menos medios en los próximos meses.',
+    recommendation: 'En Presupuestos puede ver qué gastos son obligatorios y en qué partidas tiene margen para intervenir.', action: { label: 'Consultar presupuestos', target: { tab: 'presupuestos' } } });
   const problem = state.construction?.projects.find(p => p.ministry === 'transporte' && projectProblem(p, state.currentDate));
   if (problem) advice.push({ id: problem.id, tone: 'risk', title: 'Obra con retraso',
-    finding: problem.name + ' · ' + (problem.delays.join(', ') || 'plazo de entrega aplazado') + '.',
-    consequence: 'El servicio previsto sigue pendiente de la entrega de la obra.',
-    recommendation: 'Consulta los frentes y la cobertura de trabajo y materiales.', action: { label: 'Abrir expediente de obra', target: { tab: 'construccion', projectId: problem.id } } });
+    finding: `La obra «${problem.name}» ${problem.status === 'suspendido' ? 'sigue suspendida' : 'avanza con retraso'}.`,
+    consequence: 'Para contar con la mejora del servicio habrá que esperar a que termine la obra.',
+    recommendation: 'El expediente recoge el avance en cada región y los obstáculos que se han registrado.', action: { label: 'Abrir expediente de obra', target: { tab: 'construccion', projectId: problem.id } } });
   const weakest = [...transportAreas].sort((a, b) => services.modes[a] - services.modes[b])[0];
-  if (services.modes[weakest] < .97) advice.push({ id: weakest, tone: 'risk', title: 'Servicio por debajo de la referencia',
-    finding: TRANSPORT_AREAS[weakest].name + ' · ' + money.format(services.modes[weakest] * 100) + ' % de la referencia de apertura.',
-    consequence: TRANSPORT_AREAS[weakest].scope, recommendation: 'Compara la financiación y el efecto que puede absorber el servicio.',
+  if (services.modes[weakest] < .97) advice.push({ id: weakest, tone: 'risk', title: 'Retroceso en un servicio de transporte',
+    finding: `En «${TRANSPORT_AREAS[weakest].name}», el indicador nacional ha bajado al ${money.format(services.modes[weakest] * 100)} % de su valor al comienzo de la campaña.`,
+    consequence: TRANSPORT_AREAS[weakest].scope, recommendation: 'En Presupuestos puede comparar la asignación vigente con la mejora que cabría esperar al cambiarla.',
     action: { label: 'Consultar partida', target: { tab: 'presupuestos', area: weakest } } });
   const attention = [...advice];
   const networkLines = plan.transport?.lines.filter(line => line.id.startsWith('conservacion-')) ?? [];
   const maintenance = sum(networkLines.map(line => line.planned)) + (plan.transport?.baseMaintenance ?? 0)
     + sum(Object.values(plan.transport?.upkeep ?? {}));
   const share = money.format(100 * maintenance / Math.max(.001, plan.monthly));
-  const assessment = attention[0]?.finding ?? `La conservación absorbe el ${share} % de la asignación ordinaria prevista. Las nuevas redes ampliarán esa obligación al entrar en servicio.`;
+  const assessment = attention[0]?.finding ?? `El presupuesto ordinario prevé dedicar el ${share} % al mantenimiento de nuestras infraestructuras de transporte. Cuando entren en servicio las nuevas obras, también habrá que conservarlas.`;
   if (!advice.length) advice.push({ id: 'conservation', tone: 'opportunity', title: 'Prever el coste de conservación',
-    finding: `El plan actual dedica ${transportMoney(maintenance * 12)} al año a conservación ordinaria y refuerzo de las redes.`,
-    consequence: 'Cada ampliación entregada eleva el gasto recurrente. La financiación sostiene la calidad del servicio a lo largo de los cierres.',
-    recommendation: 'Compara el plan de conservación viaria con el coste de las próximas ampliaciones.',
+    finding: `Tenemos previsto dedicar ${transportMoney(maintenance * 12)} al año a conservar la red y mantener sus ampliaciones.`,
+    consequence: 'Una vez en servicio, las ampliaciones seguirán necesitando fondos para mantenerse en buenas condiciones.',
+    recommendation: 'Antes de encargar una ampliación, conviene valorar cuánto costará mantenerla junto con la red que ya tenemos.',
     action: { label: 'Consultar conservación viaria', target: { tab: 'presupuestos', area: 'conservacion-viaria' } } });
   return { current, plan, plannedRows, currentReceipts, upcoming, committed, advice, attention, assessment, services,
     history: { monthly: f.monthly.map(transportPeriod), annual: f.annual.map(transportPeriod) },

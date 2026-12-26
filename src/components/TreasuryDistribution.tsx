@@ -112,6 +112,6 @@ export function TreasuryDistribution({ title, rows, total, kind, scope, interact
           {name(id)} <b>{exactUsd(amount)}</b>
         </span>)}{rest > 0 && <span className="treasury-tooltip-row">Resto <b>{exactUsd(rest)}</b></span>}</span>}
       </>} />}
-    </> : <p className="treasury-quiet">Sin {kind === 'income' ? 'ingresos' : 'gastos'} registrados en este periodo.</p>}
+    </> : <p className="treasury-quiet">No se han registrado {kind === 'income' ? 'ingresos' : 'gastos'} en este periodo.</p>}
   </figure>;
 }

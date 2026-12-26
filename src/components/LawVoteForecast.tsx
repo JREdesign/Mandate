@@ -49,7 +49,7 @@ export function LawVoteForecast({ politics, vote, binding, rejectionRisk, explan
             {vote ? <>
               <strong data-vote={wouldPass ? 'yes' : 'no'}>{wouldPass ? 'Se aprobaría' : 'Se rechazaría'}</strong>
               <span title="Se necesitan más votos a favor que en contra. Las abstenciones quedan fuera del cálculo.">
-                Mayoría simple · {required} síes necesarios
+                Mayoría simple: {required} votos a favor necesarios
               </span>
             </> : <span>Sin estimación de voto</span>}
           </p>
@@ -61,7 +61,7 @@ export function LawVoteForecast({ politics, vote, binding, rejectionRisk, explan
     </figure>
 
     <div className="law-party-roll">
-      <p className="law-party-label">Grupos · postura predominante y escaños</p>
+      <p className="law-party-label">Posición mayoritaria y escaños de cada grupo</p>
       <ul className="law-party-list">
         {represented.map(party => {
           const division = vote?.byParty[party.id];

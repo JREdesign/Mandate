@@ -36,7 +36,7 @@ export function ServiceWorks({ ministry, state, facilities, controls, focus }: {
   return <>
     <section className="transport-section">
       <h3>Planificación de instalaciones</h3>
-      <p className="transport-caption">El ministerio reparte las obras del objetivo nacional según las necesidades de cada región. También puedes estudiar una ampliación en una región concreta. Las instalaciones se incorporan al inventario al terminar todos los trabajos.</p>
+      <p className="transport-caption">El Ministerio distribuye las obras del plan nacional según las necesidades de cada región. Si lo desea, también puede estudiar una ampliación en un territorio concreto. Cada instalación estará disponible cuando terminen todos sus trabajos.</p>
       <ul className="service-work-list" ref={facilityList}>{facilities.map(({ id, name, Icon }) => {
         const { existing, committed, target } = aggregateConstructionPosition(state, id, controls.geography);
         const waiting = Math.max(0, target - existing - committed);
@@ -44,9 +44,9 @@ export function ServiceWorks({ ministry, state, facilities, controls, focus }: {
         return <li key={id} data-facility-id={id} data-focused={focus?.facilityId === id || undefined}>
           <div className="service-work-label"><Icon size={20} aria-hidden="true" /><strong>{name}</strong></div>
           <dl className="service-work-stocks">
-            <div><dt>Inventario</dt><dd><Explain title="Instalaciones entregadas" content="Instalaciones iniciales y obras completadas en regiones bajo control del Gobierno. Su capacidad operativa depende de los servicios que las usan.">{quantity(existing)}</Explain></dd></div>
-            <div><dt>Obras aprobadas</dt><dd><Explain title="Obras aprobadas" content="Unidades encargadas que todavía no se han entregado. Incluye las obras suspendidas.">{quantity(committed)}</Explain></dd></div>
-            <div><dt>Objetivo</dt><dd><Explain title="Objetivo nacional" content={waiting ? 'Quedan ' + quantity(waiting) + ' unidades por encargar.' + (estimate === undefined ? '' : ' Coste estimado: ' + money(estimate) + '.') : 'El objetivo vigente ya está cubierto entre unidades en servicio y obras en curso.'}>{quantity(target)}</Explain></dd></div>
+            <div><dt>Inventario</dt><dd><Explain title="Instalaciones entregadas" content="Instalaciones existentes al inicio de la campaña y las que se han terminado en las regiones bajo control del Gobierno. Su capacidad de funcionamiento también depende de los servicios que las utilizan.">{quantity(existing)}</Explain></dd></div>
+            <div><dt>Obras aprobadas</dt><dd><Explain title="Obras aprobadas" content="Instalaciones ya encargadas y aún pendientes de entrega, incluidas las obras suspendidas.">{quantity(committed)}</Explain></dd></div>
+            <div><dt>Objetivo</dt><dd><Explain title="Objetivo nacional" content={waiting ? 'Quedan ' + quantity(waiting) + ' unidades por encargar.' + (estimate === undefined ? '' : ' Coste estimado: ' + money(estimate) + '.') : 'Las instalaciones en servicio y las que ya se han encargado bastan para alcanzar el objetivo vigente.'}>{quantity(target)}</Explain></dd></div>
           </dl>
           <button type="button" className="treasury-action" aria-label={(editable ? 'Fijar objetivo de ' : 'Consultar objetivo de ') + name}
             aria-haspopup="dialog" onClick={() => setObjective({ id })}>{editable ? 'Fijar objetivo' : 'Consultar objetivo'}</button>

@@ -19,10 +19,10 @@ export function fiscalScope(period: FinanceReportPeriod, scope: FiscalScope, tod
   const inherited = isInheritedFinance(period);
   const closings = `${period.months} ${period.months === 1 ? 'cierre mensual' : 'cierres mensuales'}`;
   const origin = inherited
-    ? scope === 'month' ? 'Referencia heredada. Este mes se estima a partir de las cuentas anuales de apertura y su perfil estacional.'
-      : 'Referencia heredada del escenario. Las cifras se ajustan a la apertura y el reparto por cartera y por figura es estimado.'
-    : scope === 'current' ? 'Registro de campaña. Incluye los cierres del año y lo ya registrado en el mes en curso.'
-      : scope === 'month' ? 'Cierre mensual de campaña.' : 'Suma de los cierres de campaña del periodo.';
+    ? scope === 'month' ? 'Estimación anterior al comienzo de la campaña. Parte de las cuentas anuales iniciales y tiene en cuenta cómo varían los ingresos y gastos a lo largo del año.'
+      : 'Estimación de las cuentas anteriores al comienzo de la campaña. El reparto por ministerios e impuestos es aproximado.'
+    : scope === 'current' ? 'Incluye las cuentas de los meses ya contabilizados este año y los movimientos registrados del mes en curso.'
+      : scope === 'month' ? 'Cuentas contabilizadas al final de ese mes.' : 'Suma de las cuentas mensuales contabilizadas en el periodo.';
 
   switch (scope) {
     case 'month': return { label: month, origin, inherited };

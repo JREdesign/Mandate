@@ -35,7 +35,7 @@ export function TreasuryIndicators({ overview, date }: { overview: Overview; dat
         <span className="treasury-tooltip-row">Caja al empezar el mes <b>{exactUsd(current.opening)}</b></span>
         <span className="treasury-tooltip-row">+ Cobros <b>{exactUsd(current.receipts)}</b></span>
         <span className="treasury-tooltip-row">− Pagos <b>{exactUsd(current.payments)}</b></span>
-        <span className="tooltip-copy">Los cobros incluyen la financiación recibida. Los pagos incluyen la devolución de principal.</span>
+        <span className="tooltip-copy">Los cobros incluyen el dinero recibido mediante préstamos. Los pagos incluyen las devoluciones del importe prestado.</span>
       </>}><strong className="treasury-indicator-value">{quantity(overview.cash * 1000, 0)} M</strong></Explain>
       <small>USD disponibles</small>
     </li>
@@ -43,14 +43,14 @@ export function TreasuryIndicators({ overview, date }: { overview: Overview; dat
       <Coins size={23} aria-hidden="true" />
       <span>Recaudación</span>
       <Explain title="Recaudación" content={taxChange !== undefined && comparison ? <>
-        <span className="tooltip-copy">Variación de tributos y cotizaciones frente al mismo periodo anterior.</span>
+        <span className="tooltip-copy">Cuánto han subido o bajado los ingresos por impuestos y cotizaciones respecto al periodo anterior comparable.</span>
         <span className="treasury-tooltip-row">{comparison.cadence === 'year' ? comparison.current.date.slice(0, 4) : fiscalMonthLabel(comparison.current.date)} <b>{exactUsd(comparison.current.taxes)}</b></span>
         <span className="treasury-tooltip-row">{comparison.cadence === 'year' ? comparison.previous.date.slice(0, 4) : fiscalMonthLabel(comparison.previous.date)} <b>{exactUsd(comparison.previous.taxes)}</b></span>
-        {taxReference && <span className="tooltip-copy">La comparación incluye estimaciones heredadas del escenario.</span>}
+        {taxReference && <span className="tooltip-copy">La comparación incluye estimaciones de las cuentas anteriores al inicio de la campaña.</span>}
       </> : taxPeriod && taxScope ? <>
         <span className="tooltip-copy">{exactUsd(taxPeriod.taxes)} en tributos y cotizaciones. {taxScope.label}. {taxScope.origin}</span>
-        <span className="tooltip-copy">{comparison ? 'La base anterior es cero, así que no hay una variación porcentual comparable.' : 'Falta un periodo anterior comparable.'}</span>
-      </> : <span className="tooltip-copy">Aún no hay cierres con recaudación que consultar.</span>}>
+        <span className="tooltip-copy">{comparison ? 'En el periodo anterior no se recaudó nada, por lo que no se puede calcular una variación porcentual.' : 'Todavía no hay cifras de un periodo anterior con el que comparar.'}</span>
+      </> : <span className="tooltip-copy">Todavía no se ha contabilizado la recaudación de un mes completo.</span>}>
       <strong className="treasury-indicator-value">
         {direction !== 0 && <Arrow size={18} aria-hidden="true" />}
         {taxChange !== undefined ? `${signedPercent.format(taxChange)} %` : taxPeriod ? usd(taxPeriod.taxes) : '—'}
@@ -62,8 +62,8 @@ export function TreasuryIndicators({ overview, date }: { overview: Overview; dat
       <Scale size={23} aria-hidden="true" />
       <span>Balance fiscal</span>
       <Explain title="Balance fiscal" content={fiscalBalance && balancePeriod && balanceNominal !== undefined ? <>
-        <span className="tooltip-copy">{fiscalBalance.inherited ? 'Saldo del ejercicio heredado sobre su PIB nominal.'
-          : `Saldo de ${fiscalBalance.months} ${fiscalBalance.months === 1 ? 'cierre mensual' : 'cierres mensuales'} hasta ${fiscalMonthLabel(fiscalBalance.date).toLowerCase()} sobre el PIB nominal anualizado actual.`}</span>
+        <span className="tooltip-copy">{fiscalBalance.inherited ? 'Diferencia entre los ingresos y los gastos de aquel año, expresada como porcentaje del PIB nominal de entonces.'
+          : `Diferencia entre ingresos y gastos de ${fiscalBalance.months} ${fiscalBalance.months === 1 ? 'mes contabilizado' : 'meses contabilizados'} hasta ${fiscalMonthLabel(fiscalBalance.date).toLowerCase()}, como porcentaje del PIB nominal anual estimado actualmente.`}</span>
         <span className="treasury-tooltip-row">Ingresos <b>{exactUsd(balancePeriod.income)}</b></span>
         <span className="treasury-tooltip-row">− Gastos <b>{exactUsd(balancePeriod.expense)}</b></span>
         <span className="treasury-tooltip-row">Saldo <b>{exactUsd(balance)}</b></span>
@@ -80,7 +80,7 @@ export function TreasuryIndicators({ overview, date }: { overview: Overview; dat
       <ReceiptText size={23} aria-hidden="true" />
       <span>Deuda pública</span>
       <Explain title="Deuda pública" content={<>
-        <span className="tooltip-copy">Principal pendiente de las obligaciones del Tesoro al {formatCalendarDateShort(date)}, dividido entre el PIB nominal anualizado actual.</span>
+        <span className="tooltip-copy">Dinero que el Tesoro aún debe devolver, sin contar intereses, al {formatCalendarDateShort(date)}. Se expresa como porcentaje del PIB nominal anual estimado actualmente.</span>
         <span className="treasury-tooltip-row">Principal pendiente <b>{exactUsd(overview.debt)}</b></span>
         {debtRatio !== undefined && <span className="treasury-tooltip-row">PIB nominal <b>{exactUsd(current.nominal)}</b></span>}
       </>}><strong className="treasury-indicator-value">{debtRatio === undefined ? '—' : `${quantity(debtRatio, 2)} %`}</strong></Explain>
@@ -104,7 +104,7 @@ export function TreasuryBudget({ overview, date }: { overview: Overview; date: s
         <TreasuryDistribution title="Gastos" rows={overview.expenses.map(row => ({ ...row, id: row.name, label: row.name }))}
           total={budget.expense} kind="expense" scope={scope} />
       </div>
-    </> : <p className="treasury-quiet">Todavía no hay cierres con los que desglosar ingresos y gastos.</p>}
+    </> : <p className="treasury-quiet">Todavía no se ha contabilizado un mes completo que permita desglosar los ingresos y gastos.</p>}
   </section>;
 }
 
@@ -124,7 +124,7 @@ export function TreasuryAttention({ overview, onAdvice, advisorLabel, onAction }
           </button>
         </div>
       </li>)}
-    </ul> : <p className="treasury-quiet">Las cuentas actuales no señalan asuntos que requieran una decisión.</p>}
+    </ul> : <p className="treasury-quiet">Por ahora, las cuentas del Estado no muestran ningún asunto que requiera una decisión.</p>}
     {overview.advice.length > 0 && <button className="treasury-link" type="button" aria-haspopup="dialog" onClick={onAdvice}>
       {advisorLabel} <ArrowRight size={14} aria-hidden="true" />
     </button>}

@@ -61,17 +61,21 @@ function liquidityAdvice(state: GameState, due: number, ordinaryMonthly: number)
   const hasLatePayments = arrears + overdue > 1e-6;
   if (!hasLatePayments && cash - due >= ordinaryMonthly) return;
   const offer = gap > 0 ? availableOperation(state, { kind: 'emisión', creditor: 'nacional', amount: gap }) : undefined;
-  const recommendation = offer ? `Solicita una reunión para estudiar un préstamo de ${money(offer.request.amount)}. Hoy se estima un tipo del ${rate(offer.rate)} anual.`
-    : 'Revisa el calendario de pagos y las opciones de financiación disponibles.';
+  const latePayments = [
+    arrears > 0 ? `${money(arrears)} en gastos e intereses atrasados` : '',
+    overdue > 0 ? `${money(overdue)} de deuda que ya debíamos haber devuelto` : '',
+  ].filter(Boolean).join(' y ');
+  const recommendation = offer ? `Puede pedir una reunión para estudiar un préstamo de ${money(offer.request.amount)}. El interés estimado hoy es del ${rate(offer.rate)} anual.`
+    : 'El calendario recoge cuándo se deben abonar las próximas cuotas. También puede consultar las opciones de financiación.';
   return {
     id: 'liquidity', tone: hasLatePayments ? 'problem' : 'risk',
     title: hasLatePayments ? 'Pagos pendientes' : gap > 0 ? 'Vencimientos por cubrir' : 'Reserva de caja ajustada',
-    finding: hasLatePayments ? `Quedan ${money(arrears)} en gastos e intereses atrasados y ${money(overdue)} en deuda por devolver.`
+    finding: hasLatePayments ? `Seguimos teniendo pendiente el pago de ${latePayments}.`
       : gap > 0 ? `Faltan ${money(gap)} para cubrir la deuda que hay que devolver en los próximos tres meses.`
         : due > 0 ? `Tras reservar ${money(due)} para devolver deuda, quedaría menos de un mes de gasto habitual.`
           : 'La caja de hoy no cubre un mes de gasto habitual.',
-    consequence: hasLatePayments ? 'Si los atrasos persisten, podrían retrasar otros pagos y encarecer el crédito.'
-      : 'Los próximos cobros pueden aliviar la presión. Si se retrasan, quedará menos dinero para pagar las facturas.',
+    consequence: hasLatePayments ? 'Si se acumulan más atrasos, tendremos menos margen para atender nuevos pagos y podría encarecerse el crédito.'
+      : 'Los próximos cobros pueden dar algo de margen. Si tardan en llegar, será más difícil atender los pagos.',
     recommendation, action: { label: offer ? 'Consultar entidad acreedora' : 'Consultar fechas de pago',
       target: offer ? { kind: 'debt', request: offer.request } : { kind: 'debt', calendar: true } },
   };
@@ -100,13 +104,13 @@ function deficitAdvice(quarter: Period | undefined, months: Period[], comparison
   const projected = report.ytd.months >= 3 ? report.forecast.balance : undefined;
   return {
     id: 'deficit', tone: 'problem', direction: 'down', title: 'Déficit continuado',
-    finding: inherited ? `El último año antes de la partida cerró con un déficit de ${money(-inherited.balance)}. En el anterior también hubo déficit.`
-      : `En los tres últimos meses se gastaron ${money(-quarter!.balance)} más de los que ingresaron.`,
+    finding: inherited ? `El último ejercicio anterior a la campaña terminó con un déficit de ${money(-inherited.balance)}. Los ingresos tampoco cubrieron el gasto el año anterior.`
+      : `En los tres últimos meses, el gasto del Estado superó a los ingresos en ${money(-quarter!.balance)}.`,
     consequence: projected !== undefined && projected < 0
       ? `Al ritmo previsto de ingresos y gastos habituales, el año podría cerrar con un déficit de ${money(-projected)}.`
       : 'Si el gasto sigue superando a los ingresos, quedará menos dinero en caja y quizá haga falta pedir financiación.',
-    recommendation: spending ? `${spending.name} registra el mayor aumento de gasto del último cierre, con ${money(spending.change)}. Consulta su peso en el desglose.`
-      : 'Compara los principales gastos con los ingresos antes de decidir qué medidas estudiar.',
+    recommendation: spending ? `El mayor aumento del último mes corresponde a ${spending.name}, con ${money(spending.change)} más de gasto. Puede examinar sus partidas en el informe.`
+      : 'En el informe puede comparar los principales gastos con los ingresos antes de decidir qué medidas estudiar.',
     action: { label: 'Revisar el gasto', target: { kind: 'spending', ministry: spending?.id } },
   };
 }
@@ -123,7 +127,7 @@ function consumptionAdvice(months: Period[]): Advice | undefined {
     id: 'consumption', tone: 'risk', direction: 'down', title: 'Consumo de los hogares a la baja',
     finding: `El consumo de los hogares, medido a los mismos precios, cayó un ${number.format(-change)} % en ${fiscalMonthLabel(current.date).toLowerCase()} frente a ${fiscalMonthLabel(previous.date).toLowerCase()}.`,
     consequence: 'Subir el IVA ahora podría reducir aún más la capacidad de compra y limitar lo que recauda el impuesto.',
-    recommendation: 'Compara el efecto sobre los hogares y la recaudación antes de plantear un cambio en el tipo.',
+    recommendation: 'Si está considerando cambiar el tipo del IVA, conviene revisar primero la previsión para los hogares y la recaudación.',
     action: { label: 'Consultar el IVA', target: { kind: 'law', lawId: 'iva' } },
   };
 }
@@ -141,7 +145,7 @@ function revenueAdvice(comparison: FiscalComparison | undefined): Advice | undef
     consequence: up ? (balanceWorsened ? 'La diferencia entre ingresos y gastos empeoró. Conviene revisar cómo evolucionó el gasto.'
       : 'Si la recaudación sigue creciendo y el gasto se mantiene, podrían mejorar las cuentas.')
       : 'Si la caída se prolonga, habrá menos margen para pagar el gasto habitual.',
-    recommendation: 'Revisa qué impuestos y cotizaciones explican el cambio cuando se cierren las próximas cuentas.',
+    recommendation: 'El informe de ingresos permite comparar qué aportó cada impuesto en los periodos disponibles.',
     action: { label: 'Consultar recaudación', target: { kind: 'report', report: 'income' } },
   };
 }
@@ -153,9 +157,9 @@ function spendingAdvice(comparison: FiscalComparison | undefined): Advice | unde
   const leading = spendingLeader(current.ministries, previous.ministries);
   return {
     id: 'spending', tone: 'risk', direction: 'up', title: 'El crecimiento del gasto estrecha el margen',
-    finding: `El gasto creció en ${money(current.expense - previous.expense)} ${comparableLabel(comparison)} y el saldo se deterioró.`,
+    finding: `El gasto aumentó en ${money(current.expense - previous.expense)} ${comparableLabel(comparison)}. El saldo entre ingresos y gastos empeoró.`,
     consequence: 'Si el gasto sigue creciendo más que los ingresos, podría aumentar la necesidad de financiación.',
-    recommendation: leading ? `Compara el peso de ${leading.name}, la cartera con el mayor aumento en ese periodo.` : 'Consulta las carteras que más pesan en el gasto.',
+    recommendation: leading ? `Puede consultar las partidas de ${leading.name}, el ministerio con el mayor aumento en ese periodo.` : 'El informe muestra qué carteras concentran el grueso del gasto.',
     action: { label: 'Consultar desglose de gastos', target: { kind: 'spending', ministry: leading?.id } },
   };
 }
@@ -166,7 +170,7 @@ function debtAdvice(state: GameState, quarter: Period | undefined, due: number):
     id: 'credit', tone: 'risk', title: 'Condiciones de crédito más exigentes',
     finding: `La confianza de quienes prestan dinero al país está en ${number.format(confidence)} sobre 100.`,
     consequence: 'Con la confianza actual, pedir prestado cuesta más y hay menos tiempo para devolverlo.',
-    recommendation: 'Contrasta las condiciones y el coste antes de renovar o solicitar más deuda.',
+    recommendation: 'Conviene comparar los intereses y los plazos que ofrecen los acreedores antes de renovar un préstamo o pedir otro.',
     action: { label: 'Consultar financiación', target: { kind: 'debt' } },
   };
   if (!quarter || !hasRepaymentMargin({ ...quarter, cash, debt }, due)) return;
@@ -177,11 +181,25 @@ function debtAdvice(state: GameState, quarter: Period | undefined, due: number):
   if (!offer) return;
   return {
     id: 'repayment', tone: 'opportunity', direction: 'down', title: 'Margen para devolver deuda',
-    finding: `La caja cubre la deuda que vence pronto y deja margen para gastos. Puedes devolver por adelantado deuda al ${rate(obligation.rate)} anual.`,
-    consequence: 'Pagar parte de esa deuda reduciría los intereses futuros y consumiría algo de caja.',
-    recommendation: `Compara cuánto ahorrarías en intereses con el dinero que quedaría en caja al devolver ${money(offer.request.amount)}.`,
+    finding: `Podemos afrontar los próximos vencimientos y todavía queda margen para devolver por adelantado parte de un préstamo al ${rate(obligation.rate)} anual.`,
+    consequence: 'Adelantar el pago reduciría los intereses futuros y dejaría menos dinero disponible para otros gastos.',
+    recommendation: `Puede comparar el ahorro en intereses con el dinero que quedaría en caja si se devuelven ${money(offer.request.amount)}.`,
     action: { label: 'Consultar devolución de deuda', target: { kind: 'debt', request: offer.request } },
   };
+}
+
+// El parte conserva las cifras del informe evaluado, aunque la partida haya avanzado.
+function describeFiscalObservation(detail: string) {
+  return detail
+    .replace(/^Cuentas de campaña de (.+?) hasta (.+?)\. /u, 'El informe toma como referencia las cuentas de $1 hasta $2. ')
+    .replace(/^Referencia fiscal heredada\. /u, 'El informe toma como referencia las cuentas anteriores al inicio de la campaña. ')
+    .replace(/^Posición financiera de partida\. /u, 'Las cifras corresponden a la posición financiera de partida. ')
+    .replace(/Deuda del ([^%]+%) del PIB(?: \(([^)]+) en seis meses\))?/u,
+      (_match, debt: string, change?: string) => 'La deuda equivale al ' + debt + ' del PIB'
+        + (change ? '. Su peso sobre el PIB ha variado ' + change + ' en seis meses' : ''))
+    .replace(/, saldo del ([^%]+%) del PIB al ritmo del periodo/u, '. Al ritmo de ingresos y gastos de esas cuentas, el saldo anual equivaldría al $1 del PIB')
+    .replace(/, intereses del ([^%]+%) de los ingresos/u, '. Los intereses contabilizados representan el $1 de los ingresos')
+    .replace(/, atrasos equivalentes al ([^%]+%) de un mes de gasto/u, '. Los pagos atrasados equivalen al $1 del gasto de un mes medio del periodo');
 }
 
 function sustainedFinanceAdvice(state: GameState): Advice | undefined {
@@ -191,10 +209,11 @@ function sustainedFinanceAdvice(state: GameState): Advice | undefined {
   return {
     id: 'sustained-finance', tone: improving ? 'opportunity' : 'risk',
     title: (improving ? situation.favorableLabel : situation.adverseLabel) ?? 'Evolución de las cuentas públicas',
-    finding: situation.observation.detail,
-    consequence: improving ? 'La mejora durante varios cierres reduce la preocupación por las cuentas.'
-      : 'Si la presión continúa, podría pesar más en la satisfacción con la gestión.',
-    recommendation: 'Compara los cierres efectivos en el informe de cuentas públicas.',
+    finding: `${improving ? 'La valoración de las cuentas refleja una mejoría sostenida.'
+      : 'Las dificultades de las cuentas públicas siguen pesando en la valoración de la gestión.'} ${describeFiscalObservation(situation.observation.detail)}`,
+    consequence: improving ? 'Si la mejoría continúa, puede aliviar la preocupación por las finanzas del Estado.'
+      : 'Mientras persista la presión sobre las cuentas, será más difícil recuperar la confianza en la gestión.',
+    recommendation: 'En el informe puede comparar los ingresos, los gastos y las obligaciones pendientes de los últimos meses.',
     action: { label: 'Consultar cuentas públicas', target: { kind: 'report', report: 'accounts' } },
   };
 }
@@ -211,10 +230,10 @@ export function treasuryBriefing(state: GameState, report: ReturnType<typeof rep
   const advice = [liquidity, deficit, sustained, consumptionAdvice(f.monthly), deficit ? undefined : spendingAdvice(comparison),
     debtReview?.tone === 'risk' ? debtReview : undefined, revenueAdvice(comparison), debtReview?.tone === 'opportunity' ? debtReview : undefined]
     .filter((item): item is Advice => !!item).slice(0, 4);
-  let assessment = 'Hay dinero para los próximos pagos. Conviene revisar los ingresos y gastos del mes antes de asumir nuevos compromisos.';
-  if (liquidity) assessment = 'La prioridad es revisar qué pagos podemos cubrir con el dinero en caja y los cobros previstos.';
-  else if (deficit) assessment = 'Hay dinero para devolver la deuda que vence en los próximos meses. El gasto sigue superando a los ingresos.';
+  let assessment = 'La caja ofrece margen para los próximos pagos. En estas cuentas puede consultar los ingresos del Estado y los pagos que aún debe afrontar antes de asumir nuevos compromisos.';
+  if (liquidity) assessment = 'Conviene revisar primero qué pagos podemos atender con la caja de hoy y con los cobros que esperamos recibir.';
+  else if (deficit) assessment = `Podemos atender la deuda de los próximos meses con el dinero en caja. ${deficit.finding}`;
   else if (advice.length) assessment = advice[0].finding;
-  else if (!report.latest && !f.openingReference) assessment = 'El primer cierre nos permitirá valorar la recaudación y el saldo del ejercicio.';
+  else if (!report.latest && !f.openingReference) assessment = 'Ya puede consultar los recursos con los que cuenta el Estado. Cuando concluya el primer mes, dispondremos de cifras para valorar la recaudación y el saldo del ejercicio.';
   return { advice, assessment };
 }

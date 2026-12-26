@@ -13,17 +13,18 @@ import { Lines } from './IndicatorCharts';
 import { ministryPlans } from '../game/finance/spending';
 
 const explanations = {
-  efficacy: 'Índice de resolución, acceso y garantías. El atasco judicial resta eficacia al servicio.',
+  efficacy: 'Mide, sobre 100, la capacidad de la Justicia para atender los asuntos que recibe. Tiene en cuenta los casos resueltos, la independencia y las garantías judiciales, la asistencia jurídica y la atención a las víctimas. Una espera prolongada reduce la puntuación.',
+  openingEfficacy: 'Estimación inicial de 0 a 100 basada en los tiempos de espera al comienzo de la campaña. Una vez en marcha, el indicador también tendrá en cuenta los asuntos resueltos, las garantías, la independencia y la atención que reciben quienes acuden a la Justicia.',
   days: COMMUNICATION_CONCEPTS.judicialDelay[2],
-  prisoners: 'Población reclusa al cierre. Procede de la población del corte anterior más las entradas y menos las salidas.',
-  trust: 'Índice de confianza en la Justicia. Recoge eficacia, garantías, independencia, asistencia a víctimas, espera y presión penitenciaria.',
+  prisoners: 'Personas que permanecen en prisión según el último recuento, que incorpora los ingresos y las salidas.',
+  trust: 'La confianza de la población en la Justicia se mide de 0 a 100. Influyen cómo funcionan los tribunales, sus garantías e independencia, la atención a las víctimas, la espera y la ocupación de los centros penitenciarios.',
 };
 
-export const judicialDigits = (row: JusticeFigures) => [
-  { key: 'efficacy', title: 'Eficacia judicial', label: quantity(row.efficacy) + ' / 100', explanation: explanations.efficacy },
+export const judicialDigits = (row: JusticeFigures, opening: boolean) => [
+  { key: 'efficacy', title: 'Eficacia judicial', label: quantity(row.efficacy) + ' / 100', explanation: opening ? explanations.openingEfficacy : explanations.efficacy },
   { key: 'days', title: COMMUNICATION_CONCEPTS.judicialDelay[0], label: quantity(row.days, 0) + ' días', explanation: explanations.days },
   { key: 'prisoners', title: 'Población penitenciaria', label: quantity(row.prisoners, 0), explanation: explanations.prisoners
-    + ` ${quantity(row.places, 0)} plazas físicas y ${quantity(row.effectivePlaces, 0)} operativas según pagos, operación y conservación.` },
+    + ` De las ${quantity(row.places, 0)} plazas físicas de los centros, ${quantity(row.effectivePlaces, 0)} se pueden utilizar con los medios actuales.` },
   { key: 'trust', title: 'Confianza en la Justicia', label: quantity(row.trust) + ' / 100', explanation: explanations.trust },
 ] as const;
 
@@ -41,20 +42,20 @@ export function CourtStaffNotes({ state, proposed }: { state: GameState; propose
   return <section className="law-consequences px-2" aria-label="Dotación de Justicia">
     <h3>Dotación judicial</h3>
     <dl className="construction-objective-totals">
-      <ConstructionMetric label="Jueces en servicio" explanation={'Último corte ' + formatCalendarDateShort(cut.date) + '. Altas efectivas y bajas del calendario judicial.'}>{quantity(cut.judges, 0)}</ConstructionMetric>
-      <ConstructionMetric label="Objetivo vigente" explanation="Dotación administrativa aprobada. Las incorporaciones requieren formación, financiación y profesionales disponibles.">{quantity(target, 0)}</ConstructionMetric>
-      <ConstructionMetric label="Incorporación necesaria" explanation="Diferencia entre el objetivo seleccionado y la dotación en servicio. Las bajas futuras afectan al plazo.">{quantity(Math.max(0, planned - cut.judges), 0)}</ConstructionMetric>
-      <ConstructionMetric label="Disponibilidad cualificada" explanation="Población activa de cualificación alta sin empleo en el corte territorial. El cupo judicial selecciona una parte de esta reserva.">{quantity(qualifiedForJustice(state), 0)}</ConstructionMetric>
-      <ConstructionMetric label="En formación" explanation={`${profile.trainingMonths} meses de formación. ${justice.staffing.capacity} plazas mensuales de incorporación en el último cierre.`}>
+      <ConstructionMetric label="Jueces en servicio" explanation={`Plantilla en activo a ${formatCalendarDateShort(cut.date)}, una vez descontadas las bajas y sumadas las incorporaciones.`}>{quantity(cut.judges, 0)}</ConstructionMetric>
+      <ConstructionMetric label="Objetivo vigente" explanation="Número de jueces que se ha fijado como meta. Para cubrir las plazas se necesitan profesionales disponibles, formación y recursos.">{quantity(target, 0)}</ConstructionMetric>
+      <ConstructionMetric label="Plazas por cubrir" explanation="Jueces que faltan para alcanzar el objetivo seleccionado. Las bajas que se produzcan pueden retrasarlo.">{quantity(Math.max(0, planned - cut.judges), 0)}</ConstructionMetric>
+      <ConstructionMetric label="Profesionales disponibles" explanation="Estimación de cuántas personas sin empleo y con cualificación alta podrían optar a la formación judicial.">{quantity(qualifiedForJustice(state), 0)}</ConstructionMetric>
+      <ConstructionMetric label="En formación" explanation={`La formación dura ${profile.trainingMonths} meses. ${justice.monthly.length ? `En el último parte mensual había capacidad para incorporar a ${justice.staffing.capacity} personas al mes.` : 'Todavía no se ha contabilizado una incorporación mensual.'}`}>
         {quantity(trained, 0)}{next && <small className="block">Próxima promoción {formatCalendarDateShort(next)}</small>}
       </ConstructionMetric>
-      <ConstructionMetric label="Nómina anual al alcanzar el objetivo" explanation="Objetivo por coste salarial mensual unitario de Hacienda, anualizado a precios de campaña.">{budget ? money(planned * budget.judgePay * 12) : '—'}</ConstructionMetric>
+      <ConstructionMetric label="Nómina anual al alcanzar el objetivo" explanation="Suma doce meses del salario previsto para cada juez de la plantilla propuesta, a los precios actuales.">{budget ? money(planned * budget.judgePay * 12) : '—'}</ConstructionMetric>
       {planned > cut.judges && <ConstructionMetric label="Fecha estimada del objetivo"
-        explanation="Proyección de las promociones y bajas con los últimos pagos y la disponibilidad constantes, hasta un horizonte de diez años.">
-        {expected ? formatCalendarDateShort(expected) : 'Sin fecha estimable'}
+        explanation="Estima cuándo se alcanzaría la plantilla si se mantuvieran la financiación y la disponibilidad de aspirantes. La estimación considera incorporaciones y bajas y abarca hasta diez años.">
+        {expected ? formatCalendarDateShort(expected) : 'Sin previsión de fecha'}
       </ConstructionMetric>}
     </dl>
-    <Lines title="Jueces en servicio por corte" unit="jueces" rows={justice.monthly} annual={false} series={[[ 'En servicio', row => row.judges ]]} />
+    <Lines title="Evolución mensual de la plantilla judicial" unit="jueces" rows={justice.monthly} annual={false} series={[[ 'En servicio', row => row.judges ]]} />
   </section>;
 }
 
@@ -67,11 +68,11 @@ export function RegionalJustice({ state, region, atlas }: { state: GameState; re
   return <details className="civic-panel">
     <summary>Justicia</summary>
     <dl className="construction-objective-totals">
-      {judicialDigits(row).map(entry => <ConstructionMetric key={entry.key} label={entry.title} explanation={entry.explanation}>{entry.label}</ConstructionMetric>)}
-      <ConstructionMetric label="Ocupación" explanation="Población reclusa del último corte dividida por las plazas físicas de la región.">
+      {judicialDigits(row, !state.justice!.monthly.length).map(entry => <ConstructionMetric key={entry.key} label={entry.title} explanation={entry.explanation}>{entry.label}</ConstructionMetric>)}
+      <ConstructionMetric label="Ocupación" explanation="Porcentaje que representan las personas recluidas sobre todas las plazas físicas de las prisiones de la región.">
         {occupancy === undefined ? '—' : quantity(occupancy) + ' %'}
       </ConstructionMetric>
-      <ConstructionMetric label="Juzgados y centros penitenciarios" explanation="Inventario de apertura más unidades entregadas por el motor de obras.">
+      <ConstructionMetric label="Juzgados y centros penitenciarios" explanation="Instalaciones que ya existían al inicio de la campaña más las que se han puesto en servicio desde entonces.">
         {quantity(inventory?.juzgados ?? 0, 0)} / {quantity(inventory?.prisiones ?? 0, 0)}
       </ConstructionMetric>
     </dl>

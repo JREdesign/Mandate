@@ -40,10 +40,10 @@ export function LawCatalogue({ focusLawId, onHistory, groups, children, ministry
     return <li className="treasury-law" key={law.id}>
       <Icon className="treasury-law-icon" size={19} aria-hidden="true" />
       <div className="treasury-law-name">
-        <button type="button" className="treasury-law-reference" aria-haspopup="dialog" title="Consultar historial y expediente legal"
+        <button type="button" className="treasury-law-reference" aria-haspopup="dialog" title="Consultar expediente e historial de la ley"
           onClick={() => onHistory(law.id)}>{law.title}</button>
         <small><Explain title="Estado de la ley" content={<span className="tooltip-copy">
-          {state.civic.enacted[law.policyId] ? 'Último texto aprobado.' : 'Normativa vigente desde el inicio de la campaña.'} {tax ? TAX_BASES[law.id] : law.summary}
+          {state.civic.enacted[law.policyId] ? 'La situación corresponde al último texto aprobado.' : 'Corresponde a la normativa del inicio de la campaña.'} {tax ? TAX_BASES[law.id] : law.summary}
         </span>}>{status}</Explain>{law.ministry !== ministry && ` · ${getMinistryById(law.ministry).name}`}</small>
       </div>
       <div className="treasury-actions">

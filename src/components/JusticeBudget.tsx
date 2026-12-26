@@ -34,7 +34,7 @@ export function JusticeBudget({ state, plan, update, initialArea, focusedArea }:
     })} canEdit={line => !!update && justiceBudgetAvailable(state, line.id, line.level, true)} onOpen={setArea} />
     <details className="treasury-detail"><summary>Nóminas, obligaciones y conservación</summary>
       <ul className="transport-fixed-lines">{Object.entries(plan.requirements).map(([name, value]) => <li key={name}><span>{name}</span>
-        <Explain title={name} content="Importe mensual previsto en el libro compartido de Hacienda.">{money(value)} / mes</Explain></li>)}</ul>
+        <Explain title={name} content="Dinero que las cuentas del Estado prevén destinar a esta obligación cada mes.">{money(value)} / mes</Explain></li>)}</ul>
     </details>
     {area && <JusticeAdjustment key={area} state={state} area={area} update={update} close={() => setArea(undefined)} />}
   </section>;

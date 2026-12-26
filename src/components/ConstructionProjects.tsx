@@ -19,12 +19,12 @@ type Props = {
 };
 
 const states: Record<ConstructionProject['status'], { label: string; tone: string; Icon: LucideIcon; detail: string }> = {
-  planificado: { label: 'Planificada', tone: 'planned', Icon: CalendarClock, detail: 'Obra aprobada y pendiente de ejecución en el cierre mensual.' },
-  'en construcción': { label: 'En construcción', tone: 'active', Icon: Gauge, detail: 'El último cierre registra una obra activa sin limitaciones de avance anotadas.' },
-  ralentizado: { label: 'Ralentizada', tone: 'delayed', Icon: TriangleAlert, detail: 'El último cierre registra una limitación en uno o más frentes.' },
-  suspendido: { label: 'Suspendida', tone: 'paused', Icon: Pause, detail: 'La obra conserva el avance previo mientras permanece suspendida.' },
-  finalizado: { label: 'Finalizada', tone: 'completed', Icon: CircleCheck, detail: 'Se han completado todos los frentes y se ha entregado la actuación.' },
-  cancelado: { label: 'Cancelada', tone: 'cancelled', Icon: CircleX, detail: 'La obra se ha cancelado. El expediente conserva el trabajo y el gasto ya ejecutados.' },
+  planificado: { label: 'Planificada', tone: 'planned', Icon: CalendarClock, detail: 'La obra está aprobada, pero todavía no se ha registrado avance en el informe mensual.' },
+  'en construcción': { label: 'En construcción', tone: 'active', Icon: Gauge, detail: 'El último informe mensual indica que los trabajos están en marcha y no recoge obstáculos.' },
+  ralentizado: { label: 'Ralentizada', tone: 'delayed', Icon: TriangleAlert, detail: 'El último informe mensual señala obstáculos que han ralentizado el trabajo en alguna de las zonas de obra.' },
+  suspendido: { label: 'Suspendida', tone: 'paused', Icon: Pause, detail: 'Los trabajos están detenidos. Se conserva el avance realizado hasta la suspensión.' },
+  finalizado: { label: 'Finalizada', tone: 'completed', Icon: CircleCheck, detail: 'Se han terminado los trabajos en todas las zonas y la infraestructura se ha entregado.' },
+  cancelado: { label: 'Cancelada', tone: 'cancelled', Icon: CircleX, detail: 'La obra se ha cancelado. El expediente conserva cuánto se había construido y pagado hasta entonces.' },
 };
 
 const actions: Record<ConstructionProject['action'], string> = {
@@ -33,10 +33,10 @@ const actions: Record<ConstructionProject['action'], string> = {
 };
 
 const delayAdvice: Record<string, string> = {
-  Financiación: 'Revise la tesorería y los compromisos simultáneos.',
-  'Personal cualificado': 'Escalone las obras o refuerce la formación.',
-  Abastecimiento: 'Revise suministros y energía.',
-  'Control territorial': 'Compruebe el trazado disponible.',
+  Financiación: 'Conviene revisar el dinero en caja y los pagos pendientes de las demás obras.',
+  'Personal cualificado': 'Puede escalonar las obras o reforzar la formación para contar con más trabajadores cualificados.',
+  Abastecimiento: 'Conviene comprobar qué materiales y energía están llegando a la obra.',
+  'Control territorial': 'Revise qué zonas de obra están bajo el control efectivo del Gobierno.',
 };
 
 function ProjectDetails({ project, state, focused }: { project: ConstructionProject; state: GameState; focused: boolean }) {
@@ -44,7 +44,7 @@ function ProjectDetails({ project, state, focused }: { project: ConstructionProj
   return <>
     {!!project.delays.length && (transport
       ? <p className="construction-project-delays"><TriangleAlert size={14} aria-hidden="true" />
-        <Explain title="Limitaciones registradas" content={<span className="tooltip-copy">Causas de retraso que constan en el último cierre de obra o en el cambio a suspensión territorial.</span>}>
+        <Explain title="Limitaciones registradas" content={<span className="tooltip-copy">Obstáculos anotados en el último informe de avance o al suspender los trabajos por falta de control territorial.</span>}>
           {project.delays.join(' · ')}
         </Explain>
       </p>
@@ -55,12 +55,12 @@ function ProjectDetails({ project, state, focused }: { project: ConstructionProj
         const progress = <>{quantity(front.progress * 100)} %</>;
         return <div key={front.regionId} className="exch-row">
           <div><strong>{state.territorialEconomy?.regions[front.regionId]?.name ?? front.regionId}</strong> · {transport
-            ? <Explain title="Progreso del frente" content={<span className="tooltip-copy">Avance acumulado en este frente al último cierre. El detalle muestra el trabajo equivalente ejecutado y su gasto imputado.</span>}>{progress}</Explain>
+            ? <Explain title="Progreso del frente" content={<span className="tooltip-copy">Porcentaje de obra terminado en esta región según el último informe. El detalle indica el trabajo realizado y cuánto gasto se le ha atribuido.</span>}>{progress}</Explain>
             : progress}
             <small>{quantity(front.required * front.progress)} de {quantity(front.required)} personas-mes equivalentes · {money(front.spent)}</small>
           </div>
           {front.progress < 1 && <div>
-            Personal {quantity(front.labor * 100)} % · Insumos {front.rate > 0 ? quantity(front.supply * 100) + ' %' : 'sin ejecución'}
+            Personal {quantity(front.labor * 100)} % · Suministros {front.rate > 0 ? quantity(front.supply * 100) + ' %' : 'sin avance'}
             <small>{front.rate > 0 ? 'Quedan unos ' + Math.ceil((1 - front.progress) / front.rate) + ' meses al ritmo reciente' : 'Sin plazo fiable'}</small>
             {front.delay && <small>{front.delay} · {delayAdvice[front.delay] ?? 'Revise la gestión del ministerio.'}</small>}
           </div>}
@@ -69,9 +69,9 @@ function ProjectDetails({ project, state, focused }: { project: ConstructionProj
     </details>}
     {project.settlement && <details className={transport ? 'construction-disclosure' : undefined} open={focused || undefined}>
       <summary>Abastecimiento de la obra</summary>
-      <p>Solicitado en el último cierre · {materials(project.settlement.reserved)}.</p>
-      <p>Entregado y consumido · {materials(project.settlement.used)}.</p>
-      <p>Pendiente para finalizar · {materials(projectInputs(project, 1 - project.progress))}.</p>
+      <p>Suministros solicitados en el último mes: {materials(project.settlement.reserved)}.</p>
+      <p>Suministros entregados y consumidos: {materials(project.settlement.used)}.</p>
+      <p>Suministros que faltan para terminar: {materials(projectInputs(project, 1 - project.progress))}.</p>
     </details>}
   </>;
 }
@@ -106,7 +106,7 @@ function PublicProject({ project, state, update, focused }: {
   const latestStatus = project.history.at(-1)?.date ?? project.approved;
   const deadlineLabel = project.status === 'finalizado' ? 'Entrega' : project.status === 'cancelado' ? 'Cancelación' : 'Finalización prevista';
   const deadlineDetail = project.status === 'finalizado' || project.status === 'cancelado' ? status.detail
-    : 'Estimación del expediente según el ritmo de los frentes. Si el avance se detiene o falta una previsión fiable, se retira la fecha.';
+    : 'Entrega estimada según el avance de las zonas de obra. No habrá fecha prevista si se detienen los trabajos o no hay datos que permitan estimarla con fiabilidad.';
   const deadline = project.status === 'finalizado' ? formatCalendarDateShort(project.due ?? latestStatus)
     : project.status === 'cancelado' ? formatCalendarDateShort(latestStatus)
     : project.status !== 'suspendido' && project.due ? constructionMonth(project.due) : 'Sin previsión';
@@ -125,18 +125,18 @@ function PublicProject({ project, state, update, focused }: {
     </header>
     <div className="construction-project-progress">
       <progress aria-hidden="true" max={1} value={project.progress} />
-      <Explain title="Ejecución física" content={<span className="tooltip-copy">Proporción acumulada de trabajo ejecutado, ponderada por el peso de cada frente. La entrega requiere completar todos los frentes.</span>}>
+      <Explain title="Ejecución física" content={<span className="tooltip-copy">Porcentaje de la obra terminada, teniendo en cuenta el tamaño de los trabajos de cada región. Para entregarla han de terminarse todas las zonas.</span>}>
         {quantity(project.progress * 100)} % ejecutado
       </Explain>
     </div>
     <dl className="construction-project-values">
-      <ConstructionMetric label="Coste aprobado" explanation="Presupuesto total del expediente registrado al aprobar la actuación.">
+      <ConstructionMetric label="Coste aprobado" explanation="Importe total de la obra que se aprobó al autorizarla.">
         {money(project.cost)}
       </ConstructionMetric>
-      <ConstructionMetric label="Gasto ejecutado" explanation="Pagos efectivamente registrados en los cierres de obra hasta la fecha de campaña.">
+      <ConstructionMetric label="Gasto ejecutado" explanation="Cantidad que se ha pagado realmente en las cuentas de la obra hasta la fecha actual.">
         {money(project.spent)}
       </ConstructionMetric>
-      <ConstructionMetric label="Aprobación" explanation="Fecha en que la actuación entró en la cartera de obras.">
+      <ConstructionMetric label="Aprobación" explanation="Fecha en que se aprobó y se incorporó al plan de obras.">
         <time dateTime={project.approved}>{formatCalendarDateShort(project.approved)}</time>
       </ConstructionMetric>
       <ConstructionMetric label={deadlineLabel} explanation={deadlineDetail}>{deadline}</ConstructionMetric>
@@ -149,7 +149,7 @@ function PublicProject({ project, state, update, focused }: {
 export function ConstructionProjects({ state, update, ministry, focusedId }: Props) {
   const projects = (state.construction?.projects ?? []).filter(project => project.ministry === ministry);
   if (!projects.length) return ministry !== 'industria'
-    ? <p className="construction-note">Todavía no hay obras aprobadas para esta cartera.</p> : null;
+    ? <p className="construction-note">Por el momento, el Ministerio no tiene obras aprobadas.</p> : null;
   return <ul className={ministry !== 'industria' ? 'construction-projects' : 'portfolio-activity'}>
     {projects.map(project => {
       const focused = focusedId === project.id;

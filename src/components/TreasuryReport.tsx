@@ -28,7 +28,7 @@ function TreasuryHistory({ state, onLaw, onNews }: { state: GameState; onLaw: (i
           : <Explain title={title} content={<span className="tooltip-copy">{summary}</span>}><strong>{title}</strong></Explain>}
       <small>{status} · {formatCalendarDateShort(date)}</small>
     </li>)}
-  </ul> : <p className="treasury-quiet">Aún no hay hitos de Hacienda en esta partida.</p>;
+  </ul> : <p className="treasury-quiet">Todavía no constan acontecimientos destacados en Hacienda.</p>;
 }
 
 export function TreasuryReport({ id, state, overview, section, spendingFocus, onSection, onLaw, onNews }: {
@@ -98,7 +98,7 @@ export function TreasuryReport({ id, state, overview, section, spendingFocus, on
           rows={distributionRows(section === 'income' ? period.sources : period.ministries, section)} scope={cut}
           total={section === 'income' ? period.income : period.expense} kind={section} interactive
           initialSelection={section === 'expense' ? spendingFocus : undefined} />
-          : <p className="treasury-quiet">Todavía no hay cierres en este periodo.</p>}
+          : <p className="treasury-quiet">Todavía no hay cuentas cerradas para este periodo.</p>}
         <TreasuryTimeChart key={`${section}-trend`} title={section === 'income' ? 'Ingresos por mes' : 'Gastos por mes'} records={monthRecords}
           series={section === 'income' ? revenueSeries : spendingSeries} scale={scale} selectedDate={selectedDate} onSelect={setPointDate} />
       </>}

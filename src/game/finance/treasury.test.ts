@@ -129,6 +129,29 @@ test('el reparto y el saldo usan periodos conciliados y no cuentan emisiones com
   assert.deepEqual(warning?.action.target, { kind: 'spending', ministry: 'sanidad' });
 });
 
+test('la valoración de Hacienda conserva los datos y el periodo de la observación sin alterar el parte registrado', () => {
+  const state = close(start(), [{ kind: 'ingreso', item: 'iva', amount: 40 }]);
+  const detail = 'Cuentas de campaña de 3 meses hasta enero de 2027. Deuda del 103,5 % del PIB (+2,1 pp en seis meses), saldo del -1,2 % del PIB al ritmo del periodo, intereses del 7,3 % de los ingresos, atrasos equivalentes al 0 % de un mes de gasto.';
+  for (const level of [-.32, .32]) {
+    const management = state.civic.management!;
+    const campaign: GameState = { ...state, finance: { ...state.finance!, current: { ...state.finance!.current, cash: 10000 } },
+      civic: { ...state.civic, management: { ...management, areas: { ...management.areas, finance: {
+        level, responsibility: 0, observation: { severity: .4, adverse: level < 0 ? .4 : 0, favorable: level > 0 ? .4 : 0,
+          adverseLabel: 'Endeudamiento prolongado', favorableLabel: 'Saneamiento de las cuentas públicas', detail },
+      } } } } };
+    const before = structuredClone(campaign);
+    const advice = treasuryOverview(campaign).advice.find(item => item.id === 'sustained-finance')!;
+    assert.equal(advice.tone, level > 0 ? 'opportunity' : 'risk');
+    assert.match(advice.finding, /enero de 2027/);
+    assert.match(advice.finding, /deuda equivale al 103,5 % del PIB/);
+    assert.match(advice.finding, /\+2,1 pp en seis meses/);
+    assert.match(advice.finding, /saldo anual equivaldría al -1,2 % del PIB/);
+    assert.match(advice.finding, /intereses contabilizados representan el 7,3 %/);
+    assert.match(advice.finding, /pagos atrasados equivalen al 0 %/);
+    assert.deepEqual(campaign, before);
+  }
+});
+
 test('la previsión reconcilia cierres y mes abierto con los importes estimados por el motor', () => {
   const opening = start();
   const first = reports(opening).forecast;

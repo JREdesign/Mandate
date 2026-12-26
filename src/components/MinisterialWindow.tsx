@@ -100,12 +100,14 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
                 <h3>{office}</h3>
                 <strong>{minister.name}</strong>
                 <div className="treasury-minister-metrics">
-                  <Explain title="Efectividad de gestión" content={<><ul>{management.factors.map(factor =>
-                    <li key={factor.label}>{factor.label} · {quantity(factor.value, 2)}</li>)}</ul>
-                    <span className="tooltip-copy">Influye en la capacidad de aplicar las medidas del ministerio.</span></>}>
+                  <Explain title="Efectividad de gestión" content={<>
+                    <span className="tooltip-copy">La capacidad de gestión mide la facilidad con que el Ministerio lleva a la práctica sus decisiones. Su puntuación, entre 50 y 100, combina una capacidad administrativa básica con la competencia, la integridad y la capacidad de interlocución de su titular.</span>
+                    <ul>{management.factors.map(factor =>
+                      <li key={factor.label}>{factor.label} · {quantity(factor.value, 2)} puntos</li>)}</ul>
+                  </>}>
                     Efectividad de gestión <b>{management.effectiveness} %</b>
                   </Explain>
-                  <Explain title="Integridad" content={<span className="tooltip-copy">Valor de integridad en la ficha de {minister.name}.</span>}>
+                  <Explain title="Integridad" content={<span className="tooltip-copy">La integridad indica la resistencia personal de {minister.name} ante la corrupción. En su ficha puede consultar los demás rasgos disponibles.</span>}>
                     Integridad <b>{minister.integrity} %</b>
                   </Explain>
                 </div>
@@ -121,18 +123,18 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
               </div>
             </> : <>
               <VacantPortrait className="portfolio-portrait portfolio-minister-portrait treasury-portrait"
-                label={`Buscar titular de ${title.replace('Ministerio de ', '')}`} onSelect={() => onPickCandidate({ portfolioId: ministry })} />
-              <div className="treasury-minister-info"><strong>Cartera vacante</strong></div>
+                label={`Buscar titular para el ${title}`} onSelect={() => onPickCandidate({ portfolioId: ministry })} />
+              <div className="treasury-minister-info"><strong>Sin titular</strong></div>
             </>}
           </section>
           <section className="treasury-assessment">
-            <h3>{minister ? `Valoración ${minister.gender === 'f' ? 'de la ministra' : 'del ministro'}` : `Situación de ${title.replace('Ministerio de ', '')}`}</h3>
-            {minister ? <blockquote>«{brief.assessment}»</blockquote> : <p>{brief.assessment}</p>}
+            <h3>Valoración del Ministerio</h3>
+            <p>{brief.assessment}</p>
           </section>
           {brief.indicators}
         </div>}
         <div className="treasury-tabs-start" ref={tabStart} />
-        <nav className="treasury-tabs" aria-label={`Contenido de ${title.replace('Ministerio de ', '')}`}>
+        <nav className="treasury-tabs" aria-label={`Contenido del ${title}`}>
           {tabs.map(([id, label, Icon]) => <button key={id} type="button" aria-pressed={id === active} aria-controls={paneId}
             onClick={() => { if (id !== active) onTab(id); }}><Icon size={24} aria-hidden="true" />{label}</button>)}
         </nav>

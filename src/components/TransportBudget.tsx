@@ -23,10 +23,10 @@ function TransportProjection({ quote, scope, changed, editable }: {
     tone: gain ? 'favorable' : outcome < -.0001 ? 'unfavorable' : changed ? 'risk' : 'neutral',
     direction: gain ? 'up' : outcome < -.0001 ? 'down' : 'steady',
     detail: gain ? 'Podría mejorar gradualmente con la plantilla y los suministros actuales.'
-      : outcome < -.0001 ? 'El servicio podría perder capacidad en los próximos cierres.'
-      : changed ? 'La capacidad disponible limita cuánto puede aprovechar el servicio.' : 'Se mantiene la asignación vigente.',
-    explanation: scope + ' Si se abona el importe que puede utilizar el servicio, su capacidad podría pasar del '
-      + quantity(currentService * 100, 1) + ' % al ' + quantity(target * 100, 1) + ' % de la capacidad de referencia.',
+      : outcome < -.0001 ? 'El servicio podría perder capacidad en los próximos meses.'
+      : changed ? 'Aunque cambie la asignación, los medios actuales limitan cuánto puede aprovechar el servicio.' : 'Se mantiene la asignación vigente.',
+    explanation: scope + ' Si Hacienda paga los fondos que el servicio está en condiciones de aprovechar, su capacidad podría pasar del '
+      + quantity(currentService * 100, 1) + ' % al ' + quantity(target * 100, 1) + ' % de la capacidad al comienzo de la campaña.',
   };
   const repercussions: LawConsequence = {
     id: 'public', title: 'Reacción inicial', Icon: UsersRound,
@@ -34,18 +34,18 @@ function TransportProjection({ quote, scope, changed, editable }: {
     tone: initialReaction > 0 ? 'favorable' : initialReaction < 0 ? 'unfavorable' : 'neutral',
     detail: initialReaction > 0 ? 'El anuncio podría mejorar la valoración de los colectivos afectados.'
       : initialReaction < 0 ? 'El anuncio podría generar malestar entre los colectivos afectados.'
-      : 'La previsión social es neutra.',
+      : 'No se prevé una reacción inicial significativa de los colectivos afectados.',
     explanation: publicNotice ? 'La reacción al anuncio depende del cambio previsto en el servicio. Los efectos sobre la prestación se verán en los meses siguientes.'
-      : 'El cambio no reúne las condiciones para un nuevo anuncio presupuestario este mes.',
+      : 'Este ajuste no daría lugar a un nuevo anuncio presupuestario este mes.',
   };
   return <>
     {obligation !== undefined && <p className="transport-caption">
-      <Explain title="Obligación legal vigente" content={<span className="tooltip-copy">Importe protegido que resulta de la ley vigente y se registra en una línea distinta del libro de Hacienda.</span>}>
+      <Explain title="Obligación legal vigente" content={<span className="tooltip-copy">Cantidad que debe pagarse por ley y que Hacienda registra en una partida aparte.</span>}>
         Obligación legal · {transportMoney(obligation * 12)} al año
       </Explain>
     </p>}
     {editable && <LawConsequences title="Consecuencias previstas" items={[effect, repercussions]} />}
-    {delivery < .90 && <p className="transport-caption">La gestión, la plantilla o los suministros reducen el margen de ejecución.</p>}
+    {delivery < .90 && <p className="transport-caption">La capacidad de gestión, el personal o los suministros pueden limitar cuánto dinero de la asignación se llega a utilizar.</p>}
   </>;
 }
 
@@ -73,7 +73,7 @@ export function TransportBudget({ state, plan, update, initialArea }: { state: G
       canEdit={() => editable} onOpen={setArea} />
     <details className="treasury-detail"><summary>Obligaciones y conservación protegida</summary>
       <ul className="transport-fixed-lines">{Object.entries(plan.minimum).map(([name, value]) => <li key={name}>
-        <span>{name}</span><Explain title={name} content={<span className="tooltip-copy">Plan mensual de gasto de Transporte en Hacienda, anualizado a precios de campaña.</span>}>
+        <span>{name}</span><Explain title={name} content={<span className="tooltip-copy">Previsión de doce meses de gasto basada en el presupuesto mensual actual de Transporte.</span>}>
           {transportMoney(value * 12)}
         </Explain>
       </li>)}</ul>

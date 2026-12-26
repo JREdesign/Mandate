@@ -21,7 +21,7 @@ import { transportAreas, transportInventories } from './catalog';
 import { transportReceipts } from './fiscal';
 import { inventoryPosition, inventoryTotal, openingInventory, ordinaryInventory, strategicInventory } from './inventory';
 import { TRANSPORT_LAWS } from './laws';
-import { quoteTransportBudget, setTransportBudget, transportOverview } from './portfolio';
+import { quoteTransportBudget, setTransportBudget, transportMoney, transportOverview } from './portfolio';
 import { SPAIN_ORDINARY_NETWORK } from './profiles';
 import { closeTransportServices, transportAccessChanges, transportObservation, transportServices, transportState } from './services';
 
@@ -236,4 +236,22 @@ test('Transporte produce los mismos cierres, efectos e históricos con ambos rel
   assert.deepEqual(fast.finance!.monthly.map(period => period.paidLines), normal.finance!.monthly.map(period => period.paidLines));
   assert.deepEqual(JSON.parse(JSON.stringify(reviewManagement(fast).civic.management)), JSON.parse(JSON.stringify(normal.civic.management)));
   assert.ok(normal.civic.management!.areas.transport?.observation);
+});
+
+test('el informe de conservación explica que se trata de una previsión anual y mantiene su destino', () => {
+  const state = start(42);
+  const before = serializeCampaign(state);
+  const overview = transportOverview(state);
+  assert.equal(overview.attention.length, 0);
+  assert.match(overview.assessment, /presupuesto ordinario prevé dedicar el 14,8 % al mantenimiento/);
+  const [advice] = overview.advice;
+  assert.equal(advice.id, 'conservation');
+  assert.equal(advice.tone, 'opportunity');
+  const plan = overview.plan.transport!;
+  const cost = plan.lines.filter(line => line.id.startsWith('conservacion-')).reduce((n, line) => n + line.planned, 0)
+    + plan.baseMaintenance + total(plan.upkeep);
+  assert.ok(advice.finding.includes(transportMoney(cost * 12) + ' al año'));
+  assert.ok(advice.finding.includes('previsto'));
+  assert.deepEqual(advice.action.target, { tab: 'presupuestos', area: 'conservacion-viaria' });
+  assert.equal(serializeCampaign(state), before);
 });

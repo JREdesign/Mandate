@@ -28,18 +28,18 @@ export function activeEmergency(state: GameState) {
 
 export function emergencyExtensionUnavailable(state: GameState) {
   const mandate = activeEmergency(state);
-  if (!mandate || mandate.renewed) return 'Se requiere una declaración vigente que todavía pueda prorrogarse.';
+  if (!mandate || mandate.renewed) return 'Solo puede prorrogarse una declaración de emergencia que siga vigente y no haya sido prorrogada antes.';
   if (state.interior?.incident?.id !== mandate.incidentId || state.interior.incident.endsOn <= state.currentDate)
-    return 'Ya no subsiste la situación material que justificó la declaración.';
+    return 'La emergencia que justificó la declaración ya no está activa.';
 }
 
 export function emergencyStartUnavailable(state: GameState) {
-  if (state.phase !== 'playing' || !canTakeDirectExecutiveDecision(state)) return 'La declaración corresponde al Ejecutivo competente.';
-  if (!state.interior) return 'No existe un perfil de Interior para la partida.';
+  if (state.phase !== 'playing' || !canTakeDirectExecutiveDecision(state)) return 'Solo el Gobierno con capacidad para ejercer el poder ejecutivo puede declarar el estado de emergencia.';
+  if (!state.interior) return 'En este país aún no están disponibles los servicios de Interior.';
   if (activeEmergency(state)) return 'Ya hay una declaración vigente.';
   const event = state.interior.incident;
-  if (!event || event.endsOn <= state.currentDate || event.severity < .68) return 'Hace falta una emergencia grave y vigente.';
-  if (state.interior.emergency?.incidentId === event.id) return 'La emergencia ya tuvo una declaración. Solo se puede prorrogar durante su vigencia.';
+  if (!event || event.endsOn <= state.currentDate || event.severity < .68) return 'Solo puede declararse el estado de emergencia mientras haya una emergencia grave en curso.';
+  if (state.interior.emergency?.incidentId === event.id) return 'Ya se declaró el estado de emergencia por este incidente. Solo se puede prorrogar una declaración mientras siga vigente.';
 }
 
 function emergencyNews(state: GameState, action: 'declaracion' | 'prorroga' | 'fin', label: string) {

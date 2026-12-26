@@ -48,26 +48,26 @@ export function TransportOperations({ state, controls, focus }: { state: GameSta
     </div>
     {asset && <>
       <dl className="construction-factor-values">
-        <ConstructionMetric label={isCorridor(kind) ? 'Longitud' : 'Capacidad'} explanation="Magnitud de la infraestructura seleccionada en el inventario activo. En vías se mide la longitud geográfica del trazado.">
+        <ConstructionMetric label={isCorridor(kind) ? 'Longitud' : 'Capacidad'} explanation="Longitud de la vía o capacidad de la instalación que está consultando, según el estado actual de la red.">
           {quantity(isCorridor(kind) ? routeKm(asset.points) : asset.capacity)} {definition.unit}
         </ConstructionMetric>
-        <ConstructionMetric label="Nivel" explanation="Nivel de la infraestructura registrado en el inventario. Progresa con las actuaciones de modernización o ampliación que correspondan.">
+        <ConstructionMetric label="Nivel" explanation="Grado de desarrollo de la infraestructura. Puede aumentar tras realizar las ampliaciones o modernizaciones correspondientes.">
           {asset.level}
         </ConstructionMetric>
-        <ConstructionMetric label="Conservación" explanation="Condición de servicio efectivo, actualizada según el historial de conservación, financiación y trabajo de rehabilitación.">
+        <ConstructionMetric label="Conservación" explanation="Estado de conservación de la infraestructura. Depende de su mantenimiento, la financiación recibida y las obras de rehabilitación realizadas.">
           {quantity(asset.condition * 100)} %
         </ConstructionMetric>
         <ConstructionMetric label="Estado" explanation="Estado operativo de la instalación o vía en la red actual.">
           {asset.status}
         </ConstructionMetric>
-        <ConstructionMetric label="Acceso regional" explanation="Índice de acceso de la región del primer punto de la infraestructura. Tiene en cuenta la conectividad y la alternativa disponible en la red.">
+        <ConstructionMetric label="Acceso regional" explanation="Facilidad de acceso al transporte en la región del primer punto de la infraestructura. Tiene en cuenta cómo está conectada y qué otras opciones de transporte existen.">
           {quantity(100 * transportAccess(network, asset.points[0].regionId, accounts, physical))} %
         </ConstructionMetric>
         {terminal && <>
-          <ConstructionMetric label="Utilización simulada" explanation="Flujo atendido y capacidad efectiva anual estimados para la terminal según su estado, la conservación y la demanda regional.">
+          <ConstructionMetric label="Uso estimado" explanation="Estimación del volumen que atiende la terminal y de cuánto podría atender en un año. Tiene en cuenta su estado, conservación y demanda regional.">
             {quantity(terminal.served)} de {quantity(terminal.capacity)} {definition.unit}
           </ConstructionMetric>
-          <ConstructionMetric label="Demanda de la terminal" explanation="Demanda anual equivalente estimada con la actividad y la población de su entorno.">
+          <ConstructionMetric label="Demanda de la terminal" explanation="Estimación de cuánto transporte se demanda al año según la actividad económica y la población de su entorno.">
             {quantity(terminal.demand)} {definition.unit}
           </ConstructionMetric>
         </>}
@@ -91,7 +91,7 @@ export function TransportOperations({ state, controls, focus }: { state: GameSta
             onClick={() => update(current => setTransportOperation(current, asset.id, 'cerrada'))}>Clausurar</button>
         </>}
       </div>
-      {!editable && <p className="transport-caption">Puedes consultar la infraestructura. El Gobierno en ejercicio puede autorizar las obras y cambiar su funcionamiento.</p>}
+      {!editable && <p className="transport-caption">Puede consultar la infraestructura. Solo el Gobierno en ejercicio puede autorizar obras o cambiar su funcionamiento.</p>}
     </>}
   </div>;
 }

@@ -88,7 +88,7 @@ function SocialReactions({ civic, groups, onMeet, lawId }: {
           <span className="law-social-name">{name}</span>
           <Explain title={name} focusable={false} content={reaction
             ? <><span className="tooltip-copy">{reaction.reason}</span><ModifierRows modifiers={reaction.modifiers} /></>
-            : <span className="tooltip-copy">La postura se estima cuando hay una propuesta que evaluar.</span>}>
+            : <span className="tooltip-copy">Cuando se concrete una propuesta, podrá consultar la reacción prevista de este colectivo.</span>}>
             <span className="law-social-stance" data-vote={tone}>
               {reaction ? <Mark size={12} aria-hidden="true" /> : <span className="sr-only">Sin previsión</span>}{label}
             </span>
@@ -189,12 +189,12 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
     }}>
       <div className="law-dossier-body atlas-scroll">
         <p id={summary} className="law-summary">{law.summary}</p>
-        {!canPropose && <p className="law-summary" role="status">Puedes consultar el expediente y sus alternativas. La iniciativa corresponde al Gobierno en ejercicio.</p>}
+        {!canPropose && <p className="law-summary" role="status">Puede consultar el expediente y las alternativas disponibles, pero corresponde al Gobierno en ejercicio presentar la propuesta.</p>}
         <div className="law-current">
           <span>{salary ? 'Sueldo anual vigente' : tax ? 'Tipo vigente' : 'Situación vigente'}</span>
           <Explain title="Situación vigente" content={<span className="tooltip-copy">
-            {civic.enacted[law.policyId]?.lawId === lawId ? 'Último texto aprobado en esta partida.' : 'Referencia de apertura de la campaña.'}
-            {execution && ' La Administración todavía está aplicando la medida.'}
+            {civic.enacted[law.policyId]?.lawId === lawId ? 'Último texto aprobado en esta partida.' : 'Corresponde a la situación al comienzo de la campaña.'}
+            {execution && ' La Administración todavía está poniendo en práctica la medida aprobada.'}
           </span>}><strong>{currentLabel}</strong></Explain>
         </div>
 
@@ -240,10 +240,10 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
             </>}
             <div id={readingId} className="law-reading">
               {unchanged ? <div className="law-unchanged" role="status"><strong>Sin cambios</strong><span>{!tax || active ? 'Este es el valor actual' : vat ? 'El IVA sigue sin aplicarse' : 'El tributo sigue sin aplicarse'}</span></div>
-                : composite && text ? <p>{changedProvisions(text).length} de {composite.length} disposiciones cambiarían con el mismo expediente.</p>
-                : salary ? !text && <p>Introduce un importe anual entero, de cero o más USD.</p>
+                : composite && text ? <p>{changedProvisions(text).length} de {composite.length} disposiciones cambiarían si prospera esta propuesta.</p>
+                : salary ? !text && <p>Indique un sueldo anual en USD, sin decimales y no inferior a cero.</p>
                 : text ? <p>{rate !== current && <strong>{axisLabel(billAxis(text, civic))} · </strong>}{interpretation(text, current)}</p>
-                : control && <p>Admite {control.minimumActive ? `cero o valores entre ${control.minimumActive}` : `valores entre ${control.min * indexToAgents}`} y {control.max * indexToAgents} {controlUnit}, en pasos de {control.step * indexToAgents}.</p>}
+                : control && <p>Puede elegir {control.minimumActive ? `cero o una cantidad entre ${control.minimumActive}` : `una cantidad entre ${control.min * indexToAgents}`} y {control.max * indexToAgents} {controlUnit}, en incrementos de {control.step * indexToAgents}.</p>}
             </div>
             {salary ? <PresidentialPayDetails state={state} current={current} proposed={rate} /> : <div className="law-impact" aria-live="polite">
               <span className="law-impact-title"><Coins size={15} aria-hidden="true" /> {spending ? 'Cambio anual de gasto estimado' : tax || impact !== undefined ? 'Cambio anual de recaudación estimado' : 'Efecto sobre las cuentas públicas'}</span>
@@ -252,8 +252,8 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
                 {impact === undefined ? '—' : <>{amount.format(impact * 1000)} <span>millones USD</span></>}
               </strong>
               <Explain title="Base de la estimación fiscal" content={<span className="tooltip-copy">{vat
-                ? (reference?.fiscalBasis?.opening ? 'Consumo servido y turismo. Base proyectada del mes de apertura.' : 'Consumo servido y turismo del último mes disponible.')
-                : impactForecast?.fiscalDetail ?? 'La simulación mostrará el cambio cuando haya una propuesta y una base comparable.'}</span>}>
+                ? (reference?.fiscalBasis?.opening ? 'Estimación a partir del consumo atendido y el turismo previstos para el primer mes de campaña.' : 'Consumo atendido y turismo del último mes con datos disponibles.')
+                : impactForecast?.fiscalDetail ?? 'Podrá consultar el efecto estimado cuando haya una propuesta concreta y datos suficientes para compararla.'}</span>}>
                 <span className="law-impact-note">{lawId === 'arancel' ? 'A capacidad económica actual'
                   : impact !== undefined || vat ? 'A actividad económica constante' : impactForecast?.fiscalDetail ? 'Consultar efecto directo' : 'Sin estimación'}</span>
               </Explain>
@@ -272,8 +272,8 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
         {JUSTICE_FRAMEWORKS[law.id] && <p className="law-summary">{JUSTICE_FRAMEWORKS[law.id]}</p>}
         <section className="law-vote-section" aria-label="Votación parlamentaria">
           <h3>{advisoryVote ? 'Posición consultiva del Parlamento' : showParliament ? 'Estimación de voto en el Parlamento' : 'Trámite legislativo'}</h3>
-          {!showParliament ? <p className="law-empty">{salary ? 'El marco constitucional actual no habilita esta votación.' : 'La Constitución permite la aprobación directa por el Ejecutivo.'}</p>
-            : politics.totalSeats <= 0 ? <p className="law-empty">El Parlamento carece de miembros.</p>
+          {!showParliament ? <p className="law-empty">{salary ? 'La Constitución vigente no contempla una votación para esta actuación.' : 'La Constitución permite la aprobación directa por el Ejecutivo.'}</p>
+            : politics.totalSeats <= 0 ? <p className="law-empty">En este momento no hay parlamentarios que puedan votar la propuesta.</p>
             : <LawVoteForecast politics={politics} vote={outlook?.result} binding={bindingVote} rejectionRisk={rejectionRisk}
               representativeFor={partyId => civic.contacts.find(person => person.postId === `parlamentario-${partyId}`)?.id}
               explanations={outlook?.explanations} onMeet={meet} />}
@@ -281,7 +281,7 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
 
         <section className="law-society" aria-label="Reacciones sociales">
           <h3>Sociedad</h3>
-          <p>Reacción estimada de los colectivos más afectados</p>
+          <p>Cómo podrían reaccionar los colectivos más afectados por la propuesta</p>
           <SocialReactions civic={civic} groups={outlook?.groups} lawId={lawId} onMeet={meet} />
         </section>
       </div>

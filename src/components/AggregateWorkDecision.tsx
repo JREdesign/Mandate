@@ -38,7 +38,7 @@ export function AggregateWorkDecision({ state, id, initialTarget, initialRegionI
   const authorized = canExerciseExecutive(state) && (!regionId || territorialDecisionAvailable(state, regionId, geography));
   const canSave = authorized && !draft.error && (regionId ? !!draft.project : target !== position.target || !!draft.project);
   const places = id === 'prisiones' && justiceProfile(state.playerNationId)?.placesPerPrison;
-  return <TreasuryDialog title={definition.name} subtitle="Construcción agregada" icon={interiorId ? interiorWorkIcons[interiorId] : justiceId ? justiceWorkIcons[justiceId] : ordinaryIcons[transportId]}
+  return <TreasuryDialog title={definition.name} subtitle="Ampliación de instalaciones" icon={interiorId ? interiorWorkIcons[interiorId] : justiceId ? justiceWorkIcons[justiceId] : ordinaryIcons[transportId]}
     closeLabel="Cerrar objetivo de construcción" onClose={close} className="construction-dialog" footer={<>
       <button type="button" className="treasury-action treasury-action-quiet" onClick={close}>Cancelar</button>
       <button type="button" className="treasury-action treasury-primary" disabled={!canSave} onClick={() => {
@@ -47,13 +47,13 @@ export function AggregateWorkDecision({ state, id, initialTarget, initialRegionI
       }}>{draft.project ? 'Aprobar ampliación' : 'Guardar objetivo'}</button>
     </>}>
     <dl className="construction-objective-totals">
-      <ConstructionMetric label="Inventario entregado" explanation="Instalaciones del inicio de la campaña y ampliaciones ya terminadas. La capacidad del servicio depende también de sus recursos de funcionamiento.">
+      <ConstructionMetric label="Inventario entregado" explanation="Total de instalaciones que ya existían al inicio de la campaña y las que se han terminado desde entonces. Su capacidad también depende de los recursos de funcionamiento.">
         {quantity(position.existing)} {definition.unit}
       </ConstructionMetric>
-      <ConstructionMetric label="Obras aprobadas" explanation="Unidades encargadas pendientes de entrega, incluidas las obras suspendidas.">
+      <ConstructionMetric label="Obras aprobadas" explanation="Instalaciones ya encargadas que todavía no se han entregado, incluidas aquellas cuya construcción se ha suspendido.">
         {quantity(position.committed)} {definition.unit}
       </ConstructionMetric>
-      <ConstructionMetric label="Ampliación nueva" explanation="Unidades que faltan para alcanzar el objetivo tras contar el inventario existente y las obras ya encargadas.">
+      <ConstructionMetric label="Ampliación nueva" explanation="Instalaciones adicionales que hay que encargar para lograr el objetivo, descontando las que existen y las que ya se están construyendo.">
         {draft.error ? '—' : quantity(quantityToBuild ?? 0) + ' ' + definition.unit}
       </ConstructionMetric>
     </dl>
@@ -75,18 +75,18 @@ export function AggregateWorkDecision({ state, id, initialTarget, initialRegionI
       <input id={input} type="number" step={1} min={position.existing} max={interiorId || justiceId ? 10_000 : undefined}
         aria-invalid={!!draft.error} value={Number.isFinite(target) ? target : ''} onChange={event => setTarget(event.currentTarget.valueAsNumber)} />
     </div>
-    {regionId && <p className="construction-note">Toda la ampliación se ejecutará en la región elegida. Lo entregado y lo comprometido cuentan también para el inventario y los objetivos nacionales.</p>}
+    {regionId && <p className="construction-note">Todas las instalaciones adicionales se construirán en la región elegida. Las entregadas y las ya encargadas cuentan también para alcanzar el objetivo nacional.</p>}
     {!!places && !!quantityToBuild && <p className="construction-note"><Explain title="Plazas físicas previstas"
-      content={quantity(places) + ' plazas de referencia por centro, disponibles tras la entrega. La operación depende de pagos y conservación.'}>
+      content={quantity(places) + ' plazas físicas previstas por centro una vez terminado. Las plazas que puedan utilizarse dependerán de la financiación y el mantenimiento.'}>
       {quantity(places * quantityToBuild)} plazas físicas nuevas
     </Explain></p>}
     {draft.error && <p className="construction-note" role="status" data-tone="risk">{draft.error}</p>}
     {!authorized && <p className="construction-note" role="status">{regionId
-      ? 'Puedes consultar la estimación. Para aprobar esta obra hacen falta competencias ejecutivas y control de la región.'
-      : 'Puedes consultar la estimación. Solo el Gobierno en ejercicio puede aprobar el objetivo y encargar las obras.'}</p>}
+      ? 'Puede consultar la estimación. Para aprobar la obra necesita ejercer el Gobierno y tener control efectivo de la región.'
+      : 'Puede consultar la estimación, pero solo el Gobierno en ejercicio puede aprobar el objetivo y encargar las obras.'}</p>}
     {draft.project && <ConstructionAssessment state={state} assessment={draft} investmentBasis={
-      money(definition.cost / 1000) + ' por ' + (definition.unit === 'km' ? 'kilómetro' : 'unidad') + ' de referencia, multiplicado por el volumen pendiente de encargar.'
+      money(definition.cost / 1000) + ' por ' + (definition.unit === 'km' ? 'kilómetro' : 'unidad') + ' de referencia, multiplicado por el número de unidades que aún quedan por encargar.'
     } />}
-    {!draft.project && !draft.error && <p className="construction-note">El inventario y las obras en cartera cubren el objetivo.</p>}
+    {!draft.project && !draft.error && <p className="construction-note">Las instalaciones existentes y las obras ya encargadas bastan para alcanzar el objetivo.</p>}
   </TreasuryDialog>;
 }

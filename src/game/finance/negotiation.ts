@@ -5,10 +5,10 @@ import { byDue, openObligation } from './maturities';
 
 export const financeMeetingActions = {
   'solicitar-préstamo': { kind: 'emisión', title: 'Solicitar un préstamo', description: 'Consulta cuánto puede prestar la entidad y a qué tipo de interés.' },
-  'devolver-parte': { kind: 'amortización', title: 'Devolver parte de la deuda', description: 'Adelanta una parte del principal con dinero de las arcas públicas.' },
-  'liquidar-préstamo': { kind: 'liquidación', title: 'Liquidar un préstamo', description: 'Paga todo el principal y los intereses pendientes.' },
+  'devolver-parte': { kind: 'amortización', title: 'Devolver parte de la deuda', description: 'Devuelva por adelantado una parte del préstamo con dinero de las arcas públicas.' },
+  'liquidar-préstamo': { kind: 'liquidación', title: 'Liquidar un préstamo', description: 'Devuelva el importe restante del préstamo y todos los intereses pendientes.' },
   'refinanciar-préstamo': { kind: 'refinanciación', title: 'Refinanciar una deuda', description: 'Compara el préstamo actual con el que ofrece esta entidad.' },
-  'negociar-asistencia': { kind: 'asistencia', title: 'Negociar asistencia financiera', description: 'Consulta las condiciones de apoyo en caso de tensión financiera.' },
+  'negociar-asistencia': { kind: 'asistencia', title: 'Negociar asistencia financiera', description: 'Consulte el apoyo que ofrece la entidad cuando el Estado tiene dificultades financieras.' },
 } as const satisfies Record<string, { kind: Operation; title: string; description: string }>;
 
 export type FinanceMeetingAction = keyof typeof financeMeetingActions;

@@ -44,24 +44,24 @@ export function quoteDebt(s: GameState, q: Request, representativeId?: string) {
     rate, term, maturity, limit, interest, delta, debtDelta, cost: amount * rate * term / 1200,
     cashAfter: cash + delta, debtAfter: f.current.debt + debtDelta, before: debt, terms: offer, grantCap, restriction: '', error: '',
   };
-  if (!canTakeDirectExecutiveDecision(s)) result.error = 'Esta actuación requiere competencias ejecutivas.';
+  if (!canTakeDirectExecutiveDecision(s)) result.error = 'Esta operación está reservada a las autoridades que pueden tomar decisiones ejecutivas, conforme a la Constitución.';
   else if (representativeId && representative(s, creditor)?.id !== representativeId) result.error = 'La persona ya no representa a esta entidad.';
   else if (q.grant && (!grant || f.distress < 3 || !f.current.arrears))
-    result.error = 'El Fondo ofrece ayuda sin devolución para atrasos a partir de tres cierres con impagos.';
+    result.error = 'El Fondo ofrece ayuda sin devolución cuando quedan gastos e intereses atrasados y ya se han producido al menos tres cierres mensuales consecutivos con impagos.';
   else if ((pay || refi) && !debt) result.error = 'Elige un préstamo pendiente.';
   else if ((pay && debt?.creditor !== creditor) || (!pay && aid !== isAid(creditor)))
-    result.error = 'Esta entidad carece de competencia para la operación elegida.';
+    result.error = 'Esta entidad no puede ofrecer la operación que ha elegido.';
   else if (aid && !f.distress && f.confidence >= 45 && cash > offer.gdp * .01)
-    result.error = 'La asistencia requiere tensión de liquidez, impagos o confianza inferior a 45.';
+    result.error = 'Puede solicitar asistencia si el país tiene dificultades de pago, las arcas no disponen de más del 1 % del PIB o la confianza de los prestamistas está por debajo de 45 sobre 100.';
   else if (aid && f.lastAssistance && addMonths(f.lastAssistance, 12) > s.currentDate)
     result.error = 'Ya se ha concedido asistencia en los últimos doce meses.';
   else if (aid && f.confidence < 8 && creditor === 'bilateral') result.error = 'El Tesoro francés ha retirado su oferta.';
   result.restriction = result.error;
   if (result.restriction) return result;
 
-  if (full && amount !== debtPrincipal) result.error = 'El principal pendiente ha cambiado. Revisa el importe de liquidación.';
-  else if (full && amount + interest > cash) result.error = 'Las arcas no cubren el principal y los intereses pendientes.';
-  else if (!full && limit === 0) result.error = pay ? 'Las arcas no tienen saldo disponible para este pago.' : 'La entidad no dispone de margen para ofrecer financiación.';
+  if (full && amount !== debtPrincipal) result.error = 'El importe que queda por devolver ha cambiado. Revise las cifras antes de liquidar el préstamo.';
+  else if (full && amount + interest > cash) result.error = 'No hay fondos suficientes para pagar el principal y los intereses pendientes.';
+  else if (!full && limit === 0) result.error = pay ? 'No hay fondos disponibles para realizar este pago.' : 'La entidad no dispone de margen para ofrecer financiación.';
   else if (!Number.isFinite(amount) || (!full && amount <= 0)) result.error = 'Introduce un importe mayor que cero.';
   else if (!full && amount > limit) result.error = 'El importe supera el límite disponible.';
   return result;

@@ -23,7 +23,7 @@ import { activeEmergency, declareEmergency, emergencyStartUnavailable, endEmerge
 import { interiorInventoryPosition, interiorUpkeep } from './inventory';
 import { EMERGENCY_EXTENSION } from './laws';
 import { interiorCut } from './model';
-import { setInteriorBudget } from './portfolio';
+import { interiorAdvice, setInteriorBudget } from './portfolio';
 import { CRIME_CATEGORIES, INTERIOR_AREAS, substanceIds } from './profile';
 import { estimatedRate, interiorObservation, interiorRegions, recordedRate, serviceStaff, substanceOutcomes } from './security';
 
@@ -286,4 +286,37 @@ test('las víctimas de emergencias se incorporan una sola vez al cierre territor
   assert.deepEqual(fast.interior, slow.interior);
   assert.equal(slow.interior!.monthly.length, 1);
   assert.equal(advanceCivicDay(slow, []).state.interior!.monthly.length, 1);
+});
+
+test('la valoración de cobertura distingue la policía, las emergencias y los dos problemas simultáneos', () => {
+  const base = initial();
+  const id = 'ES-ANDALUCIA';
+  const region = base.territorialEconomy!.regions[id].name;
+  const regional = interiorRegions(base)[id];
+  assert.ok(regional);
+  const check = (coverage: number, emergency: number) => {
+    const state = { ...base, interior: { ...base.interior!, regions: { [id]: { ...regional, coverage, emergency } } } };
+    const before = serializeCampaign(state);
+    const advice = interiorAdvice(state).filter(item => item.id === 'coverage');
+    assert.equal(serializeCampaign(state), before);
+    return advice;
+  };
+  const scenarios = [
+    { coverage: 41, emergency: 80, title: 'Cobertura policial insuficiente', first: '41 sobre 100', second: null },
+    { coverage: 80, emergency: 42, title: 'Respuesta insuficiente ante emergencias', first: '42 sobre 100', second: null },
+    { coverage: 41, emergency: 42, title: 'Cobertura policial y emergencias insuficientes', first: '41 sobre 100', second: '42 sobre 100' },
+  ] as const;
+  for (const scenario of scenarios) {
+    const advice = check(scenario.coverage, scenario.emergency);
+    assert.equal(advice.length, 1);
+    const [item] = advice;
+    assert.equal(item.title, scenario.title);
+    assert.ok(item.finding.includes(region));
+    assert.ok(item.finding.includes(scenario.first));
+    if (scenario.second) assert.ok(item.finding.includes(scenario.second));
+    else assert.ok(!item.finding.includes('80 sobre 100'));
+    assert.equal(item.tone, 'risk');
+    assert.deepEqual(item.action.target, { tab: 'construccion' });
+  }
+  assert.equal(check(60, 60).length, 0);
 });

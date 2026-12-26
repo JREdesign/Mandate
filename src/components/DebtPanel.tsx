@@ -42,26 +42,26 @@ function FinancingSummary({ state }: { state: GameState }) {
   const matchingAssessment = creditAssessment?.value === confidence ? creditAssessment : undefined;
   return <ul className="treasury-indicators financing-indicators" data-arrears={late > 0} aria-label="Situación de la deuda pública">
     <FinanceIndicator icon={Landmark} label="Deuda pendiente" value={quantity(current.debt * 1000)} unit="M USD" detail={<span className="tooltip-copy">
-      {exactUsd(current.debt)} al {debtDate(state.currentDate)}. Suma del principal de todas las obligaciones. Los intereses se registran aparte.
+      {exactUsd(current.debt)} al {debtDate(state.currentDate)}. Dinero que el Estado aún debe devolver por todos sus préstamos. Los intereses se contabilizan aparte.
     </span>} />
     <FinanceIndicator icon={BadgePercent} label="Interés medio" value={average === undefined ? '—' : annualRate(average)} detail={<span className="tooltip-copy">
-      {average === undefined ? 'Sin principal pendiente con el que calcular el tipo medio.'
-        : `Media de los tipos anuales ponderada por el principal pendiente de cada préstamo. Al saldo actual le corresponden ${exactUsd(interestDue(debts))} de intereses al mes.`}
+      {average === undefined ? 'No hay préstamos pendientes de devolución que permitan calcular el interés medio.'
+        : `Media de los tipos anuales, dando más peso a los préstamos por los que aún se debe más dinero. Actualmente se generarían ${exactUsd(interestDue(debts))} de intereses cada mes.`}
     </span>} />
     <FinanceIndicator icon={ShieldCheck} label="Confianza de los prestamistas" value={`${quantity(confidence, 2)} / 100`}
       detail={matchingAssessment ? <>
-        <span className="tooltip-copy">Evaluación de {fiscalMonthLabel(matchingAssessment.date).toLowerCase()}. Objetivo de {quantity(matchingAssessment.target, 2)} sobre 100.</span>
+        <span className="tooltip-copy">Valoración de {fiscalMonthLabel(matchingAssessment.date).toLowerCase()}. Las condiciones actuales del país apuntaban a una confianza de {quantity(matchingAssessment.target, 2)} sobre 100.</span>
         <span className="treasury-tooltip-row">Base <b>{matchingAssessment.base}</b></span>
         {matchingAssessment.factors.filter(factor => factor.value !== 0).map(factor => <span className="treasury-tooltip-row" key={factor.label}>
           {factor.label}<b>{signedNumber(factor.value)}</b>
         </span>)}
-        <span className="tooltip-copy">Pondera la confianza anterior ({quantity(matchingAssessment.previous, 2)}) al {quantity((1 - matchingAssessment.targetWeight) * 100, 0)} % y el objetivo al {quantity(matchingAssessment.targetWeight * 100, 0)} %.</span>
-      </> : <span className="tooltip-copy">{monthly.length ? 'Nivel registrado en la partida.' : 'Confianza de apertura del escenario.'} Al cierre se ajusta según crecimiento, estabilidad, endeudamiento, ingresos, intereses, saldo e impagos.</span>} />
+        <span className="tooltip-copy">La confianza se ajusta gradualmente: el cálculo conserva un {quantity((1 - matchingAssessment.targetWeight) * 100, 0)} % de su valor anterior ({quantity(matchingAssessment.previous, 2)}) y un {quantity(matchingAssessment.targetWeight * 100, 0)} % de la nueva valoración.</span>
+      </> : <span className="tooltip-copy">{monthly.length ? 'Última valoración disponible.' : 'Confianza al comienzo de la campaña.'} Cada mes se ajusta según el crecimiento económico, la estabilidad, la deuda, las cuentas públicas y los impagos.</span>} />
     <FinanceIndicator icon={CalendarDays} label="Próximo pago de deuda" value={next ? quantity(next.total * 1000) : '—'} unit={next && 'M USD'} note={next && debtDate(next.date)}
       detail={<span className="tooltip-copy">{next ? `${debtDate(next.date)}. ${exactUsd(next.principal)} de principal que vence y ${exactUsd(next.interest)} de intereses al saldo actual. Los atrasos anteriores se consultan aparte.`
-        : 'No hay un pago ordinario programado para el próximo cierre.'}</span>} />
+        : 'No hay un pago ordinario previsto para el próximo final de mes.'}</span>} />
     {late > 0 && <FinanceIndicator icon={TriangleAlert} label="Pagos atrasados" value={quantity(late * 1000)} unit="M USD" tone="problem" detail={<>
-      <span className="tooltip-copy">Importes exigibles al {debtDate(state.currentDate)}.</span>
+      <span className="tooltip-copy">Pagos cuyo plazo ya ha vencido al {debtDate(state.currentDate)}.</span>
       <span className="treasury-tooltip-row">Gastos e intereses impagados <b>{exactUsd(current.arrears)}</b></span>
       <span className="treasury-tooltip-row">Principal vencido <b>{exactUsd(current.overdue)}</b></span>
     </>} />}
@@ -85,7 +85,7 @@ function CreditorCard({ state, creditor, id, meet, schedule, onLoans }: {
       <div>
         <h4>{name}</h4>
         {actor ? <><strong className="creditor-name">{actor.name}</strong>
-          <p>{role}</p></> : <p>Representación vacante</p>}
+          <p>{role}</p></> : <p>Sin representante designado</p>}
       </div>
       <div className="creditor-figures">
         <div><small>Deuda pendiente</small><Explain title="Deuda con esta entidad" content={<span className="tooltip-copy">
@@ -123,7 +123,7 @@ export function DebtPanel({ state, update, meet, schedule, anchor, initialDialog
             <CalendarDays size={16} aria-hidden="true" />Calendario de pagos
           </button>
           <Explain title="Financiación automática" focusable={false} content={<span className="tooltip-copy">
-            {finance.automatic ? `Activa · límite de ${quantity(finance.limit, 2)} % del PIB al mes.` : 'Desactivada.'} Consulta o ajusta el crédito de liquidez del Tesoro.
+            {finance.automatic ? `Activa · límite de ${quantity(finance.limit, 2)} % del PIB al mes.` : 'Desactivada.'} Consulte o ajuste la financiación automática del Tesoro para afrontar pagos.
           </span>}><button type="button" className="treasury-action" aria-label="Configurar financiación automática" aria-haspopup="dialog"
             onClick={() => setDialog({ kind: 'configuration' })}><Settings2 size={17} aria-hidden="true" /></button></Explain>
         </div>

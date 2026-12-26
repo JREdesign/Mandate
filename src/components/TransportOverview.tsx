@@ -18,15 +18,15 @@ export function TransportIndicators({ overview }: { overview: Overview }) {
   const fixed = sum(Object.values(plan.fixed));
   const metrics = [
     { Icon: Wallet, label: 'Gasto propio', value: transportMoney(hasExpenses ? current.expense : sum(Object.values(plannedRows)) * 12),
-      scope: hasExpenses ? 'Ejercicio en curso' : 'Asignación anual de apertura', origin: hasExpenses
-        ? 'Gasto devengado de Transporte, incluidas las obras públicas, en el libro de Hacienda.'
-        : `Estimación a actividad actual. Incluye ${transportMoney(fixed * 12)} anuales de gasto protegido y fijo.` },
+      scope: hasExpenses ? 'Ejercicio en curso' : 'Previsión anual inicial', origin: hasExpenses
+        ? 'Gasto de Transporte registrado en las cuentas de Hacienda, incluidas las obras públicas.'
+        : `Estimación con la actividad actual. Incluye ${transportMoney(fixed * 12)} al año de gastos fijos y protegidos por ley.` },
     { Icon: Coins, label: 'Ingresos públicos', value: transportMoney(current.months > 0 ? current.income : sum(Object.values(currentReceipts)) * 12),
-      scope: current.months > 0 ? 'Ejercicio en curso' : 'Estimación anual de apertura', origin: 'Peajes públicos y tributos sobre matriculación y circulación asignados a Transporte.' },
+      scope: current.months > 0 ? 'Ejercicio en curso' : 'Estimación anual de apertura', origin: 'Ingresos que se atribuyen a Transporte por los peajes públicos y los impuestos de matriculación y circulación.' },
     { Icon: HardHat, label: 'Obras públicas', value: transportMoney(current.lines.Obras ?? 0), scope: 'Inversión ejecutada en el ejercicio',
-      origin: `Pagos de obra asociados a Transporte en el libro. Compromisos pendientes por ${transportMoney(overview.committed)}.` },
-    { Icon: Gauge, label: 'Servicio efectivo', value: quantity(services.quality * 100, 1) + ' %', scope: 'Respecto a la apertura',
-      origin: `Índice ponderado de las áreas. Seguridad vial ${quantity(services.safety * 100, 1)} % y cobertura ${quantity(services.access * 100, 1)} % de referencia. Se actualiza tras pagar y ejecutar el servicio mensual.` },
+      origin: `Pagos realizados en las obras de Transporte y registrados en Hacienda. Quedan compromisos pendientes por ${transportMoney(overview.committed)}.` },
+    { Icon: Gauge, label: 'Calidad del servicio', value: quantity(services.quality * 100, 1) + ' %', scope: 'Respecto al inicio de la campaña',
+      origin: `Resume la capacidad de las distintas áreas del transporte. La seguridad vial está al ${quantity(services.safety * 100, 1)} % y la cobertura al ${quantity(services.access * 100, 1)} % de sus valores iniciales. Se actualiza cada mes, una vez que se pagan y prestan los servicios.` },
   ];
   return <ul className="treasury-indicators" aria-label="Situación de Transporte">
     {metrics.map(({ label, Icon, value, scope, origin }) => <li key={label}>
@@ -49,12 +49,12 @@ export function TransportOverview({ overview, date, onAdvice, onAction, onLaw }:
   const income = plan ? Object.fromEntries(Object.entries(overview.currentReceipts).map(([id, value]) => [id, value * 12])) : period.sources;
   const rows = (items: Record<string, number>, labels: (id: string) => string) =>
     Object.entries(items).map(([id, amount]) => ({ id, label: labels(id), amount })).sort((a, b) => b.amount - a.amount);
-  const scope = plan ? { label: 'Apertura · estimación anual', origin: 'Plan y bases tributarias de Transporte a precios y actividad actuales.', inherited: false }
+  const scope = plan ? { label: 'Previsión anual al inicio', origin: 'Estimación según la actividad, los precios, el presupuesto y los impuestos de Transporte actuales.', inherited: false }
     : period === overview.current ? fiscalScope(period, 'current', date) : fiscalScope(period, 'year');
   const f = overview.forecast;
   return <>
     {overview.attention.length > 0 && <section className="transport-section">
-      <div className="treasury-section-head"><h3>Asuntos que requieren tu atención</h3>
+      <div className="treasury-section-head"><h3>Asuntos que requieren su atención</h3>
         <button type="button" className="treasury-link" onClick={onAdvice}>Consultar al ministerio</button></div>
       <ul className="transport-advice">
         {overview.attention.map(item => <li key={item.id} data-tone={item.tone}><AdviceIcon item={item} />
@@ -81,10 +81,10 @@ export function TransportOverview({ overview, date, onAdvice, onAction, onLaw }:
     <section className="transport-section">
       <h3>Informe financiero ministerial</h3>
       <dl className="budget-costs">
-        <div><dt>Comprometido en obras</dt><dd><Explain title="Compromisos de obra" content={<span className="tooltip-copy">Presupuesto menos avance ya desembolsado para las obras abiertas de Transporte.</span>}>{transportMoney(overview.committed)}</Explain></dd></div>
-        <div><dt>Ingresos al cierre</dt><dd>{f ? <Explain title="Previsión de ingresos" content={<span className="tooltip-copy">Registro del año más {overview.upcoming} mensualidades con los tipos y bases vigentes.</span>}>{transportMoney(f.income)}</Explain> : '—'}</dd></div>
-        <div><dt>Gasto al cierre</dt><dd>{f ? <Explain title="Previsión de gasto" content={<span className="tooltip-copy">Devengado del año más los servicios ejecutables y las obligaciones de los meses restantes. Refuerzos adicionales: hasta {transportMoney(f.territorialExtra)} según vigencia y capacidad actual, sujetos a caja.
-          {f.workRate === undefined ? ' El ritmo futuro de obras se incorpora tras tres cierres.' : ` El ritmo de obra de los últimos tres cierres es de ${transportMoney(f.workRate)} al mes, limitado por el compromiso pendiente.`}
+        <div><dt>Comprometido en obras</dt><dd><Explain title="Compromisos de obra" content={<span className="tooltip-copy">Dinero que falta por desembolsar del presupuesto de las obras de Transporte que todavía están abiertas.</span>}>{transportMoney(overview.committed)}</Explain></dd></div>
+        <div><dt>Ingresos previstos al acabar el año</dt><dd>{f ? <Explain title="Previsión de ingresos" content={<span className="tooltip-copy">Se suma lo recaudado este año a lo que se espera ingresar en los {overview.upcoming} meses restantes, según los impuestos y la actividad actuales.</span>}>{transportMoney(f.income)}</Explain> : '—'}</dd></div>
+        <div><dt>Gasto previsto al acabar el año</dt><dd>{f ? <Explain title="Previsión de gasto" content={<span className="tooltip-copy">Se suma el gasto registrado este año al coste previsto de los servicios y las obligaciones en los meses restantes. También podrían pagarse hasta {transportMoney(f.territorialExtra)} en refuerzos territoriales mientras sigan vigentes y haya fondos.
+          {f.workRate === undefined ? ' Para estimar el gasto restante en obras hacen falta tres meses completos.' : ` En los últimos tres meses se han destinado ${transportMoney(f.workRate)} al mes a obras. La previsión no supera lo que queda comprometido.`}
         </span>}>{transportMoney(f.expense)}</Explain> : '—'}</dd></div>
       </dl>
       <div className="treasury-actions">{Object.keys(overview.incomeLabels).map(id => <Explain key={id} title={incomeName(id)} focusable={false}

@@ -15,7 +15,7 @@ export function TreasuryForecast({ forecast }: { forecast: Forecast }) {
   const ceiling = Math.max(income.total ?? 0, income.recorded, expense.total);
   const width = (value: number) => ceiling > 0 ? `${value * 100 / ceiling}%` : '0%';
   const result = balance === undefined ? 'Resultado pendiente' : balance < 0 ? 'Déficit previsto' : balance > 0 ? 'Superávit previsto' : 'Equilibrio previsto';
-  const reason = balance === undefined ? 'El primer cierre permitirá estimar los ingresos.'
+  const reason = balance === undefined ? 'Cuando se contabilice el primer mes podremos estimar los ingresos.'
     : balance < 0 ? 'El gasto podría superar los ingresos al cerrar el año.'
       : balance > 0 ? 'Los ingresos podrían cubrir el gasto y dejar un excedente.' : 'Con los datos actuales, ingresos y gastos se igualarían.';
 
@@ -28,13 +28,13 @@ export function TreasuryForecast({ forecast }: { forecast: Forecast }) {
           className="treasury-forecast-item" data-series={id}>
           <Explain title={`${label} · ${year}`} content={<>
             <span className="treasury-tooltip-row">Registrado hasta hoy <b>{exactUsd(values.recorded)}</b></span>
-            {values.estimated === undefined ? <span className="tooltip-copy">Falta el primer cierre de campaña para estimar la recaudación. Las referencias heredadas quedan fuera de la previsión.</span> : <>
+            {values.estimated === undefined ? <span className="tooltip-copy">Aún no se ha contabilizado el primer mes de la campaña. Para esta previsión no se utilizan las estimaciones anteriores a su comienzo.</span> : <>
               <span className="treasury-tooltip-row">+ Estimado · {remainingMonths} {remainingMonths === 1 ? 'mes sin cierre' : 'meses sin cierre'} <b>{exactUsd(values.estimated)}</b></span>
               <span className="treasury-tooltip-row">Total previsto <b>{exactUsd(values.total!)}</b></span>
               <span className="tooltip-copy">{id === 'income'
-                ? `La media de ${incomeSampleMonths} ${incomeSampleMonths === 1 ? 'cierre reciente' : 'cierres recientes'} aporta ${exactUsd(values.monthly!)} por mes sin cierre.`
-                : `El plan vigente y los refuerzos territoriales adicionales estiman ${exactUsd(values.monthly!)} de media por mes sin cierre. Incluye los intereses al ritmo actual y hasta ${exactUsd(expense.territorialExtra)} de refuerzos según vigencia y capacidad actual, sujetos a caja. Los demás gastos extraordinarios se incorporan al registrarse.`}</span>
-              <span className="tooltip-copy">El mes abierto cuenta entre los meses pendientes. Lo que ya se ha registrado en él forma parte del primer importe.</span>
+                ? `Según la media de ${incomeSampleMonths} ${incomeSampleMonths === 1 ? 'mes reciente contabilizado' : 'meses recientes contabilizados'}, se estiman ${exactUsd(values.monthly!)} por cada mes pendiente de contabilizar.`
+                : `Con las partidas vigentes y los refuerzos territoriales, estimamos un gasto medio de ${exactUsd(values.monthly!)} por cada mes que falta por contabilizar. Incluye los intereses al ritmo actual y hasta ${exactUsd(expense.territorialExtra)} para refuerzos que seguirían vigentes y podrían realizarse, siempre que haya fondos. Otros gastos extraordinarios se sumarán cuando se contabilicen.`}</span>
+              <span className="tooltip-copy">El mes en curso aún está pendiente de contabilizar por completo. Las cifras ya registradas este mes están incluidas en el primer importe.</span>
             </>}
           </>}>
             <span className="treasury-forecast-magnitude">
@@ -57,7 +57,7 @@ export function TreasuryForecast({ forecast }: { forecast: Forecast }) {
             <span className="treasury-tooltip-row">− Gastos previstos <b>{exactUsd(expense.total)}</b></span>
             <span className="treasury-tooltip-row">Saldo previsto <b>{exactUsd(balance)}</b></span>
           </>}
-          <span className="tooltip-copy">{balance === undefined ? reason : 'La previsión cambiará con los nuevos cierres y las decisiones del Gobierno.'}</span>
+          <span className="tooltip-copy">{balance === undefined ? reason : 'La previsión se actualizará conforme se conozcan las cuentas de los próximos meses y el Gobierno tome nuevas decisiones.'}</span>
         </>}>
           <span className="treasury-forecast-result-figure"><Scale size={23} aria-hidden="true" />
             <span>{result}</span><b>{balance === undefined ? '—' : usd(Math.abs(balance))}</b>
@@ -75,21 +75,21 @@ export function TreasuryAccountDetails({ period, scope, today, control }: {
   const cut = period && fiscalScope(period, scope, today);
   const recorded = period && !isInheritedFinance(period) ? period : undefined;
   const items = [
-    ['Ingresos registrados', period?.income, 'Ingresos reconocidos en el periodo. La deuda emitida se registra como financiación.'],
-    ['Gastos registrados', period?.expense, 'Gasto reconocido, incluidos los intereses devengados. La devolución de principal se registra aparte.'],
+    ['Ingresos registrados', period?.income, 'Ingresos contabilizados en el periodo. Los préstamos que recibe el Estado son financiación, no ingresos presupuestarios.'],
+    ['Gastos registrados', period?.expense, 'Gasto contabilizado, incluidos los intereses generados aunque aún no estén pagados. La devolución del importe de los préstamos se contabiliza aparte.'],
     ['Saldo presupuestario', period?.balance, 'Ingresos menos gastos del mismo periodo. Un déficit puede coexistir con dinero disponible en caja.'],
     ...(recorded ? [
-      ['Compromisos pendientes', total(recorded.commitments), 'Coste pendiente de obras públicas y programas de intervención vigentes en este corte.'],
-      ['Gastos e intereses atrasados', recorded.arrears, 'Gastos e intereses reconocidos que quedan por pagar al final del periodo.'],
+      ['Compromisos pendientes', total(recorded.commitments), 'Dinero pendiente de desembolsar por las obras públicas y programas de intervención que estaban en marcha en esa fecha.'],
+      ['Gastos e intereses atrasados', recorded.arrears, 'Gastos e intereses ya contabilizados que seguían pendientes de pago al final del periodo.'],
       ['Principal vencido', recorded.overdue, 'Parte de la deuda que ya debió devolverse y sigue pendiente.'],
-      ['Financiación recibida', recorded.issued, 'Principal de la nueva deuda emitida en el periodo. Aumenta la caja y la deuda pendiente.'],
+      ['Financiación recibida', recorded.issued, 'Dinero recibido mediante nuevos préstamos durante el periodo. Aumenta tanto los fondos disponibles como la deuda por devolver.'],
       ['Principal devuelto', recorded.repaid, 'Pagos que redujeron la deuda pendiente durante el periodo.'],
       ['Intereses pagados', recorded.interestPaid, 'Intereses abonados con cargo a la caja durante el periodo.'],
     ] as const : []),
-    ['Intereses generados', period?.interest, 'Intereses reconocidos como gasto durante el periodo.'],
+    ['Intereses generados', period?.interest, 'Intereses que se han contabilizado como gasto, estén abonados o no.'],
     ...(period && scope !== 'current' ? [
       ['Tesorería al cierre', period.cash, 'Caja que quedó disponible al final del periodo.'],
-      ['Deuda al cierre', period.debt, 'Principal pendiente del Tesoro al final del periodo.'],
+      ['Deuda al cierre', period.debt, 'Dinero de los préstamos que quedaba por devolver al final del periodo, sin contar intereses.'],
     ] as const : []),
   ] as const;
   return <section className="treasury-account-details">
@@ -100,6 +100,6 @@ export function TreasuryAccountDetails({ period, scope, today, control }: {
         <span className="tooltip-copy">{amount === undefined ? 'No se conserva esta cifra.' : exactUsd(amount)} · {cut.label}.</span>
         <span className="tooltip-copy">{description} {cut.origin}</span>
       </>}>{amount === undefined ? '—' : usd(amount)}</Explain></dd>
-    </div>)}</dl> : <p className="treasury-quiet">Todavía no hay cierres en este periodo.</p>}
+    </div>)}</dl> : <p className="treasury-quiet">Todavía no hay cuentas cerradas para este periodo.</p>}
   </section>;
 }

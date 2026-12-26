@@ -29,15 +29,15 @@ function LoanCard({ debt, state, onPayments, onCalendar }: {
       <span className="debt-loan-status" data-tone={debt.status === 'vencida' ? 'problem' : debt.status === 'liquidada' ? 'opportunity' : undefined}>{status}</span>
     </header>
     <dl className="debt-loan-values">
-      <DebtMoney label="Importe inicial" amount={debt.initial} description={`Principal al formalizar el préstamo el ${debtDate(debt.start)}.`} />
-      <DebtMoney label="Pendiente de devolver" amount={debt.principal} description={`Principal vigente. Se han devuelto ${exactUsd(repaid)} a esta entidad.`} />
-      <DebtValue label="Tipo de interés" detail="Tipo anual fijo del contrato. En cada cierre se aplica una doceava parte al principal pendiente.">{annualRate(debt.rate)}</DebtValue>
-      <DebtValue label="Próximo pago" detail={next ? `Cierre mensual a condiciones actuales. Intereses del mes de ${exactUsd(next.interest)} y principal programado de ${exactUsd(next.principal)}. Los atrasos siguen exigibles.`
-        : debt.unpaid > 0 ? 'Quedan intereses atrasados exigibles.' : 'La obligación no tiene pagos ordinarios pendientes.'}>
+      <DebtMoney label="Importe inicial" amount={debt.initial} description={`Importe original del préstamo, formalizado el ${debtDate(debt.start)}.`} />
+      <DebtMoney label="Pendiente de devolver" amount={debt.principal} description={`Importe aún por devolver, sin contar intereses. Ya se han devuelto ${exactUsd(repaid)} a esta entidad.`} />
+      <DebtValue label="Tipo de interés" detail="Interés anual fijo acordado en el contrato. Cada mes se aplica una doceava parte de ese tipo al importe pendiente de devolución.">{annualRate(debt.rate)}</DebtValue>
+      <DebtValue label="Próximo pago" detail={next ? `Según las condiciones actuales, habrá que abonar ${exactUsd(next.interest)} de intereses y devolver ${exactUsd(next.principal)} al final de mes. Los pagos atrasados siguen pendientes.`
+        : debt.unpaid > 0 ? 'Todavía quedan intereses atrasados por pagar.' : 'Este préstamo no tiene más pagos ordinarios pendientes.'}>
         {next ? debtDate(next.date) : debt.unpaid > 0 ? 'Atrasado' : '—'}
       </DebtValue>
-      <DebtValue label="Fin del contrato" detail={maturity && maturity !== debt.due ? `El primer vencimiento de principal pendiente corresponde al ${debtDate(maturity)}.`
-        : 'Fecha del último vencimiento de principal establecida en el contrato.'}>{debtDate(debt.due)}</DebtValue>
+      <DebtValue label="Fin del contrato" detail={maturity && maturity !== debt.due ? `La primera devolución pendiente vence el ${debtDate(maturity)}.`
+        : 'Fecha en que vence la última devolución prevista por el contrato.'}>{debtDate(debt.due)}</DebtValue>
       {debt.unpaid > 0 && <DebtMoney label="Intereses pendientes" amount={debt.unpaid} description="Intereses de cierres anteriores que siguen pendientes de pago." />}
     </dl>
     <div className="debt-repaid"><Explain title="Principal devuelto" content={<span className="tooltip-copy">{exactUsd(repaid)} devueltos de los {exactUsd(debt.initial)} iniciales.</span>}>
@@ -99,7 +99,7 @@ export function DebtCalendarWindow({ state, debts, subtitle, onClose }: { state:
   const nextPageStart = addMonths(state.currentDate.slice(0, 7) + '-01', (page + 1) * 12 + 1);
   const hasNext = debts.some(debt => debt.principal > 0 && debt.due >= nextPageStart);
   return <TreasuryDialog title="Calendario de pagos" icon={CalendarDays} closeLabel="Cerrar calendario de deuda" onClose={onClose} subtitle={subtitle}>
-    <p className="treasury-quiet">Cuotas e intereses previstos al cierre de cada mes a las condiciones actuales.</p>
+    <p className="treasury-quiet">Cuotas e intereses que el Estado deberá pagar al final de cada mes si se mantienen las condiciones actuales.</p>
     {payments.length ? <ul className="debt-payment-list">{payments.map(payment => <li key={payment.date}>
       <time dateTime={payment.date}>{debtDate(payment.date)}</time>
       <Explain title="Pago previsto" content={<>
@@ -120,12 +120,12 @@ function DebtPaymentHistory({ debt, onClose }: { debt: Debt; onClose: () => void
   return <TreasuryDialog title="Historial de pagos" subtitle={`${debtTitle(debt)} · ${debtDate(debt.start)}`} icon={History}
     closeLabel="Cerrar historial de pagos" onClose={onClose}>
     <dl className="debt-payment-totals">
-      <DebtMoney label="Principal devuelto" amount={debt.initial - debt.principal} description="Diferencia entre el principal inicial y el saldo vigente del contrato." />
-      <DebtMoney label="Intereses pagados" amount={debt.paidInterest} description="Importe acumulado desde el alta del contrato según el libro." />
+      <DebtMoney label="Principal devuelto" amount={debt.initial - debt.principal} description="Parte del importe original del préstamo que el Estado ya ha devuelto." />
+      <DebtMoney label="Intereses pagados" amount={debt.paidInterest} description="Intereses abonados desde que se formalizó el préstamo." />
     </dl>
     {debt.history.length ? <ul className="debt-payment-list">{debt.history.slice().reverse().map((payment, index) => <li key={`${payment.date}-${index}`}>
       <time dateTime={payment.date}>{debtDate(payment.date)}</time>
-      <Explain title="Pago registrado" content={<span className="tooltip-copy">{exactUsd(payment.principal + payment.interest)} abonados en esa fecha. El libro separa principal e intereses.</span>}>
+      <Explain title="Pago registrado" content={<span className="tooltip-copy">{exactUsd(payment.principal + payment.interest)} abonados en esa fecha. Las cuentas distinguen lo pagado en intereses de lo devuelto del préstamo.</span>}>
         <strong>{usd(payment.principal + payment.interest)}</strong>
       </Explain>
       <span>Principal {usd(payment.principal)}</span><span>Intereses {usd(payment.interest)}</span>
@@ -146,12 +146,12 @@ export function AutomaticCreditWindow({ state, update, onClose }: { state: GameS
       <button type="button" className="treasury-action treasury-primary" disabled={!update || !allowed || !valid || !changed}
         onClick={() => update?.(current => configureCredit(current, automatic, cap))}>Guardar ajuste</button></>}>
     <div className="debt-auto-options">
-      <p>Al cerrar el mes, el Tesoro puede emitir deuda para cubrir pagos y mantener una reserva de caja. Cada emisión depende del margen de crédito del país.</p>
+      <p>Al final de cada mes, el Tesoro puede pedir préstamos automáticamente para afrontar pagos y mantener una reserva de dinero. El importe dependerá de cuánto crédito puedan ofrecer al país.</p>
       <label className="debt-switch"><input type="checkbox" checked={automatic} onChange={event => setAutomatic(event.target.checked)} disabled={!allowed} />Permitir emisiones automáticas</label>
       <label className="debt-amount">Límite mensual <input type="number" min={0} max={5} step="any" value={limit}
         disabled={!allowed || !automatic} onChange={event => setLimit(event.target.value)} /> % del PIB</label>
-      <p className="treasury-quiet" role="status">Vigente · {finance.automatic ? `${quantity(finance.limit, 2)} % del PIB al mes` : 'Desactivada'}.{!allowed && ' El ajuste requiere competencias ejecutivas.'}</p>
-      <p className="treasury-quiet">El pago ordinario de las cuotas e intereses sigue realizándose al cierre cuando hay fondos.</p>
+      <p className="treasury-quiet" role="status">Vigente · {finance.automatic ? `${quantity(finance.limit, 2)} % del PIB al mes` : 'Desactivada'}.{!allowed && ' La Constitución reserva este ajuste a las autoridades que pueden tomar decisiones ejecutivas.'}</p>
+      <p className="treasury-quiet">Las cuotas y los intereses se seguirán pagando al final de mes siempre que haya fondos.</p>
     </div>
   </TreasuryDialog>;
 }

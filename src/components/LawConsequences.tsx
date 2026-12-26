@@ -30,7 +30,7 @@ export function LawConsequences({ items, title = 'Consecuencias si se aprueba' }
           </div>
           <p>{detail}</p>
         </li>;
-      }) : <li className="law-empty law-consequences-empty">{items ? 'Sin efectos relevantes en la previsión.' : 'Sin previsión'}</li>}
+      }) : <li className="law-empty law-consequences-empty">{items ? 'La previsión no señala efectos relevantes.' : 'Todavía no hay una previsión disponible.'}</li>}
     </ul>
   </section>;
 }

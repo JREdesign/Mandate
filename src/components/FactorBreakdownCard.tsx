@@ -33,7 +33,7 @@ export function FactorBreakdownCard({
                 key={seg.id}
                 className="factor-breakdown-seg"
                 style={{ width: `${seg.share}%`, backgroundColor: seg.color }}
-                title={`${seg.label}: ${seg.share} % (peso del cálculo)`}
+                title={`${seg.label}: ${seg.share} % de influencia en este cálculo`}
               />
             ))}
           </div>

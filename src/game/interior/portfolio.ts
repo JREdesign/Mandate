@@ -3,7 +3,7 @@ import { commitments, ministryPlans, territorialExtraForecast } from '../finance
 import { financeNews } from '../finance/news';
 import type { Period } from '../finance/types';
 import { type MinisterAdvice } from '../finance/treasuryAdvice';
-import { INTERIOR_CONCEPTS, formatSpanishInteger } from '../concepts';
+import { INTERIOR_CONCEPTS, formatSpanishDateLong, formatSpanishInteger, formatSpanishNumber } from '../concepts';
 import { ministryManagement } from '../policyExecution';
 import { clamp, sum } from '../policies';
 import { projectProblem } from '../constructionWork';
@@ -14,24 +14,24 @@ import { INTERIOR_BY_AREA, type InteriorArea } from './profile';
 import { estimatedRate, interiorRegions, solvedShare } from './security';
 
 export const INTERIOR_SCOPE: Record<InteriorArea, string> = {
-  presidencia: 'Seguridad personal del titular de la Presidencia y disponibilidad del dispositivo de escolta.',
-  publica: 'Patrullaje preventivo, presencia policial en la calle, cobertura territorial y gestión de cámaras.',
-  carretera: 'Vigilancia del tráfico, prevención de accidentes y atención en carreteras.',
-  investigacion: 'Investigación y resolución de delitos registrados; pilar principal de la capacidad investigadora.',
-  ciberseguridad: 'Persecución de delitos digitales y soporte técnico para el funcionamiento de las cámaras.',
-  estupefacientes: 'Actuación policial sobre mercados ilícitos de sustancias y cumplimiento del régimen vigente.',
-  'asuntos-internos': 'Supervisión de actuaciones policiales, prevención de abusos y refuerzo de la confianza ciudadana.',
-  local: 'Policía de proximidad, atención al ciudadano, denuncia cercana y apoyo a la cobertura municipal.',
-  antivicio: 'Inspección de actividades reguladas y persecución de redes de explotación y trata.',
-  institucional: 'Protección de sedes y autoridades dentro de las garantías y competencias constitucionales.',
-  migratoria: 'Tramitación de solicitudes de asilo, regularizaciones y nacionalidad; principal motor del ritmo administrativo.',
-  fronteras: 'Control de fronteras, guardacostas, entradas irregulares y apoyo a la tramitación migratoria.',
-  financiera: 'Investigación de delitos económicos y apoyo contra el fraude en el cobro del IRPF.',
-  'violencia-sexual': 'Atención especializada a víctimas, denuncia e investigación de delitos sexuales.',
-  menores: 'Prevención, protección especializada de menores y respaldo a la confianza social.',
-  bomberos: 'Personal y equipos de extinción y rescate; pilar principal de la respuesta ante emergencias.',
-  proteccion: 'Coordinación territorial de emergencias y apoyo complementario a la tramitación migratoria.',
-  '112': 'Recepción de avisos y coordinación rápida de los servicios de emergencia.',
+  presidencia: 'Sostiene la escolta y la protección de quien ocupa la Presidencia.',
+  publica: 'Financia las patrullas, la presencia policial en las calles y la gestión de las cámaras.',
+  carretera: 'Sostiene la vigilancia del tráfico y la atención en carretera.',
+  investigacion: 'Es la principal partida para investigar y esclarecer los delitos registrados.',
+  ciberseguridad: 'Apoya la investigación de delitos digitales y el funcionamiento de las cámaras.',
+  estupefacientes: 'Financia la vigilancia del mercado ilegal de drogas y el cumplimiento de la ley sobre estas sustancias.',
+  'asuntos-internos': 'Permite supervisar las actuaciones policiales y prevenir abusos que dañen la confianza ciudadana.',
+  local: 'Sostiene la presencia policial en los municipios, donde la población puede pedir ayuda o denunciar.',
+  antivicio: 'Financia la inspección de actividades reguladas y la persecución de redes de explotación y trata.',
+  institucional: 'Financia la protección de sedes y autoridades, dentro de las competencias y garantías que fija la Constitución.',
+  migratoria: 'Es la partida que más influye en el ritmo al que se resuelven las solicitudes de asilo, regularización y nacionalidad.',
+  fronteras: 'Financia la vigilancia de fronteras y costas. También aporta medios para tramitar solicitudes de inmigración.',
+  financiera: 'Permite investigar delitos económicos y combatir el fraude que merma la recaudación del IRPF.',
+  'violencia-sexual': 'Financia la atención especializada a víctimas y la investigación de los delitos sexuales denunciados.',
+  menores: 'Sostiene la labor de prevención y de protección policial de menores.',
+  bomberos: 'Sostiene al personal y los equipos de extinción y rescate, la principal línea de respuesta ante emergencias.',
+  proteccion: 'Ayuda a coordinar las emergencias en el territorio y aporta una parte de los medios de tramitación migratoria.',
+  '112': 'Financia la atención de las llamadas al 112 y la coordinación de los servicios de emergencia.',
 };
 
 export type InteriorDestination =
@@ -61,10 +61,10 @@ export function interiorAdvice(s: GameState) {
   if (arrears > .002) add(
     'arrears',
     'Pagos pendientes del ministerio',
-    (arrears * 1000).toFixed(1) + ' M USD pendientes de pago en Hacienda.',
-    'Mientras persistan atrasos, los servicios reciben menos capacidad real de la presupuestada.',
+    `Hacienda tiene ${formatSpanishNumber(arrears * 1000)} M USD de Interior pendientes de pago.`,
+    'Si se acumulan pagos pendientes, los servicios pueden disponer de menos medios de los previstos.',
     { tab: 'presupuestos' },
-    'Revisa las obligaciones fijas y la financiación realmente utilizable antes de ampliar partidas.',
+    'Antes de ampliar una partida, conviene comprobar cuánto hay que pagar y con qué recursos cuenta cada servicio.',
     'Revisar presupuestos de Interior',
     'problem',
   );
@@ -72,57 +72,88 @@ export function interiorAdvice(s: GameState) {
     'staff',
     'Agentes por debajo del objetivo legal',
     'Hay ' + formatSpanishInteger(sec.officers) + ' agentes en servicio frente a un objetivo legal de ' + formatSpanishInteger(officerTarget(s)) + '.',
-    reports < 45 ? 'Con la efectividad de gestión actual puede ralentizarse la incorporación de nuevas promociones.' : 'Las plazas nuevas se cubren de forma progresiva tras varios meses de academia.',
+    reports < 45 ? 'Con la capacidad actual del Ministerio, es posible que las nuevas promociones tarden más en incorporarse.' : 'Las plazas se cubren a medida que se gradúan nuevas promociones tras varios meses de academia.',
     { tab: 'legislacion', lawId: 'plantilla-policia' },
-    'Comprueba la capacidad mensual de formación, las bajas y el coste salarial antes de modificar el objetivo.',
+    'Si desea revisar la plantilla, puede comparar cuántos agentes se forman cada mes, cuántos causan baja y cuánto costarán los nuevos sueldos.',
     'Revisar objetivo de plantilla policial',
   );
-  if (estimatedRate(sec) > estimatedRate(a.security) * 1.035 || solvedShare(sec) < 33) add(
-    'crime',
-    'Repunte delictivo o baja resolución de delitos',
-    'La tasa estimada de delitos ha subido (' + formatSpanishInteger(estimatedRate(sec)) + ' por 100.000 hab.) o los delitos resueltos han bajado del 33 % (' + Math.round(solvedShare(sec)) + ' %).',
-    'Los delitos registrados también suben si aumentan las denuncias o la detección policial.',
-    { tab: 'presupuestos', area: 'investigacion' },
-    'Refuerza Investigación criminal y revisa si Ciberseguridad o Policía financiera necesitan más medios.',
-    'Revisar financiación de Investigación criminal',
-  );
-  if (sec.trust < a.security.trust - 2 || sec.pressure > .24) add(
-    'trust',
-    'Descenso de la confianza policial',
-    'La confianza ciudadana en la policía (' + Math.round(sec.trust) + '/100) se debilita por falta de supervisión o exceso de presión en controles.',
-    'Una menor confianza reduce las denuncias y dificulta la colaboración ciudadana.',
-    { tab: 'presupuestos', area: 'asuntos-internos' },
-    'Refuerza Asuntos internos y revisa en Legislación el alcance de los controles de identidad y seguridad ciudadana.',
-    'Revisar financiación de Asuntos internos',
-  );
+  const crimeRate = estimatedRate(sec);
+  const previousRate = estimatedRate(a.security);
+  const resolved = solvedShare(sec);
+  const crimeRising = crimeRate > previousRate * 1.035;
+  const lowClearance = resolved < 33;
+  const reference = a === i.opening ? 'al inicio de la campaña' : `en el parte del ${formatSpanishDateLong(a.date)}`;
+  if (crimeRising || lowClearance) {
+    const incidence = `La estimación ha subido a ${formatSpanishInteger(crimeRate)} delitos al año por cada 100.000 habitantes, frente a ${formatSpanishInteger(previousRate)} ${reference}.`;
+    const clearance = `La policía esclareció el ${formatSpanishNumber(resolved, 2)} % de los delitos registrados en el periodo.`;
+    add(
+      'crime',
+      crimeRising ? lowClearance ? 'Más delitos estimados y baja resolución' : 'Aumento de la delincuencia estimada' : 'Baja resolución de los delitos registrados',
+      crimeRising ? lowClearance ? `${incidence} ${clearance}` : incidence : clearance,
+      'Si aumentan las denuncias o mejora la detección policial, también pueden subir los delitos registrados. Conviene seguir ambas cifras.',
+      { tab: 'presupuestos', area: 'investigacion' },
+      'Puede revisar los medios de Investigación criminal y las partidas especializadas de Ciberseguridad y Policía financiera.',
+      'Revisar financiación de Investigación criminal',
+    );
+  }
+  const trustFalling = sec.trust < a.security.trust - 2;
+  const highPressure = sec.pressure > .24;
+  if (trustFalling || highPressure) {
+    const trust = `La confianza en la policía ha pasado de ${formatSpanishNumber(a.security.trust)} sobre 100 ${reference} a ${formatSpanishNumber(sec.trust)}.`;
+    const pressure = 'Las actuaciones y controles policiales ejercen una presión elevada sobre la población.';
+    add(
+      'trust',
+      trustFalling ? highPressure ? 'Menor confianza y fuerte presión policial' : 'Menor confianza en la policía' : 'Fuerte presión policial',
+      trustFalling ? highPressure ? `${trust} ${pressure}` : trust : pressure,
+      'Una presión elevada puede erosionar la confianza. Cuando la confianza baja, es menos probable que la población denuncie.',
+      { tab: 'presupuestos', area: 'asuntos-internos' },
+      'Conviene revisar los medios de Asuntos internos y, en Legislación, las facultades de la policía para efectuar controles.',
+      'Revisar financiación de Asuntos internos',
+    );
+  }
   if (current !== i.opening && cut.asylumPending > Math.max(1, cut.asylumApplications) * 14) add(
     'asylum',
     INTERIOR_CONCEPTS.asylumPending.label,
-    'Hay ' + formatSpanishInteger(cut.asylumPending) + ' solicitudes de asilo pendientes, un volumen equivalente a más de 14 meses de nuevas peticiones (' + formatSpanishInteger(cut.asylumApplications) + ' al mes).',
-    'Este atasco retrasa las resoluciones de asilo, regularización y nacionalidad.',
+    `Quedan ${formatSpanishInteger(cut.asylumPending)} solicitudes de asilo por resolver.` + (cut.asylumApplications
+      ? ` Con ${formatSpanishInteger(cut.asylumApplications)} nuevas peticiones en el último mes, la acumulación equivale a más de catorce meses de entradas a ese ritmo.`
+      : ' Aunque el último mes no llegaron nuevas solicitudes, siguen abiertas las de meses anteriores.'),
+    'Mientras se acumulen expedientes, quienes solicitan asilo podrían tener que esperar más por una respuesta.',
     { tab: 'presupuestos', area: 'migratoria' },
-    'Refuerza Policía migratoria para acelerar la tramitación o revisa Derecho de asilo y Extranjería si quieres cambiar las normas legales.',
+    'En Presupuestos puede estudiar un refuerzo de Policía migratoria. Derecho de asilo y Extranjería regulan los requisitos de las solicitudes.',
     'Revisar financiación de Policía migratoria',
   );
   if (current.problemUse > i.opening.problemUse * 1.04) add(
     'drugs',
     'Aumento del consumo problemático de sustancias',
-    'El consumo problemático estimado supera en más de un 4 % el nivel de partida.',
+    'Estimamos que el consumo problemático de drogas ha aumentado desde el inicio de la campaña.',
     'Cada sustancia reacciona de forma distinta según el régimen legal, el mercado ilícito y la prevención.',
     { tab: 'legislacion', lawId: 'estupefacientes' },
-    'Revisa en Legislación el régimen aplicable a cada sustancia y su impacto en salud y seguridad.',
+    'En Legislación puede comparar cómo se regula cada sustancia y qué consecuencias cabe esperar para la salud y la seguridad.',
     'Revisar Ley de estupefacientes',
   );
   const weak = Object.entries(interiorRegions(s)).sort(([, a], [, b]) => Math.min(a.coverage, a.emergency) - Math.min(b.coverage, b.emergency))[0];
   if (weak && Math.min(weak[1].coverage, weak[1].emergency) < 60) {
     const region = s.territorialEconomy?.regions[weak[0]]?.name ?? weak[0];
+    const { coverage, emergency } = weak[1];
+    const weakPolice = coverage < 60;
+    const weakEmergency = emergency < 60;
+    const policeScore = `${formatSpanishNumber(coverage, 2)} sobre 100`;
+    const emergencyScore = `${formatSpanishNumber(emergency, 2)} sobre 100`;
+    const finding = weakPolice && weakEmergency
+      ? `Nos preocupan dos servicios en ${region}. La cobertura policial está en ${policeScore} y la respuesta ante emergencias, en ${emergencyScore}. Ambos quedan por debajo de un nivel adecuado.`
+      : weakPolice
+        ? `En ${region}, la cobertura policial se queda en ${policeScore}, por debajo del nivel que consideramos adecuado.`
+        : `Nos preocupa la capacidad de respuesta ante emergencias en ${region}. Se sitúa en ${emergencyScore}, por debajo de un nivel adecuado.`;
     add(
       'coverage',
-      'Cobertura territorial insuficiente',
-      region + ' está por debajo de 60/100 en cobertura policial o respuesta ante emergencias.',
-      'El servicio depende de agentes, financiación y número de comisarías, estaciones de bomberos y centrales.',
+      weakPolice && weakEmergency ? 'Cobertura policial y emergencias insuficientes'
+        : weakPolice ? 'Cobertura policial insuficiente' : 'Respuesta insuficiente ante emergencias',
+      finding,
+      weakPolice && weakEmergency ? 'Conviene examinar por separado la presencia policial y los medios de emergencia de la región.'
+        : weakPolice ? 'Las patrullas y las cámaras en funcionamiento contribuyen a la cobertura.'
+          : 'La respuesta depende de los servicios de emergencia y de las estaciones y centrales que tienen a su disposición.',
       { tab: 'construccion' },
-      'Valora encargar nuevas instalaciones en esa región o aprobar un refuerzo territorial desde Presupuestos.',
+      `Puede consultar las instalaciones de ${region} y estudiar una ampliación, o revisar qué refuerzos territoriales admite el servicio en Presupuestos.`,
       'Revisar construcción de instalaciones',
     );
   }
@@ -130,10 +161,10 @@ export function interiorAdvice(s: GameState) {
   if (problem) add(
     'works',
     'Obra de Interior con retrasos',
-    problem.name + ' · ' + (problem.delays.join(', ') || 'plazo aplazado') + '.',
+    `La obra «${problem.name}» ${problem.status === 'suspendido' ? 'sigue suspendida' : 'avanza con retraso'}.`,
     'La instalación no entra en servicio hasta que finalizan todos sus trabajos.',
     { tab: 'construccion', projectId: problem.id },
-    'Abre la obra para revisar las causas del retraso y el ritmo de ejecución.',
+    'En el expediente puede consultar el avance y las dificultades que se han registrado.',
     'Abrir obra con retrasos',
   );
   return advice;
@@ -168,8 +199,8 @@ export function interiorOverview(state: GameState) {
   for (const line of plan.interior?.lines ?? []) plannedRows[line.name] = line.planned;
   return { plan, cut, advice, current, history, committed, upcoming, plannedRows,
     assessment: advice[0]?.finding ?? (cut === state.interior!.opening
-      ? 'Al completarse el primer mes de datos podrás comparar seguridad, emergencias y migración con la referencia inicial.'
-      : 'Los datos del último mes sitúan la seguridad ciudadana, la tramitación y las emergencias dentro de márgenes ordinarios.'),
+      ? 'En este informe puede consultar cómo se encuentran la seguridad ciudadana, la inmigración y los servicios de emergencia. El primer parte mensual permitirá ver qué ha cambiado.'
+      : 'El último parte reúne la situación de la policía, la tramitación de solicitudes y los servicios de emergencia. Por ahora no tenemos una alerta que elevarle.'),
     forecast: upcoming > 0 ? { income: recent.length ? current.income + (receipts.reclassified + receipts.licensing) * upcoming : undefined,
       expense: current.expense + (plan.monthly - plan.service + sum(plan.interior?.lines.map(line => line.executable) ?? [])) * upcoming
         + Math.min(committed, (workRate ?? 0) * upcoming) + territorialExtra, workRate, territorialExtra } : undefined,

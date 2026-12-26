@@ -21,7 +21,7 @@ export const INTERIOR_PUBLIC_ORDER: LawDefinition[] = [
   { ...ordinary('camaras-publicas', 'Objetivo de cámaras', 'Fija el objetivo nacional de cámaras policiales en espacios públicos. Su instalación, mantenimiento y soporte técnico dependen del presupuesto.',
     'seguridad', 38, { min: 0, max: 180_000, step: 100, baseline: 45_000, proposal: 50_000, unit: 'cámaras', effectUnit: 5000 },
     { derechos: -.7, 'victimas-seguridad': .35 }, ['privacidad']), administrative: true },
-  ordinary('seguridad-ciudadana', 'Ley de seguridad ciudadana', 'Equilibra prevención y mediación frente a facultades reforzadas de intervención policial y sus garantías ciudadanas.',
+  ordinary('seguridad-ciudadana', 'Ley de seguridad ciudadana', 'Determina en qué medida debe priorizar la policía la prevención y la mediación, qué facultades puede ejercer al intervenir y qué garantías tienen los ciudadanos.',
     'seguridad', 65, options(['Prevención y mediación', 'Intervención proporcionada', 'Facultades reforzadas']), { derechos: -.7, 'victimas-seguridad': .45 }, ['libertades']),
   ordinary('armas-civiles', 'Regulación de armas de uso civil', 'Establece los requisitos y restricciones para la posesión civil de armas de fuego.',
     'restriccion-armas', -47, options(['Licencia amplia', 'Licencia condicionada', 'Acceso restringido']), { derechos: .24, veteranos: -.55, 'victimas-seguridad': .55 }, ['seguridad']),
@@ -54,7 +54,7 @@ export const INTERIOR_SOCIAL_LAWS = [
 export const INTERIOR_MIGRATION_LAWS = [
   ordinary('extranjeria', 'Ley de extranjería', 'Define las condiciones legales de entrada y residencia regular, dentro de la libertad de circulación vigente.',
     'inmigracion-controlada', 58, options(['Facilitación de entrada y residencia', 'Permisos con requisitos', 'Criterios restrictivos']), { migrantes: -.9, empresas: -.3, derechos: -.44 }, ['integracion']),
-  ordinary('asilo', 'Derecho de asilo', 'Fija los criterios legales de admisión y concesión de asilo. La velocidad para resolver solicitudes pendientes depende de la capacidad administrativa en Presupuestos.',
+  ordinary('asilo', 'Derecho de asilo', 'Determina qué solicitudes de asilo pueden admitirse y recibir protección. El tiempo que se tarda en resolverlas depende de los recursos disponibles en Policía migratoria, dentro de Presupuestos.',
     'humanitario', -50, options(['Acceso restringido', 'Protección ordinaria', 'Protección ampliada']), { migrantes: .8, derechos: .7 }, ['integracion']),
   ordinary('regularizacion', 'Regularización administrativa', 'Determina qué vías permiten regularizar su situación a personas extranjeras que ya residen en el país.',
     'integracion', -49, options(['Casos excepcionales', 'Vías individuales', 'Programa extraordinario']), { migrantes: 1, trabajo: .38, derechos: .7 }, ['inmigracion-controlada']),
@@ -64,6 +64,6 @@ export const INTERIOR_MIGRATION_LAWS = [
 
 export const EMERGENCY_EXTENSION = 'prorroga-emergencia';
 export const INTERIOR_LAWS = [...INTERIOR_PUBLIC_ORDER, ...INTERIOR_SOCIAL_LAWS, ...INTERIOR_MIGRATION_LAWS,
-  ordinary(EMERGENCY_EXTENSION, 'Prórroga del estado de emergencia', 'Solicita autorización para prolongar 15 días la coordinación extraordinaria ante un incidente grave activo.',
+  ordinary(EMERGENCY_EXTENSION, 'Prórroga del estado de emergencia', 'Solicita autorización para mantener durante otros 15 días las medidas especiales de coordinación por una emergencia grave que sigue activa.',
     'seguridad', 41, { min: 0, max: 1, baseline: 0, proposal: 1, step: 1, unit: '', effectUnit: 1, variants: ['Sin prórroga', 'Prórroga de 15 días'] },
     { derechos: -.75, 'bomberos-emergencias': .44 }, ['libertades'])];

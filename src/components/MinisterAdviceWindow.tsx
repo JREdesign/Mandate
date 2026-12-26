@@ -25,7 +25,7 @@ export function MinisterAdviceWindow<Target>({ state, title, minister, office, a
         {minister && <PersonalityPortraitButton className="portfolio-portrait minister-advice-portrait" person={minister} state={state} onOpen={onProfile} />}
         <div>
           {minister && <><h3>{minister.name}</h3><span>{office}</span></>}
-          {minister ? <blockquote>«{assessment}»</blockquote> : <p>{assessment}</p>}
+          <p>{assessment}</p>
         </div>
       </section>
       {advice.length ? <ul className="minister-advice-list">
@@ -41,6 +41,6 @@ export function MinisterAdviceWindow<Target>({ state, title, minister, office, a
             </button>
           </article>
         </li>)}
-      </ul> : <p className="treasury-quiet">Las cuentas actuales no señalan asuntos que requieran una decisión.</p>}
+      </ul> : <p className="treasury-quiet">Por ahora, el ministerio no tiene ninguna medida que someter a su consideración.</p>}
   </TreasuryDialog>;
 }

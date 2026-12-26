@@ -31,7 +31,7 @@ export function TreasuryTimeChart({ title, records, series, annual = false, scal
   const titleId = useId();
   const { detail, tooltipId, pointer } = useChartInspection();
   const first = records[0], last = records.at(-1);
-  if (!first || !last) return <p className="treasury-quiet">No hay cierres {annual ? 'anuales' : 'mensuales'} disponibles en este periodo.</p>;
+  if (!first || !last) return <p className="treasury-quiet">Aún no hay cuentas {annual ? 'anuales' : 'mensuales'} cerradas en este periodo.</p>;
 
   const selected = records.find(period => period.date === selectedDate);
   const inspected = records.find(period => period.date === detail?.id);

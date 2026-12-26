@@ -12,9 +12,9 @@ export function JusticeOperations({ cut, period, goal, onBudget, onStaffing, onW
   onWork: (facility: JusticeFacilityId) => void;
 }) {
   const capacity = [
-    { key: 'places', label: 'Plazas físicas', value: cut.places, detail: 'Aforo del inventario de prisiones registrado en el balance de Justicia.' },
-    { key: 'effective', label: 'Plazas operativas', value: cut.effectivePlaces, detail: 'La capacidad disponible depende de lo que se paga para operar, custodiar y conservar los centros.' },
-    { key: 'people', label: 'Personas recluidas', value: cut.prisoners, detail: 'Personas en prisión tras sumar las entradas y restar las salidas desde el balance anterior.' },
+    { key: 'places', label: 'Plazas físicas', value: cut.places, detail: 'Total de plazas que existen en los centros penitenciarios. Incluye las que en este momento no pueden utilizarse.' },
+    { key: 'effective', label: 'Plazas operativas', value: cut.effectivePlaces, detail: 'Plazas que los centros pueden utilizar para alojar a personas con los recursos de funcionamiento, custodia y mantenimiento de los que disponen.' },
+    { key: 'people', label: 'Personas recluidas', value: cut.prisoners, detail: 'Personas que permanecen en prisión. Para este recuento, Justicia suma los ingresos y resta las salidas desde el parte anterior.' },
   ];
   const maximum = Math.max(1, ...capacity.map(row => row.value));
 
@@ -23,21 +23,21 @@ export function JusticeOperations({ cut, period, goal, onBudget, onStaffing, onW
       <h3>Actividad y capacidad de Justicia</h3>
       <span className="treasury-caption">{period}</span>
     </header>
-    <p>El Gobierno puede financiar servicios, fijar objetivos de personal y encargar obras. Los tribunales resuelven los casos.</p>
+    <p>El Ministerio le presenta los medios con los que cuentan juzgados y prisiones. Desde aquí puede estudiar la financiación, la plantilla y las obras. Cada caso queda en manos de los tribunales.</p>
     <div className="justice-operations-grid">
       <section>
         <h4><Scale size={18} aria-hidden="true" /> Tribunales y juzgados</h4>
         <div className="justice-protagonist">
           <Explain title={COMMUNICATION_CONCEPTS.judicialDelay[0]} content={<span className="tooltip-copy">
-            {period}. {COMMUNICATION_CONCEPTS.judicialDelay[2]} La espera nacional reúne los plazos regionales y da más peso a las regiones que resuelven más asuntos.
+            {period}. {COMMUNICATION_CONCEPTS.judicialDelay[2]} Para calcular la espera nacional, se da más peso a las regiones donde se resuelven más asuntos.
           </span>}><strong>{formatSpanishNumber(cut.days, 0)} días</strong></Explain>
           <span>de espera estimada</span>
         </div>
         <dl className="justice-court-counts">
-          <div><dt>Asuntos pendientes</dt><dd><Explain title="Asuntos pendientes" content={`${period}. Asuntos abiertos que quedaron por resolver en el balance nacional.`}>
+          <div><dt>Asuntos pendientes</dt><dd><Explain title="Asuntos pendientes" content={`${period}. Número de asuntos que siguen abiertos en los tribunales del país.`}>
             {formatSpanishInteger(cut.pending)}
           </Explain></dd></div>
-          <div><dt>Jueces en servicio</dt><dd><Explain title="Dotación judicial" content={`${period}. Los jueces en activo resultan de la plantilla anterior, las incorporaciones tras la formación y las bajas. El objetivo vigente es de ${formatSpanishInteger(goal)} jueces.`}>
+          <div><dt>Jueces en servicio</dt><dd><Explain title="Dotación judicial" content={`${period}. La plantilla cambia según cuántos jueces terminan su formación y se incorporan y cuántos dejan el servicio. El objetivo vigente es de ${formatSpanishInteger(goal)} jueces.`}>
             {formatSpanishInteger(cut.judges)}
           </Explain></dd></div>
         </dl>

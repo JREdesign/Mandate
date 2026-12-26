@@ -16,7 +16,7 @@ export function FinanceLegislation({ focusLawId, businessNavigation, onHistory, 
   const taxLaws = treasuryLaws.filter(law => Object.hasOwn(TAX_BASES, law.id));
   const groups = [
     { label: 'Tributos vigentes', laws: taxLaws.filter(law => taxActive(state.civic, law.id)) },
-    { label: 'Tributos disponibles para instaurar', laws: taxLaws.filter(law => !taxActive(state.civic, law.id)) },
+    { label: 'Tributos que se pueden establecer', laws: taxLaws.filter(law => !taxActive(state.civic, law.id)) },
     { label: 'Retribuciones públicas', laws: treasuryLaws.filter(law => law.id === PRESIDENTIAL_REMUNERATION) },
     { label: 'Otras leyes de Hacienda', laws: treasuryLaws.filter(law => !Object.hasOwn(TAX_BASES, law.id) && law.id !== PRESIDENTIAL_REMUNERATION) },
   ];
@@ -24,7 +24,7 @@ export function FinanceLegislation({ focusLawId, businessNavigation, onHistory, 
     {businessNavigation && state.exchange && <details className="treasury-detail" onToggle={event => setMarketOpen(event.currentTarget.open)}>
       <summary>Mercados y acuerdos arancelarios</summary>
       {marketOpen && <div>
-        <p>Negocia el arancel aplicable a cada producto con el país correspondiente.</p>
+        <p>Consulte qué arancel se aplica a cada producto y con qué país puede negociarlo.</p>
         <MinistryMarket state={state} ministry="hacienda" navigation={businessNavigation} />
       </div>}
     </details>}

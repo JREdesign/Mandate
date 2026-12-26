@@ -37,7 +37,7 @@ export function TransportStrategicChoices({ state, controls, focus }: { state: G
           </button>
           <span className="construction-strategic-stock">
             {entry ? <Explain title={label + ' · inventario'} content={<span className="tooltip-copy">
-              Inventario nacional vigente. Combina la referencia de apertura con altas y bajas de la campaña.
+              Infraestructura que existe actualmente en todo el país, incluida la que se haya incorporado o retirado desde el inicio de la campaña.
               El mapa representa {quantity(entry.modelled)} {unit}.
             </span>}>{quantity(entry.national)} {unit}</Explain> : '—'}
           </span>
@@ -116,7 +116,7 @@ function TransportConstruction({ state, controls, start, initial, close }: {
       const after = replace === undefined ? undefined : points[index + 1];
       const point = cursor.point;
       let error = !point ? 'Elige un punto terrestre bajo control español.' : undefined;
-      if (point && (index === 0 || replace === points.length - 1) && !point.node) error = 'Selecciona un nodo funcional para este extremo.';
+      if (point && (index === 0 || replace === points.length - 1) && !point.node) error = 'Selecciona un enlace válido de la red para este extremo del trazado.';
       if (!error && point && before) error = sampleRouteSegment(state, geography, before, point).error;
       if (!error && point && after) error = sampleRouteSegment(state, geography, point, after).error;
       return { from: before ?? after, to: point, next: before ? after : undefined, error };
@@ -158,17 +158,17 @@ function TransportConstruction({ state, controls, start, initial, close }: {
         <div>
           <strong>{label}</strong>
           <p>
-            <Explain title="Avance del trazado" content={<span className="tooltip-copy">Los puntos son los ya fijados en el mapa. Longitud y cotización de referencia incluyen la previsualización bajo el cursor cuando está disponible.</span>}>
+            <Explain title="Avance del trazado" content={<span className="tooltip-copy">Los puntos son los que ya has marcado en el mapa. La longitud y el coste estimado también pueden incluir la posición que estás señalando ahora.</span>}>
               {quantity(quote.km)} km · {points.length} {points.length === 1 ? 'punto' : 'puntos'}
-              {hoverPoints.length > 1 && ` · ${money(quote.cost)} · ${quote.months} meses de referencia`}
+              {hoverPoints.length > 1 && ` · ${money(quote.cost)} · ${quote.months} meses estimados`}
             </Explain>
           </p>
           {points.length > 0 && <p>{nameOf(points[0])}{points.length > 1 && points.at(-1)?.node ? ' → ' + nameOf(points[points.length - 1]) : ''}</p>}
         </div>
       </div>
       <p className="construction-route-status" role="status">{notice || hover?.error || (hover?.name ? 'Enlace · ' + hover.name
-        : editing.replace !== undefined ? 'Selecciona el nuevo vértice'
-          : project ? 'Trazado válido' : assessment?.error ?? (points.length ? 'Añade vértices o elige el destino' : 'Selecciona el nodo de origen'))}</p>
+        : editing.replace !== undefined ? 'Selecciona el nuevo punto del trazado'
+          : project ? 'Trazado válido' : assessment?.error ?? (points.length ? 'Añade puntos intermedios o elige el destino' : 'Selecciona el punto de origen'))}</p>
       <div className="treasury-actions">
         <button type="button" className="treasury-action" disabled={!points.length || editing.replace !== undefined} onClick={() => {
           setPoints(current => current.slice(0, -1)); setNotice('');
@@ -207,12 +207,12 @@ function TransportConstruction({ state, controls, start, initial, close }: {
           </button>}
         </div>
         {site && <dl className="construction-detail-values">
-          <ConstructionMetric label="Punto elegido" explanation="Región y coordenadas del punto seleccionado en el mapa. El motor comprueba su validez para este tipo de infraestructura.">
+          <ConstructionMetric label="Punto elegido" explanation="Región y coordenadas del lugar elegido. La ubicación debe cumplir los requisitos de la infraestructura propuesta.">
             {regionName(site.regionId)} · {site.lat.toFixed(3)}, {site.lon.toFixed(3)}
           </ConstructionMetric>
         </dl>}
         {corridor && points.length > 0 && <>
-          <p className="construction-note"><Explain title="Longitud del trazado" content={<span className="tooltip-copy">Suma de las distancias geográficas de los tramos entre los puntos fijados.</span>}>
+          <p className="construction-note"><Explain title="Longitud del trazado" content={<span className="tooltip-copy">Longitud total de la ruta que has marcado, sumando la distancia entre sus puntos consecutivos.</span>}>
             {quantity(routeKm(points))} km · {points.length} {points.length === 1 ? 'punto' : 'puntos'}
           </Explain></p>
           <ol className="construction-route-points">
@@ -231,8 +231,8 @@ function TransportConstruction({ state, controls, start, initial, close }: {
         {(notice || assessment?.error) && <p className="construction-note" data-tone="risk" role="status">{notice || assessment?.error}</p>}
       </section>
       {project && assessment && <ConstructionAssessment state={state} assessment={assessment}
-        investmentBasis={corridor ? 'La cotización utiliza la longitud, el coste unitario y la complejidad del trazado que calcula el motor.'
-          : 'La cotización utiliza la capacidad propuesta y el coste de referencia por unidad de capacidad.'} />}
+        investmentBasis={corridor ? 'La estimación del coste tiene en cuenta la longitud de la ruta, el coste por kilómetro y la dificultad del trazado.'
+          : 'La estimación del coste se basa en la capacidad que tendrá la infraestructura y el coste de referencia por unidad.'} />}
     </TreasuryDialog>
   </>;
 }

@@ -54,8 +54,8 @@ export function JudicialDirectory({ state, mode, navigation }: {
   const selected = rows.filter(row => mode === 'encarceladas' ? !!currentCustody(row) : mode === 'detenciones' ? row.phase === 'investigacion' && !row.verdict : activeJudicialCase(row));
   const previous = mode === 'casos' ? rows.filter(row => !activeJudicialCase(row)) : [];
   const heading = mode === 'encarceladas' ? 'Personalidades bajo custodia' : mode === 'detenciones' ? 'Actuaciones de detención' : 'Expedientes en curso';
-  const empty = mode === 'encarceladas' ? 'No hay personalidades bajo custodia en los expedientes conocidos.'
-    : mode === 'detenciones' ? 'No hay investigaciones conocidas para consultar una orden de detención.' : 'No hay expedientes en curso conocidos.';
+  const empty = mode === 'encarceladas' ? 'En los expedientes que puede consultar no consta ninguna personalidad bajo custodia.'
+    : mode === 'detenciones' ? 'En este momento no hay investigaciones de las que pueda consultar una orden de detención.' : 'No tiene constancia de expedientes en curso.';
   return <section className="transport-section judicial-directory">
     <h3>{heading}</h3>
     {selected.length ? <div className="judicial-register">{selected.map(row => <RecordRow key={row.id} state={state} row={row} current={mode === 'encarceladas'} navigation={navigation} />)}</div>
@@ -67,13 +67,13 @@ export function JudicialDirectory({ state, mode, navigation }: {
 }
 
 function caseInformation(row: JudicialCase) {
-  if (row.executedOn) return 'La autoridad judicial confirma el cumplimiento de la sentencia capital.';
+  if (row.executedOn) return 'La autoridad judicial ha confirmado que se ha cumplido la sentencia capital.';
   if (row.verdict?.kind === 'libertad') return row.verdict.reason === 'fallecimiento' ? 'El expediente se archiva por fallecimiento.'
     : row.verdict.reason === 'exoneracion' ? 'El tribunal exonera a la persona investigada.' : 'La causa se cierra por falta de prueba suficiente.';
-  if (row.verdict) return row.clemency ? 'El expediente conserva la sentencia y la revisión posterior de su cumplimiento.' : 'La autoridad judicial ha comunicado la resolución.';
-  if (row.detention?.endedOn) return 'La detención ha terminado. Las diligencias siguen su curso.';
+  if (row.verdict) return row.clemency ? 'En el expediente puede consultar la sentencia original y la decisión posterior sobre el cumplimiento de la pena.' : 'La autoridad judicial ha comunicado la resolución.';
+  if (row.detention?.endedOn) return 'La detención ha terminado, pero el procedimiento judicial continúa.';
   if (row.accusationOn) return 'La Fiscalía ha formalizado la acusación. El tribunal aún debe resolver.';
-  return row.phase === 'instruccion' ? 'La autoridad judicial comprueba los indicios que motivaron la apertura.' : 'Continúan las diligencias y el contraste de la información disponible.';
+  return row.phase === 'instruccion' ? 'El tribunal comprueba los indicios por los que se abrió esta causa.' : 'La investigación sigue abierta y se está comprobando la información disponible.';
 }
 
 function ArchivedJudicialWindow({ state, record, close, navigation }: {
@@ -87,7 +87,7 @@ function ArchivedJudicialWindow({ state, record, close, navigation }: {
     </div>}
     <section className="judicial-section judicial-outcome">
       <h3>{judicialPublicOutcomes[record.outcome]}</h3>
-      <small><Explain title="Fecha de la resolución pública" content="Fecha de la resolución o de su divulgación si se conoció después. La influencia política disminuye desde esa fecha.">
+      <small><Explain title="Fecha de la resolución pública" content="Fecha en que se hizo pública la resolución, aunque se hubiera dictado antes. La repercusión política de este antecedente pierde fuerza con el tiempo desde esa fecha.">
         {formatCalendarDateLong(record.date)}
       </Explain></small>
       {record.clemency && <p>{record.clemency.action === 'indultar' ? 'Indulto' : 'Conmutación'} · {formatCalendarDateShort(record.clemency.date)}</p>}
@@ -132,9 +132,9 @@ export function JudicialCaseWindow({ state, id, close, navigation }: { state: Ga
         {row.detention.effectiveOn ? `Detención efectiva desde el ${formatCalendarDateShort(row.detention.effectiveOn)}.`
           : `Orden ${row.detention.authority === 'judicial' ? 'judicial' : 'ejecutiva'} pendiente desde el ${formatCalendarDateShort(row.detention.date)}.`}
       </p>}
-      {row.detention?.endedOn && !verdict && <p>La custodia provisional o su orden han terminado.</p>}
+      {row.detention?.endedOn && !verdict && <p>La persona ya no está sujeta a la detención provisional ni a la orden que la autorizaba.</p>}
       {row.entryDue && <p>Ingreso previsto · {formatCalendarDateLong(row.entryDue)}</p>}
-      {custody?.expectedEnd && <p><Explain title="Fecha prevista de salida" content="Fecha vigente según la resolución y el inicio efectivo de la custodia. Una revisión puede cambiarla.">
+      {custody?.expectedEnd && <p><Explain title="Fecha prevista de salida" content="Fecha estimada según la resolución y el día en que comenzó la custodia. Una revisión posterior podría cambiarla.">
         Salida prevista · {formatCalendarDateLong(custody.expectedEnd)}
       </Explain></p>}
       {prisonSentence && <p><Explain title="Duración de la pena" content="La sentencia original considera la gravedad acreditada y las reglas penales vigentes al resolver.">
@@ -144,13 +144,13 @@ export function JudicialCaseWindow({ state, id, close, navigation }: { state: Ga
       {row.petition && <p>{row.petition.decidedOn ? 'Petición revisada' : 'Petición de clemencia en revisión'} · {formatCalendarDateShort(row.petition.date)}</p>}
       {row.clemency && <p>Actuación posterior · {row.clemency.action === 'conmutar' ? 'Conmutación' : row.clemency.action === 'indultar' ? 'Indulto' : 'Liberación'} el {formatCalendarDateShort(row.clemency.date)}</p>}
       {verdict?.kind === 'multa' && <dl className="personal-amounts" aria-label="Liquidación de la multa">
-        <div><dt>Impuesta</dt><dd><Explain title="Importe impuesto" content="Cuantía original en USD completos fijada en esta resolución.">
+        <div><dt>Impuesta</dt><dd><Explain title="Importe impuesto" content="Importe total de la multa que impuso el tribunal, en dólares estadounidenses.">
           {wholeUSD(verdict.amountUSD)}
         </Explain></dd></div>
-        <div><dt>Cobrada</dt><dd><Explain title="Importe cobrado" content="Parte liquidada con cargo a la cuenta personal e ingresada en Hacienda. Se obtiene restando el pendiente de la cuantía impuesta.">
+        <div><dt>Cobrada</dt><dd><Explain title="Importe cobrado" content="Parte de la multa ya cobrada de la cuenta personal e ingresada en las arcas públicas.">
           {wholeUSD(verdict.amountUSD - verdict.outstandingUSD)}
         </Explain></dd></div>
-        <div><dt>Pendiente</dt><dd><Explain title="Saldo pendiente de la multa" content="Importe de la resolución que todavía está pendiente de liquidación.">
+        <div><dt>Pendiente</dt><dd><Explain title="Saldo pendiente de la multa" content="Parte de la multa que todavía falta por cobrar.">
           {wholeUSD(verdict.outstandingUSD)}
         </Explain></dd></div>
       </dl>}

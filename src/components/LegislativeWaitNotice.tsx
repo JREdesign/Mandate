@@ -12,8 +12,8 @@ export function LegislativeWaitNotice({ wait }: { wait: LegislativeWait }) {
   return <div className="legislative-wait" role="status">
     <CalendarClock size={20} aria-hidden="true" />
     <p>
-      <strong>Estabilidad legislativa</strong>
-      <span>{reasons[wait.status]} · {wait.months} {wait.months === 1 ? 'mes de espera' : 'meses de espera'}</span>
+      <strong>Plazo antes de presentar otra propuesta</strong>
+      <span>{reasons[wait.status]}: {wait.months} {wait.months === 1 ? 'mes de espera' : 'meses de espera'}</span>
       <span>{legislativeWaitMessage(wait)}</span>
     </p>
   </div>;

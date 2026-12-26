@@ -39,7 +39,7 @@ export function BudgetFundingScale({ value, current, min = MIN_LEVEL, max = MAX_
 function BudgetAllocationAmount({ level, annual, explanation }: { level: number; annual: string; explanation: ReactNode }) {
   return <Explain title="Asignación anual de gestión" content={<>
     <span className="tooltip-copy">{explanation}</span>
-    <span className="tooltip-copy">El marcador señala el {fundingReference(level)} de esta partida.</span>
+    <span className="tooltip-copy">El marcador indica que esta partida tiene asignado el {fundingReference(level)}.</span>
   </>}>
     <b>{annual}</b><small>{budgetLevelLabel(level)} · {levelText(level)}</small>
     <BudgetFundingScale value={level} compact />
@@ -101,7 +101,7 @@ export function BudgetAllocations<Line extends PlannedAllocation & { id: string;
     return <BudgetAllocationRow key={line.id} focused={line.id === focusedArea}>
       <div><strong>{name}</strong><small>{scope}</small></div>
       <BudgetAllocationAmount level={line.level} annual={money(line.planned * 12)} explanation={<>
-        <span className="tooltip-copy">Asignación de {money(line.planned)} al mes, a los precios actuales. Con los medios disponibles podrían utilizarse {money(line.executable)} al mes.</span>
+        <span className="tooltip-copy">Está previsto asignar {money(line.planned)} al mes a los precios actuales. Con los medios disponibles se estima que pueden utilizarse {money(line.executable)} al mes.</span>
         {facts && <span className="tooltip-copy">{facts}</span>}
       </>} />
       <BudgetAllocationEntry name={name} editable={canEdit(line)} onOpen={() => onOpen(line.id)} />
@@ -141,17 +141,17 @@ export function BudgetAssignmentDialog<Quote extends AllocationQuote>({
     {editable && <BudgetAllocationControl current={current} level={level} annual={money(after.planned * 12)} onChange={setLevel} />}
     <dl className="budget-costs" data-readonly={!editable || undefined}>
       <div><dt>Coste anual vigente</dt><dd><BudgetAllocationAmount level={current} annual={money(before.planned * 12)}
-        explanation={`Doce mensualidades de ${money(before.planned)} según el plan de Hacienda. Con los medios actuales se estima que pueden ejecutarse ${money(before.executable)} al mes.`} /></dd></div>
+        explanation={`Suma doce asignaciones mensuales de ${money(before.planned)} previstas por Hacienda. Con los medios actuales se estima que pueden utilizarse ${money(before.executable)} al mes.`} /></dd></div>
       {editable && <>
-        <div><dt>Coste anual propuesto</dt><dd><Explain title="Coste anual propuesto" content={`Doce mensualidades de ${money(after.planned)}. Con los medios actuales podrían ejecutarse ${money(after.executable)} al mes. El desembolso depende del pago de Hacienda.`}>
+        <div><dt>Coste anual propuesto</dt><dd><Explain title="Coste anual propuesto" content={`Suma doce asignaciones mensuales de ${money(after.planned)}. Con los medios actuales podrían utilizarse ${money(after.executable)} al mes. El gasto real dependerá del dinero que Hacienda pueda pagar.`}>
           {money(after.planned * 12)}
         </Explain></dd></div>
-        <div><dt>Variación anual</dt><dd><Explain title="Variación anual" content="Diferencia entre los dos planes, antes de considerar la capacidad de ejecución y el dinero disponible.">
+        <div><dt>Variación anual</dt><dd><Explain title="Variación anual" content="Cuánto cambiaría el gasto anual previsto si se aprueba esta nueva asignación, sin contar las limitaciones de recursos ni de tesorería.">
           {change > 0 ? '+' : ''}{money(change)}
         </Explain></dd></div>
       </>}
     </dl>
-    {!editable && <p className="budget-allocation-note" role="status">{reason ?? 'Puedes consultar el coste vigente. La asignación está disponible solo para consulta.'}</p>}
+    {!editable && <p className="budget-allocation-note" role="status">{reason ?? 'Puede consultar la asignación y su coste vigente, pero no tiene autorización para modificarla.'}</p>}
     {consequences?.(quote, editable ? level : current)}
   </TreasuryDialog>;
 }
