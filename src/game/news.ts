@@ -18,36 +18,58 @@ import { archivedJudicialCase } from './justice/cases/memory';
 import { knownJudicialCase } from './justice/cases/queries';
 import { INTERIOR_BY_AREA, type InteriorArea } from './interior/profile';
 import { JUSTICE_BY_AREA, type JusticeArea } from './justice/profile';
-import { availableNationSubjects, parseNationStateFocus } from './nationState';
+import { availableNationSubjects } from './nationState';
+import { TRANSPORT_AREAS, type TransportArea } from './transport/catalog';
 
 const MINISTRY_TAB_LABELS: Record<string, string> = {
   resumen: 'Resumen',
   legislacion: 'Legislación',
   presupuestos: 'Presupuestos',
   construccion: 'Construcción',
+  physical: 'Energía y extracción',
 };
 
-const NATION_SUBVIEW_LABELS: Record<string, string> = {
-  inmigracion: 'Inmigración',
-  justicia: 'Justicia',
-  corrupcion: 'Corrupción percibida',
-  comercio: 'Comercio',
-  turismo: 'Turismo',
-  inversion: 'Inversión',
-  empresas: 'Empresas',
-  desarrollo: 'Desarrollo',
+const NATION_SUBVIEW_LABELS: Record<string, (state: GameState) => string | undefined> = {
+  'poblacion:inmigracion': state => state.interior && 'Inmigración',
+  'seguridad:justicia': state => state.justice && 'Justicia',
+  'sociedad:corrupcion': () => 'Corrupción percibida',
+  'economia:comercio': state => state.exchange && 'Comercio',
+  'economia:turismo': state => state.exchange?.tourism && 'Turismo',
+  'economia:inversion': state => state.exchange && 'Inversión',
+  'economia:empresas': state => state.enterprises && 'Empresas',
+  'economia:desarrollo': state => state.territorialEconomy && 'Desarrollo',
 };
 
-export function ministryBudgetAreaName(state: GameState, id: string): { ministryId: 'interior' | 'justicia'; area: string; name: string } | undefined {
-  const [ministryId, area] = id.split('/');
-  if (!area) return undefined;
+export const TREASURY_REFERENCE_SECTIONS = {
+  accounts: 'Cuentas públicas',
+  income: 'Recaudación',
+  expense: 'Desglose de gastos',
+  'debt-calendar': 'Calendario de pagos',
+  creditors: 'Entidades acreedoras',
+} as const;
+export type TreasuryReferenceSection = keyof typeof TREASURY_REFERENCE_SECTIONS;
+
+export function ministryBudgetAreaName(state: GameState, id: string): { ministryId: 'interior' | 'justicia' | 'transporte'; area: string; name: string } | undefined {
+  const [ministryId, area, extra] = id.split('/');
+  if (!area || extra !== undefined || !state.finance) return undefined;
   if (ministryId === 'interior' && state.interior?.nationId === state.playerNationId && Object.hasOwn(INTERIOR_BY_AREA, area)) {
     return { ministryId: 'interior', area, name: INTERIOR_BY_AREA[area as InteriorArea][1] };
   }
   if (ministryId === 'justicia' && state.justice?.nationId === state.playerNationId && Object.hasOwn(JUSTICE_BY_AREA, area)) {
     return { ministryId: 'justicia', area, name: JUSTICE_BY_AREA[area as JusticeArea][1] };
   }
+  if (ministryId === 'transporte' && state.playerNationId === '724' && state.territorialEconomy && Object.hasOwn(TRANSPORT_AREAS, area)) {
+    return { ministryId: 'transporte', area, name: TRANSPORT_AREAS[area as TransportArea].name };
+  }
   return undefined;
+}
+
+export function legislativeReferenceRecord(state: GameState, id: string) {
+  return state.civic.bills.find(bill => bill.id === id) ?? state.civic.history.find(bill => bill.id === id);
+}
+
+export function knownPresidentialCommitment(state: GameState, id: string) {
+  return state.civic.interlocution?.commitments.find(row => row.id === id && row.presidentId === state.constitution.playerPersonId);
 }
 
 export function addNews(state: GameState, items: SimulatedNewsEvent[]): GameState {
@@ -90,6 +112,27 @@ export function newsOutlet(civic: Pick<CivicState, 'seed'>, eventId: string, rel
 export function newsReferenceLabel(state: GameState, reference: NewsReference): string | undefined {
   switch (reference.kind) {
     case 'commitments': return 'Compromisos de Presidencia';
+    case 'commitment': {
+      const row = knownPresidentialCommitment(state, reference.id);
+      if (!row) return;
+      const { condition } = row;
+      const subject = condition.kind === 'bill' ? LAW_BY_ID[condition.lawId]?.title
+        : ministryBudgetAreaName(state, `${condition.ministryId}/${condition.area}`)?.name;
+      return 'Compromiso · ' + (subject ?? row.topic.title);
+    }
+    case 'agenda-event': return state.agenda.find(event => event.id === reference.id)?.title;
+    case 'interior-incident': {
+      const incident = state.interior?.incident;
+      return incident?.id === reference.id ? 'Estado de emergencia' : undefined;
+    }
+    case 'legislative-file': {
+      const bill = legislativeReferenceRecord(state, reference.id);
+      const law = bill && LAW_BY_ID[bill.lawId];
+      return law && `Expediente · ${law.title}`;
+    }
+    case 'treasury-section':
+      return state.finance && Object.hasOwn(TREASURY_REFERENCE_SECTIONS, reference.id)
+        ? TREASURY_REFERENCE_SECTIONS[reference.id as TreasuryReferenceSection] : undefined;
     case 'judicial-case': {
       const row = knownJudicialCase(state, reference.id);
       if (row) return 'Expediente de ' + row.personName;
@@ -101,10 +144,11 @@ export function newsReferenceLabel(state: GameState, reference: NewsReference): 
     case 'organization': return organizationById(state.civic, reference.id)?.name;
     case 'company': return state.enterprises?.companies[reference.id]?.name;
     case 'economic-activity': {
-      const [regionId, activityId] = reference.id.split('/');
+      const [regionId, activityId, extra] = reference.id.split('/');
       const activity = ACTIVITY_BY_ID[activityId ?? regionId];
       const region = activityId ? state.territorialEconomy?.regions[regionId] : undefined;
-      return activity && (region ? activity.name + ' · ' + region.name : activity.name);
+      return extra === undefined && activity && (!activityId || region) && state.enterprises
+        ? (region ? activity.name + ' · ' + region.name : activity.name) : undefined;
     }
     case 'party': return state.politics.parties.find(party => party.id === reference.id)?.name;
     case 'ministry': {
@@ -118,20 +162,43 @@ export function newsReferenceLabel(state: GameState, reference: NewsReference): 
       return ministry ? `${target.name} (${ministry.name})` : target.name;
     }
     case 'ministry-tab': {
-      const [ministryId, tab] = reference.id.split('/');
+      const [ministryId, tab, extra] = reference.id.split('/');
       const ministry = MINISTRIES.find(item => item.id === ministryId);
-      const tabLabel = tab && MINISTRY_TAB_LABELS[tab];
+      if (!ministry || extra !== undefined || !Object.hasOwn(MINISTRY_TAB_LABELS, tab)) return;
+      if (tab === 'physical' && (ministryId !== 'industria' || !state.territorialEconomy?.resources)) return;
+      if (tab === 'resumen' && !(['hacienda', 'interior', 'justicia', 'transporte'].includes(ministryId))) return;
+      if (ministryId === 'hacienda' && tab !== 'resumen' && tab !== 'legislacion') return;
+      const tabLabel = MINISTRY_TAB_LABELS[tab];
       return ministry && tabLabel ? `${tabLabel} de ${ministry.name}` : undefined;
     }
     case 'nation-subject': {
-      const parsed = parseNationStateFocus(reference.id);
-      const subject = availableNationSubjects(state).find(item => item.id === parsed.subject);
+      const [subjectId, subView, itemId, extra] = reference.id.split(':');
+      const subject = availableNationSubjects(state).find(item => item.id === subjectId);
       if (!subject) return undefined;
-      const subLabel = parsed.subView && NATION_SUBVIEW_LABELS[parsed.subView];
-      return subLabel ? `${subLabel} · Estado de la nación` : `${subject.label} · Estado de la nación`;
+      if (subView === undefined) return `${subject.label} · Estado de la nación`;
+      if (extra !== undefined) return;
+      if (itemId) {
+        if (subjectId === 'economia' && subView === 'comercio' && state.exchange?.history.monthly.length &&
+          state.exchange.products.some(product => product.id === itemId)) {
+          const item = itemId.startsWith('act/') ? ACTIVITY_BY_ID[itemId.slice(4)]?.name : RESOURCES[itemId as ResourceId]?.name;
+          return item ? `Comercio · ${item}` : undefined;
+        }
+        if (subjectId === 'economia' && subView === 'turismo' && state.exchange?.history.monthly.length &&
+          Object.hasOwn(state.exchange.tourism?.regions ?? {}, itemId)) {
+          const region = state.territorialEconomy?.regions[itemId];
+          return region && `Turismo · ${region.name}`;
+        }
+        return;
+      }
+      const subLabel = Object.hasOwn(NATION_SUBVIEW_LABELS, reference.id) && NATION_SUBVIEW_LABELS[reference.id](state);
+      return subLabel ? `${subLabel} · Estado de la nación` : undefined;
     }
     case 'nation': return state.nations[reference.id]?.name;
     case 'region': return state.territorialEconomy?.regions[reference.id]?.name;
+    case 'region-employment': {
+      const region = state.territorialEconomy?.regions[reference.id];
+      return region && `Empleo · ${region.name}`;
+    }
     case 'territorial-service': {
       const target = parseTerritorialKey(reference.id);
       const region = target && state.territorialEconomy?.regions[target.regionId];
@@ -146,7 +213,7 @@ export function newsReferenceLabel(state: GameState, reference: NewsReference): 
       const reform = findReform(state.constitution, reference.id);
       return reform ? reformTitle(reform) : undefined;
     }
-    case 'issue': return ISSUES[reference.id];
+    case 'issue': return Object.hasOwn(ISSUES, reference.id) ? ISSUES[reference.id] : undefined;
     case 'facility':
     case 'deposit': {
       const resources = state.territorialEconomy?.resources;
@@ -176,6 +243,10 @@ export function linkEntityText(state: GameState, value: string, references: News
     const name = newsReferenceLabel(state, reference);
     if (!name) continue;
     const labels = [name];
+    if (reference.kind === 'legislative-file') {
+      const bill = legislativeReferenceRecord(state, reference.id);
+      if (bill && LAW_BY_ID[bill.lawId]) labels.push(LAW_BY_ID[bill.lawId].title);
+    }
     if (reference.kind === 'party') {
       const party = state.politics.parties.find(item => item.id === reference.id);
       if (party) labels.push(party.acronym);
@@ -185,7 +256,10 @@ export function linkEntityText(state: GameState, value: string, references: News
       const target = ministryBudgetAreaName(state, reference.id);
       if (target) labels.push(target.name);
     }
-    for (const label of labels.filter(Boolean)) mentions.set(collator(label), reference);
+    for (const label of labels.filter(Boolean)) {
+      const key = collator(label);
+      if (mentions.get(key)?.kind !== 'legislative-file') mentions.set(key, reference);
+    }
   }
   if (!mentions.size) return [{ text: value }];
   const escaped = [...mentions.keys()].sort((a, b) => b.length - a.length)

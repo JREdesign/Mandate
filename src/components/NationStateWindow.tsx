@@ -116,14 +116,6 @@ export function NationStateWindow({
     if (contentRef.current && !subView) contentRef.current.scrollTop = 0;
   };
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
-
   const nation = state.nations[state.playerNationId];
   const currentSubjectMeta = subjects.find(s => s.id === activeSubject) ?? subjects[0];
 
@@ -191,9 +183,10 @@ export function NationStateWindow({
         )}
         {activeSubject === 'economia' && (
           <NationEconomySubject
-            key={subViewHint ?? 'resumen'}
+            key={(subViewHint ?? 'resumen') + '/' + (parsedFocus.itemId ?? '')}
             state={state}
             initialSubView={subViewHint}
+            focusItemId={parsedFocus.subject === 'economia' && parsedFocus.subView === subViewHint ? parsedFocus.itemId : undefined}
             onSelectSubject={handleSelectSubject}
             onOpenRegion={onOpenRegion}
             onOpenMinistry={onOpenMinistry}
@@ -234,6 +227,7 @@ export function NationStateWindow({
         {activeSubject === 'sociedad' && (
           <NationSocietySubject
             state={state}
+            subFocus={subViewHint}
             focusItemId={parsedFocus.subject === 'sociedad' ? parsedFocus.itemId : undefined}
             onMeet={onMeet}
             onOpenRegion={onOpenRegion}
@@ -245,6 +239,7 @@ export function NationStateWindow({
         {activeSubject === 'seguridad' && (
           <NationSecurityJusticeSubject
             state={state}
+            subFocus={subViewHint}
             onMeet={onMeet}
             onOpenRegion={onOpenRegion}
             onOpenMinistry={onOpenMinistry}

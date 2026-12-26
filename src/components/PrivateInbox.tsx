@@ -26,6 +26,8 @@ import { initiativeStatusLabel, isHighPriorityInitiative } from '../game/initiat
 import { activeInitiative, terminalInitiative, visibleInitiatives } from '../game/initiatives';
 import type { InitiativeStatus } from '../game/initiativeTypes';
 import { newsReferenceLabel } from '../game/news';
+import { referenceUnavailableReason } from '../game/navigation';
+import { formatMagnitude } from '../game/initiativeEditorial';
 import {
   calculateInboxSplit,
   clampInboxRect,
@@ -134,6 +136,8 @@ export function PrivateInbox({
   const columnsRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const readerRef = useRef<HTMLElement>(null);
+  const lastFocusRef = useRef<HTMLElement>(null);
+  const resumeFocusRef = useRef(false);
   const scrollMemoryRef = useRef({ list: 0, reader: 0 });
   const dividerDragRef = useRef<{ pointerId: number } | null>(null);
   const resizeDragRef = useRef<{ pointerId: number; edge: InboxResizeEdge; startX: number; startY: number; startRect: InboxRect } | null>(null);
@@ -167,7 +171,10 @@ export function PrivateInbox({
   // Synchronize initial / restored position and keep dimensions clamped on viewport resize
   useLayoutEffect(() => {
     const node = windowRef.current;
-    if (!node || hidden) return;
+    if (!node || hidden) {
+      if (hidden) resumeFocusRef.current = true;
+      return;
+    }
     const clamped = clampInboxRect(rectRef.current, currentViewport());
     node.style.width = `${clamped.width}px`;
     node.style.height = `${clamped.height}px`;
@@ -183,6 +190,11 @@ export function PrivateInbox({
     }
     if (listRef.current) listRef.current.scrollTop = scrollMemoryRef.current.list;
     if (readerRef.current) readerRef.current.scrollTop = scrollMemoryRef.current.reader;
+    if (resumeFocusRef.current) {
+      resumeFocusRef.current = false;
+      const target = lastFocusRef.current;
+      (target && node.contains(target) ? target : closeRef.current)?.focus({ preventScroll: true });
+    }
   }, [hidden, moveTo, windowRef]);
 
   useEffect(() => {
@@ -395,6 +407,7 @@ export function PrivateInbox({
     role="dialog"
     aria-labelledby="private-inbox-title"
     data-map-ui="true"
+    onFocusCapture={event => { lastFocusRef.current = event.target; }}
     onPointerDown={event => event.stopPropagation()}
     onWheel={event => event.stopPropagation()}
   >
@@ -527,6 +540,7 @@ export function PrivateInbox({
               geography={geography}
               onReference={onReference}
               onOpenProfile={onOpenProfile}
+              onRequestMeeting={onRequestMeeting}
               {...initiativeActions}
             />
           </article>
@@ -660,6 +674,21 @@ export function PrivateInbox({
                 ))}
               </div>
 
+              {message.briefing?.facts?.length ? (
+                <section className="private-inbox-brief" aria-label="Datos del informe">
+                  {message.briefing.period && <p>{message.briefing.period}</p>}
+                  <dl>
+                    {message.briefing.facts.map(fact => {
+                      const amount = formatMagnitude(fact.value, fact.unit);
+                      return <div key={fact.label} title={[fact.explanation, amount.exact].filter(Boolean).join(' · ')}>
+                        <dt>{fact.label}</dt>
+                        <dd>{amount.main}{amount.unitLabel && <small>{amount.unitLabel}</small>}</dd>
+                      </div>;
+                    })}
+                  </dl>
+                </section>
+              ) : null}
+
               {!!uniqueReferences.length && (
                 <nav className="private-inbox-references" aria-label="Referencias del mensaje">
                   {uniqueReferences.map(ref => (
@@ -667,6 +696,7 @@ export function PrivateInbox({
                       type="button"
                       key={ref.kind + ':' + ref.id}
                       className={`private-inbox-ref-tag private-inbox-ref-tag--${referenceTagTone(ref)}`}
+                      title={referenceUnavailableReason(state, ref)}
                       onClick={() => onReference(ref)}
                     >
                       {newsReferenceLabel(state, ref)}
@@ -676,14 +706,18 @@ export function PrivateInbox({
               )}
 
               {initiative && (
+                <>{!initiative.hiddenFromInbox && <button type="button" className="private-inbox-btn-secondary" onClick={() =>
+                  onSessionLayoutChange({ tab: 'initiatives', initiativeId: initiative.id })}>Abrir seguimiento de la iniciativa</button>}
                 <InitiativeDetails
                   state={state}
                   entry={initiative}
                   geography={geography}
                   onReference={onReference}
                   onOpenProfile={onOpenProfile}
+                  onRequestMeeting={onRequestMeeting}
                   {...initiativeActions}
                 />
+                </>
               )}
 
               {invitation && (
@@ -698,7 +732,8 @@ export function PrivateInbox({
                     </div>
                     {appointment && (
                       <span className={'private-inbox-invitation-status' + (appointment.status === 'cancelled' ? ' is-cancelled' : ' is-scheduled')}>
-                        {appointment.status === 'cancelled' ? 'Cancelada' : 'En agenda'}
+                        {appointment.status === 'cancelled' ? 'Cancelada' : appointment.status === 'completed' ? 'Celebrada'
+                          : appointment.status === 'active' ? 'En curso' : 'En agenda'}
                       </span>
                     )}
                   </header>
@@ -715,11 +750,12 @@ export function PrivateInbox({
                   </div>
 
                   {appointment ? (
-                    <p className="private-inbox-invitation-note">
+                    <><p className="private-inbox-invitation-note">
                       {appointment.status === 'cancelled'
                         ? 'Esta cita figura como cancelada en la agenda presidencial.'
-                        : 'La cita ya está registrada en la agenda presidencial.'}
-                    </p>
+                        : appointment.status === 'completed' ? 'La cita ya se ha celebrado.' : 'La cita ya está registrada en la agenda presidencial.'}
+                    </p><button type="button" className="private-inbox-btn-secondary"
+                      onClick={() => onReference({ kind: 'agenda-event', id: appointment.id })}>Ver cita en la agenda</button></>
                   ) : (
                     <>
                       {invitationReason && (

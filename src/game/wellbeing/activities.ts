@@ -1,4 +1,5 @@
 import { addDays, isValidIsoDate, MEETING_SLOTS, MINUTES_PER_DAY } from '../calendar';
+import { communicationFact } from '../concepts';
 import { propertyType, type PropertyCategory } from '../estate/catalog';
 import type { GameState, MeetingSlot, ScheduledEvent } from '../types';
 import type { MedicalActivity, PersonalActivitySubject } from './activityTypes';
@@ -121,10 +122,14 @@ function settleActivity(state: GameState, event: ScheduledEvent, reason?: string
   const result = { minutes, health: after.health - wellbeing.health, stress: wellbeing.stress - after.stress };
   nextEvent.personalActivity = { ...activity, result };
   if (activity.kind === 'reconocimiento' && minutes >= activity.duration) {
-    const body = `Salud ${Math.round(after.health)} %. Estrés ${Math.round(after.stress)} %. ${after.stress >= 65
-      ? 'El nivel de estrés aconseja una consulta y tiempo de descanso.' : after.health <= 55
-      ? 'Conviene valorar un tratamiento de recuperación de salud.' : 'Por el momento basta con seguir la evolución habitual.'}`;
-    next = notifyPersonal(next, event.id, 'Resultado del reconocimiento', body);
+    const body = after.stress >= 65
+      ? 'Le aconsejo reservar tiempo de descanso y una consulta para revisar el estrés.'
+      : after.health <= 55 ? 'Quisiera valorar con usted un tratamiento de recuperación de salud.'
+        : 'Por el momento basta con seguir la evolución habitual. Puede consultar las lecturas del reconocimiento en este informe.';
+    next = notifyPersonal(next, event.id, 'Resultado del reconocimiento', body, false, undefined, {
+      period: 'Al terminar el reconocimiento',
+      facts: [communicationFact('health', after.health), communicationFact('stress', after.stress)],
+    });
   }
   return next;
 }

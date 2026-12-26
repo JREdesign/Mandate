@@ -92,7 +92,9 @@ export function announceCompanyChange(state: GameState, company: Company, headli
   const chief = state.civic.contacts.find(person => person.postId === 'asesor-gabinete' && !person.deceased);
   if (alert && chief && !state.civic.messages.some(message => message.id === id)) {
     next = { ...next, civic: { ...next.civic, messages: [{ id, senderId: chief.id, topic: 'empresas-destacadas', date: state.currentDate,
-      title: headline, body: summary, references }, ...next.civic.messages] } };
+      senderPost: 'Jefatura de Gabinete', title: headline,
+      body: summary + '\nLa ficha de la empresa reúne su situación y los datos con los que podrá seguir su evolución.',
+      references }, ...next.civic.messages] } };
   }
   return next;
 }

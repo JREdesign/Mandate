@@ -1,11 +1,13 @@
 import { latestEconomy, unemploymentRate } from '../economy/accounts';
 import { addMonths } from '../calendar';
+import { formatSpanishInteger } from '../concepts';
 import type { SituationObservation } from '../management/persistence';
 import { allocatePeople, count, employment } from '../economy/labor';
 import type { EconomyFigures } from '../economy/types';
 import { clamp, currentProvisions, sum } from '../policies';
 import type { TransportGeography } from '../transportGeography';
 import type { GameState } from '../types';
+import { CRIME_CLEARANCE_WEIGHTS, EMERGENCY_FACILITY_WEIGHTS, EMERGENCY_SERVICE_WEIGHTS } from './coefficients';
 import { interiorControl, interiorInventory, openingInteriorInventory } from './inventory';
 import { INTERIOR_AREAS, INTERIOR_BY_AREA, crimeCategories, interiorProfile, SUBSTANCES, substanceIds, type CrimeCategory, type InteriorArea } from './profile';
 import type { CrimeCounts, InteriorCut, InteriorState, SecurityMetrics, SubstanceOutcome } from './types';
@@ -13,30 +15,6 @@ import type { CrimeCounts, InteriorCut, InteriorState, SecurityMetrics, Substanc
 type SecurityState = Pick<GameState, 'interior' | 'justice' | 'territorialEconomy' | 'playerNationId' | 'nations' | 'regionControllers'
   | 'construction' | 'constitution' | 'finance' | 'currentDate'>;
 const openingRegions = new WeakMap<InteriorCut, Record<string, SecurityMetrics>>();
-const spanishInt = new Intl.NumberFormat('es-ES', {
-  maximumFractionDigits: 0,
-  useGrouping: 'always' as unknown as boolean,
-});
-
-/** Single source of truth for crime investigation clearance weights in observeSecurity. */
-export const CRIME_CLEARANCE_WEIGHTS = [
-  { area: 'investigacion' as const, weight: 0.54, share: 54 },
-  { area: 'financiera' as const, weight: 0.30, share: 30 },
-  { area: 'ciberseguridad' as const, weight: 0.16, share: 16 },
-] as const satisfies readonly { area: InteriorArea; weight: number; share: number }[];
-
-/** Single source of truth for emergency service weights in observeSecurity. */
-export const EMERGENCY_SERVICE_WEIGHTS = [
-  { area: 'bomberos' as const, weight: 0.55, share: 55 },
-  { area: 'proteccion' as const, weight: 0.25, share: 25 },
-  { area: '112' as const, weight: 0.20, share: 20 },
-] as const satisfies readonly { area: InteriorArea; weight: number; share: number }[];
-
-/** Single source of truth for emergency infrastructure weights in observeSecurity. */
-export const EMERGENCY_FACILITY_WEIGHTS = [
-  { key: 'parques' as const, label: 'Estaciones de bomberos', weight: 0.53, share: 53 },
-  { key: 'centrales' as const, label: 'Centrales de emergencias', weight: 0.47, share: 47 },
-] as const;
 
 export function interiorRegions(state: SecurityState) {
   const interior = state.interior;
@@ -77,7 +55,7 @@ export function interiorObservation(state: GameState, closedOn?: string): Situat
   const favorable = clamp((1 - incidence) * 3.2 + (trust - opening.trust) / 75 + (safety - opening.safety) / 82, 0, .8) * (1 - adverse);
   return { severity: adverse, adverse, favorable, adverseLabel: 'Deterioro sostenido de la seguridad y la confianza',
     favorableLabel: 'Mejora sostenida de la seguridad ciudadana',
-    detail: 'Media de los últimos tres meses: ' + spanishInt.format(Math.round(records)) + ' delitos registrados por 100.000 hab. al año, '
+    detail: 'Media de los últimos tres meses: ' + formatSpanishInteger(records) + ' delitos registrados por 100.000 hab. al año, '
       + Math.round(safety) + '/100 de seguridad percibida y ' + Math.round(trust) + '/100 de confianza policial.' };
 }
 

@@ -1,4 +1,5 @@
 import { CONSTRUCTION_CATALOG, evaluateConstruction, type ConstructionProposal } from './construction';
+import { formatSpanishNumber } from './concepts';
 import type { InitiativeAction, InitiativeObservation, InitiativeObjective } from './initiativeTypes';
 import { RESOURCES, type ResourceId } from './resources/catalog';
 import { latestResources } from './resources/history';
@@ -50,7 +51,7 @@ function powerAlternatives(state: GameState, resources: ResourceEconomy, profile
     if (!project || !work || work.rate <= 0) continue;
     const score = contribution * work.materialSupply * work.labor / (.05 + project.cost);
     if (!best || score > best.score) best = { score, action: { kind: 'evaluate', proposal }, reference: { kind: 'facility', id: site.id },
-      text: ` La alternativa mejor valorada entre las ampliaciones evaluadas es ${site.name} (${Math.round(project.cost * 1_000)} M USD de referencia).` };
+      text: ` Entre las ampliaciones que hemos podido evaluar, propongo estudiar primero ${site.name}.` };
   }
   if (geography) {
     for (const technology of ['eolica', 'fotovoltaica', 'hidraulica', 'ciclo'] as const) {
@@ -81,7 +82,7 @@ function powerAlternatives(state: GameState, resources: ResourceEconomy, profile
       }
     }
   }
-  return best ?? { text: ' La capacidad constructiva o el suministro actuales limitan las actuaciones evaluadas. Conviene revisar el balance y las restricciones antes de comprometer fondos.' };
+  return best ?? { text: ' Con los recursos actuales, aún no puedo recomendar una obra concreta. Conviene seguir el balance de suministro.' };
 }
 
 function observePower(state: GameState, resources: ResourceEconomy, profile: ResourceProfile, geography?: TransportGeography): InitiativeObservation[] {
@@ -102,13 +103,14 @@ function observePower(state: GameState, resources: ResourceEconomy, profile: Res
     situationId: 'power:national', objective: { kind: 'power', measure, limit },
     kind: deficit >= .055 ? 'advertencia' : 'recomendación', persistence: deficit >= .065 ? 1 : 2,
     title: measure === 'deficit' ? 'Riesgo en el suministro eléctrico' : measure === 'dependence' ? 'Dependencia energética exterior' : 'Margen de generación eléctrica',
-    summary: (measure === 'deficit' ? `En el último cierre quedó sin cubrir el ${pc(deficit)} % de la demanda eléctrica tras contabilizar las importaciones.`
-      : measure === 'dependence' ? `El balance energético registra una dependencia exterior del ${pc(dependence)} %.`
-        : `La demanda eléctrica creció un ${pc(growth)} % respecto al mismo mes del año anterior y el potencial nacional queda por debajo de la demanda.`) + choice.text,
+    summary: (measure === 'deficit' ? `En el último mes quedó sin cubrir el ${formatSpanishNumber(pc(deficit))} % de la demanda eléctrica, incluso contando las compras al exterior.`
+      : measure === 'dependence' ? 'El último balance muestra que dependemos más de la energía del exterior que al principio de la campaña.'
+        : `La demanda eléctrica creció un ${formatSpanishNumber(pc(growth))} % respecto al mismo mes del año anterior. La generación nacional potencial queda por debajo de lo que necesitamos.`) + choice.text,
     priority: measure === 'deficit' ? 71 + Math.min(20, deficit * 95) : 61 + Math.min(10, Math.max(margin, dependence - baseDependence) * 55),
-    facts: [{ label: 'Demanda eléctrica mensual', value: record.power.demand, unit: 'MWh' },
-      { label: 'Potencial eléctrico mensual', value: record.power.potential, unit: 'MWh' },
-      { label: 'Déficit eléctrico', value: pc(deficit), unit: '%' }, { label: 'Dependencia energética', value: pc(dependence), unit: '%' }],
+    facts: [{ label: 'Demanda eléctrica mensual', value: record.power.demand, unit: 'MWh', explanation: 'Electricidad solicitada en el balance físico del mes.' },
+      { label: 'Potencial eléctrico mensual', value: record.power.potential, unit: 'MWh', explanation: 'Potencial de producción eléctrica de las instalaciones nacionales durante ese mismo mes.' },
+      { label: 'Déficit eléctrico', value: pc(deficit), unit: '%', explanation: 'Parte de la demanda mensual que quedó sin servir tras la generación y los intercambios.' },
+      { label: 'Dependencia energética', value: pc(dependence), unit: '%', explanation: 'Energía de origen exterior dividida por la energía total de origen nacional y exterior, medida en MWh en el mismo balance.' }],
     references: [{ kind: 'issue', id: measure === 'dependence' ? 'independencia-energetica' : 'energia' }, ...('reference' in choice ? [choice.reference] : [])],
     action: 'action' in choice ? choice.action : { kind: 'power-balance' },
   }];
@@ -149,10 +151,14 @@ function observeMaterials(state: GameState, resources: ResourceEconomy, profile:
       situationId: `material:${id}`, objective: { kind: 'material', resource: id, measure, limit: measure === 'deficit' ? .035 : .60 },
       kind: deficit > .075 ? 'advertencia' : 'oportunidad', persistence: deficit >= .26 ? 1 : 3,
       title: `Abastecimiento de ${RESOURCES[id].name.toLowerCase()}`,
-      summary: `El último balance registra un déficit del ${pc(deficit)} % y un ${pc(foreign)} % de aportación exterior sobre el suministro servido.`
-        + (option ? ` El ministerio recomienda ${option.name}.` : ' El catálogo actual carece de una ampliación local viable para recomendar.'),
+      summary: (measure === 'deficit'
+        ? `En el último mes faltó producto para cubrir el ${formatSpanishNumber(pc(deficit))} % de la demanda.`
+        : 'El último mes dependimos en gran medida de las compras a otros países para abastecer a la industria.')
+        + ` Las importaciones aportaron el ${formatSpanishNumber(pc(foreign))} % de lo que sí se suministró.`
+        + (option ? ` Propongo ${option.name}.` : ' Las ampliaciones locales evaluadas no ofrecen de momento una solución viable. Conviene revisar el abastecimiento.'),
       priority: measure === 'deficit' ? 55 + Math.min(22, deficit * 40) : 54 + foreign * 5,
-      facts: [{ label: 'Demanda mensual', value: flow.demand, unit: RESOURCES[id].unit }, { label: 'Importaciones', value: flow.imports, unit: RESOURCES[id].unit }],
+      facts: [{ label: 'Demanda mensual', value: flow.demand, unit: RESOURCES[id].unit, explanation: 'Cantidad solicitada en el balance físico del último mes.' },
+        { label: 'Importaciones', value: flow.imports, unit: RESOURCES[id].unit, explanation: 'Cantidad comprada al exterior y registrada en el mismo balance mensual.' }],
       references: [reference, ...(option ? [option.reference] : []), { kind: 'issue', id: 'industria' }],
       action: option ? { kind: 'evaluate', proposal: option.proposal } : { kind: 'reference', reference },
     });
@@ -165,8 +171,9 @@ function observeMaterials(state: GameState, resources: ResourceEconomy, profile:
     observations.push({
       situationId: `reserve:${deposit.id}`, objective: { kind: 'reserve', id: deposit.id }, kind: 'advertencia', persistence: 2,
       title: `Reserva en descenso en ${deposit.name}`,
-      summary: `Al ritmo de extracción del último cierre, el saldo de ${deposit.name} equivale aproximadamente a ${life.toFixed(1)} años. Conviene revisar el abastecimiento del recurso.`,
-      priority: 64 + (2.5 - life) * 5, facts: [{ label: 'Reserva explotable', value: resources.reserves[deposit.id], unit: RESOURCES[deposit.resource].unit }],
+      summary: `Si mantenemos el ritmo del último mes, la reserva de ${deposit.name} alcanzaría para unos ${formatSpanishNumber(life)} años. Conviene revisar con qué otros suministros podríamos contar.`,
+      priority: 64 + (2.5 - life) * 5, facts: [{ label: 'Reserva explotable', value: resources.reserves[deposit.id], unit: RESOURCES[deposit.resource].unit,
+        explanation: 'Existencias explotables registradas en el yacimiento. Los años se estiman con la extracción registrada en el último mes, proyectada a un año.' }],
       references: [reference, { kind: 'resource', id: deposit.resource }, { kind: 'region', id: deposit.regionId }], action: { kind: 'reference', reference },
     });
   }
@@ -187,16 +194,16 @@ function observeFacilities(state: GameState, resources: ResourceEconomy, profile
     const current = facilityParameters(site, live.level);
     const upgraded = facilityParameters(site, Math.min(5, live.level + 1) as typeof live.level);
     const opportunity = measure === 'condition'
-      ? `Conserva el ${pc(live.condition)} % de su estado de referencia. Una rehabilitación recuperaría capacidad operativa.`
-      : `Opera en el nivel ${live.level}/5. Una modernización elevaría la eficiencia técnica de referencia en un ${pc(upgraded.efficiency / current.efficiency - 1)} %.`;
+      ? 'El deterioro de la instalación limita su funcionamiento. Propongo estudiar cuánto servicio recuperaría una rehabilitación.'
+      : `Si se moderniza la instalación, la eficiencia técnica de referencia podría mejorar un ${formatSpanishNumber(pc(upgraded.efficiency / current.efficiency - 1))} %. Conviene valorar el coste y el suministro disponible.`;
     const observation: InitiativeObservation = {
       situationId: `facility:${site.id}:${measure}`, kind: project && work?.rate ? 'recomendación' : 'advertencia',
       objective: { kind: 'facility', id: site.id, measure, limit: measure === 'condition' ? .82 : 3 },
       title: `${measure === 'condition' ? 'Rehabilitación' : 'Modernización'} de ${site.name}`, persistence: 2,
-      summary: opportunity + (project && work?.rate ? ` Coste preliminar: ${Math.round(project.cost * 1_000)} M USD.`
-        : ' La actuación está en curso o no tiene capacidad de ejecución con los medios actuales.'),
+      summary: opportunity + (project && work?.rate ? '' : ' La ficha permite comprobar qué actuación está en marcha o qué impide iniciar otra.'),
       priority: (measure === 'condition' ? 57 + (1 - live.condition) * 19 : 54 + (3 - live.level) * 5) + Math.min(4, month.utilization * 4),
-      facts: [{ label: 'Conservación', value: pc(live.condition), unit: '%' }, { label: 'Nivel operativo', value: live.level, unit: '/5' }],
+      facts: [{ label: 'Conservación', value: pc(live.condition), unit: '%', explanation: 'Estado registrado en la ficha de la instalación respecto a su plena conservación.' },
+        { label: 'Nivel operativo', value: live.level, unit: '/5', explanation: 'Nivel de equipamiento de la instalación. Cada tecnología tiene su propia eficiencia técnica.' }],
       references: [reference, { kind: 'region', id: site.regionId }, { kind: 'issue', id: 'industria' }],
       action: project && work?.rate ? { kind: 'evaluate', proposal } : { kind: 'reference', reference },
     };

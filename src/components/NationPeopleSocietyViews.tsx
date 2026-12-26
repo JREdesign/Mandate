@@ -640,6 +640,7 @@ export function NationPopulationSubject({
 
 export function NationSocietySubject({
   state,
+  subFocus,
   onOpenPublicOpinion,
   onOpenThematicLayer,
 }: PeopleSocietyProps) {
@@ -744,7 +745,7 @@ export function NationSocietySubject({
 
       {/* Perceived Corruption + Social Evolution */}
       <div className="ns-section ns-columns">
-        <section>
+        <section data-nation-subfocus="corrupcion" className={subFocus === 'corrupcion' ? 'ns-subfocus-section' : undefined}>
           <h2>Corrupción percibida</h2>
           <div className="ns-hero-small" style={{ marginTop: 6 }}>
             <Explain
@@ -791,6 +792,7 @@ export function NationSocietySubject({
 
 export function NationSecurityJusticeSubject({
   state,
+  subFocus,
   onOpenRegion,
   onOpenMinistry,
   onReference,
@@ -950,7 +952,7 @@ export function NationSecurityJusticeSubject({
           )}
         </section>
 
-        <section>
+        <section data-nation-subfocus="justicia" className={subFocus === 'justicia' ? 'ns-subfocus-section' : undefined}>
           <div className="ns-eyebrow">Funcionamiento judicial</div>
           {justice ? (
             <>

@@ -702,6 +702,44 @@
   gap: 10px;
 }
 
+.private-inbox-brief {
+  padding: 10px 12px;
+  background: #e7e5d7;
+  border-left: 2px solid #8b7847;
+  color: #363b34;
+}
+
+.private-inbox-brief p {
+  margin: 0 0 8px;
+  font-size: 11px;
+  color: #555949;
+}
+
+.private-inbox-brief dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
+  gap: 9px 14px;
+  margin: 0;
+}
+
+.private-inbox-brief dt {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.private-inbox-brief dd {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.private-inbox-brief dd small {
+  margin-left: 4px;
+  font-size: 10px;
+  font-weight: 500;
+}
+
 .private-inbox-message-body p {
   margin: 0;
   color: #34362f;

@@ -100,6 +100,7 @@ interface Props {
   draft?: AgendaDraft;
   personalDraft?: PersonalActivitySubject;
   focusDate?: string;
+  focusEventId?: string;
   onPick: (slot?: AgendaSlot, target?: AppointmentTarget, visibility?: MeetingVisibility) => void;
   onRequest: (personId: string, request: MeetingRequest, replacesId?: string) => AppointmentResponse;
   onAcceptProposal: (id: string) => boolean;
@@ -188,6 +189,7 @@ export function CalendarAgendaPanel({
   draft,
   personalDraft,
   focusDate,
+  focusEventId,
   onPick,
   onRequest,
   onAcceptProposal,
@@ -273,6 +275,10 @@ export function CalendarAgendaPanel({
     if (!focusDate) return;
     setOffset(Math.floor(daysBetween(monday, weekMonday(focusDate)) / 7));
   }, [focusDate, monday]);
+
+  useEffect(() => {
+    if (focusEventId) setDrawer({ kind: 'event', eventId: focusEventId });
+  }, [focusEventId]);
 
   useEffect(() => {
     if (!draft) return;

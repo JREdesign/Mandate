@@ -235,9 +235,10 @@ function RegionalRanking({ economy, title, metric, select }: {
 
 export function RegionEconomyPanel({ economy, regionId, geography, physical, infrastructure, businesses, market, initialSection }: {
   economy: TerritorialEconomy; regionId: string; geography: Metric[]; physical?: React.ReactNode;
-  infrastructure?: React.ReactNode; businesses?: React.ReactNode; market?: React.ReactNode; initialSection?: 'physical' | 'infrastructure';
+  infrastructure?: React.ReactNode; businesses?: React.ReactNode; market?: React.ReactNode; initialSection?: 'physical' | 'infrastructure' | 'empleo';
 }) {
   const [tab, setTab] = useState<'general' | 'economia' | 'empleo' | 'evolucion' | 'physical' | 'infrastructure'>(() => {
+    if (initialSection === 'empleo') return 'empleo';
     if (initialSection === 'physical' && physical) return 'physical';
     if (initialSection === 'infrastructure' && infrastructure) return 'infrastructure';
     return 'general';

@@ -5,6 +5,15 @@ import { MANAGEMENT_AREAS, MANAGEMENT_PROFILES, type ManagementArea } from './ca
 import { canAnnounceManagement, nextManagementMilestone, type ManagementMilestone, type ManagementSituation } from './model';
 
 const priority: Record<ManagementMilestone, number> = { watch: 1, favorable: 2, persistent: 3, recovery: 4, severe: 5 };
+const managementReading: Record<ManagementArea, NewsReference> = {
+  finance: { kind: 'treasury-section', id: 'accounts' },
+  employment: { kind: 'nation-subject', id: 'empleo' },
+  prices: { kind: 'nation-subject', id: 'economia' },
+  activity: { kind: 'nation-subject', id: 'economia' },
+  transport: { kind: 'ministry-tab', id: 'transporte/resumen' },
+  interior: { kind: 'nation-subject', id: 'seguridad' },
+  justice: { kind: 'nation-subject', id: 'seguridad:justicia' },
+};
 
 function managementReferences(id: ManagementArea): NewsReference[] {
   const profile = MANAGEMENT_PROFILES[id];
@@ -58,8 +67,8 @@ export function managementMinisterNote(state: GameState) {
     if (!situation?.observation || situation.notice?.date !== state.currentDate || situation.notice.stage !== 'watch') continue;
     return {
       topic: `gestion-${id}`, ministry: MANAGEMENT_PROFILES[id].ministry, title: headline(situation, 'watch'),
-      body: `${situation.observation.detail} Si esta evolución continúa, podría ganar importancia política. ${MANAGEMENT_PROFILES[id].advice}`,
-      references: managementReferences(id),
+      body: `${situation.observation.detail}\n${MANAGEMENT_PROFILES[id].advice}`,
+      references: [managementReading[id], ...managementReferences(id)],
     };
   }
 }

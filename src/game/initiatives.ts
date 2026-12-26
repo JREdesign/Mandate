@@ -5,6 +5,7 @@ import { isAvailablePerson } from './appointments';
 import { contactRole } from './characters';
 import type { ConstructionProject } from './construction';
 import { industryInitiatives, powerMetric, reserveYears, uncovered } from './industryInitiatives';
+import { initiativeReading } from './initiativeReferences';
 import type { Initiative, InitiativeActor, InitiativeObservation, InitiativeState, InitiativeStatus, InitiativeTone } from './initiativeTypes';
 import type { MinistryId } from './ministries';
 import { relationshipExplanation } from './opinions';
@@ -87,7 +88,7 @@ const DETECTORS = [
     ...observeProjects(state, 'justicia'), ...territorialObservations(state, 'justicia', geography),
     ...justiceConcerns(state).filter(topic => topic.priority >= 59).map((topic): InitiativeObservation => ({
       situationId: topic.id, kind: 'recomendación', objective: { kind: 'justicia', topicId: topic.id }, title: topic.title,
-      summary: topic.summary, priority: topic.priority, persistence: 2, facts: [], references: [{ kind: 'ministry', id: 'justicia' }],
+      summary: topic.summary, priority: topic.priority, persistence: 2, facts: topic.facts, references: [{ kind: 'ministry', id: 'justicia' }],
       action: { kind: 'reference', reference: { kind: 'ministry', id: 'justicia' } },
     })),
   ]),
@@ -278,12 +279,13 @@ function toneFor(state: GameState, actor: PoliticalContact, priority: number): I
   return actor.charisma > 67 ? 'colaborador' : 'técnico';
 }
 
-function privateAdvice(state: GameState, entry: Initiative, issuer: InitiativeActor, tone: InitiativeTone): PrivateMessage {
-  const greeting = tone === 'preocupado' ? 'Le traslado este asunto por su prioridad actual.'
-    : tone === 'crítico' ? 'Considero necesario revisar esta situación cuanto antes.' : '';
+function privateAdvice(state: GameState, entry: Initiative, issuer: InitiativeActor): PrivateMessage {
+  const reading = initiativeReading(entry, issuer);
+  const references = [...(reading.action.kind === 'reference' ? [reading.action.reference] : []),
+    ...reading.references, ...(issuer.represented ? [issuer.represented] : [])];
   return { id: entry.messageId, topic: `iniciativa-${entry.situationId}`, initiativeId: entry.id, senderId: issuer.personId,
-    senderPost: issuer.post, date: state.currentDate, title: entry.title, body: [greeting, entry.summary].filter(Boolean).join('\n'),
-    references: [...entry.references, ...(issuer.represented ? [issuer.represented] : [])] };
+    senderPost: issuer.post, date: state.currentDate, title: entry.title, body: entry.summary,
+    references: [...new Map(references.map(reference => [`${reference.kind}:${reference.id}`, reference])).values()] };
 }
 
 function newInitiativeFile(state: GameState, observation: InitiativeObservation, actor: InitiativeActor,
@@ -323,7 +325,7 @@ export function communicateObservedInitiative(state: GameState, observation: Ini
   if (ledger.entries.some(other => other.id === entry.id)) return state;
   return { ...state, initiatives: { ...ledger, entries: [entry, ...ledger.entries],
     recent: { ...ledger.recent, [key]: date }, lastChannel: { ...ledger.lastChannel, [scopeId]: date } },
-    civic: { ...state.civic, messages: [privateAdvice(state, entry, actor, tone), ...state.civic.messages] } };
+    civic: { ...state.civic, messages: [privateAdvice(state, entry, actor), ...state.civic.messages] } };
 }
 
 /** Once per closed month, independent of how fast the game clock reached it. */
@@ -385,7 +387,7 @@ export function advanceInitiatives(state: GameState, geography?: TransportGeogra
     recent[key] = date;
     lastChannel[scopeId] = date;
     // The follow-up reports the new observation and the current signer. The initiative retains its original author.
-    sent.push(privateAdvice(state, { ...next, title: (original ? 'Seguimiento · ' : '') + observation.title, summary: observation.summary, references: observation.references }, actor, tone));
+    sent.push(privateAdvice(state, { ...next, ...observation, title: (original ? 'Seguimiento · ' : '') + observation.title }, actor));
   }
   const inactive = entries.filter(entry => !!entry.closedOn && entry.closedOn >= keepSince)
     .sort((a, b) => b.closedOn!.localeCompare(a.closedOn!)).slice(0, INITIATIVE_RULES.maxClosed);

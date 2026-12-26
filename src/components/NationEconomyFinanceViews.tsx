@@ -447,10 +447,11 @@ const ECONOMY_SUBVIEWS: readonly { id: EconomySubViewId; label: string }[] = [
 export function NationEconomySubject({
   state,
   initialSubView,
+  focusItemId,
   onOpenRegion,
   onOpenMinistry,
   businessNavigation,
-}: NationSubjectProps & { initialSubView?: string }) {
+}: NationSubjectProps & { initialSubView?: string; focusItemId?: string }) {
   const validSub = ECONOMY_SUBVIEWS.some(s => s.id === initialSubView)
     ? (initialSubView as EconomySubViewId)
     : 'resumen';
@@ -680,7 +681,8 @@ export function NationEconomySubject({
       {subView !== 'resumen' && (
         <div className="ns-section" data-testid={`nation-economy-subview-${subView}`}>
           {(subView === 'comercio' || subView === 'turismo' || subView === 'inversion') && businessNavigation && (
-            <MarketPanel key={subView} id={subView} state={state} navigation={businessNavigation} />
+            <MarketPanel key={subView} id={subView} state={state} navigation={businessNavigation}
+              focusItemId={subView === initialSubView ? focusItemId : undefined} />
           )}
           {subView === 'empresas' && businessNavigation && (
             <BusinessOverview state={state} navigation={businessNavigation} />

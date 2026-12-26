@@ -3,7 +3,9 @@ import { BookOpen, Landmark, ScrollText, Wallet } from 'lucide-react';
 import type { Creditor } from '../game/finance/credit';
 import { treasuryLaws, treasuryOverview } from '../game/finance/treasury';
 import type { TreasuryAdviceTarget } from '../game/finance/treasuryAdvice';
+import type { TreasuryReferenceSection } from '../game/news';
 import type { AppointmentTarget } from '../game/types';
+import type { MinistryId } from '../game/ministries';
 import type { LegislationActions } from './CivicWorkspace';
 import { DebtPanel } from './DebtPanel';
 import type { BusinessNavigation } from './EnterprisePanels';
@@ -26,6 +28,7 @@ type View =
 
 interface Props extends LegislationActions {
   focusLawId?: string;
+  treasurySection?: TreasuryReferenceSection;
   onFinanceAction?: FinanceUpdate;
   onScheduleMeeting: (id: string) => void;
   onPickCandidate: (target: AppointmentTarget) => void;
@@ -33,16 +36,22 @@ interface Props extends LegislationActions {
   businessNavigation?: BusinessNavigation;
 }
 
-export function TreasuryWindow({ focusLawId, onFinanceAction, onScheduleMeeting, onPickCandidate, onClose, businessNavigation, ...actions }: Props) {
+export function TreasuryWindow({ focusLawId, treasurySection, onFinanceAction, onScheduleMeeting, onPickCandidate, onClose, businessNavigation, ...actions }: Props) {
   const { state, onMeet } = actions;
   const reportId = useId();
   const creditorsId = useId();
   const scroll = useRef<HTMLDivElement>(null);
   const tabsStart = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState<View>(() => focusLawId && treasuryLaws.some(law => law.id === focusLawId)
-    ? { tab: 'legislacion', lawId: focusLawId } : { tab: 'resumen' });
+  const [view, setView] = useState<View>(() => {
+    if (focusLawId && treasuryLaws.some(law => law.id === focusLawId)) return { tab: 'legislacion', lawId: focusLawId };
+    if (treasurySection === 'debt-calendar') return { tab: 'financiacion', calendar: true };
+    if (treasurySection === 'creditors') return { tab: 'financiacion', focus: 'creditors' };
+    return { tab: 'resumen', jump: treasurySection ? 'report' : undefined };
+  });
   const [adviceOpen, setAdviceOpen] = useState(false);
-  const [reportSection, setReportSection] = useState<TreasuryReportSection>('accounts');
+  const [reportSection, setReportSection] = useState<TreasuryReportSection>(treasurySection === 'income' || treasurySection === 'expense'
+    ? treasurySection : 'accounts');
+  const [spendingFocus, setSpendingFocus] = useState<MinistryId>();
   const [historyLawId, setHistoryLawId] = useState<string>();
   const { finance, currentDate, civic, constitution, politics, territorialEconomy, nations, construction, enterprises, exchange } = state;
   const overview = useMemo(() => treasuryOverview(state),
@@ -71,6 +80,7 @@ export function TreasuryWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
     switch (target.kind) {
       case 'debt': showTab({ tab: 'financiacion', focus: target.calendar ? undefined : target.request?.creditor ?? 'creditors', calendar: target.calendar, visit }); break;
       case 'spending':
+        setSpendingFocus(target.ministry);
         setReportSection('expense');
         showTab({ tab: 'resumen', jump: 'report' });
         break;
@@ -91,7 +101,8 @@ export function TreasuryWindow({ focusLawId, onFinanceAction, onScheduleMeeting,
               ? `Consultar ${minister.gender === 'f' ? 'a la ministra' : 'al ministro'}` : 'Consultar valoración de Hacienda'} />
             <TreasuryTrend history={overview.history} />
             <TreasuryBudget overview={overview} date={currentDate} />
-            <TreasuryReport id={reportId} state={state} overview={overview} section={reportSection} onSection={setReportSection} onLaw={setHistoryLawId} />
+            <TreasuryReport id={reportId} state={state} overview={overview} section={reportSection} spendingFocus={spendingFocus}
+              onSection={setReportSection} onLaw={setHistoryLawId} />
           </>}
           {view.tab === 'legislacion' && <FinanceLegislation key={view.lawId ?? 'catalogue'} {...actions} focusLawId={view.lawId}
             businessNavigation={businessNavigation} onHistory={setHistoryLawId} />}

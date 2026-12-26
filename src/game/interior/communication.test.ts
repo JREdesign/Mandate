@@ -30,14 +30,15 @@ import type { GameState } from '../types';
 import { createInitialGameState } from '../worldData';
 import { declareEmergency, endEmergency, extendEmergency, registerInteriorIncident } from './emergency';
 import { asylumAdminCapacity as initiativesAsylumCapacity, interiorInitiatives } from './initiatives';
-import { ASYLUM_ADMIN_WEIGHTS as ENGINE_ASYLUM_WEIGHTS, asylumAdminCapacity } from './migration';
+import { asylumAdminCapacity } from './migration';
 import { interiorCut } from './model';
 import { setInteriorBudget } from './portfolio';
 import {
+  ASYLUM_ADMIN_WEIGHTS as ENGINE_ASYLUM_WEIGHTS,
   CRIME_CLEARANCE_WEIGHTS as ENGINE_CRIME_WEIGHTS,
   EMERGENCY_FACILITY_WEIGHTS as ENGINE_FACILITY_WEIGHTS,
   EMERGENCY_SERVICE_WEIGHTS as ENGINE_EMERGENCY_WEIGHTS,
-} from './security';
+} from './coefficients';
 
 const initial = (seed = 42) => createInitialGameState('playing', seed);
 const month = (s: GameState) => advanceEconomyAndConstruction({ ...s, currentDate: addMonths(s.currentDate, 1) });
@@ -67,19 +68,19 @@ test('paridad de simulación y fuente única de verdad: reloj normal/acelerado, 
   assert.equal(ASYLUM_ADMIN_WEIGHTS.reduce((acc, row) => acc + row.share, 0), 100);
   assert.deepEqual(
     ASYLUM_ADMIN_WEIGHTS.map(row => [row.area, row.share]),
-    ENGINE_ASYLUM_WEIGHTS.map(row => [row.area, row.share]),
+    ENGINE_ASYLUM_WEIGHTS.map(row => [row.area, Number((row.weight * 100).toFixed(2))]),
   );
   assert.deepEqual(
     CRIME_CLEARANCE_WEIGHTS.map(row => row.share),
-    ENGINE_CRIME_WEIGHTS.map(row => row.share),
+    ENGINE_CRIME_WEIGHTS.map(row => Number((row.weight * 100).toFixed(2))),
   );
   assert.deepEqual(
     EMERGENCY_SERVICE_WEIGHTS.map(row => [row.area, row.share]),
-    ENGINE_EMERGENCY_WEIGHTS.map(row => [row.area, row.share]),
+    ENGINE_EMERGENCY_WEIGHTS.map(row => [row.area, Number((row.weight * 100).toFixed(2))]),
   );
   assert.deepEqual(
     EMERGENCY_FACILITY_WEIGHTS.map(row => row.share),
-    ENGINE_FACILITY_WEIGHTS.map(row => row.share),
+    ENGINE_FACILITY_WEIGHTS.map(row => Number((row.weight * 100).toFixed(2))),
   );
 
   // Spanish 4-digit grouping & full narrative date helpers

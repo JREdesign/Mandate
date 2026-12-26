@@ -296,6 +296,12 @@ El rediseño editorial de **Crónica Nacional y Mundial** y la recuperación del
 
 La auditoría de mantenimiento posterior a los rediseños retiró de forma verificada los paneles sustituidos `PublicOpinion` y `ElectoratePanel` de `src/components/CivicWorkspace.tsx`, selectores y variables CSS sin consumidores heredados de vistas reemplazadas (agenda semanal antigua, indicadores previos y editores legislativos inline), exportaciones locales sin uso y la dependencia no utilizada `motion` en `package.json`, además de consolidar `semanticEffectTone` (`src/game/newsEditorial.ts`) sobre `semanticModifierTone` (`src/game/publicOpinion.ts`). Se conservaron intactos los ganchos de compatibilidad (`legacyIndicatorTarget`), la separación entre compilación pública e interna de Debug, los recursos estáticos activos y las exportaciones de motor de uso incierto. Los hallazgos arquitectónicos aplazados (Categoría C) figuran en [Revisiones](revisiones/README.md#rev-tec-001).
 
+## Comunicación privada y resolución de destinos
+
+`PrivateMessage.briefing` es opcional y conserva una pequeña instantánea de lectura junto al cuerpo original. Para espaciar los informes, Gabinete compara el asunto y las líneas antiguamente significativas. Cuando una partida trae un informe anterior, extrae esos mismos fragmentos de su cuerpo. Las iniciativas guardan la observación, sus cifras, sus revisiones y su autor de origen. `initiativeReading` convierte una observación en acceso de consulta o actuación mediante sus identificadores. El motor sigue comparando la acción original para decidir si una iniciativa ha cambiado.
+
+`newsReferenceLabel` y `newsReferenceDestination` validan identificadores contra la campaña. `App` abre vistas existentes, entre ellas la Agenda, el registro de acuerdos, el expediente legislativo ya presentado o archivado y las secciones de Hacienda. La bandeja queda montada y oculta durante la consulta. Mantiene selección, distribución, posición y control con foco. Los componentes de destino comprueban las competencias antes de ejecutar cambios. Los generadores y los registros conservan sus propios ciclos y límites de retención. [Interfaz](interfaz.md#criterio-de-navegación) · [Cobertura](revisiones/README.md#rev-ui-002-fase-2)
+
 
 
 

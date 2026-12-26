@@ -3,6 +3,7 @@ import { ACTIVITY_BY_ID } from '../economy/activities';
 import { contactRole } from '../characters';
 import { isAvailablePerson } from '../appointments';
 import { addMonths } from '../calendar';
+import { communicationFact } from '../concepts';
 import type { Initiative, InitiativeObservation, InitiativeObjective, InitiativeStatus } from '../initiativeTypes';
 import { groupExplanation } from '../opinions';
 import type { GameState, NewsReference } from '../types';
@@ -23,9 +24,10 @@ export function businessInitiatives(state: GameState): InitiativeObservation[] {
     const entry=!p.opened;
     const signal=offer({kind:'company',id:company.id,signal:entry?'entry':'retention'},{kind:'company',id:company.id},{
       kind:'negociación',title:company.name+' solicita una reunión sobre '+(entry?'su implantación':'su continuidad'),priority:78,persistence:1,
-      summary:entry?'La dirección solicita estudiar una ayuda para instalarse en '+company.headquarters.locality+'. La propuesta es privada y todavía no garantiza la apertura.':
-        'Tras varios cierres difíciles, la dirección quiere revisar las condiciones de financiación y empleo antes de reconsiderar su presencia.',
-      facts:[{label:'Proyecto',value:p.budget*1000,unit:'M USD'},{label:'Ejecutado',value:p.spent*1000,unit:'M USD'}]});
+      summary:entry?`Estamos estudiando instalarnos en ${company.headquarters.locality}. Quisiéramos hablar en privado sobre la financiación del proyecto antes de decidir si abrimos.`:
+        'Queremos reunirnos para revisar la financiación y el empleo de nuestra implantación antes de decidir si podemos mantenerla.',
+      facts:[{label:'Proyecto',value:p.budget*1000,unit:'M USD',explanation:'Presupuesto previsto para la implantación en el registro de la empresa.'},
+        {label:'Ejecutado',value:p.spent*1000,unit:'M USD',explanation:'Gasto acumulado ya ejecutado en ese mismo proyecto.'}]});
     signal.references.push({kind:'region',id:company.headquarters.regionId},{kind:'nation',id:company.originNationId!});
     signals.push(signal);
   }
@@ -38,20 +40,27 @@ export function businessInitiatives(state: GameState): InitiativeObservation[] {
     if (company.status === 'en dificultades' || (figures.profit < 0 && figures.cash < figures.annualSales * .05)) {
       signals.push(offer({ kind: 'company', id: company.id, signal: 'liquidity' }, reference, {
         kind: 'petición', title: company.name + ' solicita una reunión sobre financiación', priority: 64 + Math.min(7, company.badMonths), persistence: 2,
-        summary: 'La dirección advierte de pérdidas y de una reserva de caja insuficiente para asumir nueva inversión. Solicita discutir alternativas de financiación.',
-        facts: [{ label: 'Tesorería', value: figures.cash * 1000, unit: 'M USD' }, { label: 'Beneficio mensual', value: figures.profit * 1000, unit: 'M USD' }],
+        summary: figures.profit < 0
+          ? 'El último balance registra pérdidas. Antes de comprometernos con otra inversión, me gustaría revisar con usted las opciones de financiación.'
+          : 'La empresa sigue en dificultades. Quisiera hablar con usted de la financiación y revisar si podemos sostener los compromisos de la actividad.',
+        facts: [
+          { label: 'Tesorería', value: figures.cash * 1000, unit: 'M USD', explanation: 'Caja disponible en las cuentas de la empresa al cierre.' },
+          { label: 'Beneficio mensual', value: figures.profit * 1000, unit: 'M USD', explanation: 'Resultado del mes una vez descontados los costes de la empresa. Un valor negativo representa pérdidas.' },
+        ],
       }));
     } else if (before && growth > .024 && figures.investment > .002) {
       signals.push(offer({ kind: 'company', id: company.id, signal: 'growth' }, reference, {
         kind: 'oportunidad', title: company.name + ' plantea ampliar su actividad', priority: 56 + Math.min(9, growth * 95), persistence: 2,
-        summary: 'El crecimiento sostenido y la inversión ejecutada permiten estudiar una ampliación. La dirección solicita revisar el acceso a personal, insumos y financiación.',
-        facts: [{ label: 'Variación del VAB en cuatro meses', value: growth * 100, unit: '%' }, { label: 'Inversión del último cierre', value: figures.investment * 1000, unit: 'M USD' }],
+        summary: 'La actividad ha crecido y ya hemos invertido. Queremos estudiar una ampliación, pero antes necesitamos saber si podremos conseguir personal, materiales y financiación.',
+        facts: [communicationFact('valueAddedChange', growth * 100, 'Comparación con el cierre de hace cuatro meses.', 'Variación del valor añadido en cuatro meses'),
+          { label: 'Inversión del último cierre', value: figures.investment * 1000, unit: 'M USD', explanation: 'Inversión efectiva contabilizada por la empresa durante el mes.' }],
       }));
     } else if (figures.employment >= 150 && figures.availableInputs < .65) {
       signals.push(offer({ kind: 'company', id: company.id, signal: 'supply' }, reference, {
         kind: 'advertencia', title: company.name + ' advierte de dificultades de abastecimiento', priority: 58 + (1 - figures.availableInputs) * 16, persistence: 3,
-        summary: 'El acceso a insumos limita el rendimiento actual. La empresa solicita revisar el abastecimiento de su actividad.',
-        facts: [{ label: 'Cobertura observada de insumos', value: figures.availableInputs * 100, unit: '%' }, { label: 'Empleo', value: figures.employment, unit: 'puestos' }],
+        summary: 'Nos está costando conseguir lo que necesitamos para producir. Quisiera revisar cómo se abastece nuestra actividad y qué podemos esperar del próximo mes.',
+        facts: [{ label: 'Cobertura observada de insumos', value: figures.availableInputs * 100, unit: '%', explanation: 'Parte de las necesidades para producir que la empresa cubre con el suministro disponible.' },
+          { label: 'Empleo', value: figures.employment, unit: 'puestos', explanation: 'Puestos ocupados en el balance de la empresa.' }],
       }));
     }
   }
@@ -63,8 +72,9 @@ export function businessInitiatives(state: GameState): InitiativeObservation[] {
       if (approval >= 57 && pressure < 55 && observed.staffing >= .9) continue;
       signals.push(offer({ kind: 'sector-business', activityId: union.activityId, signal: 'employment' }, { kind: 'organization', id: union.id }, {
         kind: 'reivindicación', title: union.name + ' reclama garantías de empleo', priority: 49 + pressure * .17 + Math.max(0, 50 - approval) * .28, persistence: 2,
-        summary: 'La representación sindical solicita discutir la continuidad del empleo y la cobertura de puestos de la actividad.',
-        facts: [{ label: 'Plantilla del sector', value: observed.employment, unit: 'personas' }, { label: 'Cobertura de puestos', value: observed.staffing * 100, unit: '%' }],
+        summary: 'Pedimos garantías para quienes ya trabajan en el sector. Queremos hablar de la continuidad de sus puestos y de cómo se van a cubrir las vacantes.',
+        facts: [{ label: 'Plantilla del sector', value: observed.employment, unit: 'personas', explanation: 'Empleo estimado de la actividad en el conjunto del país.' },
+          { label: 'Cobertura de puestos', value: observed.staffing * 100, unit: '%', explanation: 'Proporción de necesidades de personal cubiertas según el balance de la actividad.' }],
       }));
     }
   }
@@ -77,8 +87,9 @@ export function businessInitiatives(state: GameState): InitiativeObservation[] {
     signals.push(offer({ kind: 'sector-business', activityId: candidate.id, regionId: candidate.regionId, signal: 'investment' },
       { kind: 'economic-activity', id: candidate.regionId + '/' + candidate.id }, { kind: 'recomendación', priority: 54, persistence: 3,
         title: 'Revisión de la capacidad de ' + activity.name,
-        summary: 'La cartera competente señala una oportunidad tras varios cierres de crecimiento e inversión ejecutada. Propone evaluar la capacidad regional.',
-        facts: [{ label: 'Inversión del último cierre', value: candidate.investment * 1000, unit: 'M USD' }],
+        summary: `La actividad ha crecido durante varios meses en ${state.territorialEconomy?.regions[candidate.regionId]?.name ?? 'la región'} y la inversión ya se está ejecutando. Propongo revisar la capacidad de estas empresas antes de valorar una intervención.`,
+        facts: [{ label: 'Inversión del último cierre', value: candidate.investment * 1000, unit: 'M USD',
+          explanation: 'Inversión efectiva registrada para esta actividad en esta región durante el último mes.' }],
       }));
   }
   return signals;

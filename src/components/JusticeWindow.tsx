@@ -93,14 +93,15 @@ function JusticeAccounts({ accounts }: { accounts: ReturnType<typeof financeOver
 }
 
 type Destination = { tab: 'presupuestos'; area?: JusticeArea } | { tab: 'construccion' };
-type Props = LegislationActions & { focusLawId?: string; focusBudgetArea?: JusticeArea; onFinanceAction?: FinanceUpdate; onScheduleMeeting: (id: string) => void; judicialNavigation?: JudicialNavigation;
+type Props = LegislationActions & { focusLawId?: string; focusBudgetArea?: JusticeArea; focusTab?: import('../game/navigation').MinistryFocusTab; onFinanceAction?: FinanceUpdate; onScheduleMeeting: (id: string) => void; judicialNavigation?: JudicialNavigation;
   onPickCandidate: (target: AppointmentTarget) => void; onClose: () => void; constructionControls?: ConstructionControls; constructionFocus?: ConstructionFocus };
 
-export function JusticeWindow({ focusLawId, focusBudgetArea, onFinanceAction, onScheduleMeeting, onPickCandidate, onClose, constructionControls,
+export function JusticeWindow({ focusLawId, focusBudgetArea, focusTab, onFinanceAction, onScheduleMeeting, onPickCandidate, onClose, constructionControls,
   constructionFocus, judicialNavigation, ...actions }: Props) {
   const { state, onMeet } = actions;
   const { minister, office } = ministerIdentity(state, 'justicia');
-  const [tab, setTab] = useState<Tab>(focusBudgetArea ? 'presupuestos' : constructionFocus ? 'construccion' : focusLawId ? 'legislacion' : 'resumen');
+  const [tab, setTab] = useState<Tab>(focusBudgetArea ? 'presupuestos' : constructionFocus ? 'construccion'
+    : focusLawId ? 'legislacion' : focusTab && focusTab !== 'physical' ? focusTab : 'resumen');
   const [area, setArea] = useState<JusticeArea>();
   const [historyId, setHistoryId] = useState<string>();
   const [adviceOpen, setAdviceOpen] = useState(false);

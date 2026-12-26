@@ -3,6 +3,8 @@ import { BookOpen, HardHat, ScrollText, Wallet } from 'lucide-react';
 import { LAW_BY_ID } from '../game/civicData';
 import { ACTIVITY_BY_ID } from '../game/economy/activities';
 import { TRANSPORT_LAWS } from '../game/transport/laws';
+import { transportAreas } from '../game/transport/catalog';
+import type { MinistryFocusTab } from '../game/navigation';
 import { transportOverview, type TransportAdviceTarget } from '../game/transport/portfolio';
 import type { AppointmentTarget } from '../game/types';
 import type { LegislationActions } from './CivicWorkspace';
@@ -34,6 +36,8 @@ const lawGroups = [
 
 type Props = LegislationActions & {
   focusLawId?: string;
+  focusTab?: MinistryFocusTab;
+  focusBudgetArea?: string;
   onFinanceAction?: FinanceUpdate;
   onScheduleMeeting: (id: string) => void;
   onPickCandidate: (target: AppointmentTarget) => void;
@@ -43,13 +47,17 @@ type Props = LegislationActions & {
   businessNavigation?: BusinessNavigation;
 };
 
-export function TransportWindow({ focusLawId, onFinanceAction, onScheduleMeeting, onPickCandidate, onClose, constructionControls,
+export function TransportWindow({ focusLawId, focusTab, focusBudgetArea, onFinanceAction, onScheduleMeeting, onPickCandidate, onClose, constructionControls,
   constructionFocus, businessNavigation, ...actions }: Props) {
   const { state, onMeet } = actions;
   const businessFocus = focusLawId && ACTIVITY_BY_ID[focusLawId.split('/').at(-1)!]?.ministry === 'transporte' ? focusLawId : undefined;
   const lawFocus = focusLawId && !businessFocus ? focusLawId : undefined;
-  const [tab, setTab] = useState<Tab>(constructionFocus ? 'construccion' : lawFocus ? 'legislacion' : 'resumen');
-  const [destination, setDestination] = useState<TransportAdviceTarget>();
+  const [tab, setTab] = useState<Tab>(constructionFocus ? 'construccion' : lawFocus ? 'legislacion'
+    : focusTab && focusTab !== 'physical' ? focusTab : 'resumen');
+  const [destination, setDestination] = useState<TransportAdviceTarget | undefined>(() => {
+    const area = transportAreas.find(id => id === focusBudgetArea);
+    return area && { tab: 'presupuestos', area };
+  });
   const [historyLawId, setHistoryLawId] = useState<string>();
   const [adviceOpen, setAdviceOpen] = useState(false);
   const [businessOpen, setBusinessOpen] = useState(!!businessFocus);

@@ -243,15 +243,21 @@ export function referenceTagTone(reference: NewsReference): InboxReferenceTagTon
     case 'constitutional-article':
     case 'constitutional-reform':
     case 'commitments':
+    case 'commitment':
+    case 'treasury-section':
+    case 'agenda-event':
+    case 'interior-incident':
       return 'country';
     case 'issue':
     case 'law':
+    case 'legislative-file':
     case 'judicial-case':
       return 'issue';
     case 'person':
     case 'organization':
     case 'company':
     case 'economic-activity':
+    case 'region-employment':
       return 'employment';
     case 'region':
     case 'city':

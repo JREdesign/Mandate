@@ -1,6 +1,7 @@
 import { resolveResourceProfile } from '../resources/model';
 import { QUALIFICATIONS } from '../economy/types';
 import { addMonths } from '../calendar';
+import { communicationFact } from '../concepts';
 import type { InitiativeObservation } from '../initiativeTypes';
 import { addNews, nationalNews, newsOutlet } from '../news';
 import { scheduleRepercussion } from '../repercussions';
@@ -16,8 +17,9 @@ export function marketSignals(state:GameState, tourism:boolean):InitiativeObserv
     const [id,t]=item, reference:NewsReference={kind:'region',id};
     return [{objective:{kind:'market',id,signal:'tourism'},situationId:'turismo/'+id,priority:51+t.saturation*.24,persistence:2,
       action:{kind:'reference',reference},references:[reference],kind:'advertencia',title:'Presión turística en '+state.territorialEconomy!.regions[id].name,
-      summary:'La afluencia presiona la capacidad local. Conviene revisar alojamiento y acceso de viajeros antes de promover nuevas visitas.',
-      facts:[{label:'Ocupación',value:t.occupancy*100,unit:'%'},{label:'Saturación',value:t.saturation,unit:'/100'}]}];
+      summary:'Las visitas están presionando el alojamiento y los servicios locales. Conviene mirar cómo evoluciona la región antes de promover más llegadas.',
+      facts:[{label:'Ocupación de plazas',value:t.occupancy*100,unit:'%',explanation:'Pernoctaciones del mes divididas por las plazas disponibles durante el mismo periodo.'},
+        communicationFact('tourismPressure',t.saturation,'Balance regional del último mes.')]}];
   }
   const p=market.products.filter(p=>p.id!=='electricidad' && p.unit && p.dependence>.47 && (p.concentration>.46||p.shortage>.03||p.backup>0))
     .sort((a,b)=>(b.shortage+b.concentration+b.backup)-(a.shortage+a.concentration+a.backup))[0];
@@ -26,8 +28,10 @@ export function marketSignals(state:GameState, tourism:boolean):InitiativeObserv
   const reference:NewsReference={kind:'resource',id:p.id};
   return [{objective:{kind:'market',id:p.id,signal:'supply'},situationId:'suministro/'+p.id,priority:53+p.concentration*14+p.shortage*15,persistence:2,
     references:[reference,{kind:'nation',id:supplier.partner}],action:{kind:'reference',reference},kind:'recomendación',
-    title:'Revisar el suministro de '+productName(p.id),summary:'El abastecimiento depende del exterior. Revise las alternativas y los acuerdos en Indicadores → Comercio.',
-    facts:[{label:'Dependencia',value:p.dependence*100,unit:'%'},{label:'Primer proveedor',value:p.concentration*100,unit:'%'}]}];
+    title:'Revisar el suministro de '+productName(p.id),
+    summary:`Dependemos del exterior para abastecernos de ${productName(p.id).toLocaleLowerCase('es')}. ${state.nations[supplier.partner]?.name ?? 'El proveedor principal'} concentra el mayor volumen de nuestras compras. Le propongo revisar qué alternativas figuran en el balance de comercio.`,
+    facts:[communicationFact('importDependence',p.dependence*100,'Balance del último mes.'),
+      communicationFact('supplierShare',p.concentration*100,'Balance del último mes.')]}];
 }
 
 export function marketReactions(state:GameState) {
@@ -80,16 +84,18 @@ export function dossierSignals(state:GameState, signal:Opportunity):InitiativeOb
         || state.currentDate>addMonths(d.id.slice(-10),9)
         || sites.some(site=>site.kind==='extraction' && site.depositId===d.id)) continue;
       propose(d.id,{kind:'deposit',id:d.id},'Prospección en '+economy.regions[d.regionId].name,
-        'Industria propone contrastar la reserva estimada con la demanda y la dependencia exterior antes de abrir una explotación. La prospección aún no aporta producción.',
-        67,[{label:'Viabilidad',value:d.viability*100,unit:'%'}]);
+        'La prospección ha identificado una reserva estimada. Conviene contrastarla con la demanda y las compras al exterior antes de valorar una explotación. El yacimiento aún no aporta producción.',
+        67,[{label:'Viabilidad estimada',value:d.viability*100,unit:'%',explanation:'Valoración técnica del yacimiento en el inventario de recursos. La explotación requiere su propia evaluación.'}]);
     }
   } else if(signal==='labor') {
     for(const [id,r] of Object.entries(economy.history.monthly.at(-1)?.regions??{})) {
       const i=r.vacancies.findIndex((v,i)=>v>Math.max(500,r.active[i]*.045) && v>r.active[i]-r.employed[i]);
       if(i<0) continue;
       propose(id,{kind:'region',id},'Faltan perfiles en '+economy.regions[id].name,
-        QUALIFICATIONS[i]+'. Trabajo aconseja escalonar las obras y revisar la formación antes de competir por la misma plantilla. Las vacantes superan al paro de este nivel.',
-        51+Math.min(18,r.vacancies[i]/Math.max(1,r.active[i])*60),[{label:'Vacantes',value:r.vacancies[i],unit:'personas'},{label:'En paro',value:r.active[i]-r.employed[i],unit:'personas'}]);
+        `Las vacantes ya superan a las personas en paro con esta cualificación: ${QUALIFICATIONS[i].toLocaleLowerCase('es')}. Si coincide el arranque de varias obras, competirán por la misma plantilla. Conviene escalonar las que aún estén por decidir.`,
+        51+Math.min(18,r.vacancies[i]/Math.max(1,r.active[i])*60),[
+          {label:'Vacantes',value:r.vacancies[i],unit:'personas',explanation:'Puestos sin cubrir para esta cualificación en el último balance de empleo de la región.'},
+          {label:'En paro',value:r.active[i]-r.employed[i],unit:'personas',explanation:'Personas activas menos ocupadas de esta cualificación en el mismo balance regional.'}]);
     }
   } else for(const p of market.products) {
     const g=p.goods;
@@ -97,12 +103,14 @@ export function dossierSignals(state:GameState, signal:Opportunity):InitiativeOb
     const id=p.id.slice(4), ref:NewsReference={kind:'economic-activity',id};
     if(signal==='technology' && p.sector==='tecnologia' && p.dependence>.7 && g.intermediate>.035) {
       propose(id,ref,'Dependencia tecnológica · '+productName(p.id),
-        'Ciencia propone diversificar proveedores para proteger a las actividades consumidoras. Antes de fabricar aquí, compruebe tecnología, personal y escala de mercado.',
-        50+8*p.dependence,[{label:'Dependencia',value:p.dependence*100,unit:'%'},{label:'Uso intermedio',value:g.intermediate*1000,unit:'M USD base/mes'}]);
+        'Nuestras empresas utilizan este producto para fabricar otros bienes y compran gran parte fuera. Conviene mirar de dónde llega antes de valorar si la industria local puede sustituir una parte.',
+        50+8*p.dependence,[communicationFact('importDependence',p.dependence*100,'Balance del último mes.'),
+          {label:'Compras para producir',value:g.intermediate*1000,unit:'M USD base/mes',explanation:'Demanda de las actividades que usan este producto para producir. Se valora a precios de referencia en el último balance mensual.'}]);
     } else if(signal==='export' && g.output>.08 && g.orientation>.24 && g.marketLimit>g.exported*1.12 && g.exported>.025 && p.shortage<.025) {
       propose(id,ref,'Margen para exportar · '+productName(p.id),
-        'Economía propone negociar acceso al mercado antes de subvencionar capacidad. Hay compradores potenciales, pero el volumen efectivo dependerá del coste y del abastecimiento nacional.',
-        48+g.orientation*22,[{label:'Ventas',value:g.exported*1000,unit:'M USD base/mes'},{label:'Mercado potencial',value:g.marketLimit*1000,unit:'M USD base/mes'}]);
+        'Las ventas al exterior quedan por debajo del mercado al que podríamos llegar. Antes de apoyar una ampliación, revisemos qué países compran el producto y qué puede abastecer nuestra industria.',
+        48+g.orientation*22,[{label:'Ventas',value:g.exported*1000,unit:'M USD base/mes',explanation:'Exportaciones efectivas del último mes a precios de referencia.'},
+          {label:'Mercado potencial',value:g.marketLimit*1000,unit:'M USD base/mes',explanation:'Demanda externa accesible estimada en el mismo balance. El volumen vendido depende de la oferta, el coste y el acceso efectivo.'}]);
     }
   }
   return result.sort((a,b)=>b.priority-a.priority);

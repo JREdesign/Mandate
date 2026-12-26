@@ -1,4 +1,5 @@
 import { addDays, formatCalendarDateShort } from '../../calendar';
+import { contactRole } from '../../characters';
 import { addNews, nationalNews, newsOutlet } from '../../news';
 import { queueCriticalNotice } from '../../interruptions';
 import { canActPublicly } from '../../constitution/rules';
@@ -21,7 +22,11 @@ function sendJudicialNotice(state: GameState, subject: CaseSubject, stage: strin
   const id = `${subject.id}/${stage}`;
   const sender = senderId ?? state.civic.contacts.find(person => person.postId === 'fiscalia-general')?.id
     ?? state.civic.contacts.find(person => person.postId === 'asesor-gabinete')?.id ?? 'justicia';
-  const message = { id, senderId: sender, topic: 'Justicia', date: state.currentDate, title, body, references: caseReferences(subject) };
+  const contact = state.civic.contacts.find(person => person.id === sender);
+  const message = { id, senderId: sender, senderPost: contact ? contactRole(state.civic, contact) : 'Justicia',
+    topic: 'Justicia', date: state.currentDate, title,
+    body: stage === 'apertura' ? body + '\nEn el expediente puede consultar qué se ha comunicado y en qué punto están las diligencias.' : body,
+    references: caseReferences(subject) };
   const next = state.civic.messages.some(item => item.id === id) ? state : { ...state,
     civic: { ...state.civic, messages: [message, ...state.civic.messages] } };
   return pause ? queueCriticalNotice(next, { id, title, judicialCaseId: subject.id, linkedEntityId: subject.id, notes: body },

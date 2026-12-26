@@ -6,7 +6,7 @@ import { ArrowUpRight, Briefcase, ChartColumn, ChevronDown, ClipboardList, FileT
 import { formatCalendarDateShort } from '../game/calendar';
 import { LAWS, LAW_BY_ID, TRAITS } from '../game/civicData';
 import type { CommitmentDestination } from '../game/commitmentActions';
-import type { MinistryFocusTab } from '../game/navigation';
+import type { MinistryNavigationFocus, MinistryFocusTab } from '../game/navigation';
 import { getMinistryTitle, type MinistryId } from '../game/ministries';
 import { lawMatchesMinistry, ministryActivity, ministryBudget } from '../game/ministryData';
 import { directorPostId, MINISTRY_PROFILES, sectionForLaw } from '../game/ministrySections';
@@ -105,6 +105,9 @@ interface MinistryPortfolioProps extends LegislationActions {
   ministryId: MinistryId;
   focusTab?: MinistryFocusTab;
   focusLawId?: string;
+  treasurySection?: MinistryNavigationFocus['treasurySection'];
+  focusEmergency?: boolean;
+  transportBudgetArea?: string;
   budgetFocus?: Extract<CommitmentDestination, { kind: 'allocation' }>;
   modal?: boolean;
   onPickCandidate: (target: AppointmentTarget) => void;
@@ -117,32 +120,35 @@ interface MinistryPortfolioProps extends LegislationActions {
   businessNavigation?: BusinessNavigation;
 }
 
-export function MinistryPortfolioWindow({ onScheduleMeeting, focusTab, modal, ...props }: MinistryPortfolioProps) {
+export function MinistryPortfolioWindow({ onScheduleMeeting, focusTab, treasurySection, transportBudgetArea, modal, ...props }: MinistryPortfolioProps) {
   if (props.ministryId === 'hacienda' && props.state.finance && props.state.territorialEconomy) {
     const { state, focusLawId, onFinanceAction, onPropose, onWithdraw, onMeet, onAdvance, onArticle, onPickCandidate, onClose, businessNavigation } = props;
-    return <TreasuryWindow state={state} focusLawId={focusLawId} onFinanceAction={onFinanceAction}
+    return <TreasuryWindow state={state} focusLawId={focusLawId} treasurySection={treasurySection} onFinanceAction={onFinanceAction}
       onPropose={onPropose} onWithdraw={onWithdraw} onMeet={onMeet} onAdvance={onAdvance} onArticle={onArticle}
       onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onClose={onClose} businessNavigation={businessNavigation} />;
   }
   if (props.ministryId === 'transporte' && props.state.playerNationId === '724' && props.state.finance && props.state.territorialEconomy)
-    return <TransportWindow {...props} onScheduleMeeting={onScheduleMeeting} />;
+    return <TransportWindow {...props} focusTab={focusTab} focusBudgetArea={transportBudgetArea} onScheduleMeeting={onScheduleMeeting} />;
   if (props.ministryId === 'interior' && props.state.interior?.nationId === props.state.playerNationId && props.state.finance && props.state.territorialEconomy)
     return <InteriorWindow {...props} onScheduleMeeting={onScheduleMeeting}
-      focusTab={focusTab} modal={modal}
+      focusTab={focusTab === 'physical' ? undefined : focusTab} modal={modal}
       focusBudgetArea={props.budgetFocus?.ministryId === 'interior' ? props.budgetFocus.area : undefined} />;
   if (props.ministryId === 'justicia' && props.state.justice?.nationId === props.state.playerNationId && props.state.finance && props.state.territorialEconomy)
     return <JusticeWindow {...props} onScheduleMeeting={onScheduleMeeting}
+      focusTab={focusTab}
       focusBudgetArea={props.budgetFocus?.ministryId === 'justicia' ? props.budgetFocus.area : undefined} />;
-  return <GeneralPortfolioWindow {...props} />;
+  return <GeneralPortfolioWindow {...props} focusTab={focusTab} />;
 }
 
-function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusLawId, onPickCandidate, onOpenRegionEconomy, physicalNavigation, constructionControls, constructionFocus, businessNavigation, onClose, ...actions }: Omit<MinistryPortfolioProps, 'onScheduleMeeting'>) {
+function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusTab, focusLawId, onPickCandidate, onOpenRegionEconomy, physicalNavigation, constructionControls, constructionFocus, businessNavigation, onClose, ...actions }: Omit<MinistryPortfolioProps, 'onScheduleMeeting'>) {
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const { state, onMeet } = actions;
   const [sectionId, setSectionId] = useState<string | undefined>(() => focusLawId ? sectionForLaw(ministryId, focusLawId)?.id : undefined);
   const businessFocus = focusLawId && ACTIVITY_BY_ID[focusLawId.split('/').at(-1)!]?.ministry === ministryId ? focusLawId : undefined;
   const hasBusinesses = state.enterprises && businessNavigation && ACTIVITIES.some(activity => activity.ministry === ministryId);
-  const [tab, setTab] = useState<PortfolioTab>(constructionFocus?.tab ?? (businessFocus && hasBusinesses ? 'empresas' : 'legislacion'));
+  const [tab, setTab] = useState<PortfolioTab>(constructionFocus?.tab
+    ?? (businessFocus && hasBusinesses ? 'empresas' : focusTab === 'presupuestos' ? 'presupuesto'
+      : focusTab === 'construccion' || focusTab === 'physical' ? focusTab : 'legislacion'));
   const economyLabel = state.territorialEconomy && ministryEconomyLabel(ministryId);
   const physical = state.territorialEconomy?.resources && physicalNavigation
     ? PHYSICAL_TABS[ministryId as keyof typeof PHYSICAL_TABS] : undefined;

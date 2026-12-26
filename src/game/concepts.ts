@@ -1,11 +1,11 @@
 import { MONTHS_ES, formatCalendarDateShort, parseIsoDate } from './calendar';
-import { ASYLUM_ADMIN_WEIGHTS as ENGINE_ASYLUM_ADMIN_WEIGHTS } from './interior/migration';
 import { INTERIOR_BY_AREA, type InteriorArea } from './interior/profile';
 import {
+  ASYLUM_ADMIN_WEIGHTS as ENGINE_ASYLUM_ADMIN_WEIGHTS,
   CRIME_CLEARANCE_WEIGHTS as ENGINE_CRIME_CLEARANCE_WEIGHTS,
   EMERGENCY_FACILITY_WEIGHTS as ENGINE_EMERGENCY_FACILITY_WEIGHTS,
   EMERGENCY_SERVICE_WEIGHTS as ENGINE_EMERGENCY_SERVICE_WEIGHTS,
-} from './interior/security';
+} from './interior/coefficients';
 import type { NewsReference } from './types';
 
 // ---------------------------------------------------------------------------
@@ -99,32 +99,34 @@ function areaLabel(area: InteriorArea): string {
   return INTERIOR_BY_AREA[area][1];
 }
 
+const weightShare = (weight: number) => Math.round(weight * 10_000) / 100;
+
 /**
- * Pesos reales derivados directamente del motor (src/game/interior/migration.ts).
+ * Pesos derivados de los coeficientes del motor.
  * Nunca se duplican a mano: cualquier cambio en el motor se refleja automáticamente aquí.
  */
 export const ASYLUM_ADMIN_WEIGHTS = ENGINE_ASYLUM_ADMIN_WEIGHTS.map(row => ({
   area: row.area,
   label: areaLabel(row.area),
   weight: row.weight,
-  share: row.share,
+  share: weightShare(row.weight),
 })) as readonly { area: InteriorArea; label: string; weight: number; share: number }[];
 
 export const CRIME_CLEARANCE_WEIGHTS = ENGINE_CRIME_CLEARANCE_WEIGHTS.map(row => ({
   area: row.area,
   label: areaLabel(row.area),
   weight: row.weight,
-  share: row.share,
+  share: weightShare(row.weight),
 })) as readonly { area: InteriorArea; label: string; weight: number; share: number }[];
 
 export const EMERGENCY_SERVICE_WEIGHTS = ENGINE_EMERGENCY_SERVICE_WEIGHTS.map(row => ({
   area: row.area,
   label: areaLabel(row.area),
   weight: row.weight,
-  share: row.share,
+  share: weightShare(row.weight),
 })) as readonly { area: InteriorArea; label: string; weight: number; share: number }[];
 
-export const EMERGENCY_FACILITY_WEIGHTS = ENGINE_EMERGENCY_FACILITY_WEIGHTS;
+export const EMERGENCY_FACILITY_WEIGHTS = ENGINE_EMERGENCY_FACILITY_WEIGHTS.map(row => ({ ...row, share: weightShare(row.weight) }));
 
 function formatWeightList(rows: readonly { label: string; share: number }[]): string {
   if (rows.length <= 1) return rows.map(r => `${r.label} (${r.share} %)`).join('');
@@ -542,3 +544,35 @@ export const INTERIOR_CONCEPTS = {
 } as const satisfies Record<string, ConceptDefinition>;
 
 export type InteriorConceptId = keyof typeof INTERIOR_CONCEPTS;
+
+/** Unidades y referencias que comparten los informes y los diagnósticos. Los valores vienen de cada registro. */
+export const COMMUNICATION_CONCEPTS = {
+  approval: ['Popularidad', '%', 'Apoyo al personaje del jugador según la opinión actual. Combina la situación del país, las organizaciones y las inquietudes ciudadanas.'],
+  polling: ['Intención de voto', '%', 'Proporción estimada de voto del partido según el último sondeo. Sirve de referencia, pues el reparto de escaños se decide en las elecciones.'],
+  concern: ['Preocupación', '/100', 'Importancia que la población concede a este asunto en el registro de opinión pública.'],
+  satisfaction: ['Satisfacción', '/100', 'Valoración ciudadana de la respuesta en este asunto en el registro de opinión pública.'],
+  projectedVotes: ['Apoyos previstos', 'votos', 'Estimación del expediente con la composición, posiciones y acuerdos vigentes. El pleno registra los votos efectivos.'],
+  requiredVotes: ['Votos necesarios', 'votos', 'Umbral que fija el procedimiento aplicable según los escaños de la Cámara.'],
+  ministerManagement: ['Capacidad de gestión', '%', 'Efectividad administrativa de la cartera. Depende de si hay titular y de sus aptitudes para el cargo.'],
+  ministryFunding: ['Financiación ordinaria asignada', '%', 'Financiación general de la cartera comparada con su presupuesto ordinario de referencia. Los pagos efectivos se comprueban en Hacienda.'],
+  fiscalBalance: ['Saldo de las cuentas públicas', 'mil M USD', 'Ingresos menos gastos del periodo. Un saldo negativo significa que el gasto supera a los ingresos.'],
+  arrears: ['Pagos atrasados', 'mil M USD', 'Obligaciones vencidas aún pendientes en el registro de Hacienda.'],
+  publicCash: ['Caja pública', 'mil M USD', 'Dinero disponible en Hacienda después de los cobros y pagos registrados.'],
+  taxRate: ['Tipo general', '%', 'Porcentaje que establece la ley vigente sobre la base imponible. La recaudación efectiva se registra en Hacienda.'],
+  importDependence: ['Dependencia de las importaciones', '%', 'Parte del suministro que procede de otros países en el balance de comercio.'],
+  supplierShare: ['Cuota del proveedor principal', '%', 'Parte de las importaciones de este producto atribuida al proveedor principal en el balance comercial.'],
+  tourismPressure: ['Saturación turística', '/100', 'Índice de presión sobre los servicios locales por la afluencia y la ocupación.'],
+  valueAddedChange: ['Variación del valor añadido', '%', 'Cambio en lo que produce la empresa descontando lo que consume al producir, calculado a partir de sus cuentas.'],
+  projectCompletion: ['Obra ejecutada', '%', 'Avance físico acumulado en el expediente de obra. Los pagos y el coste previsto figuran por separado.'],
+  prisonOccupancy: ['Ocupación penitenciaria', '%', 'Personas recluidas en relación con las plazas físicas del último balance de Justicia. Puede superar el 100 %.'],
+  judicialDelay: ['Plazo estimado de resolución', 'días', 'Estimación del balance de Justicia según los asuntos pendientes y la capacidad de resolverlos. Cada expediente tiene su propio recorrido.'],
+  health: ['Salud', '%', 'Estado de salud del personaje registrado en el reconocimiento. La evolución depende del descanso, la atención y la presión sostenida.'],
+  stress: ['Estrés', '%', 'Estrés actual del personaje registrado al terminar el reconocimiento. Los cambios se reflejan en su ficha personal.'],
+} as const;
+
+export type CommunicationConceptId = keyof typeof COMMUNICATION_CONCEPTS;
+
+export function communicationFact(concept: CommunicationConceptId, value: number, context?: string, label?: string) {
+  const [name, unit, definition] = COMMUNICATION_CONCEPTS[concept];
+  return { label: label ?? name, value, unit, explanation: context ? `${definition} ${context}` : definition };
+}

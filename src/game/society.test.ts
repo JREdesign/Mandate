@@ -283,6 +283,6 @@ test('the chronicle is chronological and every generated reference has a destina
   assert.deepEqual(newsReferenceDestination(state, { kind: 'issue', id: 'vivienda' }),
     { window: { menu: 'sociedad', id: 'opinion-publica' }, focusId: 'vivienda' });
   assert.deepEqual(newsReferenceDestination(state, { kind: 'law', id: 'iva' }),
-    { window: { menu: 'ministerios', id: 'hacienda' }, focusId: 'iva' });
+    { window: { menu: 'ministerios', id: 'hacienda' }, focusId: 'iva', ministryFocus: { ministryId: 'hacienda', tab: 'legislacion', lawId: 'iva' } });
   assert.equal(newsReferenceDestination(state, { kind: 'person', id: 'missing' }), undefined);
 });

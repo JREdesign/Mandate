@@ -170,7 +170,7 @@ export default function App() {
   const [selectedCityId, setSelectedCityId] = useState<string | null>(null);
   const [selectedPhysical, setSelectedPhysical] = useState<PhysicalTarget>();
   const [selectedTransportId, setSelectedTransportId] = useState<string>();
-  const [initialRegionSection, setInitialRegionSection] = useState<'physical' | 'infrastructure'>();
+  const [initialRegionSection, setInitialRegionSection] = useState<'physical' | 'infrastructure' | 'empleo'>();
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
   const focusSequence = useRef(0);
   const [mapZoom, setMapZoom] = useState(1.18);
@@ -195,6 +195,7 @@ export default function App() {
     [transportGeography, routeMode, gameState.playerNationId, gameState.regionControllers, gameState.construction?.transport, resourceState]);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [agendaFocusDate, setAgendaFocusDate] = useState<string>();
+  const [agendaFocusEvent, setAgendaFocusEvent] = useState<string>();
   const [agendaDraft, setAgendaDraft] = useState<AgendaDraft>();
   const [personalDraft, setPersonalDraft] = useState<PersonalActivitySubject>();
   const [newsOpen, setNewsOpen] = useState(false);
@@ -251,6 +252,7 @@ export default function App() {
   const closeCalendar = useCallback(() => {
     setCalendarOpen(false);
     setAgendaFocusDate(undefined);
+    setAgendaFocusEvent(undefined);
     setAgendaDraft(undefined);
     setPersonalDraft(undefined);
   }, []);
@@ -261,6 +263,7 @@ export default function App() {
     setNewsOpen(false);
     setInboxOpen(false);
     setAgendaFocusDate(undefined);
+    setAgendaFocusEvent(undefined);
     setAgendaDraft(undefined);
     setPersonalDraft(undefined);
     setCalendarOpen(open => !open);
@@ -518,6 +521,7 @@ export default function App() {
     setSelectedTransportId(undefined);
     setCalendarOpen(agenda);
     setAgendaDraft(undefined);
+    setAgendaFocusEvent(undefined);
     if (!preserveNews) {
       setNewsOpen(false);
       setNewsPausedForContext(false);
@@ -538,7 +542,7 @@ export default function App() {
     setGameState(prev => withdrawParliamentaryMatter(prev, billId));
   };
 
-  const handleOpenConstitution = (id?: string) => handleSelectWindow({ menu: 'estado', id: 'constitucion' }, id);
+  const handleOpenConstitution = (id?: string) => handleSelectWindow({ menu: 'estado', id: 'constitucion' }, id, newsPausedForContext, inboxPausedForContext);
 
   const handleProposeReform = (draft: ReformDraft) => {
     const current = latestGameStateRef.current;
@@ -561,7 +565,8 @@ export default function App() {
     existing?: ScheduledEvent,
     target?: AppointmentTarget,
     slot?: AgendaSlot,
-    visibility?: MeetingVisibility
+    visibility?: MeetingVisibility,
+    preserveInbox = inboxPausedForContext,
   ) => {
     const person = gameState.civic.contacts.find(item => item.id === personId);
     if (!canRequestAppointmentWith(gameState, person)) return;
@@ -570,6 +575,7 @@ export default function App() {
     const availableOn = appointmentAvailableOn(gameState, person);
     const preferred = slot ?? (existing && appointment ? { date: existing.date, slot: appointment.slot } : undefined);
     setAgendaFocusDate(undefined);
+    setAgendaFocusEvent(undefined);
     setPersonalDraft(undefined);
     setAgendaDraft({
       personId,
@@ -583,8 +589,8 @@ export default function App() {
     setMeetingPersonId(undefined);
     setNewsOpen(false);
     setNewsPausedForContext(false);
-    setInboxOpen(false);
-    setInboxPausedForContext(false);
+    setInboxOpen(preserveInbox);
+    setInboxPausedForContext(preserveInbox);
     setActiveMenu(null);
     setCalendarOpen(true);
   };
@@ -659,7 +665,7 @@ export default function App() {
 
   const handleOpenProject = (id: string) => {
     const project = gameState.construction?.projects.find(item => item.id === id);
-    if (project) openConstruction(project.ministry, { tab: 'construccion', projectId: id });
+    if (project) openConstruction(project.ministry, { tab: 'construccion', projectId: id }, newsPausedForContext, inboxPausedForContext);
   };
 
   const openJudicialCase = useCallback((id: string) => {
@@ -679,14 +685,11 @@ export default function App() {
     geography: transportGeography,
   };
 
-  const handleNewsReference = (reference: NewsReference, preserveNews = false, preserveInbox = false) => {
+  const handleNewsReference = (reference: NewsReference, preserveNews = newsPausedForContext, preserveInbox = inboxPausedForContext) => {
     const destination = newsReferenceDestination(gameState, reference);
     if (!destination) return;
-    if (preserveInbox) {
-      if (!('contactId' in destination)) {
-        setInboxPausedForContext(true);
-      }
-    } else {
+    if (preserveInbox) setInboxPausedForContext(true);
+    else {
       setInboxOpen(false);
       setInboxPausedForContext(false);
     }
@@ -707,11 +710,19 @@ export default function App() {
     } else if ('judicialCaseId' in destination) {
       if (!preserveNews) setNewsOpen(false);
       openJudicialCase(destination.judicialCaseId);
+    } else if ('legislativeFile' in destination) {
+      if (!preserveNews) setNewsOpen(false);
+      setCommitmentTarget(destination.legislativeFile);
+    } else if ('agendaEvent' in destination) {
+      handleSelectWindow({ menu: 'estado', id: 'agenda' }, undefined, preserveNews, preserveInbox);
+      setAgendaFocusDate(destination.agendaEvent.date);
+      setAgendaFocusEvent(destination.agendaEvent.id);
     } else if ('construction' in destination) {
       const { ministry, id } = destination.construction;
       openConstruction(ministry, { tab: 'construccion', projectId: id }, preserveNews, preserveInbox);
     } else {
       handleSelectWindow(destination.window, destination.focusId, preserveNews, preserveInbox, destination.ministryFocus);
+      setInitialRegionSection(destination.regionSection);
     }
   };
 
@@ -740,7 +751,6 @@ export default function App() {
 
   const handleInitiativeAction = (entry: Initiative) => {
     const { action } = entry;
-    setGameState(previous => updateInitiative(previous, entry.id, 'en consideración'));
     const keepInbox = inboxOpen;
     if (keepInbox) setInboxPausedForContext(true);
     switch (action.kind) {
@@ -885,7 +895,7 @@ export default function App() {
           target.tagName === 'SELECT' ||
           target.isContentEditable);
 
-      if (isTyping) return;
+      if (isTyping && e.key !== 'Escape') return;
       if ((e.key === ' ' || e.key === 'Enter') && target?.closest('button, summary, a')) return;
 
       if (gameState.phase === 'title' && (e.key === 'Enter' || e.key === ' ')) {
@@ -903,6 +913,8 @@ export default function App() {
             setConstructionPoint(undefined);
           } else if (personSelection) {
             setPersonSelection(undefined);
+          } else if (commitmentTarget) {
+            setCommitmentTarget(undefined);
           } else if (profileId) {
             setProfileId(undefined);
           } else if (inboxOpen && !inboxPausedForContext) {
@@ -985,6 +997,7 @@ export default function App() {
     inboxOpen,
     inboxPausedForContext,
     personSelection,
+    commitmentTarget,
     routeEditor,
     constructionPoint,
     closeCalendar,
@@ -1054,7 +1067,7 @@ export default function App() {
   };
 
   const handleOpenCountry = (id: string) => handleSelectWindow({ menu: 'internacional', id: 'paises' }, id);
-  const handleOpenRegionEconomy = (id: string) => handleSelectWindow({ menu: 'territorio', id: 'regiones' }, id);
+  const handleOpenRegionEconomy = (id: string) => handleSelectWindow({ menu: 'territorio', id: 'regiones' }, id, newsPausedForContext, inboxPausedForContext);
   const handleOpenRegionResources = (id: string) => {
     handleSelectWindow({ menu: 'territorio', id: 'regiones' }, id);
     setInitialRegionSection('physical');
@@ -1353,8 +1366,9 @@ export default function App() {
           }}
           onReference={reference => handleNewsReference(reference, false, true)}
           onInitiativeAction={handleInitiativeAction}
+          onConsiderInitiative={id => setGameState(previous => updateInitiative(previous, id, 'en consideración'))}
           onRejectInitiative={id => setGameState(previous => updateInitiative(previous, id, 'rechazada'))}
-          onRequestMeeting={id => openAppointmentAgenda(id)}
+          onRequestMeeting={id => openAppointmentAgenda(id, undefined, undefined, undefined, undefined, true)}
           onAccept={id => setGameState(prev => acceptMessageInvitation(prev, id))}
         />}
 
@@ -1365,6 +1379,7 @@ export default function App() {
             draft={agendaDraft}
             personalDraft={personalDraft}
             focusDate={agendaFocusDate}
+            focusEventId={agendaFocusEvent}
             onSchedulePersonal={(subject, slot, duration) => {
               const result = schedulePersonalActivity(latestGameStateRef.current, subject, slot.date, slot.slot, duration);
               if (!result.event) return result.reason;
@@ -1427,6 +1442,9 @@ export default function App() {
               ministryId={openWindow.id}
               {...ministryActions}
               focusTab={ministryFocus?.ministryId === openWindow.id ? ministryFocus.tab : undefined}
+              treasurySection={ministryFocus?.ministryId === openWindow.id ? ministryFocus.treasurySection : undefined}
+              focusEmergency={ministryFocus?.ministryId === 'interior' && ministryFocus.emergency}
+              transportBudgetArea={ministryFocus?.ministryId === 'transporte' ? ministryFocus.budgetArea : undefined}
               focusLawId={ministryFocus?.ministryId === openWindow.id && ministryFocus.lawId ? ministryFocus.lawId : windowFocusId}
               budgetFocus={ministryFocus?.ministryId === openWindow.id && ministryFocus.budgetArea && (openWindow.id === 'interior' || openWindow.id === 'justicia')
                 ? { kind: 'allocation', ministryId: openWindow.id, area: ministryFocus.budgetArea } as Extract<CommitmentDestination, { kind: 'allocation' }>
@@ -1466,10 +1484,10 @@ export default function App() {
               focusId={windowFocusId}
               onMeet={handleMeet}
               onOpenRegion={handleOpenRegionEconomy}
-              onOpenMinistry={id => handleSelectWindow({ menu: 'ministerios', id })}
+              onOpenMinistry={id => handleSelectWindow({ menu: 'ministerios', id }, undefined, newsPausedForContext, inboxPausedForContext)}
               onReference={reference => handleNewsReference(reference)}
-              onOpenPublicWorks={() => handleSelectWindow({ menu: 'territorio', id: 'obras-publicas' })}
-              onOpenPublicOpinion={issueId => handleSelectWindow({ menu: 'sociedad', id: 'opinion-publica' }, issueId)}
+              onOpenPublicWorks={() => handleSelectWindow({ menu: 'territorio', id: 'obras-publicas' }, undefined, newsPausedForContext, inboxPausedForContext)}
+              onOpenPublicOpinion={issueId => handleSelectWindow({ menu: 'sociedad', id: 'opinion-publica' }, issueId, newsPausedForContext, inboxPausedForContext)}
               onOpenThematicLayer={id => {
                 setThematicId(id);
                 setOpenWindow(null);
@@ -1485,7 +1503,7 @@ export default function App() {
               focusId={windowFocusId}
               onMeet={handleMeet}
               onOpenOrganization={(sectionId, organizationId) =>
-                handleSelectWindow({ menu: 'sociedad', id: sectionId }, organizationId)
+                handleSelectWindow({ menu: 'sociedad', id: sectionId }, organizationId, newsPausedForContext, inboxPausedForContext)
               }
               onClose={() => setOpenWindow(null)}
             />

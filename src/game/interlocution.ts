@@ -334,13 +334,24 @@ export function issueContactInitiative(state: GameState, person: PoliticalContac
     ? firstMeetingSlot(state, addDays(date, 1), undefined, person) : undefined;
   if (channel === 'reunion' && !slot) return state;
   const proposed = withOffer && canOfferCommitment(state, relationshipOwner(state.civic, person), topic.demand);
-  if (proposed) commitments.unshift(createCommitment(state, person, topic, channel === 'declaracion' ? 'publica' : 'discreta', 'ofrecido'));
+  const offer = proposed ? createCommitment(state, person, topic, channel === 'declaracion' ? 'publica' : 'discreta', 'ofrecido') : undefined;
+  if (offer) commitments.unshift(offer);
   const next = record(state, person.id, { date, action: 'iniciativa', topic: topic.id, subject: initiativeSubject(topic), channel }, commitments);
   if (channel === 'declaracion') return statement(next, person, topic, affinity > 2, key, proposed);
+  const group = organization(state, person);
+  const memberPerspective = group?.category === 'sindicato' ? 'Me gustaría trasladarle la posición del sindicato sobre este asunto.'
+      : group?.category === 'patronal' ? 'Quiero plantearle lo que supone esta decisión para las empresas que representamos.' : undefined;
+  const references: NewsReference[] = [...topic.references];
+  if (group) references.push({ kind: 'organization', id: group.id });
+  if (topic.billId) references.unshift({ kind: 'legislative-file', id: topic.billId });
+  if (topic.demand?.kind === 'allocation') {
+    references.unshift({ kind: 'ministry-budget', id: `${topic.demand.ministryId}/${topic.demand.area}` });
+  }
+  if (offer) references.unshift({ kind: 'commitment', id: offer.id });
   const message: PrivateMessage = { id: key, topic: 'interlocucion-' + topic.id, senderId: person.id, senderPost: contactRole(state.civic, person),
     title: `${slot ? 'Petición de reunión' : 'Comunicación'} · ${commitmentActionLabel(state, topic)}`,
-    body: topic.summary + (commitments.length > ledger(state).commitments.length ? ' Propone un compromiso verificable para tratar en audiencia.' : ''),
-    date, references: topic.references, ...(slot && { invitation: { ...slot, visibility: 'discreta' as const } }),
+    body: [memberPerspective, topic.summary, offer && 'Le dejo los términos para que podamos tratarlos en audiencia.'].filter(Boolean).join('\n'),
+    date, references, ...(slot && { invitation: { ...slot, visibility: 'discreta' as const } }),
   };
   return { ...next, civic: { ...next.civic, messages: [message, ...next.civic.messages] } };
 }

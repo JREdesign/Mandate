@@ -22,6 +22,14 @@
 
 .transport-ledger-list .budget-funding-scale { margin-inline-start: auto; }
 
+.transport-budget-costs.budget-allocation-readout { grid-template-columns: minmax(0, 1fr); }
+.budget-allocation-readout dd small {
+  display: block;
+  margin-block: .2rem .35rem;
+  color: var(--treasury-muted);
+  font-size: .75rem;
+}
+
 .transport-ledger-list > [data-budget-focus] {
   animation: budget-row-focus 3.2s ease-out both;
 }

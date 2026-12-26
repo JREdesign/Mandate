@@ -36,7 +36,7 @@ interface ReferenceWindowProps {
   physicalNavigation?: PhysicalNavigation;
   infrastructureNavigation?: InfrastructureNavigation;
   businessNavigation?: BusinessNavigation;
-  initialRegionSection?: 'physical' | 'infrastructure';
+  initialRegionSection?: 'physical' | 'infrastructure' | 'empleo';
   onTerritorial?: (regionId: string) => void;
   onClose: () => void;
 }

@@ -38,7 +38,7 @@ export type InitiativeAction =
   | { kind: 'power-balance' }
   | { kind: 'reference'; reference: NewsReference };
 
-export interface InitiativeFact { label: string; value: number; unit: string }
+export interface InitiativeFact { label: string; value: number; unit: string; explanation?: string }
 export interface InitiativeObservation {
   situationId: string;
   kind: InitiativeKind;

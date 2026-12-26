@@ -37,12 +37,12 @@ function ringArc(start: number, share: number) {
   return `M ${onRing(start + gap)} A ${radius} ${radius} 0 ${share - gap * 2 > 50 ? 1 : 0} 1 ${onRing(start + share - gap)}`;
 }
 
-export function TreasuryDistribution({ title, rows, total, kind, scope, interactive = false, totalOrigin }: {
+export function TreasuryDistribution({ title, rows, total, kind, scope, interactive = false, totalOrigin, initialSelection }: {
   title: string; rows: Row[]; total: number; kind: TreasuryDistributionKind;
-  scope: ReturnType<typeof fiscalScope>; interactive?: boolean; totalOrigin?: string;
+  scope: ReturnType<typeof fiscalScope>; interactive?: boolean; totalOrigin?: string; initialSelection?: string;
 }) {
   const titleId = useId();
-  const [selectedId, setSelectedId] = useState<string>();
+  const [selectedId, setSelectedId] = useState(initialSelection);
   const { detail, tooltipId, pointer } = useChartInspection();
   let end = 0;
   const slices = rows.map((row, i) => {

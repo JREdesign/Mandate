@@ -36,6 +36,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
+import { canRequestAppointmentWith } from '../game/appointments';
 import { INTERIOR_FACTOR_BREAKDOWNS, type FactorBreakdown } from '../game/concepts';
 import {
   buildInitiativeTimeline,
@@ -56,8 +57,9 @@ import {
   type TimelineStepTone,
 } from '../game/initiativeEditorial';
 import { activeInitiative } from '../game/initiatives';
+import { initiativeReading } from '../game/initiativeReferences';
 import type { Initiative, InitiativeActor, InitiativeStatus } from '../game/initiativeTypes';
-import { referenceActionLabel, referenceUnavailableReason } from '../game/navigation';
+import { referenceActionKind, referenceActionLabel, referenceUnavailableReason } from '../game/navigation';
 import { newsReferenceLabel } from '../game/news';
 import { referenceTagTone } from '../game/privateInboxLayout';
 import type { TransportGeography } from '../game/transportGeography';
@@ -68,6 +70,7 @@ import { FactorBreakdownCard } from './FactorBreakdownCard';
 
 export interface InitiativeActions {
   onInitiativeAction(entry: Initiative): void;
+  onConsiderInitiative(id: string): void;
   onRejectInitiative(id: string): void;
 }
 
@@ -184,7 +187,7 @@ function AuthorIdentityRow({
   );
 }
 
-function SemicircularGauge({ gauge }: { gauge: GaugeMetric }) {
+function SemicircularGauge({ gauge, description }: { gauge: GaugeMetric; description?: string }) {
   const strokeColor =
     gauge.tone === 'alert' ? '#d58a70'
       : gauge.tone === 'warm' ? '#dfbc65'
@@ -195,7 +198,7 @@ function SemicircularGauge({ gauge }: { gauge: GaugeMetric }) {
   const minTick = gauge.unit === '/100' ? '0' : '0%';
 
   return (
-    <div className="initiative-gauge" title={gauge.exactText}>
+    <div className="initiative-gauge" title={description ?? gauge.exactText}>
       <svg
         viewBox="0 0 160 114"
         role="img"
@@ -298,7 +301,9 @@ export function InitiativeDetails({
   geography,
   onReference,
   onOpenProfile,
+  onRequestMeeting,
   onInitiativeAction,
+  onConsiderInitiative,
   onRejectInitiative,
 }: InitiativeActions & {
   state: GameState;
@@ -307,12 +312,14 @@ export function InitiativeDetails({
   geography?: TransportGeography;
   onReference(reference: NewsReference): void;
   onOpenProfile?: (id: string) => void;
+  onRequestMeeting?: (id: string) => void;
 }) {
   const [expandTimeline, setExpandTimeline] = useState(false);
 
   const active = activeInitiative(entry);
   const latest = entry.current ?? entry;
-  const { action } = latest;
+  const reading = initiativeReading(latest, latest.actor);
+  const { action } = reading;
   const recommendation = active && !entry.unavailable;
   const showOriginal = full && Boolean(entry.current || entry.unavailable || !active);
   const highPriority = recommendation && isHighPriorityInitiative(latest.priority);
@@ -342,10 +349,24 @@ export function InitiativeDetails({
   const actionUnavailableNote = action.kind === 'reference'
     ? referenceUnavailableReason(state, action.reference)
     : undefined;
+  const actionExists = action.kind !== 'reference' || !!newsReferenceLabel(state, action.reference);
+  const actionIsConsultation = action.kind === 'power-balance' || action.kind === 'reference'
+    && (referenceActionKind(action.reference) === 'informative' || !!actionUnavailableNote);
+  const wantsMeeting = entry.objective.kind === 'company'
+    || entry.objective.kind === 'sector-business' && entry.objective.signal === 'employment'
+    || entry.objective.kind === 'finance' && entry.objective.id === 'pago';
+  const meetingActor = wantsMeeting ? resolveInitiativePerson(state, latest.actor) : undefined;
+  const canMeet = !!onRequestMeeting && wantsMeeting && canRequestAppointmentWith(state, meetingActor);
 
   const uniqueReferences = [...new Map(
-    latest.references.map(ref => [ref.kind + ':' + ref.id, ref]),
-  ).values()].filter(ref => !!newsReferenceLabel(state, ref));
+    [...reading.references, ...(!recommendation && action.kind === 'reference' ? [action.reference] : [])]
+      .map(ref => [ref.kind + ':' + ref.id, ref]),
+  ).values()].filter(ref => !!newsReferenceLabel(state, ref) &&
+    (!recommendation || action.kind !== 'reference' || ref.kind !== action.reference.kind || ref.id !== action.reference.id));
+  const factHelp = (label: string, value?: string) => {
+    const fact = latest.facts.find(item => item.label === label);
+    return [value, fact?.explanation ?? `Dato observado en la evaluación del ${formatCalendarDateShort(latest.date)}.`].filter(Boolean).join(' · ');
+  };
 
   const visibleTimelineSteps = timeline && timeline.steps.length > 5 && !expandTimeline
     ? [timeline.steps[0], ...timeline.steps.slice(-3)]
@@ -469,10 +490,10 @@ export function InitiativeDetails({
 
           {(classified.gauge || classified.protagonist || classified.level) && (
             <div className={'diagnosis-grid' + (hasTwoDiagnosisColumns ? '' : ' is-single')}>
-              {classified.gauge && <SemicircularGauge gauge={classified.gauge} />}
+              {classified.gauge && <SemicircularGauge gauge={classified.gauge} description={factHelp(classified.gauge.label, classified.gauge.exactText)} />}
 
               {classified.protagonist && (
-                <div className="demand-indicator" title={classified.protagonist.formatted.exact}>
+                <div className="demand-indicator" title={factHelp(classified.protagonist.label, classified.protagonist.formatted.exact)}>
                   <div className={'metric-icon' + (classified.protagonist.emphasis === 'warning' ? ' is-warning' : '')}>
                     <ProtagonistIcon kind={classified.protagonist.iconKind} />
                   </div>
@@ -490,7 +511,7 @@ export function InitiativeDetails({
               )}
 
               {!classified.protagonist && classified.secondaryGauge && (
-                <div className="diagnosis-secondary-meter" title={classified.secondaryGauge.exactText}>
+                <div className="diagnosis-secondary-meter" title={factHelp(classified.secondaryGauge.label, classified.secondaryGauge.exactText)}>
                   <span className="secondary-meter-label">{classified.secondaryGauge.label}</span>
                   <strong className="metric-large">{classified.secondaryGauge.displayValue}</strong>
                   <div className="secondary-meter-track" aria-hidden="true">
@@ -506,7 +527,7 @@ export function InitiativeDetails({
               )}
 
               {!classified.protagonist && !classified.secondaryGauge && classified.level && (
-                <div className="diagnosis-level-block">
+                <div className="diagnosis-level-block" title={factHelp(classified.level.label, classified.level.displayValue)}>
                   <span className="secondary-meter-label">{classified.level.label}</span>
                   <strong className="metric-large">{classified.level.displayValue}</strong>
                   <div className="level-segments" aria-label={`${classified.level.value} de ${classified.level.max}`}>
@@ -522,7 +543,7 @@ export function InitiativeDetails({
           {classified.comparison && (
             <div className="diagnosis-comparison">
               <span className="comparison-title">{classified.comparison.title}</span>
-              <div className="comparison-row" title={classified.comparison.first.exact}>
+              <div className="comparison-row" title={factHelp(classified.comparison.first.label, classified.comparison.first.exact)}>
                 <div className="comparison-labels">
                   <span>{classified.comparison.first.label}</span>
                   <strong>{classified.comparison.first.main}</strong>
@@ -531,7 +552,7 @@ export function InitiativeDetails({
                   <span className="comparison-bar is-primary" style={{ width: `${classified.comparison.first.share}%` }} />
                 </div>
               </div>
-              <div className="comparison-row" title={classified.comparison.second.exact}>
+              <div className="comparison-row" title={factHelp(classified.comparison.second.label, classified.comparison.second.exact)}>
                 <div className="comparison-labels">
                   <span>{classified.comparison.second.label}</span>
                   <strong>{classified.comparison.second.main}</strong>
@@ -546,7 +567,7 @@ export function InitiativeDetails({
           {classified.extraFacts.length > 0 && (
             <dl className="diagnosis-extras">
               {classified.extraFacts.map(item => (
-                <div key={item.label} title={item.exact}>
+                <div key={item.label} title={factHelp(item.label, item.exact)}>
                   <dt>{item.label}</dt>
                   <dd>{item.display}</dd>
                 </div>
@@ -597,7 +618,7 @@ export function InitiativeDetails({
       {recommendation && (full || latest.summary !== entry.summary) && (
         <section className="initiative-recommendation">
           <h3 className="section-eyebrow">
-            {entry.current ? 'RECOMENDACIÓN VIGENTE' : 'RECOMENDACIÓN DEL RESPONSABLE'}
+            {entry.current ? 'EVALUACIÓN VIGENTE' : 'MENSAJE DEL RESPONSABLE'}
           </h3>
           <p>
             <EntityLinkedText
@@ -610,13 +631,14 @@ export function InitiativeDetails({
         </section>
       )}
 
-      {full && uniqueReferences.length > 0 && (
+      {(full || !!reading.note || action.kind === 'reference') && uniqueReferences.length > 0 && (
         <nav className="initiative-references" aria-label="Referencias relacionadas">
           {uniqueReferences.map(ref => (
             <button
               type="button"
               key={ref.kind + ':' + ref.id}
               className={`private-inbox-ref-tag private-inbox-ref-tag--${referenceTagTone(ref)}`}
+              title={referenceUnavailableReason(state, ref)}
               onClick={() => onReference(ref)}
             >
               {newsReferenceLabel(state, ref)}
@@ -627,13 +649,18 @@ export function InitiativeDetails({
 
       {active && (
         <footer className="initiative-actions">
-          {recommendation && (action.kind !== 'reference' || newsReferenceLabel(state, action.reference)) && (
+          {recommendation && actionExists && (
             <button
               type="button"
-              className="initiative-primary"
+              className={actionIsConsultation ? 'initiative-neutral-btn' : 'initiative-primary'}
               onClick={() => onInitiativeAction({ ...entry, action })}
             >
               {actionLabel}
+            </button>
+          )}
+          {recommendation && canMeet && meetingActor && (
+            <button type="button" className="initiative-primary" onClick={() => onRequestMeeting?.(meetingActor.id)}>
+              Pedir una cita
             </button>
           )}
           {recommendation && entry.objective.kind === 'power' && action.kind !== 'power-balance' && (
@@ -645,6 +672,8 @@ export function InitiativeDetails({
               Balance eléctrico
             </button>
           )}
+          {recommendation && entry.status === 'pendiente' && <button type="button" className="initiative-neutral-btn"
+            onClick={() => onConsiderInitiative(entry.id)}>Marcar en consideración</button>}
           <button
             type="button"
             className="initiative-secondary"
@@ -657,6 +686,7 @@ export function InitiativeDetails({
       {active && recommendation && actionUnavailableNote && (
         <p className="estimate-note">{actionUnavailableNote}</p>
       )}
+      {recommendation && reading.note && <p className="estimate-note">{reading.note}</p>}
 
       {full && timeline && timeline.steps.length > 1 && (
         <section className="initiative-history">

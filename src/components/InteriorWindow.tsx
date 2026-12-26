@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Fingerprint, HardHat, ScrollText, ShieldCheck, Siren, UsersRound, Wallet } from 'lucide-react';
 import { LAW_BY_ID } from '../game/civicData';
 import { ASYLUM_ADMIN_WEIGHTS_NOTE, INTERIOR_CONCEPTS, formatDataPeriod, formatSpanishDateLong } from '../game/concepts';
@@ -62,7 +62,8 @@ const groups = [
 
 type Props = LegislationActions & {
   judicialNavigation?: JudicialNavigation;
-  focusTab?: MinistryFocusTab;
+  focusTab?: Exclude<MinistryFocusTab, 'physical'>;
+  focusEmergency?: boolean;
   focusLawId?: string;
   focusBudgetArea?: InteriorArea;
   modal?: boolean;
@@ -317,11 +318,17 @@ function InteriorAccounts({ state, overview }: { state: GameState; overview: Ret
   </>;
 }
 
-function EmergencyActions({ state, update, onExtension }: { state: GameState; update?: FinanceUpdate; onExtension: () => void }) {
+function EmergencyActions({ state, update, onExtension, focused }: { state: GameState; update?: FinanceUpdate; onExtension: () => void; focused?: boolean }) {
+  const section = useRef<HTMLElement>(null);
   const [confirm, setConfirm] = useState(false);
   const active = activeEmergency(state);
   const warning = active ? emergencyExtensionUnavailable(state) : emergencyStartUnavailable(state);
-  return <section className="transport-section interior-powers">
+  useEffect(() => {
+    if (!focused) return;
+    section.current?.scrollIntoView?.({ block: 'center' });
+    section.current?.focus({ preventScroll: true });
+  }, [focused]);
+  return <section ref={section} tabIndex={focused ? -1 : undefined} className={'transport-section interior-powers' + (focused ? ' ns-subfocus-section' : '')}>
     <h3><Siren size={19} aria-hidden="true" /> Estado de emergencia</h3>
     <p>{active ? 'El estado de emergencia está activo hasta el ' + formatSpanishDateLong(active.endsOn) + ', reforzando la coordinación de los servicios ante el incidente.'
       : 'Funcionamiento habitual vigente. El estado de emergencia solo puede declararse ante una emergencia grave en curso para reforzar temporalmente la respuesta.'}</p>
@@ -343,7 +350,7 @@ function EmergencyActions({ state, update, onExtension }: { state: GameState; up
   </section>;
 }
 
-export function InteriorWindow({ focusTab, focusLawId, focusBudgetArea, modal, onFinanceAction, onScheduleMeeting, onPickCandidate, onClose,
+export function InteriorWindow({ focusTab, focusLawId, focusBudgetArea, focusEmergency, modal, onFinanceAction, onScheduleMeeting, onPickCandidate, onClose,
   constructionControls, constructionFocus, judicialNavigation, ...actions }: Props) {
   const { state, onMeet } = actions;
   const [tab, setTab] = useState<Tab>(
@@ -403,7 +410,7 @@ export function InteriorWindow({ focusTab, focusLawId, focusBudgetArea, modal, o
             Ir a financiación de Policía migratoria
           </button>
         </section>
-        <EmergencyActions state={state} update={onFinanceAction} onExtension={() => setSelectedLaw(EMERGENCY_EXTENSION)} />
+        <EmergencyActions state={state} update={onFinanceAction} focused={focusEmergency} onExtension={() => setSelectedLaw(EMERGENCY_EXTENSION)} />
         {judicialNavigation && <details className="treasury-detail"><summary>Órdenes de detención</summary>
           <JudicialDirectory state={state} navigation={judicialNavigation} mode="detenciones" />
         </details>}

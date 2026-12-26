@@ -27,8 +27,9 @@ function TreasuryHistory({ state, onLaw }: { state: GameState; onLaw: (id: strin
   </ul> : <p className="treasury-quiet">Aún no hay hitos de Hacienda en esta partida.</p>;
 }
 
-export function TreasuryReport({ id, state, overview, section, onSection, onLaw }: {
+export function TreasuryReport({ id, state, overview, section, spendingFocus, onSection, onLaw }: {
   id: string; state: GameState; overview: ReturnType<typeof treasuryOverview>; section: TreasuryReportSection;
+  spendingFocus?: string;
   onSection: (section: TreasuryReportSection) => void; onLaw: (id: string) => void;
 }) {
   const { currentDate } = state;
@@ -89,9 +90,10 @@ export function TreasuryReport({ id, state, overview, section, onSection, onLaw 
         <div className="treasury-report-toolbar">{control}
           {cut && <p className="treasury-caption">{cut.label}{cut.inherited && ' · Referencia heredada'}</p>}
         </div>
-        {period && cut ? <TreasuryDistribution key={`${section}-ring`} title={section === 'income' ? 'Fuentes de ingresos' : 'Gasto por ministerio'}
+        {period && cut ? <TreasuryDistribution key={`${section}-ring-${spendingFocus ?? ''}`} title={section === 'income' ? 'Fuentes de ingresos' : 'Gasto por ministerio'}
           rows={distributionRows(section === 'income' ? period.sources : period.ministries, section)} scope={cut}
-          total={section === 'income' ? period.income : period.expense} kind={section} interactive />
+          total={section === 'income' ? period.income : period.expense} kind={section} interactive
+          initialSelection={section === 'expense' ? spendingFocus : undefined} />
           : <p className="treasury-quiet">Todavía no hay cierres en este periodo.</p>}
         <TreasuryTimeChart key={`${section}-trend`} title={section === 'income' ? 'Ingresos por mes' : 'Gastos por mes'} records={monthRecords}
           series={section === 'income' ? revenueSeries : spendingSeries} scale={scale} selectedDate={selectedDate} onSelect={setPointDate} />

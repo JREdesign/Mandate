@@ -2,13 +2,15 @@ import { addDays, daysBetween } from './calendar';
 import { firstMeetingSlot, isAvailablePerson } from './appointments';
 import { contactReferences } from './affiliations';
 import { CIVIC_ISSUES, ISSUES, LAW_BY_ID } from './civicData';
+import { communicationFact, formatSpanishDateLong, formatSpanishNumber } from './concepts';
+import { contactRole } from './characters';
 import { organizationById } from './organizations';
 import { MINISTRIES, getMinistryTitle } from './ministries';
 import { foreignExecutive } from './foreignLeaders';
 import { ministryManagement } from './policyExecution';
 import { getGovernmentMajorityStatus } from './politics';
 import { managementMinisterNote } from './management/communication';
-import { round1, signedPoints } from './policies';
+import { round1 } from './policies';
 import type { GameState, NewsReference, PoliticalContact, PrivateMessage } from './types';
 
 export function inboxMessages(state: GameState): PrivateMessage[] {
@@ -39,13 +41,14 @@ export function advancePrivateMessages(state: GameState): GameState {
     return !!message && daysBetween(message.date, currentDate) < days;
   };
   const send = (person: PoliticalContact | undefined, topic: string, title: string, body: string, references: NewsReference[] = [],
-    meet = false, priority?: PrivateMessage['priority']) => {
+    meet = false, priority?: PrivateMessage['priority'], briefing?: PrivateMessage['briefing']) => {
     const slot = person && meet && !state.agenda.some(event => event.meeting?.personId === person.id && event.status === 'pending')
       ? firstMeetingSlot(state, addDays(currentDate, 2), undefined, person) : undefined;
     sent.push({
-      id: `mensaje-${topic}-${currentDate}`, topic, senderId: person?.id ?? 'presidencia', senderPost: person ? undefined : 'Presidencia', date: currentDate, title, body,
+      id: `mensaje-${topic}-${currentDate}`, topic, senderId: person?.id ?? 'presidencia', senderPost: person ? contactRole(civic, person) : 'Presidencia', date: currentDate, title, body,
       references: [...(person ? contactReferences(person) : []), ...references], priority,
       invitation: slot ? { ...slot, visibility: 'discreta' } : undefined,
+      briefing,
     });
   };
   const contacts = civic.contacts.filter(isAvailablePerson);
@@ -79,7 +82,9 @@ export function advancePrivateMessages(state: GameState): GameState {
     || entry.objective.kind === 'material' && supplyUpdate.id.startsWith(`news-recursos-escasez-${entry.objective.resource}-`));
   if (supplyUpdate && !coveredByAdvice && !recent('abastecimiento', 12)) {
     const minister = contacts.find(person => person.id === civic.cabinet.industria) ?? chief;
-    send(minister, 'abastecimiento', supplyUpdate.headline, supplyUpdate.summary, supplyUpdate.references ?? [], false, 'importante');
+    send(minister, 'abastecimiento', supplyUpdate.headline,
+      `${supplyUpdate.summary}\nLe dejo el balance de Industria para que pueda comprobar el suministro y su evolución tras el próximo cierre.`,
+      [{ kind: 'ministry-tab', id: 'industria/physical' }, ...(supplyUpdate.references ?? [])], false, 'importante');
   }
   const reform = state.constitution.pending.find(item => !civic.messages.some(message =>
     message.topic === 'constitucion' && message.references?.some(reference => reference.kind === 'constitutional-reform' && reference.id === item.id)));
@@ -87,55 +92,88 @@ export function advancePrivateMessages(state: GameState): GameState {
     const required = requiredReformVotes(reform.procedure, state.politics.totalSeats);
     const estimate = reformOutlook(state, reform).result.yes;
     send(chief, 'constitucion', 'Apoyos para la reforma constitucional',
-      `${reformTitle(reform)} requiere ${required} votos de ${state.politics.totalSeats}. La previsión actual es de ${estimate} votos a favor. El pleno registrará los votos efectivos.`,
-      [{ kind: 'constitutional-reform', id: reform.id }]);
+      `${reformTitle(reform)} ${estimate >= required
+        ? 'reúne sobre el papel los apoyos necesarios. Conviene confirmar cómo votará cada grupo.'
+        : 'aún queda por debajo de los apoyos necesarios. El expediente muestra la posición prevista de cada grupo antes del pleno.'}`,
+      [{ kind: 'constitutional-reform', id: reform.id }], false, undefined, {
+        period: `Previsión a ${formatSpanishDateLong(currentDate)}`,
+        facts: [communicationFact('projectedVotes', estimate), communicationFact('requiredVotes', required, `Cámara de ${state.politics.totalSeats} escaños.`)],
+      });
   }
   if (!recent('gabinete', 7) && (latestVote || vacant.length || popularityDrop <= -1.5 || Math.abs(pollDrop) >= 1.5
     || state.politics.censure || major || economicUpdate || agenda || !recent('gabinete', 14))) {
     const references: NewsReference[] = [{ kind: 'issue', id: top }];
-    const lines = [
-      `La prioridad ciudadana es «${ISSUES[top]}» (preocupación ${round1(civic.attention[top])}/100, satisfacción ${round1(civic.satisfaction[top])}/100).`,
-      `La popularidad está en ${round1(state.leader.popularity)} %${Math.abs(popularityDrop) >= 1.5 ? ` (${signedPoints(popularityDrop)} pp desde el último informe)` : ''}.`,
+    const lines = [`Le señalo «${ISSUES[top]}» entre las prioridades de este informe. En Opinión pública puede consultar cómo ha evolucionado y qué grupos le conceden más importancia.`];
+    if (Math.abs(popularityDrop) >= 1.5) lines.push(
+      `Su popularidad ${popularityDrop < 0 ? 'ha bajado' : 'ha subido'} ${formatSpanishNumber(Math.abs(popularityDrop))} puntos porcentuales desde el informe del ${formatSpanishDateLong(since)}.`);
+    const facts = [
+      communicationFact('concern', round1(civic.attention[top]), `Asunto: ${ISSUES[top]}.`),
+      communicationFact('satisfaction', round1(civic.satisfaction[top]), `Asunto: ${ISSUES[top]}.`),
+      communicationFact('approval', round1(state.leader.popularity)),
     ];
+    const comparableLines: string[] = [];
+    function append(text: string, comparable = text) {
+      lines.push(text);
+      comparableLines.push(comparable);
+    }
     if (governing && Math.abs(pollDrop) >= 1.5) {
-      lines.push(`La intención de voto de ${governing.acronym} varió ${signedPoints(pollDrop)} pp.`);
+      append(`El sondeo de ${governing.acronym} ${pollDrop < 0 ? 'pierde' : 'gana'} ${formatSpanishNumber(Math.abs(pollDrop))} puntos porcentuales desde el informe anterior.`);
+      facts.push(communicationFact('polling', round1(governing.pollingShare), `Partido: ${governing.name}.`));
       references.push({ kind: 'party', id: governing.id });
     }
     if (latestVote) {
       const law = LAW_BY_ID[latestVote.lawId];
       const execution = civic.policyExecution[law.policyId];
-      lines.push(`«${law.title}» fue ${latestVote.status}.${latestVote.status === 'aprobada' ? execution
-        ? ` Aplicación en curso (${Math.round(execution.progress * 100)} %).` : ' Su aplicación ha concluido.' : ''}`);
-      references.push({ kind: 'law', id: law.id });
+      append(`El expediente de «${law.title}» quedó ${latestVote.status === 'aprobada' ? 'aprobado' : 'rechazado'}.${latestVote.status === 'aprobada'
+        ? execution ? ' Su aplicación sigue en curso.' : ' Puede consultar el resultado en el expediente.' : ''}`);
+      references.push({ kind: 'legislative-file', id: latestVote.id }, { kind: 'law', id: law.id });
     }
     if (vacant.length) {
-      lines.push(`${vacant.length} ${vacant.length === 1 ? 'cartera vacante' : 'carteras vacantes'} con gestión al 50 %.`);
+      append(vacant.length === 1 ? `La cartera de ${vacant[0].name} sigue vacante. Queda por nombrar a su titular.`
+        : `Siguen vacantes ${vacant.length} carteras.`,
+        `${vacant.length} ${vacant.length === 1 ? 'cartera vacante' : 'carteras vacantes'} con gestión al 50 %.`);
       references.push(...vacant.map(ministry => ({ kind: 'ministry' as const, id: ministry.id })));
     }
     if (weak && weak.effectiveness < 65) {
-      lines.push(`${getMinistryTitle(weak.id)} registra una efectividad del ${weak.effectiveness} %.`);
+      append(`Conviene revisar las medidas en aplicación en el ${getMinistryTitle(weak.id)}.`,
+        `${getMinistryTitle(weak.id)} registra una efectividad del ${weak.effectiveness} %.`);
+      facts.push(communicationFact('ministerManagement', weak.effectiveness, getMinistryTitle(weak.id) + '.'));
       references.push({ kind: 'ministry', id: weak.id });
     }
     if (state.politics.brokenPactIds.length || state.politics.censure) {
-      lines.push(`El Gobierno cuenta con ${majority.coalitionSeats} escaños de apoyo${state.politics.censure ? ' y tiene una moción de censura en trámite' : ' tras la ruptura de un pacto'}.`);
+      append(`El Gobierno cuenta con ${majority.coalitionSeats} escaños de apoyo${state.politics.censure ? ' y tiene una moción de censura en trámite' : ' tras la ruptura de un pacto'}.`);
+      if (state.politics.censure) {
+        references.push({ kind: 'party', id: state.politics.censure.sponsorId });
+        const vote = state.agenda.find(event => event.linkedEntityId === 'mocion-censura' && event.status === 'pending');
+        if (vote) references.push({ kind: 'agenda-event', id: vote.id });
+      }
       references.push(...state.politics.brokenPactIds.map(id => ({ kind: 'party' as const, id })));
     }
-    if (agenda) lines.push(`Próximo compromiso: ${agenda.title}, el ${agenda.date}.`);
+    if (agenda) {
+      append(`El siguiente asunto en agenda es «${agenda.title}», el ${formatSpanishDateLong(agenda.date)}.`);
+      references.push({ kind: 'agenda-event', id: agenda.id });
+    }
     if (economicUpdate) {
-      lines.push(economicUpdate.summary);
+      append(economicUpdate.summary);
       references.push(...(economicUpdate.references ?? []));
     }
     if (major && !latestVote) {
-      lines.push(`En la crónica destaca «${major.headline}».`);
+      append(`En la crónica destaca «${major.headline}».`);
       references.push(...(major.references ?? []));
     }
     const body = lines.join('\n');
-    const samePriorities = previous?.body.split('\n')[0].split(' (')[0] === lines[0].split(' (')[0]
+    // Los informes de partidas anteriores conservan la redacción usada para esta comparación.
+    const comparison = { issue: `La prioridad ciudadana es «${ISSUES[top]}»`.split(' (')[0], otherLines: comparableLines.join('\n') };
+    const previousComparison = previous?.briefing?.comparison ?? (previous && {
+      issue: previous.body.split('\n')[0].split(' (')[0], otherLines: previous.body.split('\n').slice(2).join('\n'),
+    });
+    const samePriorities = previousComparison?.issue === comparison.issue
       && !latestVote && !major && !economicUpdate && !agenda && !state.politics.censure && popularityDrop > -1.5 && Math.abs(pollDrop) < 1.5
-      && previous?.body.split('\n').slice(2).join('\n') === lines.slice(2).join('\n');
+      && previousComparison.otherLines === comparison.otherLines;
     if (!samePriorities || !recent('gabinete', 21)) {
       const important = state.politics.censure || popularityDrop <= -1.5 || Math.abs(pollDrop) >= 1.5;
-      send(chief, 'gabinete', chief ? 'Informe de Jefatura de Gabinete' : 'Informe de Presidencia', body, references, false, important ? 'importante' : undefined);
+      send(chief, 'gabinete', chief ? 'Informe de Jefatura de Gabinete' : 'Informe de Presidencia', body, references, false, important ? 'importante' : undefined,
+        { period: `Situación a ${formatSpanishDateLong(currentDate)}`, facts, comparison });
       sent.at(-1)!.approval = state.leader.popularity;
       sent.at(-1)!.polling = governing?.pollingShare;
     }
@@ -144,23 +182,31 @@ export function advancePrivateMessages(state: GameState): GameState {
     && civic.organizations[person.affiliationId].mobilization !== 'calma' && !recent(`movilizacion-${person.affiliationId}`, 24));
   if (group) {
     const org = organizationById(civic, group.affiliationId)!;
-    send(group, `movilizacion-${org.id}`, `Petición de ${org.name}`, `Nuestra organización mantiene una movilización. Quisiéramos exponerle nuestras peticiones en una reunión.`,
+    send(group, `movilizacion-${org.id}`, `Petición de ${org.name}`, org.category === 'sindicato'
+      ? 'Seguimos movilizados. Quiero trasladarle en persona las reivindicaciones de quienes representamos y escuchar qué margen de respuesta tiene el Gobierno.'
+      : 'Nuestra asociación sigue movilizada. Nos gustaría reunirnos con usted para explicar qué pedimos y qué respuesta esperamos.',
       [{ kind: 'organization', id: org.id }], true);
   } else if (latestVote && [ 'fiscalidad', 'empleo', 'industria' ].includes(LAW_BY_ID[latestVote.lawId].issue)) {
     const employer = contacts.find(person => person.kind === 'social' && organizationById(civic, person.affiliationId)?.category === 'patronal');
     if (employer && !recent(`economia-${latestVote.id}`, 90)) send(employer, `economia-${latestVote.id}`, 'Consulta sobre la reforma',
-      `Tras la votación de «${LAW_BY_ID[latestVote.lawId].title}», queremos conocer los efectos previstos para las empresas.`, [{ kind: 'law', id: latestVote.lawId }], true);
+      `Tras la votación de «${LAW_BY_ID[latestVote.lawId].title}», queremos aclarar en qué situación quedan las empresas. Nos interesa saber cómo afectará el resultado a las decisiones de inversión.`,
+      [{ kind: 'legislative-file', id: latestVote.id }, { kind: 'law', id: latestVote.lawId }], true);
   } else if (state.politics.brokenPactIds.length && !recent('pacto', 30)) {
     const delegate = contacts.find(person => person.postId === `parlamentario-${state.politics.brokenPactIds[0]}`);
-    if (delegate) send(delegate, 'pacto', 'Conversación entre grupos', 'Quisiera aclarar la posición de mi grupo tras la ruptura del pacto.', [], true);
+    if (delegate) send(delegate, 'pacto', 'Conversación entre grupos',
+      'El pacto ha terminado. Quisiera hablar con usted sobre la posición de mi grupo en el Parlamento tras la ruptura.',
+      [{ kind: 'party', id: state.politics.brokenPactIds[0] }], true);
   } else if (weak && weak.effectiveness <= 60 && !recent(`cartera-${weak.id}`, 25) && state.dayCount % 7 === 0) {
     const minister = contacts.find(person => person.id === civic.cabinet[weak.id]);
     if (minister) send(minister, `cartera-${weak.id}`, 'Seguimiento de la cartera',
-      `La capacidad de gestión de ${weak.name} está en el ${weak.effectiveness} %. Me gustaría revisar las medidas en curso con usted.`, [{ kind: 'ministry', id: weak.id }], true, 'importante');
+      `En ${weak.name} tenemos dificultades para sacar adelante las medidas. Quisiera revisar con usted cuáles conviene atender primero.`,
+      [{ kind: 'ministry', id: weak.id }], true, 'importante', { facts: [communicationFact('ministerManagement', weak.effectiveness)] });
   } else if (state.dayCount % 7 === 0 && !recent('exteriores', 25)) {
     const dispatch = state.newsFeed.find(item => item.scope === 'mundial' && item.category === 'diplomacia' && daysBetween(item.date, currentDate) <= 7);
     const foreign = dispatch && foreignExecutive(civic, dispatch.nationId)?.person;
-    if (foreign) send(foreign, 'exteriores', 'Petición de conversación', 'Me gustaría conversar con usted acerca de nuestras relaciones bilaterales.', [], true);
+    if (foreign && dispatch) send(foreign, 'exteriores', 'Petición de conversación',
+      `A raíz de lo sucedido estos días, quisiera hablar de la relación entre ${dispatch.nationName} y su país.`,
+      [{ kind: 'nation', id: dispatch.nationId }], true);
   }
   if (state.dayCount % 7 === 0 && !recent('familia', 30)) {
     const relative = contacts.find(person => person.familyRole && person.modifiers.some(item => item.id === 'ausencia-familiar' && item.value <= -3));

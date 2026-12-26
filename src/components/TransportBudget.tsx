@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Gauge, UsersRound, Wallet } from 'lucide-react';
 import { canTakeDirectExecutiveDecision } from '../game/constitution/rules';
+import { referenceUnavailableReason } from '../game/navigation';
 import { transportBudgetLevel, type TransportBudgetPlan } from '../game/transport/budget';
 import { TRANSPORT_AREAS, transportAreas, type TransportArea } from '../game/transport/catalog';
 import { quoteTransportBudget, setTransportBudget, transportMoney } from '../game/transport/portfolio';
@@ -10,7 +11,7 @@ import { quantity } from './IndicatorCharts';
 import { LawConsequences, type LawConsequence } from './LawConsequences';
 import type { FinanceUpdate } from './PublicFinance';
 import { TreasuryDialog } from './TreasuryDialog';
-import { BudgetAllocationAmount, BudgetAllocationControl } from './BudgetAllocationControl';
+import { BudgetAllocationAmount, BudgetAllocationControl, BudgetAllocationEntry, BudgetAllocationReadout, BudgetAllocationRow } from './BudgetAllocationControl';
 
 function BudgetDecision({ state, area, update, close }: { state: GameState; area: TransportArea; update?: FinanceUpdate; close: () => void }) {
   const current = transportBudgetLevel(state, area);
@@ -41,7 +42,7 @@ function BudgetDecision({ state, area, update, close }: { state: GameState; area
       : 'El motor reserva la repercusión propia para cambios relevantes y separa los avisos de presupuesto por un mes.',
   };
   return <TreasuryDialog title={definition.name} icon={Wallet} subtitle="Presupuestos · Transporte" closeLabel="Cerrar asignación"
-    className="transport-budget-dialog" onClose={close} footer={<>
+    className="transport-budget-dialog" onClose={close} footer={allowed && <>
       <button type="button" className="treasury-action" onClick={close}>Cancelar</button>
       <button type="button" className="treasury-action treasury-primary" disabled={!allowed || level === current} onClick={() => {
         update?.(previous => setTransportBudget(previous, area, level));
@@ -49,7 +50,7 @@ function BudgetDecision({ state, area, update, close }: { state: GameState; area
       }}><Check size={16} aria-hidden="true" />Confirmar financiación</button>
     </>}>
     <p>{definition.scope}</p>
-    <BudgetAllocationControl current={current} level={level} annual={transportMoney(after.planned * 12)} onChange={setLevel} />
+    {allowed ? <><BudgetAllocationControl current={current} level={level} annual={transportMoney(after.planned * 12)} onChange={setLevel} />
     <dl className="transport-budget-costs">
       <div><dt>Coste anual vigente</dt><dd><Explain title="Coste vigente" content={<span className="tooltip-copy">Doce mensualidades a precios y necesidades actuales.</span>}>{transportMoney(before.planned * 12)}</Explain></dd></div>
       <div><dt>Coste anual propuesto</dt><dd><Explain title="Coste de la asignación propuesta" content={<span className="tooltip-copy">Plan anual de esta partida. La capacidad estimada permite ejecutar {transportMoney(after.executable * 12)} al ritmo actual.</span>}>{transportMoney(after.planned * 12)}</Explain></dd></div>
@@ -58,32 +59,33 @@ function BudgetDecision({ state, area, update, close }: { state: GameState; area
           {change > 0 ? '+' : ''}{transportMoney(change)}
         </Explain>
       </dd></div>
-    </dl>
+    </dl></> : <BudgetAllocationReadout level={current} annual={transportMoney(before.planned * 12)}
+      reason={referenceUnavailableReason(state, { kind: 'ministry-budget', id: 'transporte/' + area })} />}
     {obligation !== undefined && <p className="transport-caption">
       <Explain title="Obligación legal vigente" content={<span className="tooltip-copy">Importe protegido que resulta de la ley vigente y se registra en una línea distinta del libro de Hacienda.</span>}>
         Obligación legal · {transportMoney(obligation * 12)} al año
       </Explain>
     </p>}
-    <LawConsequences title="Consecuencias previstas" items={[effect, repercussions]} />
+    {allowed && <LawConsequences title="Consecuencias previstas" items={[effect, repercussions]} />}
     {delivery < .90 && <p className="transport-caption">La gestión, la plantilla o los suministros reducen el margen de ejecución.</p>}
-    {!allowed && <p>La asignación requiere autorización del Ejecutivo.</p>}
   </TreasuryDialog>;
 }
 
 export function TransportBudget({ state, plan, update, initialArea }: { state: GameState; plan: TransportBudgetPlan; update?: FinanceUpdate; initialArea?: TransportArea }) {
   const [area, setArea] = useState<TransportArea | undefined>(initialArea);
+  const editable = !!update && canTakeDirectExecutiveDecision(state);
   return <section className="transport-section">
     <div className="treasury-section-head"><h3>Asignaciones por área</h3></div>
     <ul className="transport-ledger-list">
       {plan.lines.map(line => {
         const definition = TRANSPORT_AREAS[line.id];
-        return <li key={line.id}>
+        return <BudgetAllocationRow key={line.id} focused={line.id === initialArea}>
           <div><strong>{definition.name}</strong><small>{definition.scope}</small></div>
           <BudgetAllocationAmount level={line.level} annual={transportMoney(line.planned * 12)} explanation={
             <>Asignación de la cartera a precios y necesidades actuales. Ejecución estimada de {transportMoney(line.executable * 12)} al año con capacidad y suministros actuales.</>
           } />
-          <button type="button" className="treasury-action" aria-label={'Ajustar ' + definition.name} aria-haspopup="dialog" onClick={() => setArea(line.id)}>Ajustar</button>
-        </li>;
+          <BudgetAllocationEntry name={definition.name} editable={editable} onOpen={() => setArea(line.id)} />
+        </BudgetAllocationRow>;
       })}
     </ul>
     <details className="treasury-detail"><summary>Obligaciones y conservación protegida</summary>

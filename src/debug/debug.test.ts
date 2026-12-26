@@ -5,6 +5,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { beginAppointment, finishAppointment, requestAppointment } from '../game/appointments';
 import { addDays, daysBetween } from '../game/calendar';
+import { formatSpanishDateLong } from '../game/concepts';
 import { advanceConstructionMonth, proposeConstruction } from '../game/construction';
 import { buyProperty } from '../game/estate/market';
 import { JUDICIAL_FINES, ledgerToUSD, PRESIDENTIAL_SALARY } from '../game/finance/catalog';
@@ -305,7 +306,7 @@ test('a regional incident publishes its actual impact and enables the normal eme
   const extended = extendEmergency(coordinated);
   const extension = extended.newsFeed.find(item => item.id.startsWith('interior-prorroga-'));
   assert.equal(extension?.date, coordinated.currentDate);
-  assert.ok(extension?.summary.includes(activeEmergency(extended)!.endsOn));
+  assert.ok(extension?.summary.includes(formatSpanishDateLong(activeEmergency(extended)!.endsOn)));
   assert.equal(extendEmergency(extended), extended);
   const tightened = await apply(coordinated, 'economy.supply', { resource: 'gas', coverage: '0' });
   assert.equal(tightened.territorialEconomy!.resources!.conditions.imports.gas, 0);

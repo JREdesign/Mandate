@@ -81,7 +81,8 @@ function PolicyTooltip({ state, text, inForce = false }: { state: GameState; tex
 }
 
 function Presidency({ state, onMeet, onPickCandidate, onReference, focusId }: Pick<Props, 'state' | 'onMeet' | 'onPickCandidate' | 'onReference' | 'focusId'>) {
-  const [view, setView] = useState(focusId === 'compromisos' ? 'compromisos' : 'general');
+  const commitmentId = focusId?.startsWith('compromisos/') ? focusId.slice('compromisos/'.length) : undefined;
+  const [view, setView] = useState(focusId === 'compromisos' || commitmentId ? 'compromisos' : 'general');
   const { leader, civic } = state;
   const player = playerCharacter(state);
   const person = player ?? leader;
@@ -105,7 +106,7 @@ function Presidency({ state, onMeet, onPickCandidate, onReference, focusId }: Pi
         <button type="button" aria-pressed={view === 'general'} onClick={() => setView('general')}>General</button>
         <button type="button" aria-pressed={view === 'compromisos'} onClick={() => setView('compromisos')}>Compromisos</button>
       </nav>
-      {view === 'compromisos' ? <CommitmentsPanel state={state} onReference={onReference} /> : <>
+      {view === 'compromisos' ? <CommitmentsPanel state={state} onReference={onReference} focusId={commitmentId} /> : <>
       {governmentHolder && <section className="civic-panel"><h3>Jefatura del Gobierno</h3><ContactCard state={state} contact={governmentHolder} onMeet={onMeet} /></section>}
       <section className="president-overview" aria-labelledby={`${headingId}-president`}>
         <div className="president-profile">

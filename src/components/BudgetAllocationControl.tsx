@@ -44,6 +44,23 @@ export function BudgetAllocationAmount({ level, annual, explanation }: { level: 
   </Explain>;
 }
 
+export function BudgetAllocationEntry({ name, editable, onOpen }: { name: string; editable: boolean; onOpen: () => void }) {
+  return <button type="button" className="treasury-action" aria-haspopup="dialog" onClick={onOpen}
+    aria-label={editable ? 'Ajustar ' + name : 'Consultar asignación de ' + name}>
+    {editable ? 'Ajustar' : 'Consultar'}
+  </button>;
+}
+
+export function BudgetAllocationReadout({ level, annual, reason }: { level: number; annual: string; reason?: string }) {
+  return <>
+    <dl className="transport-budget-costs budget-allocation-readout">
+      <div><dt>Coste anual vigente</dt><dd><BudgetAllocationAmount level={level} annual={annual}
+        explanation="Doce mensualidades a precios y necesidades actuales." /></dd></div>
+    </dl>
+    {reason && <p className="transport-caption" role="status">{reason}</p>}
+  </>;
+}
+
 export function BudgetAllocationControl({ current, level, annual, onChange }: {
   current: number; level: number; annual: string; onChange: (level: number) => void;
 }) {

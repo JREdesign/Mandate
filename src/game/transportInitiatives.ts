@@ -1,5 +1,6 @@
 import { evaluateConstruction, type ConstructionProject } from './construction';
 import { projectProblem } from './constructionWork';
+import { communicationFact, formatSpanishDateLong, formatSpanishNumber } from './concepts';
 import { latestEconomy } from './economy/accounts';
 import type { InitiativeObservation, InitiativeObjective } from './initiativeTypes';
 import { linkAnchor, routeOptions, type TransportGeography } from './transportGeography';
@@ -8,17 +9,18 @@ import { buildTransportGraph, corridorConnection, networkTerminalUse, nodeKey, T
 import type { GameState, NewsReference } from './types';
 
 const pc = (share: number) => Math.round(share * 100);
-const quotation = (cost: number, months: number) => ` La evaluación preliminar estima ${Math.round(cost * 1_000)} M USD y ${months} meses base.`;
 
 export function observeProjects(state: GameState, ministry: ConstructionProject['ministry']): InitiativeObservation[] {
   return (state.construction?.projects ?? []).filter(project => project.ministry === ministry && projectProblem(project, state.currentDate)).map(project => ({
     situationId: `project:${project.id}:delay`, objective: { kind: 'project', id: project.id }, kind: 'advertencia', persistence: 2,
     title: `Seguimiento de la obra ${project.name}`,
-    summary: `${project.name} está ${project.status}, con el ${pc(project.progress)} % ejecutado.`
-      + (project.delays.length ? ` El último cierre señala ${project.delays.join(', ').toLowerCase()}.` : '')
-      + (!project.due ? ' El ritmo actual impide estimar una fecha de finalización.' : ` La fecha prevista es ${project.due}.`),
+    summary: `Necesitamos revisar el avance de ${project.name}.`
+      + (project.delays.length ? ` El último parte señala ${project.delays.join(', ').toLowerCase()}.` : '')
+      + (!project.due ? ' Con el ritmo actual todavía no puedo dar una fecha de entrega.'
+        : ` Si se mantiene el ritmo previsto, la entrega sería el ${formatSpanishDateLong(project.due)}.`),
     priority: project.due ? 63 : 76,
-    facts: [{ label: 'Obra ejecutada', value: pc(project.progress), unit: '%' }, { label: 'Inversión acumulada', value: project.spent * 1000, unit: 'M USD' }],
+    facts: [communicationFact('projectCompletion', pc(project.progress)),
+      { label: 'Inversión acumulada', value: project.spent * 1000, unit: 'M USD', explanation: 'Coste ya registrado en el expediente de obra. Se acumula desde el comienzo del proyecto.' }],
     references: [{ kind: 'project', id: project.id }, { kind: 'region', id: project.regionId }],
     action: { kind: 'reference', reference: { kind: 'project', id: project.id } },
   }));
@@ -49,24 +51,26 @@ function observeTransportAssets(state: GameState): InitiativeObservation[] {
       limit: number;
     } | undefined = asset.condition < .65 ? {
       kind: 'recomendación', measure: 'condition', action: 'rehabilitar', limit: .8, priority: 65,
-      summary: `${asset.name} funciona con una conservación del ${pc(asset.condition)} %. Conviene evaluar una rehabilitación.`,
-      facts: [{ label: 'Conservación', value: pc(asset.condition), unit: '%' }],
+      summary: `${asset.name} se ha deteriorado. Recomiendo estudiar una rehabilitación y comparar la capacidad que recuperaríamos con el coste de la obra.`,
+      facts: [{ label: 'Conservación', value: pc(asset.condition), unit: '%', explanation: 'Estado de la infraestructura en su ficha operativa. El 100 % corresponde a su plena conservación.' }],
     } : asset.level <= 2 ? {
       kind: 'recomendación', measure: 'level', action: 'modernizar', limit: 3, priority: 57,
-      summary: `${asset.name} opera en el nivel ${asset.level}. La modernización permite mejorar velocidad o capacidad efectiva, según el tipo de infraestructura.`,
-      facts: [{ label: 'Nivel operativo', value: asset.level, unit: '/5' }],
+      summary: `El equipamiento de ${asset.name} se puede modernizar. La evaluación permite comprobar qué mejoraríamos en esta infraestructura y qué recursos exige.`,
+      facts: [{ label: 'Nivel operativo', value: asset.level, unit: '/5', explanation: 'Nivel técnico registrado en la infraestructura. El efecto de modernizar se calcula en la evaluación de la obra.' }],
     } : terminal && terminal.utilization >= .92 && terminal.unmet > terminal.capacity * .05 ? {
       kind: 'recomendación', measure: 'saturation', action: 'ampliar', limit: .95, priority: 59 + Math.min(13, 12 * terminal.unmet / Math.max(1, terminal.capacity)),
-      summary: `${asset.name} utiliza el ${pc(terminal.utilization)} % de su capacidad efectiva y queda demanda sin atender. Conviene estudiar una ampliación.`,
-      facts: [{ label: 'Utilización', value: pc(terminal.utilization), unit: '%' }, { label: 'Demanda anual sin cubrir', value: terminal.unmet, unit: isPort(asset.kind) ? 't' : 'viajes' }],
+      summary: `${asset.name} se acerca a su límite y deja demanda sin atender. Propongo estudiar una ampliación y comprobar si la red de acceso puede aprovecharla.`,
+      facts: [{ label: 'Utilización', value: pc(terminal.utilization), unit: '%', explanation: 'Demanda atendida dividida por la capacidad efectiva de la terminal.' },
+        { label: 'Demanda anual sin cubrir', value: terminal.unmet, unit: isPort(asset.kind) ? 't' : 'viajes',
+          explanation: 'Demanda anual estimada que no atiende la terminal con su capacidad y su red actuales.' }],
     } : terminal && terminal.utilization < .22 ? {
       kind: 'advertencia', measure: 'underuse', limit: .30, priority: 51,
-      summary: `${asset.name} utiliza el ${pc(terminal.utilization)} % de su capacidad efectiva. Conviene revisar su utilización antes de ampliar.`,
-      facts: [{ label: 'Utilización', value: pc(terminal.utilization), unit: '%' }],
+      summary: `${asset.name} sigue teniendo capacidad libre. Recomiendo seguir su utilización antes de plantear una ampliación.`,
+      facts: [{ label: 'Utilización', value: pc(terminal.utilization), unit: '%', explanation: 'Demanda atendida dividida por la capacidad efectiva de la terminal.' }],
     } : terminal && !terminal.linked && terminal.utilization > .55 ? {
       kind: 'oportunidad', measure: 'unlinked', limit: 1, priority: 50 + terminal.utilization * 7,
-      summary: `${asset.name} tiene uso significativo y carece de un enlace explícito a la red estratégica del juego. Conviene estudiar la conexión de acceso a la terminal.`,
-      facts: [{ label: 'Utilización', value: pc(terminal.utilization), unit: '%' }],
+      summary: `${asset.name} recibe tráfico y aún carece de conexión operativa con la red estratégica. Conviene revisar sus accesos antes de plantear un enlace.`,
+      facts: [{ label: 'Utilización', value: pc(terminal.utilization), unit: '%', explanation: 'Demanda atendida dividida por la capacidad efectiva de la terminal.' }],
     } : undefined;
     if (!impairment) continue;
     const { measure, action, limit, ...details } = impairment;
@@ -76,8 +80,7 @@ function observeTransportAssets(state: GameState): InitiativeObservation[] {
     const reference = { kind: 'transport', id: asset.id } as const;
     observations.push({
       ...details, situationId: `transport:${asset.id}:${measure}`, kind: viable || !proposal ? details.kind : 'advertencia',
-      summary: details.summary + (viable && assessment.project ? quotation(assessment.project.cost, assessment.project.months)
-        : proposal ? ' La actuación no está disponible en las condiciones actuales.' : ''),
+      summary: details.summary + (proposal && !viable ? ' De momento, la evaluación no permite programar esa obra.' : ''),
       objective: { kind: 'transport', id: asset.id, measure, limit },
       title: `${measure === 'unlinked' ? 'Acceso estratégico' : 'Capacidad y estado'} de ${asset.name}`,
       persistence: 2, references: [reference, { kind: 'issue', id: 'transporte' }, { kind: 'region', id: asset.points[0].regionId }],
@@ -127,16 +130,15 @@ function observeConnections(state: GameState, geography: TransportGeography): In
         situationId: `connection:${mode}:${key}`, objective: { kind: 'connection', mode, from: first.point, to: second.point,
           savings: Math.max(current.savings + .02, benefit.endpointSavings * .82) }, kind: 'oportunidad', persistence: 1,
         title: `${mode === 'autovia' ? 'Conexión viaria' : 'Conexión de alta velocidad'} ${name}`,
-        summary: `El ministerio ha evaluado un corredor entre ${first.name} y ${second.name}.`
+        summary: `He pedido que estudiemos un corredor entre ${first.name} y ${second.name}.`
           + (unites ? ' El trazado enlazaría dos redes estratégicas hoy separadas.'
             : current.hours !== undefined ? ' Mejoraría el tiempo frente a la conexión estratégica disponible.' : ' Ofrecería una alternativa estratégica a la conexión convencional.')
-          + quotation(draft.cost, draft.months)
-          + (!candidate.work?.rate ? ' En las condiciones actuales, la obra carece de ritmo de ejecución estimable.' : ''),
+          + (!candidate.work?.rate ? ' Aún no podemos estimar el calendario con los recursos disponibles.' : ' Puede comparar el trazado y la estimación antes de encargar la obra.'),
         priority: Math.min(71, 54 + Math.log1p(benefit.passenger / 100_000) * 5 + (unites ? 4 : 0)),
-        facts: [{ label: 'Pares de destinos con mejora', value: benefit.improvedPairs, unit: '' },
-          { label: 'Demanda anual equivalente adicional', value: benefit.passenger, unit: 'viajes' },
-          ...(benefit.freight > 0 ? [{ label: 'Demanda anual equivalente de mercancías', value: benefit.freight, unit: 't' }] : []),
-          { label: 'Longitud', value: distanceKm(first.point, second.point), unit: 'km' }],
+        facts: [{ label: 'Pares de destinos con mejora', value: benefit.improvedPairs, unit: '', explanation: 'Conexiones entre dos destinos en las que la evaluación estima una mejora de acceso frente a la red operativa.' },
+          { label: 'Demanda anual equivalente adicional', value: benefit.passenger, unit: 'viajes', explanation: 'Viajes adicionales equivalentes por año calculados al comparar el trazado con la red actual. Es una estimación de demanda.' },
+          ...(benefit.freight > 0 ? [{ label: 'Demanda anual equivalente de mercancías', value: benefit.freight, unit: 't', explanation: 'Toneladas por año adicionales equivalentes según la comparación con la red actual.' }] : []),
+          { label: 'Longitud', value: distanceKm(first.point, second.point), unit: 'km', explanation: 'Distancia entre los puntos de la propuesta inicial.' }],
         references, action: { kind: 'evaluate', proposal },
       });
       break;
@@ -179,11 +181,11 @@ function observeNetworkLinks(state: GameState, geography: TransportGeography): I
       result.push({
         situationId: `junction:${mode}:${[first.id, second.id].sort().join(':')}`, kind: 'oportunidad', persistence: 1, priority: 68,
         title: `Enlace entre ${first.name} y ${second.name}`,
-        summary: `El ministerio ha evaluado un enlace de ${Math.round(km)} km entre corredores que operan en redes separadas.`
-          + quotation(project.cost, project.months)
-          + (!work?.rate ? ' En las condiciones actuales, la obra carece de ritmo de ejecución estimable.' : ''),
+        summary: `Propongo estudiar un enlace de ${formatSpanishNumber(km, 0)} km. Uniría dos corredores hoy separados y algunos trayectos ganarían una alternativa de recorrido.`
+          + (!work?.rate ? ' Aún no podemos estimar el calendario con los recursos disponibles.' : ''),
         objective: { kind: 'connection', mode, from: a.point, to: b.point, savings: Math.max(.025, demand.endpointSavings * .80) },
-        facts: [{ label: 'Longitud', value: km, unit: 'km' }, { label: 'Pares de destinos con mejora', value: demand.improvedPairs, unit: '' }],
+        facts: [{ label: 'Longitud', value: km, unit: 'km', explanation: 'Distancia entre los puntos del enlace propuesto.' },
+          { label: 'Pares de destinos con mejora', value: demand.improvedPairs, unit: '', explanation: 'Conexiones entre destinos que ganarían acceso según la evaluación del enlace.' }],
         references: [{ kind: 'transport', id: first.id }, { kind: 'transport', id: second.id }],
         action: { kind: 'evaluate', proposal },
       });

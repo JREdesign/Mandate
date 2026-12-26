@@ -71,19 +71,20 @@ export function Partners({state,navigation,products}:{products:Product[]}&View) 
     rows={rank(byCountry,id=>state.nations[id].name,id=>navigation.reference({kind:'nation',id}))}/></div>;
 }
 
-export function TradeDetail({state,navigation,initial}:View & {initial?:EconomicSector}) {
+export function TradeDetail({state,navigation,initial,initialProduct}:View & {initial?:EconomicSector; initialProduct?: string}) {
   const [sector,setSector]=useState<string>(initial??'');
-  const [product,setProduct]=useState('');
+  const [product,setProduct]=useState(initialProduct ?? '');
   const products=state.exchange!.products.filter(p=>!sector||p.sector===sector).sort((a,b)=>productName(a.id).localeCompare(productName(b.id),'es'));
   const p=products.find(x=>x.id===product), selected=p?[p]:products;
   const total=(key:'imports'|'exports')=>selected.reduce((s,x)=>s+tradeValue(x,key),0);
-  return <section className="civic-panel exch-form">
+  return <section className={'civic-panel exch-form' + (initialProduct ? ' ns-subfocus-section' : '')}
+    data-nation-subfocus={initialProduct ? 'comercio' : undefined}>
     <h3>Detalle de los intercambios</h3>
     <div className="exch-grid">
       <label>Sector<select className="civic-select" value={sector} onChange={e=>{setSector(e.target.value);setProduct('')}}>
         <option value="">Todos los sectores</option>{ECONOMIC_SECTORS.map(s=><option key={s} value={s}>{SECTOR_LABELS[s]}</option>)}
       </select></label>
-      <label>Producto o actividad<select className="civic-select" value={p?.id??''} onChange={e=>setProduct(e.target.value)}>
+      <label>Producto o actividad<select className="civic-select" aria-label="Producto o actividad" value={p?.id??''} onChange={e=>setProduct(e.target.value)}>
         <option value="">Todos los intercambios</option>{products.map(x=><option key={x.id} value={x.id}>{productName(x.id)}</option>)}
       </select></label>
     </div>

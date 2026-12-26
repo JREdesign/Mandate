@@ -1,4 +1,5 @@
 import type { InitiativeObservation } from '../initiativeTypes';
+import { formatCalendarDateShort } from '../calendar';
 import type { TransportGeography } from '../transportGeography';
 import type { GameState } from '../types';
 import { territorialNeeds } from './needs';
@@ -31,17 +32,15 @@ export function territorialObservations(state: GameState, ministry: TerritorialM
       const name = territorialServices[service].name;
       const place = state.territorialEconomy!.regions[regionId].name;
       const references = territorialReferences(target);
-      const formattedMeasure = measure.unit === '/100'
-        ? `${Math.round(measure.value)}/100`
-        : `${measure.value.toLocaleString('es-ES', { maximumFractionDigits: 1 })} ${measure.unit}`.trim();
       return [{
         situationId: 'servicio-territorial/' + territorialKey(target),
         objective: { kind: 'territorial-service', ...target }, kind: 'recomendación',
         title: place + ' · Refuerzo de ' + name.toLocaleLowerCase('es'),
-        summary: `En ${place}, ${measure.label.toLocaleLowerCase('es')} se sitúa en ${formattedMeasure} según los datos del último mes. Desde la actuación territorial puede aprobar un refuerzo específico para esta región o mantener el reparto nacional automático.`,
+        summary: `El último balance señala presión en ${name.toLocaleLowerCase('es')} en ${place}. Propongo comparar el refuerzo disponible para esa región con lo que ya le asigna el reparto nacional. El próximo balance mostrará qué se ha podido ejecutar.`,
         action: { kind: 'reference', reference: references[2] }, references,
         priority: Math.round(47 + 20 * measure.concern), persistence: 3,
-        facts: [{ label: measure.label, value: measure.value, unit: measure.unit }],
+        facts: [{ label: measure.label, value: measure.value, unit: measure.unit,
+          explanation: `Medida de servicio de ${place} que consulta el registro territorial en el cierre de ${formatCalendarDateShort(close.date)}. La ficha muestra la necesidad y los recursos disponibles para actuar.` }],
       } satisfies InitiativeObservation];
     })).sort((a, b) => b.priority - a.priority || a.situationId.localeCompare(b.situationId)).slice(0, 2);
 }

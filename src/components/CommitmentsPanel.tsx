@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CalendarClock, CircleCheck, CircleMinus, CircleX, FileText, Handshake } from 'lucide-react';
 import { daysBetween, formatCalendarDateShort } from '../game/calendar';
 import { COMMITMENT_IMPACTS, commitmentImportance, commitmentOwner, presidentialCommitments,
@@ -137,14 +137,28 @@ export function RelatedCommitments({ state, rows, onReference, actions, showEmpt
   </section>;
 }
 
-export function CommitmentsPanel({ state, onReference }: { state: GameState; onReference?: (reference: NewsReference) => void }) {
-  const [filter, setFilter] = useState<(typeof filters)[number][0]>('aceptado');
-  const rows = presidentialCommitments(state).filter(row => filter === 'todos' || row.status === filter).sort(sortAgreements);
+export function CommitmentsPanel({ state, onReference, focusId }: {
+  state: GameState; onReference?: (reference: NewsReference) => void; focusId?: string;
+}) {
+  const agreements = presidentialCommitments(state);
+  const focused = agreements.find(row => row.id === focusId);
+  const status = focused?.status;
+  const [filter, setFilter] = useState<(typeof filters)[number][0]>(() =>
+    status && filters.some(([id]) => id === status) ? status as (typeof filters)[number][0] : focusId ? 'todos' : 'aceptado');
+  const rowRef = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    rowRef.current?.scrollIntoView?.({ block: 'center' });
+    rowRef.current?.focus({ preventScroll: true });
+  }, [focusId]);
+  // El compromiso puede resolverse mientras la ventana está abierta.
+  const rows = agreements.filter(row => row.id === focusId || filter === 'todos' || row.status === filter).sort(sortAgreements);
   return <section className="civic-panel space-y-3" aria-label="Registro de compromisos" data-testid="presidential-commitments">
     <h3 className="flex items-center gap-2"><Handshake size={17} aria-hidden="true" /> Compromisos</h3>
     <nav className="audience-topics" aria-label="Filtrar compromisos">{filters.map(([id, name]) =>
       <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{name}</button>)}</nav>
-    {rows.length ? <ul className="divide-y divide-mandate-border/60">{rows.map(row => <li key={row.id} className="py-3">
+    {rows.length ? <ul className="divide-y divide-mandate-border/60">{rows.map(row => <li key={row.id}
+      ref={row.id === focusId ? rowRef : undefined} tabIndex={row.id === focusId ? -1 : undefined}
+      className={row.id === focusId ? 'py-3 px-2 bg-mandate-accent/10 border-l-2 border-mandate-accent' : 'py-3'}>
       <CommitmentDetails state={state} row={row} onReference={onReference} />
     </li>)}</ul> : <p className="civic-muted">{filter === 'aceptado' ? 'No tienes compromisos pendientes.' : 'No hay registros en esta vista.'}</p>}
   </section>;

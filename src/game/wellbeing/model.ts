@@ -76,14 +76,18 @@ export function canUsePersonalTime(state: GameState) {
   return !!person && !person.custodyCaseId;
 }
 
-export function notifyPersonal(state: GameState, id: string, title: string, body: string, important = false, sender?: PoliticalContact): GameState {
+export function notifyPersonal(state: GameState, id: string, title: string, body: string, important = false, sender?: PoliticalContact,
+  briefing?: import('../types').PrivateMessage['briefing']): GameState {
   const person = playerCharacter(state);
   if (!person || state.civic.messages.some(row => row.id === id)) return state;
   const contact = sender ?? personalDoctor(state)
     ?? state.civic.contacts.find(row => row.postId === 'asesor-gabinete' && !row.deceased);
   return { ...state, civic: { ...state.civic, messages: [...state.civic.messages, { id, title, body,
-    senderId: contact?.id ?? 'bienestar-personal', topic: 'Bienestar personal', date: state.currentDate,
-    priority: important ? 'importante' : undefined, references: [{ kind: 'person' as const, id: person.id }],
+    senderId: contact?.id ?? 'bienestar-personal', topic: 'Bienestar personal', date: state.currentDate, briefing,
+    priority: important ? 'importante' : undefined, references: [
+      { kind: 'person' as const, id: person.id },
+      ...(state.agenda.some(event => event.id === id) ? [{ kind: 'agenda-event' as const, id }] : []),
+    ],
   }] } };
 }
 

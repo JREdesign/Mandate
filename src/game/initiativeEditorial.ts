@@ -282,11 +282,11 @@ export function resolveInstitutionMeta(
 export function formatMagnitude(value: number, unit: string): FormattedMagnitude {
   const abs = Math.abs(value);
   const trimmedUnit = unit.trim();
-  const exactCore = numberExact.format(value);
+  const exactCore = abs > 0 && abs < .1 ? value.toLocaleString('es-ES', { maximumSignificantDigits: 3 }) : numberExact.format(value);
   const exactFull = trimmedUnit ? `${exactCore} ${trimmedUnit}` : exactCore;
 
   if (trimmedUnit === '%') {
-    return { main: `${numberExact.format(value)} %`, unitLabel: '' };
+    return { main: `${exactCore} %`, unitLabel: '' };
   }
   if (trimmedUnit === '/100') {
     return { main: numberExact.format(value), unitLabel: 'sobre 100' };
@@ -302,13 +302,13 @@ export function formatMagnitude(value: number, unit: string): FormattedMagnitude
         exact: abs !== Math.round(abs) ? exactFull : undefined,
       };
     }
-    return { main: `${numberExact.format(value)} M`, unitLabel: 'USD' };
+    return { main: `${exactCore} M`, unitLabel: 'USD' };
   }
   if (trimmedUnit === 'mil M USD') {
-    return { main: `${numberTwoDecimals.format(value)} mil M`, unitLabel: 'USD', exact: exactFull };
+    return formatMagnitude(value * 1_000, 'M USD');
   }
   if (trimmedUnit === 'M USD base/mes') {
-    return { main: `${numberExact.format(value)} M`, unitLabel: 'USD base/mes' };
+    return { main: `${exactCore} M`, unitLabel: 'USD a precios de referencia/mes' };
   }
 
   const unitSpoken: Record<string, string> = {
@@ -345,6 +345,7 @@ export function isBoundedPercentageFact(fact: InitiativeFact): boolean {
   if (unit !== '%' && unit !== '/100') return false;
   if (!Number.isFinite(fact.value) || fact.value < 0 || fact.value > 100) return false;
   const lower = fact.label.toLocaleLowerCase('es-ES');
+  if (lower.includes('ocupación penitenciaria') || lower.includes('ocupación de plazas') || lower.includes('variación')) return false;
   const allowed = [
     'utilización',
     'conservación',
@@ -553,14 +554,14 @@ export function classifyInitiativeFacts(
         value: a.value,
         main: `${fmtA.main}${fmtA.unitLabel ? ' ' + fmtA.unitLabel : ''}`,
         exact: fmtA.exact,
-        share: Math.max(2, Math.round((a.value / maxVal) * 100)),
+        share: (a.value / maxVal) * 100,
       },
       second: {
         label: b.label,
         value: b.value,
         main: `${fmtB.main}${fmtB.unitLabel ? ' ' + fmtB.unitLabel : ''}`,
         exact: fmtB.exact,
-        share: Math.max(2, Math.round((b.value / maxVal) * 100)),
+        share: (b.value / maxVal) * 100,
       },
     };
     used.add(a.label);

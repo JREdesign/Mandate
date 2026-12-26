@@ -168,6 +168,7 @@ export type NewsReference =
   | { kind: 'ministry-budget' | 'ministry-tab' | 'nation-subject'; id: string }
   | { kind: 'territorial-service'; id: string }
   | { kind: 'judicial-case'; id: string }
+  | { kind: 'legislative-file' | 'commitment' | 'agenda-event' | 'treasury-section' | 'region-employment' | 'interior-incident'; id: string }
   | { kind: 'commitments'; id: 'presidencia' }
   | { kind: 'issue'; id: CivicIssue };
 
@@ -270,6 +271,12 @@ export interface PrivateMessage {
   date: string;
   title: string;
   body: string;
+  briefing?: {
+    period?: string;
+    facts?: import('./initiativeTypes').InitiativeFact[];
+    /** Comparación histórica que utiliza Gabinete para espaciar informes repetidos. */
+    comparison?: { issue: string; otherLines: string };
+  };
   references?: NewsReference[];
   read?: boolean;
   deleted?: boolean;

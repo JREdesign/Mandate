@@ -173,17 +173,23 @@ function commitmentNotice(state: GameState, stage: 'plazo' | 'incumplimiento', r
     const name = owner.kind === 'organization' ? organizationById(state.civic, owner.id)?.name
       : owner.kind === 'party' ? state.politics.parties.find(party => party.id === owner.id)?.acronym
         : state.civic.contacts.find(contact => contact.id === row.actorId)?.name;
-    return [commitmentActionLabel(state, row.topic, row.condition), name, formatCalendarDateShort(row.deadline), row.result].filter(Boolean).join(' · ');
+    const target = commitmentActionLabel(state, row.topic, row.condition);
+    const counterpart = name ? ` con ${name}` : '';
+    const date = formatCalendarDateShort(row.deadline);
+    return stage === 'plazo'
+      ? `El acuerdo${counterpart} sobre «${target}» vence el ${date}. Puede consultar en el registro qué queda por acreditar.`
+      : `El acuerdo${counterpart} sobre «${target}» ha quedado incumplido. ${row.result ?? `Su fecha límite era el ${date}.`}`;
   });
   const body = lines.join('\n');
+  const references = rows.map(row => ({ kind: 'commitment' as const, id: row.id }));
   const existing = state.civic.messages.find(row => row.id === id);
   if (existing) return existing.body === body ? state : { ...state, civic: { ...state.civic,
-    messages: state.civic.messages.map(row => row === existing ? { ...row, body } : row) } };
+    messages: state.civic.messages.map(row => row === existing ? { ...row, body, references } : row) } };
   const chief = state.civic.contacts.find(person => person.postId === 'asesor-gabinete' && !person.deceased && !person.retiredOn);
   const message: PrivateMessage = { id, date: state.currentDate, senderId: chief?.id ?? 'presidencia', senderPost: 'Jefatura de Gabinete',
     topic: 'compromisos', priority: 'importante', title: stage === 'plazo' ? 'Compromisos que vencen en siete días' : 'Compromisos incumplidos',
     body,
-    references: [{ kind: 'commitments', id: 'presidencia' }],
+    references,
   };
   return { ...state, civic: { ...state.civic, messages: [message, ...state.civic.messages] } };
 }

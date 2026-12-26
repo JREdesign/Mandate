@@ -2,6 +2,7 @@ import { addDays, daysBetween } from '../calendar';
 import { formatSpanishDateLong, formatSpanishInteger } from '../concepts';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
 import { firstMeetingSlot, isAvailableInterlocutor } from '../appointments';
+import { contactRole } from '../characters';
 import { latestEconomy } from '../economy/accounts';
 import { addNews, nationalNews } from '../news';
 import { queueCriticalNotice } from '../interruptions';
@@ -158,10 +159,15 @@ export function registerInteriorIncident(state: GameState, regionId: string, kin
   const minister = published.civic.contacts.find(person => person.id === published.civic.cabinet.interior);
   const turn = isAvailableInterlocutor(published, minister) ? firstMeetingSlot(published) : undefined;
   const office = minister && turn && turn.date < incident.endsOn ? {
-    ...published, civic: { ...published.civic, messages: [{ id: `${key}/reunion`, senderId: minister.id,
+    ...published, civic: { ...published.civic, messages: [{ id: `${key}/reunion`, senderId: minister.id, senderPost: contactRole(published.civic, minister),
       date: published.currentDate, topic: 'emergencias', title: `Emergencia grave en ${name} · petición de reunión`,
-      body: `Interior solicita una reunión urgente para evaluar la respuesta ante el ${kindLabel} en ${name} y valorar si conviene declarar el estado de emergencia.`, priority: 'importante' as const,
-      references: [...(story.references ?? []), { kind: 'ministry-tab' as const, id: 'interior/legislacion' }], invitation: { ...turn, visibility: 'discreta' as const, extraordinary: { incidentId: key, topicId: 'emergencias' } },
+      body: `Necesito informarle de la respuesta al ${kindLabel} en ${name}. El parte estima alteraciones en la actividad hasta el ${formatSpanishDateLong(incident.endsOn)}. Quisiera valorar con usted si los servicios necesitan una declaración de emergencia.`, priority: 'importante' as const,
+      references: [{ kind: 'interior-incident' as const, id: key }, ...(story.references ?? [])],
+      briefing: { period: 'Primer parte del incidente', facts: [
+        { label: 'Víctimas mortales', value: incident.deaths, unit: 'personas', explanation: 'Recuento del parte inicial registrado para este incidente.' },
+        { label: 'Capacidad de respuesta', value: response, unit: '/100', explanation: 'Capacidad de los servicios de emergencia que recoge el parte para esta región.' },
+      ] },
+      invitation: { ...turn, visibility: 'discreta' as const, extraordinary: { incidentId: key, topicId: 'emergencias' } },
     }, ...published.civic.messages] },
   } : published;
   return severity >= .95 && kind !== 'siniestro' ? queueCriticalNotice(office,
