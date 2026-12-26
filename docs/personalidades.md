@@ -513,3 +513,87 @@ Las rutas de juego parten de [src/game/](../src/game). El [directorio del motor]
 | Modificados · empresas y ficha | `enterprises/initialize.ts`, `enterprises/lifecycle.ts`, `enterprises/queries.ts`, `enterprises/types.ts`, `enterprises/enterprises.test.ts` y [src/components/EnterprisePanels.tsx](../src/components/EnterprisePanels.tsx) |
 | Documentación nueva | `docs/personalidades.md` |
 | Documentación actualizada | [AGENTS.md](../AGENTS.md), [README](../README.md), [Arquitectura](arquitectura.md), [Simulación](simulacion.md), [Presidencia y sociedad](presidencia-y-sociedad.md), [Empresas](empresas.md), [Interfaz](interfaz.md), [Decisiones D-101 a D-105](decisiones.md#aprobada) y [Roadmap](roadmap.md) |
+
+## D-217 · Evolución de encuentros, conversaciones y relaciones personales
+
+**Diseño aprobado por Jorge el 26/12/2026. Pendiente de implementación y de encargo expreso.** Ejecutar después de cerrar y validar las siete fases de REV-UI-002 y antes de la etapa 3 de negociación (D-185, transferencias económicas y liquidez NPC). No interrumpir la fase activa. La Fase 6 puede mejorar narrativa y presentación dentro de su alcance sin anticipar cambios mecánicos; la clasificación definitiva y su lógica se desarrollarán conjuntamente en D-217.
+
+### Finalidad y principios
+
+El jugador es una persona que ejerce el poder, no solo un administrador del Estado. Debe poder reunirse sin pedir nada, conocer a otros personajes, cultivar amistades, recuperar confianza y superar enemistades. Una campaña larga debe permitir que un antiguo adversario llegue a ser amigo por decisiones y experiencias compartidas.
+
+- Las discrepancias políticas no deben condenar necesariamente una relación personal, ni la amistad garantizar obediencia política.
+- Toda relación personal debe poder evolucionar; ideología, carácter y agravios dificultan el acercamiento sin imponer enemistad perpetua.
+- El tiempo de los personajes tiene valor: ambos interlocutores deciden cuánto compartir y el jugador cómo emplearlo.
+- Debe haber habitualmente muchas más alternativas realmente elegibles que saldo disponible, incluso con relaciones bajas.
+- Los vínculos se construyen con tiempo, decisiones y experiencias, no acumulando cumplidos.
+- La amistad pertenece a las personas, no a sus cargos.
+
+### Solicitud, duración y disponibilidad
+
+Tres modalidades acordadas: breve (30 minutos), ordinaria (60 minutos), prolongada (90 minutos). Selección antes de solicitar la cita; ordinaria como posible valor predeterminado. Sin duración arbitraria ni más modalidades inicialmente. Registrar duración finalmente pactada en la solicitud, cita y encuentro, con una única fuente de verdad.
+
+La duración influye en la aceptación. Considerar cargo, responsabilidades, influencia, renombre, personalidad, relación, importancia de asuntos conocidos, compromisos, circunstancias reales y encuentros recientes. Famosos, personalidades relevantes y líderes internacionales pueden tener menos disponibilidad habitual, pero no aplicar una prohibición rígida por categoría: una cuestión importante o una amistad pueden justificar más tiempo; un interlocutor menos ocupado puede exigir más atención a sus asuntos. No simular una agenda completa por NPC si bastan mecanismos compartidos existentes.
+
+El interlocutor puede aceptar, rechazar o contraproponer una de las otras duraciones, superior o inferior. La alternativa es efectiva y el jugador puede aceptarla o rechazarla; conservar fecha, contexto y disposición de la solicitud, evitando citas duplicadas o reintentos explotables. Reutilizar mensajes privados y agenda, incluyendo acceso directo a la respuesta cuando proceda. Aplicar también a invitaciones NPC cuando corresponda.
+
+Ejemplos de sabor, no textos únicos: «Me encantaría reunirme con usted, pero la reunión me parece excesivamente larga. ¿Podríamos limitarnos a media hora?»; «No creo que treinta minutos sean suficientes, presidente. Los asuntos que represento merecen más tiempo»; entre amigos, «¿Solo media hora? Me encantaría que pudiéramos hablar un rato más». Adaptar tono a personalidad, cargo, relación y circunstancias. No inventar compromisos concretos, crisis, antecedentes ni asuntos inexistentes.
+
+### Saldo temporal y reloj común
+
+Sustituir el límite fijo de seis acciones por un saldo temporal inicial igual a la duración pactada. Conversación y Propuestas consumen el mismo saldo según la naturaleza y complejidad de cada actuación efectiva; consultar información, abrir fichas, leer compromisos o editar borradores no debe confundirse con ejecutar una actuación. Mostrar coste antes de elegir y saldo restante; impedir consumos superiores al saldo y dobles ejecuciones.
+
+Los minutos internos son puntos simbólicos de coste de oportunidad, no una medición literal de cada frase, café o negociación. Pueden tener costes de 5, 10, 15, 20 minutos u otros valores calibrados, sin necesidad de ajustarse al intervalo del reloj. Ejemplos no aprobados como cifras: café 5, mostrar respeto 5, limar asperezas 10, charla informal 10, asuntos personales 15, negociación compleja 20–25. Equilibrar por utilidad, riesgo y alternativas, no por cronometraje real.
+
+Al iniciar el encuentro, pausar el reloj general. Durante el diálogo no avanza por cada acción ni por el tiempo físico del jugador. Al finalizar, consumir íntegramente los 30, 60 o 90 minutos reservados, aunque se hayan usado pocos puntos o se termine antes; no devolver saldo sobrante ni liberar tiempo de agenda. Ejemplo: reunión a las 16:00 de una hora, 35 minutos simbólicos consumidos, salida a las 17:00. No crear reloj paralelo ni recalcular la duración a partir de las acciones.
+
+Verificar resolución real del reloj: si es de 15 minutos, las reservas equivalen a 2, 4 y 6 intervalos. Usar el mecanismo común de avance, no cambiar solo la hora visual ni saltar procesos. Respetar cierres, vencimientos, eventos, avisos críticos y ambos modos de avance; si una interrupción obliga a detener el procesamiento, conservar el intervalo pendiente sin perderlo ni duplicarlo. Auditar agenda, solapamientos, bienestar, actividades existentes, guardado/carga y finalización idempotente. Distinguir cerrar una vista de finalizar el encuentro. Mantener la ergonomía de la agenda sin introducir microgestión. El coste real de tiempo y la disponibilidad deben impedir que pedir siempre la reunión más larga sea automáticamente óptimo.
+
+### Familias de conversaciones
+
+Conservar la estructura universal Conversación / Propuestas / Compromisos y la ficha independiente de D-196 y D-197. Dentro de Conversación, organizar por intención; nombres de referencia acordados, ajustables editorialmente sin alterar su significado:
+
+| Familia | Finalidad | Ejemplos |
+| --- | --- | --- |
+| Acercamiento | Romper el hielo, reducir distancia y reparar tensiones | Mostrar respeto, reconocer trayectoria, buscar puntos comunes, limar asperezas, aclarar un malentendido real, disculparse por un hecho real, agradecer colaboración real |
+| Distendida | Conocerse y cultivar cordialidad | Café, charla informal, aficiones conocidas, humor amistoso, anécdotas sin inventar antecedentes de campaña |
+| Política | Intercambiar opiniones y tratar asuntos concretos | Escuchar preocupaciones, debatir una medida, explicar posición, discutir actualidad e intereses |
+| Personal | Profundizar confianza y vínculos | Interesarse por bienestar, compartir preocupaciones, pedir consejo personal, reafirmar amistad, conversación familiar |
+
+Reservar Diplomacia para relaciones internacionales; Reconciliación es una interacción de Acercamiento, no toda la familia. Una conversación distendida no presupone intimidad. No confundir debatir una medida con formalizar un compromiso: Propuestas conserva las negociaciones verificables y Compromisos su registro común.
+
+Disponibilidad contextual: acercamiento accesible incluso con relación deteriorada; conversaciones distendidas más apropiadas con cordialidad; personales íntimas requieren confianza; política posible entre adversarios. No imponer etapas rígidas ni bloquear todas las opciones informales a desconocidos. Una amistad deteriorada puede volver a requerir acercamiento. Las opciones dependen también del rol, facultades, contexto y hechos conocidos; conservar restricciones judiciales, familiares, internacionales y demás que correspondan.
+
+### Receptividad, personalidad y recuperación
+
+Auditar antes de modificar characters.ts, socialInteractions.ts, meetings.ts, interlocution.ts, opinions.ts, relationships.ts y sus consumidores (verificar rutas y responsabilidades vigentes). El examen preliminar encontró rasgos pragmatismo, convicción, orgullo y diálogo, y una receptividad social afectada por relación, carisma, rasgo, estrés, distancia ideológica, satisfacción e historial de compromisos. No son cuatro puntuaciones independientes. Se observaron modificadores sociales temporales de 90 días, saturación dentro de la cita y una posible doble penalización de ideología y relación. Son hipótesis a comprobar, no una auditoría completa ni autorización de coeficientes concretos.
+
+Diferenciar la lógica por intención: acercamiento con menor dependencia de distancia ideológica y relación inicial; distendida con ideología muy secundaria y cordialidad relevante; política con intereses, convicciones y asunto como factores importantes; personal con confianza e historia compartida predominantes. Personalidad relevante en todas. No reducir globalmente la resistencia política ni garantizar resultados favorables. Un orgulloso puede apreciar reconocimiento y otro considerar la adulación interesada; un personaje de convicciones firmes puede valorar franqueza sin cambiar de posición. Evitar estereotipos deterministas.
+
+Cada actuación puede resultar favorable, neutral o adversa y consumir saldo en todos los casos. Una respuesta neutral puede representar un pequeño avance de acercamiento cuando esté justificado, no un beneficio automático. Evaluar las siguientes acciones con el estado actualizado del encuentro: preparar terreno, reconducir una mala conversación o desistir son decisiones legítimas. No mostrar predicciones infalibles ni ganancias exactas anticipadas; comunicar reacciones y efectos reales de forma comprensible, sin revelar rasgos reservados.
+
+Permitir recuperación gradual y amistad duradera sin techo ideológico artificial. Distinguir impresiones recientes de confianza consolidada, agravios y experiencias reales. Auditar persistencia y modificadores existentes antes de crear memoria, campos o indicadores adicionales. Las etapas hostilidad, distancia, respeto, cordialidad, confianza y amistad son referencias narrativas, no estados ni umbrales aprobados. No imponer amistad instantánea ni impedir retrocesos. La amistad facilita interlocución, no elimina intereses, facultades, principios ni obligaciones.
+
+Distinguir afinidad ideológica, vínculo personal y cooperación institucional o sobre un asunto, sin presuponer tres nuevas variables visibles. Auditar relationshipOwner y D-179–182: conservar una valoración por entidad y continuidad de acuerdos institucionales en relevos; los efectos personales deben pertenecer a la identidad de la persona y no transferirse a su sucesor. Evitar duplicar efectos o crear motores paralelos.
+
+### Elecciones significativas y protección contra abuso
+
+El catálogo contextual debe ofrecer habitualmente muchas más acciones elegibles que tiempo disponible, también en relaciones bajas y reuniones prolongadas. No contar opciones bloqueadas ni añadir relleno para cumplir una cuota. El jugador debe elegir entre cultivar relación, perseguir un objetivo político o combinar ambos, sin poder agotar rutinariamente todas las opciones. Ejemplo ilustrativo: 60 minutos frente a 220 de alternativas; no es una proporción obligatoria.
+
+Mantener y revisar restricciones de repetición, rendimientos decrecientes, saturación y memoria entre reuniones, no solo dentro de una. No permitir repetir cafés o cumplidos indefinidamente, reiniciar citas o recargar para acumular ventajas; conservar determinismo y efectos adversos. El tiempo limita cantidad, la saturación limita beneficio: no confundirlos. Auditar el límite positivo actual y sus interacciones antes de sustituirlo. Evitar una secuencia universal de cortesías que garantice negociación exitosa. No obligar a agotar el saldo.
+
+La disposición del interlocutor puede expresarse narrativamente sin una barra adicional de paciencia. Prolongaciones o interrupciones voluntarias por el NPC durante el encuentro son ideas secundarias aplazadas; no alteran la regla acordada de consumir toda la reserva ni forman parte obligatoria de la primera implementación.
+
+### Narrativa y presentación
+
+Diálogos variados y naturales, no teletipos ni frases repetidas. Adaptar tratamiento (usted/tú), tono, vocabulario y respuestas a personalidad, cargo, relación, intereses, resultado y antecedentes reales. No inventar hechos, motivos, aficiones concretas, citas anteriores ni información reservada. Variación local determinista, sin API externa de IA y sin alterar el azar de otros sistemas.
+
+Presentar intervención del jugador a la derecha y respuesta NPC a la izquierda, con aparición progresiva tipo máquina de escribir, velocidad configurable (normal, rápida, instantánea) y posibilidad de mostrar la respuesta completa. La animación no consume tiempo simulado. Mantener retrato, identidad, contexto, relación y saldo visibles, categorías reconocibles, costes claros, razones de indisponibilidad y acceso a ficha sin perder el encuentro. Evitar convertirlo en un mensajero genérico o una hoja de cálculo; respetar los cuatro pilares visuales y ambas resoluciones de escritorio. Mantener borradores, desplazamiento y contexto al consultar propuestas o compromisos. Las maquetas de conversación exploradas son referencias conceptuales, no código de producción ni fórmulas aprobadas.
+
+### Auditoría, implementación y aceptación futura
+
+Antes de implementar, inventariar todas las vías de solicitud, aceptación, invitación, agenda, inicio, cierre, acciones, negociación, relaciones, guardado y reloj. Contrastar las hipótesis con código y campañas. Proponer calibración de costes, probabilidades, persistencia, saturación y disponibilidad con evidencia; no aprobar ahora coeficientes ni umbrales nuevos. Reutilizar motores, registros, identidades y componentes existentes; mantener compatibilidad razonable de partidas de prueba e históricos sin reescribirlos.
+
+Validar con varias semillas y personajes de roles, personalidades, ideologías y relaciones diversas: recuperación de hostilidad, amistad sostenida y deterioro, adversario respetado que rechaza una propuesta, relevo institucional sin transferencia de amistad, aceptación/rechazo/contrapropuesta de las tres duraciones, disponibilidad contextual, opciones suficientes, resultados positivos/neutrales/adversos, saturación entre citas y ausencia de abusos. Verificar saldo, costes, orden de efectos, salida anticipada con consumo íntegro, doble cierre, navegación, guardado/carga, solapamientos, cambios de día y cierres, avisos críticos y ambos relojes. Comprobar propuestas, compromisos, bienestar, justicia y facultades existentes; pruebas pertinentes y regresión completa, tipos, compilaciones pública/interna y Debug excluido de la pública; navegador a 1920 × 1080 y 1366 × 768. Documentar evidencia, límites y calibración. No introducir transferencias, corrupción ni inteligencia en este encargo.
+
+El diseño queda aprobado; su ejecución requiere autorización posterior. No se han modificado motores ni se ha verificado todavía la resolución del reloj. La futura especificación de implementación deberá recuperar íntegramente esta sección, el registro D-217 y las dependencias vigentes.
