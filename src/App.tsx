@@ -52,7 +52,7 @@ import { buyProperty, personalPropertyMarkers, sellProperty } from './game/estat
 import type { PersonalProperty } from './game/estate/types';
 import { schedulePersonalActivity, stopPersonalActivity } from './game/wellbeing/activities';
 import type { PersonalActivitySubject } from './game/wellbeing/activityTypes';
-import { aggregateConstructionPosition, CONSTRUCTION_CATALOG, type SiteKind } from './game/construction';
+import { CONSTRUCTION_CATALOG, constructionProposalMinistry, type ConstructionProject, type SiteKind } from './game/construction';
 import { controlsServiceRegion } from './game/territory/orders';
 import type { OpenTerritorial, TerritorialFocus } from './components/TerritorialDecision';
 import type { BusinessNavigation } from './components/EnterprisePanels';
@@ -329,7 +329,7 @@ export default function App() {
       setSaveResult(result);
       if (result === 'saved') setSavedCampaign(campaign);
     }
-  }, [persistSignature, gameState.leader, gameState.politics, gameState.civic, gameState.constitution, gameState.agenda, gameState.agendaNotes, gameState.dueEventsToday, gameState.territorialEconomy, gameState.territorialManagement, gameState.interior, gameState.construction, gameState.initiatives, gameState.enterprises, gameState.exchange, gameState.finance, gameState.personalFinances, gameState.judicialCases, gameState.campaignEnd]);
+  }, [persistSignature, gameState.leader, gameState.politics, gameState.civic, gameState.constitution, gameState.agenda, gameState.agendaNotes, gameState.dueEventsToday, gameState.territorialEconomy, gameState.territorialManagement, gameState.interior, gameState.justice, gameState.transport, gameState.construction, gameState.initiatives, gameState.enterprises, gameState.exchange, gameState.finance, gameState.personalFinances, gameState.judicialCases, gameState.campaignEnd]);
 
   // Continuous Real-Time Clock & Animated Fast-Forward Loop
   const inPlenary = plenaryOpen(gameState);
@@ -684,7 +684,7 @@ export default function App() {
   };
 
   const openConstruction = (
-    ministry: 'industria' | 'transporte' | 'interior' | 'justicia',
+    ministry: ConstructionProject['ministry'],
     focus: ConstructionFocus,
     preserveNews = false,
     preserveInbox = false,
@@ -772,6 +772,8 @@ export default function App() {
   };
 
   const sourceWindowBehindNews = newsOpen && !!openWindow && openWindow === newsReturn.current?.window;
+  const retainedMinistry = newsOpen && !sourceWindowBehindNews && newsReturn.current?.window?.menu === 'ministerios'
+    ? newsReturn.current : undefined;
   const hasContextualOverlayFromNews = Boolean(
     openWindow && !sourceWindowBehindNews ||
     profileId ||
@@ -805,7 +807,7 @@ export default function App() {
       case 'site-planning': openConstruction('industria', { tab: 'construccion', planning: action }, false, keepInbox); break;
       case 'evaluate': {
         const { proposal } = action;
-        const ministry = 'transportKind' in proposal || 'transportId' in proposal || 'aggregate' in proposal ? 'transporte' : 'industria';
+        const ministry = constructionProposalMinistry(proposal);
         openConstruction(ministry, { tab: 'action' in proposal ? 'operaciones' : 'construccion', proposal }, false, keepInbox);
         break;
       }
@@ -1233,6 +1235,19 @@ export default function App() {
       editRoute: setRouteEditor, geography: transportGeography, openTransport: handleOpenTransport, openTerritorial } };
   const closeCommitmentTarget = () => setCommitmentTarget(undefined);
   const exactBill = commitmentTarget?.kind === 'bill' ? commitmentDestination(gameState, commitmentTarget) : undefined;
+  const ministryWindows = [
+    ...(retainedMinistry?.window?.menu === 'ministerios' ? [{
+      window: retainedMinistry.window, focus: retainedMinistry.focus, ministry: retainedMinistry.ministry,
+      construction: retainedMinistry.construction, hidden: true,
+    }] : []),
+    ...(openWindow?.menu === 'ministerios' ? [{
+      window: openWindow, focus: windowFocusId, ministry: ministryFocus, construction: constructionFocus,
+      hidden: sourceWindowBehindNews || constructionOnMap,
+    }] : []),
+  ];
+  const ministerialRoutes = new Map(ministryWindows.map(route => [
+    [route.window.id, route.focus, route.ministry?.sequence, route.construction?.sequence].join('/'), route,
+  ]));
 
   return (
     <LegislativeDrafts.Provider value={legislativeDrafts}>
@@ -1480,26 +1495,23 @@ export default function App() {
         </Suspense>
 
         <Suspense fallback={<span role="status" className="sr-only">Abriendo sección…</span>}>
-          <div hidden={sourceWindowBehindNews} className={sourceWindowBehindNews ? undefined : 'contents'}>
-          {gameState.phase === 'playing' && openWindow?.menu === 'ministerios' && (
-            <div hidden={constructionOnMap} className={constructionOnMap ? undefined : 'contents'}><MinistryPortfolioWindow
-              key={openWindow.id + (windowFocusId ?? '') + (ministryFocus?.sequence ?? '') + (constructionFocus?.sequence ?? '')}
-              ministryId={openWindow.id}
+          {gameState.phase === 'playing' && Array.from(ministerialRoutes, ([instance, { window: target, hidden, ministry, construction, focus }]) => {
+            const contextual = ministry?.ministryId === target.id ? ministry : undefined;
+            return <div key={instance} hidden={hidden} className={hidden ? undefined : 'contents'}><MinistryPortfolioWindow
+              ministryId={target.id}
               {...ministryActions}
-              focusTab={ministryFocus?.ministryId === openWindow.id ? ministryFocus.tab : undefined}
-              treasurySection={ministryFocus?.ministryId === openWindow.id ? ministryFocus.treasurySection : undefined}
-              treasuryCreditor={ministryFocus?.ministryId === openWindow.id ? ministryFocus.treasuryCreditor : undefined}
-              treasurySpending={ministryFocus?.ministryId === openWindow.id ? ministryFocus.treasurySpending : undefined}
-              focusEmergency={ministryFocus?.ministryId === 'interior' && ministryFocus.emergency}
-              transportBudgetArea={ministryFocus?.ministryId === 'transporte' ? ministryFocus.budgetArea : undefined}
-              focusLawId={ministryFocus?.ministryId === openWindow.id && ministryFocus.lawId ? ministryFocus.lawId : windowFocusId}
-              budgetFocus={ministryFocus?.ministryId === openWindow.id && ministryFocus.budgetArea && (openWindow.id === 'interior' || openWindow.id === 'justicia')
-                ? { kind: 'allocation', ministryId: openWindow.id, area: ministryFocus.budgetArea } as Extract<CommitmentDestination, { kind: 'allocation' }>
-                : undefined}
-              constructionFocus={constructionFocus}
+              focusTab={contextual?.tab}
+              treasurySection={contextual?.treasurySection}
+              treasuryCreditor={contextual?.treasuryCreditor}
+              treasurySpending={contextual?.treasurySpending}
+              focusEmergency={contextual?.emergency}
+              focusBudgetArea={contextual?.budgetArea}
+              focusLawId={contextual?.lawId ?? focus}
+              constructionFocus={construction}
               onClose={() => { setOpenWindow(null); setMinistryFocus(undefined); }}
-            /></div>
-          )}
+            /></div>;
+          })}
+          <div hidden={sourceWindowBehindNews} className={sourceWindowBehindNews ? undefined : 'contents'}>
           {gameState.phase === 'playing' && openWindow?.menu === 'estado' && player && (
             <StateFloatingWindow
               key={windowFocusId ?? 'estado'}
@@ -1579,12 +1591,7 @@ export default function App() {
           )}
           </div>
           {gameState.phase === 'playing' && territorialFocus && <TerritorialDecision focus={territorialFocus} state={gameState}
-            geography={transportGeography} update={setGameState} close={() => setTerritorialFocus(undefined)}
-            onWorks={(ministry, id, regionId) => {
-              const { target } = aggregateConstructionPosition(gameState, id, transportGeography, regionId);
-              setTerritorialFocus(undefined);
-              openConstruction(ministry, { tab: 'construccion', proposal: { aggregate: id, target, regionId } });
-            }} />}
+            geography={transportGeography} update={setGameState} close={() => setTerritorialFocus(undefined)} />}
           {gameState.phase === 'playing' && selectedPhysical && gameState.territorialEconomy?.resources &&
             <PhysicalDetailWindow key={selectedPhysical.kind + selectedPhysical.id} target={selectedPhysical} atlas={atlas}
               territorial={gameState.territorialEconomy} navigation={physicalNavigation} onClose={() => setSelectedPhysical(undefined)} />}
@@ -1621,7 +1628,7 @@ export default function App() {
 
         {gameState.phase === 'playing' && meetingPerson && meetingAppointment && <Suspense fallback={null}>
           <PoliticalAudience key={meetingAppointment.id} state={gameState} contact={meetingPerson} appointment={meetingAppointment}
-          update={setGameState} onProfile={handleMeet}
+          update={setGameState} onProfile={handleMeet} profileOpen={!!profileId}
           onPersonalActivity={openPersonalAgenda}
           onAction={(action, subject) => { soundEngine.playSelect(); setGameState(prev => holdMeeting(prev, meetingPerson.id, action, subject)); }}
           onFinanceConfirm={confirmation => {

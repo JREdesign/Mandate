@@ -13,14 +13,7 @@
 .transport-advice > li { display: flex; align-items: start; gap: .65rem; padding: .6rem 0; border-top: 1px solid var(--treasury-line); }
 .transport-advice h4, .transport-advice p { color: var(--treasury-text); }
 .transport-advice p { font-size: .82rem; }
-.transport-ledger-list { border-block: 1px solid var(--treasury-line); }
-.transport-ledger-list > li {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(7.5rem, auto) auto; gap: .8rem; align-items: center;
-  padding: .55rem .15rem; border-bottom: 1px solid var(--treasury-line);
-}
-.transport-ledger-list li:last-child { border-bottom: 0; }
-.transport-ledger-list small, .transport-goals small { display: block; color: var(--treasury-muted); }
-.transport-ledger-list > li > .explain { text-align: end; }
+.transport-goals small { display: block; color: var(--treasury-muted); }
 .transport-fixed-lines li, .transport-inventory dl > div {
   display: flex; gap: .58rem; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--treasury-line, var(--color-mandate-border));
   padding: .28rem 0;
@@ -29,19 +22,6 @@
 .transport-inventory h4 { margin-block-start: .7rem; font-size: .9rem; color: var(--color-mandate-light); }
 .transport-inventory dd { white-space: nowrap; }
 .transport-inventory-disclosure > summary { cursor: pointer; color: var(--color-mandate-light); }
-.transport-budget-costs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; padding-block: .65rem; margin-block: .55rem; border-block: 1px solid var(--treasury-line); }
-.transport-budget-costs dt { font-size: .77rem; color: var(--treasury-muted); }
-.transport-budget-costs dd { font: 600 1rem var(--treasury-display); }
-.transport-budget-dialog {
-  --law-gold: var(--treasury-gold);
-  --law-rule: var(--treasury-line);
-  --law-muted: var(--treasury-muted);
-  --law-yes: var(--treasury-positive);
-  --law-no: var(--treasury-negative);
-  --law-abstain: var(--treasury-warning);
-}
-.transport-budget-dialog .law-consequences { margin-block: .65rem; }
-.transport-budget-dialog .law-consequence-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
 .transport-operations-section { padding-block-start: .8rem; border-block-start: 1px solid #536474; }
 .transport-goals th, .transport-goals td { padding: .44rem .3rem; }
 .transport-goals th svg { display: inline; vertical-align: middle; color: var(--treasury-gold); }

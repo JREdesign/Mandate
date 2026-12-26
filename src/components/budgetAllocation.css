@@ -20,17 +20,50 @@
   color: var(--treasury-muted, var(--color-mandate-muted));
 }
 
-.transport-ledger-list .budget-funding-scale { margin-inline-start: auto; }
+.budget-allocation-list { border-block: 1px solid var(--treasury-line); }
+.budget-allocation-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(7.5rem, auto) auto;
+  gap: .8rem;
+  align-items: center;
+  padding: .55rem .15rem;
+  border-bottom: 1px solid var(--treasury-line);
+}
+.budget-allocation-list > li:last-child { border-bottom: 0; }
+.budget-allocation-list small { display: block; color: var(--treasury-muted); }
+.budget-allocation-list > li > .explain { text-align: end; }
+.budget-allocation-list .budget-funding-scale { margin-inline-start: auto; }
 
-.transport-budget-costs.budget-allocation-readout { grid-template-columns: minmax(0, 1fr); }
-.budget-allocation-readout dd small {
+.budget-costs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .65rem;
+  padding-block: .7rem;
+  margin-block: .55rem;
+  border-block: 1px solid var(--treasury-line);
+}
+.budget-costs[data-readonly] { grid-template-columns: 1fr; }
+.budget-costs dt, .budget-allocation-note { font-size: .79rem; color: var(--treasury-muted); }
+.budget-costs dd { font: 600 1rem var(--treasury-display); }
+.budget-costs dd small {
   display: block;
   margin-block: .2rem .35rem;
   color: var(--treasury-muted);
   font-size: .75rem;
 }
 
-.transport-ledger-list > [data-budget-focus] {
+.budget-assignment-dialog {
+  --law-gold: var(--treasury-gold);
+  --law-rule: var(--treasury-line);
+  --law-muted: var(--treasury-muted);
+  --law-yes: var(--treasury-positive);
+  --law-no: var(--treasury-negative);
+  --law-abstain: var(--treasury-warning);
+}
+.budget-assignment-dialog .law-consequences { margin-block: .65rem; }
+.budget-assignment-dialog .law-consequence-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+
+.budget-allocation-list > [data-budget-focus] {
   animation: budget-row-focus 3.2s ease-out both;
 }
 @keyframes budget-row-focus {
@@ -38,7 +71,7 @@
   100% { background: transparent; box-shadow: inset 3px 0 transparent; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .transport-ledger-list > [data-budget-focus] { animation-timing-function: steps(1, end); }
+  .budget-allocation-list > [data-budget-focus] { animation-timing-function: steps(1, end); }
 }
 
 .budget-funding-track {

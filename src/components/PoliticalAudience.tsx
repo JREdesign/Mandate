@@ -24,11 +24,11 @@ const meetingTabs = [
 ] as const;
 type MeetingTab = typeof meetingTabs[number][0];
 
-export function PoliticalAudience({ state, contact, appointment, onAction, onFinanceConfirm, onClose, onFinish, onProfile, onPersonalActivity, update }: {
+export function PoliticalAudience({ state, contact, appointment, onAction, onFinanceConfirm, onClose, onFinish, onProfile, onPersonalActivity, update, profileOpen }: {
   state: GameState; contact: PoliticalContact; appointment: ScheduledEvent;
   onAction: (action: MeetingAction, subject: MeetingSubject) => void; onFinanceConfirm: (confirmation: FinanceConfirmation) => string | undefined;
   onClose: () => void; onFinish: () => void; onProfile: (id: string) => void;
-  onPersonalActivity: (subject: PersonalActivitySubject) => void; update: FinanceUpdate;
+  onPersonalActivity: (subject: PersonalActivitySubject) => void; update: FinanceUpdate; profileOpen?: boolean;
 }) {
   const [selected, select] = useState<MeetingTab>(() => appointment.meeting?.target
     || state.civic.interlocution?.negotiations?.some(row => row.meetingId === appointment.id && !row.closedOn) ? 'proposals' : 'conversation');
@@ -59,7 +59,7 @@ export function PoliticalAudience({ state, contact, appointment, onAction, onFin
       </Explain>}
     </span><button type="button" className="civic-primary" onClick={onFinish}>Terminar reunión</button></>}>
     {tab === 'conversation' && <MeetingConversation state={state} person={contact} appointment={appointment}
-      onAction={onAction} onFinanceConfirm={onFinanceConfirm} onPersonalActivity={onPersonalActivity} onProfile={onProfile} update={update} />}
+      onAction={onAction} onFinanceConfirm={onFinanceConfirm} onPersonalActivity={onPersonalActivity} onProfile={onProfile} profileOpen={profileOpen} update={update} />}
     {tab === 'proposals' && <ProposalPanel state={state} person={contact} update={update} appointmentWarning={warning}
       showCommitments={() => select('commitments')} />}
     {tab === 'commitments' && <CompactCommitments state={state} rows={contactCommitments(state, contact.id)} actions={row => {

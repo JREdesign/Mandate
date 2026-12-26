@@ -1,0 +1,34 @@
+.treasury-summary-content:not([hidden]) { display: grid; gap: .85rem; }
+.treasury-cash {
+  padding: .8rem 1rem;
+  border: 1px solid #47756d;
+  border-radius: .35rem;
+  background: linear-gradient(112deg, #12302e, #182630 70%);
+}
+.treasury-cash h3 { display: flex; align-items: center; gap: .5rem; }
+.treasury-cash h3 svg { color: #9cdbc6; }
+.treasury-cash dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-block: .7rem;
+  border-block: 1px solid #46716a;
+}
+.treasury-cash dl > div { padding: .5rem .65rem; }
+.treasury-cash dl > div + div { border-inline-start: 1px solid #46716a; }
+.treasury-cash dt { color: var(--treasury-muted); font-size: .79rem; }
+.treasury-cash dd { font: 650 clamp(.96rem, 1.36vw, 1.4rem) var(--treasury-display); overflow-wrap: anywhere; }
+.treasury-cash [data-cash="cash"] { background: #315b5259; color: #c9f3dd; }
+.treasury-cash footer { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 1.2rem; }
+.treasury-cash footer button { display: inline-flex; gap: .35rem; align-items: center; }
+.treasury-notices .treasury-link { margin-block-start: .25rem; }
+.treasury-debt-ledger li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(6rem, auto) auto;
+  align-items: center;
+  gap: .65rem;
+  padding: .5rem .3rem;
+  border-bottom: 1px solid var(--treasury-line);
+}
+.treasury-debt-ledger li > svg { color: #a7d6cb; }
+.treasury-debt-ledger li small { display: block; color: var(--treasury-muted); }
+.treasury-debt-ledger li > .explain { justify-self: end; }

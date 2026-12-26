@@ -1,6 +1,8 @@
 import { CalendarClock, CircleCheck, CircleX, Gauge, Pause, Play, Trash2, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { setConstructionStatus, type ConstructionProject } from '../game/construction';
+import { canExerciseExecutive } from '../game/constitution/rules';
+import type { MinistryId } from '../game/ministries';
 import { isOpenProject, projectInputs } from '../game/constructionWork';
 import type { GameState } from '../game/types';
 import { ConstructionMetric } from './ConstructionAssessment';
@@ -12,7 +14,7 @@ import { interiorWorkIcons, justiceWorkIcons, ordinaryIcons, strategicIcons } fr
 type Props = {
   state: GameState;
   update: ConstructionControls['update'];
-  ministry: ConstructionProject['ministry'];
+  ministry: MinistryId;
   focusedId?: string;
 };
 
@@ -74,8 +76,9 @@ function ProjectDetails({ project, state, focused }: { project: ConstructionProj
   </>;
 }
 
-function ProjectActions({ project, update }: { project: ConstructionProject; update: Props['update'] }) {
+function ProjectActions({ project, state, update }: { project: ConstructionProject; state: GameState; update: Props['update'] }) {
   if (!isOpenProject(project)) return null;
+  if (!canExerciseExecutive(state)) return <p className="construction-note">Solo el Gobierno en ejercicio puede cambiar el estado de la obra.</p>;
   const styled = project.ministry !== 'industria';
   const paused = project.status === 'suspendido';
   const Icon = paused ? Play : Pause;
@@ -112,7 +115,7 @@ function PublicProject({ project, state, update, focused }: {
       <Icon aria-hidden="true" size={20} />
       <div>
         <h4>{project.name}</h4>
-        <p>{project.aggregate ? 'Ampliación por objetivo nacional' : actions[project.action]}</p>
+        <p>{project.aggregate ? 'Ampliación de la red de instalaciones' : actions[project.action]}</p>
       </div>
       <span className="construction-project-state">
         <Explain title={status.label} content={<span className="tooltip-copy">{status.detail} En este estado desde el {formatCalendarDateShort(latestStatus)}.</span>}>
@@ -139,7 +142,7 @@ function PublicProject({ project, state, update, focused }: {
       <ConstructionMetric label={deadlineLabel} explanation={deadlineDetail}>{deadline}</ConstructionMetric>
     </dl>
     <ProjectDetails project={project} state={state} focused={focused} />
-    <ProjectActions project={project} update={update} />
+    <ProjectActions project={project} state={state} update={update} />
   </li>;
 }
 
@@ -157,7 +160,7 @@ export function ConstructionProjects({ state, update, ministry, focusedId }: Pro
           <p>{project.status} · {quantity(project.progress * 100)} % · {money(project.spent)} de {money(project.cost)}</p>
           <p>Aprobada el {formatCalendarDateShort(project.approved)} · {projectDeadline(project)}</p>
           <ProjectDetails project={project} state={state} focused={focused} />
-          <ProjectActions project={project} update={update} />
+          <ProjectActions project={project} state={state} update={update} />
         </li>;
     })}
   </ul>;

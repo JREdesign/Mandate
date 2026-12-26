@@ -75,9 +75,16 @@ export function TreasuryAccountDetails({ period, scope, today, control }: {
   const cut = period && fiscalScope(period, scope, today);
   const recorded = period && !isInheritedFinance(period) ? period : undefined;
   const items = [
+    ['Ingresos registrados', period?.income, 'Ingresos reconocidos en el periodo. La deuda emitida se registra como financiación.'],
+    ['Gastos registrados', period?.expense, 'Gasto reconocido, incluidos los intereses devengados. La devolución de principal se registra aparte.'],
+    ['Saldo presupuestario', period?.balance, 'Ingresos menos gastos del mismo periodo. Un déficit puede coexistir con dinero disponible en caja.'],
     ...(recorded ? [
       ['Compromisos pendientes', total(recorded.commitments), 'Coste pendiente de obras públicas y programas de intervención vigentes en este corte.'],
-      ['Pagos atrasados', recorded.arrears + recorded.overdue, 'Gastos e intereses impagados más principal de deuda vencido.'],
+      ['Gastos e intereses atrasados', recorded.arrears, 'Gastos e intereses reconocidos que quedan por pagar al final del periodo.'],
+      ['Principal vencido', recorded.overdue, 'Parte de la deuda que ya debió devolverse y sigue pendiente.'],
+      ['Financiación recibida', recorded.issued, 'Principal de la nueva deuda emitida en el periodo. Aumenta la caja y la deuda pendiente.'],
+      ['Principal devuelto', recorded.repaid, 'Pagos que redujeron la deuda pendiente durante el periodo.'],
+      ['Intereses pagados', recorded.interestPaid, 'Intereses abonados con cargo a la caja durante el periodo.'],
     ] as const : []),
     ['Intereses generados', period?.interest, 'Intereses reconocidos como gasto durante el periodo.'],
     ...(period && scope !== 'current' ? [
@@ -86,7 +93,7 @@ export function TreasuryAccountDetails({ period, scope, today, control }: {
     ] as const : []),
   ] as const;
   return <section className="treasury-account-details">
-    <div className="treasury-section-head"><h4>Obligaciones y pagos</h4>{control}</div>
+    <div className="treasury-section-head"><h4>Resultado, obligaciones y pagos</h4>{control}</div>
     {period && cut ? <dl>{items.map(([label, amount, description]) => <div key={label}>
       <dt>{label}</dt>
       <dd><Explain title={label} content={<>

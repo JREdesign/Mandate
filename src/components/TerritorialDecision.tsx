@@ -13,6 +13,7 @@ import { durations, intensities, priorities, priorityFor, sameTerritorialTarget,
 import { TRANSPORT_INVENTORIES, type TransportInventoryId } from '../game/transport/catalog';
 import type { TransportGeography } from '../game/transportGeography';
 import type { GameState } from '../game/types';
+import { AggregateWorkDecision } from './AggregateWorkDecision';
 import { ConstructionMetric } from './ConstructionAssessment';
 import { money, quantity } from './ConstructionEstimate';
 import { TreasuryDialog } from './TreasuryDialog';
@@ -32,9 +33,9 @@ const dateLabel = formatCalendarDateShort;
 const workNames = { ...INTERIOR_INFRASTRUCTURES, ...JUSTICE_FACILITIES, ...TRANSPORT_INVENTORIES };
 const modes = { adicional: 'Financiación adicional', redistribucion: 'Redistribución' } as const;
 
-export function TerritorialDecision({ state, focus, geography, update, close, onWorks }: {
+export function TerritorialDecision({ state, focus, geography, update, close }: {
   state: GameState; focus: TerritorialFocus; geography?: TransportGeography; update: Dispatch<SetStateAction<GameState>>;
-  close: () => void; onWorks: (ministry: TerritorialMinistry, id: AggregateInventoryId, regionId: string) => void;
+  close: () => void;
 }) {
   const nameOf = (id: string) => state.territorialEconomy?.regions[id]?.name ?? id;
   const [service, setService] = useState<TerritorialService>(() => focus.service ?? territorialServiceIds.find(id =>
@@ -53,9 +54,10 @@ export function TerritorialDecision({ state, focus, geography, update, close, on
   const active = state.territorialManagement?.reinforcements.find(order => sameTerritorialTarget(order, target));
   const workIds = definition.works as readonly (InteriorInventoryId | JusticeFacilityId | TransportInventoryId)[];
   const [priorityEdit, setPriorityEdit] = useState<{ key: string; value: TerritorialPriority }>();
+  const [work, setWork] = useState<AggregateInventoryId>();
   const key = service + '@' + regionId;
   const priority = priorityEdit?.key === key ? priorityEdit.value : currentPriority;
-  return <TreasuryDialog title="Actuación territorial" subtitle={getMinistryTitle(definition.ministry)} icon={MapPin}
+  return <><TreasuryDialog title="Actuación territorial" subtitle={getMinistryTitle(definition.ministry)} icon={MapPin} suspended={!!work}
     onClose={close} closeLabel="Cerrar actuación territorial" className="territory-dialog" footer={
       <button type="button" className="treasury-action treasury-action-quiet" onClick={close}>Cerrar</button>
     }>
@@ -97,11 +99,14 @@ export function TerritorialDecision({ state, focus, geography, update, close, on
         <p>La infraestructura se incorpora al servicio cuando terminan las obras.</p>
         {workIds.map(id => <button type="button" className="treasury-action" key={id}
           disabled={!enabled || !aggregateConstructionRegions(state, id, geography).some(region => region.id === regionId)}
-          onClick={() => onWorks(definition.ministry, id, regionId)}>{workNames[id].name}</button>)}
+          onClick={() => setWork(id)}>{workNames[id].name}</button>)}
       </details>}
       {!enabled && <p className="construction-note" role="status">Para aplicar cambios hacen falta competencias ejecutivas y control efectivo del territorio.</p>}
     </>}
-  </TreasuryDialog>;
+  </TreasuryDialog>
+    {work && <AggregateWorkDecision state={state} id={work} initialRegionId={regionId} controls={{ update, geography }}
+      close={() => setWork(undefined)} />}
+  </>;
 }
 
 function ReinforcementDecision({ state, geography, target, enabled, update, active }: {

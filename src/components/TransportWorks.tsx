@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { HardHat } from 'lucide-react';
+import { canExerciseExecutive } from '../game/constitution/rules';
 import { aggregateConstructionQuote } from '../game/construction';
 import { TRANSPORT_INVENTORIES, transportInventories, type TransportInventoryId } from '../game/transport/catalog';
 import { inventoryPosition, ordinaryInventory } from '../game/transport/inventory';
@@ -14,6 +15,7 @@ import { TransportOperations } from './TransportOperations';
 import { ordinaryIcons } from './transportWorksIcons';
 
 export function TransportWorks({ state, controls, focus }: { state: GameState; controls: ConstructionControls; focus?: ConstructionFocus }) {
+  const editable = canExerciseExecutive(state);
   const stock = useMemo(() => ordinaryInventory(state), [state.construction?.projects, state.territorialEconomy?.history.initial]);
   const aggregate = focus?.proposal && 'aggregate' in focus.proposal ? focus.proposal : undefined;
   const [objective, setObjective] = useState<{ aggregate: TransportInventoryId; target?: number; regionId?: string } | undefined>(
@@ -61,8 +63,8 @@ export function TransportWorks({ state, controls, focus }: { state: GameState; c
             <td><Explain title="Pendiente de encargar" content={<span className="tooltip-copy">Diferencia entre objetivo, inventario y obras comprometidas. Coste calculado con el reparto y el catálogo de construcción.</span>}>
               {quantity(Math.max(0, target - existing - committed))}{estimate !== undefined && <small>{money(estimate)}</small>}
             </Explain></td>
-            <td><button type="button" className="treasury-action" aria-label={'Fijar objetivo de ' + definition.name} aria-haspopup="dialog"
-              onClick={() => setObjective({ aggregate: id })}>Fijar objetivo</button></td>
+            <td><button type="button" className="treasury-action" aria-label={(editable ? 'Fijar objetivo de ' : 'Consultar objetivo de ') + definition.name} aria-haspopup="dialog"
+              onClick={() => setObjective({ aggregate: id })}>{editable ? 'Fijar objetivo' : 'Consultar objetivo'}</button></td>
           </tr>;
         })}</tbody>
       </table>

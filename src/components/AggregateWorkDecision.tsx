@@ -15,7 +15,8 @@ import { TreasuryDialog } from './TreasuryDialog';
 import './territorialDecision.css';
 
 export function AggregateWorkDecision({ state, id, initialTarget, initialRegionId, controls, close }: {
-  state: GameState; id: AggregateInventoryId; initialTarget?: number; initialRegionId?: string; controls: ConstructionControls; close: () => void;
+  state: GameState; id: AggregateInventoryId; initialTarget?: number; initialRegionId?: string;
+  controls: Pick<ConstructionControls, 'update' | 'geography'>; close: () => void;
 }) {
   const interiorId = Object.hasOwn(INTERIOR_INFRASTRUCTURES, id) ? id as InteriorInventoryId : undefined;
   const justiceId = Object.hasOwn(JUSTICE_FACILITIES, id) ? id as JusticeFacilityId : undefined;
@@ -34,8 +35,8 @@ export function AggregateWorkDecision({ state, id, initialTarget, initialRegionI
       state.transport, state.territorialManagement]);
   const quantityToBuild = draft.project && draft.project.ministry !== 'industria'
     ? draft.project.aggregate?.allocations.reduce((sum, row) => sum + row.amount, 0) : undefined;
-  const canSave = !draft.error && (regionId ? !!draft.project && territorialDecisionAvailable(state, regionId, geography)
-    : canExerciseExecutive(state) && (target !== position.target || !!draft.project));
+  const authorized = canExerciseExecutive(state) && (!regionId || territorialDecisionAvailable(state, regionId, geography));
+  const canSave = authorized && !draft.error && (regionId ? !!draft.project : target !== position.target || !!draft.project);
   const places = id === 'prisiones' && justiceProfile(state.playerNationId)?.placesPerPrison;
   return <TreasuryDialog title={definition.name} subtitle="Construcción agregada" icon={interiorId ? interiorWorkIcons[interiorId] : justiceId ? justiceWorkIcons[justiceId] : ordinaryIcons[transportId]}
     closeLabel="Cerrar objetivo de construcción" onClose={close} className="construction-dialog" footer={<>
@@ -46,13 +47,13 @@ export function AggregateWorkDecision({ state, id, initialTarget, initialRegionI
       }}>{draft.project ? 'Aprobar ampliación' : 'Guardar objetivo'}</button>
     </>}>
     <dl className="construction-objective-totals">
-      <ConstructionMetric label="En servicio" explanation="Referencia de apertura más las ampliaciones públicas completamente entregadas.">
+      <ConstructionMetric label="Inventario entregado" explanation="Instalaciones del inicio de la campaña y ampliaciones ya terminadas. La capacidad del servicio depende también de sus recursos de funcionamiento.">
         {quantity(position.existing)} {definition.unit}
       </ConstructionMetric>
-      <ConstructionMetric label="En cartera" explanation="Volumen encargado en obras abiertas, incluidas las suspendidas. Se incorpora al inventario tras la entrega.">
+      <ConstructionMetric label="Obras aprobadas" explanation="Unidades encargadas pendientes de entrega, incluidas las obras suspendidas.">
         {quantity(position.committed)} {definition.unit}
       </ConstructionMetric>
-      <ConstructionMetric label="Ampliación nueva" explanation="Del objetivo se resta lo que está en servicio y el volumen ya comprometido. El expediente incorpora el reparto territorial de la evaluación.">
+      <ConstructionMetric label="Ampliación nueva" explanation="Unidades que faltan para alcanzar el objetivo tras contar el inventario existente y las obras ya encargadas.">
         {draft.error ? '—' : quantity(quantityToBuild ?? 0) + ' ' + definition.unit}
       </ConstructionMetric>
     </dl>
@@ -80,6 +81,9 @@ export function AggregateWorkDecision({ state, id, initialTarget, initialRegionI
       {quantity(places * quantityToBuild)} plazas físicas nuevas
     </Explain></p>}
     {draft.error && <p className="construction-note" role="status" data-tone="risk">{draft.error}</p>}
+    {!authorized && <p className="construction-note" role="status">{regionId
+      ? 'Puedes consultar la estimación. Para aprobar esta obra hacen falta competencias ejecutivas y control de la región.'
+      : 'Puedes consultar la estimación. Solo el Gobierno en ejercicio puede aprobar el objetivo y encargar las obras.'}</p>}
     {draft.project && <ConstructionAssessment state={state} assessment={draft} investmentBasis={
       money(definition.cost / 1000) + ' por ' + (definition.unit === 'km' ? 'kilómetro' : 'unidad') + ' de referencia, multiplicado por el volumen pendiente de encargar.'
     } />}

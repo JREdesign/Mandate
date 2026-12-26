@@ -1,0 +1,66 @@
+import { INTERIOR_BY_AREA, type InteriorArea } from './interior/profile';
+import { JUSTICE_BY_AREA, type JusticeArea } from './justice/profile';
+import { MINISTRIES, type MinistryId } from './ministries';
+import { TRANSPORT_AREAS, type TransportArea } from './transport/catalog';
+import type { GameState } from './types';
+
+export const MINISTRY_TAB_LABELS = {
+  resumen: 'Resumen', legislacion: 'Legislación', presupuestos: 'Presupuestos', construccion: 'Construcción',
+  financiacion: 'Financiación', casos: 'Casos judiciales', encarceladas: 'Personalidades encarceladas',
+} as const;
+export type MinistryFocusTab = keyof typeof MINISTRY_TAB_LABELS | 'physical';
+
+const serviceTabs = ['resumen', 'legislacion', 'presupuestos', 'construccion'] as const;
+export const SPECIALIZED_MINISTRY_TABS = {
+  hacienda: ['resumen', 'legislacion', 'financiacion'],
+  interior: serviceTabs,
+  justicia: [...serviceTabs, 'casos', 'encarceladas'],
+  transporte: serviceTabs,
+} as const satisfies Partial<Record<MinistryId, readonly MinistryFocusTab[]>>;
+type SpecializedMinistry = keyof typeof SPECIALIZED_MINISTRY_TABS;
+
+export const PHYSICAL_SECTION_LABELS = {
+  industria: 'Energía y extracción', 'medio-ambiente': 'Indicadores ambientales', ciencia: 'Modernización',
+} as const;
+
+export function specializedMinistry(state: GameState, ministry: MinistryId): SpecializedMinistry | undefined {
+  if (!state.finance || !state.territorialEconomy) return undefined;
+  switch (ministry) {
+    case 'hacienda': return ministry;
+    case 'interior': return state.interior?.nationId === state.playerNationId ? ministry : undefined;
+    case 'justicia': return state.justice?.nationId === state.playerNationId ? ministry : undefined;
+    case 'transporte': return state.playerNationId === '724' ? ministry : undefined;
+    default: return undefined;
+  }
+}
+
+export function ministryTabReference(state: GameState, id: string): { ministryId: MinistryId; tab: MinistryFocusTab; label: string } | undefined {
+  const [ministryId, requested, extra] = id.split('/');
+  const ministry = MINISTRIES.find(item => item.id === ministryId);
+  if (!ministry || extra !== undefined) return undefined;
+  const specialized = specializedMinistry(state, ministry.id);
+  if (requested === 'physical') {
+    return state.territorialEconomy?.resources && !specialized && Object.hasOwn(PHYSICAL_SECTION_LABELS, ministry.id)
+      ? { ministryId: ministry.id, tab: requested, label: PHYSICAL_SECTION_LABELS[ministry.id as keyof typeof PHYSICAL_SECTION_LABELS] }
+      : undefined;
+  }
+  const available: readonly string[] = specialized ? SPECIALIZED_MINISTRY_TABS[specialized] : ['legislacion', 'presupuestos', 'construccion'];
+  if (!available.includes(requested)) return undefined;
+  const tab = requested as keyof typeof MINISTRY_TAB_LABELS;
+  return { ministryId: ministry.id, tab, label: `${MINISTRY_TAB_LABELS[tab]} de ${ministry.name}` };
+}
+
+export function ministryBudgetAreaName(state: GameState, id: string) {
+  const [ministryId, area, extra] = id.split('/');
+  const ministry = MINISTRIES.find(item => item.id === ministryId);
+  if (!ministry || !area || extra !== undefined) return undefined;
+  switch (specializedMinistry(state, ministry.id)) {
+    case 'interior': return Object.hasOwn(INTERIOR_BY_AREA, area)
+      ? { ministryId: 'interior' as const, area: area as InteriorArea, name: INTERIOR_BY_AREA[area as InteriorArea][1] } : undefined;
+    case 'justicia': return Object.hasOwn(JUSTICE_BY_AREA, area)
+      ? { ministryId: 'justicia' as const, area: area as JusticeArea, name: JUSTICE_BY_AREA[area as JusticeArea][1] } : undefined;
+    case 'transporte': return Object.hasOwn(TRANSPORT_AREAS, area)
+      ? { ministryId: 'transporte' as const, area: area as TransportArea, name: TRANSPORT_AREAS[area as TransportArea].name } : undefined;
+    default: return undefined;
+  }
+}

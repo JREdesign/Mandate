@@ -1,4 +1,5 @@
 import { formatCalendarDateShort } from '../game/calendar';
+import { COMMUNICATION_CONCEPTS } from '../game/concepts';
 import { judgeStaffingOutlook, judgeTarget, qualifiedForJustice } from '../game/justice/budget';
 import { justiceCut, prisonOccupancy } from '../game/justice/model';
 import { justiceProfile } from '../game/justice/profile';
@@ -13,14 +14,14 @@ import { ministryPlans } from '../game/finance/spending';
 
 const explanations = {
   efficacy: 'Índice de resolución, acceso y garantías. El atasco judicial resta eficacia al servicio.',
-  days: 'Estimación de espera en días. Asuntos pendientes equivalentes a treinta días por cada volumen de asuntos resueltos en el corte mensual.',
+  days: COMMUNICATION_CONCEPTS.judicialDelay[2],
   prisoners: 'Población reclusa al cierre. Procede de la población del corte anterior más las entradas y menos las salidas.',
   trust: 'Índice de confianza en la Justicia. Recoge eficacia, garantías, independencia, asistencia a víctimas, espera y presión penitenciaria.',
 };
 
 export const judicialDigits = (row: JusticeFigures) => [
   { key: 'efficacy', title: 'Eficacia judicial', label: quantity(row.efficacy) + ' / 100', explanation: explanations.efficacy },
-  { key: 'days', title: 'Tiempo de resolución', label: quantity(row.days, 0) + ' días', explanation: explanations.days },
+  { key: 'days', title: COMMUNICATION_CONCEPTS.judicialDelay[0], label: quantity(row.days, 0) + ' días', explanation: explanations.days },
   { key: 'prisoners', title: 'Población penitenciaria', label: quantity(row.prisoners, 0), explanation: explanations.prisoners
     + ` ${quantity(row.places, 0)} plazas físicas y ${quantity(row.effectivePlaces, 0)} operativas según pagos, operación y conservación.` },
   { key: 'trust', title: 'Confianza en la Justicia', label: quantity(row.trust) + ' / 100', explanation: explanations.trust },

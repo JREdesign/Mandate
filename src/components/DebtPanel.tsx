@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { BadgePercent, BookOpen, CalendarDays, CalendarPlus, Landmark, Settings2, ShieldCheck, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { isAvailableInterlocutor, isMeetingSlotOpen } from '../game/appointments';
+import { canTakeDirectExecutiveDecision } from '../game/constitution/rules';
 import { fiscalMonthLabel } from '../game/finance/history';
 import { creditorIds, creditors, representative, type Creditor } from '../game/finance/credit';
 import { principal } from '../game/finance/ledger';
@@ -14,10 +15,11 @@ import { RelationshipValue } from './RelationshipValue';
 import { quantity } from './IndicatorCharts';
 import type { FinanceUpdate } from './PublicFinance';
 import { AutomaticCreditWindow, CreditorLoans, DebtCalendarWindow } from './TreasuryDebtDialogs';
+import { TreasuryDebtLedger } from './TreasuryDebtLedger';
 import { exactUsd } from './treasuryFigures';
 import './treasuryDebt.css';
 
-type OpenWindow = { kind: 'calendar' | 'configuration' } | { kind: 'loans'; creditor: Creditor };
+type OpenWindow = { kind: 'calendar' | 'configuration' } | { kind: 'loans'; creditor: Creditor; debtId?: string };
 
 function FinanceIndicator({ icon: Icon, label, value, unit, note, detail, tone }: {
   icon: LucideIcon; label: string; value: string; unit?: string; note?: string; detail: ReactNode; tone?: 'problem' | 'risk' | 'opportunity';
@@ -47,7 +49,7 @@ function FinancingSummary({ state }: { state: GameState }) {
         : `Media de los tipos anuales ponderada por el principal pendiente de cada préstamo. Al saldo actual le corresponden ${exactUsd(interestDue(debts))} de intereses al mes.`}
     </span>} />
     <FinanceIndicator icon={ShieldCheck} label="Confianza de los prestamistas" value={`${quantity(confidence, 2)} / 100`}
-      tone={confidence < 42 ? 'risk' : undefined} detail={matchingAssessment ? <>
+      detail={matchingAssessment ? <>
         <span className="tooltip-copy">Evaluación de {fiscalMonthLabel(matchingAssessment.date).toLowerCase()}. Objetivo de {quantity(matchingAssessment.target, 2)} sobre 100.</span>
         <span className="treasury-tooltip-row">Base <b>{matchingAssessment.base}</b></span>
         {matchingAssessment.factors.filter(factor => factor.value !== 0).map(factor => <span className="treasury-tooltip-row" key={factor.label}>
@@ -112,6 +114,7 @@ export function DebtPanel({ state, update, meet, schedule, anchor, initialDialog
   const finance = state.finance!;
   return <div className="treasury-financing">
     <FinancingSummary state={state} />
+    <TreasuryDebtLedger finance={finance} onLoan={(creditor, debtId) => setDialog({ kind: 'loans', creditor, debtId })} />
     <section className="treasury-creditors" aria-labelledby={anchor}>
       <div className="treasury-section-head">
         <h3 id={anchor} tabIndex={-1}>Acreedores del Estado</h3>
@@ -125,10 +128,13 @@ export function DebtPanel({ state, update, meet, schedule, anchor, initialDialog
             onClick={() => setDialog({ kind: 'configuration' })}><Settings2 size={17} aria-hidden="true" /></button></Explain>
         </div>
       </div>
+      <p className="treasury-caption">{canTakeDirectExecutiveDecision(state)
+        ? 'Para negociar un préstamo o devolver deuda antes de su vencimiento, solicita una reunión con la entidad. Las condiciones se revisan en la cita.'
+        : 'Puedes consultar préstamos y vencimientos. Las operaciones de deuda requieren autorización de quien ejerce el mando del Gobierno.'}</p>
       <div className="creditor-grid">{creditorIds.map(creditor => <CreditorCard key={creditor} creditor={creditor} state={state}
         id={`${anchor}-${creditor}`} meet={meet} schedule={schedule} onLoans={() => setDialog({ kind: 'loans', creditor })} />)}</div>
     </section>
-    {dialog?.kind === 'loans' && <CreditorLoans state={state} creditor={dialog.creditor} onClose={close} />}
+    {dialog?.kind === 'loans' && <CreditorLoans state={state} creditor={dialog.creditor} focusDebtId={dialog.debtId} onClose={close} />}
     {dialog?.kind === 'calendar' && <DebtCalendarWindow state={state} debts={finance.debts} onClose={close} />}
     {dialog?.kind === 'configuration' && <AutomaticCreditWindow state={state} update={update} onClose={close} />}
   </div>;

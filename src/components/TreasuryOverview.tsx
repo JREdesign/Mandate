@@ -1,7 +1,9 @@
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Coins, ReceiptText, Scale, Wallet } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, ArrowUpRight, CalendarDays, Coins, ReceiptText, Scale, Wallet } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { fiscalMonthLabel, isInheritedFinance } from '../game/finance/history';
 import type { treasuryOverview } from '../game/finance/treasury';
+import type { TreasuryAdviceTarget } from '../game/finance/treasuryAdvice';
+import type { Period } from '../game/finance/types';
 import { Explain } from './Explain';
 import { quantity, usd } from './IndicatorCharts';
 import { AdviceIcon, adviceLabel } from './MinisterAdviceWindow';
@@ -49,7 +51,7 @@ export function TreasuryIndicators({ overview, date }: { overview: Overview; dat
         <span className="tooltip-copy">{exactUsd(taxPeriod.taxes)} en tributos y cotizaciones. {taxScope.label}. {taxScope.origin}</span>
         <span className="tooltip-copy">{comparison ? 'La base anterior es cero, así que no hay una variación porcentual comparable.' : 'Falta un periodo anterior comparable.'}</span>
       </> : <span className="tooltip-copy">Aún no hay cierres con recaudación que consultar.</span>}>
-      <strong className="treasury-indicator-value" data-tone={direction > 0 ? 'opportunity' : direction < 0 ? 'problem' : undefined}>
+      <strong className="treasury-indicator-value">
         {direction !== 0 && <Arrow size={18} aria-hidden="true" />}
         {taxChange !== undefined ? `${signedPercent.format(taxChange)} %` : taxPeriod ? usd(taxPeriod.taxes) : '—'}
       </strong></Explain>
@@ -90,9 +92,9 @@ export function TreasuryIndicators({ overview, date }: { overview: Overview; dat
 export function TreasuryBudget({ overview, date }: { overview: Overview; date: string }) {
   const { budget } = overview;
   const scope = budget && fiscalScope(budget, budget.date.startsWith(date.slice(0, 4)) ? 'closed' : 'year');
-  return <section className="treasury-budget" aria-label="Distribución del presupuesto">
+  return <section className="treasury-budget" aria-label="Distribución de ingresos y gastos">
     <div className="treasury-section-head">
-      <h3>Distribución del presupuesto</h3>
+      <h3>Distribución de ingresos y gastos</h3>
       {scope && <p className="treasury-caption">{scope.label}{scope.inherited && ' · Referencia heredada'}</p>}
     </div>
     {budget && scope ? <>
@@ -106,8 +108,8 @@ export function TreasuryBudget({ overview, date }: { overview: Overview; date: s
   </section>;
 }
 
-export function TreasuryAttention({ overview, onAdvice, advisorLabel }: {
-  overview: Overview; onAdvice: () => void; advisorLabel: string;
+export function TreasuryAttention({ overview, onAdvice, advisorLabel, onAction }: {
+  overview: Overview; onAdvice: () => void; advisorLabel: string; onAction: (target: TreasuryAdviceTarget) => void;
 }) {
   return <section className="treasury-attention">
     <h3>Asuntos que requieren tu atención</h3>
@@ -117,11 +119,39 @@ export function TreasuryAttention({ overview, onAdvice, advisorLabel }: {
         <div>
           <h4>{item.title}<span>{adviceLabel[item.tone]}</span></h4>
           <p>{item.finding}</p>
+          <button type="button" className="treasury-link" onClick={() => onAction(item.action.target)}>
+            {item.action.label} <ArrowRight size={14} aria-hidden="true" />
+          </button>
         </div>
       </li>)}
     </ul> : <p className="treasury-quiet">Las cuentas actuales no señalan asuntos que requieran una decisión.</p>}
     {overview.advice.length > 0 && <button className="treasury-link" type="button" aria-haspopup="dialog" onClick={onAdvice}>
       {advisorLabel} <ArrowRight size={14} aria-hidden="true" />
     </button>}
+  </section>;
+}
+
+export function TreasuryCash({ current, today, onAccounts, onPayments }: {
+  current: Period; today: string; onAccounts: () => void; onPayments: () => void;
+}) {
+  const rows = [
+    { key: 'opening', label: 'Al empezar el mes', value: current.opening, detail: 'Dinero disponible tras el cierre anterior o al abrir la campaña.' },
+    { key: 'receipts', label: 'Cobros', value: current.receipts, detail: `Todo lo que ha entrado en caja este mes. Las emisiones de deuda aportaron ${exactUsd(current.issued)}.` },
+    { key: 'payments', label: 'Pagos', value: current.payments, detail: `Todo lo abonado este mes. Se han devuelto ${exactUsd(current.repaid)} de principal y se han pagado ${exactUsd(current.interestPaid)} de intereses.` },
+    { key: 'cash', label: 'Disponible hoy', value: current.cash, detail: 'Saldo inicial más los cobros, menos los pagos registrados hasta hoy.' },
+  ];
+  return <section className="treasury-cash" aria-label="Movimientos de caja del mes">
+    <header className="treasury-section-head">
+      <h3><Wallet size={19} aria-hidden="true" /> Movimientos de caja</h3>
+      <p className="treasury-caption">Del {formatCalendarDateShort(current.date)} al {formatCalendarDateShort(today)}</p>
+    </header>
+    <dl>{rows.map(row => <div key={row.key} data-cash={row.key}>
+      <dt>{row.label}</dt>
+      <dd><Explain title={row.label} content={<span className="tooltip-copy">{exactUsd(row.value)}. {row.detail}</span>}>{usd(row.value)}</Explain></dd>
+    </div>)}</dl>
+    <footer>
+      <button type="button" className="treasury-link" onClick={onAccounts}>Cuentas y previsión <ArrowRight size={15} aria-hidden="true" /></button>
+      <button type="button" className="treasury-link" onClick={onPayments}>Calendario de pagos <CalendarDays size={15} aria-hidden="true" /></button>
+    </footer>
   </section>;
 }

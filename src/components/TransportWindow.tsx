@@ -1,5 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
-import { BookOpen, HardHat, ScrollText, Wallet } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { LAW_BY_ID } from '../game/civicData';
 import { ACTIVITY_BY_ID } from '../game/economy/activities';
 import { TRANSPORT_LAWS } from '../game/transport/laws';
@@ -11,22 +10,19 @@ import type { LegislationActions } from './CivicWorkspace';
 import type { ConstructionControls, ConstructionFocus } from './ConstructionPanel';
 import { MinistryBusinesses, type BusinessNavigation } from './EnterprisePanels';
 import { MinistryMarket } from './ExchangePanels';
-import { LawCatalogue } from './FinanceLegislation';
+import { LawCatalogue } from './LawCatalogue';
 import { LawHistoryWindow } from './LawHistoryWindow';
 import { MinisterAdviceWindow } from './MinisterAdviceWindow';
-import { ministerIdentity, MinisterialWindow } from './MinisterialWindow';
+import { ministerialTabs, ministerIdentity, MinisterialWindow } from './MinisterialWindow';
 import { renderMinistryIcon } from './MinistryDock';
 import type { FinanceUpdate } from './PublicFinance';
 import { TransportBudget } from './TransportBudget';
 import { TransportIndicators, TransportOverview } from './TransportOverview';
 import { TransportWorks } from './TransportWorks';
-import { isTerritorialService } from '../game/territory/orders';
+import { TerritorialBudgetLink } from './TerritorialBudgetLink';
 import './transportPortfolio.css';
 
-const tabs = [
-  ['resumen', 'Resumen', BookOpen], ['legislacion', 'Legislación', ScrollText],
-  ['presupuestos', 'Presupuestos', Wallet], ['construccion', 'Construcción', HardHat],
-] as const;
+const tabs = ministerialTabs('transporte');
 type Tab = typeof tabs[number][0];
 const lawGroups = [
   { label: 'Control y seguridad vial', laws: TRANSPORT_LAWS.slice(0, 7) },
@@ -53,7 +49,7 @@ export function TransportWindow({ focusLawId, focusTab, focusBudgetArea, onFinan
   const businessFocus = focusLawId && ACTIVITY_BY_ID[focusLawId.split('/').at(-1)!]?.ministry === 'transporte' ? focusLawId : undefined;
   const lawFocus = focusLawId && !businessFocus ? focusLawId : undefined;
   const [tab, setTab] = useState<Tab>(constructionFocus ? 'construccion' : lawFocus ? 'legislacion'
-    : focusTab && focusTab !== 'physical' ? focusTab : 'resumen');
+    : tabs.find(([id]) => id === focusTab)?.[0] ?? 'resumen');
   const [destination, setDestination] = useState<TransportAdviceTarget | undefined>(() => {
     const area = transportAreas.find(id => id === focusBudgetArea);
     return area && { tab: 'presupuestos', area };
@@ -62,14 +58,10 @@ export function TransportWindow({ focusLawId, focusTab, focusBudgetArea, onFinan
   const [adviceOpen, setAdviceOpen] = useState(false);
   const [businessOpen, setBusinessOpen] = useState(!!businessFocus);
   const [marketsOpen, setMarketsOpen] = useState(false);
-  const scroll = useRef<HTMLDivElement>(null);
-  const tabsStart = useRef<HTMLDivElement>(null);
   const { minister, office } = ministerIdentity(state, 'transporte');
   const overview = useMemo(() => transportOverview(state), [state.finance, state.construction, state.transport, state.territorialEconomy,
     state.civic, state.currentDate, state.nations, state.enterprises, state.exchange, state.territorialManagement, state.regionControllers, state.interior, state.justice]);
   function show(next: Tab, target?: TransportAdviceTarget) {
-    if (scroll.current && tabsStart.current && scroll.current.scrollTop > tabsStart.current.offsetTop)
-      scroll.current.scrollTop = tabsStart.current.offsetTop;
     setDestination(target);
     setTab(next);
   }
@@ -82,7 +74,7 @@ export function TransportWindow({ focusLawId, focusTab, focusBudgetArea, onFinan
 
   return <><MinisterialWindow state={state} ministry="transporte" icon={renderMinistryIcon('transporte', 'size-6')}
     brief={{ assessment: overview.assessment, indicators: <TransportIndicators overview={overview} /> }}
-    tabs={tabs} active={tab} onTab={show} scroll={scroll} tabsStart={tabsStart}
+    tabs={tabs} active={tab} onTab={show}
     onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => setAdviceOpen(true)}>
     {tab === 'resumen' && <>
       <TransportOverview overview={overview} date={state.currentDate} onAdvice={() => setAdviceOpen(true)} onAction={follow} onLaw={setHistoryLawId} />
@@ -95,10 +87,7 @@ export function TransportWindow({ focusLawId, focusTab, focusBudgetArea, onFinan
     </>}
     {tab === 'legislacion' && <LawCatalogue {...actions} focusLawId={lawFocus} groups={lawGroups} ministry="transporte" onHistory={setHistoryLawId} />}
     {tab === 'presupuestos' && overview.plan.transport && <>
-        {constructionControls?.openTerritorial && <button type="button" className="treasury-action" aria-haspopup="dialog" onClick={() => {
-          const scoped = 'transporte/' + (area ?? '');
-          constructionControls.openTerritorial?.({ ministry: 'transporte', service: isTerritorialService(scoped) ? scoped : undefined });
-        }}>Actuación territorial</button>}
+        <TerritorialBudgetLink ministry="transporte" area={area} open={constructionControls?.openTerritorial} />
         <TransportBudget key={area ?? 'budget'} state={state} plan={overview.plan.transport} update={onFinanceAction} initialArea={area} />
       </>}
     {tab === 'construccion' && constructionControls && <TransportWorks state={state} controls={constructionControls} focus={workFocus} />}

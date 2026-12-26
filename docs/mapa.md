@@ -118,6 +118,8 @@ Las bajas y las entradas se contabilizan en la plantilla nacional antes de despl
 <a name="seccion-gestion-territorial-autoridad-iniciativa-y-guardado"></a>
 ## Autoridad, iniciativa y guardado
 
+Desde los presupuestos ministeriales, la actuación territorial preselecciona el servicio si esa partida participa en D-164. Desde un servicio y región, la estimación de obra reutiliza la misma ficha de Construcción y permite retomar la consulta territorial con los mismos valores. El refuerzo vigente y el expediente de obra se leen en sus propios registros.
+
 Se reutilizan las comprobaciones ejecutivas y del controlador de cada unidad territorial. Si hay provincias y el control está dividido, no se inventan series provinciales de estos servicios. La consulta de autorización es el punto de extensión de las futuras competencias del artículo 5.
 
 Los avisos de necesidad pasan por el sistema de iniciativas existente. Son secundarios respecto a las recomendaciones ordinarias y requieren persistencia; abren el expediente común. Un refuerzo autorizado solo anuncia gasto si tiene relevancia, y el balance posterior observa pagos y resultados sin atribuirle automáticamente cualquier cambio. Se conserva el identificador de servicio, región, fecha de comienzo y, si procede, el proyecto, de modo que un futuro compromiso de un dirigente pueda consultarse en la orden vigente, en pagos liquidados o en obras reales.

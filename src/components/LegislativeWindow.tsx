@@ -160,6 +160,7 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
   const conflict = text && constitutionalLawConflict(state, text);
   const execution = civic.policyExecution[law.policyId];
   const bindingVote = !!pending || ordinaryLawRoute(state, law.id) === 'parlamento';
+  const canPropose = canExerciseExecutive(state);
   const advisoryVote = !law.administrative && !bindingVote && constitution.provisions['poder-legislativo'] === 'consultivo';
   const showParliament = bindingVote || advisoryVote;
   const reason = pending ? undefined : proposalUnavailable(state, law.id, composite ? undefined : draftRate, repeal, text?.provisions);
@@ -188,6 +189,7 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
     }}>
       <div className="law-dossier-body atlas-scroll">
         <p id={summary} className="law-summary">{law.summary}</p>
+        {!canPropose && <p className="law-summary" role="status">Puedes consultar el expediente y sus alternativas. La iniciativa corresponde al Gobierno en ejercicio.</p>}
         <div className="law-current">
           <span>{salary ? 'Sueldo anual vigente' : tax ? 'Tipo vigente' : 'Situación vigente'}</span>
           <Explain title="Situación vigente" content={<span className="tooltip-copy">
@@ -244,8 +246,8 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
                 : control && <p>Admite {control.minimumActive ? `cero o valores entre ${control.minimumActive}` : `valores entre ${control.min * indexToAgents}`} y {control.max * indexToAgents} {controlUnit}, en pasos de {control.step * indexToAgents}.</p>}
             </div>
             {salary ? <PresidentialPayDetails state={state} current={current} proposed={rate} /> : <div className="law-impact" aria-live="polite">
-              <span className="law-impact-title"><Coins size={15} aria-hidden="true" /> {spending ? 'Cambio anual de gasto' : tax || impact !== undefined ? 'Cambio anual de recaudación' : 'Impacto fiscal directo'}</span>
-              <strong data-vote={impact === undefined || impact === 0 ? 'mixed' : (spending ? -impact : impact) > 0 ? 'yes' : 'no'}
+              <span className="law-impact-title"><Coins size={15} aria-hidden="true" /> {spending ? 'Cambio anual de gasto estimado' : tax || impact !== undefined ? 'Cambio anual de recaudación estimado' : 'Efecto sobre las cuentas públicas'}</span>
+              <strong data-vote="mixed"
                 aria-label={impact === undefined ? 'Sin estimación fiscal' : undefined}>
                 {impact === undefined ? '—' : <>{amount.format(impact * 1000)} <span>millones USD</span></>}
               </strong>
@@ -290,7 +292,7 @@ export function LegislativeWindow({ state, lawId, repeal, onClose, onPropose, on
           <button type="button" className="law-secondary" disabled={!canExerciseExecutive(state)} onClick={() => onWithdraw(pending.id)}>Retirar propuesta</button>
           <button type="button" className="law-primary" onClick={() => { onClose(); onAdvance(pending.id); }}>Ir al pleno <ArrowRight size={17} aria-hidden="true" /></button>
         </> : <>
-          {wait ? <LegislativeWaitNotice wait={wait} /> : reason && text && !unchanged && <p className="law-blocker" role="status">{reason}</p>}
+          {canPropose && (wait ? <LegislativeWaitNotice wait={wait} /> : reason && text && !unchanged && <p className="law-blocker" role="status">{reason}</p>)}
           {conflict?.articles.map(id => <button type="button" className="law-secondary" key={id} disabled={!onArticle}
             onClick={() => { onClose(); onArticle?.(id); }}>{articleLabel(id)}</button>)}
           <button className="law-primary" type="submit" disabled={!canSubmit}>

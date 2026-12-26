@@ -23,7 +23,7 @@ function RateFactors({ quote }: { quote: NegotiatedQuote }) {
     <span className="treasury-tooltip-row">Tipo de partida <b>{quantity(base, 2)} %</b></span>
     <span className="treasury-tooltip-row">Confianza ({quantity(quote.terms.confidence, 2)} / 100) <b>{signedNumber(confidencePremium)} pp</b></span>
     <span className="treasury-tooltip-row">Diferencial de la entidad <b>{signedNumber(spread)} pp</b></span>
-    {relationship !== undefined && <span className="treasury-tooltip-row">Relación personal ({quantity(relationship)} / 100) <b>{signedNumber(personal)} pp</b></span>}
+    {relationship !== undefined && <span className="treasury-tooltip-row">Relación con la entidad ({quantity(relationship)} / 100) <b>{signedNumber(personal)} pp</b></span>}
     <span className="tooltip-copy">El tipo mínimo es {quantity(floor, 2)} % anual.</span>
   </>;
 }
@@ -70,9 +70,9 @@ function OfferedTerms({ quote, refinancing }: { quote: NegotiatedQuote; refinanc
   </>;
 }
 
-export function DebtNegotiation({ state, person, action, meetingId, confirm, onClose, onProfile }: {
+export function DebtNegotiation({ state, person, action, meetingId, confirm, onClose, onProfile, profileOpen }: {
   state: GameState; person: PoliticalContact; action: FinanceMeetingAction; meetingId: string;
-  confirm: (confirmation: FinanceConfirmation) => string | undefined; onClose: () => void; onProfile: (id: string) => void;
+  confirm: (confirmation: FinanceConfirmation) => string | undefined; onClose: () => void; onProfile: (id: string) => void; profileOpen?: boolean;
 }) {
   const creditor = representedCreditor(state, person.id);
   const { title, kind } = financeMeetingActions[action];
@@ -94,10 +94,16 @@ export function DebtNegotiation({ state, person, action, meetingId, confirm, onC
   const quote = request && negotiationQuote(state, person.id, action, request);
   const available = !!quote && !quote.restriction && (quote.limit > 0 || full);
   const preview = available && request && quote && !quote.error ? { action, meetingId, request, quote } : undefined;
+  const transferLabel = grant ? 'Ayuda que entra en caja' : refinancing ? 'Principal que se sustituye'
+    : full || kind === 'amortización' ? 'Principal que se devuelve' : 'Fondos que recibe el Tesoro';
+  const transferDetail = grant ? 'La aportación de la entidad se registra como ingreso para atender atrasos.'
+    : refinancing ? 'El nuevo préstamo financia la devolución de este principal del contrato seleccionado.'
+      : full || kind === 'amortización' ? 'La Tesorería paga esta parte del principal a la entidad acreedora.'
+        : 'El dinero entra en la Tesorería y se reconoce una obligación por el mismo principal.';
   const error = message || quote?.error || (!quote ? 'El representante ya no puede tramitar esta actuación.' : '');
   const reset = () => { setMessage(''); setAmount(undefined); };
   return <TreasuryDialog title={title} subtitle={creditor && creditors[creditor].name} icon={negotiationIcons[action]} closeLabel="Cerrar negociación" onClose={onClose}
-    className="treasury-negotiation" footer={<>
+    className="treasury-negotiation" suspended={profileOpen} footer={<>
       <button type="button" className="treasury-action" onClick={onClose}>Volver a la reunión</button>
       <button type="button" className="treasury-action treasury-primary" disabled={!preview} onClick={() => {
         if (!preview) return;
@@ -136,9 +142,10 @@ export function DebtNegotiation({ state, person, action, meetingId, confirm, onC
         {preview && <section className="negotiation-impact" aria-label="Consecuencias para las arcas públicas">
           <h3>Al confirmar</h3>
           <dl>
+            {!full && <DebtMoney label={transferLabel} amount={request.amount} description={transferDetail} />}
             <DebtMoney label="Dinero en caja" amount={quote.cashAfter} description={`Caja de partida de ${exactUsd(state.finance!.current.cash)} y efecto inmediato de ${exactUsd(quote.delta)}.`} />
             <DebtMoney label="Deuda pendiente" amount={quote.debtAfter} description={`Deuda antes de ${exactUsd(state.finance!.current.debt)} y cambio de principal de ${exactUsd(quote.debtDelta)}.`} />
-            {hasNewTerms && <DebtMoney label="Intereses estimados" amount={quote.cost} description="Coste previsto si el nuevo préstamo se conserva íntegro hasta el vencimiento." />}
+            {hasNewTerms && <DebtMoney label="Intereses hasta el vencimiento" amount={quote.cost} description="Estimación con el principal inicial y el plazo ofertado. Devolver antes una parte del préstamo cambia el coste." />}
           </dl>
           {refinancing && <p className="treasury-quiet">El préstamo nuevo cubre una devolución por el mismo importe.</p>}
           {grant && <p className="treasury-quiet">La ayuda se registra como ingreso y queda disponible en caja.</p>}

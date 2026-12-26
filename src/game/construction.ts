@@ -107,6 +107,15 @@ export type ConstructionProposal = { kind: SiteKind; capacity: number; regionId:
   | { aggregate: AggregateInventoryId; target: number; regionId?: string }
   | { action: Exclude<Action, 'construir'>; transportId: string };
 
+export function constructionProposalMinistry(proposal: ConstructionProposal): ConstructionProject['ministry'] {
+  if ('aggregate' in proposal) {
+    if (Object.hasOwn(INTERIOR_INFRASTRUCTURES, proposal.aggregate)) return 'interior';
+    if (Object.hasOwn(JUSTICE_FACILITIES, proposal.aggregate)) return 'justicia';
+    return 'transporte';
+  }
+  return 'transportKind' in proposal || 'transportId' in proposal ? 'transporte' : 'industria';
+}
+
 const isOpen = isOpenProject;
 const validLocation = ({ lon, lat }: Location) => Number.isFinite(lon) && Math.abs(lon) <= 180 && Number.isFinite(lat) && Math.abs(lat) <= 90;
 

@@ -31,10 +31,10 @@ function ActionButton({ label, icon: Icon, help, unavailable, onClick }: {
   </Explain>;
 }
 
-export function MeetingConversation({ state, person, appointment, update, onAction, onFinanceConfirm, onPersonalActivity, onProfile }: {
+export function MeetingConversation({ state, person, appointment, update, onAction, onFinanceConfirm, onPersonalActivity, onProfile, profileOpen }: {
   state: GameState; person: PoliticalContact; appointment: ScheduledEvent; update: FinanceUpdate;
   onAction: (action: MeetingAction, subject: MeetingSubject) => void; onFinanceConfirm: (confirmation: FinanceConfirmation) => string | undefined;
-  onPersonalActivity: (subject: PersonalActivitySubject) => void; onProfile: (id: string) => void;
+  onPersonalActivity: (subject: PersonalActivitySubject) => void; onProfile: (id: string) => void; profileOpen?: boolean;
 }) {
   const [professional, setProfessional] = useState<FinanceMeetingAction>();
   const [reserved, setReserved] = useState(false);
@@ -116,6 +116,6 @@ export function MeetingConversation({ state, person, appointment, update, onActi
       </section>}
     </>}
     {professional && <DebtNegotiation state={state} person={person} action={professional} meetingId={appointment.id}
-      confirm={onFinanceConfirm} onProfile={onProfile} onClose={() => setProfessional(undefined)} />}
+      confirm={onFinanceConfirm} onProfile={onProfile} profileOpen={profileOpen} onClose={() => setProfessional(undefined)} />}
   </div>;
 }

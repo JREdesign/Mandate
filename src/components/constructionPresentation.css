@@ -10,6 +10,23 @@
   --construction-positive: var(--treasury-positive, #87cba5);
 }
 
+.service-work-list { border-block: 1px solid var(--treasury-line); }
+.service-work-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(7.5rem, auto) auto;
+  gap: .8rem;
+  align-items: center;
+  padding: .55rem .15rem;
+  border-bottom: 1px solid var(--treasury-line);
+}
+.service-work-list > li:last-child { border-bottom: 0; }
+.service-work-list [data-focused] { outline: 1px solid var(--treasury-gold); outline-offset: -.1rem; }
+.service-work-label { display: flex; align-items: center; gap: .75rem; }
+.service-work-label svg { color: var(--treasury-gold); flex: none; }
+.service-work-stocks { display: flex; margin: 0; gap: .8rem; }
+.service-work-stocks dt { font-size: .75rem; color: var(--treasury-muted); }
+.service-work-stocks dd { margin: .2rem 0 0; font-variant-numeric: tabular-nums; }
+
 .construction-strategic-choices {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

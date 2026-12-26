@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import { canExerciseExecutive } from '../game/constitution/rules';
 import { evaluateConstruction, proposeConstruction, setTransportOperation } from '../game/construction';
 import { latestEconomy } from '../game/economy/accounts';
 import { effectiveNetwork } from '../game/transport/services';
@@ -28,9 +29,10 @@ export function TransportOperations({ state, controls, focus }: { state: GameSta
   const statistics = asset && !definition.line ? accounts?.[asset.points[0].regionId] : undefined;
   const terminal = asset && statistics ? networkTerminalUse(network, asset, statistics.population, statistics.realGdp) : undefined;
   const recommended = proposal && asset?.id === proposal.transportId ? evaluateConstruction(state, proposal, geography) : undefined;
-  const available = useMemo(() => asset ? operations.map(([action, label]) => ({
+  const editable = canExerciseExecutive(state);
+  const available = useMemo(() => asset && editable ? operations.map(([action, label]) => ({
     action, label, enabled: !!evaluateConstruction(state, { action, transportId: asset.id }, geography).project,
-  })) : [], [asset, state, geography]);
+  })) : [], [asset, state, geography, editable]);
 
   return <div className="construction-operations">
     <div className="construction-controls">
@@ -80,7 +82,7 @@ export function TransportOperations({ state, controls, focus }: { state: GameSta
           disabled={!enabled} onClick={() => update(current => proposeConstruction(current, { action, transportId: asset.id }, geography))}>
           {label}
         </button>)}
-        {asset.status !== 'cerrada' && <>
+        {editable && asset.status !== 'cerrada' && <>
           <button type="button" className={asset.status === 'operativa' ? 'treasury-action construction-action-caution' : 'treasury-action'}
             onClick={() => update(current => setTransportOperation(current, asset.id, asset.status === 'operativa' ? 'inactiva' : 'operativa'))}>
             {asset.status === 'operativa' ? 'Suspender actividad' : 'Reactivar'}
@@ -89,6 +91,7 @@ export function TransportOperations({ state, controls, focus }: { state: GameSta
             onClick={() => update(current => setTransportOperation(current, asset.id, 'cerrada'))}>Clausurar</button>
         </>}
       </div>
+      {!editable && <p className="transport-caption">Puedes consultar la infraestructura. El Gobierno en ejercicio puede autorizar las obras y cambiar su funcionamiento.</p>}
     </>}
   </div>;
 }

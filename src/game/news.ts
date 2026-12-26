@@ -17,23 +17,9 @@ import { findReform, reformTitle } from './constitution/model';
 import { parseTerritorialKey, territorialServices } from './territory/orders';
 import { archivedJudicialCase } from './justice/cases/memory';
 import { knownJudicialCase } from './justice/cases/queries';
-import { INTERIOR_BY_AREA, type InteriorArea } from './interior/profile';
-import { JUSTICE_BY_AREA, type JusticeArea } from './justice/profile';
 import { availableNationSubjects } from './nationState';
-import { TRANSPORT_AREAS, type TransportArea } from './transport/catalog';
 import { creditors, type Creditor } from './finance/credit';
-
-const MINISTRY_TAB_LABELS: Record<string, string> = {
-  resumen: 'Resumen',
-  legislacion: 'Legislación',
-  presupuestos: 'Presupuestos',
-  construccion: 'Construcción',
-};
-export const PHYSICAL_SECTION_LABELS = {
-  industria: 'Energía y extracción',
-  'medio-ambiente': 'Indicadores ambientales',
-  ciencia: 'Modernización',
-} as const;
+import { ministryBudgetAreaName, ministryTabReference, specializedMinistry } from './ministryCapabilities';
 
 const NATION_SUBVIEW_LABELS: Record<string, (state: GameState) => string | undefined> = {
   'poblacion:inmigracion': state => state.interior && 'Inmigración',
@@ -55,21 +41,6 @@ export const TREASURY_REFERENCE_SECTIONS = {
   'credit-settings': 'Financiación automática',
 } as const;
 export type TreasuryReferenceSection = keyof typeof TREASURY_REFERENCE_SECTIONS;
-
-export function ministryBudgetAreaName(state: GameState, id: string): { ministryId: 'interior' | 'justicia' | 'transporte'; area: string; name: string } | undefined {
-  const [ministryId, area, extra] = id.split('/');
-  if (!area || extra !== undefined || !state.finance) return undefined;
-  if (ministryId === 'interior' && state.interior?.nationId === state.playerNationId && Object.hasOwn(INTERIOR_BY_AREA, area)) {
-    return { ministryId: 'interior', area, name: INTERIOR_BY_AREA[area as InteriorArea][1] };
-  }
-  if (ministryId === 'justicia' && state.justice?.nationId === state.playerNationId && Object.hasOwn(JUSTICE_BY_AREA, area)) {
-    return { ministryId: 'justicia', area, name: JUSTICE_BY_AREA[area as JusticeArea][1] };
-  }
-  if (ministryId === 'transporte' && state.playerNationId === '724' && state.territorialEconomy && Object.hasOwn(TRANSPORT_AREAS, area)) {
-    return { ministryId: 'transporte', area, name: TRANSPORT_AREAS[area as TransportArea].name };
-  }
-  return undefined;
-}
 
 export function legislativeReferenceRecord(state: GameState, id: string) {
   return state.civic.bills.find(bill => bill.id === id) ?? state.civic.history.find(bill => bill.id === id);
@@ -143,7 +114,7 @@ export function newsReferenceLabel(state: GameState, reference: NewsReference): 
       return law && `Expediente · ${law.title}`;
     }
     case 'treasury-section':
-      return state.finance && Object.hasOwn(TREASURY_REFERENCE_SECTIONS, reference.id)
+      return specializedMinistry(state, 'hacienda') && Object.hasOwn(TREASURY_REFERENCE_SECTIONS, reference.id)
         ? TREASURY_REFERENCE_SECTIONS[reference.id as TreasuryReferenceSection] : undefined;
     case 'treasury-creditor':
       return state.finance && state.territorialEconomy && Object.hasOwn(creditors, reference.id)
@@ -189,18 +160,7 @@ export function newsReferenceLabel(state: GameState, reference: NewsReference): 
       const ministry = MINISTRIES.find(item => item.id === target.ministryId);
       return ministry ? `${target.name} (${ministry.name})` : target.name;
     }
-    case 'ministry-tab': {
-      const [ministryId, tab, extra] = reference.id.split('/');
-      const ministry = MINISTRIES.find(item => item.id === ministryId);
-      if (!ministry || extra !== undefined) return;
-      if (tab === 'physical') return state.territorialEconomy?.resources && Object.hasOwn(PHYSICAL_SECTION_LABELS, ministryId)
-        ? PHYSICAL_SECTION_LABELS[ministryId as keyof typeof PHYSICAL_SECTION_LABELS] : undefined;
-      if (!Object.hasOwn(MINISTRY_TAB_LABELS, tab)) return;
-      if (tab === 'resumen' && !(['hacienda', 'interior', 'justicia', 'transporte'].includes(ministryId))) return;
-      if (ministryId === 'hacienda' && tab !== 'resumen' && tab !== 'legislacion') return;
-      const tabLabel = MINISTRY_TAB_LABELS[tab];
-      return ministry && tabLabel ? `${tabLabel} de ${ministry.name}` : undefined;
-    }
+    case 'ministry-tab': return ministryTabReference(state, reference.id)?.label;
     case 'nation-subject': {
       const [subjectId, subView, itemId, extra] = reference.id.split(':');
       const subject = availableNationSubjects(state).find(item => item.id === subjectId);

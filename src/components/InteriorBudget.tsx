@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Gauge, Wallet } from 'lucide-react';
+import { Gauge } from 'lucide-react';
+import { MAX_LEVEL, MIN_LEVEL, OPENING_LEVEL } from '../game/budgetLevels';
 import {
   ASYLUM_ADMIN_WEIGHTS_NOTE,
   INTERIOR_CONCEPTS,
@@ -8,13 +9,14 @@ import {
   type FactorBreakdown,
 } from '../game/concepts';
 import { budgetChangeAvailable, interiorLevel, type InteriorBudgetPlan } from '../game/interior/budget';
+import { fiscalMonthLabel } from '../game/finance/history';
 import { asylumAdminCapacity } from '../game/interior/migration';
 import { interiorCut } from '../game/interior/model';
 import { INTERIOR_SCOPE, quoteInteriorBudget, setInteriorBudget } from '../game/interior/portfolio';
-import type { InteriorArea } from '../game/interior/profile';
+import { INTERIOR_BY_AREA, type InteriorArea } from '../game/interior/profile';
 import type { GameState } from '../game/types';
 import { estimatedRate, presidentialProtection, serviceStaff, solvedShare } from '../game/interior/security';
-import { BudgetAllocationAmount, BudgetAllocationControl, BudgetAllocationEntry, BudgetAllocationReadout, BudgetAllocationRow } from './BudgetAllocationControl';
+import { BudgetAllocations, BudgetAssignmentDialog } from './BudgetAllocationControl';
 import { referenceUnavailableReason } from '../game/navigation';
 import { ConstructionMetric } from './ConstructionAssessment';
 import { money } from './ConstructionEstimate';
@@ -22,7 +24,6 @@ import { Explain } from './Explain';
 import { FactorBreakdownCard } from './FactorBreakdownCard';
 import { LawConsequences } from './LawConsequences';
 import type { FinanceUpdate } from './PublicFinance';
-import { TreasuryDialog } from './TreasuryDialog';
 
 function areaLiveContext(
   state: GameState,
@@ -90,8 +91,8 @@ function areaLiveContext(
           ? [{ label: INTERIOR_CONCEPTS.asylumAdminCapacity.label, value: `${adminPct} %`, help: `${INTERIOR_CONCEPTS.asylumAdminCapacity.definition} ${ASYLUM_ADMIN_WEIGHTS_NOTE}` }]
           : []),
       ],
-      breakdown: area === 'proteccion' ? INTERIOR_FACTOR_BREAKDOWNS.emergencias : INTERIOR_FACTOR_BREAKDOWNS.emergencias,
-      note: area === 'proteccion' ? 'Protección Civil también aporta un 14 % del peso en el cálculo de la capacidad de tramitación migratoria.' : undefined,
+      breakdown: INTERIOR_FACTOR_BREAKDOWNS.emergencias,
+      note: area === 'proteccion' ? 'Protección Civil también contribuye a la capacidad de tramitar solicitudes de asilo.' : undefined,
     };
   }
   return undefined;
@@ -101,24 +102,19 @@ function InteriorBudgetDecision({ state, area, update, close }: {
   state: GameState; area: InteriorArea; update?: FinanceUpdate; close: () => void;
 }) {
   const current = interiorLevel(state, area);
-  const [level, setLevel] = useState(current);
-  const quote = quoteInteriorBudget(state, area, level);
-  if (!quote) return null;
-  const { before, after, scope, capability, difference } = quote;
-  const direction = Math.abs(capability) < .001 ? 'steady' : capability > 0 ? 'up' : 'down';
   const context = areaLiveContext(state, area);
   const editable = !!update && budgetChangeAvailable(state, area, current, true);
-  const canConfirm = Boolean(update) && budgetChangeAvailable(state, area, level);
 
-  return <TreasuryDialog title={after.name} subtitle="Presupuestos · Interior" icon={Wallet} className="transport-budget-dialog"
-    closeLabel="Cerrar asignación" onClose={close} footer={editable && <>
-      <button type="button" className="treasury-action treasury-action-quiet" onClick={close}>Cancelar</button>
-      <button type="button" className="treasury-action treasury-primary" disabled={!canConfirm}
-        onClick={() => { update?.(previous => setInteriorBudget(previous, area, level)); close(); }}>Confirmar financiación</button>
-    </>}>
-    <p>{scope}</p>
-    {context && <div className="interior-budget-context">
-      <dl className="transport-budget-costs">
+  return <BudgetAssignmentDialog name={INTERIOR_BY_AREA[area][1]} ministry="Interior" scope={INTERIOR_SCOPE[area]} current={current}
+    editable={editable} reason={referenceUnavailableReason(state, { kind: 'ministry-budget', id: 'interior/' + area })}
+    getQuote={level => {
+      const quote = quoteInteriorBudget(state, area, level);
+      return quote && { ...quote, change: quote.difference };
+    }}
+    canConfirm={level => budgetChangeAvailable(state, area, level)}
+    onConfirm={level => update?.(previous => setInteriorBudget(previous, area, level))} onClose={close}
+    context={context && <div className="interior-budget-context">
+      <dl className="budget-costs">
         {context.metrics.map(item => (
           <ConstructionMetric key={item.label} label={item.label} explanation={item.help}>{item.value}</ConstructionMetric>
         ))}
@@ -126,23 +122,16 @@ function InteriorBudgetDecision({ state, area, update, close }: {
       {context.breakdown && <FactorBreakdownCard breakdown={context.breakdown} variant="budget" showWhereToAct={false} />}
       {context.note && <p className="transport-caption">{context.note}</p>}
     </div>}
-    {editable ? <><BudgetAllocationControl current={current} level={level} annual={money(after.planned * 12)} onChange={setLevel} />
-    <dl className="transport-budget-costs">
-      <ConstructionMetric label="Coste anual vigente" explanation="Doce mensualidades del plan actual a los precios y necesidades vigentes.">{money(before.planned * 12)}</ConstructionMetric>
-      <ConstructionMetric label="Coste anual propuesto" explanation={'Doce mensualidades con el nivel elegido. Con la plantilla y los medios actuales podrían utilizarse efectivamente ' + money(after.executable * 12) + ' al año; el pago real se ejecuta cada mes en Hacienda.'}>{money(after.planned * 12)}</ConstructionMetric>
-      <ConstructionMetric label="Variación anual" explanation="Diferencia entre el gasto anual vigente y el propuesto antes de límites de ejecución o caja.">{difference > 0 ? '+' : ''}{money(difference)}</ConstructionMetric>
-    </dl>
-    <LawConsequences title="Evolución prevista" items={[{ id: 'delivery', Icon: Gauge, title: 'Capacidad real del servicio',
-      tone: direction === 'up' ? 'favorable' : direction === 'down' ? 'unfavorable' : level === current ? 'neutral' : 'risk', direction,
-      detail: direction === 'up' ? 'La capacidad del servicio crecerá de forma progresiva en los próximos meses si Hacienda cubre los pagos.'
-        : direction === 'down' ? 'La capacidad del servicio irá bajando de forma progresiva si se mantiene el recorte.'
-          : level === current ? 'Se mantiene la asignación vigente.' : 'La plantilla o los medios disponibles limitan por ahora el aumento utilizable.',
-      explanation: scope + ' El rendimiento evoluciona mes a mes con los pagos efectivos y los agentes disponibles.',
-    }]} />
-    {level === current && <p className="transport-caption">Mueve el control para proponer un nivel distinto al vigente.</p>}
-    </> : <BudgetAllocationReadout level={current} annual={money(before.planned * 12)}
-      reason={referenceUnavailableReason(state, { kind: 'ministry-budget', id: 'interior/' + area })} />}
-  </TreasuryDialog>;
+    consequences={editable ? ({ capability, scope }, level) => {
+      const direction = Math.abs(capability) < .001 ? 'steady' : capability > 0 ? 'up' : 'down';
+      return <LawConsequences title="Evolución prevista" items={[{ id: 'delivery', Icon: Gauge, title: 'Capacidad del servicio',
+        tone: direction === 'up' ? 'favorable' : direction === 'down' ? 'unfavorable' : level === current ? 'neutral' : 'risk', direction,
+        detail: direction === 'up' ? 'El servicio podría ganar capacidad en los próximos meses si Hacienda cubre los pagos.'
+          : direction === 'down' ? 'El servicio podría perder capacidad de forma gradual si se mantiene el recorte.'
+            : level === current ? 'Se mantiene la asignación vigente.' : 'Los medios disponibles limitan cuánto puede aprovechar el servicio.',
+        explanation: scope + ' La prestación cambia mes a mes según los pagos efectivos y los agentes disponibles.',
+      }]} />;
+    } : undefined} />;
 }
 
 export function InteriorBudget({ state, plan, update, initialArea, focusedArea }: {
@@ -157,7 +146,7 @@ export function InteriorBudget({ state, plan, update, initialArea, focusedArea }
 
   return <div className="interior-budget">
     <p className="transport-caption interior-budget-guide">
-      Cada servicio se ajusta en una escala de 0 a 50 (25 representa el nivel habitual de partida). Los cambios se notan de forma gradual tras cada pago mensual en Hacienda.
+      La financiación se ajusta del {MIN_LEVEL} al {MAX_LEVEL}. El nivel {OPENING_LEVEL} corresponde a la asignación ordinaria. Los servicios se adaptan gradualmente conforme reciben los pagos mensuales.
       {adminPct !== undefined && <> {INTERIOR_CONCEPTS.asylumAdminCapacity.label}:{' '}
         <Explain title={INTERIOR_CONCEPTS.asylumAdminCapacity.label} content={<span className="tooltip-copy">{INTERIOR_CONCEPTS.asylumAdminCapacity.definition} {ASYLUM_ADMIN_WEIGHTS_NOTE}</span>}>
           <strong>{adminPct} %</strong>
@@ -167,16 +156,12 @@ export function InteriorBudget({ state, plan, update, initialArea, focusedArea }
     </p>
     {ranges.map(([from, to, label]) => <section key={label} className="transport-section">
       <div className="treasury-section-head"><h3>{label}</h3></div>
-      <ul className="transport-ledger-list">{plan.lines.slice(from, to).map(line => <BudgetAllocationRow key={line.id} focused={line.id === focusedArea}>
-        <div><strong>{line.name}</strong><small>{INTERIOR_SCOPE[line.id]}</small></div>
-        <BudgetAllocationAmount level={line.level} annual={money(line.planned * 12)} explanation={<>Plan anual a precios actuales. Financiación realmente utilizable estimada: {money(line.executable * 12)}.
-          {latest && ' Pago efectivo del último mes: ' + money(latest.paidLines?.['interior/' + line.item] ?? 0) + '.'}
+      <BudgetAllocations lines={plan.lines.slice(from, to)} focusedArea={focusedArea} describe={line => ({ name: line.name, scope: INTERIOR_SCOPE[line.id], facts: <>
+          {latest?.paidLines && `Pago de ${fiscalMonthLabel(latest.date).toLocaleLowerCase('es')}: ${money(latest.paidLines['interior/' + line.item] ?? 0)}.`}
           {staff?.[line.id] !== undefined && ' Agentes asignados a esta unidad: ' + formatSpanishInteger(staff[line.id]!) + '.'}
           {line.id === 'presidencia' && protection && ' Protección presidencial actual: ' + Math.round(protection.value) + '/100 según agentes y medios.'}
           {line.id === 'migratoria' && ' ' + ASYLUM_ADMIN_WEIGHTS_NOTE}
-        </>} />
-        <BudgetAllocationEntry name={line.name} editable={!!update && budgetChangeAvailable(state, line.id, line.level, true)} onOpen={() => setArea(line.id)} />
-      </BudgetAllocationRow>)}</ul>
+        </> })} canEdit={line => !!update && budgetChangeAvailable(state, line.id, line.level, true)} onOpen={setArea} />
     </section>)}
     <details className="treasury-detail"><summary>Nóminas, obligaciones fijas y mantenimiento</summary>
       <ul className="transport-fixed-lines">{Object.entries(plan.requirements).map(([name, value]) => <li key={name}>

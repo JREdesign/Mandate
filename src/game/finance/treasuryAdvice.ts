@@ -1,4 +1,5 @@
 import { addMonths } from '../calendar';
+import { formatSpanishNumber } from '../concepts';
 import { MINISTRIES, type MinistryId } from '../ministries';
 import type { GameState } from '../types';
 import { quoteDebt, representative, type Creditor, type Request } from './debt';
@@ -29,7 +30,7 @@ export interface MinisterAdvice<Target> {
 type Advice = MinisterAdvice<TreasuryAdviceTarget>;
 const number = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
 const rateNumber = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
-const money = (value: number) => `${number.format(value * 1000)} M USD`;
+const money = (value: number) => `${formatSpanishNumber(value * 1000)} M USD`;
 const rate = (value: number) => `${rateNumber.format(value)} %`;
 const comparableLabel = (comparison: FiscalComparison) => {
   const { current, previous, cadence } = comparison;

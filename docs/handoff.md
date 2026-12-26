@@ -300,18 +300,22 @@ Sobre la Fase 1 publicada en `eb1f568cc9bd9727ef82907d439187305368388f`, se comp
 
 ## Cierre técnico — REV-UI-002 · Fase 2
 
-Base local `5c4d7ba`, coincidente con `origin/main` al comenzar. Con la autorización expresa de Jorge del 26/12/2026 se completó el cierre técnico de la Fase 2 y se preparó su publicación en main. Se repitieron TypeScript, la suite completa (429 pruebas de 51 archivos), ambas compilaciones, la comparación de 231 estados y las comprobaciones en navegador del árbol final. Debug solo está incluido en la compilación interna. No se inició la Fase 3. La matriz enumera los generadores de la bandeja, las iniciativas, los informes y los canales relacionados. [Cobertura y verificación](revisiones/README.md#rev-ui-002-fase-2)
+La Fase 2 partió de `5c4d7ba` y se publicó en `f4b2e9c`. La entrega verificó TypeScript, 429 pruebas en 51 archivos, ambas compilaciones, 231 estados deterministas y los recorridos en navegador. La compilación interna incluye Debug. La matriz enumera los generadores de la bandeja, las iniciativas, los informes y los canales relacionados. [Cobertura y verificación](revisiones/README.md#rev-ui-002-fase-2)
 
 - Los coeficientes de Interior viven en `src/game/interior/coefficients.ts`. El diccionario deriva los porcentajes de ese módulo. Se mantienen los desgloses de Interior y las reglas de simulación.
 - `src/game/initiativeReferences.ts` resuelve la consulta o herramienta a partir de la evaluación y su emisor. `src/game/navigation.ts` aplica el mismo acceso que usan la bandeja, la crónica y las fichas. Para volver a Mensajes privados, cierra el destino. La iniciativa pasa a consideración con su propio botón.
 - `PrivateMessage.briefing` admite datos explicados y una clave de comparación del informe de Gabinete. Las partidas anteriores conservan la redacción y su intervalo ordinario. La validación incluye casos de guardado y lectura en `src/game/communications.test.ts`.
--- La Fase 2 se publicó en `f4b2e9c99784474adf70d82832143875105f5877`, y la Fase 3 queda implementada, validada y publicada. Mantener publicación según conocimiento público y distinguir impacto, evidencia y pronóstico. Las carteras completas y los demás sistemas pendientes siguen el orden del roadmap. [Hoja de ruta](roadmap.md#revisión-integral-de-comunicación-y-experiencia-jugable-rev-ui-002--d-216)
+
+## Entrega publicada — REV-UI-002 · Fase 3
+
+La crónica y el teletipo leen la presentación opcional del despacho desde `81f2dc0`. La ampliación editorial de una pieza deriva el texto, las cifras y los enlaces de lo conocido en la fecha de publicación. El seguimiento de un tema usa el mismo registro o el enlace periodístico existente. Los efectos de difusión, los hechos confirmados y las previsiones aparecen diferenciados. [Informe de entrega](revisiones/rev-ui-002-fase-3.md)
+
+## Entrega local — REV-UI-002 · Fase 4
+
+La Fase 4 parte del código publicado en `81f2dc0` y del avance documental `e28ff3a`. Accesos y pestañas comparten capacidades. Las asignaciones conservan sus evaluadores sectoriales en el diálogo común. Hacienda consulta caja, cuentas y movimientos de deuda del libro. Justicia compara la capacidad de sus servicios con el inventario y ofrece actuaciones sobre los recursos. La auditoría conserva las carteras provisionales y registra la transición progresiva. [Informe y matrices](revisiones/rev-ui-002-fase-4.md) · [Incorporación de carteras](arquitectura.md#incorporar-una-cartera-especializada)
+
+La entrega queda a revisión de Jorge. La Fase 5 corresponde a Estado de la nación, sociedad y territorio, seguida por las fases 6 y 7 antes de D-217 y D-185. [Hoja de ruta](roadmap.md#revisión-integral-de-comunicación-y-experiencia-jugable-rev-ui-002--d-216)
 
 ## Diseño aprobado pendiente — D-217 (26/12/2026)
 
 Jorge aprobó la evolución integral de encuentros, conversaciones y relaciones personales. Recuperar la [especificación completa](personalidades.md#d-217--evolución-de-encuentros-conversaciones-y-relaciones-personales) al preparar el futuro prompt detallado. Orden: terminar y validar REV-UI-002 Fases 3–7, ejecutar D-217 previa autorización y después D-185. No adelantar cambios mecánicos en la fase activa. Duraciones acordadas 30/60/90 minutos, saldo simbólico independiente del reloj, pausa durante reunión y consumo íntegro de reserva al salir, sin devolución de sobrante. Disponibilidad y contrapropuestas NPC, más alternativas elegibles que saldo, cuatro familias de conversación, resultados favorables/neutrales/adversos, recuperación y amistad personal independiente de obediencia política, diálogos animados. Pendientes auditoría del reloj, agenda, titularidad, persistencia y calibración; ninguna fórmula nueva aprobada. Esta publicación es exclusivamente documental.
-## Entrega publicada — REV-UI-002 · Fase 3
-
-La crónica y el teletipo leen la presentación opcional del despacho. Las reglas de actualidad siguen usando sus claves de selección. Para ampliar una pieza, consulta su generador y deriva texto, cifras y enlaces de lo conocido en la fecha de publicación. Para seguir un tema, usa la identidad del registro o el enlace periodístico existente. Los efectos de difusión, los hechos confirmados y las previsiones aparecen diferenciados.
-
-La entrega está aprobada y publicada. El informe reúne inventario, ejemplos y evidencia en ambos tamaños de escritorio. Las nuevas inspecciones ministeriales quedan en la Fase 4, pendiente de encargo. [Informe de entrega](revisiones/rev-ui-002-fase-3.md)

@@ -1,13 +1,15 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { Minus, Plus } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Minus, Plus, Wallet } from 'lucide-react';
 import { budgetLevelLabel, levelFactor, levelLabels, MAX_LEVEL, MIN_LEVEL } from '../game/budgetLevels';
+import { money } from './ConstructionEstimate';
 import { Explain } from './Explain';
+import { TreasuryDialog } from './TreasuryDialog';
 import './budgetAllocation.css';
 
 const fundingReference = (level: number) => Math.round(levelFactor(level) * 100) + ' % de la financiación ordinaria';
 const levelText = (level: number) => `Nivel ${level}/${MAX_LEVEL}`;
 
-export function BudgetAllocationRow({ focused, children }: { focused?: boolean; children: ReactNode }) {
+function BudgetAllocationRow({ focused, children }: { focused?: boolean; children: ReactNode }) {
   const row = useRef<HTMLLIElement>(null);
   useEffect(() => {
     if (!focused) return;
@@ -34,7 +36,7 @@ export function BudgetFundingScale({ value, current, min = MIN_LEVEL, max = MAX_
   </span>;
 }
 
-export function BudgetAllocationAmount({ level, annual, explanation }: { level: number; annual: string; explanation: ReactNode }) {
+function BudgetAllocationAmount({ level, annual, explanation }: { level: number; annual: string; explanation: ReactNode }) {
   return <Explain title="Asignación anual de gestión" content={<>
     <span className="tooltip-copy">{explanation}</span>
     <span className="tooltip-copy">El marcador señala el {fundingReference(level)} de esta partida.</span>
@@ -44,24 +46,14 @@ export function BudgetAllocationAmount({ level, annual, explanation }: { level: 
   </Explain>;
 }
 
-export function BudgetAllocationEntry({ name, editable, onOpen }: { name: string; editable: boolean; onOpen: () => void }) {
+function BudgetAllocationEntry({ name, editable, onOpen }: { name: string; editable: boolean; onOpen: () => void }) {
   return <button type="button" className="treasury-action" aria-haspopup="dialog" onClick={onOpen}
     aria-label={editable ? 'Ajustar ' + name : 'Consultar asignación de ' + name}>
     {editable ? 'Ajustar' : 'Consultar'}
   </button>;
 }
 
-export function BudgetAllocationReadout({ level, annual, reason }: { level: number; annual: string; reason?: string }) {
-  return <>
-    <dl className="transport-budget-costs budget-allocation-readout">
-      <div><dt>Coste anual vigente</dt><dd><BudgetAllocationAmount level={level} annual={annual}
-        explanation="Doce mensualidades a precios y necesidades actuales." /></dd></div>
-    </dl>
-    {reason && <p className="transport-caption" role="status">{reason}</p>}
-  </>;
-}
-
-export function BudgetAllocationControl({ current, level, annual, onChange }: {
+function BudgetAllocationControl({ current, level, annual, onChange }: {
   current: number; level: number; annual: string; onChange: (level: number) => void;
 }) {
   const control = useId();
@@ -91,4 +83,75 @@ export function BudgetAllocationControl({ current, level, annual, onChange }: {
       │ Financiación vigente
     </Explain></p>
   </>;
+}
+
+type PlannedAllocation = { planned: number; executable: number };
+
+export function BudgetAllocations<Line extends PlannedAllocation & { id: string; level: number }>({
+  lines, focusedArea, describe, canEdit, onOpen,
+}: {
+  lines: readonly Line[];
+  focusedArea?: Line['id'];
+  describe: (line: Line) => { name: string; scope: string; facts?: ReactNode };
+  canEdit: (line: Line) => boolean;
+  onOpen: (id: Line['id']) => void;
+}) {
+  return <ul className="budget-allocation-list">{lines.map(line => {
+    const { name, scope, facts } = describe(line);
+    return <BudgetAllocationRow key={line.id} focused={line.id === focusedArea}>
+      <div><strong>{name}</strong><small>{scope}</small></div>
+      <BudgetAllocationAmount level={line.level} annual={money(line.planned * 12)} explanation={<>
+        <span className="tooltip-copy">Asignación de {money(line.planned)} al mes, a los precios actuales. Con los medios disponibles podrían utilizarse {money(line.executable)} al mes.</span>
+        {facts && <span className="tooltip-copy">{facts}</span>}
+      </>} />
+      <BudgetAllocationEntry name={name} editable={canEdit(line)} onOpen={() => onOpen(line.id)} />
+    </BudgetAllocationRow>;
+  })}</ul>;
+}
+
+type AllocationQuote = { before: PlannedAllocation; after: PlannedAllocation; change: number };
+
+export function BudgetAssignmentDialog<Quote extends AllocationQuote>({
+  name, ministry, scope, current, editable, reason, getQuote, canConfirm, onConfirm, onClose, context, consequences,
+}: {
+  name: string; ministry: string; scope: string; current: number; editable: boolean; reason?: string;
+  getQuote: (level: number) => Quote | undefined;
+  canConfirm: (level: number) => boolean;
+  onConfirm: (level: number) => void;
+  onClose: () => void;
+  context?: ReactNode;
+  consequences?: (quote: Quote, level: number) => ReactNode;
+}) {
+  const [level, setLevel] = useState(current);
+  const quote = getQuote(editable ? level : current);
+  if (!quote) return null;
+  const { before, after, change } = quote;
+  const allowed = editable && canConfirm(level);
+  return <TreasuryDialog title={name} subtitle={`Presupuestos · ${ministry}`} icon={Wallet} className="budget-assignment-dialog"
+    closeLabel="Cerrar asignación" onClose={onClose} footer={editable && <>
+      <button type="button" className="treasury-action treasury-action-quiet" onClick={onClose}>Cancelar</button>
+      <button type="button" className="treasury-action treasury-primary" disabled={!allowed} onClick={() => {
+        if (!allowed) return;
+        onConfirm(level);
+        onClose();
+      }}>Confirmar financiación</button>
+    </>}>
+    <p>{scope}</p>
+    {context}
+    {editable && <BudgetAllocationControl current={current} level={level} annual={money(after.planned * 12)} onChange={setLevel} />}
+    <dl className="budget-costs" data-readonly={!editable || undefined}>
+      <div><dt>Coste anual vigente</dt><dd><BudgetAllocationAmount level={current} annual={money(before.planned * 12)}
+        explanation={`Doce mensualidades de ${money(before.planned)} según el plan de Hacienda. Con los medios actuales se estima que pueden ejecutarse ${money(before.executable)} al mes.`} /></dd></div>
+      {editable && <>
+        <div><dt>Coste anual propuesto</dt><dd><Explain title="Coste anual propuesto" content={`Doce mensualidades de ${money(after.planned)}. Con los medios actuales podrían ejecutarse ${money(after.executable)} al mes. El desembolso depende del pago de Hacienda.`}>
+          {money(after.planned * 12)}
+        </Explain></dd></div>
+        <div><dt>Variación anual</dt><dd><Explain title="Variación anual" content="Diferencia entre los dos planes, antes de considerar la capacidad de ejecución y el dinero disponible.">
+          {change > 0 ? '+' : ''}{money(change)}
+        </Explain></dd></div>
+      </>}
+    </dl>
+    {!editable && <p className="budget-allocation-note" role="status">{reason ?? 'Puedes consultar el coste vigente. La asignación está disponible solo para consulta.'}</p>}
+    {consequences?.(quote, editable ? level : current)}
+  </TreasuryDialog>;
 }

@@ -1,7 +1,9 @@
 import { MINISTRIES, STATE_SECTIONS, STATE_TITLE, getMinistryTitle, type MinistryId } from './ministries';
 import { LAW_BY_ID } from './civicData';
-import { legislativeReferenceRecord, ministryBudgetAreaName, newsReferenceLabel, type TreasuryReferenceSection } from './news';
+import { legislativeReferenceRecord, newsReferenceLabel, type TreasuryReferenceSection } from './news';
+import { ministryBudgetAreaName, ministryTabReference, specializedMinistry, type MinistryFocusTab } from './ministryCapabilities';
 import { canExerciseExecutive, canTakeDirectExecutiveDecision } from './constitution/rules';
+import type { ConstructionProject } from './construction';
 import { activeEmergency, emergencyStartUnavailable } from './interior/emergency';
 import { organizationById, type OrganizationCategory } from './organizations';
 import { ACTIVITY_BY_ID } from './economy/activities';
@@ -62,9 +64,9 @@ export type ReferenceWindowTarget = Exclude<
   GameWindowTarget,
   { menu: 'estado' | 'ministerios' | 'indicadores' } | { menu: 'sociedad'; id: 'opinion-publica' }
 >;
-type ConstructionDestination = { ministry: 'transporte' | 'industria' | 'interior' | 'justicia'; entity: 'project'; id: string };
+type ConstructionDestination = { ministry: ConstructionProject['ministry']; entity: 'project'; id: string };
 
-export type MinistryFocusTab = 'resumen' | 'legislacion' | 'presupuestos' | 'construccion' | 'physical';
+export type { MinistryFocusTab } from './ministryCapabilities';
 export interface MinistryNavigationFocus {
   ministryId: MinistryId;
   tab?: MinistryFocusTab;
@@ -143,12 +145,11 @@ export function newsReferenceDestination(
       };
     }
     case 'ministry-tab': {
-      const [ministryId, tab] = id.split('/');
-      const ministry = MINISTRIES.find(item => item.id === ministryId);
-      if (!ministry || !tab) return;
+      const target = ministryTabReference(state, id);
+      if (!target) return;
       return {
-        window: { menu: 'ministerios', id: ministry.id },
-        ministryFocus: { ministryId: ministry.id, tab: tab as MinistryFocusTab },
+        window: { menu: 'ministerios', id: target.ministryId },
+        ministryFocus: { ministryId: target.ministryId, tab: target.tab },
       };
     }
     case 'nation-subject': return { window: { menu: 'indicadores', id: 'estado-nacion' }, focusId: id };
@@ -266,8 +267,16 @@ export function referenceUnavailableReason(state: GameState, reference: NewsRefe
   if (!newsReferenceLabel(state, reference)) {
     return 'Este destino no está disponible para el país o el estado actual de la campaña.';
   }
-  if (reference.kind === 'law' && !canExerciseExecutive(state)) {
+  const tab = reference.kind === 'ministry-tab' ? ministryTabReference(state, reference.id) : undefined;
+  if ((reference.kind === 'law' || tab?.tab === 'legislacion') && !canExerciseExecutive(state)) {
     return 'Puedes consultar la ley vigente y su historial. La iniciativa corresponde al Gobierno en ejercicio.';
+  }
+  if (tab?.tab === 'construccion' && tab.ministryId !== 'industria' && tab.ministryId !== 'transporte'
+    && !specializedMinistry(state, tab.ministryId)) {
+    return 'Esta sección muestra las obras registradas. La cartera aún no dispone de una herramienta propia para encargarlas.';
+  }
+  if ((reference.kind === 'project' || tab?.tab === 'construccion') && !canExerciseExecutive(state)) {
+    return 'Puedes consultar las instalaciones y obras. La autorización de proyectos corresponde al Gobierno en ejercicio.';
   }
   if (reference.kind === 'interior-incident' && !activeEmergency(state)) return emergencyStartUnavailable(state);
   if (reference.kind === 'territorial-service') {
@@ -279,21 +288,15 @@ export function referenceUnavailableReason(state: GameState, reference: NewsRefe
   if (!canTakeDirectExecutiveDecision(state)) {
     if (state.politics.playerRole === 'gobierno' && (
       reference.kind === 'ministry-budget' || reference.kind === 'territorial-service'
-      || reference.kind === 'ministry-tab' && /\/(presupuestos|construccion)$/.test(reference.id)
+      || tab?.tab === 'presupuestos'
     )) return canExerciseExecutive(state)
       ? 'Puedes consultar los datos. La autoridad que dirige el Ejecutivo debe autorizar los cambios.'
       : 'Puedes consultar los datos. El personaje no puede ejercer el mando del Gobierno en las circunstancias actuales.';
     if (reference.kind === 'ministry-budget') {
       return 'Puedes consultar esta partida, pero solo el Gobierno en ejercicio puede modificar el presupuesto ministerial.';
     }
-    if (reference.kind === 'ministry-tab') {
-      const [, tab] = reference.id.split('/');
-      if (tab === 'presupuestos') {
-        return 'Puedes consultar las cuentas del ministerio, pero solo el Gobierno en ejercicio puede ajustar su financiación.';
-      }
-      if (tab === 'construccion') {
-        return 'Puedes consultar las instalaciones y obras, pero solo el Gobierno en ejercicio puede aprobar nuevos proyectos.';
-      }
+    if (tab?.tab === 'presupuestos') {
+      return 'Puedes consultar las cuentas del ministerio. El ajuste de la financiación corresponde al Gobierno en ejercicio.';
     }
     if (reference.kind === 'territorial-service') {
       return 'Puedes consultar la situación territorial, pero solo el Gobierno en ejercicio puede aprobar refuerzos.';

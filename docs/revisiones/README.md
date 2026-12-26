@@ -20,7 +20,7 @@ Jorge puede probar cualquier sistema mientras Codex trabaja en otro. Registrar h
 | REV-PAT-002 | [Mercado y progresión patrimonial](#seccion-patrimonio) | Pendiente | Normal |
 | REV-PAT-003 | [Liquidez NPC antes de transferencias](#seccion-patrimonio) | Pendiente | Alta antes de transferencias |
 | REV-UI-001 | [Continuidad de borradores legislativos](#seccion-interfaz-rev-ui-001--continuidad-de-borradores-legislativos) | Pendiente (flujos originales IVA 18 % validados) | Normal (antes de negociación legislativa) |
-| REV-UI-002 | [Revisión integral de comunicación y experiencia jugable](#rev-ui-002) | Fases 1, 1B y 2 publicadas. Fase 3 en revisión de entrega | Alta de usabilidad y comprensión |
+| REV-UI-002 | [Revisión integral de comunicación y experiencia jugable](#rev-ui-002) | Fases 1 a 3 publicadas. Fase 4 en revisión de entrega | Alta de usabilidad y comprensión |
 | REV-SOC-001 | [Recorrido y recuperación de popularidad](#rev-soc-001) | Pendiente | Normal |
 | REV-SOC-002 | [Acumulación de reacciones y memoria](#rev-soc-002) | Pendiente | Normal |
 | REV-TEC-001 | [Hallazgos arquitectónicos y deuda técnica no crítica (auditoría `7ad635a`)](#rev-tec-001) | Pendiente | Baja / mantenimiento |
@@ -133,7 +133,7 @@ No se ha reimplementado ninguna corrección adicional sobre este punto. Quedan p
 <a name="rev-ui-002"></a>
 ## REV-UI-002 — Revisión integral de comunicación, armonización conceptual y experiencia jugable
 
-Fecha de inicio: 25/12/2026. Las fases 1, 1B y 2 están publicadas en `eb1f568`, `5c4d7ba` y `f4b2e9c`. La Fase 3 queda a revisión de Jorge y la revisión integral sigue en curso. [D-216](../decisiones.md#d-216) · [Principios de diseño](../principios-diseno.md#comprensión-de-la-simulación-y-capacidad-de-actuación).
+Fecha de inicio: 25/12/2026. Las fases 1, 1B, 2 y 3 están publicadas en `eb1f568`, `5c4d7ba`, `f4b2e9c` y `81f2dc0`. La Fase 4 queda a revisión de Jorge. [D-216](../decisiones.md#d-216) · [Principios de diseño](../principios-diseno.md#comprensión-de-la-simulación-y-capacidad-de-actuación).
 
 ### Origen y evidencia inicial comunicada por Jorge
 
@@ -231,6 +231,10 @@ La Fase 3 aborda la presentación y los generadores de Crónica Nacional y Mundi
 ### Fase 3 — Crónica Nacional y Mundial
 
 La intervención recorre los generadores de prensa nacionales e internacionales sobre la Fase 2 publicada. Los despachos nuevos ganan contexto y accesos exactos. El teletipo y la portada comparten la lectura editorial de cada entrada. Los artículos conservan el dato de su publicación y pueden recuperar antecedentes, consultas y documentos todavía disponibles. El informe de entrega recoge los circuitos, la matriz por familia, ejemplos, comprobaciones y límites. [Informe de Fase 3](rev-ui-002-fase-3.md)
+
+### Fase 4 — Modelo ministerial
+
+Consolidación del modelo ministerial, revisión de Hacienda, Interior y Justicia, auditoría de Transporte y preparación de la transformación progresiva de las restantes carteras. La auditoría distingue las herramientas especializadas de las competencias y accesos heredados. [Informe y matrices](rev-ui-002-fase-4.md) · [Guía de incorporación](../arquitectura.md#incorporar-una-cartera-especializada)
 
 ---
 

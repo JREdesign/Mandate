@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Fingerprint, HardHat, ScrollText, ShieldCheck, Siren, UsersRound, Wallet } from 'lucide-react';
+import { Fingerprint, ShieldCheck, Siren, UsersRound } from 'lucide-react';
 import { LAW_BY_ID } from '../game/civicData';
+import { canTakeDirectExecutiveDecision } from '../game/constitution/rules';
 import { ASYLUM_ADMIN_WEIGHTS_NOTE, INTERIOR_CONCEPTS, formatDataPeriod, formatSpanishDateLong } from '../game/concepts';
 import { officerTarget } from '../game/interior/budget';
 import { activeEmergency, declareEmergency, emergencyDuration, emergencyExtensionUnavailable, emergencyStartUnavailable, endEmergency } from '../game/interior/emergency';
 import { EMERGENCY_EXTENSION, INTERIOR_MIGRATION_LAWS, INTERIOR_PUBLIC_ORDER, INTERIOR_SOCIAL_LAWS } from '../game/interior/laws';
 import { asylumAdminCapacity } from '../game/interior/migration';
 import { interiorOverview, type InteriorDestination } from '../game/interior/portfolio';
-import { INTERIOR_BY_AREA, type InteriorArea } from '../game/interior/profile';
+import { INTERIOR_BY_AREA, INTERIOR_INFRASTRUCTURES, interiorInventoryIds, type InteriorArea } from '../game/interior/profile';
 import { estimatedRate, recordedRate, solvedShare } from '../game/interior/security';
 import type { MinistryFocusTab } from '../game/navigation';
 import { sum } from '../game/policies';
@@ -18,29 +19,28 @@ import { ConstructionMetric } from './ConstructionAssessment';
 import { money } from './ConstructionEstimate';
 import type { ConstructionControls, ConstructionFocus } from './ConstructionPanel';
 import { Explain } from './Explain';
-import { LawCatalogue } from './FinanceLegislation';
+import { LawCatalogue } from './LawCatalogue';
 import { InteriorBudget } from './InteriorBudget';
 import { JudicialDirectory, type JudicialNavigation } from './JudicialCases';
 import { ServiceWorks } from './ServiceWorks';
 import { LawDossier } from './LawDossier';
 import { LawHistoryWindow } from './LawHistoryWindow';
 import { AdviceIcon, MinisterAdviceWindow } from './MinisterAdviceWindow';
-import { ministerIdentity, MinisterialWindow } from './MinisterialWindow';
+import { ministerialTabs, ministerIdentity, MinisterialWindow } from './MinisterialWindow';
 import { renderMinistryIcon } from './MinistryDock';
 import type { FinanceUpdate } from './PublicFinance';
 import { TreasuryDialog } from './TreasuryDialog';
 import { TreasuryDistribution } from './TreasuryDistribution';
 import { fiscalScope } from './treasuryFigures';
 import { TreasuryTrend } from './TreasuryTrend';
-import { isTerritorialService } from '../game/territory/orders';
+import { interiorWorkIcons } from './transportWorksIcons';
+import { TerritorialBudgetLink } from './TerritorialBudgetLink';
 import './transportPortfolio.css';
 import './interior.css';
 
-const tabs = [
-  ['resumen', 'Resumen', BookOpen], ['legislacion', 'Legislación', ScrollText],
-  ['presupuestos', 'Presupuestos', Wallet], ['construccion', 'Construcción', HardHat],
-] as const;
-type Tab = typeof tabs[number][0];
+const tabs = ministerialTabs('interior');
+type Tab = (typeof tabs)[number][0];
+const facilities = interiorInventoryIds.map(id => ({ id, name: INTERIOR_INFRASTRUCTURES[id].name, Icon: interiorWorkIcons[id] }));
 
 const groups = [
   {
@@ -62,7 +62,7 @@ const groups = [
 
 type Props = LegislationActions & {
   judicialNavigation?: JudicialNavigation;
-  focusTab?: Exclude<MinistryFocusTab, 'physical'>;
+  focusTab?: MinistryFocusTab;
   focusEmergency?: boolean;
   focusLawId?: string;
   focusBudgetArea?: InteriorArea;
@@ -304,7 +304,7 @@ function InteriorAccounts({ state, overview }: { state: GameState; overview: Ret
     <TreasuryTrend history={overview.history} title="Evolución mensual de Interior" />
     <section className="transport-section">
       <h3>Previsión financiera del ejercicio</h3>
-      <dl className="transport-budget-costs">
+      <dl className="budget-costs">
         <ConstructionMetric label="Inversión ejecutada" explanation="Pagos realizados en obras de Interior durante el periodo seleccionado.">{money(p.lines.Obras ?? 0)}</ConstructionMetric>
         <ConstructionMetric label="Comprometido en obras" explanation="Coste pendiente de las obras de Interior ya aprobadas que siguen abiertas.">{money(overview.committed)}</ConstructionMetric>
         <ConstructionMetric label="Ingresos previstos en el año" explanation={'Tasas y licencias proyectadas al ritmo del último mes durante los ' + overview.upcoming + ' meses restantes del año. Requiere al menos un mes completo.'}>
@@ -323,6 +323,7 @@ function EmergencyActions({ state, update, onExtension, focused }: { state: Game
   const [confirm, setConfirm] = useState(false);
   const active = activeEmergency(state);
   const warning = active ? emergencyExtensionUnavailable(state) : emergencyStartUnavailable(state);
+  const canEnd = !!update && canTakeDirectExecutiveDecision(state);
   useEffect(() => {
     if (!focused) return;
     section.current?.scrollIntoView?.({ block: 'center' });
@@ -335,12 +336,13 @@ function EmergencyActions({ state, update, onExtension, focused }: { state: Game
     <div className="treasury-actions">
       {active ? <>
         <button type="button" className="treasury-action" disabled={!!warning} onClick={onExtension}>Estudiar prórroga</button>
-        <button type="button" className="treasury-action treasury-action-quiet" disabled={!update} onClick={() => update?.(previous => endEmergency(previous))}>Finalizar declaración</button>
+        <button type="button" className="treasury-action treasury-action-quiet" disabled={!canEnd} onClick={() => update?.(previous => endEmergency(previous))}>Finalizar declaración</button>
       </> : <button type="button" className="treasury-action" aria-haspopup="dialog" disabled={!update || !!warning} onClick={() => setConfirm(true)}>
         Declarar el estado de emergencia
       </button>}
     </div>
     {warning && <p className="transport-caption">{warning}</p>}
+    {active && !canEnd && <p className="transport-caption">El Gobierno puede dar por terminada la declaración cuando ejerce el mando ejecutivo.</p>}
     {confirm && <TreasuryDialog title="Declarar el estado de emergencia" subtitle="Medidas excepcionales" icon={Siren}
       closeLabel="Cerrar declaración de emergencia" onClose={() => setConfirm(false)} footer={<button type="button" className="treasury-action treasury-primary"
         disabled={!!emergencyStartUnavailable(state)} onClick={() => { update?.(declareEmergency); setConfirm(false); }}>Confirmar declaración</button>}>
@@ -355,30 +357,23 @@ export function InteriorWindow({ focusTab, focusLawId, focusBudgetArea, focusEme
   const { state, onMeet } = actions;
   const [tab, setTab] = useState<Tab>(
     focusBudgetArea ? 'presupuestos'
-      : focusTab ? focusTab
-        : constructionFocus ? 'construccion'
-          : focusLawId ? 'legislacion'
-            : 'resumen',
+      : constructionFocus ? 'construccion'
+        : focusLawId ? 'legislacion'
+          : tabs.find(([id]) => id === focusTab)?.[0] ?? 'resumen',
   );
   const [destination, setDestination] = useState<InteriorDestination>();
   const [selectedLaw, setSelectedLaw] = useState(focusLawId);
   const [historyId, setHistoryId] = useState<string>();
   const [adviceOpen, setAdviceOpen] = useState(false);
-  const scroll = useRef<HTMLDivElement>(null), tabsStart = useRef<HTMLDivElement>(null);
   const { minister, office } = ministerIdentity(state, 'interior');
   const overview = useMemo(() => interiorOverview(state), [state.finance, state.construction, state.interior, state.territorialEconomy,
     state.civic, state.currentDate, state.nations, state.enterprises, state.exchange, state.territorialManagement, state.regionControllers, state.justice, state.transport]);
 
-  function show(next: Tab) {
-    if (scroll.current && tabsStart.current && scroll.current.scrollTop > tabsStart.current.offsetTop)
-      scroll.current.scrollTop = tabsStart.current.offsetTop;
-    setTab(next);
-  }
   function follow(target: InteriorDestination) {
     setAdviceOpen(false);
     setDestination(target);
     if (target.tab === 'legislacion') setSelectedLaw(target.lawId);
-    show(target.tab);
+    setTab(target.tab);
   }
   const focusedArea = destination ? (destination.tab === 'presupuestos' ? destination.area : undefined) : focusBudgetArea;
   const workFocus = destination?.tab === 'construccion' ? { tab: 'construccion' as const, projectId: destination.projectId } : constructionFocus;
@@ -386,7 +381,7 @@ export function InteriorWindow({ focusTab, focusLawId, focusBudgetArea, focusEme
   return <>
     <MinisterialWindow state={state} ministry="interior" icon={renderMinistryIcon('interior', 'size-6')} modal={Boolean(modal)}
       brief={{ assessment: overview.assessment, indicators: <InteriorIndicators state={state} overview={overview} /> }}
-      tabs={tabs} active={tab} onTab={show} scroll={scroll} tabsStart={tabsStart}
+      tabs={tabs} active={tab} onTab={setTab}
       onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => setAdviceOpen(true)}>
       {tab === 'resumen' && <>
         {overview.advice.length > 0 && <section className="transport-section">
@@ -418,14 +413,11 @@ export function InteriorWindow({ focusTab, focusLawId, focusBudgetArea, focusEme
       {tab === 'legislacion' && selectedLaw === EMERGENCY_EXTENSION
         && <LawDossier {...actions} lawId={EMERGENCY_EXTENSION} onClose={() => setSelectedLaw(undefined)} />}
       {tab === 'presupuestos' && overview.plan.interior && <>
-        {constructionControls?.openTerritorial && <button type="button" className="treasury-action" aria-haspopup="dialog" onClick={() => {
-          const scoped = 'interior/' + (focusedArea ?? '');
-          constructionControls.openTerritorial?.({ ministry: 'interior', service: isTerritorialService(scoped) ? scoped : undefined });
-        }}>Actuación territorial</button>}
+        <TerritorialBudgetLink ministry="interior" area={focusedArea} open={constructionControls?.openTerritorial} />
         <InteriorBudget key={focusedArea ?? 'budget'} state={state} plan={overview.plan.interior}
           update={onFinanceAction} focusedArea={focusedArea} />
       </>}
-      {tab === 'construccion' && constructionControls && <ServiceWorks ministry="interior" state={state} controls={constructionControls} focus={workFocus} />}
+      {tab === 'construccion' && constructionControls && <ServiceWorks ministry="interior" facilities={facilities} state={state} controls={constructionControls} focus={workFocus} />}
     </MinisterialWindow>
     {adviceOpen && <MinisterAdviceWindow state={state} minister={minister} office={office} returnLabel="Volver a Interior" onProfile={onMeet}
       title={minister ? 'Consejo ' + (minister.gender === 'f' ? 'de la ministra' : 'del ministro') : 'Valoración de Interior'}

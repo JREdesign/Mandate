@@ -10,6 +10,8 @@ Los cuatro indicadores principales son la eficacia judicial, el tiempo estimado 
 
 ## Legislación y dotación
 
+El Resumen muestra la espera estimada y la carga judicial del último balance, junto al personal en servicio y el acceso al objetivo vigente. En prisiones, compara personas recluidas, plazas del inventario y plazas operativas según servicio, financiación y conservación. Desde cada bloque se puede consultar el área presupuestaria o el inventario de la actuación. El ministerio gestiona recursos. Cada expediente sigue las reglas y autoridades judiciales vigentes. [Revisión ministerial](revisiones/rev-ui-002-fase-4.md)
+
 | Ámbito | Expedientes |
 | --- | --- |
 | Administración de Justicia | Organización y nombramientos, asistencia jurídica gratuita y régimen de indultos. Incluye el objetivo administrativo de jueces. |

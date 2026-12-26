@@ -51,12 +51,14 @@ function LoanCard({ debt, state, onPayments, onCalendar }: {
 }
 
 const pageSize = 6;
-export function CreditorLoans({ state, creditor, onClose }: { state: GameState; creditor: Creditor; onClose: () => void }) {
+export function CreditorLoans({ state, creditor, focusDebtId, onClose }: { state: GameState; creditor: Creditor; focusDebtId?: string; onClose: () => void }) {
   const [closed, setClosed] = useState(false);
   const [page, setPage] = useState(0);
+  const [isolated, setIsolated] = useState(!!focusDebtId);
   const [detail, setDetail] = useState<{ kind: 'calendar' | 'history'; debtId: string }>();
   const all = state.finance!.debts.filter(debt => debt.creditor === creditor);
-  const matching = all.filter(debt => openObligation(debt) !== closed);
+  const exact = isolated ? all.find(debt => debt.id === focusDebtId) : undefined;
+  const matching = exact ? [exact] : all.filter(debt => openObligation(debt) !== closed);
   const debts = matching.sort(closed ? (a, b) => (b.history.at(-1)?.date ?? b.start).localeCompare(a.history.at(-1)?.date ?? a.start) : byDue);
   const pageCount = Math.max(1, Math.ceil(debts.length / pageSize));
   const currentPage = Math.min(page, pageCount - 1);
@@ -64,7 +66,10 @@ export function CreditorLoans({ state, creditor, onClose }: { state: GameState; 
   return <>
     <TreasuryDialog title="Préstamos de la entidad" subtitle={creditors[creditor].name} icon={BookOpen} onClose={onClose} closeLabel="Cerrar préstamos">
       <div className="treasury-loans">
-        {all.some(debt => !openObligation(debt)) && <div className="treasury-periods" role="group" aria-label="Estado de los préstamos">
+        {exact && <button className="treasury-link" type="button" onClick={() => { setClosed(!openObligation(exact)); setIsolated(false); }}>
+          Ver todos los préstamos de la entidad
+        </button>}
+        {!exact && all.some(debt => !openObligation(debt)) && <div className="treasury-periods" role="group" aria-label="Estado de los préstamos">
           {[[false, 'Pendientes'], [true, 'Liquidados']].map(([value, name]) => <button key={String(value)} type="button" className="treasury-action"
             aria-pressed={closed === value} onClick={() => { setClosed(Boolean(value)); setPage(0); }}>{name}</button>)}
         </div>}

@@ -1,5 +1,5 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
-import { CONSTRUCTION_CATALOG, evaluateConstruction, proposeConstruction, setFacilityOperation, type ConstructionProposal, type SiteKind } from '../game/construction';
+import { CONSTRUCTION_CATALOG, evaluateConstruction, proposeConstruction, setFacilityOperation, type AggregateInventoryId, type ConstructionProposal, type SiteKind } from '../game/construction';
 import { resolveResourceProfile } from '../game/resources/model';
 import type { Location } from '../game/resources/types';
 import type { GameState } from '../game/types';
@@ -26,6 +26,7 @@ export interface ConstructionControls {
 export interface ConstructionFocus {
   tab: 'construccion' | 'operaciones' | 'physical';
   projectId?: string;
+  facilityId?: AggregateInventoryId;
   proposal?: ConstructionProposal;
   assetId?: string;
   companyId?: string;

@@ -26,6 +26,8 @@ La proyección usa una copia de la situación vigente. En Hacienda consulta las 
 
 ## Presupuestos y libro de Hacienda
 
+Transporte comparte la consulta y el ajuste de las asignaciones por área. La estimación sectorial sigue comparando la capacidad actual con la que permitirían los pagos y los medios disponibles. Conserva su inventario propio, el trazado estratégico, las operaciones de infraestructura y las obras ordinarias del motor común. La [auditoría de Fase 4](revisiones/rev-ui-002-fase-4.md) describe sus dependencias y las cuestiones que quedan para el diseño futuro de la interfaz.
+
 El 35 % ajustable de los servicios del ministerio se reparte entre las doce áreas con pesos que suman el 100 %. Son asignaciones de simulación. La posición interna de apertura es 25 en una escala 1–50. Cada paso añade dos puntos porcentuales respecto a la asignación base del área. Una partida anterior recupera el nivel discreto más cercano a su porcentaje general de gestión.
 
 El listado representa esa dotación debajo del importe previsto. En el editor, la misma escala muestra el nivel vigente y el propuesto. [Controles comunes](interfaz.md#controles-comunes-de-presupuestos-y-legislación)
