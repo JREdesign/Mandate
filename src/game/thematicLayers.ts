@@ -1,3 +1,4 @@
+import { INTERIOR_CONCEPTS } from './concepts';
 import { interiorCut } from './interior/model';
 import { interiorRegions, recordedRate } from './interior/security';
 import { justiceCut, prisonOccupancy } from './justice/model';
@@ -77,10 +78,10 @@ export const thematicLayerGroups = [{ id: 'sociedad', title: 'Sociedad', layers:
   },
 ] }, { id: 'interior', title: 'Interior', ministryId: 'interior', layers: [
   {
-    id: 'criminalidad', title: 'Delitos registrados', categoryId: 'interior', ministryId: 'interior',
+    id: 'criminalidad', title: INTERIOR_CONCEPTS.recordedCrimeRate.label, categoryId: 'interior', ministryId: 'interior',
     source: 'interior.security', scope: 'regional', territorialService: 'interior/publica',
     unit: 'delitos por 100.000 hab. al año',
-    explanation: 'Delitos denunciados o detectados en el último mes, anualizados por cada 100.000 habitantes. Una mayor denuncia o presencia policial puede elevar la cifra registrada sin significar más delincuencia real.',
+    explanation: `${INTERIOR_CONCEPTS.recordedCrimeRate.definition} ${INTERIOR_CONCEPTS.recordedCrimeRate.distinction}`,
     bands: [
       { until: 3500, color: '#3e817c' }, { until: 5000, color: '#a69d58' },
       { until: 6500, color: '#c7804f' }, { until: Infinity, color: '#a45156' },
@@ -98,7 +99,7 @@ export const thematicLayerGroups = [{ id: 'sociedad', title: 'Sociedad', layers:
     },
   },
   {
-    id: 'cobertura-policial', title: 'Cobertura policial', categoryId: 'interior', ministryId: 'interior',
+    id: 'cobertura-policial', title: INTERIOR_CONCEPTS.policeCoverage.label, categoryId: 'interior', ministryId: 'interior',
     source: 'interior.security', scope: 'regional', territorialService: 'interior/publica',
     unit: 'puntos sobre 100',
     explanation: 'Presencia policial y vigilancia disponibles en cada región en relación con su población, agentes en servicio, equipamiento, cámaras y comisarías.',

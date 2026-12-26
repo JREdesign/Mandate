@@ -1520,6 +1520,159 @@
   border-radius: 2px;
 }
 
+/* Desglose técnico de factores dentro del diagnóstico (interfaz separada del discurso) */
+
+.private-inbox .factor-breakdown--diagnosis {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-top: 11px;
+  border-top: 1px solid rgb(255 255 255 / 13%);
+}
+
+.private-inbox .factor-breakdown-head strong {
+  display: block;
+  color: #e6dfd0;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.private-inbox .factor-breakdown-head p {
+  margin: 3px 0 0;
+  color: #c9d4d7;
+  font-size: 11px;
+  line-height: 1.42;
+}
+
+.private-inbox .factor-breakdown-ref {
+  color: #b5c3c7;
+}
+
+.private-inbox .factor-breakdown-visual {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.private-inbox .factor-breakdown-bar {
+  display: flex;
+  gap: 2px;
+  height: 9px;
+  width: 100%;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #374750;
+}
+
+.private-inbox .factor-breakdown-seg {
+  display: block;
+  height: 100%;
+}
+
+.private-inbox .factor-breakdown-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  color: #dde3e4;
+  font-variant-numeric: tabular-nums;
+}
+
+.private-inbox .factor-breakdown-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.private-inbox .factor-breakdown-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  flex-shrink: 0;
+}
+
+.private-inbox .factor-breakdown-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #e9e4d9;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: rgb(233 228 217 / 38%);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.private-inbox .factor-breakdown-link:hover {
+  color: #fff;
+  text-decoration-color: #dfbc65;
+}
+
+.private-inbox .factor-breakdown-disclaimer {
+  display: block;
+  color: #a9b8bd;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.private-inbox .factor-breakdown-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 8px;
+  border-top: 1px dashed rgb(255 255 255 / 12%);
+}
+
+.private-inbox .factor-breakdown-actions-title {
+  color: #dfbc65;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.private-inbox .factor-breakdown-actions ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.private-inbox .factor-breakdown-actions li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 11px;
+  line-height: 1.38;
+  color: #c9d4d7;
+}
+
+.private-inbox .factor-breakdown-action-btn {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #f3efe6;
+  font-size: 11.5px;
+  font-weight: 650;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: rgb(223 188 101 / 55%);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.private-inbox .factor-breakdown-action-btn:hover {
+  color: #f6df9f;
+  text-decoration-color: #f6df9f;
+}
+
 .private-inbox .comparison-bar.is-primary {
   background: #d58a70;
 }

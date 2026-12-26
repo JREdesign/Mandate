@@ -1,30 +1,19 @@
-import { formatCalendarDateShort } from '../calendar';
-import { ASYLUM_ADMIN_WEIGHTS_NOTE } from '../concepts';
+import {
+  INTERIOR_CONCEPTS,
+  formatSpanishDateLong,
+  formatSpanishInteger,
+} from '../concepts';
 import type { InitiativeFact, InitiativeObservation } from '../initiativeTypes';
-import { clamp } from '../policies';
 import type { GameState, NewsReference } from '../types';
 import { officerTarget } from './budget';
 import { interiorTopics } from './interlocution';
+import { asylumAdminCapacity } from './migration';
 import { interiorCut } from './model';
-import { effectiveService, estimatedRate, recordedRate, solvedShare } from './security';
-import type { InteriorState } from './types';
+import { estimatedRate, recordedRate, solvedShare } from './security';
 
-const integer = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
-const fmt = (value: number) => integer.format(Math.round(value));
+export { asylumAdminCapacity };
 
-/**
- * Exact live administrative capacity ratio used by settleMigration in src/game/interior/model.ts:
- * clamp(0.65 * migratoria + 0.21 * fronteras + 0.14 * proteccion, 0, 1.5).
- */
-export function asylumAdminCapacity(interior: InteriorState): number {
-  return clamp(
-    0.65 * effectiveService(interior, 'migratoria')
-    + 0.21 * effectiveService(interior, 'fronteras')
-    + 0.14 * effectiveService(interior, 'proteccion'),
-    0,
-    1.5,
-  );
-}
+const fmt = formatSpanishInteger;
 
 function buildAsylumObservation(state: GameState, priority: number): InitiativeObservation {
   const interior = state.interior!;
@@ -34,36 +23,34 @@ function buildAsylumObservation(state: GameState, priority: number): InitiativeO
   const monthlyApps = cut.migration.asylumApplications;
   const granted = cut.migration.asylumGranted;
   const adminPct = Math.round(asylumAdminCapacity(interior) * 100);
-  const backlogMonths = monthlyApps > 0 ? Math.round(pending / monthlyApps) : undefined;
+  const delta = previous ? pending - previous.migration.asylumPending : 0;
 
-  let trendSentence = '';
-  if (previous) {
-    const delta = pending - previous.migration.asylumPending;
-    if (delta >= 500) {
-      trendSentence = ` Respecto al mes anterior, el volumen acumulado ha aumentado en ${fmt(delta)} solicitudes.`;
-    } else if (delta <= -500) {
-      trendSentence = ` Aunque el volumen acumulado se ha reducido en ${fmt(Math.abs(delta))} solicitudes frente al mes anterior, sigue muy por encima de la capacidad ordinaria.`;
-    } else {
-      trendSentence = ' El volumen acumulado se mantiene prácticamente sin cambios respecto al mes anterior.';
-    }
+  let opening: string;
+  if (previous && delta >= 500) {
+    opening = delta >= 2_500
+      ? `El retraso en las solicitudes de asilo sigue agravándose: ya son ${fmt(pending)} las que esperan respuesta, ${fmt(delta)} más que el mes pasado.`
+      : `Las solicitudes de asilo pendientes siguen creciendo y ya alcanzan las ${fmt(pending)}, ${fmt(delta)} más que el mes pasado.`;
+  } else if (previous && delta <= -500) {
+    opening = `Aunque en el último mes hemos reducido en ${fmt(Math.abs(delta))} las solicitudes de asilo pendientes, todavía quedan ${fmt(pending)} a la espera de respuesta.`;
+  } else {
+    opening = `Mantenemos ${fmt(pending)} solicitudes de asilo pendientes de respuesta y el atasco apenas cede.`;
   }
 
-  const flowNote = monthlyApps > 0
-    ? ` En el último mes entraron ${fmt(monthlyApps)} nuevas solicitudes${backlogMonths ? ` (una bolsa equivalente a unos ${backlogMonths} meses de entrada)` : ''} y se concedieron ${fmt(granted)} resoluciones favorables.`
-    : '';
+  const rhythm = adminPct < 85
+    ? ' Al ritmo actual de nuevas peticiones, el ministerio no consigue absorber el retraso acumulado con los medios disponibles.'
+    : ' Incluso con la tramitación funcionando cerca de su ritmo habitual, la llegada constante de nuevas peticiones impide despejar el retraso.';
 
-  const summary =
-    `El ministerio acumula ${fmt(pending)} solicitudes de asilo pendientes de resolución.${flowNote}${trendSentence}`
-    + ` La capacidad administrativa actual se sitúa en el ${adminPct} % de la referencia ordinaria.`
-    + ' Le recomiendo revisar la financiación de Policía migratoria para reforzar gradualmente el ritmo de resolución durante los próximos meses.'
-    + ` ${ASYLUM_ADMIN_WEIGHTS_NOTE}`
-    + ' Si además desea modificar los criterios de entrada, concesión o situación administrativa, puede revisar Derecho de asilo, Ley de extranjería, Regularización administrativa o Adquisición de nacionalidad en Legislación.';
+  const guidance =
+    ' Si queremos agilizar la tramitación sin modificar las leyes, conviene reforzar la financiación de Policía migratoria.'
+    + ' Si prefieres actuar sobre los criterios de entrada, concesión o regularización, podemos revisar Derecho de asilo o la Ley de extranjería.';
+
+  const summary = opening + rhythm + guidance;
 
   const facts: InitiativeFact[] = [
-    { label: 'Solicitudes de asilo pendientes', value: pending, unit: 'solicitudes' },
+    { label: INTERIOR_CONCEPTS.asylumPending.label, value: pending, unit: 'solicitudes' },
     { label: 'Nuevas solicitudes del mes', value: monthlyApps, unit: 'solicitudes/mes' },
     { label: 'Concesiones de asilo del mes', value: granted, unit: 'concesiones/mes' },
-    { label: 'Capacidad de tramitación', value: adminPct, unit: '%' },
+    { label: INTERIOR_CONCEPTS.asylumAdminCapacity.label, value: adminPct, unit: '%' },
   ];
 
   const references: NewsReference[] = [
@@ -78,7 +65,7 @@ function buildAsylumObservation(state: GameState, priority: number): InitiativeO
     situationId: 'interior/tramitacion',
     kind: 'recomendación',
     objective: { kind: 'interior', topicId: 'tramitacion' },
-    title: 'Solicitudes de asilo pendientes',
+    title: INTERIOR_CONCEPTS.asylumPending.label,
     summary,
     priority,
     persistence: 2,
@@ -94,13 +81,20 @@ function buildCoverageObservation(state: GameState, priority: number): Initiativ
   const target = officerTarget(state);
   const gap = Math.max(0, target - sec.officers);
   const coverage = Math.round(sec.coverage);
-  const gapText = gap > 500
-    ? ` Faltan unos ${fmt(gap)} agentes para alcanzar el objetivo legal de ${fmt(target)}, que se cubre de forma progresiva con la formación y las bajas mensuales.`
-    : '';
+
+  let opening: string;
+  if (gap > 2_000) {
+    opening = `El despliegue policial se está quedando corto para cubrir las necesidades del país y todavía faltan unos ${fmt(gap)} agentes para llegar a la plantilla fijada por ley.`;
+  } else if (coverage < 55) {
+    opening = 'La presencia policial en la calle ha caído a un nivel preocupante y limita nuestra capacidad de prevención.';
+  } else {
+    opening = 'La cobertura policial está perdiendo margen frente a las necesidades del país.';
+  }
+
   const summary =
-    `La cobertura policial disponible se sitúa en ${coverage}/100 con ${fmt(sec.officers)} agentes en servicio.${gapText}`
-    + ' Le recomiendo revisar la financiación de Seguridad pública para sostener el patrullaje y el equipamiento operativo.'
-    + ' Si busca ampliar la plantilla a medio plazo o reforzar instalaciones, puede ajustar el Objetivo de plantilla policial en Legislación o revisar las comisarías en Construcción.';
+    opening
+    + ' Conviene reforzar la financiación de Seguridad pública para sostener el patrullaje y los medios operativos.'
+    + ' Si buscas ampliar el cuerpo a medio plazo o abrir nuevas comisarías, habrá que revisar el Objetivo de plantilla policial o valorar proyectos en Construcción.';
 
   return {
     situationId: 'interior/cobertura',
@@ -111,8 +105,8 @@ function buildCoverageObservation(state: GameState, priority: number): Initiativ
     priority,
     persistence: 2,
     facts: [
-      { label: 'Cobertura policial', value: coverage, unit: '/100' },
-      { label: 'Agentes en servicio', value: sec.officers, unit: 'agentes' },
+      { label: INTERIOR_CONCEPTS.policeCoverage.label, value: coverage, unit: '/100' },
+      { label: INTERIOR_CONCEPTS.policeOfficers.label, value: sec.officers, unit: 'agentes' },
       { label: 'Objetivo de plantilla', value: target, unit: 'agentes' },
     ],
     references: [
@@ -131,13 +125,15 @@ function buildSupervisionObservation(state: GameState, priority: number): Initia
   const sec = cut.security;
   const trust = Math.round(sec.trust);
   const safety = Math.round(sec.safety);
-  const pressureNote = sec.pressure > 0.17
-    ? ' La presión derivada de controles, vigilancia o restricciones operativas está erosionando la cooperación ciudadana.'
-    : '';
+
+  const opening = sec.pressure > 0.17
+    ? 'La intensidad de los controles y la vigilancia está desgastando la confianza ciudadana en la policía y reduciendo la colaboración en la calle.'
+    : 'La confianza ciudadana en la policía se ha resentido y, sin cooperación vecinal, resulta más difícil prevenir e investigar los delitos.';
+
   const summary =
-    `La confianza ciudadana en la policía se sitúa en ${trust}/100 (seguridad percibida en ${safety}/100).${pressureNote}`
-    + ' Le recomiendo reforzar la financiación de Asuntos internos para fortalecer la supervisión y recuperar confianza de forma progresiva en los próximos meses.'
-    + ' También conviene revisar en Legislación el alcance de Controles de identidad y Seguridad ciudadana si desea reducir la fricción con la población.';
+    opening
+    + ' Te recomiendo reforzar la financiación de Asuntos internos para mejorar la supervisión y recuperar crédito de forma progresiva.'
+    + ' También podemos revisar Controles de identidad o la Ley de seguridad ciudadana si quieres aliviar la tensión con la población.';
 
   return {
     situationId: 'interior/supervision',
@@ -148,8 +144,8 @@ function buildSupervisionObservation(state: GameState, priority: number): Initia
     priority,
     persistence: 2,
     facts: [
-      { label: 'Confianza policial', value: trust, unit: '/100' },
-      { label: 'Seguridad percibida', value: safety, unit: '/100' },
+      { label: INTERIOR_CONCEPTS.policeTrust.label, value: trust, unit: '/100' },
+      { label: INTERIOR_CONCEPTS.perceivedSafety.label, value: safety, unit: '/100' },
     ],
     references: [
       { kind: 'ministry-budget', id: 'interior/asuntos-internos' },
@@ -169,9 +165,14 @@ function buildInvestigationObservation(state: GameState, priority: number): Init
   const recorded = Math.round(recordedRate(sec));
   const openingEstimated = Math.round(estimatedRate(state.interior!.opening.security));
   const clearancePct = Math.round(solvedShare(sec));
+
+  const opening = clearancePct < 38
+    ? `La delincuencia estimada ha repuntado respecto al inicio de la legislatura (de ${fmt(openingEstimated)} a ${fmt(estimated)} delitos por 100.000 habitantes al año) y a la policía le cuesta resolver los casos denunciados.`
+    : `La delincuencia estimada ha repuntado respecto al inicio de la legislatura (de ${fmt(openingEstimated)} a ${fmt(estimated)} delitos por 100.000 habitantes al año) y conviene reforzar nuestra capacidad de investigación.`;
+
   const summary =
-    `La tasa estimada de delitos ha subido hasta ${fmt(estimated)} por 100.000 habitantes al año (frente a ${fmt(openingEstimated)} al inicio de la campaña), con ${fmt(recorded)} delitos registrados por 100.000 habitantes y un esclarecimiento del ${clearancePct} %.`
-    + ' Le recomiendo revisar la financiación de Investigación criminal para reforzar la resolución de delitos y mejorar el efecto disuasorio en los próximos meses, complementándola si procede con Ciberseguridad y Policía financiera y económica.';
+    opening
+    + ' Te propongo ampliar la financiación de Investigación criminal para mejorar la resolución de delitos y reforzar la disuasión, apoyándola si lo ves oportuno con Ciberseguridad y Policía financiera y económica.';
 
   return {
     situationId: 'interior/investigacion',
@@ -182,9 +183,9 @@ function buildInvestigationObservation(state: GameState, priority: number): Init
     priority,
     persistence: 2,
     facts: [
-      { label: 'Tasa estimada de delitos', value: estimated, unit: 'por 100.000 hab.' },
-      { label: 'Delitos registrados', value: recorded, unit: 'por 100.000 hab.' },
-      { label: 'Esclarecimiento de delitos', value: clearancePct, unit: '%' },
+      { label: INTERIOR_CONCEPTS.estimatedCrimeRate.label, value: estimated, unit: 'por 100.000 hab.' },
+      { label: INTERIOR_CONCEPTS.recordedCrimeRate.label, value: recorded, unit: 'por 100.000 hab.' },
+      { label: INTERIOR_CONCEPTS.crimeClearance.label, value: clearancePct, unit: '%' },
     ],
     references: [
       { kind: 'ministry-budget', id: 'interior/investigacion' },
@@ -203,13 +204,19 @@ function buildEmergencyObservation(state: GameState, priority: number): Initiati
   const incident = interior.incident && interior.incident.endsOn > state.currentDate ? interior.incident : undefined;
   const regionName = incident ? state.territorialEconomy?.regions[incident.regionId]?.name : undefined;
   const incidentKind = incident?.kind === 'incendio' ? 'incendio' : incident?.kind === 'temporal' ? 'temporal severo' : 'siniestro grave';
-  const incidentLine = incident && regionName
-    ? ` Sigue activo un episodio grave (${incidentKind}) en ${regionName} con seguimiento previsto hasta el ${formatCalendarDateShort(incident.endsOn)}.`
+
+  const opening = incident && regionName
+    ? `El ${incidentKind} en ${regionName} mantiene bajo tensión a los equipos de emergencia y se prevé que la situación siga abierta hasta el ${formatSpanishDateLong(incident.endsOn)}.`
+    : 'La red de emergencias dispone de poco margen para responder con rapidez si se produce un incendio o un temporal grave.';
+
+  const emergencyOption = incident
+    ? ' Al haber un episodio grave en curso, también puedes estudiar en Legislación si conviene declarar el estado de emergencia.'
     : '';
+
   const summary =
-    `La capacidad de respuesta ante emergencias se sitúa en ${emergency}/100.${incidentLine}`
-    + ' Le recomiendo revisar la financiación de Servicios de emergencias 112 —junto con Bomberos y Protección Civil— para sostener la atención ante incidentes graves.'
-    + ' También puede valorar nuevas estaciones de bomberos o centrales de emergencias en Construcción y, si existe un episodio activo, consultar la potestad extraordinaria en Legislación.';
+    opening
+    + ' Conviene revisar la financiación de Servicios de emergencias 112 —junto con Bomberos y Protección Civil— y valorar nuevas estaciones o centrales en Construcción.'
+    + emergencyOption;
 
   const references: NewsReference[] = [
     { kind: 'ministry-budget', id: 'interior/112' },
@@ -236,7 +243,7 @@ function buildEmergencyObservation(state: GameState, priority: number): Initiati
 }
 
 /**
- * Builds rich, grounded ministerial initiatives for Interior while preserving the exact same
+ * Builds natural, grounded ministerial initiatives for Interior while preserving the exact same
  * triggers, situationIds, objectives, priorities, and persistence rules as interiorTopics().
  */
 export function interiorInitiatives(state: GameState): InitiativeObservation[] {

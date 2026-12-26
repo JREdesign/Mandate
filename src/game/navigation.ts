@@ -152,16 +152,21 @@ export function newsReferenceDestination(
 
 export type ReferenceActionKind = 'actionable' | 'informative';
 
+const ACTIONABLE_MINISTRY_TABS = new Set<string>(['presupuestos', 'legislacion', 'construccion']);
+
 /** Distinguishes references that lead directly to an executive/legislative/budget tool from informative views. */
 export function referenceActionKind(reference: NewsReference): ReferenceActionKind {
   switch (reference.kind) {
     case 'ministry-budget':
-    case 'ministry-tab':
     case 'law':
     case 'territorial-service':
     case 'project':
     case 'constitutional-reform':
       return 'actionable';
+    case 'ministry-tab': {
+      const [, tab] = reference.id.split('/');
+      return tab && ACTIONABLE_MINISTRY_TABS.has(tab) ? 'actionable' : 'informative';
+    }
     default:
       return 'informative';
   }
@@ -225,11 +230,22 @@ export function referenceUnavailableReason(state: GameState, reference: NewsRefe
   if (!newsReferenceLabel(state, reference)) {
     return 'Este destino no está disponible para el país o el estado actual de la campaña.';
   }
-  if (reference.kind === 'ministry-budget' && state.politics.playerRole !== 'gobierno') {
-    return 'Solo puedes consultar esta partida: mientras no estés en el Gobierno no es posible modificar el presupuesto ministerial.';
-  }
-  if (reference.kind === 'territorial-service' && state.politics.playerRole !== 'gobierno') {
-    return 'Puedes consultar la situación territorial, pero solo el Gobierno puede aprobar refuerzos.';
+  if (state.politics.playerRole !== 'gobierno') {
+    if (reference.kind === 'ministry-budget') {
+      return 'Puedes consultar esta partida, pero solo el Gobierno en ejercicio puede modificar el presupuesto ministerial.';
+    }
+    if (reference.kind === 'ministry-tab') {
+      const [, tab] = reference.id.split('/');
+      if (tab === 'presupuestos') {
+        return 'Puedes consultar las cuentas del ministerio, pero solo el Gobierno en ejercicio puede ajustar su financiación.';
+      }
+      if (tab === 'construccion') {
+        return 'Puedes consultar las instalaciones y obras, pero solo el Gobierno en ejercicio puede aprobar nuevos proyectos.';
+      }
+    }
+    if (reference.kind === 'territorial-service') {
+      return 'Puedes consultar la situación territorial, pero solo el Gobierno en ejercicio puede aprobar refuerzos.';
+    }
   }
   return undefined;
 }

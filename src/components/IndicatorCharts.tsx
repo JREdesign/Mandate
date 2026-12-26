@@ -10,7 +10,7 @@ import type { GameState } from '../game/types';
 import './exchange.css';
 
 const palette=['#6ed3be','#f5bd67','#9abfff','#db9bf4','#f89387','#b4d785'];
-export const quantity=(value:number,digits=1)=>value.toLocaleString('es-ES',{maximumFractionDigits:digits});
+export const quantity=(value:number,digits=1)=>value.toLocaleString('es-ES',{maximumFractionDigits:digits,useGrouping:'always' as unknown as boolean});
 export const usd=(v:number)=>quantity(v*1000,1)+' M USD';
 export const percent=(v:number)=>quantity(v*100)+' %';
 export const monthLabel=(date:string)=>new Date(addMonths(date,-1)+'T12:00:00Z').toLocaleDateString('es-ES',{month:'short',year:'numeric',timeZone:'UTC'});

@@ -37,6 +37,6 @@ export function InteriorCapacityNotes({ state, lawId, proposed }: { state: GameS
     <ConstructionMetric label="Inversión pendiente estimada" explanation="Coste estimado de las unidades restantes hasta el objetivo propuesto, incluidas las pendientes de pago.">{money(Math.max(0, raw - i.cameras) * plan.cameraPrice)}</ConstructionMetric>
     <ConstructionMetric label="Mantenimiento anual" explanation="Coste anual de conservación de las cámaras instaladas a precios actuales.">{money(plan.requirements[CAMERA_UPKEEP] * 12)}</ConstructionMetric>
     <ConstructionMetric label="Ritmo de instalación" explanation="Máximo mensual de nuevas cámaras según presupuesto, equipamiento, tecnología y gestión.">{quantity(plan.installCapacity)} / mes</ConstructionMetric>
-    <ConstructionMetric label="Operatividad técnica" explanation="Porcentaje de aprovechamiento real frente a la referencia inicial: depende del mantenimiento pagado, Ciberseguridad y las garantías constitucionales de privacidad.">{quantity(Math.round(i.cameraReady * 1000) / 10)} %</ConstructionMetric>
+    <ConstructionMetric label="Operatividad técnica" explanation="Aprovechamiento real de las cámaras respecto a su funcionamiento habitual: depende del mantenimiento pagado, Ciberseguridad y las garantías constitucionales de privacidad.">{quantity(Math.round(i.cameraReady * 1000) / 10)} %</ConstructionMetric>
   </dl>;
 }

@@ -1,8 +1,14 @@
 import { useState } from 'react';
 import { Gauge, Wallet } from 'lucide-react';
-import { ASYLUM_ADMIN_WEIGHTS_NOTE } from '../game/concepts';
+import {
+  ASYLUM_ADMIN_WEIGHTS_NOTE,
+  INTERIOR_CONCEPTS,
+  INTERIOR_FACTOR_BREAKDOWNS,
+  formatSpanishInteger,
+  type FactorBreakdown,
+} from '../game/concepts';
 import { budgetChangeAvailable, interiorLevel, type InteriorBudgetPlan } from '../game/interior/budget';
-import { asylumAdminCapacity } from '../game/interior/initiatives';
+import { asylumAdminCapacity } from '../game/interior/migration';
 import { interiorCut } from '../game/interior/model';
 import { INTERIOR_SCOPE, quoteInteriorBudget, setInteriorBudget } from '../game/interior/portfolio';
 import type { InteriorArea } from '../game/interior/profile';
@@ -12,13 +18,15 @@ import { BudgetAllocationAmount, BudgetAllocationControl, BudgetAllocationRow } 
 import { ConstructionMetric } from './ConstructionAssessment';
 import { money } from './ConstructionEstimate';
 import { Explain } from './Explain';
+import { FactorBreakdownCard } from './FactorBreakdownCard';
 import { LawConsequences } from './LawConsequences';
 import type { FinanceUpdate } from './PublicFinance';
 import { TreasuryDialog } from './TreasuryDialog';
 
-const intFmt = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
-
-function areaLiveContext(state: GameState, area: InteriorArea): { metrics: { label: string; value: string; help: string }[]; note?: string } | undefined {
+function areaLiveContext(
+  state: GameState,
+  area: InteriorArea,
+): { metrics: { label: string; value: string; help: string }[]; breakdown?: FactorBreakdown; note?: string } | undefined {
   const interior = state.interior;
   const cut = interiorCut(state);
   if (!interior || !cut) return undefined;
@@ -29,52 +37,60 @@ function areaLiveContext(state: GameState, area: InteriorArea): { metrics: { lab
   if (area === 'migratoria') {
     return {
       metrics: [
-        { label: 'Solicitudes de asilo pendientes', value: intFmt.format(mig.asylumPending), help: 'Volumen acumulado pendiente de resolución al final del último mes.' },
-        { label: 'Nuevas solicitudes (mes)', value: intFmt.format(mig.asylumApplications), help: 'Solicitudes de asilo registradas durante el último mes completo.' },
-        { label: 'Capacidad de tramitación', value: `${adminPct} %`, help: ASYLUM_ADMIN_WEIGHTS_NOTE },
+        { label: INTERIOR_CONCEPTS.asylumPending.label, value: formatSpanishInteger(mig.asylumPending), help: INTERIOR_CONCEPTS.asylumPending.definition },
+        { label: INTERIOR_CONCEPTS.asylumApplications.label, value: formatSpanishInteger(mig.asylumApplications), help: INTERIOR_CONCEPTS.asylumApplications.definition },
+        { label: INTERIOR_CONCEPTS.asylumAdminCapacity.label, value: `${adminPct} %`, help: `${INTERIOR_CONCEPTS.asylumAdminCapacity.definition} ${ASYLUM_ADMIN_WEIGHTS_NOTE}` },
       ],
-      note: ASYLUM_ADMIN_WEIGHTS_NOTE + ' Los criterios legales de admisión, concesión o regularización se ajustan aparte en Legislación.',
+      breakdown: INTERIOR_FACTOR_BREAKDOWNS.tramitacion,
+      note: 'Las normas sobre entrada, concesión de asilo o regularización se ajustan aparte en Legislación.',
     };
   }
   if (area === 'fronteras') {
     return {
       metrics: [
-        { label: 'Entradas irregulares (mes)', value: intFmt.format(mig.irregularEntries), help: 'Entradas irregulares estimadas en el último mes completo.' },
-        { label: 'Capacidad de tramitación', value: `${adminPct} %`, help: ASYLUM_ADMIN_WEIGHTS_NOTE },
+        { label: 'Entradas irregulares (mes)', value: formatSpanishInteger(mig.irregularEntries), help: 'Entradas irregulares estimadas en el último mes completo.' },
+        { label: INTERIOR_CONCEPTS.asylumAdminCapacity.label, value: `${adminPct} %`, help: `${INTERIOR_CONCEPTS.asylumAdminCapacity.definition} ${ASYLUM_ADMIN_WEIGHTS_NOTE}` },
       ],
-      note: 'Vigilancia de fronteras y guardacostas influye en el control de entradas irregulares y aporta el 21 % del peso en el cálculo de capacidad administrativa de tramitación.',
+      breakdown: INTERIOR_FACTOR_BREAKDOWNS.tramitacion,
     };
   }
   if (area === 'publica' || area === 'local') {
     return {
       metrics: [
-        { label: 'Cobertura policial', value: `${Math.round(sec.coverage)} / 100`, help: 'Presencia policial disponible en relación con las necesidades del país.' },
-        { label: 'Agentes en servicio', value: intFmt.format(sec.officers), help: 'Plantilla policial activa actual.' },
+        { label: INTERIOR_CONCEPTS.policeCoverage.label, value: `${Math.round(sec.coverage)} / 100`, help: INTERIOR_CONCEPTS.policeCoverage.definition },
+        { label: INTERIOR_CONCEPTS.policeOfficers.label, value: formatSpanishInteger(sec.officers), help: INTERIOR_CONCEPTS.policeOfficers.definition },
       ],
+      breakdown: INTERIOR_FACTOR_BREAKDOWNS.cobertura,
     };
   }
   if (area === 'investigacion' || area === 'ciberseguridad' || area === 'financiera') {
     return {
       metrics: [
-        { label: 'Esclarecimiento de delitos', value: `${Math.round(solvedShare(sec))} %`, help: 'Proporción de delitos registrados esclarecidos en el último mes.' },
-        { label: 'Tasa estimada de delitos', value: `${intFmt.format(Math.round(estimatedRate(sec)))} / 100.000`, help: 'Estimación anualizada de delitos totales (incluidos no denunciados).' },
+        { label: INTERIOR_CONCEPTS.crimeClearance.label, value: `${Math.round(solvedShare(sec))} %`, help: INTERIOR_CONCEPTS.crimeClearance.definition },
+        { label: INTERIOR_CONCEPTS.estimatedCrimeRate.label, value: `${formatSpanishInteger(estimatedRate(sec))} / 100.000`, help: INTERIOR_CONCEPTS.estimatedCrimeRate.definition },
       ],
+      breakdown: INTERIOR_FACTOR_BREAKDOWNS.investigacion,
     };
   }
   if (area === 'asuntos-internos') {
     return {
       metrics: [
-        { label: 'Confianza policial', value: `${Math.round(sec.trust)} / 100`, help: 'Confianza y cooperación ciudadana con la policía.' },
-        { label: 'Seguridad percibida', value: `${Math.round(sec.safety)} / 100`, help: 'Sensación ciudadana de seguridad.' },
+        { label: INTERIOR_CONCEPTS.policeTrust.label, value: `${Math.round(sec.trust)} / 100`, help: INTERIOR_CONCEPTS.policeTrust.definition },
+        { label: INTERIOR_CONCEPTS.perceivedSafety.label, value: `${Math.round(sec.safety)} / 100`, help: INTERIOR_CONCEPTS.perceivedSafety.definition },
       ],
+      breakdown: INTERIOR_FACTOR_BREAKDOWNS.supervision,
     };
   }
   if (area === 'bomberos' || area === 'proteccion' || area === '112') {
     return {
       metrics: [
-        { label: 'Respuesta ante emergencias', value: `${Math.round(sec.emergency)} / 100`, help: 'Capacidad agregada de respuesta frente a incendios, catástrofes e incidentes graves.' },
-        ...(area === 'proteccion' ? [{ label: 'Capacidad de tramitación', value: `${adminPct} %`, help: ASYLUM_ADMIN_WEIGHTS_NOTE }] : []),
+        { label: INTERIOR_CONCEPTS.emergencyResponse.label, value: `${Math.round(sec.emergency)} / 100`, help: INTERIOR_CONCEPTS.emergencyResponse.definition },
+        ...(area === 'proteccion'
+          ? [{ label: INTERIOR_CONCEPTS.asylumAdminCapacity.label, value: `${adminPct} %`, help: `${INTERIOR_CONCEPTS.asylumAdminCapacity.definition} ${ASYLUM_ADMIN_WEIGHTS_NOTE}` }]
+          : []),
       ],
+      breakdown: area === 'proteccion' ? INTERIOR_FACTOR_BREAKDOWNS.emergencias : INTERIOR_FACTOR_BREAKDOWNS.emergencias,
+      note: area === 'proteccion' ? 'Protección Civil también aporta un 14 % del peso en el cálculo de la capacidad de tramitación migratoria.' : undefined,
     };
   }
   return undefined;
@@ -110,6 +126,7 @@ function InteriorBudgetDecision({ state, area, update, close }: {
           <ConstructionMetric key={item.label} label={item.label} explanation={item.help}>{item.value}</ConstructionMetric>
         ))}
       </dl>
+      {context.breakdown && <FactorBreakdownCard breakdown={context.breakdown} variant="budget" showWhereToAct={false} />}
       {context.note && <p className="transport-caption">{context.note}</p>}
     </div>}
     <BudgetAllocationControl current={current} level={level} annual={money(after.planned * 12)} onChange={setLevel} />
@@ -141,8 +158,13 @@ export function InteriorBudget({ state, plan, update, initialArea, focusedArea }
 
   return <div className="interior-budget">
     <p className="transport-caption interior-budget-guide">
-      Cada servicio se ajusta en una escala de 0 a 50 (25 es el nivel ordinario de referencia). Los cambios aumentan o reducen la capacidad real de forma gradual tras cada pago mensual en Hacienda.
-      {adminPct !== undefined && <> Capacidad actual de tramitación de asilo y extranjería: <strong>{adminPct} %</strong> (pesos del cálculo: 65 % Policía migratoria, 21 % Vigilancia de fronteras y guardacostas, 14 % Protección Civil — pesos de capacidad, no cuotas presupuestarias).</>}
+      Cada servicio se ajusta en una escala de 0 a 50 (25 representa el nivel habitual de partida). Los cambios se notan de forma gradual tras cada pago mensual en Hacienda.
+      {adminPct !== undefined && <> {INTERIOR_CONCEPTS.asylumAdminCapacity.label}:{' '}
+        <Explain title={INTERIOR_CONCEPTS.asylumAdminCapacity.label} content={<span className="tooltip-copy">{INTERIOR_CONCEPTS.asylumAdminCapacity.definition} {ASYLUM_ADMIN_WEIGHTS_NOTE}</span>}>
+          <strong>{adminPct} %</strong>
+        </Explain>
+        {' '}— abre <strong>Ajustar</strong> en cualquier servicio para consultar cómo se calcula su capacidad.
+      </>}
     </p>
     {ranges.map(([from, to, label]) => <section key={label} className="transport-section">
       <div className="treasury-section-head"><h3>{label}</h3></div>
@@ -150,7 +172,7 @@ export function InteriorBudget({ state, plan, update, initialArea, focusedArea }
         <div><strong>{line.name}</strong><small>{INTERIOR_SCOPE[line.id]}</small></div>
         <BudgetAllocationAmount level={line.level} annual={money(line.planned * 12)} explanation={<>Plan anual a precios actuales. Financiación realmente utilizable estimada: {money(line.executable * 12)}.
           {latest && ' Pago efectivo del último mes: ' + money(latest.paidLines?.['interior/' + line.item] ?? 0) + '.'}
-          {staff?.[line.id] !== undefined && ' Agentes asignados a esta unidad: ' + staff[line.id]?.toLocaleString('es-ES') + '.'}
+          {staff?.[line.id] !== undefined && ' Agentes asignados a esta unidad: ' + formatSpanishInteger(staff[line.id]!) + '.'}
           {line.id === 'presidencia' && protection && ' Protección presidencial actual: ' + Math.round(protection.value) + '/100 según agentes y medios.'}
           {line.id === 'migratoria' && ' ' + ASYLUM_ADMIN_WEIGHTS_NOTE}
         </>} />

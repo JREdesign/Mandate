@@ -5,7 +5,7 @@ import { ASYLUM_ADMIN_WEIGHTS_NOTE, INTERIOR_CONCEPTS, formatDataPeriod } from '
 import { latestEconomy, unemploymentRate } from '../game/economy/accounts';
 import { count as sumCounts } from '../game/economy/labor';
 import { corruptionFactors, corruptionIndex } from '../game/integrity';
-import { asylumAdminCapacity } from '../game/interior/initiatives';
+import { asylumAdminCapacity } from '../game/interior/migration';
 import { interiorCut } from '../game/interior/model';
 import { crimeCategories, CRIME_CATEGORIES } from '../game/interior/profile';
 import { estimatedRate, interiorRegions, recordedRate, solvedShare } from '../game/interior/security';

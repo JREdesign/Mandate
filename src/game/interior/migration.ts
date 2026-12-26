@@ -2,8 +2,34 @@ import { constitutionalLawConflict } from '../constitution/ordinaryLaw';
 import { clamp, currentValue } from '../policies';
 import type { PopulationFlows } from '../economy/types';
 import type { GameState } from '../types';
-import { interiorProfile } from './profile';
+import { interiorProfile, type InteriorArea } from './profile';
 import type { InteriorState, MigrationCut } from './types';
+
+/**
+ * Single source of truth for administrative capacity weights used in migration & asylum processing.
+ * Values are internal calculation weights (not budget percentages or guaranteed resolution counts).
+ */
+export const ASYLUM_ADMIN_WEIGHTS = [
+  { area: 'migratoria' as const, weight: 0.65, share: 65 },
+  { area: 'fronteras' as const, weight: 0.21, share: 21 },
+  { area: 'proteccion' as const, weight: 0.14, share: 14 },
+] as const satisfies readonly { area: InteriorArea; weight: number; share: number }[];
+
+/**
+ * Computes effective administrative capacity ratio for asylum, regularization, and naturalization.
+ * Reference level 1.0 (100 %) corresponds to ordinary full funding and delivery across the three areas;
+ * clamped to [0, 1.5] (0 %–150 %).
+ */
+export function asylumAdminCapacity(interior: Pick<InteriorState, 'delivered'>): number {
+  const [migratoria, fronteras, proteccion] = ASYLUM_ADMIN_WEIGHTS;
+  return clamp(
+    migratoria.weight * (interior.delivered.migratoria ?? 1)
+    + fronteras.weight * (interior.delivered.fronteras ?? 1)
+    + proteccion.weight * (interior.delivered.proteccion ?? 1),
+    0,
+    1.5,
+  );
+}
 
 const migrationLaws = ['extranjeria', 'asilo', 'regularizacion', 'nacionalidad'] as const;
 export const interiorRegulations = [...migrationLaws, 'controles-identidad', 'seguridad-ciudadana', 'vigilancia', 'armas-civiles',

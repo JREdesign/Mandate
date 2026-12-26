@@ -13,6 +13,30 @@ import type { CrimeCounts, InteriorCut, InteriorState, SecurityMetrics, Substanc
 type SecurityState = Pick<GameState, 'interior' | 'justice' | 'territorialEconomy' | 'playerNationId' | 'nations' | 'regionControllers'
   | 'construction' | 'constitution' | 'finance' | 'currentDate'>;
 const openingRegions = new WeakMap<InteriorCut, Record<string, SecurityMetrics>>();
+const spanishInt = new Intl.NumberFormat('es-ES', {
+  maximumFractionDigits: 0,
+  useGrouping: 'always' as unknown as boolean,
+});
+
+/** Single source of truth for crime investigation clearance weights in observeSecurity. */
+export const CRIME_CLEARANCE_WEIGHTS = [
+  { area: 'investigacion' as const, weight: 0.54, share: 54 },
+  { area: 'financiera' as const, weight: 0.30, share: 30 },
+  { area: 'ciberseguridad' as const, weight: 0.16, share: 16 },
+] as const satisfies readonly { area: InteriorArea; weight: number; share: number }[];
+
+/** Single source of truth for emergency service weights in observeSecurity. */
+export const EMERGENCY_SERVICE_WEIGHTS = [
+  { area: 'bomberos' as const, weight: 0.55, share: 55 },
+  { area: 'proteccion' as const, weight: 0.25, share: 25 },
+  { area: '112' as const, weight: 0.20, share: 20 },
+] as const satisfies readonly { area: InteriorArea; weight: number; share: number }[];
+
+/** Single source of truth for emergency infrastructure weights in observeSecurity. */
+export const EMERGENCY_FACILITY_WEIGHTS = [
+  { key: 'parques' as const, label: 'Estaciones de bomberos', weight: 0.53, share: 53 },
+  { key: 'centrales' as const, label: 'Centrales de emergencias', weight: 0.47, share: 47 },
+] as const;
 
 export function interiorRegions(state: SecurityState) {
   const interior = state.interior;
@@ -53,7 +77,7 @@ export function interiorObservation(state: GameState, closedOn?: string): Situat
   const favorable = clamp((1 - incidence) * 3.2 + (trust - opening.trust) / 75 + (safety - opening.safety) / 82, 0, .8) * (1 - adverse);
   return { severity: adverse, adverse, favorable, adverseLabel: 'Deterioro sostenido de la seguridad y la confianza',
     favorableLabel: 'Mejora sostenida de la seguridad ciudadana',
-    detail: 'Media de los últimos tres meses: ' + Math.round(records).toLocaleString('es-ES') + ' delitos registrados por 100.000 hab. al año, '
+    detail: 'Media de los últimos tres meses: ' + spanishInt.format(Math.round(records)) + ' delitos registrados por 100.000 hab. al año, '
       + Math.round(safety) + '/100 de seguridad percibida y ' + Math.round(trust) + '/100 de confianza policial.' };
 }
 
@@ -180,15 +204,18 @@ export function observeSecurity(state: SecurityState, prior: InteriorState, open
     const patrol = Math.min(influence(staffRatio) * 1.12, (.6 * policeEquipment + .4 * serviceStrength('local')) * (1 + .25 * (facility - 1)));
     const cameraUse = influence(cameras / Math.max(1, f.population * profile.cameras / initial.national.population)
       * prior.cameraReady * Math.min(1, .6 + .4 * serviceStrength('ciberseguridad')));
-    const clearance = influence(staffRatio) * (.54 * serviceStrength('investigacion') + .30 * serviceStrength('financiera') + .16 * serviceStrength('ciberseguridad'));
+    const [wInv, wFin, wCyb] = CRIME_CLEARANCE_WEIGHTS;
+    const clearance = influence(staffRatio) * (wInv.weight * serviceStrength('investigacion') + wFin.weight * serviceStrength('financiera') + wCyb.weight * serviceStrength('ciberseguridad'));
     const institutional = serviceStrength('institucional');
     const guarantees = state.constitution.provisions['garantias-judiciales'];
     const pressure = clamp(.31 * (law('controles-identidad') - 1) + .13 * (law('seguridad-ciudadana') - 1)
       + .13 * law('vigilancia') + .08 * Math.max(0, cameraUse - 1) + .09 * Math.max(0, law('manifestaciones') - 1)
       + .06 * law('acceso-internet') + (guarantees === 'plenas' ? 0 : .10 * institutional)
       - .22 * (supervision - 1), 0, .95);
-    const response = clamp(73 * Math.min(influence(publicAdministration) * (.55 * localService('bomberos') + .25 * service('proteccion') + .2 * localService('112')),
-      .53 * influence(buildings('parques')) + .47 * influence(buildings('centrales'))) + (hazard ? 6 : 0), 0, 100);
+    const [wFire, wProt, w112] = EMERGENCY_SERVICE_WEIGHTS;
+    const [wParks, wCenters] = EMERGENCY_FACILITY_WEIGHTS;
+    const response = clamp(73 * Math.min(influence(publicAdministration) * (wFire.weight * localService('bomberos') + wProt.weight * service('proteccion') + w112.weight * localService('112')),
+      wParks.weight * influence(buildings('parques')) + wCenters.weight * influence(buildings('centrales'))) + (hazard ? 6 : 0), 0, 100);
     const emergency = opening ? response : ease(before?.emergency ?? response, response, .23);
     const burden = clamp((unemploymentRate(f) - unemploymentRate(start)) / 55
       + (start.development - f.development) / 170, -.23, .42);

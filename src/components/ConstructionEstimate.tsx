@@ -4,7 +4,8 @@ import { projectRegionShares, type projectInputs } from '../game/constructionWor
 import type { GameState } from '../game/types';
 
 export const constructionButton = 'map-control border border-mandate-border px-2 py-1 text-xs disabled:opacity-50';
-export const quantity = (value: number, maximumFractionDigits = 1) => value.toLocaleString('es-ES', { maximumFractionDigits });
+export const quantity = (value: number, maximumFractionDigits = 1) =>
+  value.toLocaleString('es-ES', { maximumFractionDigits, useGrouping: 'always' as unknown as boolean });
 const smallCost = new Intl.NumberFormat('es-ES', { maximumSignificantDigits: 4 });
 export function money(billions: number) {
   const millions = billions * 1000;

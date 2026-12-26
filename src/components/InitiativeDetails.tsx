@@ -36,6 +36,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
+import { INTERIOR_FACTOR_BREAKDOWNS, type FactorBreakdown } from '../game/concepts';
 import {
   buildInitiativeTimeline,
   classifyInitiativeFacts,
@@ -63,6 +64,7 @@ import type { TransportGeography } from '../game/transportGeography';
 import type { GameState, NewsReference } from '../game/types';
 import { PersonalityPortraitButton } from './ContactPortrait';
 import { EntityLinkedText } from './EntityLinkedText';
+import { FactorBreakdownCard } from './FactorBreakdownCard';
 
 export interface InitiativeActions {
   onInitiativeAction(entry: Initiative): void;
@@ -321,6 +323,10 @@ export function InitiativeDetails({
 
   const institution = resolveInstitutionMeta(state, activeActor, entry.objective, latest.kind);
   const classified = recommendation ? classifyInitiativeFacts(latest.facts, entry.objective) : undefined;
+  const interiorBreakdown: FactorBreakdown | undefined =
+    recommendation && entry.objective.kind === 'interior' && Object.hasOwn(INTERIOR_FACTOR_BREAKDOWNS, entry.objective.topicId)
+      ? INTERIOR_FACTOR_BREAKDOWNS[entry.objective.topicId as keyof typeof INTERIOR_FACTOR_BREAKDOWNS]
+      : undefined;
   const estimate = recommendation ? resolvePreliminaryEstimate(state, latest, geography) : undefined;
   const resolution = resolveInitiativeResolution(entry);
   const timeline = full ? buildInitiativeTimeline(entry) : undefined;
@@ -546,6 +552,15 @@ export function InitiativeDetails({
                 </div>
               ))}
             </dl>
+          )}
+
+          {interiorBreakdown && (
+            <FactorBreakdownCard
+              breakdown={interiorBreakdown}
+              variant="diagnosis"
+              showWhereToAct
+              onReference={onReference}
+            />
           )}
         </section>
       )}

@@ -1,5 +1,6 @@
 import { addMonths } from '../calendar';
 import { advanceCapacity } from '../capacityGoals';
+import { formatSpanishInteger } from '../concepts';
 import { latestEconomy } from '../economy/accounts';
 import { addNews, nationalNews } from '../news';
 import { clamp, sum } from '../policies';
@@ -10,7 +11,7 @@ import { deployRoster } from '../territory/roster';
 import type { TransportGeography } from '../transportGeography';
 import type { CivicIssue, GameState, NewsReference } from '../types';
 import { CAMERA_ACQUISITION, CAMERA_UPKEEP, INTERIOR_OPERATION, INTERIOR_UPKEEP, POLICE_PAY, officerTarget, trainingCapacity, type InteriorBudgetPlan } from './budget';
-import { interiorRegulations, nextRegulation, openingMigration, settleMigration } from './migration';
+import { asylumAdminCapacity, interiorRegulations, nextRegulation, openingMigration, settleMigration } from './migration';
 import { combineSecurity, effectiveService, estimatedRate, interiorRegions, observeSecurity, recordedRate, referencePoliceDeployment, substanceOutcomes } from './security';
 import { interiorProfile } from './profile';
 import type { InteriorCut, InteriorState, MigrationCut } from './types';
@@ -107,7 +108,7 @@ export function closeInterior(state: GameState, plan: InteriorBudgetPlan, paidLi
     officers: trained.active, training: trained.pending,
     staffing: { entry: trained.entries, exit: trained.exits, capacity: intake }, delivered, regulations: regulation };
   const migration = settleMigration(state, (prior.monthly.at(-1) ?? prior.opening).migration, figures.flows, figures.population,
-    regulation, clamp(.65 * delivered.migratoria + .21 * delivered.fronteras + .14 * delivered.proteccion, 0, 1.5), delivered.fronteras);
+    regulation, asylumAdminCapacity({ delivered }), delivered.fronteras);
   const substances = substanceOutcomes(state, stocks, figures.population);
   const regions = observeSecurity(state, { ...stocks, substances }, false, geography, roster);
   const cut = { date, months: 1, security: combineSecurity(Object.values(regions)), migration,
@@ -136,16 +137,20 @@ function reportSecurityTrend(state: GameState): GameState {
   const estimatedNow = Math.round(estimatedRate(current.security));
   const estimatedBefore = Math.round(estimatedRate(before.security));
   const pct = Math.abs(Math.round(100 * shift));
+  const pending = current.migration.asylumPending;
+  const roundedPending = Math.floor(pending / 1_000) * 1_000;
   const headline = issue === 'seguridad'
-    ? (shift > 0 ? `Aumentan un ${pct} % los delitos registrados en tres meses` : `Descienden un ${pct} % los delitos registrados en tres meses`)
+    ? (shift > 0 ? `Los delitos registrados aumentan un ${pct} % en tres meses` : `Los delitos registrados descienden un ${pct} % en tres meses`)
     : issue === 'libertades'
       ? (trust > 0 ? 'Mejora la confianza ciudadana en la policía' : 'Cae la confianza ciudadana en la policía')
-      : 'Las solicitudes de asilo pendientes superan el ritmo de tramitación';
+      : pending >= 10_000
+        ? `Más de ${formatSpanishInteger(roundedPending)} solicitudes de asilo continúan pendientes de respuesta`
+        : 'Las solicitudes de asilo pendientes superan el ritmo de tramitación';
   const summary = issue === 'seguridad'
-    ? `Los delitos registrados ${shift > 0 ? 'suben' : 'bajan'} de ${recordedBefore.toLocaleString('es-ES')} a ${recordedNow.toLocaleString('es-ES')} por 100.000 hab. al año en tres meses, mientras la tasa estimada total pasa de ${estimatedBefore.toLocaleString('es-ES')} a ${estimatedNow.toLocaleString('es-ES')}. La evolución refleja tanto la delincuencia real como los cambios en denuncias y detección policial.`
+    ? `Las estadísticas policiales ${shift > 0 ? 'suben' : 'bajan'} de ${formatSpanishInteger(recordedBefore)} a ${formatSpanishInteger(recordedNow)} delitos registrados por cada 100.000 habitantes al año en los últimos tres meses. La delincuencia total estimada —incluidos los hechos no denunciados— pasa de ${formatSpanishInteger(estimatedBefore)} a ${formatSpanishInteger(estimatedNow)}, una diferencia en la que influyen las denuncias, la confianza ciudadana y la presencia policial.`
     : issue === 'libertades'
-      ? `La confianza ciudadana en la policía ${trust > 0 ? 'sube' : 'desciende'} ${Math.abs(Math.round(trust))} puntos en tres meses, de ${Math.round(before.security.trust)}/100 a ${Math.round(current.security.trust)}/100, reflejando el equilibrio entre servicio policial, supervisión interna y presión en los controles.`
-      : `Las solicitudes de asilo pendientes alcanzan ${current.migration.asylumPending.toLocaleString('es-ES')} expedientes, equivalentes a unos ${Math.round(backlog)} meses al ritmo actual de ${current.migration.asylumApplications.toLocaleString('es-ES')} nuevas solicitudes mensuales. La carga supera la capacidad administrativa ordinaria de resolución.`;
+      ? `La confianza ciudadana en las fuerzas de seguridad ${trust > 0 ? 'sube' : 'cae'} ${Math.abs(Math.round(trust))} puntos en tres meses, de ${Math.round(before.security.trust)} a ${Math.round(current.security.trust)} sobre 100, reflejando la respuesta social al servicio policial, la supervisión interna y la intensidad de los controles.`
+      : `El número de solicitudes de asilo sin resolver asciende ya a ${formatSpanishInteger(pending)}, un volumen equivalente a unos ${Math.round(backlog)} meses de nuevas peticiones al ritmo actual (${formatSpanishInteger(current.migration.asylumApplications)} al mes). La carga acumulada supera la capacidad habitual de tramitación del Ministerio del Interior.`;
   const references: NewsReference[] = issue === 'seguridad'
     ? [{ kind: 'nation-subject', id: 'seguridad' }, { kind: 'ministry-budget', id: 'interior/publica' }, { kind: 'ministry-budget', id: 'interior/investigacion' }, { kind: 'ministry', id: 'interior' }, { kind: 'issue', id: issue }]
     : issue === 'libertades'

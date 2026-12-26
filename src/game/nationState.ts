@@ -225,9 +225,9 @@ export function legacyIndicatorTarget(
 // Spanish readable formatting helpers (hero abbreviations + exact values)
 // ---------------------------------------------------------------------------
 
-const intFmt = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
-const oneDecFmt = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
-const twoDecFmt = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
+const intFmt = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGrouping: 'always' as unknown as boolean });
+const oneDecFmt = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1, useGrouping: 'always' as unknown as boolean });
+const twoDecFmt = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2, useGrouping: 'always' as unknown as boolean });
 
 export function signPrefix(value: number, signed: boolean): string {
   if (value < 0) return '−';

@@ -1,12 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
 import { BookOpen, Fingerprint, HardHat, ScrollText, ShieldCheck, Siren, UsersRound, Wallet } from 'lucide-react';
-import { formatCalendarDateShort } from '../game/calendar';
 import { LAW_BY_ID } from '../game/civicData';
-import { ASYLUM_ADMIN_WEIGHTS_NOTE, INTERIOR_CONCEPTS, formatDataPeriod } from '../game/concepts';
+import { ASYLUM_ADMIN_WEIGHTS_NOTE, INTERIOR_CONCEPTS, formatDataPeriod, formatSpanishDateLong } from '../game/concepts';
 import { officerTarget } from '../game/interior/budget';
 import { activeEmergency, declareEmergency, emergencyDuration, emergencyExtensionUnavailable, emergencyStartUnavailable, endEmergency } from '../game/interior/emergency';
-import { asylumAdminCapacity } from '../game/interior/initiatives';
 import { EMERGENCY_EXTENSION, INTERIOR_MIGRATION_LAWS, INTERIOR_PUBLIC_ORDER, INTERIOR_SOCIAL_LAWS } from '../game/interior/laws';
+import { asylumAdminCapacity } from '../game/interior/migration';
 import { interiorOverview, type InteriorDestination } from '../game/interior/portfolio';
 import { INTERIOR_BY_AREA, type InteriorArea } from '../game/interior/profile';
 import { estimatedRate, recordedRate, solvedShare } from '../game/interior/security';
@@ -170,7 +169,7 @@ function InteriorOperationsStrip({
               </dd>
             </div>
             <div>
-              <dt>Esclarecimiento</dt>
+              <dt>{INTERIOR_CONCEPTS.crimeClearance.label}</dt>
               <dd>
                 <Explain title={INTERIOR_CONCEPTS.crimeClearance.label} content={<span className="tooltip-copy">{INTERIOR_CONCEPTS.crimeClearance.definition} {INTERIOR_CONCEPTS.crimeClearance.factors.join(' ')}</span>}>
                   {quantity(clearancePct, 1)} %
@@ -178,7 +177,7 @@ function InteriorOperationsStrip({
               </dd>
             </div>
             <div>
-              <dt>Cobertura policial</dt>
+              <dt>{INTERIOR_CONCEPTS.policeCoverage.label}</dt>
               <dd>
                 <Explain title={INTERIOR_CONCEPTS.policeCoverage.label} content={<span className="tooltip-copy">{INTERIOR_CONCEPTS.policeCoverage.definition} {INTERIOR_CONCEPTS.policeCoverage.factors.join(' ')}</span>}>
                   {quantity(sec.coverage, 0)} / 100
@@ -196,7 +195,7 @@ function InteriorOperationsStrip({
           <h4>Inmigración y asilo</h4>
           <dl>
             <div>
-              <dt>Solicitudes de asilo pendientes</dt>
+              <dt>{INTERIOR_CONCEPTS.asylumPending.label}</dt>
               <dd>
                 <Explain title={INTERIOR_CONCEPTS.asylumPending.label} content={<span className="tooltip-copy">{INTERIOR_CONCEPTS.asylumPending.definition} {INTERIOR_CONCEPTS.asylumPending.distinction}</span>}>
                   {quantity(mig.asylumPending, 0)}
@@ -204,15 +203,15 @@ function InteriorOperationsStrip({
               </dd>
             </div>
             <div>
-              <dt>Nuevas solicitudes (mes)</dt>
+              <dt>{INTERIOR_CONCEPTS.asylumApplications.shortLabel} (mes)</dt>
               <dd>
-                <Explain title={INTERIOR_CONCEPTS.asylumApplications.label} content={<span className="tooltip-copy">{INTERIOR_CONCEPTS.asylumApplications.definition} Concesiones del mes: {quantity(mig.asylumGranted, 0)}.</span>}>
+                <Explain title={INTERIOR_CONCEPTS.asylumApplications.label} content={<span className="tooltip-copy">{INTERIOR_CONCEPTS.asylumApplications.definition} Concesiones aprobadas en el mes: {quantity(mig.asylumGranted, 0)}.</span>}>
                   {quantity(mig.asylumApplications, 0)}
                 </Explain>
               </dd>
             </div>
             <div>
-              <dt>Capacidad de tramitación</dt>
+              <dt>{INTERIOR_CONCEPTS.asylumAdminCapacity.label}</dt>
               <dd>
                 <Explain title={INTERIOR_CONCEPTS.asylumAdminCapacity.label} content={<span className="tooltip-copy">{INTERIOR_CONCEPTS.asylumAdminCapacity.definition} {ASYLUM_ADMIN_WEIGHTS_NOTE}</span>}>
                   {adminPct} %
@@ -323,9 +322,9 @@ function EmergencyActions({ state, update, onExtension }: { state: GameState; up
   const active = activeEmergency(state);
   const warning = active ? emergencyExtensionUnavailable(state) : emergencyStartUnavailable(state);
   return <section className="transport-section interior-powers">
-    <h3><Siren size={19} aria-hidden="true" /> Potestades extraordinarias</h3>
-    <p>{active ? 'El estado de emergencia está activo hasta el ' + formatCalendarDateShort(active.endsOn) + ', reforzando la coordinación operativa de los servicios.'
-      : 'Régimen ordinario vigente. El estado de emergencia solo puede declararse ante un incidente grave activo para reforzar temporalmente la coordinación.'}</p>
+    <h3><Siren size={19} aria-hidden="true" /> Estado de emergencia</h3>
+    <p>{active ? 'El estado de emergencia está activo hasta el ' + formatSpanishDateLong(active.endsOn) + ', reforzando la coordinación de los servicios ante el incidente.'
+      : 'Funcionamiento habitual vigente. El estado de emergencia solo puede declararse ante una emergencia grave en curso para reforzar temporalmente la respuesta.'}</p>
     <div className="treasury-actions">
       {active ? <>
         <button type="button" className="treasury-action" disabled={!!warning} onClick={onExtension}>Estudiar prórroga</button>
@@ -335,10 +334,10 @@ function EmergencyActions({ state, update, onExtension }: { state: GameState; up
       </button>}
     </div>
     {warning && <p className="transport-caption">{warning}</p>}
-    {confirm && <TreasuryDialog title="Declarar el estado de emergencia" subtitle="Potestad extraordinaria" icon={Siren}
+    {confirm && <TreasuryDialog title="Declarar el estado de emergencia" subtitle="Medidas excepcionales" icon={Siren}
       closeLabel="Cerrar declaración de emergencia" onClose={() => setConfirm(false)} footer={<button type="button" className="treasury-action treasury-primary"
         disabled={!!emergencyStartUnavailable(state)} onClick={() => { update?.(declareEmergency); setConfirm(false); }}>Confirmar declaración</button>}>
-      <p>Durante {emergencyDuration(state)} días se refuerza la coordinación de las emergencias activas (+6 puntos de capacidad de respuesta). Se mantienen los derechos y las garantías judiciales vigentes.</p>
+      <p>Durante {emergencyDuration(state)} días se refuerza la coordinación de las emergencias activas (+6 puntos de capacidad de respuesta). Se mantienen intactos los derechos y las garantías judiciales vigentes.</p>
       <p>Si necesitas prorrogarla, se volverá a evaluar la causa y se aplicará el procedimiento que fije la Constitución.</p>
     </TreasuryDialog>}
   </section>;

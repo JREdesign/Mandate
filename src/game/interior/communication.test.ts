@@ -2,7 +2,17 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { deserializeCampaign, serializeCampaign } from '../../utils/storage';
 import { addMonths } from '../calendar';
-import { ASYLUM_ADMIN_WEIGHTS, ASYLUM_ADMIN_WEIGHTS_NOTE, INTERIOR_CONCEPTS } from '../concepts';
+import {
+  ASYLUM_ADMIN_WEIGHTS,
+  ASYLUM_ADMIN_WEIGHTS_NOTE,
+  CRIME_CLEARANCE_WEIGHTS,
+  EMERGENCY_FACILITY_WEIGHTS,
+  EMERGENCY_SERVICE_WEIGHTS,
+  INTERIOR_CONCEPTS,
+  INTERIOR_FACTOR_BREAKDOWNS,
+  formatSpanishDateLong,
+  formatSpanishInteger,
+} from '../concepts';
 import { advanceEconomyAndConstruction } from '../construction';
 import { advanceInitiatives, visibleInitiatives } from '../initiatives';
 import { classifyInitiativeFacts } from '../initiativeEditorial';
@@ -19,14 +29,20 @@ import { advanceFastForwardTick, advanceRealTimeMinutes } from '../simulation';
 import type { GameState } from '../types';
 import { createInitialGameState } from '../worldData';
 import { declareEmergency, endEmergency, extendEmergency, registerInteriorIncident } from './emergency';
-import { asylumAdminCapacity, interiorInitiatives } from './initiatives';
+import { asylumAdminCapacity as initiativesAsylumCapacity, interiorInitiatives } from './initiatives';
+import { ASYLUM_ADMIN_WEIGHTS as ENGINE_ASYLUM_WEIGHTS, asylumAdminCapacity } from './migration';
 import { interiorCut } from './model';
 import { setInteriorBudget } from './portfolio';
+import {
+  CRIME_CLEARANCE_WEIGHTS as ENGINE_CRIME_WEIGHTS,
+  EMERGENCY_FACILITY_WEIGHTS as ENGINE_FACILITY_WEIGHTS,
+  EMERGENCY_SERVICE_WEIGHTS as ENGINE_EMERGENCY_WEIGHTS,
+} from './security';
 
 const initial = (seed = 42) => createInitialGameState('playing', seed);
 const month = (s: GameState) => advanceEconomyAndConstruction({ ...s, currentDate: addMonths(s.currentDate, 1) });
 
-test('paridad de simulación: reloj normal y acelerado producen el mismo estado de Interior y capacidad de asilo', () => {
+test('paridad de simulación y fuente única de verdad: reloj normal/acelerado, capacidad de asilo y pesos del motor', () => {
   const start = { ...initial(42), currentDate: '2027-01-30', dayCount: 30, minutesOfDay: 480 };
   let fast = start;
   for (let i = 0; i < 8 && fast.currentDate < '2027-02-02'; i++) {
@@ -45,12 +61,36 @@ test('paridad de simulación: reloj normal y acelerado producen el mismo estado 
     1.5,
   );
   assert.equal(asylumAdminCapacity(interior), expectedAdmin);
+  assert.equal(initiativesAsylumCapacity, asylumAdminCapacity);
+
+  // Engine weights are the single source of truth for UI breakdowns
   assert.equal(ASYLUM_ADMIN_WEIGHTS.reduce((acc, row) => acc + row.share, 0), 100);
+  assert.deepEqual(
+    ASYLUM_ADMIN_WEIGHTS.map(row => [row.area, row.share]),
+    ENGINE_ASYLUM_WEIGHTS.map(row => [row.area, row.share]),
+  );
+  assert.deepEqual(
+    CRIME_CLEARANCE_WEIGHTS.map(row => row.share),
+    ENGINE_CRIME_WEIGHTS.map(row => row.share),
+  );
+  assert.deepEqual(
+    EMERGENCY_SERVICE_WEIGHTS.map(row => [row.area, row.share]),
+    ENGINE_EMERGENCY_WEIGHTS.map(row => [row.area, row.share]),
+  );
+  assert.deepEqual(
+    EMERGENCY_FACILITY_WEIGHTS.map(row => row.share),
+    ENGINE_FACILITY_WEIGHTS.map(row => row.share),
+  );
+
+  // Spanish 4-digit grouping & full narrative date helpers
+  assert.equal(formatSpanishInteger(6221), '6.221');
+  assert.equal(formatSpanishInteger(2768), '2.768');
+  assert.equal(formatSpanishInteger(91240), '91.240');
+  assert.equal(formatSpanishDateLong('2027-04-19'), '19 de abril de 2027');
 });
 
-test('recorrido completo de Solicitudes de asilo pendientes: iniciativa fundada, destino exacto y efecto real al reforzar Policía migratoria', () => {
+test('recorrido completo de Solicitudes de asilo pendientes: voz ministerial natural, desglose visual en interfaz y efecto real al reforzar Policía migratoria', () => {
   const state = initial(42);
-  // Lower migration-processing areas and advance months so asylum backlog builds organically
   let pressured = setInteriorBudget(setInteriorBudget(setInteriorBudget(state, 'migratoria', 1), 'fronteras', 1), 'proteccion', 1);
   for (let i = 0; i < 24; i++) {
     pressured = advanceInitiatives(month(pressured));
@@ -65,16 +105,28 @@ test('recorrido completo de Solicitudes de asilo pendientes: iniciativa fundada,
   assert.equal(draft.title, INTERIOR_CONCEPTS.asylumPending.label);
   assert.equal(draft.persistence, 2);
   assert.ok(draft.facts && draft.facts.length >= 4);
-  assert.equal(draft.facts[0].label, 'Solicitudes de asilo pendientes');
+  assert.equal(draft.facts[0].label, INTERIOR_CONCEPTS.asylumPending.label);
   assert.equal(draft.facts[0].value, cut.migration.asylumPending);
-  assert.ok(draft.summary.includes(cut.migration.asylumPending.toLocaleString('es-ES')));
+
+  // World vs UI separation: minister speaks naturally without engine formulas, weights, or jargon
+  assert.ok(draft.summary.includes(formatSpanishInteger(cut.migration.asylumPending)));
   assert.ok(draft.summary.includes('Policía migratoria'));
-  assert.ok(draft.summary.includes(ASYLUM_ADMIN_WEIGHTS_NOTE));
+  assert.ok(!draft.summary.includes(ASYLUM_ADMIN_WEIGHTS_NOTE), 'minister prose must not dump calculation weight disclaimers');
+  assert.ok(!draft.summary.includes('65 %'), 'minister prose must not recite formula weights');
+  assert.ok(!/bolsa equivalente|referencia ordinaria|volumen acumulado|resoluciones favorables/i.test(draft.summary));
   assert.deepEqual(draft.action, { kind: 'reference', reference: { kind: 'ministry-budget', id: 'interior/migratoria' } });
   assert.ok(draft.references.some(ref => ref.kind === 'law' && ref.id === 'asilo'));
   assert.ok(draft.references.some(ref => ref.kind === 'nation-subject' && ref.id === 'poblacion:inmigracion'));
 
-  // Advance additional months if needed until persistence === 2 emits the visible initiative
+  // Technical factor breakdown lives in the UI layer with engine-derived shares, disclaimer, and whereToAct links
+  const breakdown = INTERIOR_FACTOR_BREAKDOWNS.tramitacion;
+  assert.ok(breakdown.segments && breakdown.segments.length === 3);
+  assert.deepEqual(breakdown.segments.map(s => s.share), [65, 21, 14]);
+  assert.ok(breakdown.disclaimer && breakdown.disclaimer.includes('pesos del cálculo'));
+  assert.ok(breakdown.referenceNote && breakdown.referenceNote.includes('100 %'));
+  assert.ok(breakdown.whereToAct.some(item => item.reference.kind === 'ministry-budget' && item.reference.id === 'interior/migratoria'));
+  assert.ok(breakdown.whereToAct.some(item => item.reference.kind === 'law' && item.reference.id === 'asilo'));
+
   let withPublished = pressured;
   for (let i = 0; i < 6 && !visibleInitiatives(withPublished).some(item => item.situationId === 'interior/tramitacion'); i++) {
     withPublished = advanceInitiatives(month(withPublished));
@@ -82,20 +134,17 @@ test('recorrido completo de Solicitudes de asilo pendientes: iniciativa fundada,
   const published = visibleInitiatives(withPublished).find(item => item.situationId === 'interior/tramitacion');
   assert.ok(published, 'asylum initiative should become visible after consecutive monthly observations');
 
-  // Verify private message copy never uses generic filler
   const msg = withPublished.civic.messages.find(m => m.id === published.messageId);
   assert.ok(msg);
   assert.ok(!msg.body.includes('Le propongo que estudiemos esta opción'));
 
-  // Verify editorial visual diagnosis classifies asylum facts properly
   const classified = classifyInitiativeFacts(published.facts, published.objective);
   assert.ok(classified);
   assert.equal(classified.diagnosisTitle, 'TRAMITACIÓN DE ASILO');
-  assert.equal(classified.protagonist?.label, 'Solicitudes de asilo pendientes');
+  assert.equal(classified.protagonist?.label, INTERIOR_CONCEPTS.asylumPending.label);
   assert.equal(classified.protagonist?.emphasis, 'warning');
-  assert.ok(classified.extraFacts.some(f => f.label === 'Capacidad de tramitación'));
+  assert.ok(classified.extraFacts.some(f => f.label === INTERIOR_CONCEPTS.asylumAdminCapacity.label));
 
-  // Explicit contextual CTA & typed destination (no auto-execution)
   assert.equal(published.action.kind, 'reference');
   const actionRef = published.action.reference;
   assert.equal(referenceActionLabel(withPublished, actionRef), 'Revisar financiación de Policía migratoria');
@@ -107,7 +156,6 @@ test('recorrido completo de Solicitudes de asilo pendientes: iniciativa fundada,
   });
   assert.equal(referenceUnavailableReason(withPublished, actionRef), undefined);
 
-  // Executing budget increase in Policía migratoria reduces asylumPending compared to keeping low funding
   let unchanged = pressured;
   let reinforced = setInteriorBudget(pressured, 'migratoria', 45);
   for (let i = 0; i < 6; i++) {
@@ -120,12 +168,20 @@ test('recorrido completo de Solicitudes de asilo pendientes: iniciativa fundada,
   );
 });
 
-test('navegación contextual tipada y razones de no disponibilidad fuera del Gobierno', () => {
+test('navegación contextual tipada, clasificación informativa vs. actuable y razones fuera del Gobierno', () => {
   const s = initial(7);
   assert.equal(newsReferenceLabel(s, { kind: 'ministry-budget', id: 'interior/migratoria' }), 'Policía migratoria (Interior)');
   assert.equal(newsReferenceLabel(s, { kind: 'ministry-tab', id: 'interior/legislacion' }), 'Legislación de Interior');
   assert.equal(newsReferenceLabel(s, { kind: 'nation-subject', id: 'poblacion:inmigracion' }), 'Inmigración · Estado de la nación');
   assert.equal(newsReferenceLabel(s, { kind: 'nation-subject', id: 'seguridad' }), 'Seguridad y justicia · Estado de la nación');
+
+  // Informative vs actionable distinction
+  assert.equal(referenceActionKind({ kind: 'ministry-tab', id: 'interior/resumen' }), 'informative');
+  assert.equal(referenceActionKind({ kind: 'nation-subject', id: 'poblacion:inmigracion' }), 'informative');
+  assert.equal(referenceActionKind({ kind: 'ministry-tab', id: 'interior/presupuestos' }), 'actionable');
+  assert.equal(referenceActionKind({ kind: 'ministry-tab', id: 'interior/legislacion' }), 'actionable');
+  assert.equal(referenceActionKind({ kind: 'ministry-tab', id: 'interior/construccion' }), 'actionable');
+  assert.equal(referenceActionKind({ kind: 'ministry-budget', id: 'interior/migratoria' }), 'actionable');
 
   assert.deepEqual(newsReferenceDestination(s, { kind: 'ministry-tab', id: 'interior/legislacion' }), {
     window: { menu: 'ministerios', id: 'interior' },
@@ -145,16 +201,20 @@ test('navegación contextual tipada y razones de no disponibilidad fuera del Gob
     focusId: 'seguridad',
   });
 
-  // Out of government: contextual action explains why executive adjustment is unavailable
+  // Out of government: executive actions explain why adjustment is unavailable while informative views remain open
   const opposition: GameState = {
     ...s,
     politics: { ...s.politics, playerRole: 'oposicion' },
   };
-  const reason = referenceUnavailableReason(opposition, { kind: 'ministry-budget', id: 'interior/migratoria' });
-  assert.ok(reason && reason.includes('Gobierno'));
+  const budgetReason = referenceUnavailableReason(opposition, { kind: 'ministry-budget', id: 'interior/migratoria' });
+  const tabReason = referenceUnavailableReason(opposition, { kind: 'ministry-tab', id: 'interior/presupuestos' });
+  const resumenReason = referenceUnavailableReason(opposition, { kind: 'ministry-tab', id: 'interior/resumen' });
+  assert.ok(budgetReason && budgetReason.includes('Gobierno'));
+  assert.ok(tabReason && tabReason.includes('Gobierno'));
+  assert.equal(resumenReason, undefined);
 });
 
-test('las demás iniciativas de Interior aportan cifras reales y destinos exactos', () => {
+test('las demás iniciativas de Interior hablan con naturalidad, aportan cifras reales y destinos exactos', () => {
   const base = month(initial(15));
   const latest = base.interior!.monthly[0];
   const raisedCrimes = Object.fromEntries(
@@ -189,13 +249,15 @@ test('las demás iniciativas de Interior aportan cifras reales y destinos exacto
   assert.deepEqual(byId['interior/supervision'].action, { kind: 'reference', reference: { kind: 'ministry-budget', id: 'interior/asuntos-internos' } });
   assert.deepEqual(byId['interior/investigacion'].action, { kind: 'reference', reference: { kind: 'ministry-budget', id: 'interior/investigacion' } });
   assert.deepEqual(byId['interior/emergencias'].action, { kind: 'reference', reference: { kind: 'ministry-budget', id: 'interior/112' } });
+  assert.ok(byId['interior/investigacion'].facts?.some(f => f.label === INTERIOR_CONCEPTS.crimeClearance.label));
+
   for (const draft of Object.values(byId)) {
     assert.ok(draft.facts && draft.facts.length >= 1);
-    assert.ok(!draft.summary.includes('cierre'));
+    assert.ok(!/cierre|referencia ordinaria|bolsa equivalente|fricción con la población|potestad extraordinaria|esclarecimiento/i.test(draft.summary));
   }
 });
 
-test('noticias de Interior: lenguaje periodístico claro, fechas formateadas y referencias precisas', () => {
+test('noticias de Interior: estilo periodístico claro, fechas completas en prosa y referencias precisas', () => {
   const s = initial(21);
   // 1. Budget news preserves 'nueva asignación' and attaches ministry-budget reference
   const budgeted = setInteriorBudget(s, 'migratoria', 45);
@@ -204,11 +266,13 @@ test('noticias de Interior: lenguaje periodístico claro, fechas formateadas y r
   assert.ok(budgetStory.headline.includes('nueva asignación'));
   assert.ok(budgetStory.references?.some(ref => ref.kind === 'ministry-budget' && ref.id === 'interior/migratoria'));
 
-  // 2. Incident and emergency news use Spanish dates (no raw ISO YYYY-MM-DD) and preserve IDs
+  // 2. Incident and emergency news use full Spanish dates (no ISO, no "hasta el entorno del", no "potestades extraordinarias")
   const withIncident = registerInteriorIncident(s, 'ES-ANDALUCIA', 'incendio', 0.85);
   const incidentStory = withIncident.newsFeed.find(item => item.id.startsWith('interior/incidente/'));
   assert.ok(incidentStory);
   assert.ok(!/\d{4}-\d{2}-\d{2}/.test(incidentStory.summary), 'incident summary should not expose raw ISO dates');
+  assert.ok(!incidentStory.summary.includes('hasta el entorno del'), 'incident summary should use natural Spanish date phrasing');
+  assert.ok(/\d{1,2} de [a-záéíóú]+ de \d{4}/.test(incidentStory.summary), 'incident summary should use full Spanish date');
   assert.ok(!incidentStory.summary.includes('El cierre territorial'), 'incident summary should avoid internal jargon');
   assert.ok(incidentStory.references?.some(ref => ref.kind === 'ministry-budget' && ref.id === 'interior/bomberos'));
 
@@ -216,6 +280,8 @@ test('noticias de Interior: lenguaje periodístico claro, fechas formateadas y r
   const declStory = declared.newsFeed.find(item => item.id.startsWith('interior-declaracion-'));
   assert.ok(declStory);
   assert.ok(!/\d{4}-\d{2}-\d{2}/.test(declStory.summary), 'emergency declaration summary should format date in Spanish');
+  assert.ok(/\d{1,2} de [a-záéíóú]+ de \d{4}/.test(declStory.summary), 'emergency declaration should use full Spanish date');
+  assert.ok(!/potestades extraordinarias/i.test(declStory.headline + ' ' + declStory.summary));
   assert.ok(declStory.references?.some(ref => ref.kind === 'ministry-tab' && ref.id === 'interior/legislacion'));
 
   const extended = extendEmergency(declared);
@@ -223,7 +289,7 @@ test('noticias de Interior: lenguaje periodístico claro, fechas formateadas y r
   const ended = endEmergency(extended);
   assert.ok(ended.newsFeed.some(item => item.id.startsWith('interior-fin-')));
 
-  // 3. Asylum trend news uses harmonized terminology and links to Policía migratoria & Derecho de asilo
+  // 3. Asylum trend news uses journalistic phrasing without implying a wait-time forecast
   let fourMonths = setInteriorBudget(s, 'migratoria', 1);
   for (let i = 0; i < 3; i++) fourMonths = month(fourMonths);
   const thirdCut = fourMonths.interior!.monthly.at(-1)!;
@@ -243,8 +309,8 @@ test('noticias de Interior: lenguaje periodístico claro, fechas formateadas y r
   const afterBacklog = month(highBacklogState);
   const asylumNews = afterBacklog.newsFeed.find(item => item.id === 'interior-balance-' + afterBacklog.currentDate);
   assert.ok(asylumNews, 'asylum balance news should be generated when backlog exceeds 17 months');
-  assert.ok(asylumNews.headline.includes('solicitudes de asilo pendientes'));
-  assert.ok(!asylumNews.summary.includes('cierres'), 'Interior trend news should not use internal "cierres" wording');
+  assert.ok(/solicitudes de asilo.*pendientes/i.test(asylumNews.headline));
+  assert.ok(!/meses de espera|bolsa equivalente|cierres/i.test(asylumNews.summary), 'asylum news must not imply a wait-time forecast or use engine jargon');
   assert.ok(asylumNews.references?.some(ref => ref.kind === 'ministry-budget' && ref.id === 'interior/migratoria'));
   assert.ok(asylumNews.references?.some(ref => ref.kind === 'law' && ref.id === 'asilo'));
   assert.ok(asylumNews.references?.some(ref => ref.kind === 'nation-subject' && ref.id === 'poblacion:inmigracion'));

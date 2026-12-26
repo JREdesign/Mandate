@@ -1,4 +1,5 @@
-import { addDays, daysBetween, formatCalendarDateShort } from '../calendar';
+import { addDays, daysBetween } from '../calendar';
+import { formatSpanishDateLong, formatSpanishInteger } from '../concepts';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
 import { firstMeetingSlot, isAvailableInterlocutor } from '../appointments';
 import { latestEconomy } from '../economy/accounts';
@@ -55,8 +56,8 @@ function emergencyNews(state: GameState, action: 'declaracion' | 'prorroga' | 'f
   ];
   return addNews(state, [nationalNews(state, { id, headline: label, category: 'seguridad',
     summary: action === 'fin'
-      ? `Concluye la coordinación extraordinaria de emergencias${regionClause}. Los servicios de rescate y seguridad retoman su funcionamiento ordinario.`
-      : `${action === 'prorroga' ? 'El Gobierno prorroga' : 'El Gobierno activa'} la coordinación extraordinaria de emergencias${regionClause} hasta el ${formatCalendarDateShort(record.endsOn)} para agilizar la respuesta. Las libertades civiles y las garantías judiciales mantienen su régimen vigente.`,
+      ? `Concluye el estado de emergencia${regionClause}. Los servicios de rescate y seguridad retoman su funcionamiento habitual.`
+      : `${action === 'prorroga' ? 'El Gobierno prorroga' : 'El Gobierno declara'} el estado de emergencia${regionClause} hasta el ${formatSpanishDateLong(record.endsOn)} para agilizar la respuesta operativa. Las libertades civiles y las garantías judiciales se mantienen intactas.`,
     references,
   })]);
 }
@@ -66,7 +67,7 @@ export function declareEmergency(state: GameState): GameState {
   const interior = state.interior!;
   const incident = interior.incident!;
   const emergency = { started: state.currentDate, endsOn: addDays(state.currentDate, emergencyDuration(state)), incidentId: incident.id, renewed: false };
-  const next = emergencyNews({ ...state, interior: { ...interior, emergency } }, 'declaracion', 'El Gobierno activa la coordinación extraordinaria');
+  const next = emergencyNews({ ...state, interior: { ...interior, emergency } }, 'declaracion', 'El Gobierno declara el estado de emergencia');
   const need = incident.severity * (1 - incident.response / 100);
   const discretion = state.constitution.provisions['poderes-extraordinarios'] !== 'controlados';
   return scheduleRepercussion(next, { id: 'reaccion-' + incident.id, kind: 'declaracion', title: 'Reacción a la declaración de emergencia',
@@ -80,7 +81,7 @@ export function extendEmergency(state: GameState): GameState {
   if (emergencyExtensionUnavailable(state)) return state;
   const interior = state.interior!;
   const emergency = { ...interior.emergency!, endsOn: addDays(interior.emergency!.endsOn, 15), renewed: true };
-  return emergencyNews({ ...state, interior: { ...interior, emergency } }, 'prorroga', 'El Gobierno prorroga la coordinación extraordinaria');
+  return emergencyNews({ ...state, interior: { ...interior, emergency } }, 'prorroga', 'El Gobierno prorroga el estado de emergencia');
 }
 
 export function endEmergency(state: GameState, voluntary = true): GameState {
@@ -145,11 +146,11 @@ export function registerInteriorIncident(state: GameState, regionId: string, kin
     disruption: Math.min(.38, residual * .55), endsOn: addDays(state.currentDate, 20 + Math.round(30 * severity)) } as const;
   const next = { ...state, interior: { ...interior, incident } };
   const name = territorialEconomy.regions[regionId]?.name ?? regionId;
-  const victims = incident.deaths === 1 ? 'una víctima mortal' : `${incident.deaths.toLocaleString('es-ES')} víctimas mortales`;
+  const victims = incident.deaths === 1 ? 'una víctima mortal' : `${formatSpanishInteger(incident.deaths)} víctimas mortales`;
   const kindLabel = kind === 'incendio' ? 'incendio' : kind === 'temporal' ? 'temporal severo' : 'siniestro grave';
   const story = nationalNews(next, { id: key, category: 'seguridad',
     headline: (kind === 'incendio' ? 'Un incendio moviliza a Protección Civil en ' : kind === 'temporal' ? 'El temporal activa a los servicios de emergencia en ' : 'Los servicios de emergencia intervienen en ') + name,
-    summary: `El balance inicial en ${name} estima ${victims} y una interrupción temporal de la actividad hasta el entorno del ${formatCalendarDateShort(incident.endsOn)}. La capacidad de respuesta ante emergencias alcanzó un ${Math.round(response)}/100.`,
+    summary: `El primer balance en ${name} cifra el suceso en ${victims} y prevé alteraciones en la actividad aproximadamente hasta el ${formatSpanishDateLong(incident.endsOn)}. Los servicios de emergencia respondieron con una capacidad de ${Math.round(response)} sobre 100.`,
     references: [{ kind: 'region', id: regionId }, { kind: 'ministry-budget', id: 'interior/bomberos' }, { kind: 'ministry-budget', id: 'interior/112' }, { kind: 'ministry', id: 'interior' }],
   });
   const published = addNews(next, [story]);
@@ -159,7 +160,7 @@ export function registerInteriorIncident(state: GameState, regionId: string, kin
   const office = minister && turn && turn.date < incident.endsOn ? {
     ...published, civic: { ...published.civic, messages: [{ id: `${key}/reunion`, senderId: minister.id,
       date: published.currentDate, topic: 'emergencias', title: `Emergencia grave en ${name} · petición de reunión`,
-      body: `Interior solicita una reunión urgente para evaluar la respuesta ante el ${kindLabel} en ${name} y valorar si conviene activar la coordinación extraordinaria.`, priority: 'importante' as const,
+      body: `Interior solicita una reunión urgente para evaluar la respuesta ante el ${kindLabel} en ${name} y valorar si conviene declarar el estado de emergencia.`, priority: 'importante' as const,
       references: [...(story.references ?? []), { kind: 'ministry-tab' as const, id: 'interior/legislacion' }], invitation: { ...turn, visibility: 'discreta' as const, extraordinary: { incidentId: key, topicId: 'emergencias' } },
     }, ...published.civic.messages] },
   } : published;

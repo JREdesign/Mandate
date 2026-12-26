@@ -351,9 +351,12 @@ export function isBoundedPercentageFact(fact: InitiativeFact): boolean {
     'obra ejecutada',
     'cobertura',
     'capacidad de respuesta',
+    'respuesta emergencias',
+    'respuesta ante emergencias',
     'confianza policial',
     'seguridad percibida',
     'esclarecimiento',
+    'delitos resueltos',
     'ocupación',
     'saturación',
     'dependencia',
@@ -396,9 +399,16 @@ function buildGaugeMetric(fact: InitiativeFact, objective: InitiativeObjective):
     } else {
       tone = 'calm';
     }
-  } else if (lower.includes('cobertura') || lower.includes('capacidad de respuesta') || lower.includes('confianza policial') || lower.includes('seguridad percibida')) {
+  } else if (
+    lower.includes('cobertura')
+    || lower.includes('capacidad de respuesta')
+    || lower.includes('respuesta emergencias')
+    || lower.includes('respuesta ante emergencias')
+    || lower.includes('confianza policial')
+    || lower.includes('seguridad percibida')
+  ) {
     if (fact.value < 60) {
-      caption = 'Nivel bajo de referencia';
+      caption = 'Nivel bajo';
       tone = 'alert';
     } else if (fact.value < 78) {
       caption = 'Margen ajustado';
@@ -406,7 +416,7 @@ function buildGaugeMetric(fact: InitiativeFact, objective: InitiativeObjective):
     } else {
       tone = 'calm';
     }
-  } else if (lower.includes('esclarecimiento')) {
+  } else if (lower.includes('esclarecimiento') || lower.includes('delitos resueltos')) {
     tone = fact.value < 35 ? 'alert' : fact.value < 50 ? 'warm' : 'calm';
   } else if (lower.includes('déficit') || lower.includes('saturación') || lower.includes('dependencia') || lower.includes('ocupación')) {
     if (fact.value >= 65 || (lower.includes('déficit') && fact.value >= 5)) {

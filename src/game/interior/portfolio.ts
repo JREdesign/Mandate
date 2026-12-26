@@ -3,6 +3,7 @@ import { commitments, ministryPlans, territorialExtraForecast } from '../finance
 import { financeNews } from '../finance/news';
 import type { Period } from '../finance/types';
 import { type MinisterAdvice } from '../finance/treasuryAdvice';
+import { INTERIOR_CONCEPTS, formatSpanishInteger } from '../concepts';
 import { ministryManagement } from '../policyExecution';
 import { clamp, sum } from '../policies';
 import { projectProblem } from '../constructionWork';
@@ -16,21 +17,21 @@ export const INTERIOR_SCOPE: Record<InteriorArea, string> = {
   presidencia: 'Seguridad personal del titular de la Presidencia y disponibilidad del dispositivo de escolta.',
   publica: 'Patrullaje preventivo, presencia policial en la calle, cobertura territorial y gestión de cámaras.',
   carretera: 'Vigilancia del tráfico, prevención de accidentes y atención en carreteras.',
-  investigacion: 'Investigación y esclarecimiento de delitos registrados (54 % del peso en el cálculo de esclarecimiento).',
-  ciberseguridad: 'Investigación de ciberdelitos (16 % del peso en esclarecimiento) y soporte técnico de cámaras.',
+  investigacion: 'Investigación y resolución de delitos registrados; pilar principal de la capacidad investigadora.',
+  ciberseguridad: 'Persecución de delitos digitales y soporte técnico para el funcionamiento de las cámaras.',
   estupefacientes: 'Actuación policial sobre mercados ilícitos de sustancias y cumplimiento del régimen vigente.',
   'asuntos-internos': 'Supervisión de actuaciones policiales, prevención de abusos y refuerzo de la confianza ciudadana.',
   local: 'Policía de proximidad, atención al ciudadano, denuncia cercana y apoyo a la cobertura municipal.',
   antivicio: 'Inspección de actividades reguladas y persecución de redes de explotación y trata.',
   institucional: 'Protección de sedes y autoridades dentro de las garantías y competencias constitucionales.',
-  migratoria: 'Tramitación de solicitudes de asilo, regularizaciones y nacionalidad (65 % del peso en el cálculo de capacidad administrativa).',
-  fronteras: 'Control de fronteras, guardacostas y entradas irregulares (21 % del peso en el cálculo de capacidad administrativa).',
-  financiera: 'Investigación de delitos económicos (30 % del peso en esclarecimiento) y apoyo al cobro del IRPF.',
+  migratoria: 'Tramitación de solicitudes de asilo, regularizaciones y nacionalidad; principal motor del ritmo administrativo.',
+  fronteras: 'Control de fronteras, guardacostas, entradas irregulares y apoyo a la tramitación migratoria.',
+  financiera: 'Investigación de delitos económicos y apoyo contra el fraude en el cobro del IRPF.',
   'violencia-sexual': 'Atención especializada a víctimas, denuncia e investigación de delitos sexuales.',
   menores: 'Prevención, protección especializada de menores y respaldo a la confianza social.',
-  bomberos: 'Personal y equipos de extinción y rescate (55 % del peso en respuesta ante emergencias).',
-  proteccion: 'Coordinación territorial de emergencias (25 % en emergencias) y apoyo administrativo (14 % en tramitación migratoria).',
-  '112': 'Recepción de avisos y coordinación rápida de emergencias (20 % del peso en respuesta ante emergencias).',
+  bomberos: 'Personal y equipos de extinción y rescate; pilar principal de la respuesta ante emergencias.',
+  proteccion: 'Coordinación territorial de emergencias y apoyo complementario a la tramitación migratoria.',
+  '112': 'Recepción de avisos y coordinación rápida de los servicios de emergencia.',
 };
 
 export type InteriorDestination =
@@ -70,7 +71,7 @@ export function interiorAdvice(s: GameState) {
   if (sec.officers < officerTarget(s) * .975) add(
     'staff',
     'Agentes por debajo del objetivo legal',
-    'Hay ' + sec.officers.toLocaleString('es-ES') + ' agentes en servicio frente a un objetivo legal de ' + officerTarget(s).toLocaleString('es-ES') + '.',
+    'Hay ' + formatSpanishInteger(sec.officers) + ' agentes en servicio frente a un objetivo legal de ' + formatSpanishInteger(officerTarget(s)) + '.',
     reports < 45 ? 'Con la efectividad de gestión actual puede ralentizarse la incorporación de nuevas promociones.' : 'Las plazas nuevas se cubren de forma progresiva tras varios meses de academia.',
     { tab: 'legislacion', lawId: 'plantilla-policia' },
     'Comprueba la capacidad mensual de formación, las bajas y el coste salarial antes de modificar el objetivo.',
@@ -78,9 +79,9 @@ export function interiorAdvice(s: GameState) {
   );
   if (estimatedRate(sec) > estimatedRate(a.security) * 1.035 || solvedShare(sec) < 33) add(
     'crime',
-    'Repunte delictivo o bajo esclarecimiento',
-    'La tasa estimada de delitos ha subido (' + Math.round(estimatedRate(sec)).toLocaleString('es-ES') + ' por 100.000 hab.) o el esclarecimiento ha bajado del 33 % (' + Math.round(solvedShare(sec)) + ' %).',
-    'El volumen de delitos registrados depende también de las denuncias y de la detección policial.',
+    'Repunte delictivo o baja resolución de delitos',
+    'La tasa estimada de delitos ha subido (' + formatSpanishInteger(estimatedRate(sec)) + ' por 100.000 hab.) o los delitos resueltos han bajado del 33 % (' + Math.round(solvedShare(sec)) + ' %).',
+    'Los delitos registrados también suben si aumentan las denuncias o la detección policial.',
     { tab: 'presupuestos', area: 'investigacion' },
     'Refuerza Investigación criminal y revisa si Ciberseguridad o Policía financiera necesitan más medios.',
     'Revisar financiación de Investigación criminal',
@@ -96,17 +97,17 @@ export function interiorAdvice(s: GameState) {
   );
   if (current !== i.opening && cut.asylumPending > Math.max(1, cut.asylumApplications) * 14) add(
     'asylum',
-    'Solicitudes de asilo pendientes',
-    'Se acumulan ' + cut.asylumPending.toLocaleString('es-ES') + ' solicitudes de asilo pendientes (más de 14 meses al ritmo actual de ' + cut.asylumApplications.toLocaleString('es-ES') + ' nuevas al mes).',
-    'La acumulación retrasa las resoluciones de asilo, regularización y nacionalidad.',
+    INTERIOR_CONCEPTS.asylumPending.label,
+    'Hay ' + formatSpanishInteger(cut.asylumPending) + ' solicitudes de asilo pendientes, un volumen equivalente a más de 14 meses de nuevas peticiones (' + formatSpanishInteger(cut.asylumApplications) + ' al mes).',
+    'Este atasco retrasa las resoluciones de asilo, regularización y nacionalidad.',
     { tab: 'presupuestos', area: 'migratoria' },
-    'Refuerza Policía migratoria para aumentar la capacidad de tramitación (y revisa Derecho de asilo o Extranjería si quieres cambiar los criterios legales).',
+    'Refuerza Policía migratoria para acelerar la tramitación o revisa Derecho de asilo y Extranjería si quieres cambiar las normas legales.',
     'Revisar financiación de Policía migratoria',
   );
   if (current.problemUse > i.opening.problemUse * 1.04) add(
     'drugs',
     'Aumento del consumo problemático de sustancias',
-    'El consumo problemático estimado supera la referencia inicial en más de un 4 %.',
+    'El consumo problemático estimado supera en más de un 4 % el nivel de partida.',
     'Cada sustancia reacciona de forma distinta según el régimen legal, el mercado ilícito y la prevención.',
     { tab: 'legislacion', lawId: 'estupefacientes' },
     'Revisa en Legislación el régimen aplicable a cada sustancia y su impacto en salud y seguridad.',
@@ -193,11 +194,11 @@ export function setInteriorBudget(state: GameState, area: InteriorArea, level: n
   next.interior.lastBudgetNotice = date;
   const direction = clamp(quote.capability, -.65, .65);
   const verb = direction > 0 ? 'amplía' : 'reduce';
-  const diffM = Math.abs(quote.difference * 1000).toLocaleString('es-ES', { maximumFractionDigits: 0 });
+  const diffM = formatSpanishInteger(Math.abs(quote.difference * 1000));
   return financeNews(
     next,
     quote.after.name + ' · nueva asignación en Interior',
-    `El Ministerio del Interior ${verb} en torno a ${diffM} M USD anuales la financiación prevista para ${quote.after.name}. La capacidad real del servicio se adaptará de forma progresiva según los pagos mensuales, el personal y el equipamiento disponible.`,
+    `El Ministerio del Interior ${verb} en unos ${diffM} M USD anuales la financiación prevista para ${quote.after.name}. La capacidad real del servicio se irá ajustando mes a mes según los pagos efectivos, el personal y los medios disponibles.`,
     direction,
     'interior',
     state.civic.cabinet.interior,

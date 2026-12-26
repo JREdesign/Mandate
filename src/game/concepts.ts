@@ -1,5 +1,60 @@
-import { formatCalendarDateShort } from './calendar';
+import { MONTHS_ES, formatCalendarDateShort, parseIsoDate } from './calendar';
+import { ASYLUM_ADMIN_WEIGHTS as ENGINE_ASYLUM_ADMIN_WEIGHTS } from './interior/migration';
+import { INTERIOR_BY_AREA, type InteriorArea } from './interior/profile';
+import {
+  CRIME_CLEARANCE_WEIGHTS as ENGINE_CRIME_CLEARANCE_WEIGHTS,
+  EMERGENCY_FACILITY_WEIGHTS as ENGINE_EMERGENCY_FACILITY_WEIGHTS,
+  EMERGENCY_SERVICE_WEIGHTS as ENGINE_EMERGENCY_SERVICE_WEIGHTS,
+} from './interior/security';
 import type { NewsReference } from './types';
+
+// ---------------------------------------------------------------------------
+// Shared Spanish number & date formatting (4-digit grouping always active)
+// ---------------------------------------------------------------------------
+
+const spanishIntFmt = new Intl.NumberFormat('es-ES', {
+  maximumFractionDigits: 0,
+  useGrouping: 'always' as unknown as boolean,
+});
+const spanishOneDecFmt = new Intl.NumberFormat('es-ES', {
+  maximumFractionDigits: 1,
+  useGrouping: 'always' as unknown as boolean,
+});
+
+/** Formats an integer with Spanish thousands separator including 4-digit numbers (e.g. 6.221). */
+export function formatSpanishInteger(value: number): string {
+  return spanishIntFmt.format(Math.round(value));
+}
+
+/** Formats a decimal number with Spanish grouping including 4-digit numbers (e.g. 4.820,5). */
+export function formatSpanishNumber(value: number, maximumFractionDigits = 1): string {
+  if (maximumFractionDigits === 0) return spanishIntFmt.format(value);
+  if (maximumFractionDigits === 1) return spanishOneDecFmt.format(value);
+  return new Intl.NumberFormat('es-ES', {
+    maximumFractionDigits,
+    useGrouping: 'always' as unknown as boolean,
+  }).format(value);
+}
+
+/** Long Spanish date for narrative prose and press summaries (e.g. "19 de abril de 2027"). */
+export function formatSpanishDateLong(isoDate: string): string {
+  const { day, month, year } = parseIsoDate(isoDate);
+  return `${day} de ${MONTHS_ES[month - 1]} de ${year}`;
+}
+
+/** Compact Spanish date for dense labels, tables, and timelines (e.g. "19 abr 2027"). */
+export const formatSpanishDateShort = formatCalendarDateShort;
+
+/**
+ * Formats a snapshot date into natural Spanish without internal engine jargon ("corte", "cierre").
+ */
+export function formatDataPeriod(date: string, isOpening = false): string {
+  return isOpening ? 'Referencia inicial de campaña' : `Datos a ${formatCalendarDateShort(date)}`;
+}
+
+// ---------------------------------------------------------------------------
+// Shared conceptual registry & engine-derived factor breakdowns
+// ---------------------------------------------------------------------------
 
 export interface ConceptToolLink {
   label: string;
@@ -22,20 +77,181 @@ export interface ConceptDefinition {
   destination?: NewsReference;
 }
 
-/**
- * Pesos reales del cálculo de capacidad administrativa de tramitación en src/game/interior/model.ts:
- * admin = clamp(0.65 * migratoria + 0.21 * fronteras + 0.14 * proteccion, 0, 1.5).
- * Son ponderaciones internas del cálculo de capacidad efectiva, no cuotas presupuestarias ni
- * promesas directas de resoluciones.
- */
-export const ASYLUM_ADMIN_WEIGHTS = [
-  { area: 'migratoria' as const, label: 'Policía migratoria', share: 65 },
-  { area: 'fronteras' as const, label: 'Vigilancia de fronteras y guardacostas', share: 21 },
-  { area: 'proteccion' as const, label: 'Protección Civil', share: 14 },
-] as const;
+export interface WeightedFactorSegment {
+  id: string;
+  label: string;
+  share: number;
+  color: string;
+  reference?: NewsReference;
+}
 
+export interface FactorBreakdown {
+  id: string;
+  question: string;
+  summary: string;
+  referenceNote?: string;
+  segments?: readonly WeightedFactorSegment[];
+  disclaimer?: string;
+  whereToAct: readonly { label: string; detail: string; reference: NewsReference }[];
+}
+
+function areaLabel(area: InteriorArea): string {
+  return INTERIOR_BY_AREA[area][1];
+}
+
+/**
+ * Pesos reales derivados directamente del motor (src/game/interior/migration.ts).
+ * Nunca se duplican a mano: cualquier cambio en el motor se refleja automáticamente aquí.
+ */
+export const ASYLUM_ADMIN_WEIGHTS = ENGINE_ASYLUM_ADMIN_WEIGHTS.map(row => ({
+  area: row.area,
+  label: areaLabel(row.area),
+  weight: row.weight,
+  share: row.share,
+})) as readonly { area: InteriorArea; label: string; weight: number; share: number }[];
+
+export const CRIME_CLEARANCE_WEIGHTS = ENGINE_CRIME_CLEARANCE_WEIGHTS.map(row => ({
+  area: row.area,
+  label: areaLabel(row.area),
+  weight: row.weight,
+  share: row.share,
+})) as readonly { area: InteriorArea; label: string; weight: number; share: number }[];
+
+export const EMERGENCY_SERVICE_WEIGHTS = ENGINE_EMERGENCY_SERVICE_WEIGHTS.map(row => ({
+  area: row.area,
+  label: areaLabel(row.area),
+  weight: row.weight,
+  share: row.share,
+})) as readonly { area: InteriorArea; label: string; weight: number; share: number }[];
+
+export const EMERGENCY_FACILITY_WEIGHTS = ENGINE_EMERGENCY_FACILITY_WEIGHTS;
+
+function formatWeightList(rows: readonly { label: string; share: number }[]): string {
+  if (rows.length <= 1) return rows.map(r => `${r.label} (${r.share} %)`).join('');
+  return `${rows.slice(0, -1).map(r => `${r.label} (${r.share} %)`).join(', ')} y ${rows.at(-1)!.label} (${rows.at(-1)!.share} %)`;
+}
+
+/**
+ * Explicación técnica para la interfaz del videojuego (tooltips, paneles de ayuda y diagnósticos).
+ * Reservada a la interfaz: los ministros y la prensa hablan de forma natural sin citar fórmulas.
+ */
 export const ASYLUM_ADMIN_WEIGHTS_NOTE =
-  'En el cálculo de la capacidad administrativa intervienen Policía migratoria (65 %), Vigilancia de fronteras y guardacostas (21 %) y Protección Civil (14 %). Estos porcentajes son pesos del cálculo de capacidad de tramitación, no porcentajes del presupuesto ni garantías directas de un número concreto de resoluciones.';
+  `En el cálculo de esta capacidad influyen ${formatWeightList(ASYLUM_ADMIN_WEIGHTS)}. Estos porcentajes expresan su peso en el cálculo de capacidad, no cuotas del presupuesto ni una garantía directa de cuántas solicitudes se resolverán.`;
+
+export const ASYLUM_CAPACITY_REFERENCE_NOTE =
+  'El 100 % representa la capacidad habitual de tramitación con los servicios implicados funcionando a pleno nivel de partida (puede subir hasta el 150 % si se refuerzan).';
+
+export const INTERIOR_FACTOR_BREAKDOWNS: Record<
+  'tramitacion' | 'cobertura' | 'supervision' | 'investigacion' | 'emergencias',
+  FactorBreakdown
+> = {
+  tramitacion: {
+    id: 'tramitacion',
+    question: '¿De qué depende la capacidad de tramitación?',
+    summary: 'Mide a qué ritmo puede resolver el ministerio las solicitudes de asilo, regularización y nacionalidad frente a su nivel habitual de partida (100 %).',
+    referenceNote: ASYLUM_CAPACITY_REFERENCE_NOTE,
+    segments: [
+      { id: ASYLUM_ADMIN_WEIGHTS[0].area, label: ASYLUM_ADMIN_WEIGHTS[0].label, share: ASYLUM_ADMIN_WEIGHTS[0].share, color: '#7ea8be', reference: { kind: 'ministry-budget', id: 'interior/migratoria' } },
+      { id: ASYLUM_ADMIN_WEIGHTS[1].area, label: ASYLUM_ADMIN_WEIGHTS[1].label, share: ASYLUM_ADMIN_WEIGHTS[1].share, color: '#c4a86e', reference: { kind: 'ministry-budget', id: 'interior/fronteras' } },
+      { id: ASYLUM_ADMIN_WEIGHTS[2].area, label: ASYLUM_ADMIN_WEIGHTS[2].label, share: ASYLUM_ADMIN_WEIGHTS[2].share, color: '#8fa478', reference: { kind: 'ministry-budget', id: 'interior/proteccion' } },
+    ],
+    disclaimer: 'Son pesos del cálculo de capacidad, no porcentajes del presupuesto ni un número garantizado de resoluciones.',
+    whereToAct: [
+      {
+        label: 'Presupuestos · Policía migratoria',
+        detail: 'Aumenta progresivamente el ritmo mensual de resolución sin cambiar las leyes.',
+        reference: { kind: 'ministry-budget', id: 'interior/migratoria' },
+      },
+      {
+        label: 'Legislación · Derecho de asilo y Extranjería',
+        detail: 'Modifica las normas de acceso, concesión, regularización o nacionalidad.',
+        reference: { kind: 'law', id: 'asilo' },
+      },
+    ],
+  },
+  investigacion: {
+    id: 'investigacion',
+    question: '¿De qué depende la resolución de delitos?',
+    summary: 'Combina los agentes disponibles frente al objetivo de plantilla con el rendimiento de las unidades de investigación y la confianza ciudadana.',
+    segments: [
+      { id: CRIME_CLEARANCE_WEIGHTS[0].area, label: CRIME_CLEARANCE_WEIGHTS[0].label, share: CRIME_CLEARANCE_WEIGHTS[0].share, color: '#7ea8be', reference: { kind: 'ministry-budget', id: 'interior/investigacion' } },
+      { id: CRIME_CLEARANCE_WEIGHTS[1].area, label: CRIME_CLEARANCE_WEIGHTS[1].label, share: CRIME_CLEARANCE_WEIGHTS[1].share, color: '#c4a86e', reference: { kind: 'ministry-budget', id: 'interior/financiera' } },
+      { id: CRIME_CLEARANCE_WEIGHTS[2].area, label: CRIME_CLEARANCE_WEIGHTS[2].label, share: CRIME_CLEARANCE_WEIGHTS[2].share, color: '#9a8eb8', reference: { kind: 'ministry-budget', id: 'interior/ciberseguridad' } },
+    ],
+    disclaimer: 'Son pesos de capacidad investigadora, no reparto presupuestario. Los delitos registrados también suben si hay más denuncias o patrullaje.',
+    whereToAct: [
+      {
+        label: 'Presupuestos · Investigación criminal',
+        detail: 'Refuerza la capacidad para resolver delitos y su efecto disuasorio.',
+        reference: { kind: 'ministry-budget', id: 'interior/investigacion' },
+      },
+      {
+        label: 'Presupuestos · Ciberseguridad',
+        detail: 'Ayuda en delitos digitales y sostiene el funcionamiento técnico de las cámaras.',
+        reference: { kind: 'ministry-budget', id: 'interior/ciberseguridad' },
+      },
+    ],
+  },
+  emergencias: {
+    id: 'emergencias',
+    question: '¿De qué depende la respuesta ante emergencias?',
+    summary: 'Depende del equilibrio entre los servicios operativos y la red de instalaciones; el factor más débil marca el techo de respuesta (escala 0–100).',
+    segments: [
+      { id: EMERGENCY_SERVICE_WEIGHTS[0].area, label: EMERGENCY_SERVICE_WEIGHTS[0].label, share: EMERGENCY_SERVICE_WEIGHTS[0].share, color: '#d58a70', reference: { kind: 'ministry-budget', id: 'interior/bomberos' } },
+      { id: EMERGENCY_SERVICE_WEIGHTS[1].area, label: EMERGENCY_SERVICE_WEIGHTS[1].label, share: EMERGENCY_SERVICE_WEIGHTS[1].share, color: '#c4a86e', reference: { kind: 'ministry-budget', id: 'interior/proteccion' } },
+      { id: EMERGENCY_SERVICE_WEIGHTS[2].area, label: EMERGENCY_SERVICE_WEIGHTS[2].label, share: EMERGENCY_SERVICE_WEIGHTS[2].share, color: '#7ea8be', reference: { kind: 'ministry-budget', id: 'interior/112' } },
+    ],
+    disclaimer: `En infraestructuras pesan las ${EMERGENCY_FACILITY_WEIGHTS[0].label.toLocaleLowerCase('es')} (${EMERGENCY_FACILITY_WEIGHTS[0].share} %) y las ${EMERGENCY_FACILITY_WEIGHTS[1].label.toLocaleLowerCase('es')} (${EMERGENCY_FACILITY_WEIGHTS[1].share} %). Son pesos de cálculo, no cuotas de gasto.`,
+    whereToAct: [
+      {
+        label: 'Presupuestos · Bomberos, Protección Civil y 112',
+        detail: 'Mejora la disponibilidad operativa mes a mes tras cada pago en Hacienda.',
+        reference: { kind: 'ministry-budget', id: 'interior/112' },
+      },
+      {
+        label: 'Construcción · Estaciones y centrales',
+        detail: 'Amplía la red física donde falte capacidad estructural.',
+        reference: { kind: 'ministry-tab', id: 'interior/construccion' },
+      },
+    ],
+  },
+  cobertura: {
+    id: 'cobertura',
+    question: '¿De qué depende la cobertura policial?',
+    summary: 'Refleja la presencia en la calle y el apoyo de cámaras frente a las necesidades de la población (escala 0–100).',
+    disclaimer: 'La plantilla de agentes cambia de forma progresiva con las promociones de academia y las bajas mensuales; la financiación mejora el patrullaje y los medios disponibles.',
+    whereToAct: [
+      {
+        label: 'Presupuestos · Seguridad pública',
+        detail: 'Sostiene el patrullaje preventivo y el equipamiento operativo.',
+        reference: { kind: 'ministry-budget', id: 'interior/publica' },
+      },
+      {
+        label: 'Legislación · Objetivo de plantilla policial',
+        detail: 'Fija el tamaño objetivo del cuerpo a medio plazo.',
+        reference: { kind: 'law', id: 'plantilla-policia' },
+      },
+    ],
+  },
+  supervision: {
+    id: 'supervision',
+    question: '¿De qué depende la confianza en la policía?',
+    summary: 'Evoluciona mes a mes según el equilibrio entre supervisión interna, servicio en la calle y presión de controles o restricciones (escala 0–100).',
+    disclaimer: 'Cuando la confianza cae, bajan las denuncias ciudadanas y empeora la colaboración en las investigaciones.',
+    whereToAct: [
+      {
+        label: 'Presupuestos · Asuntos internos',
+        detail: 'Refuerza la supervisión y ayuda a recuperar confianza progresivamente.',
+        reference: { kind: 'ministry-budget', id: 'interior/asuntos-internos' },
+      },
+      {
+        label: 'Legislación · Controles de identidad y Seguridad ciudadana',
+        detail: 'Permite moderar controles y facultades si generan malestar social.',
+        reference: { kind: 'law', id: 'controles-identidad' },
+      },
+    ],
+  },
+};
 
 export const INTERIOR_CONCEPTS = {
   asylumPending: {
@@ -43,16 +259,16 @@ export const INTERIOR_CONCEPTS = {
     label: 'Solicitudes de asilo pendientes',
     shortLabel: 'Asilo pendiente',
     domain: 'interior',
-    definition: 'Expedientes de asilo acumulados que siguen esperando una resolución administrativa al finalizar el mes.',
-    distinction: 'No debe confundirse con las nuevas solicitudes presentadas ese mes, con las concesiones aprobadas ni con el total de población extranjera o en estancia irregular.',
+    definition: 'Solicitudes de asilo que siguen esperando respuesta administrativa al finalizar el mes.',
+    distinction: 'Es distinta de las nuevas solicitudes recibidas ese mes, de las solicitudes resueltas, de las concesiones aprobadas y del total de población extranjera o en estancia irregular.',
     unit: 'solicitudes',
-    period: 'Saldo acumulado al final del último mes completo',
+    period: 'Total pendiente al final del último mes completo',
     source: 'Registro migratorio del Ministerio del Interior',
     factors: [
-      'Volumen mensual de nuevas solicitudes de asilo (entradas extranjeras y criterios de Derecho de asilo).',
-      'Capacidad administrativa de tramitación (pesos del cálculo: 65 % Policía migratoria, 21 % Vigilancia de fronteras y guardacostas, 14 % Protección Civil).',
+      'Nuevas solicitudes recibidas cada mes (llegadas al país y criterios de Derecho de asilo).',
+      ASYLUM_ADMIN_WEIGHTS_NOTE,
     ],
-    timeframe: 'Los cambios presupuestarios aumentan la capacidad de resolución de forma gradual a medida que se ejecutan los pagos mensuales.',
+    timeframe: 'Los cambios de financiación aumentan el ritmo de resolución poco a poco a medida que se ejecutan los pagos mensuales.',
     tools: [
       { label: 'Financiación de Policía migratoria', reference: { kind: 'ministry-budget', id: 'interior/migratoria' } },
       { label: 'Derecho de asilo', reference: { kind: 'law', id: 'asilo' } },
@@ -66,14 +282,14 @@ export const INTERIOR_CONCEPTS = {
     label: 'Nuevas solicitudes de asilo (mes)',
     shortLabel: 'Nuevas solicitudes',
     domain: 'interior',
-    definition: 'Solicitudes de protección internacional registradas durante el último mes completo.',
-    distinction: 'Representa el flujo mensual de entrada, distinto del total de solicitudes acumuladas pendientes y de las concesiones resueltas.',
+    definition: 'Solicitudes de protección internacional recibidas durante el último mes completo.',
+    distinction: 'Mide las entradas de un solo mes, no el total acumulado pendiente de respuesta ni las concesiones aprobadas.',
     unit: 'solicitudes/mes',
     period: 'Último mes completo',
     source: 'Registro migratorio del Ministerio del Interior',
     factors: [
       'Llegadas de población extranjera al país.',
-      'Marco vigente en Derecho de asilo.',
+      'Criterios vigentes en Derecho de asilo.',
     ],
     tools: [
       { label: 'Derecho de asilo', reference: { kind: 'law', id: 'asilo' } },
@@ -86,13 +302,13 @@ export const INTERIOR_CONCEPTS = {
     label: 'Concesiones de asilo (mes)',
     shortLabel: 'Concesiones de asilo',
     domain: 'interior',
-    definition: 'Solicitudes resueltas favorablemente durante el último mes completo.',
-    distinction: 'Son una parte de las resoluciones mensuales, no el total de expedientes resueltos ni las regularizaciones ordinarias.',
+    definition: 'Solicitudes de asilo aprobadas durante el último mes completo.',
+    distinction: 'Representan solo las solicitudes aprobadas, no el total de expedientes resueltos ese mes (que incluye también denegaciones) ni las regularizaciones ordinarias.',
     unit: 'concesiones/mes',
     period: 'Último mes completo',
     source: 'Registro migratorio del Ministerio del Interior',
     factors: [
-      'Número de resoluciones que permite la capacidad administrativa de tramitación.',
+      'Capacidad administrativa de tramitación del ministerio.',
       'Criterios legales vigentes en Derecho de asilo.',
     ],
     tools: [
@@ -103,19 +319,19 @@ export const INTERIOR_CONCEPTS = {
   },
   asylumAdminCapacity: {
     id: 'asylumAdminCapacity',
-    label: 'Capacidad administrativa de tramitación',
+    label: 'Capacidad de tramitación',
     shortLabel: 'Capacidad de tramitación',
     domain: 'interior',
-    definition: 'Ritmo efectivo del ministerio para resolver expedientes de asilo, regularización y nacionalidad en relación con su nivel ordinario (100 %).',
-    distinction: 'Mide medios administrativos de gestión; las normas de acceso, concesión o requisitos dependen de las leyes de inmigración.',
+    definition: `Ritmo real del ministerio para tramitar expedientes de asilo, regularización y nacionalidad. ${ASYLUM_CAPACITY_REFERENCE_NOTE}`,
+    distinction: 'Mide medios administrativos de tramitación; las normas sobre quién entra o recibe protección dependen de las leyes de inmigración y asilo.',
     unit: '%',
     period: 'Último mes completo',
     source: 'Cálculo operativo del Ministerio del Interior',
     factors: [
       ASYLUM_ADMIN_WEIGHTS_NOTE,
-      'Pagos efectivos ejecutados por Hacienda y personal disponible en Interior.',
+      'Pagos ejecutados por Hacienda y personal disponible en Interior.',
     ],
-    timeframe: 'Responde progresivamente en los meses siguientes a un ajuste presupuestario si hay caja y plantilla disponibles.',
+    timeframe: 'Responde de forma progresiva en los meses siguientes a un ajuste presupuestario si hay caja y plantilla disponibles.',
     tools: [
       { label: 'Financiación de Policía migratoria', reference: { kind: 'ministry-budget', id: 'interior/migratoria' } },
       { label: 'Vigilancia de fronteras y guardacostas', reference: { kind: 'ministry-budget', id: 'interior/fronteras' } },
@@ -128,7 +344,7 @@ export const INTERIOR_CONCEPTS = {
     label: 'Población extranjera residente',
     domain: 'interior',
     definition: 'Total de personas extranjeras que residen en el país al finalizar el mes, con independencia de su situación administrativa.',
-    distinction: 'Incluye tanto residentes con documentación en vigor como personas en estancia irregular; las nacionalizaciones reducen este grupo sin restar población total.',
+    distinction: 'Incluye tanto a residentes con papeles en regla como a personas en estancia irregular; las nacionalizaciones reducen este grupo sin restar población total.',
     unit: 'personas',
     period: 'Saldo al final del último mes completo',
     source: 'Registro demográfico y migratorio',
@@ -143,8 +359,8 @@ export const INTERIOR_CONCEPTS = {
     id: 'irregularResidents',
     label: 'Estancia irregular estimada',
     domain: 'interior',
-    definition: 'Estimación de residentes extranjeros sin autorización administrativa regular al finalizar el mes.',
-    distinction: 'Es un saldo acumulado de residentes; no equivale a las solicitudes de asilo pendientes ni a las entradas irregulares de un solo mes.',
+    definition: 'Estimación de residentes extranjeros sin permiso de residencia en vigor al finalizar el mes.',
+    distinction: 'Es un total acumulado de residentes; no equivale a las solicitudes de asilo pendientes ni a las entradas irregulares de un solo mes.',
     unit: 'personas',
     period: 'Estimación al final del último mes completo',
     source: 'Estimación migratoria del Ministerio del Interior',
@@ -164,16 +380,16 @@ export const INTERIOR_CONCEPTS = {
     label: 'Delitos registrados',
     shortLabel: 'Delitos registrados',
     domain: 'interior',
-    definition: 'Tasa anualizada de hechos delictivos denunciados o detectados por la policía por cada 100.000 habitantes.',
-    distinction: 'No equivale a toda la delincuencia real: una mayor presencia policial, más confianza ciudadana o más denuncias pueden elevar los delitos registrados incluso si baja la delincuencia estimada.',
+    definition: 'Tasa anual de delitos denunciados o detectados por la policía por cada 100.000 habitantes.',
+    distinction: 'No equivale a toda la delincuencia real: más patrullaje, más cámaras o más confianza ciudadana aumentan las denuncias y pueden elevar esta cifra aunque la delincuencia real no haya subido.',
     unit: 'por 100.000 hab./año',
-    period: 'Último mes completo (tasa anualizada)',
+    period: 'Último mes completo (tasa anual)',
     source: 'Estadística policial del Ministerio del Interior',
     factors: [
       'Delincuencia real estimada.',
-      'Nivel de denuncia ciudadana y capacidad de detección policial (patrullaje, confianza y cámaras).',
+      'Denuncia ciudadana y detección policial (patrullaje, confianza y cámaras).',
     ],
-    timeframe: 'Evoluciona mensualmente con los servicios policiales, el contexto económico y las leyes de seguridad.',
+    timeframe: 'Evoluciona mes a mes con los servicios policiales, la situación económica y las leyes de seguridad.',
     tools: [
       { label: 'Seguridad pública', reference: { kind: 'ministry-budget', id: 'interior/publica' } },
       { label: 'Investigación criminal', reference: { kind: 'ministry-budget', id: 'interior/investigacion' } },
@@ -186,14 +402,14 @@ export const INTERIOR_CONCEPTS = {
     label: 'Tasa estimada de delitos',
     shortLabel: 'Delitos estimados',
     domain: 'interior',
-    definition: 'Estimación anualizada de la delincuencia total por cada 100.000 habitantes, incluyendo los delitos que no llegan a denunciarse.',
-    distinction: 'Es la referencia más fiel de la delincuencia real frente a los delitos registrados, que dependen además de las denuncias y de la detección.',
+    definition: 'Estimación anual de la delincuencia total por cada 100.000 habitantes, incluidos los delitos que no se denuncian.',
+    distinction: 'Refleja mejor la delincuencia real que los delitos registrados, que también cambian cuando varía el nivel de denuncia o detección.',
     unit: 'por 100.000 hab./año',
-    period: 'Último mes completo (tasa anualizada)',
+    period: 'Último mes completo (tasa anual)',
     source: 'Evaluación interna del Ministerio del Interior',
     factors: [
-      'Cobertura policial, esclarecimiento de delitos y eficacia judicial.',
-      'Situación económica y laboral (desempleo, precios y condiciones sociales).',
+      'Cobertura policial, delitos resueltos y eficacia judicial.',
+      'Situación económica y laboral (desempleo y condiciones sociales).',
       'Regulación de drogas, armas, seguridad ciudadana y tráfico.',
     ],
     tools: [
@@ -205,15 +421,16 @@ export const INTERIOR_CONCEPTS = {
   },
   crimeClearance: {
     id: 'crimeClearance',
-    label: 'Esclarecimiento de delitos',
+    label: 'Delitos resueltos',
+    shortLabel: 'Delitos resueltos',
     domain: 'interior',
-    definition: 'Porcentaje de los delitos registrados que la policía consigue esclarecer e investigar con resultado.',
+    definition: 'Porcentaje de los delitos registrados que la policía consigue resolver tras investigarlos.',
     unit: '%',
     period: 'Último mes completo',
     source: 'Balances operativos de Interior',
     factors: [
       'Agentes disponibles frente al objetivo de plantilla.',
-      'Financiación de Investigación criminal (54 %), Policía financiera y económica (30 %) y Ciberseguridad (16 %), junto con unidades de estupefacientes y confianza ciudadana.',
+      `Pesos de capacidad investigadora: ${formatWeightList(CRIME_CLEARANCE_WEIGHTS)}, además de las unidades de estupefacientes y la confianza ciudadana.`,
     ],
     tools: [
       { label: 'Investigación criminal', reference: { kind: 'ministry-budget', id: 'interior/investigacion' } },
@@ -233,8 +450,8 @@ export const INTERIOR_CONCEPTS = {
     source: 'Estimación social y operativa de Interior',
     factors: [
       'Delincuencia estimada y tendencias recientes.',
-      'Confianza policial y cobertura en la calle.',
-      'Presión de controles de identidad, vigilancia o restricciones públicas.',
+      'Confianza en la policía y presencia en la calle.',
+      'Malestar derivado de controles de identidad, vigilancia o restricciones públicas.',
     ],
     tools: [
       { label: 'Seguridad pública', reference: { kind: 'ministry-budget', id: 'interior/publica' } },
@@ -252,10 +469,10 @@ export const INTERIOR_CONCEPTS = {
     source: 'Evaluación social del Ministerio del Interior',
     factors: [
       'Supervisión de Asuntos internos y garantías en controles e investigaciones.',
-      'Presión derivada de controles de identidad, vigilancia, cámaras y restricciones de manifestación o internet.',
-      'Cobertura policial en la calle y coordinación con Justicia.',
+      'Tensión derivada de controles de identidad, vigilancia, cámaras y restricciones de manifestación o Internet.',
+      'Presencia policial en la calle y coordinación con Justicia.',
     ],
-    timeframe: 'Mejora o se erosiona de forma progresiva mes a mes.',
+    timeframe: 'Mejora o se deteriora de forma progresiva mes a mes.',
     tools: [
       { label: 'Asuntos internos', reference: { kind: 'ministry-budget', id: 'interior/asuntos-internos' } },
       { label: 'Controles de identidad', reference: { kind: 'law', id: 'controles-identidad' } },
@@ -267,7 +484,7 @@ export const INTERIOR_CONCEPTS = {
     id: 'policeCoverage',
     label: 'Cobertura policial',
     domain: 'interior',
-    definition: 'Capacidad de presencia y patrullaje policial disponible en relación con las necesidades del país o de cada región (0 a 100).',
+    definition: 'Presencia y patrullaje policial disponibles en relación con las necesidades del país o de cada región (escala de 0 a 100).',
     unit: '/100',
     period: 'Último mes completo',
     source: 'Despliegue operativo de Interior',
@@ -287,15 +504,15 @@ export const INTERIOR_CONCEPTS = {
     id: 'policeOfficers',
     label: 'Agentes en servicio',
     domain: 'interior',
-    definition: 'Número de policías actualmente activos, distribuidos entre las regiones y unidades del ministerio.',
+    definition: 'Número de policías activos en la actualidad, repartidos entre las regiones y unidades del ministerio.',
     unit: 'agentes',
     period: 'Último mes completo',
     source: 'Plantilla operativa del Ministerio del Interior',
     factors: [
       'Objetivo legal fijado en Objetivo de plantilla policial.',
-      'Capacidad mensual de formación (academia), bajas naturales, presupuesto y disponibilidad de trabajadores cualificados.',
+      'Capacidad mensual de formación (academia), bajas naturales, presupuesto y disponibilidad de candidatos cualificados.',
     ],
-    timeframe: 'La plantilla crece o se reduce progresivamente con cada promoción y rotación mensual.',
+    timeframe: 'La plantilla crece o se reduce de forma gradual con cada promoción y rotación mensual.',
     tools: [
       { label: 'Objetivo de plantilla policial', reference: { kind: 'law', id: 'plantilla-policia' } },
       { label: 'Seguridad pública', reference: { kind: 'ministry-budget', id: 'interior/publica' } },
@@ -306,13 +523,13 @@ export const INTERIOR_CONCEPTS = {
     id: 'emergencyResponse',
     label: 'Respuesta ante emergencias',
     domain: 'interior',
-    definition: 'Capacidad del sistema de emergencias para atender incendios, catástrofes e incidentes graves (0 a 100).',
+    definition: 'Capacidad del sistema de emergencias para atender incendios, temporales y siniestros graves (escala de 0 a 100).',
     unit: '/100',
     period: 'Último mes completo',
     source: 'Red de emergencias del Ministerio del Interior',
     factors: [
-      'Financiación de Bomberos (55 %), Protección Civil (25 %) y Servicios de emergencias 112 (20 %), junto a la administración pública.',
-      'Estaciones de bomberos (53 %) y centrales de emergencias (47 %) en servicio, más refuerzos territoriales.',
+      `Servicios operativos (pesos del cálculo): ${formatWeightList(EMERGENCY_SERVICE_WEIGHTS)}, junto con la administración pública.`,
+      `Instalaciones en servicio: ${EMERGENCY_FACILITY_WEIGHTS[0].label} (${EMERGENCY_FACILITY_WEIGHTS[0].share} %) y ${EMERGENCY_FACILITY_WEIGHTS[1].label} (${EMERGENCY_FACILITY_WEIGHTS[1].share} %), además de refuerzos territoriales.`,
     ],
     tools: [
       { label: 'Servicios de emergencias 112', reference: { kind: 'ministry-budget', id: 'interior/112' } },
@@ -325,10 +542,3 @@ export const INTERIOR_CONCEPTS = {
 } as const satisfies Record<string, ConceptDefinition>;
 
 export type InteriorConceptId = keyof typeof INTERIOR_CONCEPTS;
-
-/**
- * Formats a snapshot date into natural Spanish without internal engine jargon ("corte", "cierre").
- */
-export function formatDataPeriod(date: string, isOpening = false): string {
-  return isOpening ? 'Referencia inicial de campaña' : `Datos a ${formatCalendarDateShort(date)}`;
-}
