@@ -1,4 +1,6 @@
 import { addMonths } from '../calendar';
+import { formatSpanishNumber } from '../concepts';
+import { formatUsdExact } from '../nationState';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
 import { clamp, sum } from '../policies';
 import { personalBalanceUSD } from '../personalFinances';
@@ -102,15 +104,39 @@ export function executeDebt(s: GameState, q: Request, representativeId?: string)
   const summary = `${(amount + offer.interest).toFixed(2)} mil M$ · ${creditors[creditor].name}` +
     (q.grant ? '. Ayuda extraordinaria sin devolución.' : kind === 'liquidación' ? '. El préstamo queda liquidado.'
       : kind === 'amortización' ? '. Se reduce el principal.' : ` · ${offer.rate} % anual durante ${offer.term} meses. Es crédito reembolsable.`);
+  const lender = creditors[creditor].name;
+  const headline = q.grant ? 'El Tesoro recibe ayuda sin obligación de devolverla'
+    : kind === 'liquidación' ? 'El Tesoro liquida un préstamo'
+      : kind === 'amortización' ? 'El Tesoro reduce el principal de un préstamo'
+        : kind === 'refinanciación' ? 'El Tesoro refinancia parte de la deuda'
+          : kind === 'asistencia' ? 'El Tesoro obtiene un crédito de asistencia' : 'El Tesoro emite nueva deuda';
+  const sumPaid = formatUsdExact(amount + offer.interest);
+  const lead = q.grant ? `${lender} aporta ${formatUsdExact(amount)} para atender pagos atrasados.`
+    : kind === 'liquidación' || kind === 'amortización'
+      ? `La operación con ${lender} supone un pago de ${sumPaid}.`
+      : `${lender} financia ${formatUsdExact(amount)} a ${offer.term} meses, con un interés anual del ${formatSpanishNumber(offer.rate, 2)} %.`;
   return financeNews(post({...s,finance:f},lines),'Tesoro · '+kind,summary,
-    clamp(offer.delta/offer.terms.gdp*50,-2,2),'hacienda',representative(s,creditor)?.id);
+    clamp(offer.delta/offer.terms.gdp*50,-2,2),'hacienda',representative(s,creditor)?.id,0,{
+      editorial: {
+        headline, lead,
+        ...(offer.interest > 0 && { paragraphs: [`El pago incluye ${formatUsdExact(offer.interest)} de intereses pendientes.`] }),
+        context: [{ kind: 'treasury-creditor', id: creditor }], protagonistId: null,
+      },
+    });
 }
 
 export function configureCredit(s: GameState, automatic: boolean, limit: number) {
   if (!s.finance || !canTakeDirectExecutiveDecision(s) || !Number.isFinite(limit) || limit<0 || limit>5 ||
     (automatic===s.finance.automatic && limit===s.finance.limit)) return s;
   return financeNews({...s,finance:{...s.finance,automatic,limit}},'Financiación automática',
-    automatic ? 'El límite mensual queda en el '+limit+' % del PIB nominal. Cada disposición depende de la oferta.' : 'El Tesoro suspende las emisiones automáticas.',0);
+    automatic ? 'El límite mensual queda en el '+limit+' % del PIB nominal. Cada disposición depende de la oferta.' : 'El Tesoro suspende las emisiones automáticas.',0,'hacienda',undefined,0,{
+      editorial: {
+        headline: automatic ? 'El Tesoro fija el límite de la financiación automática' : 'El Tesoro suspende las emisiones automáticas',
+        lead: automatic ? `La financiación puede alcanzar hasta el ${formatSpanishNumber(limit)} % del PIB nominal al mes. El importe efectivo depende de la oferta de crédito.`
+          : 'La Tesorería deja de acudir automáticamente al crédito para cubrir pagos.',
+        context: [{ kind: 'treasury-section', id: 'credit-settings' }], protagonistId: null,
+      },
+    });
 }
 
 /** Cash priority is enforced for the entire batch before recording it. */

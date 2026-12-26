@@ -16,21 +16,25 @@ export type TreasuryReportSection = (typeof sections)[number][0];
 const ranges = [['latest', 'Último mes'], ['ytd', 'Este año'], ['previous', 'Último año cerrado'], ['recent', 'Últimos doce meses']] as const;
 type Range = (typeof ranges)[number][0];
 
-function TreasuryHistory({ state, onLaw }: { state: GameState; onLaw: (id: string) => void }) {
+function TreasuryHistory({ state, onLaw, onNews }: { state: GameState; onLaw: (id: string) => void; onNews?: (id: string) => void }) {
   const rows = treasuryMilestones(state);
   return rows.length ? <ul className="treasury-history">
     {rows.map(({ id, lawId, title, status, date, summary }) => <li key={id}>
       {lawId ? <button type="button" className="treasury-link" aria-haspopup="dialog" onClick={() => onLaw(lawId)}>{title}</button>
-        : <Explain title={title} content={<span className="tooltip-copy">{summary}</span>}><strong>{title}</strong></Explain>}
+        : status === 'Crónica' && onNews
+          ? <Explain title={title} focusable={false} content={<span className="tooltip-copy">{summary}</span>}>
+            <button type="button" className="treasury-link" onClick={() => onNews(id)}>{title}</button>
+          </Explain>
+          : <Explain title={title} content={<span className="tooltip-copy">{summary}</span>}><strong>{title}</strong></Explain>}
       <small>{status} · {formatCalendarDateShort(date)}</small>
     </li>)}
   </ul> : <p className="treasury-quiet">Aún no hay hitos de Hacienda en esta partida.</p>;
 }
 
-export function TreasuryReport({ id, state, overview, section, spendingFocus, onSection, onLaw }: {
+export function TreasuryReport({ id, state, overview, section, spendingFocus, onSection, onLaw, onNews }: {
   id: string; state: GameState; overview: ReturnType<typeof treasuryOverview>; section: TreasuryReportSection;
   spendingFocus?: string;
-  onSection: (section: TreasuryReportSection) => void; onLaw: (id: string) => void;
+  onSection: (section: TreasuryReportSection) => void; onLaw: (id: string) => void; onNews?: (id: string) => void;
 }) {
   const { currentDate } = state;
   const { report, history } = overview;
@@ -98,7 +102,7 @@ export function TreasuryReport({ id, state, overview, section, spendingFocus, on
         <TreasuryTimeChart key={`${section}-trend`} title={section === 'income' ? 'Ingresos por mes' : 'Gastos por mes'} records={monthRecords}
           series={section === 'income' ? revenueSeries : spendingSeries} scale={scale} selectedDate={selectedDate} onSelect={setPointDate} />
       </>}
-      {section === 'history' && <TreasuryHistory state={state} onLaw={onLaw} />}
+      {section === 'history' && <TreasuryHistory state={state} onLaw={onLaw} onNews={onNews} />}
     </div>
   </section>;
 }

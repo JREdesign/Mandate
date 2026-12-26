@@ -241,8 +241,19 @@ export function closeBusinessMonth(state: GameState, before: GameState, plan: Re
   for (const company of Object.values(enterprises.companies)) {
     if(company.establishment && !company.establishment.opened) continue;
     const change = updateCompanyStatus(next, company);
-    if (change) next = { ...announceCompanyChange(next, company, company.name + ' · ' + change,
-      'La evolución de su empleo, actividad y financiación durante varios cierres ha cambiado su situación empresarial.'), enterprises };
+    if (change) {
+      const lead = {
+        activa: 'La empresa mejora su situación tras varios meses de recuperación y recupera su relevancia en la actividad.',
+        'en dificultades': company.balance.profit < 0
+          ? 'La empresa registra pérdidas en el último balance y atraviesa un periodo de dificultades.'
+          : 'La empresa atraviesa dificultades tras varios meses de debilidad en su actividad, empleo o financiación.',
+        agregada: 'La empresa pierde peso dentro de su rama y mantiene la actividad.',
+        cerrada: 'La empresa cesa su actividad. Sus activos y obligaciones pendientes siguen el proceso de cierre.',
+      }[company.status];
+      next = { ...announceCompanyChange(next, company, company.name + ' · ' + change,
+        'La evolución de su empleo, actividad y financiación durante varios cierres ha cambiado su situación empresarial.', false, undefined,
+        { headline: company.name + ' ' + change[0].toLocaleLowerCase('es') + change.slice(1), lead, protagonistId: null }), enterprises };
+    }
     if (change && company.status === 'cerrada') {
       for (const credit of enterprises.credits.filter(entry => entry.companyId === company.id && entry.balance > 0 && !entry.defaultedOn)) {
         const recovery = Math.min(company.balance.cash, credit.balance);

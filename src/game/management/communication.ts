@@ -56,6 +56,19 @@ export function communicateManagement(state: GameState) {
     sourceOrganizationId: newsOutlet(state.civic, idNews, group => Math.max(0,
       ...Object.keys(MANAGEMENT_PROFILES[id].issues).map(issue => Math.abs(group.interests[issue as CivicIssue] ?? 0)))),
     references: managementReferences(id),
+    editorial: {
+      headline: stage === 'recovery' ? `Cede la presión sobre ${MANAGEMENT_PROFILES[id].subject}` : headline(situation, stage),
+      lead: stage === 'recovery' ? `Han mejorado los resultados de ${MANAGEMENT_PROFILES[id].subject} después de varios meses difíciles.`
+        : stage === 'favorable' ? 'Los últimos balances confirman que la mejora se mantiene.'
+          : stage === 'severe' ? 'El último balance confirma un deterioro sostenido o niveles de dificultad elevados.'
+            : 'Los datos de varios meses muestran que la presión se mantiene.',
+      paragraphs: [situation.observation!.detail.replace(/^Corte laboral a /u, 'Datos de empleo a ')
+        .replace(/^Cierre a /u, 'Datos disponibles a ').replace('Precios del modelo ', 'Variación de precios del ')
+        .replace('Variación del PIB real de los últimos tres meses', 'Variación anualizada del PIB real en los últimos tres meses')
+        .replace(/anualizada\.$/u, '.').replaceAll(' pp', ' puntos porcentuales')],
+      context: [managementReading[id]],
+      protagonistId: null,
+    },
   }) };
 }
 

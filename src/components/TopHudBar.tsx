@@ -48,6 +48,7 @@ import {
   formatNewsTickerDate,
   selectNewsTickerItems,
 } from '../game/newsEditorial';
+import { newsHeadline } from '../game/news';
 import { NationFlag } from './NationFlag';
 
 interface TopHudBarProps {
@@ -841,7 +842,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
                               onOpenNews(event.id);
                             }}
                           >
-                            {event.headline}
+                            {newsHeadline(event)}
                           </button>
                           <span className="news-ticker-separator" aria-hidden="true">•</span>
                         </span>

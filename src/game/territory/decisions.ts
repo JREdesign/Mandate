@@ -67,7 +67,14 @@ export function authorizeReinforcement(state: GameState, draft: ReinforcementDra
   const summary = draft.mode === 'adicional'
     ? 'El Gobierno autoriza compras adicionales. Hacienda comprobará la caja y los recursos que el servicio puede ejecutar en cada cierre.'
     : 'La actuación concentra parte de la asignación ordinaria en esta región. Las demás regiones aportantes dispondrán de menos recursos de esta partida.';
-  return scheduleRepercussion(addNews(next, [nationalNews(state, { id, headline: title, summary, category: 'economia', references })]), {
+  return scheduleRepercussion(addNews(next, [nationalNews(state, {
+    id, headline: title, summary, category: 'economia', references,
+    editorial: {
+      headline: `El Gobierno autoriza un refuerzo de ${name.toLocaleLowerCase('es')} en ${region}`,
+      lead: draft.mode === 'adicional' ? 'El plan prevé compras adicionales. Los pagos dependerán de la caja y de los recursos que el servicio pueda utilizar.'
+        : 'El plan redistribuye una parte de la asignación ordinaria de otras regiones a este servicio.',
+    },
+  })]), {
     id, title, references, relatedNewsId: id, kind: 'presupuesto', changes: [{ issue, attention: .55, satisfaction: 0 }],
   });
 }

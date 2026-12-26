@@ -1,5 +1,6 @@
 import { daysBetween } from '../calendar';
 import { financeNews } from '../finance/news';
+import { formatUsdExact } from '../nationState';
 import { ministryPlans } from '../finance/spending';
 import type { GameState } from '../types';
 import { justiceBudgetAvailable, justiceLevel } from './budget';
@@ -19,6 +20,15 @@ export function setJusticeBudget(state: GameState, id: JusticeArea, level: numbe
   const title = 'Financiación de Justicia · ' + JUSTICE_BY_AREA[id][1];
   const next = { ...state, justice: { ...state.justice!, levels: { ...state.justice!.levels, [id]: level } } };
   if (Math.abs(level - previous) < 6 || state.newsFeed.some(event => event.headline === title && daysBetween(event.date, state.currentDate) < 30)) return next;
+  const quote = quoteJusticeBudget(state, id, level);
+  const name = JUSTICE_BY_AREA[id][1].toLocaleLowerCase('es');
   return financeNews(next, title, 'La asignación cambia ' + Math.abs(level - previous) * 2 + ' puntos porcentuales respecto de la referencia. Los resultados siguen los pagos efectivos.',
-    (level - previous) / 25, 'justicia', state.civic.cabinet.justicia ?? undefined);
+    (level - previous) / 25, 'justicia', state.civic.cabinet.justicia ?? undefined, 0, {
+      editorial: {
+        headline: `Justicia revisa la financiación de ${name}`,
+        lead: quote && quote.change !== 0 ? `La asignación anual prevista ${quote.change > 0 ? 'aumenta' : 'se reduce'} en ${formatUsdExact(Math.abs(quote.change))}. Los servicios se ajustarán conforme se realicen los pagos.`
+          : 'El ajuste de la partida se reflejará en el servicio conforme se realicen los pagos.',
+        context: [{ kind: 'ministry-budget', id: 'justicia/' + id }], protagonistId: null,
+      },
+    });
 }

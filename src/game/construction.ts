@@ -421,7 +421,12 @@ function planPrivateSiteWork(state: GameState): GameState {
     return addNews({ ...state, construction }, [nationalNews(state, { id: 'news-inversion-' + project.id,
       headline: company.name + ' inicia una inversión en sus instalaciones', category: 'economia',
       summary: 'La empresa compromete su propia financiación para ejecutar una actuación de mejora con el motor de obras.',
-      references: [{ kind: 'company', id: company.id }, { kind: 'project', id: project.id }, { kind: 'facility', id: choice.id }] })]);
+      references: [{ kind: 'company', id: company.id }, { kind: 'project', id: project.id }, { kind: 'facility', id: choice.id }],
+      editorial: {
+        headline: company.name + ' aprueba una inversión para mejorar sus instalaciones',
+        lead: `La empresa financia con fondos propios la actuación en «${project.name}». La mejora sigue pendiente de ejecución.`,
+      },
+    })]);
   }
   return state;
 }

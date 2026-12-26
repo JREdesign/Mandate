@@ -1,7 +1,8 @@
 import { daysBetween } from '../calendar';
+import { formatSpanishMonth, formatSpanishNumber } from '../concepts';
 import { nationalNews } from '../news';
 import { scheduleRepercussion } from '../repercussions';
-import type { CivicIssue, GameState, NewsReference } from '../types';
+import type { CivicIssue, GameState, NewsEditorialDetail, NewsReference } from '../types';
 import { RESOURCES } from './catalog';
 import { latestResources } from './history';
 import { energyDependency, resolveResourceProfile } from './model';
@@ -19,6 +20,7 @@ interface Observation {
   issue: CivicIssue;
   references?: NewsReference[];
   historical?: boolean;
+  editorial: NewsEditorialDetail;
 }
 
 export function reportResources(before: GameState, state: GameState) {
@@ -28,6 +30,8 @@ export function reportResources(before: GameState, state: GameState) {
   const current = latestResources(economy);
   const earlier = latestResources(previous);
   const observations: Observation[] = [];
+  const month = formatSpanishMonth(current.from);
+  const electricBalance: NewsReference = { kind: 'ministry-tab', id: 'industria/physical' };
   const comparable = economy.history.monthly.find(record => record.from.slice(5, 7) === current.from.slice(5, 7)
     && Number(record.from.slice(0, 4)) === Number(current.from.slice(0, 4)) - 1);
   const deficit = uncovered(current.power);
@@ -35,11 +39,20 @@ export function reportResources(before: GameState, state: GameState) {
     observations.push({ id: 'deficit-electrico', severity: 3 + deficit * 8, issue: 'energia',
       headline: 'La demanda eléctrica supera al suministro disponible',
       summary: 'El último cierre dejó sin abastecer el ' + percentage(deficit) + ' de la demanda eléctrica, tras la generación nacional y las importaciones realizables.',
+      editorial: {
+        lead: `En ${month} quedó sin atender el ${percentage(deficit)} de la demanda de electricidad, después de contabilizar el suministro nacional y las importaciones.`,
+        context: [electricBalance],
+      },
     });
   } else if (earlier !== economy.history.initial && uncovered(earlier.power) >= .06 && deficit < .005) {
     observations.push({ id: 'recuperacion-electrica', severity: 2.4, issue: 'energia',
       headline: 'Se recupera la cobertura del suministro eléctrico',
       summary: 'El déficit eléctrico pasa del ' + percentage(uncovered(earlier.power)) + ' al ' + percentage(deficit) + ' de la demanda mensual.',
+      editorial: {
+        headline: 'El suministro eléctrico recupera terreno tras el déficit',
+        lead: `En ${month}, la demanda eléctrica sin atender bajó al ${percentage(deficit)}, frente al ${percentage(uncovered(earlier.power))} del mes anterior.`,
+        context: [electricBalance],
+      },
     });
   }
   for (const id of ['gas', 'derivados', 'hierro', 'cobre', 'litio', 'uranio', 'potasa'] as const) {
@@ -52,6 +65,11 @@ export function reportResources(before: GameState, state: GameState) {
         : 'El suministro de '+name.toLowerCase()+' cubre el '+percentage(1-shortage)+' de la demanda',
       summary: name + ' registra un déficit del ' + percentage(shortage) + ' en el último balance nacional.',
       references: [{ kind: 'resource', id }],
+      editorial: {
+        headline: uncovered(earlier.materials[id]) > shortage ? `Remite la escasez de ${name.toLocaleLowerCase('es')}`
+          : `El suministro de ${name.toLocaleLowerCase('es')} queda por debajo de la demanda`,
+        lead: `En ${month} quedó sin cubrir el ${percentage(shortage)} de la demanda nacional. El balance incluye los suministros nacionales y del exterior.`,
+      },
     });
   }
   if (comparable) {
@@ -61,6 +79,10 @@ export function reportResources(before: GameState, state: GameState) {
         headline: externalChange > 0 ? 'Aumenta la dependencia energética exterior' : 'Disminuye la dependencia energética exterior',
         summary: 'En el mismo mes del año anterior la dependencia modelada era del ' + percentage(energyDependency(comparable))
           + '. El balance actual registra un ' + percentage(energyDependency(current)) + '.',
+        editorial: {
+          lead: `En ${month}, el ${percentage(energyDependency(current))} de la energía contabilizada procedía del exterior, frente al ${percentage(energyDependency(comparable))} un año antes.`,
+          context: [electricBalance],
+        },
       });
     }
     const emissionChange = current.environment.co2 / Math.max(1, comparable.environment.co2) - 1;
@@ -69,6 +91,11 @@ export function reportResources(before: GameState, state: GameState) {
         headline: emissionChange > 0 ? 'Suben las emisiones directas de la actividad modelada' : 'Bajan las emisiones directas de la actividad modelada',
         summary: 'Las emisiones directas de CO₂ han variado un ' + percentage(emissionChange) + ' respecto al mismo mes del año anterior.',
         references: [{ kind: 'ministry', id: 'medio-ambiente' }],
+        editorial: {
+          headline: `${emissionChange > 0 ? 'Aumentan' : 'Disminuyen'} las emisiones directas de CO₂`,
+          lead: `El balance ambiental de ${month} registra ${formatSpanishNumber(current.environment.co2, 0)} toneladas de CO₂ en las actividades contabilizadas, un ${percentage(Math.abs(emissionChange))} ${emissionChange > 0 ? 'más' : 'menos'} que un año antes.`,
+          context: [{ kind: 'ministry-tab', id: 'medio-ambiente/physical' }],
+        },
       });
     }
   }
@@ -82,6 +109,10 @@ export function reportResources(before: GameState, state: GameState) {
           headline: 'Aumenta la presión ambiental en ' + name,
           summary: 'El índice local simulado pasó de ' + number.format(last.pressure) + ' a ' + number.format(data.pressure) + ' sobre 100.',
           references: [{ kind: 'region', id: region }, { kind: 'ministry', id: 'medio-ambiente' }],
+          editorial: {
+            lead: `En ${month}, el indicador ambiental de ${name} subió de ${formatSpanishNumber(last.pressure)} a ${formatSpanishNumber(data.pressure)} puntos sobre 100.`,
+            context: [{ kind: 'ministry-tab', id: 'medio-ambiente/physical' }],
+          },
         });
       }
     }
@@ -94,6 +125,10 @@ export function reportResources(before: GameState, state: GameState) {
         summary: 'La última extracción consumió el saldo de la reserva de partida. La explotación ya no dispone de ese recurso para el siguiente periodo.',
         references: [{ kind: 'resource', id: deposit.resource }, { kind: 'deposit', id }, { kind: 'region', id: deposit.regionId },
           ...facilities.map(site => ({ kind: 'facility' as const, id: site.id }))],
+        editorial: {
+          lead: `La extracción de ${month} agotó la reserva explotable registrada en ${deposit.name}.`,
+          ...(facilities.length > 0 && { paragraphs: [`La reserva abastecía a ${facilities.map(site => site.name).join(', ')}.`] }),
+        },
       });
     }
     for (const [id, site] of Object.entries(profile.facilities)) {
@@ -101,6 +136,7 @@ export function reportResources(before: GameState, state: GameState) {
         observations.push({ id: 'cierre-' + id, severity: 3.8, issue: 'industria', historical: true,
           headline: 'Cierra ' + site.name, summary: 'La instalación registra un cierre en el último balance y deja de aportar producción y empleo directo.',
           references: [{ kind: 'facility', id }, { kind: 'region', id: site.regionId }],
+          editorial: { lead: `El balance de ${month} registra el cierre de la instalación y el cese de su producción y empleo directo.` },
         });
       }
     }
@@ -113,6 +149,7 @@ export function reportResources(before: GameState, state: GameState) {
     id: 'news-recursos-' + item.id + '-' + state.currentDate, category: 'economia',
     headline: item.headline, summary: item.summary, historical: item.historical,
     references: [{ kind: 'issue', id: item.issue }, { kind: 'ministry', id: 'industria' }, ...(item.references ?? [])],
+    editorial: item.editorial,
   }));
   let next = state;
   for (const [i, dispatch] of news.entries()) {

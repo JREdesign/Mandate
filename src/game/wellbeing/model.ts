@@ -97,7 +97,9 @@ function recordDeath(state: GameState, person: PoliticalContact, wellbeing: Pers
   const title = `Fallece ${person.name}`;
   const references = [{ kind: 'person' as const, id: person.id }];
   const report = nationalNews(next, { id: `fallecimiento/${person.id}/${state.currentDate}`, headline: title,
-    category: 'politica', summary: `Se ha confirmado el fallecimiento de ${person.name}.`, references });
+    category: 'politica', summary: `Se ha confirmado el fallecimiento de ${person.name}.`, references,
+    editorial: { headline: `Fallece ${person.name}`, protagonistId: person.id },
+  });
   return endCampaign(addNews(next, [report]), cause, person.id);
 }
 

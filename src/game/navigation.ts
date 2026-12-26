@@ -8,6 +8,7 @@ import { ACTIVITY_BY_ID } from './economy/activities';
 import type { GameState, NewsReference } from './types';
 import type { PhysicalTarget } from './resources/types';
 import { controlsServiceRegion, parseTerritorialKey, territorialServices, type TerritorialTarget } from './territory/orders';
+import type { Creditor } from './finance/credit';
 
 export const SOCIETY_SECTIONS = [
   { id: 'opinion-publica', label: 'Opinión pública', category: undefined },
@@ -70,6 +71,8 @@ export interface MinistryNavigationFocus {
   budgetArea?: string;
   lawId?: string;
   treasurySection?: TreasuryReferenceSection;
+  treasuryCreditor?: Creditor;
+  treasurySpending?: MinistryId;
   emergency?: boolean;
 }
 
@@ -78,7 +81,7 @@ export function newsReferenceDestination(
 ): { contactId: string } | { window: GameWindowTarget; focusId?: string; ministryFocus?: MinistryNavigationFocus; regionSection?: 'empleo' } | { physical: PhysicalTarget } |
   { transportId: string } | { construction: ConstructionDestination } | { territorial: TerritorialTarget } | { judicialCaseId: string } |
   { legislativeFile: { kind: 'bill'; lawId: string; billId: string; archived: boolean } } |
-  { agendaEvent: { id: string; date: string } } | undefined {
+  { agendaEvent: { id: string; date: string } } | { articleId: string } | undefined {
   if (!newsReferenceLabel(state, reference)) return;
   const { id } = reference;
   switch (reference.kind) {
@@ -100,6 +103,19 @@ export function newsReferenceDestination(
       window: { menu: 'ministerios', id: 'hacienda' },
       ministryFocus: { ministryId: 'hacienda', treasurySection: id as TreasuryReferenceSection },
     };
+    case 'treasury-creditor': return {
+      window: { menu: 'ministerios', id: 'hacienda' },
+      ministryFocus: { ministryId: 'hacienda', treasuryCreditor: id as Creditor },
+    };
+    case 'treasury-spending': return {
+      window: { menu: 'ministerios', id: 'hacienda' },
+      ministryFocus: { ministryId: 'hacienda', treasurySection: 'expense', treasurySpending: id as MinistryId },
+    };
+    case 'news-article': return { articleId: id };
+    case 'trade-agreement': {
+      const agreement = state.exchange?.agreements.find(item => item.id === id);
+      return agreement && { window: { menu: 'internacional', id: 'paises' }, focusId: `${agreement.partner}/${id}` };
+    }
     case 'judicial-case': return { judicialCaseId: id };
     case 'person': return { contactId: id };
     case 'company': return { window: { menu: 'sociedad', id: 'empresas' }, focusId: id };

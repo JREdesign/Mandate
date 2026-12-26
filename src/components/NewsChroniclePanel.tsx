@@ -10,9 +10,13 @@ import type {
 } from '../game/types';
 import { formatCalendarDateShort } from '../game/calendar';
 import { institutionalGender } from '../game/constitution/profiles';
-import { eventReferences, newsReferenceLabel } from '../game/news';
-import { newsReferenceDestination } from '../game/navigation';
+import { newsHeadline, newsLead, newsReferenceLabel } from '../game/news';
+import { newsReferenceDestination, referenceUnavailableReason } from '../game/navigation';
 import {
+  articleContinuity,
+  articleHasUnavailableContext,
+  articleImpacts,
+  articleReferences,
   composeNewsEdition,
   countNewsByScope,
   formatEditionDate,
@@ -228,7 +232,7 @@ function RecordedEffects({
               </span>
             </li>
           )}
-          {changes.map(change => {
+          {changes.filter(change => change.attention || change.satisfaction).map(change => {
             const reference: NewsReference = { kind: 'issue', id: change.issue };
             const label = newsReferenceLabel(state, reference) ?? change.issue;
             return (
@@ -245,14 +249,14 @@ function RecordedEffects({
                     <span
                       className={`news-effect-value ${TONE_CLASS[semanticEffectTone('attention', change.attention)]}`}
                     >
-                      Preocupación {signedPoints(change.attention)}
+                      Preocupación {signedPoints(change.attention)} puntos
                     </span>
                   )}
                   {change.satisfaction !== 0 && (
                     <span
                       className={`news-effect-value ${TONE_CLASS[semanticEffectTone('satisfaction', change.satisfaction)]}`}
                     >
-                      Satisfacción {signedPoints(change.satisfaction)}
+                      Satisfacción {signedPoints(change.satisfaction)} puntos
                     </span>
                   )}
                 </span>
@@ -311,13 +315,13 @@ function RevealedTiming({ item }: { item: SimulatedNewsEvent }) {
   }
   const period = timing.period;
   const timingLabel = period?.to
-    ? `${display(period.from)} a ${display(period.to)}`
+    ? `entre ${display(period.from)} y ${display(period.to)}`
     : period && display(period.from);
   return (
     <p className="news-revelation-note">
-      Revelación pública el <time dateTime={timing.date}>{formatCalendarDateShort(timing.date)}</time>.
+      Revelación pública el <time dateTime={timing.date}>{formatEditionDate(timing.date)}</time>.
       {period
-        ? ` La documentación sitúa los hechos ${period.approximate ? 'aproximadamente ' : ''}en ${timingLabel}.`
+        ? ` La documentación sitúa los hechos ${period.approximate ? 'aproximadamente ' : ''}${period.to ? '' : 'en '}${timingLabel}.`
         : ' La fecha original de los hechos sigue sin conocerse públicamente.'}
     </p>
   );
@@ -333,8 +337,10 @@ export function NewsChroniclePanel({
 }: NewsChroniclePanelProps) {
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const paperRef = useRef<HTMLDivElement>(null);
-  const savedScrollRef = useRef(0);
-  const wasReadingRef = useRef(false);
+  const articleHeading = useRef<HTMLHeadingElement>(null);
+  const backStack = useRef<{ id?: string; scroll: number; opener: string }[]>([]);
+  const restoreReading = useRef<{ scroll: number; opener: string }>(undefined);
+  const restoreReference = useRef<{ control: HTMLElement | null; scroll: number }>(undefined);
 
   const { newsFeed: events, nations } = state;
   const [filter, setFilter] = useState<NewsScopeFilter>('todas');
@@ -352,57 +358,82 @@ export function NewsChroniclePanel({
     { id: 'mundial', label: 'Internacional', count: counts.mundial },
   ];
 
-  // Preserve reading scroll position when switching between chronicle and full article
+  const selectedId = selected?.id;
   useLayoutEffect(() => {
     const paper = paperRef.current;
     if (!paper) return;
-    if (selected) {
+    const position = restoreReading.current;
+    restoreReading.current = undefined;
+    if (position) {
+      paper.scrollTop = position.scroll;
+      const opener = Array.from(paper.querySelectorAll<HTMLButtonElement>('[data-open-article]'))
+        .find(button => button.dataset.openArticle === position.opener);
+      (opener ?? articleHeading.current)?.focus({ preventScroll: true });
+    } else {
       paper.scrollTop = 0;
-      wasReadingRef.current = true;
-    } else if (wasReadingRef.current) {
-      paper.scrollTop = savedScrollRef.current;
-      wasReadingRef.current = false;
+      articleHeading.current?.focus({ preventScroll: true });
     }
-  }, [selected]);
+  }, [selectedId]);
+
+  useLayoutEffect(() => {
+    if (hidden) return;
+    const position = restoreReference.current;
+    if (!position || !paperRef.current) return;
+    restoreReference.current = undefined;
+    paperRef.current.scrollTop = position.scroll;
+    (position.control?.isConnected ? position.control : articleHeading.current)?.focus({ preventScroll: true });
+  }, [hidden]);
 
   const handleOpenArticle = (id: string) => {
-    if (!selected && paperRef.current) {
-      savedScrollRef.current = paperRef.current.scrollTop;
+    if (backStack.current.at(-1)?.id === id) {
+      handleBackToChronicle();
+      return;
     }
+    backStack.current.push({ id: selectedId, scroll: paperRef.current?.scrollTop ?? 0, opener: id });
     onSelectArticle(id);
   };
 
   const handleBackToChronicle = () => {
-    onSelectArticle(undefined);
+    const returnTo = backStack.current.pop();
+    restoreReading.current = returnTo;
+    onSelectArticle(returnTo?.id);
   };
 
   const handleFilterChange = (nextFilter: NewsScopeFilter) => {
     setFilter(nextFilter);
-    savedScrollRef.current = 0;
+    backStack.current = [];
     if (paperRef.current) paperRef.current.scrollTop = 0;
   };
 
+  const followReference = (reference: NewsReference) => {
+    if (!newsReferenceDestination(state, reference)) return;
+    const active = document.activeElement;
+    restoreReference.current = { control: active instanceof HTMLElement ? active : null, scroll: paperRef.current?.scrollTop ?? 0 };
+    onReference(reference);
+  };
+
   const selectedReferences = useMemo(
-    () => (selected ? eventReferences(selected) : []),
-    [selected],
+    () => (selected ? articleReferences(state, selected) : []),
+    [state, selected],
   );
   const selectedRelatedRefs = useMemo(
     () => (selected ? relatedArticleReferences(state, selected) : []),
     [state, selected],
   );
-  const selectedRelatedNews = useMemo(
-    () =>
-      selected
-        ? events.filter(
-            event => event.id === selected.relatedNewsId || event.relatedNewsId === selected.id,
-          )
-        : [],
-    [events, selected],
+  const continuity = useMemo(
+    () => selected ? articleContinuity(state, selected) : undefined,
+    [state, selected],
   );
   const selectedProtagonist = useMemo(
     () => (selected ? resolveNewsProtagonist(state, selected) : undefined),
     [state, selected],
   );
+  const unavailable = selected ? articleHasUnavailableContext(state, selected)
+    : !!articleId && !events.some(event => event.id === articleId);
+  const relatedSections = [
+    { title: 'Antecedentes', articles: continuity?.antecedents },
+    { title: 'Continuación', articles: continuity?.followUps },
+  ];
 
   return (
     <div
@@ -472,14 +503,15 @@ export function NewsChroniclePanel({
             )}
 
             {selected ? (
-              <article className="news-article-view" data-testid="news-article-view">
+              <article className="news-article-view" data-testid="news-article-view" data-article-id={selected.id}>
                 <button
                   type="button"
                   className="news-back-link"
                   data-testid="news-back-to-chronicle"
                   onClick={handleBackToChronicle}
                 >
-                  <ArrowLeft size={14} aria-hidden="true" /> Volver a la crónica
+                  <ArrowLeft size={14} aria-hidden="true" />
+                  {backStack.current.at(-1)?.id ? 'Volver al artículo anterior' : 'Volver a la crónica'}
                 </button>
 
                 <StoryMeta
@@ -488,36 +520,41 @@ export function NewsChroniclePanel({
                   includeDate
                   includeSource
                   flagSize="sm"
-                  onReference={onReference}
+                  onReference={followReference}
                 />
                 <RumorBadge item={selected} />
 
-                <h2 className="news-article-headline">
+                <h2 ref={articleHeading} tabIndex={-1} className="news-article-headline">
                   <EntityLinkedText
                     state={state}
-                    value={selected.headline}
+                    value={newsHeadline(selected)}
                     references={selectedReferences}
-                    onReference={onReference}
+                    onReference={followReference}
                   />
                 </h2>
 
                 <div className="news-story-body">
                   <div className="news-story-copy">
-                    <p className="news-article-text">
+                    <p className={selected.editorial?.paragraphs?.length ? 'news-article-deck' : 'news-article-text'}>
                       <EntityLinkedText
                         state={state}
-                        value={selected.summary}
+                        value={newsLead(selected)}
                         references={selectedReferences}
-                        onReference={onReference}
+                        onReference={followReference}
                       />
                     </p>
+                    {selected.editorial?.paragraphs?.map((paragraph, index) => (
+                      <p className="news-article-text" key={index}>
+                        <EntityLinkedText state={state} value={paragraph} references={selectedReferences} onReference={followReference} />
+                      </p>
+                    ))}
                   </div>
                   {selectedProtagonist && (
                     <EditorialPortrait
                       person={selectedProtagonist}
                       state={state}
                       variant="article"
-                      onReference={onReference}
+                      onReference={followReference}
                     />
                   )}
                 </div>
@@ -525,22 +562,33 @@ export function NewsChroniclePanel({
                 {selected.certainty === 'rumor' && (
                   <div className="news-rumor-notice" role="note">
                     <strong>Rumor sin confirmar</strong>
-                    La información publicada procede de fuentes no contrastadas y no ha sido
-                    confirmada oficialmente.
+                    La información publicada sigue pendiente de confirmación.
                   </div>
                 )}
 
                 <RevealedTiming item={selected} />
 
+                {!!selected.editorial?.facts?.length && selected.certainty !== 'rumor' && (
+                  <dl className="news-article-facts" aria-label="Cifras de la noticia">
+                    {selected.editorial.facts.map(({ label, value, source }) => (
+                      <div key={label}>
+                        <dt>{label}</dt>
+                        <dd><Explain title={label} content={<span className="tooltip-copy">{source}</span>}>{value}</Explain></dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+
                 <RecordedEffects
                   state={state}
-                  heading="Repercusiones registradas"
-                  impacts={selected.impacts}
+                  heading={selected.certainty === 'rumor' ? 'Repercusión de la difusión'
+                    : selected.id.startsWith('news-opinion-') ? 'Evolución observada' : 'Repercusiones registradas'}
+                  impacts={articleImpacts(selected)}
                   changes={selected.issueChanges}
                   organizations={selected.organizationReactions}
                   popularity={selected.popularityChange}
                   limited={selected.popularityLimited}
-                  onReference={onReference}
+                  onReference={followReference}
                 />
 
                 {selected.reaction && (
@@ -550,7 +598,7 @@ export function NewsChroniclePanel({
                     changes={selected.reaction.issueChanges}
                     organizations={selected.reaction.organizationReactions}
                     popularity={selected.reaction.popularityChange}
-                    onReference={onReference}
+                    onReference={followReference}
                   />
                 )}
 
@@ -566,9 +614,10 @@ export function NewsChroniclePanel({
                             <button
                               type="button"
                               className="news-inline-link"
-                              onClick={() => onReference(ref)}
+                              title={referenceUnavailableReason(state, ref)}
+                              onClick={() => followReference(ref)}
                             >
-                              {label} ›
+                              {ref.kind === 'law' ? `Legislación · ${label}` : label} ›
                             </button>
                           </li>
                         );
@@ -577,11 +626,13 @@ export function NewsChroniclePanel({
                   </section>
                 )}
 
-                {selectedRelatedNews.length > 0 && (
-                  <section className="news-article-section" aria-label="Noticias relacionadas">
-                    <h3>Noticias relacionadas</h3>
+                {unavailable && <p className="news-revelation-note">Alguna referencia de este despacho no está disponible en los registros de la campaña.</p>}
+
+                {relatedSections.map(({ title, articles }) => !!articles?.length && (
+                  <section key={title} className="news-article-section" aria-label={title}>
+                    <h3>{title}</h3>
                     <ul className="news-related-links">
-                      {selectedRelatedNews.map(event => (
+                      {articles.map(event => (
                         <li key={event.id} className="news-related-news-item">
                           <time className="news-related-news-date" dateTime={event.date}>
                             {formatCalendarDateShort(event.date)}
@@ -589,15 +640,16 @@ export function NewsChroniclePanel({
                           <button
                             type="button"
                             className="news-inline-link"
+                            data-open-article={event.id}
                             onClick={() => handleOpenArticle(event.id)}
                           >
-                            {event.headline} ›
+                            {newsHeadline(event)} ›
                           </button>
                         </li>
                       ))}
                     </ul>
                   </section>
-                )}
+                ))}
               </article>
             ) : !edition.lead ? (
               <p className="news-empty-state" data-testid="news-empty-state">
@@ -605,6 +657,7 @@ export function NewsChroniclePanel({
               </p>
             ) : (
               <div>
+                {unavailable && <p className="news-revelation-note" role="status">Ese despacho ya no se conserva. Puedes consultar la edición disponible.</p>}
                 {/* 1. Noticia destacada */}
                 {(() => {
                   const lead = edition.lead;
@@ -617,21 +670,22 @@ export function NewsChroniclePanel({
                         includeDate
                         includeSource
                         flagSize="sm"
-                        onReference={onReference}
+                        onReference={followReference}
                       />
                       <RumorBadge item={lead} />
 
                       <button
                         type="button"
                         className="news-headline-link news-lead-headline"
+                        data-open-article={lead.id}
                         onClick={() => handleOpenArticle(lead.id)}
                       >
-                        {lead.headline}
+                        {newsHeadline(lead)}
                       </button>
 
                       <div className="news-story-body">
                         <div className="news-story-copy">
-                          <p className="news-summary">{lead.summary}</p>
+                          <p className="news-summary">{newsLead(lead)}</p>
                           <button
                             type="button"
                             className="news-read-link"
@@ -645,7 +699,7 @@ export function NewsChroniclePanel({
                             person={protagonist}
                             state={state}
                             variant="lead"
-                            onReference={onReference}
+                            onReference={followReference}
                           />
                         )}
                       </div>
@@ -669,26 +723,27 @@ export function NewsChroniclePanel({
                             item={item}
                             includeDate={false}
                             flagSize="xs"
-                            onReference={onReference}
+                            onReference={followReference}
                           />
                           <RumorBadge item={item} />
 
                           <button
                             type="button"
                             className="news-headline-link news-secondary-headline"
+                            data-open-article={item.id}
                             onClick={() => handleOpenArticle(item.id)}
                           >
-                            {item.headline}
+                            {newsHeadline(item)}
                           </button>
 
                           <div className="news-story-body">
-                            <p className="news-summary news-story-copy">{item.summary}</p>
+                            <p className="news-summary news-story-copy">{newsLead(item)}</p>
                             {protagonist && (
                               <EditorialPortrait
                                 person={protagonist}
                                 state={state}
                                 variant="secondary"
-                                onReference={onReference}
+                                onReference={followReference}
                               />
                             )}
                           </div>
@@ -744,7 +799,7 @@ export function NewsChroniclePanel({
                                     type="button"
                                     className="news-flag-button"
                                     aria-label={`Consultar ficha de ${item.nationName}`}
-                                    onClick={() => onReference(nationRef)}
+                                    onClick={() => followReference(nationRef)}
                                   >
                                     <NationFlag nation={nation} size="xs" />
                                   </button>
@@ -761,7 +816,7 @@ export function NewsChroniclePanel({
                                 <button
                                   type="button"
                                   className="news-inline-link news-meta-country"
-                                  onClick={() => onReference(nationRef)}
+                                  onClick={() => followReference(nationRef)}
                                 >
                                   {item.nationName}
                                 </button>
@@ -779,9 +834,10 @@ export function NewsChroniclePanel({
                             <button
                               type="button"
                               className="news-headline-link news-dispatch-headline"
+                              data-open-article={item.id}
                               onClick={() => handleOpenArticle(item.id)}
                             >
-                              {item.headline}
+                              {newsHeadline(item)}
                             </button>
                           </div>
 
@@ -791,7 +847,7 @@ export function NewsChroniclePanel({
                               state={state}
                               variant="dispatch"
                               showCaption={false}
-                              onReference={onReference}
+                              onReference={followReference}
                             />
                           )}
                         </article>

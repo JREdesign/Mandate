@@ -5,6 +5,7 @@ import { RegionalJustice } from './JusticeIndicators';
 import { useId, useMemo, useState } from 'react';
 import { MapPin, Search, X } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
+import { newsHeadline, newsLead } from '../game/news';
 import { GAME_MENUS, SOCIETY_SECTIONS, type ReferenceWindowTarget } from '../game/navigation';
 import { SPAIN_REGION_PROFILES } from '../game/regionProfiles';
 import { formatRegionArea, getCityControllerId, normalizeSearchText, type LoadedWorldAtlas } from '../game/regions';
@@ -230,19 +231,20 @@ function Territory({ id, state, atlas, focusId, onShowRegion, onShowCity, physic
   return <ReferenceDirectory entries={entries} searchLabel="Buscar ciudad" initialQuery={entries.find(entry => entry.id === focusId)?.name} />;
 }
 
-function International({ id, state, focusId, atlas, onMeet, onSchedule, onShowRegion }:
+function International({ id, state, focusId, atlas, onMeet, onSchedule, onShowRegion, openNews }:
   Pick<ReferenceWindowProps, 'state' | 'focusId' | 'atlas' | 'onMeet' | 'onSchedule' | 'onShowRegion'> & {
-  id: Extract<ReferenceWindowTarget, { menu: 'internacional' }>['id'];
+  id: Extract<ReferenceWindowTarget, { menu: 'internacional' }>['id']; openNews?: (id: string) => void;
 }) {
   const nations = useMemo(() => Object.values(state.nations).sort((a, b) => a.name.localeCompare(b.name, 'es')), [state.nations]);
-  const [selectedNationId, setSelectedNationId] = useState(focusId);
+  const [focusNation, focusAgreement] = focusId?.split('/') ?? [];
+  const [selectedNationId, setSelectedNationId] = useState<string | undefined>(focusNation);
 
   if (id === 'paises') {
     const selected = selectedNationId ? state.nations[selectedNationId] : undefined;
     if (selected) return <>
       <button className="civic-link mb-3" type="button" onClick={() => setSelectedNationId(undefined)}>Ver todos los países</button>
       <CountryProfile key={selected.id} state={state} nation={selected} atlas={atlas}
-        onMeet={onMeet} onSchedule={onSchedule} onRegion={onShowRegion} />
+        onMeet={onMeet} onSchedule={onSchedule} onRegion={onShowRegion} focusAgreement={selected.id === focusNation ? focusAgreement : undefined} />
     </>;
     const entries = nations.map(nation => ({
       id: nation.id,
@@ -283,8 +285,9 @@ function International({ id, state, focusId, atlas, onMeet, onSchedule, onShowRe
         {securityNews.map(event => (
           <li key={event.id} className="py-3">
             <time className="text-xs text-mandate-muted" dateTime={event.date}>{formatCalendarDateShort(event.date)} · {event.nationName}</time>
-            <h4 className="mt-1">{event.headline}</h4>
-            <p className="civic-muted">{event.summary}</p>
+            <h4 className="mt-1">{openNews ? <button type="button" className="civic-link" onClick={() => openNews(event.id)}>{newsHeadline(event)}</button>
+              : newsHeadline(event)}</h4>
+            <p className="civic-muted">{newsLead(event)}</p>
           </li>
         ))}
       </ul>
@@ -342,7 +345,7 @@ export function ReferenceWindow({ target, focusId, state, atlas, selection, onMe
           />}
           {target.menu === 'territorio' && <Territory id={target.id} state={state} atlas={atlas} focusId={focusId} onShowRegion={onShowRegion}
             onShowCity={onShowCity} physicalNavigation={physicalNavigation} infrastructureNavigation={infrastructureNavigation} businessNavigation={businessNavigation} initialRegionSection={initialRegionSection} onTerritorial={onTerritorial} />}
-          {target.menu === 'internacional' && <International id={target.id} state={state} focusId={focusId} atlas={atlas}
+          {target.menu === 'internacional' && <International id={target.id} state={state} focusId={focusId} atlas={atlas} openNews={infrastructureNavigation?.openNews}
             onMeet={onMeet} onSchedule={onSchedule} onShowRegion={onShowRegion} />}
         </div>
       </section>

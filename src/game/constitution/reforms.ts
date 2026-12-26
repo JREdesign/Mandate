@@ -1,4 +1,5 @@
 import { addDays, formatCalendarDateShort } from '../calendar';
+import { formatSpanishDateLong, formatSpanishInteger } from '../concepts';
 import { constitutionalWait, legislativeWaitMessage, reformWaitUntil } from '../legislativeStability';
 import { addNews, nationalNews } from '../news';
 import { addParliamentEvent, leadingPartyVotes, parliamentUnavailable, recordParliamentEvent, recordVote } from '../parliament';
@@ -25,6 +26,16 @@ function reformSummary(reform: Pick<ReformRecord, 'changes' | 'religion' | 'part
   if (reform.religion) changes.push('Se modifica la confesión oficial.');
   if (reform.parties) changes.push('Se actualiza la lista de partidos reconocidos.');
   return changes.join(' ');
+}
+
+function reformReading(reform: Pick<ReformRecord, 'changes' | 'religion' | 'parties'>, approved = false) {
+  const clauses = reform.changes.map(({ articleId, after }) => {
+    const article = articleLabel(articleId);
+    return `${article} ${approved ? 'pasa' : 'pasaría'} a regirse por «${alternativeLabel(articleId, after)}».`;
+  });
+  if (reform.religion) clauses.push(approved ? 'Cambia la confesión oficial.' : 'El texto también modifica la disposición sobre la confesión oficial.');
+  if (reform.parties) clauses.push(approved ? 'Se actualiza el reconocimiento legal de los partidos.' : 'El texto propone modificar el reconocimiento legal de los partidos.');
+  return clauses.join(' ');
 }
 
 export function reformUnavailable(state: GameState, articles: readonly ArticleId[] = []): string | undefined {
@@ -70,6 +81,12 @@ export function submitReform(state: GameState, draft: ReformDraft): GameState {
     headline: `El Parlamento tramitará la ${reformTitle(pending)}`,
     summary: `${reformSummary(pending)} La votación se ha programado para el ${formatCalendarDateShort(pending.voteDate)}.`,
     references: references(pending),
+    editorial: {
+      headline: `El Parlamento tramitará «${reformTitle(pending)}»`,
+      lead: `La votación de la propuesta constitucional está prevista para el ${formatSpanishDateLong(pending.voteDate)}.`,
+      paragraphs: [reformReading(pending)],
+      protagonistId: null,
+    },
   })]);
 }
 
@@ -112,6 +129,18 @@ function concludeReform(state: GameState, record: ReformRecord, setup?: Constitu
     ...(record.status === 'rechazada' ? { priority: 'alta', popularityChange: record.popularityChange } : {}),
     ...(prohibition ? { impacts: [`${prohibition.support.toLocaleString('es-ES')} % de intención de voto estimada en los partidos afectados`,
       `${prohibition.seats} escaños de esos partidos en la legislatura vigente`] } : {}),
+    editorial: {
+      headline: record.procedure === 'ejecutiva' ? `El Ejecutivo aprueba «${reformTitle(record)}»`
+        : `El Parlamento ${approved ? 'aprueba' : 'rechaza'} «${reformTitle(record)}»`,
+      lead: prohibition ? restrictions.trim() : approved ? 'Las nuevas disposiciones constitucionales entran en vigor.'
+        : 'El texto no supera la votación y se mantienen las disposiciones vigentes.',
+      paragraphs: [reformReading(record, approved), ...[count + leading].map(line => line.trim()).filter(Boolean)],
+      ...(record.requiredVotes !== undefined && { facts: [{
+        label: 'Votos favorables requeridos', value: formatSpanishInteger(record.requiredVotes),
+        source: 'Umbral fijado por el procedimiento constitucional vigente para este expediente.',
+      }] }),
+      protagonistId: null,
+    },
   });
   const updated = recordParliamentEvent(addNews(next, [event]), record.id, title, count.trim());
   const issue = prohibition ? 'libertades' : reformIssue(record);
@@ -141,6 +170,12 @@ export function withdrawReform(state: GameState, id: string, reason?: string): G
   return addNews(next, [nationalNews(next, { id: `retirada-${id}`, category: 'politica',
     headline: `Retirada · ${reformTitle(record)}`, summary: `${reformSummary(record)} ${reason ?? 'El Gobierno retira la propuesta antes del pleno.'}`,
     references: references(record),
+    editorial: {
+      headline: `Se retira «${reformTitle(record)}»`,
+      lead: reason ?? 'El Gobierno retira la propuesta antes del pleno.',
+      paragraphs: [reformReading(record)],
+      protagonistId: null,
+    },
   })]);
 }
 

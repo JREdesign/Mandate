@@ -51,9 +51,9 @@ function CountryRegions({ state, nationId, atlas, onRegion }: {
   </section>;
 }
 
-export function CountryProfile({ state, nation, atlas, onRegion, onMeet, onSchedule }: {
+export function CountryProfile({ state, nation, atlas, onRegion, onMeet, onSchedule, focusAgreement }: {
   state: GameState; nation: Nation; atlas: LoadedWorldAtlas | null; onRegion: (region: MapRegionMeta) => void;
-  onMeet: (personId: string) => void; onSchedule?: (personId: string) => void;
+  onMeet: (personId: string) => void; onSchedule?: (personId: string) => void; focusAgreement?: string;
 }) {
   const domestic = nation.id === state.playerNationId;
   const framework = domestic ? governmentFormLabel(state.constitution.provisions) : scenarioGovernmentForm(nation);
@@ -126,7 +126,7 @@ export function CountryProfile({ state, nation, atlas, onRegion, onMeet, onSched
         <Bars title="Actividades con mayor VAB real" rows={[...activities].sort((a,b) => b[1] - a[1]).map(([id,value]) =>
           ({ name: ACTIVITY_BY_ID[id].name, value }))} format={value => quantity(value) + ' mil M USD constantes'} />
       </div>}
-      {!domestic && <CountryMarket state={state} id={nation.id} />}
+      {!domestic && <CountryMarket state={state} id={nation.id} focusAgreement={focusAgreement} />}
     </section>
   </div>;
 }

@@ -413,7 +413,12 @@ function resolveMeetingAction(state: GameState, contactId: string, action: Meeti
       id, kind: 'escandalo', title: headline, references,
       scandal: { label: headline, severity },
       changes: [{ issue: 'justicia', attention: severity * .21, satisfaction: -severity * .16 }],
-      coverage: { headline, summary: 'La denuncia sitúa el presunto intento de influir en una audiencia. Sus alegaciones están pendientes de comprobación.', category: 'politica' },
+      coverage: { headline, summary: 'La denuncia sitúa el presunto intento de influir en una audiencia. Sus alegaciones están pendientes de comprobación.', category: 'politica',
+        editorial: {
+          lead: 'La denuncia se refiere a lo ocurrido en una audiencia oficial. Las alegaciones siguen pendientes de comprobación.',
+          ...(bill && { context: [{ kind: 'legislative-file', id: bill.id }] }), protagonistId: contact.id,
+        },
+      },
     });
     return recordCorruptConduct(next, action === 'sobornar' ? 1 : .85);
   }
@@ -437,6 +442,10 @@ function resolveMeetingAction(state: GameState, contactId: string, action: Meeti
       id: `news-${id}`, headline: `El Gobierno anuncia una entrevista con ${organization.name}`,
       summary: `${contact.name} ha aceptado la entrevista en nombre de la redacción.`, category: 'politica',
       references: [...references, { kind: 'issue', id: 'medios' }],
+      editorial: {
+        lead: `${contact.name} acepta la entrevista en nombre de la redacción de ${organization.name}. El anuncio precede a su emisión.`,
+        protagonistId: null,
+      },
     });
     const communication = clamp((civic.president.charisma - 45) * .065 + (contact.charisma - 50) * .025, -2.4, 2.8);
     const value = round1(communication * organization.reach / 100);
@@ -445,7 +454,8 @@ function resolveMeetingAction(state: GameState, contactId: string, action: Meeti
       publicity: { id: `entrevista-${organization.id}`, value, days: 10 },
       ideologyInfluence: { axis: 'social', value: value * state.civic.president.socialAxis / 15, days: 21 },
       changes: [{ issue: 'medios', attention: organization.reach * .03, satisfaction: value * .8 }],
-      coverage: { headline: `${organization.name} emite la entrevista al Presidente`, summary: 'La recepción de la entrevista refleja el alcance del medio y la valoración de la comunicación del gobernante.', category: 'sociedad' },
+      coverage: { headline: `${organization.name} emite la entrevista al Presidente`, summary: 'La recepción de la entrevista refleja el alcance del medio y la valoración de la comunicación del gobernante.', category: 'sociedad',
+        editorial: { lead: 'La entrevista anunciada por el Ejecutivo ya se ha emitido. Las primeras reacciones se recogen en el balance de opinión.', protagonistId: null } },
     });
   }
   if (action === 'calmar' && success && organization) {
@@ -455,7 +465,8 @@ function resolveMeetingAction(state: GameState, contactId: string, action: Meeti
     return announcePublicRepercussion(next, {
       id, kind: 'reunion', title, references,
       changes: [{ issue, attention: -organization.reach * .05 * intensity, satisfaction: organization.reach * .045 * intensity }],
-      coverage: { headline: title, summary: `${contact.name} confirma que la organización desconvoca la movilización.`, category: 'sociedad' },
+      coverage: { headline: title, summary: `${contact.name} confirma que la organización desconvoca la movilización.`, category: 'sociedad',
+        editorial: { lead: `${contact.name} confirma que la organización desconvoca ${intensity > 1 ? 'los paros' : 'la protesta'}.`, protagonistId: null } },
     });
   }
   if (action === 'nombrar' && success) {
@@ -463,7 +474,8 @@ function resolveMeetingAction(state: GameState, contactId: string, action: Meeti
       const office = appointmentPostTitle(next, subject.postId);
       const title = 'Relevo · ' + office;
       return announcePublicRepercussion(next, { id, kind: 'reunion', title, references,
-        coverage: { headline: title, summary: `${contact.name} asume el cargo de ${office} en Presidencia.`, category: 'politica' } });
+        coverage: { headline: title, summary: `${contact.name} asume el cargo de ${office} en Presidencia.`, category: 'politica',
+          editorial: { headline: `${contact.name} se incorpora a la Jefatura de Gabinete`, protagonistId: contact.id } } });
     }
     const companyId = companyIdFromPost(subject.postId);
     const company = companyId ? next.enterprises?.companies[companyId] : undefined;
@@ -472,7 +484,8 @@ function resolveMeetingAction(state: GameState, contactId: string, action: Meeti
       const nextCompany = { ...company, events: [...company.events, { date: state.currentDate, label: title + ' · ' + contact.name }] };
       return announcePublicRepercussion({ ...next, enterprises: { ...next.enterprises!, companies: { ...next.enterprises!.companies, [company.id]: nextCompany } } },
         { id, kind: 'reunion', title, references: [...references, { kind: 'company', id: company.id }],
-          coverage: { headline: title, summary: contact.name + ' acepta la dirección general de la empresa.', category: 'economia' } });
+          coverage: { headline: title, summary: contact.name + ' acepta la dirección general de la empresa.', category: 'economia',
+            editorial: { headline: `${contact.name} asume la dirección de ${company.name}`, protagonistId: contact.id } } });
     }
     const ministry = MINISTRIES.find(item => item.id === subject.portfolioId);
     if (ministry && next.civic.cabinet[ministry.id] === contactId) {
@@ -481,7 +494,8 @@ function resolveMeetingAction(state: GameState, contactId: string, action: Meeti
       return announcePublicRepercussion(next, {
         id, kind: 'reunion', title, references: [...references, { kind: 'ministry', id: ministry.id }],
         publicity: { id: `nombramiento-${ministry.id}`, value: round1((contact.competence - 55) * contact.influence / 3900), days: 14 },
-        coverage: { headline: `El Gobierno nombra a ${contact.name}`, summary: `Presidencia confirma su nombramiento al frente del ${getMinistryTitle(ministry.id)}.`, category: 'politica' },
+        coverage: { headline: `El Gobierno nombra a ${contact.name}`, summary: `Presidencia confirma su nombramiento al frente del ${getMinistryTitle(ministry.id)}.`, category: 'politica',
+          editorial: { headline: `${contact.name} asume la cartera de ${ministry.name}`, protagonistId: contact.id } },
       });
     }
   }
@@ -491,7 +505,8 @@ function resolveMeetingAction(state: GameState, contactId: string, action: Meeti
     return publish(next, {
       id, kind: 'declaracion', title: `Condecoración de ${contact.name}`, references,
       publicity: { id: 'medallas', value: round1(clamp((contact.influence - 45) * .035 - Math.max(0, medals - 3) * .65, -3, 1.5)), days: 30 },
-      coverage: { headline: `El Gobierno condecora a ${contact.name}`, summary: 'Se anuncia la concesión del reconocimiento. La valoración tiene en cuenta la proyección pública y el uso reciente de estas distinciones.', category: 'sociedad' },
+      coverage: { headline: `El Gobierno condecora a ${contact.name}`, summary: 'Se anuncia la concesión del reconocimiento. La valoración tiene en cuenta la proyección pública y el uso reciente de estas distinciones.', category: 'sociedad',
+        editorial: { lead: 'La distinción se incorpora a la trayectoria pública de la persona condecorada.', protagonistId: contact.id } },
     });
   }
   if (action === 'afiliar' && success && contact.influence >= 60) {
@@ -501,7 +516,8 @@ function resolveMeetingAction(state: GameState, contactId: string, action: Meeti
     return announcePublicRepercussion(next, {
       id, kind: 'declaracion', title, references: [...references, { kind: 'party', id: party.id }],
       publicity: { id: `afiliacion-${contact.id}`, value, days: 16 },
-      coverage: { headline: title, summary: `${party.name} confirma la incorporación de ${contact.name}.`, category: 'politica' },
+      coverage: { headline: title, summary: `${party.name} confirma la incorporación de ${contact.name}.`, category: 'politica',
+        editorial: { protagonistId: contact.id } },
     });
   }
   return next;

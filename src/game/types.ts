@@ -143,6 +143,8 @@ export interface SimulatedNewsEvent {
   /** Concise parameter impact labels (e.g. "Estabilidad +1", "Inflación -0.2%") */
   impacts: string[];
   sourceOrganizationId?: string;
+  /** Datos públicos fijados al publicar. No intervienen en la selección de sucesos ni en sus efectos. */
+  editorial?: NewsEditorialDetail;
   editorialTone?: 'favorable' | 'critica' | 'informativa';
   references?: NewsReference[];
   issueChanges?: IssueChange[];
@@ -157,6 +159,18 @@ export interface SimulatedNewsEvent {
   reaction?: { date: string; time: string; issueChanges: IssueChange[]; popularityChange: number; organizationReactions?: OrganizationReaction[] };
 }
 
+export interface NewsEditorialDetail {
+  /** Titular de lectura cuando el original sirve también de clave de generación o se usa en otro canal. */
+  headline?: string;
+  lead?: string;
+  paragraphs?: string[];
+  facts?: { label: string; value: string; source: string }[];
+  /** Referencias precisas de lectura. Las originales siguen sirviendo a los demás consumidores. */
+  context?: NewsReference[];
+  /** null identifica una noticia institucional, colectiva o sin protagonista personal. */
+  protagonistId?: string | null;
+}
+
 export interface ReportedPeriod {
   from: string;
   to?: string;
@@ -169,6 +183,8 @@ export type NewsReference =
   | { kind: 'territorial-service'; id: string }
   | { kind: 'judicial-case'; id: string }
   | { kind: 'legislative-file' | 'commitment' | 'agenda-event' | 'treasury-section' | 'region-employment' | 'interior-incident'; id: string }
+  | { kind: 'treasury-creditor' | 'treasury-spending' | 'trade-agreement' | 'news-article'; id: string }
+  | { kind: 'treasury-creditor' | 'treasury-spending' | 'news-article'; id: string }
   | { kind: 'commitments'; id: 'presidencia' }
   | { kind: 'issue'; id: CivicIssue };
 
@@ -200,7 +216,7 @@ export interface PendingRepercussion {
   scandal?: { label: string; severity: number };
   references?: NewsReference[];
   relatedNewsId?: string;
-  coverage?: { headline: string; summary: string; category: WorldEventCategory; always?: boolean; certainty?: 'rumor' };
+  coverage?: { headline: string; summary: string; category: WorldEventCategory; always?: boolean; certainty?: 'rumor'; editorial?: NewsEditorialDetail };
 }
 
 export interface PopularityRepercussion {
@@ -271,6 +287,7 @@ export interface PrivateMessage {
   date: string;
   title: string;
   body: string;
+  publicNews?: string[];
   briefing?: {
     period?: string;
     facts?: import('./initiativeTypes').InitiativeFact[];

@@ -398,6 +398,10 @@ export function PrivateInbox({
         ref => !(ref.kind === 'person' && ref.id === person?.id) && !!newsReferenceLabel(state, ref),
       )
     : [];
+  const pressLinks = [...new Set(message?.publicNews ?? [])].map(id => ({
+    reference: { kind: 'news-article', id } as const,
+    title: newsReferenceLabel(state, { kind: 'news-article', id }),
+  }));
 
   return <section
     ref={windowRef}
@@ -702,6 +706,16 @@ export function PrivateInbox({
                       {newsReferenceLabel(state, ref)}
                     </button>
                   ))}
+                </nav>
+              )}
+
+              {pressLinks.length > 0 && (
+                <nav className="private-inbox-references" aria-label="Despachos citados">
+                  {pressLinks.map(({ reference, title }) => title
+                    ? <button type="button" className="private-inbox-ref-tag" key={reference.id} onClick={() => onReference(reference)}>
+                      Crónica · {title}
+                    </button>
+                    : <small key={reference.id}>El despacho citado ya no se conserva.</small>)}
                 </nav>
               )}
 

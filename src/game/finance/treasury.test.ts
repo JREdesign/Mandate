@@ -157,7 +157,8 @@ test('la crónica de Hacienda limita la consulta y deja intactos actas, noticias
   const news = state.newsFeed.find(event => event.id.startsWith('hacienda-'))!;
   assert.ok(news);
   const law = { lawId: 'iva', amended: false, value: 20 };
-  const datedNews = { ...news, date: '2027-01-03', headline: 'Impagos persistentes' };
+  const datedNews = { ...news, date: '2027-01-03', headline: 'Impagos persistentes',
+    editorial: { headline: 'Persisten los pagos pendientes del Tesoro' } };
   const campaign: GameState = { ...state,
     civic: { ...state.civic, history: [
       ...Array.from({ length: 25 }, (_, i) => ({ ...law, id: `prueba-${i}`, date: '2027-01-01', status: 'aprobada' as const })),
@@ -170,9 +171,9 @@ test('la crónica de Hacienda limita la consulta y deja intactos actas, noticias
   const milestones = treasuryMilestones(campaign);
   assert.equal(milestones.length, 20);
   assert.equal(milestones[0].lawId, 'iva');
-  assert.ok(milestones.some(entry => entry.title === 'Impagos persistentes'));
+  assert.ok(milestones.some(entry => entry.id === 'hacienda-prueba-1' && entry.title === datedNews.editorial.headline));
   assert.ok(milestones.some(entry => entry.id === news.id));
-  assert.ok(milestones.every(entry => entry.title !== 'Financiación automática'));
+  assert.ok(milestones.every(entry => entry.id !== 'hacienda-prueba-2'));
   assert.deepEqual(campaign, snapshot);
 });
 

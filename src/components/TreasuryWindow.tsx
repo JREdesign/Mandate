@@ -24,11 +24,13 @@ const tabs = [
 type View =
   | { tab: 'resumen'; jump?: 'report' }
   | { tab: 'legislacion'; lawId?: string }
-  | { tab: 'financiacion'; focus?: Creditor | 'creditors'; calendar?: boolean; visit?: number };
+  | { tab: 'financiacion'; focus?: Creditor | 'creditors'; dialog?: 'calendar' | 'configuration'; visit?: number };
 
 interface Props extends LegislationActions {
   focusLawId?: string;
   treasurySection?: TreasuryReferenceSection;
+  treasuryCreditor?: Creditor;
+  treasurySpending?: MinistryId;
   onFinanceAction?: FinanceUpdate;
   onScheduleMeeting: (id: string) => void;
   onPickCandidate: (target: AppointmentTarget) => void;
@@ -36,7 +38,7 @@ interface Props extends LegislationActions {
   businessNavigation?: BusinessNavigation;
 }
 
-export function TreasuryWindow({ focusLawId, treasurySection, onFinanceAction, onScheduleMeeting, onPickCandidate, onClose, businessNavigation, ...actions }: Props) {
+export function TreasuryWindow({ focusLawId, treasurySection, treasuryCreditor, treasurySpending, onFinanceAction, onScheduleMeeting, onPickCandidate, onClose, businessNavigation, ...actions }: Props) {
   const { state, onMeet } = actions;
   const reportId = useId();
   const creditorsId = useId();
@@ -44,14 +46,15 @@ export function TreasuryWindow({ focusLawId, treasurySection, onFinanceAction, o
   const tabsStart = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>(() => {
     if (focusLawId && treasuryLaws.some(law => law.id === focusLawId)) return { tab: 'legislacion', lawId: focusLawId };
-    if (treasurySection === 'debt-calendar') return { tab: 'financiacion', calendar: true };
-    if (treasurySection === 'creditors') return { tab: 'financiacion', focus: 'creditors' };
+    if (treasurySection === 'debt-calendar') return { tab: 'financiacion', dialog: 'calendar' };
+    if (treasurySection === 'credit-settings') return { tab: 'financiacion', dialog: 'configuration' };
+    if (treasuryCreditor || treasurySection === 'creditors') return { tab: 'financiacion', focus: treasuryCreditor ?? 'creditors' };
     return { tab: 'resumen', jump: treasurySection ? 'report' : undefined };
   });
   const [adviceOpen, setAdviceOpen] = useState(false);
   const [reportSection, setReportSection] = useState<TreasuryReportSection>(treasurySection === 'income' || treasurySection === 'expense'
     ? treasurySection : 'accounts');
-  const [spendingFocus, setSpendingFocus] = useState<MinistryId>();
+  const [spendingFocus, setSpendingFocus] = useState(treasurySpending);
   const [historyLawId, setHistoryLawId] = useState<string>();
   const { finance, currentDate, civic, constitution, politics, territorialEconomy, nations, construction, enterprises, exchange } = state;
   const overview = useMemo(() => treasuryOverview(state),
@@ -78,7 +81,7 @@ export function TreasuryWindow({ focusLawId, treasurySection, onFinanceAction, o
     setAdviceOpen(false);
     const visit = view.tab === 'financiacion' ? (view.visit ?? 0) + 1 : 1;
     switch (target.kind) {
-      case 'debt': showTab({ tab: 'financiacion', focus: target.calendar ? undefined : target.request?.creditor ?? 'creditors', calendar: target.calendar, visit }); break;
+      case 'debt': showTab({ tab: 'financiacion', focus: target.calendar ? undefined : target.request?.creditor ?? 'creditors', dialog: target.calendar ? 'calendar' : undefined, visit }); break;
       case 'spending':
         setSpendingFocus(target.ministry);
         setReportSection('expense');
@@ -102,12 +105,12 @@ export function TreasuryWindow({ focusLawId, treasurySection, onFinanceAction, o
             <TreasuryTrend history={overview.history} />
             <TreasuryBudget overview={overview} date={currentDate} />
             <TreasuryReport id={reportId} state={state} overview={overview} section={reportSection} spendingFocus={spendingFocus}
-              onSection={setReportSection} onLaw={setHistoryLawId} />
+              onSection={setReportSection} onLaw={setHistoryLawId} onNews={businessNavigation?.openNews} />
           </>}
           {view.tab === 'legislacion' && <FinanceLegislation key={view.lawId ?? 'catalogue'} {...actions} focusLawId={view.lawId}
             businessNavigation={businessNavigation} onHistory={setHistoryLawId} />}
           {view.tab === 'financiacion' && <DebtPanel key={view.visit ?? 0} state={state} meet={onMeet} update={onFinanceAction}
-            schedule={onScheduleMeeting} anchor={creditorsId} initialCalendar={view.calendar} />}
+            schedule={onScheduleMeeting} anchor={creditorsId} initialDialog={view.dialog} />}
   </MinisterialWindow>{adviceOpen && <MinisterAdviceWindow state={state} minister={minister} office={office} returnLabel="Volver a Hacienda" onProfile={onMeet}
     title={minister ? `Consejo ${minister.gender === 'f' ? 'de la ministra' : 'del ministro'}` : 'Valoración de Hacienda'}
     assessment={overview.assessment} advice={overview.advice} onClose={() => setAdviceOpen(false)} onAction={followAdvice} />}

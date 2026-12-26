@@ -6,6 +6,7 @@ import { allocatePeople } from '../economy/labor';
 import { interiorControl } from '../interior/inventory';
 import { interiorRegions } from '../interior/security';
 import { addNews, nationalNews } from '../news';
+import { formatSpanishDateLong, formatSpanishInteger, formatSpanishNumber } from '../concepts';
 import { clamp, currentValue, round2, sum } from '../policies';
 import { recordMonth, retainAnnual, yearAtClose } from '../statisticalHistory';
 import { advanceLocalDelivery, type LocalDelivery } from '../territory/budget';
@@ -243,6 +244,15 @@ function reportJustice(state: GameState): GameState {
     summary: crossing ? `La ocupación nacional alcanza el ${Math.round(occupancy)} % de las plazas físicas.`
       : `El cierre registra ${cut.pending.toLocaleString('es-ES')} asuntos pendientes y ${cut.trust.toLocaleString('es-ES')} puntos de confianza.`,
     references: [{ kind: 'ministry', id: 'justicia' }, { kind: 'issue', id: 'justicia' }],
+    editorial: {
+      headline: crossing ? 'Las prisiones alcanzan o superan su capacidad física' : Math.abs(change) >= .075 ? headline
+        : `${cut.trust > previous.trust ? 'Sube' : 'Baja'} la confianza ciudadana en la Justicia`,
+      lead: crossing ? `A ${formatSpanishDateLong(cut.date)}, la ocupación es del ${formatSpanishNumber(occupancy)} % sobre las plazas disponibles. En el balance de tres meses antes era del ${formatSpanishNumber(oldOccupancy)} %.`
+        : Math.abs(change) >= .075
+          ? `A ${formatSpanishDateLong(cut.date)} quedaban ${formatSpanishInteger(cut.pending)} asuntos pendientes, un ${formatSpanishNumber(Math.abs(change) * 100)} % ${change > 0 ? 'más' : 'menos'} que tres meses antes.`
+          : `La valoración ciudadana pasa de ${formatSpanishNumber(previous.trust)} a ${formatSpanishNumber(cut.trust)} puntos sobre 100 en tres meses.`,
+      context: [{ kind: 'nation-subject', id: 'seguridad:justicia' }],
+    },
   })]);
 }
 

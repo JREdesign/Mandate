@@ -121,6 +121,7 @@ export function appointInterimStateHolder(state: GameState, personId: string): G
     headline: `${candidate.name} asume la jefatura del Estado en funciones`,
     summary: 'El nombramiento interino mantiene la continuidad hasta que se pueda ejecutar la designación prevista en la Constitución.',
     references: [{ kind: 'person', id: personId }, { kind: 'constitutional-article', id: 'designacion-estado' }],
+    editorial: { lead: 'El nombramiento es provisional mientras se tramita la designación que establece la Constitución.', protagonistId: personId },
   })]);
 }
 
@@ -234,5 +235,6 @@ export function confirmInterimGovernment(state: GameState, personId: string): Ga
     headline: `${person.name} asume la jefatura del Gobierno en funciones`,
     summary: 'La transición conserva los mandatos anteriores y el estado de la campaña.',
     references: [{ kind: 'person', id: personId }, { kind: 'constitutional-article', id: 'mandato-gobernante' }],
+    editorial: { lead: 'La jefatura del Gobierno queda cubierta de forma provisional hasta que se resuelva su designación.', protagonistId: personId },
   })]);
 }

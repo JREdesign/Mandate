@@ -1,5 +1,6 @@
 import { taxActive } from '../policies';
 import { addMonths } from '../calendar';
+import { formatSpanishDateLong } from '../concepts';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
 import { foreignExecutive } from '../foreignLeaders';
 import { ACTIVITY_BY_ID } from '../economy/activities';
@@ -92,6 +93,18 @@ function publish(state: GameState, a: Agreement, cancel: boolean) {
     summary: productName(a.product) + '. ' + (cancel ? 'El cese se reflejará en el siguiente balance.' : a.reason +
       (a.accepted ? ' En vigor desde ' + a.effective + '.' : '')),
     editorialTone: !a.accepted ? 'informativa' : effect < 0 ? 'critica' : 'favorable',
+    editorial: {
+      headline: cancel ? `El Gobierno retira el ${policyLabels[a.kind].toLocaleLowerCase('es')} con ${partner.name}`
+        : !a.accepted ? `El ${policyLabels[a.kind].toLocaleLowerCase('es')} con ${partner.name} queda rechazado`
+          : a.joint ? `Se aprueba el ${policyLabels[a.kind].toLocaleLowerCase('es')} con ${partner.name}`
+            : `El Gobierno aprueba un ${policyLabels[a.kind].toLocaleLowerCase('es')} para el comercio con ${partner.name}`,
+      lead: cancel ? 'La retirada se reflejará en el siguiente balance comercial.' : !a.accepted ? a.reason
+        : `La medida entrará en vigor el ${formatSpanishDateLong(a.effective)}.`,
+      paragraphs: [`${a.product === '*' ? 'La medida abarca todos los productos.' : `El ámbito de la medida es ${productName(a.product)?.toLocaleLowerCase('es')}.`}${a.accepted && !cancel ? ' ' + a.reason : ''}`],
+      context: [{ kind: 'trade-agreement', id: a.id }, { kind: 'nation-subject',
+        id: market.products.some(product => product.id === a.product) ? `economia:comercio:${a.product}` : 'economia:comercio' }],
+      protagonistId: null,
+    },
     sourceOrganizationId:newsOutlet(state.civic,id,g=>Math.abs(g.interests.exteriores ?? 0))});
   return scheduleRepercussion(addNews(next,[news]),{id,kind:'economia',title,references:refs,relatedNewsId:id,
     publicity:{id,value:round1(effect*.18),days:24},

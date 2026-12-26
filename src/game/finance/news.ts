@@ -1,19 +1,22 @@
 import { addMonths } from '../calendar';
+import { formatSpanishMonth } from '../concepts';
+import { formatUsdExact } from '../nationState';
 import type { MinistryId } from '../ministries';
 import { addNews, nationalNews } from '../news';
 import { clamp } from '../policies';
 import { scheduleRepercussion } from '../repercussions';
-import type { GameState, NewsReference } from '../types';
+import type { GameState, NewsEditorialDetail, NewsReference } from '../types';
 import { dueTotal } from './maturities';
 import { consolidate } from './ledger';
 
 export function financeNews(s: GameState, title: string, summary: string, direction: number,
-  ministry: MinistryId = 'hacienda', representative?: string, impact = 0, extraReferences: NewsReference[] = []) {
+  ministry: MinistryId = 'hacienda', representative?: string, impact = 0,
+  publication: { references?: NewsReference[]; editorial?: NewsEditorialDetail } = {}) {
   const f = s.finance!;
   const id = 'hacienda-' + (f.sequence + 1);
-  const references: NewsReference[] = [...extraReferences, {kind:'ministry',id:ministry},{kind:'issue',id:'fiscalidad'}];
+  const references: NewsReference[] = [...publication.references ?? [], {kind:'ministry',id:ministry},{kind:'issue',id:'fiscalidad'}];
   if (representative) references.push({kind:'person',id:representative});
-  const news = nationalNews(s,{id,category:'economia',headline:title,summary,references});
+  const news = nationalNews(s,{id,category:'economia',headline:title,summary,references,editorial:publication.editorial});
   const next = addNews({...s,finance:{...f,sequence:f.sequence+1}},[news]);
   const pressure = f.distress ? 1 : (100-f.confidence)/100;
   const response = impact + direction * (.35 - pressure);
@@ -43,7 +46,31 @@ export function fiscalEvents(s: GameState, hadArrears: boolean) {
   if (!signal || (!recovered && f.warning===signal && f.lastNotice && addMonths(f.lastNotice,6)>s.currentDate)) return s;
   const next = {...s,finance:{...f,warning:signal,lastNotice:s.currentDate}};
   const money = (x:number)=>x.toFixed(2)+' mil M$';
+  const month = formatSpanishMonth(last.date);
+  const arrears = formatUsdExact(last.arrears + last.overdue);
+  const story = {
+    'Impagos persistentes': ['Persisten los pagos pendientes del Tesoro', `Quedaban ${arrears} pendientes al terminar ${month}.`],
+    'Dificultades de pago': ['El Tesoro deja obligaciones sin pagar', `Al terminar ${month}, Hacienda registraba ${arrears} pendientes de pago.`],
+    'Regularización de pagos': ['El Tesoro regulariza los pagos pendientes', `El balance de ${month} refleja la salida de la situación de impago.`],
+    'Se encarece el crédito': ['El Tesoro afronta condiciones de crédito más difíciles', 'La confianza en la capacidad de financiación del Estado sigue en niveles bajos.'],
+    'Vencimientos sin cobertura': ['Los próximos vencimientos superan las disponibilidades de caja', `El calendario del Tesoro suma ${formatUsdExact(mature)} en vencimientos hasta dentro de tres meses. La caja registrada era de ${formatUsdExact(last.cash)} al terminar ${month}.`],
+    'Déficit continuado': ['Los gastos públicos superan los ingresos en el balance de varios meses', `Los últimos ${trend.months} meses suman un déficit de ${formatUsdExact(-trend.balance)}.`],
+    'Primera financiación automática': ['El Tesoro recurre por primera vez a la financiación automática', `En ${month} se emitieron ${formatUsdExact(last.issued)} de deuda.`],
+  }[signal];
+  const headline = story?.[0] ?? signal;
+  const lead = story?.[1] ?? '';
   return financeNews(next,signal,'El último mes cerró con un saldo de '+money(last.balance)+
     '. Quedan '+money(last.cash)+' en caja y '+money(last.arrears+last.overdue)+' sin pagar. Se han emitido '+money(last.issued)+'.',
-    0,'hacienda',undefined,stress ? -Math.min(4,stress*.5) : signal==='Regularización de pagos' ? .6 : 0);
+    0,'hacienda',undefined,stress ? -Math.min(4,stress*.5) : signal==='Regularización de pagos' ? .6 : 0, {
+      editorial: {
+        headline, lead,
+        facts: [
+          { label: 'Saldo del mes', value: formatUsdExact(last.balance), source: `Saldo de ingresos y gastos registrado en las cuentas públicas de ${month}.` },
+          { label: 'Pagos pendientes', value: arrears, source: `Atrasos de Hacienda y vencimientos de deuda impagados al terminar ${month}.` },
+        ],
+        context: [{ kind: 'treasury-section', id: signal === 'Vencimientos sin cobertura' || stress ? 'debt-calendar'
+          : signal === 'Se encarece el crédito' || signal === 'Primera financiación automática' ? 'creditors' : 'accounts' }],
+        protagonistId: null,
+      },
+    });
 }

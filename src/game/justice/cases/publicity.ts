@@ -51,9 +51,24 @@ function publishJudicialStage(state: GameState, subject: CaseSubject, stage: str
   options: JudicialCoverage, row?: JudicialCase) {
   const id = `noticia-${subject.id}-${stage}`;
   const references = caseReferences(subject);
+  const editorial = {
+    protagonistId: subject.personId,
+    ...(stage === 'apertura' && {
+      lead: 'Las diligencias están abiertas y la Fiscalía sigue examinando los hechos.',
+      paragraphs: [summary.replace(/^La información conocida confirma la apertura de diligencias\. /u, '')],
+    }),
+    ...(stage === 'indicios' && {
+      headline: row ? `La Fiscalía formaliza la acusación en la causa de ${row.personName}` : headline,
+      lead: 'La acusación incorpora indicios de la investigación. Sigue pendiente la decisión del tribunal.',
+    }),
+    ...(stage === 'sentencia' && row?.verdict?.kind === 'multa' && {
+      headline: `El tribunal impone una multa a ${row.personName}`,
+      lead: 'La sentencia fija una obligación de pago pendiente de liquidación.',
+    }),
+  };
   const story = nationalNews(state, { id, category: 'seguridad', headline, summary, references,
     sourceOrganizationId: options.outlet,
-    priority: options.critical ? 'alta' : undefined, historical: options.historical, revelation: options.revelation });
+    priority: options.critical ? 'alta' : undefined, historical: options.historical, revelation: options.revelation, editorial });
   const impact = row && options.politicalStage && judicialPoliticalImpact(state, row, options.politicalStage);
   if (impact) return applyImmediateRepercussion(state, { story, ...impact });
   const next = addNews(state, [story]);

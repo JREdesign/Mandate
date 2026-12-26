@@ -60,6 +60,12 @@ function emergencyNews(state: GameState, action: 'declaracion' | 'prorroga' | 'f
       ? `Concluye el estado de emergencia${regionClause}. Los servicios de rescate y seguridad retoman su funcionamiento habitual.`
       : `${action === 'prorroga' ? 'El Gobierno prorroga' : 'El Gobierno declara'} el estado de emergencia${regionClause} hasta el ${formatSpanishDateLong(record.endsOn)} para agilizar la respuesta operativa. Las libertades civiles y las garantías judiciales se mantienen intactas.`,
     references,
+    editorial: {
+      headline: label + regionClause,
+      lead: action === 'fin' ? 'Termina la vigencia de las facultades extraordinarias. Los servicios ordinarios siguen a cargo de la respuesta.'
+        : `La declaración estará vigente hasta el ${formatSpanishDateLong(record.endsOn)}. Las libertades civiles y las garantías judiciales se mantienen.`,
+      context: [{ kind: 'interior-incident', id: record.incidentId }],
+    },
   })]);
 }
 
@@ -153,6 +159,13 @@ export function registerInteriorIncident(state: GameState, regionId: string, kin
     headline: (kind === 'incendio' ? 'Un incendio moviliza a Protección Civil en ' : kind === 'temporal' ? 'El temporal activa a los servicios de emergencia en ' : 'Los servicios de emergencia intervienen en ') + name,
     summary: `El primer balance en ${name} cifra el suceso en ${victims} y prevé alteraciones en la actividad aproximadamente hasta el ${formatSpanishDateLong(incident.endsOn)}. Los servicios de emergencia respondieron con una capacidad de ${Math.round(response)} sobre 100.`,
     references: [{ kind: 'region', id: regionId }, { kind: 'ministry-budget', id: 'interior/bomberos' }, { kind: 'ministry-budget', id: 'interior/112' }, { kind: 'ministry', id: 'interior' }],
+    editorial: {
+      lead: `El primer parte de ${name} recoge ${victims}.`,
+      paragraphs: [`El parte prevé alteraciones de la actividad aproximadamente hasta el ${formatSpanishDateLong(incident.endsOn)}.`],
+      facts: [{ label: 'Capacidad de respuesta', value: `${formatSpanishInteger(response)} / 100`,
+        source: 'Medida de la capacidad operativa de la región consignada en el parte inicial. Incluye los medios disponibles para responder al incidente.' }],
+      context: [{ kind: 'interior-incident', id: key }],
+    },
   });
   const published = addNews(next, [story]);
   if (severity < .68) return published;
@@ -163,6 +176,7 @@ export function registerInteriorIncident(state: GameState, regionId: string, kin
       date: published.currentDate, topic: 'emergencias', title: `Emergencia grave en ${name} · petición de reunión`,
       body: `Necesito informarle de la respuesta al ${kindLabel} en ${name}. El parte estima alteraciones en la actividad hasta el ${formatSpanishDateLong(incident.endsOn)}. Quisiera valorar con usted si los servicios necesitan una declaración de emergencia.`, priority: 'importante' as const,
       references: [{ kind: 'interior-incident' as const, id: key }, ...(story.references ?? [])],
+      publicNews: [story.id],
       briefing: { period: 'Primer parte del incidente', facts: [
         { label: 'Víctimas mortales', value: incident.deaths, unit: 'personas', explanation: 'Recuento del parte inicial registrado para este incidente.' },
         { label: 'Capacidad de respuesta', value: response, unit: '/100', explanation: 'Capacidad de los servicios de emergencia que recoge el parte para esta región.' },

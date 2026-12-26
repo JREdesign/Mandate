@@ -1,48 +1,81 @@
 import { addMonths } from '../calendar';
 import { characterFactory } from '../characters';
+import { formatSpanishInteger, formatSpanishNumber } from '../concepts';
 import { nationalNews, newsOutlet } from '../news';
 import { randomDraw } from '../random';
 import { RESOURCES } from '../resources/catalog';
 import { resolveResourceProfile } from '../resources/model';
 import type { Deposit } from '../resources/types';
 import { transportNetwork } from '../transportInfrastructure';
-import type { GameState, NewsReference, SimulatedNewsEvent } from '../types';
+import type { GameState, NewsEditorialDetail, NewsReference, SimulatedNewsEvent } from '../types';
 import type { ShockKind } from './types';
 
 const domestic = {
-  yacimiento:['Localizado un nuevo yacimiento','Se estima una reserva adicional en una zona de mineralización conocida. La extracción requiere una explotación.'],
-  reservas:['Revisión favorable de reservas','Los sondeos amplían la estimación explotable sin aumentar la capacidad de extracción.'],
-  hallazgo:['Hallazgo arqueológico','La difusión del descubrimiento atraerá visitas de forma gradual.'],
-  festival:['Rodaje internacional','La producción promocionará la región durante la próxima temporada.'],
-  ciencia:['Avance de un equipo de investigación','Las empresas tecnológicas locales podrán incorporar mejoras durante los próximos meses.'],
-  premio:['Reconocimiento internacional','El jurado destaca su trayectoria. La distinción no conlleva fondos públicos.'],
+  yacimiento:['Localizado un nuevo yacimiento','La prospección identifica una reserva en una zona ya conocida por sus minerales. La extracción queda pendiente de abrir una explotación.'],
+  reservas:['Revisión favorable de reservas','La prospección eleva la estimación de las reservas explotables. La capacidad de extracción sigue siendo la misma.'],
+  hallazgo:['Hallazgo arqueológico','El descubrimiento amplía el patrimonio turístico de la región y podría atraer nuevas visitas.'],
+  festival:['Rodaje internacional','El rodaje da visibilidad al destino. Su efecto en las visitas dependerá de la demanda y de las plazas disponibles.'],
+  ciencia:['Avance de un equipo de investigación','Las actividades tecnológicas de la región pueden incorporar mejoras de productividad en los próximos meses.'],
+  premio:['Reconocimiento internacional','La distinción reconoce su trayectoria pública.'],
   muestra:['Una retrospectiva de cine cruza fronteras','La programación reúne a profesionales y público de varios países.'],
-  empresa:['Distinción a la innovación empresarial','El reconocimiento a su actividad no implica nuevos contratos.'],
-  recuperacion:['Finalizan los trabajos de recuperación','La reparación parcial mejora el estado de la instalación, sin ampliar su capacidad.'],
+  empresa:['Distinción a la innovación empresarial','La distinción reconoce la actividad innovadora de la empresa.'],
+  recuperacion:['Finalizan los trabajos de recuperación','La reparación parcial permite recuperar parte del estado de la instalación.'],
   inundacion:['Inundación localizada','El deterioro de una instalación obliga a reducir su rendimiento.'],
   oportunidad:['Nueva ruta cultural','La difusión del itinerario puede atraer visitantes a la región esta temporada.'],
   llegada:['Nueva residencia','La personalidad se incorpora a la vida pública del país.'],
   averia:['Avería en una instalación','Los daños reducen el rendimiento del equipo hasta su recuperación.'],
   puerto:['Accidente marítimo','La restricción temporal de accesos encarece el movimiento de mercancías.'],
-  incendio:['Incendio forestal','La pérdida de atractivo lastrará la temporada turística.'],
+  incendio:['Incendio forestal','El incendio reduce temporalmente el atractivo de la zona para los visitantes. El efecto sobre las llegadas se conocerá con los siguientes balances.'],
   sequia:['Sequía regional','Se reduce la disponibilidad de agua y se deterioran las perspectivas de la agricultura.'],
   cosecha:['Cosecha excepcional','La demanda de producción agrícola local mejora este trimestre.'],
 };
 const international = {
-  comprador:['Un mercado reduce sus pedidos','La contracción limita las ventas de los proveedores que operan en este destino.'],
-  expansion:['Apertura de un nuevo canal de distribución','Los compradores amplían sus pedidos. El acceso comercial condiciona las ventas efectivas.'],
+  comprador:['Un mercado reduce sus pedidos','La contracción enfría la demanda en este destino y limita las oportunidades de sus proveedores.'],
+  expansion:['Apertura de un nuevo canal de distribución','Los pedidos en este mercado se amplían. Las ventas dependerán del acceso de cada proveedor.'],
   congreso:['Encuentro internacional de investigación','Delegaciones científicas presentan trabajos sobre materiales y energía.'],
   interrupcion:['Interrupción de suministros','Sus exportadores suspenden entregas. La sustitución depende de proveedores alternativos.'],
   crisis:['Contracción económica','La caída de la actividad amenaza las compras exteriores y la financiación.'],
   avance:['Avance tecnológico','Los productores locales empiezan a incorporar la innovación.'],
-  energia:['Tensión en los mercados energéticos','Las presiones de costes repercutirán en los compradores expuestos.'],
-  recursos:['Nuevas reservas','Mejoran las perspectivas de suministro a medio plazo.'],
+  energia:['Tensión en los mercados energéticos','El encarecimiento energético puede trasladarse a los compradores que comercian con este mercado.'],
+  recursos:['Nuevas reservas','La revisión al alza de las reservas mejora la perspectiva de suministro. Las entregas dependen de la producción efectiva.'],
   demanda:['Repunte de la demanda','Los exportadores con acceso a este mercado pueden beneficiarse.'],
   inversion:['Auge de la inversión','Aumenta la capacidad de financiar proyectos exteriores.'],
-  destino:['Reconocimiento turístico','El destino mejora su posición en el mercado de viajes.'],
+  destino:['Reconocimiento turístico','La distinción da visibilidad al destino frente a otros mercados de viajes.'],
   restriccion:['Restricciones comerciales','Nuevos obstáculos temporales al comercio reducen el acceso bilateral.'],
 };
 export type Incident = keyof typeof domestic | keyof typeof international;
+const readingHeadline: Record<Incident, (name: string) => string> = {
+  yacimiento: name => `Una prospección identifica un nuevo yacimiento en ${name}`,
+  reservas: name => `Se revisan al alza las reservas de ${name}`,
+  hallazgo: name => `Un hallazgo arqueológico amplía el patrimonio de ${name}`,
+  festival: name => `${name} acoge un rodaje internacional`,
+  ciencia: name => `Un avance de investigación abre perspectivas para la tecnología en ${name}`,
+  premio: name => `${name} recibe un reconocimiento internacional`,
+  muestra: name => `Una retrospectiva de cine reúne en ${name} a público de varios países`,
+  empresa: name => `${name} recibe una distinción a la innovación`,
+  recuperacion: name => `${name} mejora su estado tras una reparación parcial`,
+  inundacion: name => `Una inundación daña ${name}`,
+  oportunidad: name => `${name} incorpora una nueva ruta cultural`,
+  llegada: name => name,
+  averia: name => `Una avería reduce el rendimiento de ${name}`,
+  puerto: name => `Un accidente limita temporalmente el acceso a ${name}`,
+  incendio: name => `Un incendio forestal afecta a ${name}`,
+  sequia: name => `La sequía reduce la disponibilidad de agua en ${name}`,
+  cosecha: name => `Una cosecha excepcional anima la demanda agraria en ${name}`,
+  comprador: name => `${name} reduce sus pedidos a proveedores extranjeros`,
+  expansion: name => `${name} abre un nuevo canal de distribución`,
+  congreso: name => `${name} acoge un encuentro internacional de investigación`,
+  interrupcion: name => `${name} interrumpe entregas a compradores extranjeros`,
+  crisis: name => `La actividad económica se contrae en ${name}`,
+  avance: name => `${name} incorpora un avance tecnológico a su producción`,
+  energia: name => `Se encarecen los suministros energéticos en ${name}`,
+  recursos: name => `${name} amplía la estimación de sus reservas`,
+  demanda: name => `Repuntan los pedidos en ${name}`,
+  inversion: name => `El auge inversor en ${name} amplía la financiación exterior`,
+  destino: name => `${name} recibe un reconocimiento como destino turístico`,
+  restriccion: name => `${name} introduce restricciones temporales al comercio`,
+};
+
 const exceptional = new Set<Incident>(['yacimiento','hallazgo','interrupcion','crisis','llegada','inundacion']);
 const pick = <T>(state:GameState,key:string,items:readonly T[])=>items[randomDraw(state.civic.seed,
   state.scenarioId+'/'+state.currentDate+'/suceso/'+key,items.length)];
@@ -63,6 +96,7 @@ export function applyIncident(state:GameState,kind:Incident,target?:string): {st
   const intensity=pick(state,kind+'/impacto',[.36,.52,.65,.82]);
   const months=rare?6:3;
   const refs: NewsReference[]=[];
+  const editorial: NewsEditorialDetail = {};
   const id='suceso-'+kind+'-'+date;
   let [title,summary]=({...domestic,...international})[kind];
   let label='', affected='', effect:ShockKind|undefined;
@@ -77,6 +111,17 @@ export function applyIncident(state:GameState,kind:Incident,target?:string): {st
     effect=kind==='congreso'?undefined:kind==='comprador'?'crisis':kind==='expansion'?'demanda':kind as ShockKind;
     label=state.nations[affected].name;
     refs.push({kind:'nation',id:affected});
+    if (kind === 'interrupcion' || kind === 'comprador' || kind === 'expansion') {
+      const observed = old.products.filter(product => product.partners.some(partner => partner.partner === affected
+        && (kind === 'interrupcion' ? partner.imports > 0 : partner.exports > .05)));
+      if (observed.length) {
+        const id = observed.length === 1 ? `economia:comercio:${observed[0].id}` : 'economia:comercio';
+        editorial.context = [{ kind: 'nation-subject', id }];
+        editorial.paragraphs = [kind === 'interrupcion'
+          ? `${state.nations[state.playerNationId].name} compra en este mercado. El impacto dependerá de las entregas que puedan sustituirse.`
+          : `${state.nations[state.playerNationId].name} ya vende en este destino. Los nuevos pedidos podrán verse en el balance comercial.`];
+      }
+    }
   } else if(kind==='yacimiento'||kind==='reservas') {
     if(!profile||!resources) return;
     const candidate=pick(state,kind,Object.values(profile.deposits).filter(d=>d.location && (!target || target===d.regionId) &&
@@ -93,6 +138,8 @@ export function applyIncident(state:GameState,kind:Incident,target?:string): {st
     state={...state,territorialEconomy:{...economy,resources:updated}};
     refs.push({kind:'deposit',id:deposit.id},{kind:'resource',id:deposit.resource});
     label=deposit.name;
+    editorial.facts = [{ label: 'Reserva adicional estimada', value: `${formatSpanishInteger(amount)} ${RESOURCES[deposit.resource].unit}`,
+      source: 'Estimación registrada en la prospección. Es una cantidad en el yacimiento, pendiente de extracción.' }];
   } else if(kind==='premio') {
     const person=pick(state,kind,state.civic.contacts.filter(c=>!c.deceased && !c.retiredOn && !c.foreignOffice
       && c.publicProfile?.categories.some(k=>['deportistas','artistas','intelectuales'].includes(k))));
@@ -103,6 +150,7 @@ export function applyIncident(state:GameState,kind:Incident,target?:string): {st
     label=person.name;
     affected=person.id;
     refs.push({kind:'person',id:affected});
+    editorial.protagonistId = person.id;
   } else if(kind==='empresa') {
     const company=pick(state,kind,Object.values(state.enterprises?.companies??{}).filter(c=>c.status==='activa' && c.balance.investment>0 && c.balance.profit>0));
     if(!company) return;
@@ -119,6 +167,8 @@ export function applyIncident(state:GameState,kind:Incident,target?:string): {st
     label=site.name;
     affected=site.regionId;
     refs.push({kind:'facility',id:site.id});
+    editorial.facts = [{ label: 'Estado de conservación', value: `${formatSpanishNumber(100 * damaged.condition)} / 100`,
+      source: `Ficha operativa de la instalación. Antes del suceso registraba ${formatSpanishNumber(100 * current.condition)} puntos sobre 100.` }];
   } else if(kind==='puerto') {
     const port=pick(state,kind,Object.values(transportNetwork(state.construction?.transport)).filter(a=>a.kind==='puerto' &&
       a.status==='operativa' && (!target||a.points[0]?.regionId===target)));
@@ -147,17 +197,23 @@ export function applyIncident(state:GameState,kind:Incident,target?:string): {st
       summary=role+' procedente de '+state.nations[nationId].name+'. '+summary;
       label='';
       refs.push({kind:'person',id},{kind:'nation',id:nationId});
+      editorial.protagonistId = id;
     } else {
       effect=kind==='muestra'?undefined:kind==='oportunidad'?'festival':kind as ShockKind;
       if(kind==='hallazgo') market.landmarks={...old.landmarks,[affected]:Math.min(16,(old.landmarks[affected]??0)+6)};
     }
   }
   if(!external && kind!=='premio') refs.push({kind:'region',id:affected});
+  const region = !external && economy.regions[affected]?.name;
+  if (region && ['hallazgo','festival','oportunidad','incendio'].includes(kind)) {
+    editorial.context = [{ kind: 'nation-subject', id: `economia:turismo:${affected}` }];
+  }
+  editorial.headline = readingHeadline[kind](kind === 'llegada' ? title : kind === 'yacimiento' && region ? region : label);
   if(effect) market.shocks=[...old.shocks,{kind:effect,target:affected,start:date,end:addMonths(date,months),intensity:kind==='interrupcion'?1:intensity}];
   const headline=label ? pick(state,kind+'/titular',[title+' · '+label,label+' · '+title]) : title;
   market.events=[{date,title:headline,target:affected},...market.events.slice(0,59)];
   const news=nationalNews(state,{id,category:['llegada','festival','hallazgo','premio','congreso','muestra','oportunidad'].includes(kind)?'sociedad':'economia',
-    headline,summary,references:refs,sourceOrganizationId:newsOutlet(state.civic,id,g=>Math.abs(g.interests.empresas??0))});
+    headline,summary,references:refs,editorial,sourceOrganizationId:newsOutlet(state.civic,id,g=>Math.abs(g.interests.empresas??0))});
   if(external) Object.assign(news,{scope:'mundial',nationId:affected,nationName:label});
   return {state:{...state,exchange:market},news};
 }

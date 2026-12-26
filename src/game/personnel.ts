@@ -9,7 +9,7 @@ import { relationshipExplanation } from './opinions';
 import { clamp, round1 } from './policies';
 import { announcePublicRepercussion } from './repercussions';
 import { canExerciseExecutive, canTakeDirectExecutiveDecision, currentGovernment } from './constitution/rules';
-import type { CivicState, ContactPost, GameState, NewsReference, PoliticalContact, PoliticalSystemState } from './types';
+import type { CivicState, ContactPost, GameState, NewsEditorialDetail, NewsReference, PoliticalContact, PoliticalSystemState } from './types';
 
 function postOf(person: PoliticalContact): ContactPost | undefined {
   const { postId, kind, affiliationId, role, portfolioId } = person;
@@ -314,6 +314,7 @@ interface PersonnelReport {
   headline: string;
   summary: string;
   references: NewsReference[];
+  editorial: NewsEditorialDetail;
 }
 
 export function advancePersonnel(state: GameState): { civic: CivicState; reports: PersonnelReport[] } {
@@ -353,7 +354,15 @@ export function advancePersonnel(state: GameState): { civic: CivicState; reports
     if (person.portfolioId) references.push({ kind: 'ministry', id: person.portfolioId });
     if (person.nationId) references.push({ kind: 'nation', id: person.nationId });
     const headline = `${person.name} ${reason}`;
-    reports.push({ id: person.id, headline, summary: `${headline}.${replacement ? ` ${replacement.name} asume el cargo de ${person.role}.` : ''}`, references });
+    reports.push({
+      id: person.id, headline, summary: `${headline}.${replacement ? ` ${replacement.name} asume el cargo de ${person.role}.` : ''}`, references,
+      editorial: {
+        lead: replacement ? `${replacement.name} releva a ${person.name} en el cargo de ${person.role}.`
+          : person.postId ? `Queda vacante el cargo de ${person.role}.`
+            : `${person.name} ${reason === 'ha fallecido' ? 'era' : 'ha ejercido como'} ${person.role.toLocaleLowerCase('es')}.`,
+        protagonistId: person.id,
+      },
+    });
   }
   return { civic, reports };
 }

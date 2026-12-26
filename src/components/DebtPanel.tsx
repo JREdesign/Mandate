@@ -103,10 +103,11 @@ function CreditorCard({ state, creditor, id, meet, schedule, onLoans }: {
   </article>;
 }
 
-export function DebtPanel({ state, update, meet, schedule, anchor, initialCalendar }: {
-  state: GameState; update?: FinanceUpdate; meet: (id: string) => void; schedule: (id: string) => void; anchor: string; initialCalendar?: boolean;
+export function DebtPanel({ state, update, meet, schedule, anchor, initialDialog }: {
+  state: GameState; update?: FinanceUpdate; meet: (id: string) => void; schedule: (id: string) => void; anchor: string;
+  initialDialog?: 'calendar' | 'configuration';
 }) {
-  const [dialog, setDialog] = useState<OpenWindow | undefined>(() => initialCalendar ? { kind: 'calendar' } : undefined);
+  const [dialog, setDialog] = useState<OpenWindow | undefined>(() => initialDialog ? { kind: initialDialog } : undefined);
   const close = () => setDialog(undefined);
   const finance = state.finance!;
   return <div className="treasury-financing">

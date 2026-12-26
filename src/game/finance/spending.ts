@@ -235,5 +235,11 @@ export function setFunding(s: GameState,id: MinistryId,value: number) {
   const next = { ...s, finance: { ...f, funding: { ...f.funding, [id]: value } } };
   return financeNews(next, 'Financiación de ' + getMinistryById(id).name,
     'El tramo de gestión pasa del ' + plan.funding + ' al ' + value + ' %. La ejecución dependerá de personal, suministros y gestión.',
-    change / 25, id);
+    change / 25, id, undefined, 0, {
+      editorial: {
+        headline: `El Gobierno ${change > 0 ? 'amplía' : 'recorta'} la asignación de ${getMinistryById(id).name}`,
+        lead: `La financiación prevista pasa del ${plan.funding} al ${value} % de la dotación de referencia. El gasto efectivo dependerá de los pagos, el personal y los suministros.`,
+        context: [{ kind: 'treasury-spending', id }], protagonistId: null,
+      },
+    });
 }

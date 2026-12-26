@@ -138,7 +138,8 @@ export function promoteBusinesses(state: GameState) {
   const director = makeCompanyDirector(make, company);
   const next = { ...state, civic: { ...state.civic, contacts: [...state.civic.contacts, director] } };
   return announceCompanyChange(next, company, company.name + ' empieza a destacar en su sector',
-    'La empresa se consolida tras varios cierres de crecimiento, con financiación y empleo suficientes para ganar relevancia en su actividad.', true);
+    'La empresa se consolida tras varios cierres de crecimiento, con financiación y empleo suficientes para ganar relevancia en su actividad.', true, undefined,
+    { lead: 'La empresa gana peso en su rama tras varios meses de crecimiento y consolidación del empleo.', protagonistId: null });
 }
 
 export function replenishPrivateDirectors(state: GameState) {

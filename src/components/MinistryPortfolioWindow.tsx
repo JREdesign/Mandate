@@ -9,6 +9,7 @@ import type { CommitmentDestination } from '../game/commitmentActions';
 import type { MinistryNavigationFocus, MinistryFocusTab } from '../game/navigation';
 import { getMinistryTitle, type MinistryId } from '../game/ministries';
 import { lawMatchesMinistry, ministryActivity, ministryBudget } from '../game/ministryData';
+import { newsHeadline, newsLead, PHYSICAL_SECTION_LABELS } from '../game/news';
 import { directorPostId, MINISTRY_PROFILES, sectionForLaw } from '../game/ministrySections';
 import type { AppointmentTarget, BillRecord, GameState } from '../game/types';
 import { ministryManagement } from '../game/policyExecution';
@@ -41,9 +42,9 @@ const TABS = [
 ] as const;
 type PortfolioTab = (typeof TABS)[number]['id'] | 'economia' | 'physical' | 'empresas' | 'mercados';
 const PHYSICAL_TABS = {
-  industria: { label: 'Energía y extracción', Icon: Zap, Panel: IndustryResources },
-  'medio-ambiente': { label: 'Indicadores ambientales', Icon: Leaf, Panel: EnvironmentalIndicators },
-  ciencia: { label: 'Modernización', Icon: Cpu, Panel: TechnologyIndicators },
+  industria: { Icon: Zap, Panel: IndustryResources },
+  'medio-ambiente': { Icon: Leaf, Panel: EnvironmentalIndicators },
+  ciencia: { Icon: Cpu, Panel: TechnologyIndicators },
 } as const;
 
 const BILL_STATUS: Record<BillRecord['status'], string> = {
@@ -106,6 +107,8 @@ interface MinistryPortfolioProps extends LegislationActions {
   focusTab?: MinistryFocusTab;
   focusLawId?: string;
   treasurySection?: MinistryNavigationFocus['treasurySection'];
+  treasuryCreditor?: MinistryNavigationFocus['treasuryCreditor'];
+  treasurySpending?: MinistryNavigationFocus['treasurySpending'];
   focusEmergency?: boolean;
   transportBudgetArea?: string;
   budgetFocus?: Extract<CommitmentDestination, { kind: 'allocation' }>;
@@ -120,10 +123,11 @@ interface MinistryPortfolioProps extends LegislationActions {
   businessNavigation?: BusinessNavigation;
 }
 
-export function MinistryPortfolioWindow({ onScheduleMeeting, focusTab, treasurySection, transportBudgetArea, modal, ...props }: MinistryPortfolioProps) {
+export function MinistryPortfolioWindow({ onScheduleMeeting, focusTab, treasurySection, treasuryCreditor, treasurySpending, transportBudgetArea, modal, ...props }: MinistryPortfolioProps) {
   if (props.ministryId === 'hacienda' && props.state.finance && props.state.territorialEconomy) {
     const { state, focusLawId, onFinanceAction, onPropose, onWithdraw, onMeet, onAdvance, onArticle, onPickCandidate, onClose, businessNavigation } = props;
     return <TreasuryWindow state={state} focusLawId={focusLawId} treasurySection={treasurySection} onFinanceAction={onFinanceAction}
+      treasuryCreditor={treasuryCreditor} treasurySpending={treasurySpending}
       onPropose={onPropose} onWithdraw={onWithdraw} onMeet={onMeet} onAdvance={onAdvance} onArticle={onArticle}
       onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onClose={onClose} businessNavigation={businessNavigation} />;
   }
@@ -156,7 +160,7 @@ function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusTab, focusLa
     ...(businessNavigation&&economicPortfolios.includes(ministryId)?[{id:'mercados' as const,label:'Mercados',Icon:ChartColumn}]:[]),
     ...(economyLabel ? [{ id: 'economia' as const, label: economyLabel, Icon: ChartColumn }] : []),
     ...(hasBusinesses ? [{ id: 'empresas' as const, label: 'Empresas', Icon: Briefcase }] : []),
-    ...(physical ? [{ id: 'physical' as const, label: physical.label, Icon: physical.Icon }] : []),
+    ...(physical ? [{ id: 'physical' as const, label: PHYSICAL_SECTION_LABELS[ministryId as keyof typeof PHYSICAL_SECTION_LABELS], Icon: physical.Icon }] : []),
   ];
   const [openLawId, setOpenLawId] = useState(focusLawId);
   const titleId = useId();
@@ -185,7 +189,7 @@ function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusTab, focusLa
     ...activities.map(({ event, kind }) => ({
       id: event.id,
       date: event.date,
-      title: event.headline,
+      title: newsHeadline(event),
       status: kind === 'construccion' ? 'Construcción' : 'Operación',
       tone: 'actividad',
     })),
@@ -337,8 +341,8 @@ function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusTab, focusLa
                     <time dateTime={event.date}>{formatCalendarDateShort(event.date)}</time>
                     {!currentSection && <span>{sections.find(section => section.id === activitySectionId)?.name}</span>}
                   </div>
-                  <h4>{event.headline}</h4>
-                  <p>{event.summary}</p>
+                  <h4>{newsHeadline(event)}</h4>
+                  <p>{newsLead(event)}</p>
                 </li>)}
               </ul> : <p className="portfolio-note">Aún no hay {tab === 'construccion' ? 'obras' : 'operaciones'} registradas {currentSection ? 'en esta sección' : 'en este ministerio'}.</p>}
             </>}

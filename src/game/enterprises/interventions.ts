@@ -14,7 +14,8 @@ import { activityFigures, companyValue } from './accounts';
 import { emptyCell } from './initialize';
 import { activeMeasure } from './investment';
 import { RELIEF_LAW } from './model';
-import { announceBusinessMeasure } from './publicity';
+import { announceBusinessMeasure, targetReferences } from './publicity';
+import { formatUsdExact } from '../nationState';
 import { companyFigures, underPublicControl } from './queries';
 import { BUSINESS_RULES as RULES, isAdministration, privateFramework, recoveryDiscount, targetKey } from './rules';
 import { BUSINESS_DIRECTIONS, type BusinessCell, type BusinessInstrument, type BusinessMeasure, type BusinessRequest, type EnterpriseState } from './types';
@@ -204,5 +205,11 @@ export function cancelBusinessMeasure(state: GameState, id: string): GameState {
   enterprises.fiscal.spending -= program.remaining;
   const next = post({ ...state, enterprises }, [{ kind: 'reintegro', item: program.label, ref: id, milestone: true,
     ministry: program.ministry, region: program.region, amount: program.remaining }]);
-  return financeNews(next,'Cancelación · '+program.label,'Se liberan '+(program.remaining*1000).toFixed(2)+' M USD de fondos sin ejecutar.',-.5,program.ministry);
+  return financeNews(next,'Cancelación · '+program.label,'Se liberan '+(program.remaining*1000).toFixed(2)+' M USD de fondos sin ejecutar.',-.5,program.ministry,undefined,0,{
+    editorial: {
+      headline: `El Gobierno cancela «${program.label.replace(' · ', ' para ')}»`,
+      lead: `El Tesoro recupera ${formatUsdExact(program.remaining)} que estaban reservados y seguían pendientes de desembolso.`,
+      context: targetReferences(next, program.target), protagonistId: null,
+    },
+  });
 }

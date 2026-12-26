@@ -1,4 +1,6 @@
 import type { ConstructionProject, ConstructionState } from './construction';
+import { formatSpanishNumber } from './concepts';
+import { formatUsdExact } from './nationState';
 import { projectProblem } from './constructionWork';
 import { latestEconomy } from './economy/accounts';
 import { publicWorkRegions } from './infrastructureQueries';
@@ -61,6 +63,16 @@ export function assessOperation(state:GameState, ref:NewsReference, name:string,
   return addNews(reaction,[nationalNews(state,{id,headline:title,category:'economia',references:[ref],
     summary:ref.kind==='project'? 'La decisión modifica el calendario de ejecución. El gasto realizado permanece registrado.'
       : 'La decisión afectará a la capacidad disponible en el próximo balance.',
+    editorial: {
+      headline: status === 'planificado' ? `Se reanuda la obra de «${name}»` : status === 'operativa' ? `«${name}» vuelve al servicio`
+        : status === 'cancelado' ? `Se cancela la obra de «${name}»` : status === 'cerrada' ? `Se cierra «${name}»`
+          : `Se suspende temporalmente ${ref.kind === 'project' ? 'la obra de ' : 'el servicio en '}«${name}»`,
+      lead: ref.kind === 'project' ? permanent ? 'La decisión pone fin al proyecto. El gasto ejecutado hasta hoy queda registrado.'
+        : opening ? 'El proyecto vuelve al calendario de ejecución con el avance que ya tenía.'
+          : 'La obra queda suspendida y conserva el avance ejecutado hasta hoy.'
+        : opening ? 'La instalación vuelve a estar disponible. El uso efectivo se reflejará en el próximo balance.'
+          : 'La instalación queda fuera de servicio. El siguiente balance recogerá el cambio de capacidad disponible.',
+    },
     sourceOrganizationId:newsOutlet(state.civic,id,g=>Math.abs(g.interests[issue]??0))})]);
 }
 
@@ -207,8 +219,31 @@ function prepareBulletin(state: GameState, project: ConstructionProject, phase: 
   };
   const sponsor = project.sponsorCompanyId && state.enterprises?.companies[project.sponsorCompanyId];
   const report = sponsor ? sponsor.name + ' informa de la evolución de la actuación, financiada con su tesorería empresarial.' : summaries[phase];
+  const place = regions.map(({ label }) => label).join(', ');
+  const location = place ? ` La actuación abarca ${place}.` : '';
+  const stage = {
+    aprobacion: `${ministry} ha autorizado ${actions[project.action]}.${location}`,
+    inicio: `La obra registra su primer avance sobre el terreno.${location}`,
+    retraso: `La obra acumula un ${formatSpanishNumber(project.progress * 100)} % de avance.` +
+      (project.delays.length ? ` Las dificultades registradas incluyen ${project.delays.join(', ').toLocaleLowerCase('es')}.` : '') +
+      (!project.due ? ' La fecha de finalización sigue pendiente.' : ''),
+    finalizacion: `Ha concluido ${actions[project.action]}.${location}`,
+  }[phase];
+  const amount = phase === 'aprobacion' ? {
+    label: 'Presupuesto previsto', value: formatUsdExact(project.cost),
+    source: 'Estimación registrada al autorizar el proyecto. El gasto ejecutado se registra a medida que se pagan las obras.',
+  } : phase === 'finalizacion' ? {
+    label: 'Gasto ejecutado', value: formatUsdExact(project.spent),
+    source: 'Desembolsos acumulados en el expediente de obra hasta su finalización.',
+  } : undefined;
   const news = nationalNews(state, {
     id, headline, summary: report + territory, category: 'economia', sourceOrganizationId: outlet, references,
+    editorial: {
+      lead: stage,
+      ...(sponsor && { paragraphs: [`${sponsor.name} financia la actuación con su tesorería empresarial.`],
+        context: [{ kind: 'company', id: sponsor.id }] }),
+      ...(amount && { facts: [amount] }),
+    },
   });
   if (phase === 'inicio' || sponsor) return { state, news };
   const { entries, changes } = reactionTo(state, project, phase, topic);

@@ -41,14 +41,14 @@ export function advancePrivateMessages(state: GameState): GameState {
     return !!message && daysBetween(message.date, currentDate) < days;
   };
   const send = (person: PoliticalContact | undefined, topic: string, title: string, body: string, references: NewsReference[] = [],
-    meet = false, priority?: PrivateMessage['priority'], briefing?: PrivateMessage['briefing']) => {
+    meet = false, priority?: PrivateMessage['priority'], briefing?: PrivateMessage['briefing'], publicNews?: string[]) => {
     const slot = person && meet && !state.agenda.some(event => event.meeting?.personId === person.id && event.status === 'pending')
       ? firstMeetingSlot(state, addDays(currentDate, 2), undefined, person) : undefined;
     sent.push({
       id: `mensaje-${topic}-${currentDate}`, topic, senderId: person?.id ?? 'presidencia', senderPost: person ? contactRole(civic, person) : 'Presidencia', date: currentDate, title, body,
       references: [...(person ? contactReferences(person) : []), ...references], priority,
       invitation: slot ? { ...slot, visibility: 'discreta' } : undefined,
-      briefing,
+      briefing, ...(publicNews?.length && { publicNews }),
     });
   };
   const contacts = civic.contacts.filter(isAvailablePerson);
@@ -84,7 +84,7 @@ export function advancePrivateMessages(state: GameState): GameState {
     const minister = contacts.find(person => person.id === civic.cabinet.industria) ?? chief;
     send(minister, 'abastecimiento', supplyUpdate.headline,
       `${supplyUpdate.summary}\nLe dejo el balance de Industria para que pueda comprobar el suministro y su evolución tras el próximo cierre.`,
-      [{ kind: 'ministry-tab', id: 'industria/physical' }, ...(supplyUpdate.references ?? [])], false, 'importante');
+      [{ kind: 'ministry-tab', id: 'industria/physical' }, ...(supplyUpdate.references ?? [])], false, 'importante', undefined, [supplyUpdate.id]);
   }
   const reform = state.constitution.pending.find(item => !civic.messages.some(message =>
     message.topic === 'constitucion' && message.references?.some(reference => reference.kind === 'constitutional-reform' && reference.id === item.id)));
@@ -173,7 +173,8 @@ export function advancePrivateMessages(state: GameState): GameState {
     if (!samePriorities || !recent('gabinete', 21)) {
       const important = state.politics.censure || popularityDrop <= -1.5 || Math.abs(pollDrop) >= 1.5;
       send(chief, 'gabinete', chief ? 'Informe de Jefatura de Gabinete' : 'Informe de Presidencia', body, references, false, important ? 'importante' : undefined,
-        { period: `Situación a ${formatSpanishDateLong(currentDate)}`, facts, comparison });
+        { period: `Situación a ${formatSpanishDateLong(currentDate)}`, facts, comparison },
+        [...(economicUpdate ? [economicUpdate.id] : []), ...(major && !latestVote ? [major.id] : [])]);
       sent.at(-1)!.approval = state.leader.popularity;
       sent.at(-1)!.polling = governing?.pollingShare;
     }
@@ -206,7 +207,7 @@ export function advancePrivateMessages(state: GameState): GameState {
     const foreign = dispatch && foreignExecutive(civic, dispatch.nationId)?.person;
     if (foreign && dispatch) send(foreign, 'exteriores', 'Petición de conversación',
       `A raíz de lo sucedido estos días, quisiera hablar de la relación entre ${dispatch.nationName} y su país.`,
-      [{ kind: 'nation', id: dispatch.nationId }], true);
+      [{ kind: 'nation', id: dispatch.nationId }], true, undefined, undefined, [dispatch.id]);
   }
   if (state.dayCount % 7 === 0 && !recent('familia', 30)) {
     const relative = contacts.find(person => person.familyRole && person.modifiers.some(item => item.id === 'ausencia-familiar' && item.value <= -3));

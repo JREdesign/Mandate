@@ -1,7 +1,7 @@
 import { resolveResourceProfile } from '../resources/model';
 import { QUALIFICATIONS } from '../economy/types';
 import { addMonths } from '../calendar';
-import { communicationFact } from '../concepts';
+import { communicationFact, formatSpanishNumber } from '../concepts';
 import type { InitiativeObservation } from '../initiativeTypes';
 import { addNews, nationalNews, newsOutlet } from '../news';
 import { scheduleRepercussion } from '../repercussions';
@@ -46,9 +46,17 @@ export function marketReactions(state:GameState) {
     const title=tourism?signal.title:'Faltan suministros de '+productName(k);
     const id=tag+'-'+date;
     const refs=signal.references;
+    const region = tourism ? market.tourism?.regions[k] : undefined;
+    const product = tourism ? undefined : market.products.find(item => item.id === k);
     state=addNews({...state,exchange:{...state.exchange!,last:{...state.exchange!.last,[tag]:date}}},[nationalNews(state,{
       id,category:'economia',headline:title,references:refs,summary:tourism?'La afluencia beneficia al comercio, pero los residentes temen la presión sobre los servicios locales.':
         'Los proveedores alternativos no cubren la demanda del último mes. Los sectores afectados revisan sus previsiones.',
+      editorial: {
+        lead: region
+          ? `La llegada de visitantes eleva la presión turística en ${state.territorialEconomy!.regions[k].name}. La ocupación de plazas fue del ${formatSpanishNumber(region.occupancy * 100)} % en el último mes.`
+          : `El suministro disponible de ${productName(k).toLocaleLowerCase('es')} dejó sin cubrir el ${formatSpanishNumber((product?.shortage ?? 0) * 100)} % de la demanda del último mes.`,
+        context: [{ kind: 'nation-subject', id: tourism ? `economia:turismo:${k}` : `economia:comercio:${k}` }],
+      },
       sourceOrganizationId:newsOutlet(state.civic,id,g=>Math.abs(g.interests.empresas??0))})]);
     const size=Math.min(1,impact);
     state=scheduleRepercussion(state,{id,title,references:refs,kind:'economia',relatedNewsId:id,

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { latestEconomy } from '../game/economy/accounts';
 import { ACTIVITY_BY_ID, SECTOR_LABELS } from '../game/economy/activities';
 import { ECONOMIC_SECTORS } from '../game/economy/types';
@@ -167,7 +167,12 @@ export function AreaMarket({state,id}:{state:GameState;id:string}) {
   </section>;
 }
 
-export function CountryMarket({state,id}:{state:GameState;id:string}) {
+export function CountryMarket({state,id,focusAgreement}:{state:GameState;id:string;focusAgreement?:string}) {
+  const selected = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    selected.current?.scrollIntoView({ block: 'center' });
+    selected.current?.focus({ preventScroll: true });
+  }, [focusAgreement]);
   const market=state.exchange, f=market?.abroad[id];
   if(!market||!f) return null;
   const rows=market.products.flatMap(p=>p.partners.filter(x=>x.partner===id).map(x=>({...x,name:productName(p.id),value:x.imports+x.exports})));
@@ -179,6 +184,8 @@ export function CountryMarket({state,id}:{state:GameState;id:string}) {
     <div className="exch-grid"><Bars title="Capacidad sectorial estimada" rows={ECONOMIC_SECTORS.map(s=>({name:SECTOR_LABELS[s],value:f.capacity[s]})).sort(descending)} format={v=>quantity(v)+'/100'}/>
       {hasClosing && <Bars title="Intercambio mensual por producto" rows={rows.sort(descending)}/>}</div>
     {market.events.filter(x=>x.target===id).slice(0,3).map(x=><p key={x.date} className="civic-muted">{x.date} · {x.title}</p>)}
-    {market.agreements.filter(a=>a.partner===id).map(a=><p key={a.id}>{agreementLabel(state,a)}</p>)}
+    {market.agreements.filter(a=>a.partner===id).map(a => a.id === focusAgreement
+      ? <p key={a.id} ref={selected} tabIndex={-1} data-trade-agreement={a.id} className="rounded border border-mandate-accent/70 px-2 py-1">{agreementLabel(state,a)}</p>
+      : <p key={a.id}>{agreementLabel(state,a)}</p>)}
   </div>;
 }

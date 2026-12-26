@@ -1,4 +1,5 @@
 import { addDays, daysBetween, formatCalendarDateShort } from './calendar';
+import { formatSpanishDateLong, formatSpanishInteger } from './concepts';
 import { randomDraw } from './characters';
 import { corruptionIndex } from './integrity';
 import { closeParliamentaryBusiness } from './legislation';
@@ -7,10 +8,10 @@ import { callSnapElections, getGovernmentMajorityStatus, toggleCoalitionPartner 
 import { partyRelationship } from './relationships';
 import { canTakeDirectExecutiveDecision, eligibleElectionParties, hasExecutiveOffice, institutionalRules, partyRecognized } from './constitution/rules';
 import { endGovernmentTerm } from './constitution/transitions';
-import type { GameState, NewsReference, PoliticalSystemState, ScheduledEvent, SimulatedNewsEvent } from './types';
+import type { GameState, NewsEditorialDetail, NewsReference, PoliticalSystemState, ScheduledEvent, SimulatedNewsEvent } from './types';
 
-function dispatch(state: GameState, id: string, headline: string, summary: string, references: NewsReference[] = []): SimulatedNewsEvent {
-  return nationalNews(state, { id: `${id}-${state.currentDate}`, category: 'politica', headline, summary, references });
+function dispatch(state: GameState, id: string, headline: string, summary: string, references: NewsReference[], editorial: NewsEditorialDetail): SimulatedNewsEvent {
+  return nationalNews(state, { id: `${id}-${state.currentDate}`, category: 'politica', headline, summary, references, editorial });
 }
 
 export function canCallSnapElection(context: GameState | PoliticalSystemState): boolean {
@@ -35,7 +36,11 @@ export function dissolveParliament(state: GameState, afterCensure = false): Game
   const next = { ...fresh, politics: { ...politics, censure: null }, agenda };
   return addNews(next, [dispatch(next, 'news-disolucion', afterCensure ? 'La moción prospera y se convocan elecciones' : 'El Presidente convoca elecciones anticipadas',
     `Las elecciones se celebrarán el ${formatCalendarDateShort(event.date)}. Las iniciativas pendientes quedan retiradas.`,
-    [{ kind: 'party', id: state.politics.rulingPartyId }])]);
+    [{ kind: 'party', id: state.politics.rulingPartyId }], {
+      headline: afterCensure ? 'La moción de censura desemboca en elecciones anticipadas' : 'El Gobierno convoca elecciones anticipadas',
+      lead: `La cita electoral queda fijada para el ${formatSpanishDateLong(event.date)}. La disolución cierra los expedientes parlamentarios en trámite.`,
+      context: [{ kind: 'agenda-event', id: event.id }],
+    })]);
 }
 
 export function canChangeGovernmentPacts(state: GameState): boolean {
@@ -50,14 +55,18 @@ export function changeGovernmentPact(state: GameState, partyId: string): GameSta
   const party = previous.parties.find(p => p.id === partyId)!;
   const reference = { kind: 'party', id: party.id } as const;
   if (!previous.coalitionPartyIds.includes(partyId)) return addNews({ ...state, politics }, [dispatch(state, `news-apoyo-${partyId}`,
-    `${party.acronym} se incorpora al bloque de Gobierno`, `El acuerdo añade ${party.seats} escaños al bloque parlamentario que respalda al Ejecutivo.`, [reference])]);
+    `${party.acronym} se incorpora al bloque de Gobierno`, `El acuerdo añade ${party.seats} escaños al bloque parlamentario que respalda al Ejecutivo.`, [reference], {
+      lead: `El pacto incorpora ${formatSpanishInteger(party.seats)} ${party.seats === 1 ? 'escaño' : 'escaños'} al respaldo parlamentario del Ejecutivo.`,
+    })]);
   const delegates = new Set(state.civic.contacts.filter(c => c.kind === 'parlamentario' && c.affiliationId === partyId).map(c => c.id));
   const civic = { ...state.civic, bills: state.civic.bills.map(b => ({ ...b, pledges: b.pledges.filter(id => !delegates.has(id)) })) };
   const constitution = { ...state.constitution, pending: state.constitution.pending.map(reform => ({
     ...reform, pledges: reform.pledges.filter(id => !delegates.has(id)),
   })) };
   return addNews({ ...state, politics, civic, constitution }, [dispatch(state, `news-pacto-${partyId}`, `${party.acronym} abandona el bloque de Gobierno`,
-    `Sus ${party.seats} diputados votarán contra los proyectos del Ejecutivo hasta el final de la legislatura.`, [reference])]);
+    `Sus ${party.seats} diputados votarán contra los proyectos del Ejecutivo hasta el final de la legislatura.`, [reference], {
+      lead: `El Ejecutivo pierde el respaldo de sus ${formatSpanishInteger(party.seats)} escaños. Los compromisos de voto del grupo quedan retirados de los expedientes en trámite.`,
+    })]);
 }
 
 export function advanceConfidence(state: GameState): { state: GameState; news: SimulatedNewsEvent[] } {
@@ -84,7 +93,13 @@ export function advanceConfidence(state: GameState): { state: GameState; news: S
         ...(passed && { critical: { minute: state.minutesOfDay, reference: { kind: 'party', id: motion.sponsorId } } }) } : e;
     next = { ...next, agenda: next.agenda.map(record), dueEventsToday: next.dueEventsToday.map(record) };
     return { state: next, news: [dispatch(next, 'news-censura-voto', passed ? 'El Congreso retira la confianza al Gobierno' : 'La moción de censura es rechazada', tally,
-      [{ kind: 'party', id: motion.sponsorId }])] };
+      [{ kind: 'party', id: motion.sponsorId }], {
+        lead: passed && next.politics.calledElectionDate ? 'La moción reúne la mayoría exigida. Se convocan elecciones para renovar la cámara.'
+          : passed ? 'La moción reúne la mayoría exigida.'
+            : 'La moción se queda por debajo de la mayoría exigida. El Gobierno continúa en el cargo.',
+        paragraphs: [tally],
+        context: [{ kind: 'agenda-event', id: `censura-${motion.date}` }],
+      })] };
   }
   if (coalitionSeats >= pol.absoluteMajority || oppositionSeats < pol.absoluteMajority
       || (pol.nextScheduledElectionDate && daysBetween(state.currentDate, pol.nextScheduledElectionDate) <= 7)) return unchanged;
@@ -99,5 +114,8 @@ export function advanceConfidence(state: GameState): { state: GameState; news: S
     linkedEntityId: 'mocion-censura', status: 'pending', pauseOnReach: true };
   return { state: { ...state, politics: { ...pol, censure: { sponsorId: sponsor.id, date } }, agenda: [...state.agenda, event].sort((a, b) => a.date.localeCompare(b.date)) },
     news: [dispatch(state, 'news-mocion', `${sponsor.acronym} presenta una moción de censura`, `El Congreso decidirá el ${formatCalendarDateShort(date)} si mantiene su confianza en el Ejecutivo.`,
-      [{ kind: 'party', id: sponsor.id }])] };
+      [{ kind: 'party', id: sponsor.id }], {
+        lead: `El Congreso votará el ${formatSpanishDateLong(date)}. La moción requiere ${formatSpanishInteger(pol.absoluteMajority)} votos favorables.`,
+        context: [{ kind: 'agenda-event', id: event.id }],
+      })] };
 }

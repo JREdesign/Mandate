@@ -1,8 +1,10 @@
 import { ACTIVITY_BY_ID } from '../economy/activities';
+import { formatSpanishDateLong } from '../concepts';
+import { formatUsdExact } from '../nationState';
 import { addNews, nationalNews, newsOutlet } from '../news';
 import { clamp, round1 } from '../policies';
 import { scheduleRepercussion } from '../repercussions';
-import type { GameState, NewsReference, OrganizationReaction } from '../types';
+import type { GameState, NewsEditorialDetail, NewsReference, OrganizationReaction } from '../types';
 import { companyDirector } from './queries';
 import type { BusinessMeasure, BusinessTarget, Company } from './types';
 
@@ -23,6 +25,44 @@ export function targetReferences(state: GameState, target: BusinessTarget): News
 }
 
 export const businessMeasureNewsId = (id: string) => 'news-empresa-' + id;
+
+function measureReading(state: GameState, measure: BusinessMeasure, story: { headline: string; summary: string }, company?: Company): NewsEditorialDetail {
+  const target = company?.name ?? ('activityId' in measure.target
+    ? ACTIVITY_BY_ID[measure.target.activityId].name + ' en ' + state.territorialEconomy?.regions[measure.target.regionId]?.name : '');
+  const facts = measure.paid > 0 ? [{
+    label: measure.expires ? 'Fondos reservados' : 'Coste público registrado',
+    value: formatUsdExact(measure.paid),
+    source: measure.expires ? 'Importe reservado para la medida en el Tesoro. Los desembolsos se registran cuando se ejecutan.'
+      : 'Importe de la operación anotado en Hacienda.',
+  }] : undefined;
+  const end = measure.expires && formatSpanishDateLong(measure.expires);
+  const action = {
+    subsidio: 'autoriza un programa de subvenciones para',
+    incentivo: 'aprueba incentivos a la inversión para',
+    exencion: 'concede un alivio fiscal a',
+    capacidad: 'aprueba una ampliación de capacidad para',
+    modernizacion: 'autoriza un programa de modernización para',
+    aportacion: 'realiza una aportación de capital a',
+    prestamo: 'concede un préstamo público a',
+    rescate: 'aprueba un rescate para',
+    orientacion: 'fija nuevas prioridades de gestión para',
+  } as const;
+  const key = measure.instrument;
+  if (!(key in action)) {
+    return {
+      ...(story.headline === measure.label && { headline: `El Estado ${key === 'comprar' ? 'compra' : 'vende'} una participación en ${target}` }),
+      lead: story.headline === measure.label ? 'La operación modifica la participación pública en la actividad.' : story.summary,
+      facts, protagonistId: null,
+    };
+  }
+  const lead = key === 'exencion' ? 'El alivio se reflejará en las obligaciones fiscales durante su vigencia.'
+    : key === 'orientacion' ? 'El cambio afecta a las prioridades de gestión de la actividad bajo control público.'
+      : end ? `La ejecución está prevista hasta el ${end}. Los pagos se contabilizarán conforme se ejecute la medida.`
+        : key === 'rescate' ? 'La operación combina una aportación de capital y un préstamo que la empresa deberá devolver.'
+          : key === 'prestamo' ? 'La empresa recibe financiación reembolsable.'
+            : 'Hacienda ha registrado el desembolso y la empresa incorpora el capital a su balance.';
+  return { headline: `El Gobierno ${action[key as keyof typeof action]} ${target}`, lead, facts, protagonistId: null };
+}
 
 function businessMeasureStory(state: GameState, measure: BusinessMeasure, company?: Company) {
   const updated = company && state.enterprises?.companies[company.id];
@@ -72,7 +112,9 @@ export function announceBusinessMeasure(state: GameState, measure: BusinessMeasu
   const director = company && companyDirector(state, company);
   const sourceOrganizationId = newsOutlet(state.civic, decision, group => Math.abs(group.interests.empresas ?? 0) + Math.abs(group.interests.empleo ?? 0) * .5);
   const story = businessMeasureStory(state, measure, company);
-  const next = addNews(state, [nationalNews(state, { id: decision, category: 'economia', ...story, references, sourceOrganizationId })]);
+  const next = addNews(state, [nationalNews(state, {
+    id: decision, category: 'economia', ...story, references, sourceOrganizationId, editorial: measureReading(state, measure, story, company),
+  })]);
   return next === state ? state : scheduleRepercussion(next, { id: decision, kind: 'economia', title: story.headline, references, relatedNewsId: decision,
     changes: [{ issue: 'empresas', attention: round1(influence), satisfaction: round1(influence * (national ? -.38 : .42)) },
       { issue: 'empleo', attention: round1(influence * .6), satisfaction: round1(influence * (sale ? -.45 : employmentAid ? .44 : .10)) }],
@@ -85,16 +127,19 @@ export function announceBusinessMeasure(state: GameState, measure: BusinessMeasu
 
 export const companyChangeNewsId = (company: Company, date: string, milestone: string = company.status) => `news-empresa-${company.id}-${date}-${milestone}`;
 
-export function announceCompanyChange(state: GameState, company: Company, headline: string, summary: string, alert = false, id = companyChangeNewsId(company, state.currentDate)) {
+export function announceCompanyChange(state: GameState, company: Company, headline: string, summary: string, alert = false,
+  id = companyChangeNewsId(company, state.currentDate), editorial?: NewsEditorialDetail) {
   const references = targetReferences(state, { companyId: company.id });
   const sourceOrganizationId = newsOutlet(state.civic, id, group => Math.abs(group.interests.empresas ?? 0));
-  let next = addNews(state, [nationalNews(state, { id, headline, summary, category: 'economia', references, sourceOrganizationId, priority: alert ? 'alta' : undefined })]);
+  let next = addNews(state, [nationalNews(state, {
+    id, headline, summary, category: 'economia', references, sourceOrganizationId, priority: alert ? 'alta' : undefined, editorial,
+  })]);
   const chief = state.civic.contacts.find(person => person.postId === 'asesor-gabinete' && !person.deceased);
   if (alert && chief && !state.civic.messages.some(message => message.id === id)) {
     next = { ...next, civic: { ...next.civic, messages: [{ id, senderId: chief.id, topic: 'empresas-destacadas', date: state.currentDate,
       senderPost: 'Jefatura de Gabinete', title: headline,
       body: summary + '\nLa ficha de la empresa reúne su situación y los datos con los que podrá seguir su evolución.',
-      references }, ...next.civic.messages] } };
+      references, publicNews: [id] }, ...next.civic.messages] } };
   }
   return next;
 }

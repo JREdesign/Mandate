@@ -1,5 +1,6 @@
 import { LAWS, LAW_BY_ID } from '../civicData';
 import { ministryActivity } from '../ministryData';
+import { newsHeadline, newsLead } from '../news';
 import { lawTitle } from '../policies';
 import type { GameState } from '../types';
 import { TAX_BASES } from './catalog';
@@ -26,8 +27,8 @@ export function treasuryMilestones(state: GameState) {
   const entries = [
     ...laws.map(entry => ({ id: entry.id, date: entry.date, title: lawTitle(entry), status: entry.status,
       lawId: treasuryLawIds.has(entry.lawId) ? entry.lawId : undefined, summary: 'Resolución del expediente legislativo.' })),
-    ...Array.from(events.values(), event => ({ id: event.id, date: event.date, title: event.headline, status: 'Crónica',
-      lawId: undefined, summary: event.summary })),
+    ...Array.from(events.values(), event => ({ id: event.id, date: event.date, title: newsHeadline(event), status: 'Crónica',
+      lawId: undefined, summary: newsLead(event) })),
   ].sort((a, b) => b.date.localeCompare(a.date));
   return entries.slice(0, 20);
 }

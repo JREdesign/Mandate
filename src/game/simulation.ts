@@ -6,6 +6,7 @@ import {
   daysBetween,
   MINUTES_PER_DAY,
 } from './calendar';
+import { formatSpanishInteger } from './concepts';
 import {
   evolvePollingOverDays,
   normalizePartyShares,
@@ -43,6 +44,7 @@ import {
   CivicState,
   GameState,
   Nation,
+  NewsEditorialDetail,
   NewsReference,
   SimulatedNewsEvent,
   TimeAdvanceStep,
@@ -72,14 +74,17 @@ export function computeFastForwardTarget(currentDate: string, step: TimeAdvanceS
   return computeTargetDate(currentDate, step);
 }
 
-function internationalParticipants(civic: CivicState, nation: Nation, story: Pick<SimulatedNewsEvent, 'summary' | 'category'>) {
+function internationalParticipants(civic: CivicState, nation: Nation, story: WorldEventTemplate) {
   const references: NewsReference[] = [{ kind: 'nation', id: nation.id }];
   const leader = foreignExecutive(civic, nation.id);
   const summary = story.category === 'diplomacia' && leader
     ? `${story.summary} La ficha de ${nation.name} identifica a ${leader.person.name} como interlocutor ejecutivo.`
     : story.summary;
   if (summary !== story.summary && leader) references.push({ kind: 'person', id: leader.person.id });
-  return { summary, references };
+  return {
+    summary, references,
+    editorial: { ...story.editorial, lead: story.editorial?.lead ?? story.summary, protagonistId: null },
+  };
 }
 
 /** Initial Day-1 national & international dispatches so the Noticias feed starts alive and grounded */
@@ -103,6 +108,7 @@ export function createOpeningNewsEvents(
       nationName: 'España',
       impacts: [],
       references: national.references,
+      editorial: national.editorial,
     },
     {
       id: `news-init-world-${startDate}`,
@@ -125,6 +131,7 @@ interface NationalEventTemplate {
   category: WorldEventCategory;
   headline: string;
   summary: string;
+  editorial?: NewsEditorialDetail;
   stabilityDelta?: number;
   inflationDelta?: number;
   gdpGrowthDelta?: number;
@@ -139,6 +146,7 @@ interface WorldEventTemplate {
   category: WorldEventCategory;
   headline: string;
   summary: string;
+  editorial?: NewsEditorialDetail;
   targetStabilityDelta?: number;
   targetGdpGrowthDelta?: number;
   targetInflationDelta?: number;
@@ -167,6 +175,13 @@ function domesticStory(civic: CivicState, date: string, provisions?: Provisions)
     id: 'sociedad-' + (group?.id ?? person.id), issue, category: 'sociedad', references,
     headline: headlines[randomDraw(civic.seed, 'gesto/' + date, headlines.length)],
     summary: `${person.name}${group ? `, portavoz de ${group.name},` : ''} ha intervenido públicamente sobre una de sus prioridades.`,
+    editorial: {
+      headline: `${voice} pone el foco en ${topic.replace(/ \(política\)$/u, '')}`,
+      lead: group
+        ? `${person.name} intervino en nombre de ${group.name}. Su intervención se centró en ${topic.replace(/ \(política\)$/u, '')}.`
+        : `${person.name} intervino públicamente sobre ${topic.replace(/ \(política\)$/u, '')}.`,
+      protagonistId: group ? null : person.id,
+    },
   };
 }
 
@@ -226,6 +241,7 @@ const NATIONAL_EVENT_TEMPLATES: NationalEventTemplate[] = [
     headline: 'El sector turístico y portuario marca un repunte de ingresos en España',
     summary:
       'El impulso del turismo y de la actividad portuaria mejora las perspectivas de crecimiento de la economía española.',
+    editorial: { headline: 'El turismo y los puertos apuntalan las perspectivas de actividad', context: [{ kind: 'nation-subject', id: 'economia:turismo' }] },
     gdpGrowthDelta: 0.2,
     rulingPollDelta: 0.3,
   },
@@ -236,6 +252,9 @@ const NATIONAL_EVENT_TEMPLATES: NationalEventTemplate[] = [
     headline: 'La generación solar y eólica cubre máximos de demanda eléctrica',
     summary:
       'El escenario registra un abaratamiento energético y una mejora del indicador tecnológico.',
+    editorial: { headline: 'La generación eólica y solar alivia los costes de la electricidad',
+      lead: 'La aportación de las renovables coincide con un abaratamiento energético durante los picos de demanda.',
+      context: [{ kind: 'ministry-tab', id: 'industria/physical' }] },
     inflationDelta: -0.2,
     technologyDelta: 1,
   },
@@ -246,6 +265,8 @@ const NATIONAL_EVENT_TEMPLATES: NationalEventTemplate[] = [
     headline: 'Presión en la cesta de la compra y el alquiler en grandes áreas urbanas',
     summary:
       'El repunte de precios presiona la economía de los hogares y reabre el debate sobre la cesta de la compra y el alquiler.',
+    editorial: { headline: 'La compra y el alquiler vuelven a presionar el presupuesto familiar',
+      context: [{ kind: 'nation-subject', id: 'economia' }] },
     inflationDelta: 0.2,
     stabilityDelta: -1,
     rulingPollDelta: -0.4,
@@ -257,6 +278,8 @@ const NATIONAL_EVENT_TEMPLATES: NationalEventTemplate[] = [
     headline: 'Patronal y sindicatos acercan posturas sobre formación y empleo',
     summary:
       'El diálogo entre patronal y sindicatos mejora la estabilidad del escenario.',
+    editorial: { lead: 'Las conversaciones entre patronal y sindicatos avanzan en la formación de trabajadores y su acceso al empleo.',
+      context: [{ kind: 'nation-subject', id: 'empleo' }] },
     stabilityDelta: 1,
     rulingPollDelta: 0.25,
   },
@@ -267,6 +290,8 @@ const NATIONAL_EVENT_TEMPLATES: NationalEventTemplate[] = [
     headline: 'Intenso debate de control al Gobierno en el Congreso de los Diputados',
     summary:
       'El debate parlamentario se centra en las prioridades del gasto público.',
+    editorial: { headline: 'El gasto público centra la sesión de control al Gobierno',
+      context: [{ kind: 'treasury-section', id: 'expense' }] },
     stabilityDelta: -1,
     rulingPollDelta: -0.35,
   },
@@ -277,6 +302,9 @@ const NATIONAL_EVENT_TEMPLATES: NationalEventTemplate[] = [
     headline: 'Avanza la licitación de tramos estratégicos del Corredor Mediterráneo',
     summary:
       'Las licitaciones del corredor ferroviario vuelven a la agenda económica. El escenario mejora sus previsiones de actividad.',
+    editorial: { headline: 'Avanza la licitación del Corredor Mediterráneo',
+      lead: 'La licitación de tramos ferroviarios vuelve a impulsar las perspectivas de actividad.',
+      context: [{ kind: 'ministry-tab', id: 'transporte/resumen' }] },
     gdpGrowthDelta: 0.1,
     prestigeDelta: 1,
   },
@@ -287,6 +315,8 @@ const NATIONAL_EVENT_TEMPLATES: NationalEventTemplate[] = [
     headline: 'Alerta hídrica en las cuencas del sur y levante preocupa al sector agrario',
     summary:
       'La alerta sobre la disponibilidad de agua eleva la presión sobre el sector agrario y los precios.',
+    editorial: { headline: 'La escasez de agua preocupa al campo del sur y el levante',
+      lead: 'La alerta en las cuencas del sur y el levante agrava la presión sobre el sector agrario y los precios.' },
     stabilityDelta: -1,
     inflationDelta: 0.1,
   },
@@ -297,6 +327,9 @@ const NATIONAL_EVENT_TEMPLATES: NationalEventTemplate[] = [
     headline: 'Consorcio europeo anuncia inversión en fotónica y microchips en España',
     summary:
       'El anuncio de inversión en chips y fotónica mejora las perspectivas tecnológicas y económicas del escenario.',
+    editorial: { headline: 'Un consorcio europeo anuncia una inversión en chips y fotónica',
+      lead: 'El anuncio mejora las perspectivas del sector tecnológico español. La inversión anunciada queda pendiente de materializarse.',
+      context: [{ kind: 'nation-subject', id: 'economia:inversion' }] },
     technologyDelta: 1,
     gdpGrowthDelta: 0.1,
     prestigeDelta: 1,
@@ -308,6 +341,9 @@ const NATIONAL_EVENT_TEMPLATES: NationalEventTemplate[] = [
     headline: 'El Tesoro coloca bonos con demanda sólida y prima de riesgo contenida',
     summary:
       'La confianza en la colocación de bonos favorece la estabilidad y el prestigio del país.',
+    editorial: { headline: 'El Tesoro encuentra demanda para sus bonos',
+      lead: 'La colocación se produce con una prima de riesgo contenida.',
+      context: [{ kind: 'treasury-section', id: 'creditors' }] },
     stabilityDelta: 1,
     prestigeDelta: 1,
   },
@@ -318,6 +354,9 @@ const NATIONAL_EVENT_TEMPLATES: NationalEventTemplate[] = [
     headline: 'La huelga del transporte sigue en la agenda pública',
     summary:
       'La Unión de Transportistas mantiene los paros convocados. La movilización sigue teniendo repercusiones en la actividad económica del escenario.',
+    editorial: { headline: 'La Unión de Transportistas mantiene los paros',
+      lead: 'La huelga continúa tras la convocatoria de la organización.',
+      context: [{ kind: 'ministry-tab', id: 'transporte/resumen' }] },
     references: [{ kind: 'organization', id: 'transporte' }],
   },
   {
@@ -327,6 +366,9 @@ const NATIONAL_EVENT_TEMPLATES: NationalEventTemplate[] = [
     headline: 'España impulsa una agenda de inversión y energía con América Latina',
     summary:
       'España impulsa una agenda comercial y energética en la cumbre y mejora su proyección internacional.',
+    editorial: { headline: 'Comercio y energía centran la agenda española en la cumbre iberoamericana',
+      lead: 'España plantea ampliar la cooperación comercial, energética y de inversión con América Latina.',
+      context: [{ kind: 'nation-subject', id: 'economia:comercio' }] },
     prestigeDelta: 1,
     rulingPollDelta: 0.2,
   },
@@ -337,6 +379,9 @@ const NATIONAL_EVENT_TEMPLATES: NationalEventTemplate[] = [
     headline: 'Refuerzo de cooperación aduanera y vigilancia en Ceuta, Melilla y el Estrecho',
     summary:
       'Interior anuncia una coordinación aduanera con sus socios. El asunto vuelve a la agenda pública.',
+    editorial: { headline: 'Interior anuncia más cooperación aduanera en Ceuta, Melilla y el Estrecho',
+      lead: 'La coordinación con sus socios se centra en la vigilancia y los controles fronterizos.',
+      context: [{ kind: 'nation-subject', id: 'poblacion:inmigracion' }] },
     stabilityDelta: 1,
     prestigeDelta: 1,
   },
@@ -347,6 +392,9 @@ const NATIONAL_EVENT_TEMPLATES: NationalEventTemplate[] = [
     headline: 'Las plantas españolas aumentan la exportación de vehículos eléctricos',
     summary:
       'El sector eléctrico y de automoción mejora las perspectivas de actividad y el indicador tecnológico.',
+    editorial: { headline: 'La automoción española impulsa las ventas de vehículos eléctricos al exterior',
+      lead: 'El avance de las exportaciones mejora las perspectivas de actividad de la rama.',
+      context: [{ kind: 'nation-subject', id: 'economia:comercio' }] },
     gdpGrowthDelta: 0.2,
     technologyDelta: 1,
     rulingPollDelta: 0.25,
@@ -358,6 +406,8 @@ const NATIONAL_EVENT_TEMPLATES: NationalEventTemplate[] = [
     headline: 'Un nuevo barómetro electoral refleja un electorado altamente polarizado',
     summary:
       'El barómetro de la simulación actualiza la intención de voto de los partidos.',
+    editorial: { headline: 'Un nuevo barómetro actualiza la intención de voto',
+      lead: 'El sondeo actualiza las estimaciones de respaldo electoral a los partidos.' },
     rulingPollDelta: -0.15,
   },
 ];
@@ -370,6 +420,8 @@ const WORLD_EVENT_TEMPLATES: WorldEventTemplate[] = [
     headline: 'El Banco Central Europeo revisa su orientación monetaria en Fráncfort',
     summary:
       'La autoridad monetaria vigila la evolución de los precios de los servicios en la eurozona y modula el ritmo de liquidez.',
+    editorial: { headline: 'El BCE revisa su política monetaria con los precios de los servicios en el foco',
+      lead: 'Desde Fráncfort, el banco central ajusta la liquidez mientras sigue los precios en la zona del euro.' },
     targetInflationDelta: -0.2,
     spainInflationDelta: -0.1,
   },
@@ -380,6 +432,8 @@ const WORLD_EVENT_TEMPLATES: WorldEventTemplate[] = [
     headline: 'Estados Unidos plantea nuevos ajustes arancelarios en tecnología e industria',
     summary:
       'Washington endurece condiciones comerciales para proteger manufacturas estratégicas, generando cautela en las bolsas europeas y asiáticas.',
+    editorial: { headline: 'Washington revisa los aranceles a las importaciones tecnológicas',
+      lead: 'Los ajustes se centran en las manufacturas estratégicas y en las condiciones de entrada al mercado estadounidense.' },
     targetGdpGrowthDelta: 0.1,
     targetInflationDelta: 0.2,
     spainInflationDelta: 0.1,
@@ -392,6 +446,8 @@ const WORLD_EVENT_TEMPLATES: WorldEventTemplate[] = [
     headline: 'Pekín activa un paquete de estímulo industrial y consumo interno',
     summary:
       'El Consejo de Estado chino amplía líneas de crédito para manufactura avanzada e infraestructuras verdes con impacto en las materias primas.',
+    editorial: { headline: 'China amplía el crédito a la industria avanzada y las infraestructuras verdes',
+      lead: 'La ampliación de las líneas de crédito forma parte del programa de estímulo industrial y de consumo.' },
     targetGdpGrowthDelta: 0.3,
     targetStabilityDelta: 1,
     spainGdpGrowthDelta: 0.1,
@@ -403,6 +459,7 @@ const WORLD_EVENT_TEMPLATES: WorldEventTemplate[] = [
     headline: 'Debate fiscal y protestas sectoriales tensan la agenda en Francia',
     summary:
       'La Asamblea Nacional francesa negocia enmiendas presupuestarias mientras los sindicatos convocan movilizaciones en París y Lyon.',
+    editorial: { headline: 'Francia negocia su presupuesto entre movilizaciones sindicales' },
     targetStabilityDelta: -2,
   },
   {
@@ -412,6 +469,7 @@ const WORLD_EVENT_TEMPLATES: WorldEventTemplate[] = [
     headline: 'Marruecos amplía proyectos portuarios y energéticos hacia Europa',
     summary:
       'Rabat firma acuerdos de interconexión logística y energías limpias en el eje Tánger-Med con empresas europeas.',
+    editorial: { headline: 'Marruecos firma acuerdos logísticos y de energía limpia con socios europeos' },
     targetGdpGrowthDelta: 0.2,
     targetPrestigeDelta: 1,
     spainPrestigeDelta: 1,
@@ -423,6 +481,7 @@ const WORLD_EVENT_TEMPLATES: WorldEventTemplate[] = [
     headline: 'Arabia Saudita y productores energéticos ajustan cuotas de exportación',
     summary:
       'La decisión de Riad introduce volatilidad moderada en el precio del barril y presiona los fletes energéticos hacia Europa.',
+    editorial: { headline: 'Arabia Saudita y otros productores ajustan las cuotas de exportación de crudo' },
     targetGdpGrowthDelta: 0.2,
     spainInflationDelta: 0.2,
   },
@@ -433,6 +492,7 @@ const WORLD_EVENT_TEMPLATES: WorldEventTemplate[] = [
     headline: 'Brasil impulsa rondas técnicas para dinamizar el comercio UE-Mercosur',
     summary:
       'Brasilia coordina con capitales europeas nuevos capítulos agroindustriales y de transición energética.',
+    editorial: { headline: 'Brasil plantea ampliar la cooperación agroindustrial con Europa' },
     targetPrestigeDelta: 1,
     targetGdpGrowthDelta: 0.2,
     spainGdpGrowthDelta: 0.1,
@@ -444,6 +504,8 @@ const WORLD_EVENT_TEMPLATES: WorldEventTemplate[] = [
     headline: 'Reino Unido negocia acuerdos de movilidad y servicios con la Unión Europea',
     summary:
       'Londres y Bruselas buscan fórmulas pragmáticas para facilitar el intercambio comercial, aéreo y financiero bilateral.',
+    editorial: { headline: 'Reino Unido negocia con la UE las condiciones de movilidad y servicios',
+      lead: 'Las conversaciones de Londres y Bruselas abarcan el comercio, las conexiones aéreas y los servicios financieros.' },
     targetPrestigeDelta: 1,
     targetStabilityDelta: 1,
   },
@@ -454,6 +516,7 @@ const WORLD_EVENT_TEMPLATES: WorldEventTemplate[] = [
     headline: 'India supera previsiones de crecimiento en servicios digitales y espacio',
     summary:
       'Nueva Delhi consolida polos tecnológicos en Bangalore y Hyderabad, atrayendo capital internacional.',
+    editorial: { headline: 'Los polos tecnológicos de India atraen inversión exterior' },
     targetGdpGrowthDelta: 0.3,
     targetPrestigeDelta: 1,
   },
@@ -464,6 +527,7 @@ const WORLD_EVENT_TEMPLATES: WorldEventTemplate[] = [
     headline: 'Italia convoca una reunión ministerial sobre energía en el Mediterráneo',
     summary:
       'Roma promueve corredores de gas, electricidad y cableado submarino junto a socios del sur de Europa y el norte de África.',
+    editorial: { headline: 'Italia busca socios para conectar las redes energéticas del Mediterráneo' },
     targetPrestigeDelta: 1,
     spainPrestigeDelta: 1,
   },
@@ -474,6 +538,8 @@ const WORLD_EVENT_TEMPLATES: WorldEventTemplate[] = [
     headline: 'Polonia refuerza su presupuesto de defensa e infraestructura oriental',
     summary:
       'Varsovia acelera programas de modernización militar e interoperabilidad logística dentro de la OTAN.',
+    editorial: { headline: 'Polonia refuerza su presupuesto de defensa',
+      lead: 'Varsovia acelera la modernización militar y la coordinación logística con socios de la OTAN.' },
     targetStabilityDelta: 1,
     targetPrestigeDelta: 1,
   },
@@ -484,6 +550,8 @@ const WORLD_EVENT_TEMPLATES: WorldEventTemplate[] = [
     headline: 'Japón lanza un consorcio estatal de robótica industrial e IA',
     summary:
       'Tokio respalda a sus grandes fabricantes tecnológicos para contrarrestar el envejecimiento demográfico y elevar la productividad.',
+    editorial: { headline: 'Japón lanza un consorcio de robótica industrial',
+      lead: 'El Gobierno apoya a sus fabricantes tecnológicos con el objetivo de elevar la productividad.' },
     targetGdpGrowthDelta: 0.2,
   },
   {
@@ -493,6 +561,8 @@ const WORLD_EVENT_TEMPLATES: WorldEventTemplate[] = [
     headline: 'Argelia garantiza el suministro estable de gas hacia el sur de Europa',
     summary:
       'Argel actualiza contratos de suministro por gasoducto y buques metaneros, dando previsibilidad al mercado energético ibérico.',
+    editorial: { headline: 'Argelia revisa los contratos de gas con el sur de Europa',
+      lead: 'La revisión abarca las entregas por gasoducto y por buque metanero.' },
     targetGdpGrowthDelta: 0.2,
     spainInflationDelta: -0.1,
   },
@@ -503,6 +573,7 @@ const WORLD_EVENT_TEMPLATES: WorldEventTemplate[] = [
     headline: 'México capta nueva inversión manufacturera y corredores logísticos',
     summary:
       'El auge industrial en el norte mexicano fortalece los intercambios con firmas españolas de ingeniería y banca.',
+    editorial: { headline: 'El norte de México atrae inversión manufacturera' },
     targetGdpGrowthDelta: 0.2,
     targetStabilityDelta: 1,
   },
@@ -513,6 +584,7 @@ const WORLD_EVENT_TEMPLATES: WorldEventTemplate[] = [
     headline: 'Tensiones en rutas marítimas encarecen los seguros de transporte',
     summary:
       'Las navieras desvían parte del tráfico comercial en torno a Suez y el mar Rojo, afectando los plazos de entrega globales.',
+    editorial: { headline: 'Los desvíos de buques en el mar Rojo alargan los plazos de entrega' },
     targetStabilityDelta: -1,
     spainInflationDelta: 0.1,
   },
@@ -523,6 +595,7 @@ const WORLD_EVENT_TEMPLATES: WorldEventTemplate[] = [
     headline: 'Cumbre Ibérica: Portugal y España amplían proyectos ferroviarios transfronterizos',
     summary:
       'Lisboa y Madrid coordinan prioridades de alta velocidad y redes eléctricas compartidas ante los fondos europeos.',
+    editorial: { headline: 'Portugal y España coordinan sus prioridades ferroviarias y eléctricas' },
     targetStabilityDelta: 1,
     targetPrestigeDelta: 1,
     spainPrestigeDelta: 1,
@@ -699,6 +772,7 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
       nationName: nextSpain.name,
       impacts,
       references,
+      editorial: tpl.editorial,
     };
     if (tpl.id === 'es-debate-congreso') {
       const opposition = nextPolitics.parties.filter(party => party.seats > 0 && !nextPolitics.coalitionPartyIds.includes(party.id)
@@ -708,6 +782,12 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
       if (opposition && spokesperson) {
         event.headline = [`${spokesperson.name} cuestiona las prioridades del gasto público`, `${opposition.acronym} exige explicaciones sobre el presupuesto`, `El gasto del Gobierno centra el turno de ${spokesperson.name}`][draw('debate',3)];
         event.summary = `En el debate de control, la dirección del grupo de ${opposition.acronym} pide al Gobierno que explique sus prioridades presupuestarias.`;
+        event.editorial = {
+          ...event.editorial,
+          headline: `${opposition.acronym} pide explicaciones sobre las prioridades de gasto del Gobierno`,
+          lead: `${spokesperson.name} intervino en la sesión de control en nombre de ${opposition.name}. La petición se centra en el destino del gasto público.`,
+          protagonistId: spokesperson.id,
+        };
         references.push({ kind: 'person', id: spokesperson.id }, { kind: 'party', id: opposition.id });
         oppositionStatement = { event, strength: opposition.pollingShare / 14 };
       }
@@ -751,6 +831,7 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
       const impacts = newsNationImpacts(targetNation, updatedTarget, `${updatedTarget.name} · `);
       if (playerTarget) impacts.push(...activityImpact(tpl.targetGdpGrowthDelta));
       let spillover: { issue: CivicIssue; attention: number } | undefined;
+      let marketContext: string | undefined;
       const exposed = state.exchange?.products.some(p=>p.partners.some(f=>f.partner===tpl.nationId && f.imports+f.exports>.2));
       if (nextSpain && exposed && (tpl.spainInflationDelta || tpl.spainGdpGrowthDelta || tpl.spainPrestigeDelta)) {
         const before = nextSpain;
@@ -762,11 +843,25 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
         impacts.push(...newsNationImpacts(before, nextSpain, `${nextSpain.name} · `), ...activityImpact(tpl.spainGdpGrowthDelta));
         if (nextSpain.inflation !== before.inflation) {
           spillover = { issue: 'poder-adquisitivo', attention: clamp((nextSpain.inflation - before.inflation) * 16, -5, 5) };
+          marketContext = `Los intercambios con ${updatedTarget.name} transmiten parte de la variación de precios a ${nextSpain.name}.`;
         } else if (tpl.spainGdpGrowthDelta) {
           spillover = { issue: 'empleo', attention: clamp(-tpl.spainGdpGrowthDelta * 16, -5, 5) };
+          marketContext = `Los intercambios con ${updatedTarget.name} exponen a ${nextSpain.name} a este cambio de perspectivas.`;
+        } else if (nextSpain.prestige !== before.prestige) {
+          marketContext = `La noticia también afecta a la proyección exterior de ${nextSpain.name}, que mantiene intercambios con ${updatedTarget.name}.`;
         }
       }
 
+      const participants = internationalParticipants(state.civic, updatedTarget, tpl);
+      if (marketContext) {
+        const tradeFocus = tpl.id === 'w-argelia-gas' && state.exchange?.products.some(product => product.id === 'gas'
+          && product.partners.some(partner => partner.partner === tpl.nationId && partner.imports > 0))
+          ? 'economia:comercio:gas' : 'economia:comercio';
+        participants.editorial = {
+          ...participants.editorial, paragraphs: [marketContext],
+          context: [{ kind: 'nation', id: state.playerNationId }, { kind: 'nation-subject', id: tradeFocus }],
+        };
+      }
       const event: SimulatedNewsEvent = {
         id: `news-${newDate}-${tpl.id}-${nextDayCount}`,
         date: newDate,
@@ -777,7 +872,7 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
         nationId: updatedTarget.id,
         nationName: updatedTarget.name,
         impacts,
-        ...internationalParticipants(state.civic, updatedTarget, tpl),
+        ...participants,
       };
       generatedEvents.push(event);
       if (spillover) topicNotices.push({ event, ...spillover });
@@ -846,6 +941,13 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
       impacts: [`Participación ${nextPolitics.lastElection.turnoutPct.toFixed(1)} %`],
       references: [{ kind: 'party', id: winner.id }, ...(person ? [{ kind: 'person' as const, id: person.id }] : [])],
       historical: true,
+      editorial: {
+        headline: `${winner.acronym} encabeza las elecciones con ${formatSpanishInteger(winner.seats)} escaños`,
+        lead: mandate,
+        paragraphs: [`El resultado abre la ${nextPolitics.legislatureNumber}.ª legislatura.`],
+        context: cal.triggeredEvents.filter(event => event.kind === 'elecciones').map(event => ({ kind: 'agenda-event', id: event.id })),
+        protagonistId: null,
+      },
     });
     if (holder?.personId !== currentGovernment(state)?.personId || arrived.politics.playerRole !== state.politics.playerRole) {
       const story = generatedEvents[0];
@@ -872,6 +974,11 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
       coverage: {
         headline: 'El debate del gasto repercute en la valoración del Gobierno', category: 'politica',
         summary: 'La reacción a la intervención parlamentaria sigue el alcance de su grupo en la intención de voto.',
+        editorial: {
+          lead: 'La intervención de la oposición sobre el gasto público tiene eco en la valoración del Ejecutivo.',
+          context: [{ kind: 'treasury-section', id: 'expense' }],
+          protagonistId: null,
+        },
       },
     });
   }

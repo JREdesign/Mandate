@@ -1,11 +1,12 @@
 import { addDays, daysBetween, formatCalendarDateShort } from './calendar';
+import { formatSpanishDateLong, formatSpanishInteger, formatSpanishNumber } from './concepts';
 import { closeBillDebate, recordBillDebate } from './billRelations';
 import { settleCommitments } from './commitments';
 import { randomDraw } from './characters';
 import { ISSUES, LAW_BY_ID, lawIssueWeights } from './civicData';
 import { organizationById, organizationsFor, type SocialGroup } from './organizations';
 import { applyIssueChanges, electoratePolicySignal, evolvePublicOpinion, explainTotal, fadingPopularity, organizationOpinions, policyPreference, popularityExplanation, positionExplanation } from './opinions';
-import { billAxis, billValue, changedProvisions, clamp, currentProvisions, currentValue, lawTitle, policyChange, policyIntensity, round1, round3, taxActive, taxProposal, validProvisions, validValue } from './policies';
+import { billAxis, billValue, changedProvisions, clamp, currentProvisions, currentValue, lawTitle, policyChange, policyIntensity, round1, round3, taxActive, taxProposal, validProvisions, validValue, valueLabel } from './policies';
 import { getGovernmentMajorityStatus, normalizePartyShares } from './politics';
 import { advancePersonnel } from './personnel';
 import { ageCorruption, corruptionIndex } from './integrity';
@@ -207,6 +208,13 @@ export function proposeBill(state: GameState, lawId: string, value?: number, rep
     summary: `El Gobierno presenta «${lawTitle(bill)}». La votación está prevista para el ${formatCalendarDateShort(bill.voteDate)}.`,
     references: [{ kind: 'law', id: lawId }, { kind: 'ministry', id: law.ministry }],
     issueChanges: debate.changes,
+    editorial: {
+      headline: `El Gobierno presenta su propuesta sobre «${law.title}»`,
+      lead: `El Congreso prevé votar el texto el ${formatSpanishDateLong(bill.voteDate)}. La medida está aún en tramitación.`,
+      paragraphs: [proposedMeasure(bill)],
+      context: [{ kind: 'legislative-file', id: bill.id }],
+      protagonistId: null,
+    },
   })]);
 }
 
@@ -277,6 +285,16 @@ export function projectOrdinaryApproval(state: GameState, text: BillText & { id?
   return { ...cleaned, civic: received.civic };
 }
 
+function proposedMeasure(bill: BillText, enacted = false) {
+  const law = LAW_BY_ID[bill.lawId];
+  if (bill.provisions) return law.summary;
+  if (bill.taxAction === 'suprimir') return enacted ? `La medida suprime «${law.title}».` : `El texto plantea suprimir «${law.title}».`;
+  if (!law.control) return law.summary;
+  const label = valueLabel(bill.lawId, billValue(bill));
+  if (bill.taxAction) return enacted ? `El tipo queda en el ${label}.` : `El texto prevé un tipo del ${label}.`;
+  return `La disposición ${enacted ? 'establece' : 'prevé'} «${label}».`;
+}
+
 function resolveBill(state: GameState, pending: PendingBill, executive = false) {
   const bill = taxProposal(state.civic, pending);
   const { result: forecast, publicSupport, groups } = billOutlook(state, bill, bill.pledges);
@@ -320,10 +338,23 @@ function resolveBill(state: GameState, pending: PendingBill, executive = false) 
     return `${org.name} mantuvo una posición ${verdict} ante el texto con ${group.contact.name} como portavoz`;
   });
   const signalText = reactions.length ? `${reactions.join('. ')}. ` : '';
+  const file: NewsReference = { kind: 'legislative-file', id: bill.id };
   const news = nationalNews(state, {
     id: newsId, category: 'politica', headline: title,
     summary: `${tally}. ${division.length ? `Voto de los principales grupos: ${division.map(group => group.text).join(', ')}. ` : ''}El apoyo social estimado al texto antes de la votación era del ${publicSupport} %.${passed ? law.id === PRESIDENTIAL_REMUNERATION ? ' Entra en vigor la nueva remuneración.' : ' Comienza la aplicación de la medida.' : ''}`,
     references, historical: true, ...(defeat ? { popularityChange: defeat.delta } : {}),
+    editorial: {
+      headline: executive ? `El Ejecutivo aprueba «${law.title}» por decisión directa`
+        : `El Congreso ${passed ? 'aprueba' : 'rechaza'} «${law.title}»`,
+      lead: result
+        ? `El texto obtuvo ${formatSpanishInteger(result.yes)} votos a favor, ${formatSpanishInteger(result.no)} en contra y ${formatSpanishInteger(result.abstain)} abstenciones.${passed ? '' : ' La norma vigente se mantiene.'}`
+        : 'El Ejecutivo adopta la medida en virtud de su competencia legislativa directa.',
+      paragraphs: [proposedMeasure(bill, passed), ...(division.length ? [`El expediente recoge el voto de los principales grupos. ${division.map(group => group.text).join('. ')}.`] : [])],
+      facts: [{ label: 'Apoyo social estimado', value: `${formatSpanishNumber(publicSupport)} %`,
+        source: 'Estimación del respaldo al texto anterior a la decisión. El resultado parlamentario se cuenta en votos.' }],
+      context: [file, ...(executive ? [{ kind: 'constitutional-article' as const, id: 'poder-legislativo' }] : [])],
+      protagonistId: null,
+    },
   });
   const voted = recordParliamentEvent({ ...closed, civic }, bill.id, title, tally);
   const lead = reactionGroups[0];
@@ -340,7 +371,12 @@ function resolveBill(state: GameState, pending: PendingBill, executive = false) 
         organizationId: group.contact.affiliationId, value: round1(-group.score * .04),
         reason: group.score > 0 ? 'Lamenta que su prioridad siga pendiente.' : 'Valora que la medida no entre en vigor.',
       })) } : undefined,
-    coverage: passed ? { headline, summary: `${signalText}El sondeo legislativo estimó un apoyo del ${publicSupport} % al texto. La valoración recoge la primera reacción al resultado.`, category: 'sociedad' } : undefined,
+    coverage: passed ? { headline, summary: `${signalText}El sondeo legislativo estimó un apoyo del ${publicSupport} % al texto. La valoración recoge la primera reacción al resultado.`, category: 'sociedad',
+      editorial: {
+        lead: reactions.length ? signalText.trim() : `La aprobación de «${law.title}» se refleja en las primeras valoraciones públicas de la medida.`,
+        context: [file], protagonistId: null,
+      },
+    } : undefined,
   });
   return { state: passed && bill.lawId === EMERGENCY_EXTENSION ? extendEmergency(next) : next, news };
 }
@@ -424,6 +460,11 @@ export function organizationReaction(state: GameState, civic: CivicState, group:
     headline: `${group.name} ${editorial ? 'publica una crítica al Gobierno' : action === 'huelga' ? 'convoca paros' : 'convoca una protesta'}`,
     summary: `La valoración del Ejecutivo en esta organización es de ${Math.round(opinion)}/100.`,
     references, ...(editorial ? { sourceOrganizationId: group.id, editorialTone: 'critica' as const } : {}),
+    editorial: {
+      lead: editorial ? `La redacción expresa públicamente su desacuerdo con la gestión del Ejecutivo.`
+        : `La organización anuncia ${action === 'huelga' ? 'paros' : 'una protesta'} hasta el ${formatSpanishDateLong(status.until!)}.`,
+      protagonistId: null,
+    },
   });
   return { civic: { ...civic, organizations: { ...civic.organizations, [group.id]: status }, sectorUnions }, news };
 }
@@ -439,11 +480,18 @@ export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[], 
     const text = next.civic.enacted[program.policyId];
     if (!text) continue;
     const law = LAW_BY_ID[text.lawId];
+    const file = next.civic.history.find(row => row.lawId === text.lawId && row.status === 'aprobada');
     news.push(nationalNews(next, {
       id: `news-aplicacion-${program.policyId}-${next.currentDate}`, category: 'politica',
       headline: `${program.label} completa la aplicación de «${law.title}»`,
       summary: `La cartera cerró la fase de aplicación con una capacidad de gestión del ${program.effectiveness} %. La satisfacción en «${ISSUES[law.issue]}» es de ${round1(next.civic.satisfaction[law.issue])}/100.`,
       references: [{ kind: 'ministry', id: program.ministryId }, { kind: 'law', id: law.id }, { kind: 'issue', id: law.issue }],
+      editorial: {
+        headline: `Concluye la aplicación gradual de «${law.title}»`,
+        lead: `${program.label} ha terminado de aplicar la medida vigente. ${proposedMeasure(text, true)}`,
+        ...(file && { context: [{ kind: 'legislative-file', id: file.id }] }),
+        protagonistId: null,
+      },
     }));
   }
   const turnover = advancePersonnel(next);
@@ -454,6 +502,7 @@ export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[], 
     news.push(nationalNews(next, {
       id: `news-relevo-${report.id}-${state.currentDate}`, category: 'politica',
       headline: report.headline, summary: report.summary, references: report.references,
+      editorial: report.editorial,
     }));
   }
   const due = parliamentaryMatters({ ...next, civic })

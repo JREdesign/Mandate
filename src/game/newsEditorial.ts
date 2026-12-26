@@ -1,8 +1,8 @@
-import { isValidIsoDate, MONTHS_SHORT_ES, parseIsoDate } from './calendar';
+import { formatClockTime, isValidIsoDate, MONTHS_SHORT_ES, parseIsoDate } from './calendar';
+import { formatSpanishDateLong, formatSpanishNumber } from './concepts';
 import { archivedJudicialCase } from './justice/cases/memory';
-import { knownJudicialCase } from './justice/cases/queries';
 import { newsReferenceDestination } from './navigation';
-import { eventReferences, linkEntityText } from './news';
+import { eventReferences, legislativeReferenceRecord, linkEntityText, newsHeadline, newsLead, newsReferenceLabel } from './news';
 import { semanticModifierTone, type SemanticTone } from './publicOpinion';
 import type {
   GameState,
@@ -82,6 +82,108 @@ function mentionsPersonName(text: string, name: string): boolean {
   return pattern.test(text);
 }
 
+const referenceKey = ({ kind, id }: NewsReference) => `${kind}:${id}`;
+
+function publicJudicialSubject(state: GameState, id: string, publication: string) {
+  const active = state.judicialCases?.find(row => row.id === id);
+  if (active) return active.publicOn && active.publicOn <= publication ? active.lead.personId : undefined;
+  const archived = archivedJudicialCase(state, id);
+  // Archived records are public; the dispatch retains the date on which the subject was revealed.
+  return archived?.personId;
+}
+
+function exactBillReference(event: SimulatedNewsEvent): NewsReference | undefined {
+  const id = /^(?:news-propuesta-|news-pleno-)(ley-\d+)$/.exec(event.id)?.[1];
+  return id ? { kind: 'legislative-file', id } : undefined;
+}
+
+/** Present only identifiers selected by the publisher, plus exact links recoverable from old dispatch IDs. */
+export function articleReferences(state: GameState, event: SimulatedNewsEvent): NewsReference[] {
+  const bill = exactBillReference(event);
+  const context = event.editorial?.context ?? (bill ? [bill] : []);
+  const references = [...new Map([...context, ...eventReferences(event)].map(ref => [referenceKey(ref), ref])).values()];
+  const departmentOf = (ref: NewsReference) => {
+    if (ref.kind === 'ministry-tab' || ref.kind === 'ministry-budget') return ref.id.split('/')[0];
+    if (ref.kind === 'treasury-section') return 'hacienda';
+    if (ref.kind === 'treasury-creditor') return 'hacienda';
+    if (ref.kind === 'treasury-spending') return ref.id;
+    if (ref.kind === 'interior-incident') return 'interior';
+    if (ref.kind === 'judicial-case') return 'justicia';
+    if (ref.kind === 'project') return state.construction?.projects.find(project => project.id === ref.id)?.ministry;
+    if (ref.kind === 'legislative-file') {
+      const file = legislativeReferenceRecord(state, ref.id);
+      const law = file && { kind: 'law', id: file.lawId } as const;
+      const target = law && newsReferenceDestination(state, law);
+      return target && 'window' in target && target.window.id;
+    }
+  };
+  const departments = new Set(references.map(departmentOf).filter(Boolean));
+  const directoryOnly = event.scope === 'mundial' && event.summary !== event.summary.replace(FOREIGN_EXECUTIVE_NOTE, '');
+  const judicial = references.filter(ref => ref.kind === 'judicial-case');
+  const mentions = [newsHeadline(event), newsLead(event), ...event.editorial?.paragraphs ?? []].join(' ')
+    .replace(FOREIGN_EXECUTIVE_NOTE, '');
+  return references.filter(ref => {
+    if (ref.kind === 'ministry' && departments.has(ref.id)) return false;
+    if (ref.kind === 'law' && (bill || context.some(item => item.kind === 'legislative-file'))) return false;
+    if (ref.kind === 'judicial-case') return Boolean(publicJudicialSubject(state, ref.id, event.date));
+    if (ref.kind === 'person' && judicial.length && !judicial.some(row => publicJudicialSubject(state, row.id, event.date) === ref.id)) {
+      const label = newsReferenceLabel(state, ref);
+      if (!label || !mentionsPersonName(mentions, label)) return false;
+    }
+    if (ref.kind === 'person' && directoryOnly) {
+      const label = newsReferenceLabel(state, ref);
+      return Boolean(label && mentionsPersonName(mentions, label));
+    }
+    return true;
+  });
+}
+
+export function articleHasUnavailableContext(state: GameState, event: SimulatedNewsEvent) {
+  const original = [...event.editorial?.context ?? [], ...event.references ?? []];
+  const bill = exactBillReference(event);
+  if (bill) original.push(bill);
+  return original.some(ref => {
+    if (ref.kind === 'judicial-case') {
+      // Do not announce a reserved case through an inaccessible-link notice.
+      return !state.judicialCases?.some(row => row.id === ref.id) && !archivedJudicialCase(state, ref.id);
+    }
+    return !newsReferenceDestination(state, ref);
+  });
+}
+
+const FOLLOWABLE_SUBJECTS = new Set<NewsReference['kind']>([
+  'legislative-file', 'constitutional-reform', 'project', 'judicial-case', 'interior-incident', 'commitment', 'facility', 'deposit',
+  'treasury-creditor', 'trade-agreement', 'agenda-event', 'territorial-service', 'company',
+]);
+
+function storyKeys(state: GameState, event: SimulatedNewsEvent) {
+  const exactBill = exactBillReference(event);
+  const references = [...event.editorial?.context ?? [], ...event.references ?? [], ...(exactBill ? [exactBill] : [])];
+  return references.filter(ref => FOLLOWABLE_SUBJECTS.has(ref.kind)
+    && (ref.kind !== 'judicial-case' || publicJudicialSubject(state, ref.id, event.date))).map(referenceKey);
+}
+
+/** Follow explicit coverage or prior articles on the same recorded object, within the retained feed. */
+export function articleContinuity(state: GameState, event: SimulatedNewsEvent) {
+  const keys = new Set(storyKeys(state, event));
+  const stamp = `${event.date}T${event.time}`;
+  const now = `${state.currentDate}T${formatClockTime(state.minutesOfDay)}`;
+  const feed = state.newsFeed;
+  const index = feed.findIndex(item => item.id === event.id);
+  const antecedents: SimulatedNewsEvent[] = [];
+  const followUps: SimulatedNewsEvent[] = [];
+  for (const [position, candidate] of feed.entries()) {
+    if (candidate.id === event.id) continue;
+    const otherStamp = `${candidate.date}T${candidate.time}`;
+    if (otherStamp > now) continue;
+    const previous = otherStamp < stamp || otherStamp === stamp && position > index;
+    if (candidate.id === event.relatedNewsId && otherStamp <= stamp) antecedents.unshift(candidate);
+    else if (candidate.relatedNewsId === event.id) followUps.push(candidate);
+    else if (previous && keys.size && storyKeys(state, candidate).some(key => keys.has(key))) antecedents.push(candidate);
+  }
+  return { antecedents: antecedents.slice(0, 3), followUps };
+}
+
 /**
  * Identifies an unambiguous personal protagonist strictly from explicit
  * `{ kind: 'person' }` references attached to the dispatch.
@@ -95,7 +197,9 @@ export function resolveNewsProtagonist(
   state: GameState,
   event: SimulatedNewsEvent,
 ): PoliticalContact | undefined {
-  const personRefs = (event.references ?? []).filter(
+  if (event.certainty === 'rumor' || event.editorial?.protagonistId === null) return undefined;
+  const declared = [...event.references ?? [], ...event.editorial?.context ?? []];
+  const personRefs = declared.filter(
     (ref): ref is { kind: 'person'; id: string } => ref.kind === 'person',
   );
   if (!personRefs.length) return undefined;
@@ -109,13 +213,16 @@ export function resolveNewsProtagonist(
     if (contact) contacts.push(contact);
   }
   if (!contacts.length) return undefined;
+  const cases = declared.filter(ref => ref.kind === 'judicial-case');
+  if (cases.length && !cases.some(ref => publicJudicialSubject(state, ref.id, event.date))) return undefined;
+  if (event.editorial?.protagonistId !== undefined) {
+    return contacts.find(contact => contact.id === event.editorial!.protagonistId);
+  }
 
   // 1. Explicit judicial proceeding subject takes precedence when referenced.
   for (const ref of event.references ?? []) {
     if (ref.kind !== 'judicial-case') continue;
-    const active = knownJudicialCase(state, ref.id);
-    const archived = !active ? archivedJudicialCase(state, ref.id) : undefined;
-    const subjectId = active?.lead.personId ?? archived?.personId;
+    const subjectId = publicJudicialSubject(state, ref.id, event.date);
     if (subjectId) {
       const subject = contacts.find(contact => contact.id === subjectId);
       if (subject) return subject;
@@ -123,19 +230,17 @@ export function resolveNewsProtagonist(
   }
 
   // 2. Referenced person explicitly named in the headline.
-  const headlineMatch = contacts.find(contact => mentionsPersonName(event.headline, contact.name));
-  if (headlineMatch) return headlineMatch;
+  const headlineMatches = contacts.filter(contact => mentionsPersonName(newsHeadline(event), contact.name));
+  if (headlineMatches.length > 0) return headlineMatches.length === 1 ? headlineMatches[0] : undefined;
 
   // 3. Referenced person explicitly named in the substantive summary
   //    (excluding the generic foreign-executive directory note).
   const substantiveSummary =
     event.scope === 'mundial'
-      ? event.summary.replace(FOREIGN_EXECUTIVE_NOTE, '').trim()
-      : event.summary;
-  const summaryMatch = contacts.find(contact => mentionsPersonName(substantiveSummary, contact.name));
-  if (summaryMatch) return summaryMatch;
-
-  return undefined;
+      ? newsLead(event).replace(FOREIGN_EXECUTIVE_NOTE, '').trim()
+      : newsLead(event);
+  const matches = contacts.filter(contact => mentionsPersonName(substantiveSummary, contact.name));
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 /**
@@ -160,14 +265,14 @@ export function relatedArticleReferences(
   state: GameState,
   event: SimulatedNewsEvent,
 ): NewsReference[] {
-  const references = eventReferences(event);
+  const references = articleReferences(state, event);
   const changedIssues = new Set(
     [...(event.issueChanges ?? []), ...(event.reaction?.issueChanges ?? [])].map(
-      change => change.issue,
+      change => change.attention || change.satisfaction ? change.issue : undefined,
     ),
   );
   const embedded = new Set(
-    [event.headline, event.summary].flatMap(value =>
+    [newsHeadline(event), newsLead(event), ...event.editorial?.paragraphs ?? []].flatMap(value =>
       linkEntityText(state, value, references).flatMap(part =>
         part.reference ? [`${part.reference.kind}:${part.reference.id}`] : [],
       ),
@@ -182,19 +287,22 @@ export function relatedArticleReferences(
   );
 }
 
+export function articleImpacts(event: SimulatedNewsEvent) {
+  if (event.certainty === 'rumor') return [];
+  return event.impacts.filter(impact => !impact.startsWith('Impulso sobre la actividad ')).map(impact => {
+    const turnout = /^Participación (\d+(?:\.\d+)?) %$/u.exec(impact);
+    if (turnout) return `Participación electoral del ${formatSpanishNumber(Number(turnout[1]))} %`;
+    const label = impact.replace('Crec. PIB ', 'Tasa de crecimiento del PIB ');
+    return /(?:^| · )(?:Estabilidad|Prestigio|Tecnología) [+-−]/u.test(label) ? label + ' puntos' : label;
+  });
+}
+
 /**
  * Formats an ISO calendar date (`YYYY-MM-DD`) in long Spanish editorial style
  * (e.g., `15 de enero de 2027`).
  */
 export function formatEditionDate(isoDate: string): string {
-  const [year, month, day] = isoDate.split('-').map(Number);
-  if (!year || !month || !day) return isoDate;
-  return new Intl.DateTimeFormat('es-ES', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(Date.UTC(year, month - 1, day)));
+  return isValidIsoDate(isoDate) ? formatSpanishDateLong(isoDate) : isoDate;
 }
 
 /**
@@ -229,7 +337,7 @@ export function selectNewsTickerItems(
 function estimateTickerItemWidthPx(item: SimulatedNewsEvent): number {
   const baseChromePx = 136; // padding + flag + compact date (DD/mmm) + gaps + separator
   const rumorBadgePx = item.certainty === 'rumor' ? 92 : 0;
-  const headlinePx = Math.max(16, item.headline.trim().length) * 7.2;
+  const headlinePx = Math.max(16, newsHeadline(item).trim().length) * 7.2;
   return baseChromePx + rumorBadgePx + headlinePx;
 }
 

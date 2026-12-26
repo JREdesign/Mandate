@@ -242,6 +242,16 @@ export default function App() {
     setCommitmentTarget(target);
   }, []);
   const [constructionFocus, setConstructionFocus] = useState<ConstructionFocus & { sequence: number }>();
+  const newsReturn = useRef<{
+    window: GameWindowTarget | null;
+    focus: typeof windowFocusId;
+    ministry: typeof ministryFocus;
+    construction: typeof constructionFocus;
+    region: typeof initialRegionSection;
+    profile: typeof profileId;
+    dossier: typeof commitmentTarget;
+    control?: HTMLElement;
+  }>(undefined);
   const [territorialFocus, setTerritorialFocus] = useState<TerritorialFocus>();
   const [judicialFocus, setJudicialFocus] = useState<string>();
   const openTerritorial: OpenTerritorial = focus => {
@@ -465,30 +475,61 @@ export default function App() {
     setSimSpeed(0);
   }, []);
 
-  const handleOpenNews = useCallback((articleId?: string) => {
+  const handleOpenNews = useCallback((articleId?: string, fromPanel = false) => {
     soundEngine.playSelect();
+    const keepContext = fromPanel || !!(openWindow || inboxOpen || profileId || commitmentTarget);
+    newsReturn.current = keepContext ? {
+      window: openWindow, focus: windowFocusId, ministry: ministryFocus, construction: constructionFocus,
+      region: initialRegionSection, profile: profileId, dossier: commitmentTarget,
+      control: document.activeElement instanceof HTMLElement ? document.activeElement : undefined,
+    } : undefined;
     setNewsArticleId(articleId);
     setNewsOpen(true);
     setNewsPausedForContext(false);
-    setInboxOpen(false);
-    setInboxPausedForContext(false);
+    if (keepContext && inboxOpen) setInboxPausedForContext(true);
+    else {
+      setInboxOpen(false);
+      setInboxPausedForContext(false);
+    }
     closeCalendar();
     setActiveMenu(null);
-    setOpenWindow(null);
+    if (!keepContext) setOpenWindow(null);
+    setProfileId(undefined);
+    setCommitmentTarget(undefined);
     setSelectedPhysical(undefined);
     setSelectedTransportId(undefined);
     setGameState(prev => prev.unreadNewsCount > 0 ? { ...prev, unreadNewsCount: 0 } : prev);
-  }, [closeCalendar]);
+  }, [closeCalendar, openWindow, windowFocusId, ministryFocus, constructionFocus, initialRegionSection, profileId, inboxOpen, commitmentTarget]);
+
+  const handleCloseNews = useCallback(() => {
+    setNewsOpen(false);
+    setNewsPausedForContext(false);
+    const source = newsReturn.current;
+    newsReturn.current = undefined;
+    if (source) {
+      setOpenWindow(source.window);
+      setWindowFocusId(source.focus);
+      setMinistryFocus(source.ministry);
+      setConstructionFocus(source.construction);
+      setInitialRegionSection(source.region);
+      setProfileId(source.profile);
+      setCommitmentTarget(source.dossier);
+      if (source.control) window.requestAnimationFrame(() => {
+        if (source.control?.isConnected) source.control.focus({ preventScroll: true });
+      });
+    }
+    setInboxPausedForContext(false);
+  }, []);
 
   const handleToggleNews = useCallback(() => {
-    if (newsOpen && !newsPausedForContext) {
+    if (newsPausedForContext) return;
+    if (newsOpen) {
       soundEngine.playSelect();
-      setNewsOpen(false);
-      setNewsPausedForContext(false);
+      handleCloseNews();
     } else {
       handleOpenNews();
     }
-  }, [newsOpen, newsPausedForContext, handleOpenNews]);
+  }, [newsOpen, newsPausedForContext, handleOpenNews, handleCloseNews]);
 
   const handleSelectMenu = useCallback((menu: DockMenuId | null) => {
     soundEngine.playSelect();
@@ -688,6 +729,10 @@ export default function App() {
   const handleNewsReference = (reference: NewsReference, preserveNews = newsPausedForContext, preserveInbox = inboxPausedForContext) => {
     const destination = newsReferenceDestination(gameState, reference);
     if (!destination) return;
+    if ('articleId' in destination) {
+      handleOpenNews(destination.articleId, true);
+      return;
+    }
     if (preserveInbox) setInboxPausedForContext(true);
     else {
       setInboxOpen(false);
@@ -726,8 +771,9 @@ export default function App() {
     }
   };
 
+  const sourceWindowBehindNews = newsOpen && !!openWindow && openWindow === newsReturn.current?.window;
   const hasContextualOverlayFromNews = Boolean(
-    openWindow ||
+    openWindow && !sourceWindowBehindNews ||
     profileId ||
     selectedPhysical ||
     selectedTransportId ||
@@ -744,10 +790,10 @@ export default function App() {
     if (newsPausedForContext && !hasContextualOverlayFromNews) {
       setNewsPausedForContext(false);
     }
-    if (inboxPausedForContext && !hasContextualOverlayFromNews) {
+    if (inboxPausedForContext && !newsOpen && !hasContextualOverlayFromNews) {
       setInboxPausedForContext(false);
     }
-  }, [newsPausedForContext, inboxPausedForContext, hasContextualOverlayFromNews]);
+  }, [newsPausedForContext, inboxPausedForContext, hasContextualOverlayFromNews, newsOpen]);
 
   const handleInitiativeAction = (entry: Initiative) => {
     const { action } = entry;
@@ -932,12 +978,12 @@ export default function App() {
             setSelectedTransportId(undefined);
           } else if (selectedPhysical) {
             setSelectedPhysical(undefined);
+          } else if (newsOpen && !newsPausedForContext) {
+            handleCloseNews();
           } else if (openWindow) {
             setOpenWindow(null);
           } else if (activeMenu) {
             setActiveMenu(null);
-          } else if (newsOpen && !newsPausedForContext) {
-            setNewsOpen(false);
           } else if (selectedCityId) {
             setSelectedCityId(null);
             setSelectedRegionId(null);
@@ -1015,6 +1061,7 @@ export default function App() {
     handleStartFastForward,
     handleCancelFastForward,
     handleToggleNews,
+    handleCloseNews,
   ]);
 
   const handleSelectStartOption = () => {
@@ -1107,7 +1154,7 @@ export default function App() {
     soundEngine.playOrderAdd();
   };
   const infrastructureNavigation: InfrastructureNavigation = {
-    geography: transportGeography, openTransport: handleOpenTransport, openProject: handleOpenProject, openNews: handleOpenNews,
+    geography: transportGeography, openTransport: handleOpenTransport, openProject: handleOpenProject, openNews: id => handleOpenNews(id, true),
   };
   const handleLocateTransport = (asset: TransportAsset) => {
     const origin = asset.points[0];
@@ -1144,7 +1191,7 @@ export default function App() {
   };
   const businessNavigation: BusinessNavigation = {
     reference: handleNewsReference,
-    openNews: handleOpenNews,
+    openNews: id => handleOpenNews(id, true),
     meet: handleMeet,
     candidate: handlePickCandidate,
     update: change => {
@@ -1427,15 +1474,13 @@ export default function App() {
             hidden={newsPausedForContext}
             onSelectArticle={setNewsArticleId}
             onReference={reference => handleNewsReference(reference, true)}
-            onClose={() => {
-              setNewsOpen(false);
-              setNewsPausedForContext(false);
-            }}
+            onClose={handleCloseNews}
           />
         )}
         </Suspense>
 
         <Suspense fallback={<span role="status" className="sr-only">Abriendo sección…</span>}>
+          <div hidden={sourceWindowBehindNews} className={sourceWindowBehindNews ? undefined : 'contents'}>
           {gameState.phase === 'playing' && openWindow?.menu === 'ministerios' && (
             <div hidden={constructionOnMap} className={constructionOnMap ? undefined : 'contents'}><MinistryPortfolioWindow
               key={openWindow.id + (windowFocusId ?? '') + (ministryFocus?.sequence ?? '') + (constructionFocus?.sequence ?? '')}
@@ -1443,6 +1488,8 @@ export default function App() {
               {...ministryActions}
               focusTab={ministryFocus?.ministryId === openWindow.id ? ministryFocus.tab : undefined}
               treasurySection={ministryFocus?.ministryId === openWindow.id ? ministryFocus.treasurySection : undefined}
+              treasuryCreditor={ministryFocus?.ministryId === openWindow.id ? ministryFocus.treasuryCreditor : undefined}
+              treasurySpending={ministryFocus?.ministryId === openWindow.id ? ministryFocus.treasurySpending : undefined}
               focusEmergency={ministryFocus?.ministryId === 'interior' && ministryFocus.emergency}
               transportBudgetArea={ministryFocus?.ministryId === 'transporte' ? ministryFocus.budgetArea : undefined}
               focusLawId={ministryFocus?.ministryId === openWindow.id && ministryFocus.lawId ? ministryFocus.lawId : windowFocusId}
@@ -1530,6 +1577,7 @@ export default function App() {
               onClose={() => setOpenWindow(null)}
             />
           )}
+          </div>
           {gameState.phase === 'playing' && territorialFocus && <TerritorialDecision focus={territorialFocus} state={gameState}
             geography={transportGeography} update={setGameState} close={() => setTerritorialFocus(undefined)}
             onWorks={(ministry, id, regionId) => {

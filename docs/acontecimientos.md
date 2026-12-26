@@ -75,6 +75,8 @@ La revelación publica solo lo que se conoce: fecha exacta, periodo aproximado o
 
 ## Veracidad, trazabilidad y rumores
 
+La revisión de [REV-UI-002 · Fase 3](revisiones/rev-ui-002-fase-3.md) detalla la cobertura de cada rama del catálogo y la actualidad ordinaria. Un suceso de otro país comunica sus agregados y puede identificar el producto o vínculo comercial nacional cuando sus flujos están registrados. Los antecedentes de una instalación, un procedimiento o un acuerdo se consultan en los despachos conservados de esa misma identidad.
+
 De acuerdo con [D-211](decisiones.md#d-211) a [D-213](decisiones.md#d-213), toda noticia de la crónica procede exclusivamente de un hecho, actuación, declaración, reacción o situación registrada en la partida (`state.newsFeed`). Se mantienen intactas las reglas vigentes de generación, cobertura, revelación pública y publicación, bajo los siguientes criterios permanentes:
 
 - **Una fuente, múltiples superficies de presentación:** una misma noticia registrada en `state.newsFeed` puede presentarse de forma complementaria en el **Carrusel de actualidad** superior (lectura ambiental durante la partida) y en **Crónica Nacional y Mundial** (portada, **Resto de la actualidad** y lectura completa) sin convertirse en acontecimientos independientes ni duplicar registros, prioridades ni efectos.

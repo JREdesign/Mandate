@@ -38,9 +38,11 @@ type ScheduledRepercussion = Parameters<typeof scheduleRepercussion>[1];
 export function announcePublicRepercussion(state: GameState, { coverage, ...input }: ScheduledRepercussion & {
   coverage: NonNullable<PendingRepercussion['coverage']>;
 }) {
-  const { headline, summary, category, certainty } = coverage;
+  const { headline, summary, category, certainty, editorial } = coverage;
   const id = `news-repercusion-${input.id}`;
-  const next = addNews(state, [nationalNews(state, { id, headline, summary, category, certainty, references: input.references })]);
+  const next = addNews(state, [nationalNews(state, {
+    id, headline, summary, category, certainty, references: input.references, ...(editorial && { editorial }),
+  })]);
   return next === state ? state : scheduleRepercussion(next, { ...input, relatedNewsId: id });
 }
 
@@ -158,6 +160,7 @@ export function resolveRepercussions(state: GameState): { state: GameState; news
         id: newsId!, headline: coverage.headline, summary: coverage.summary, category: coverage.category,
         references: publicReferences, relatedNewsId: item.relatedNewsId, issueChanges: effects.changes,
         popularityChange: delta, certainty: coverage.certainty, organizationReactions: publicReactions,
+        ...(coverage.editorial && { editorial: coverage.editorial }),
       }));
     } else if (item.relatedNewsId) {
       next = {

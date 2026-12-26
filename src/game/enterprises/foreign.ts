@@ -8,6 +8,7 @@ import { operatingCosts, rankedMarkets } from '../exchange/pricing';
 import { shock } from '../exchange/world';
 import { securityEconomicSignal } from '../interior/model';
 import { generateCompanyName } from '../naming/companies';
+import { formatUsdExact } from '../nationState';
 import { clamp } from '../policies';
 import { randomDraw } from '../random';
 import { scheduleRepercussion } from '../repercussions';
@@ -111,7 +112,16 @@ function report(state:GameState,c:Company,title:string,detail:string,effect:numb
   c.events=[...c.events,{date:state.currentDate,label:title}];
   const headline = c.name+' · '+title;
   const id=companyChangeNewsId(c,state.currentDate,c.establishment!.stage);
-  const next=announceCompanyChange(state,c,headline,detail,Math.abs(effect)>=1,id);
+  const project = c.establishment!;
+  const lead = project.stage === 'decisión'
+    ? `La empresa prevé invertir ${formatUsdExact(project.budget)} en ${c.headquarters.locality}. El comienzo de la actividad depende de la obra y del suministro de insumos.`
+    : project.stage === 'desistida' ? 'La empresa retira un proyecto ya anunciado. La obra inconclusa queda fuera de servicio.'
+      : project.stage === 'salida' ? 'La dirección prevé retirar parte de la capacidad instalada. La actividad local continúa por ahora.'
+        : detail;
+  const next=announceCompanyChange(state,c,headline,detail,Math.abs(effect)>=1,id,{
+    headline: c.name + ' ' + title[0].toLocaleLowerCase('es') + title.slice(1),
+    lead, protagonistId: null,
+  });
   const director=companyDirector(state,c);
   return scheduleRepercussion(next,{id,kind:'economia',title:headline,references:targetReferences(state,{companyId:c.id}),relatedNewsId:id,
     publicity:{id,value:Math.round(effect*2)/10,days:30},

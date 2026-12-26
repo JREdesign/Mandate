@@ -203,7 +203,13 @@ export function setInteriorBudget(state: GameState, area: InteriorArea, level: n
     'interior',
     state.civic.cabinet.interior,
     direction * Math.abs(INTERIOR_BY_AREA[area][2]) / 28,
-    [{ kind: 'ministry-budget', id: 'interior/' + area }],
+    {
+      references: [{ kind: 'ministry-budget', id: 'interior/' + area }],
+      editorial: {
+        headline: `Interior ${quote.difference > 0 ? 'amplía' : 'reduce'} la financiación prevista para ${quote.after.name.toLocaleLowerCase('es')}`,
+        protagonistId: null,
+      },
+    },
   );
 }
 

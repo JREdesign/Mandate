@@ -1,6 +1,7 @@
 import { levelFactor } from './budgetLevels';
 import { recordPoliticalPressure } from './wellbeing/model';
 import { addDays, daysBetween, formatCalendarDateShort } from './calendar';
+import { formatSpanishDateLong } from './concepts';
 import { LAW_BY_ID } from './civicData';
 import { commitmentActionLabel } from './commitmentActions';
 import { canExerciseExecutive, partyRecognized } from './constitution/rules';
@@ -12,7 +13,7 @@ import { addNews, nationalNews } from './news';
 import { organizationById } from './organizations';
 import { relationshipOwner, setRelationshipModifier, sameRelationship, type RelationshipOwner } from './relationships';
 import type { DialogueTopic, InterlocutionState } from './interlocution';
-import type { GameState, MeetingVisibility, PoliticalContact, PrivateMessage } from './types';
+import type { GameState, MeetingVisibility, NewsReference, PoliticalContact, PrivateMessage } from './types';
 
 export type CommitmentCondition =
   | { kind: 'allocation'; ministryId: 'interior'; area: InteriorArea; threshold: number; label: string; baseline?: number }
@@ -120,6 +121,16 @@ export function createCommitment(state: GameState, person: PoliticalContact, top
 }
 
 const acceptanceId = (id: string) => `aceptacion-${id}`;
+function publicCommitmentContext(row: Commitment): NewsReference[] {
+  const { condition } = row;
+  return [
+    { kind: 'commitment', id: row.id },
+    condition.kind === 'bill' ? { kind: 'legislative-file', id: condition.billId }
+      : { kind: 'ministry-budget', id: `${condition.ministryId}/${condition.area}` },
+    ...(row.organizationId ? [{ kind: 'organization' as const, id: row.organizationId }] : []),
+  ];
+}
+
 export function recordCommitmentAcceptance(state: GameState, row: Commitment) {
   const id = acceptanceId(row.id);
   const action = commitmentActionLabel(state, row.topic, row.condition);
@@ -127,7 +138,15 @@ export function recordCommitmentAcceptance(state: GameState, row: Commitment) {
     expiresOn: addDays(state.currentDate, 30), detail: 'Apoyo inicial mientras se comprueba la condición acordada.' });
   if (row.visibility !== 'publica' || commitmentImportance(state, row) === 'menor') return next;
   return addNews(next, [nationalNews(next, { id, category: 'politica', headline: 'Presidencia adquiere un compromiso · ' + action,
-    summary: 'El acuerdo se revisará el ' + formatCalendarDateShort(row.deadline) + '.', references: row.topic.references })]);
+    summary: 'El acuerdo se revisará el ' + formatCalendarDateShort(row.deadline) + '.', references: row.topic.references,
+    editorial: {
+      headline: `Presidencia se compromete sobre «${row.topic.title}»`,
+      lead: row.condition.kind === 'bill'
+        ? `El acuerdo se vincula a la aprobación del expediente antes del ${formatSpanishDateLong(row.deadline)}.`
+        : `El acuerdo debe acreditarse con el nivel de financiación y el pago pactados antes del ${formatSpanishDateLong(row.deadline)}.`,
+      context: publicCommitmentContext(row), protagonistId: null,
+    },
+  })]);
 }
 
 function counterpartExists(state: GameState, row: Commitment) {
@@ -223,6 +242,11 @@ export function settleCommitments(input: GameState): GameState {
       if (row.visibility === 'publica') state = addNews(state, [nationalNews(state, {
         id: 'acuerdo-publico-' + row.id, headline: `${final.status === 'cumplido' ? 'Compromiso cumplido' : 'Compromiso incumplido'} · ${action}`,
         summary: changed.result!, category: 'politica', references: row.topic.references,
+        editorial: {
+          headline: `El compromiso sobre «${row.topic.title}» ${final.status === 'cumplido' ? 'se cumple' : 'queda incumplido'}`,
+          lead: changed.result?.replace('El cierre mensual registró', 'Las cuentas del mes registraron'),
+          context: publicCommitmentContext(row), protagonistId: null,
+        },
       })]);
     }
     return [changed];

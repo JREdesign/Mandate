@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { addDays } from './calendar';
-import { nationalNews } from './news';
+import { addNews, nationalNews, newsHeadline, newsLead } from './news';
+import { applyIncident, type Incident } from './exchange/events';
+import { proposePolicy } from './exchange/policy';
+import { registerJudicialLead, discloseJudicialCase } from './justice/cases/model';
+import { proposeBill } from './legislation';
+import { deserializeCampaign, serializeCampaign } from '../utils/storage';
 import { newsReferenceDestination } from './navigation';
 import {
   buildNewsTickerSegment,
+  articleContinuity,
+  articleHasUnavailableContext,
+  articleImpacts,
+  articleReferences,
   composeNewsEdition,
   computeNewsTickerDurationSeconds,
   countNewsByScope,
@@ -347,5 +356,103 @@ test('buildNewsTickerSegment and computeNewsTickerDurationSeconds repeat only re
   const longDuration = computeNewsTickerDurationSeconds(buildNewsTickerSegment(longFeed));
   assert.ok(shortDuration >= 20);
   assert.ok(longDuration > shortDuration, 'una secuencia más larga dura más segundos para mantener una velocidad cómoda');
+});
+
+test('la portada, el carrusel y la lectura conservan el registro original y sus cifras públicas al guardar', () => {
+  const state = start();
+  const legacy = makeEvent(state, { id: 'legacy', headline: 'Un despacho anterior', summary: 'Su texto histórico.', historical: true });
+  const refreshed = makeEvent(state, { id: 'reading', headline: 'Clave original del despacho',
+    impacts: ['Inflación +0,2 pp', 'Impulso sobre la actividad +0,1 pp', 'Prestigio +1,0'],
+    editorial: { headline: 'Los pedidos suben en el principal mercado', lead: 'La demanda exterior se recupera.',
+      facts: [{ label: 'Pedidos', value: '1.500', source: 'Recuento mensual del despacho.' }] },
+  });
+  const stored = deserializeCampaign(serializeCampaign(addNews(state, [legacy, refreshed])));
+  assert.deepEqual(stored.newsFeed.find(item => item.id === legacy.id), JSON.parse(JSON.stringify(legacy)));
+  const published = stored.newsFeed.find(item => item.id === refreshed.id)!;
+  assert.equal(published.headline, refreshed.headline);
+  assert.equal(newsHeadline(published), refreshed.editorial!.headline);
+  assert.equal(newsLead(published), refreshed.editorial!.lead);
+  assert.deepEqual(published.editorial?.facts, refreshed.editorial?.facts);
+  assert.deepEqual(articleImpacts(published), ['Inflación +0,2 pp', 'Prestigio +1,0 puntos']);
+  assert.deepEqual(articleImpacts({ ...published, certainty: 'rumor' }), []);
+});
+
+test('el texto del debate activa su expediente y avisa si el expediente histórico ya no se conserva', () => {
+  const startState = start();
+  const state = proposeBill({ ...startState, civic: { ...startState.civic, attention: { ...startState.civic.attention, fiscalidad: 70 } } }, 'sociedades', 23);
+  const bill = state.civic.bills[0];
+  const article = state.newsFeed.find(row => row.id === 'news-propuesta-' + bill.id)!;
+  assert.ok(article);
+  const reference = articleReferences(state, article).find(row => row.kind === 'legislative-file')!;
+  assert.deepEqual(newsReferenceDestination(state, reference), { legislativeFile: {
+    kind: 'bill', lawId: 'sociedades', billId: bill.id, archived: false,
+  } });
+  const old = { ...article, editorial: undefined };
+  assert.ok(articleReferences(state, old).some(item => item.kind === 'legislative-file' && item.id === bill.id));
+  const gone = { ...state, civic: { ...state.civic, history: [], bills: [] } };
+  assert.ok(articleHasUnavailableContext(gone, old));
+  assert.ok(!articleReferences(gone, old).some(item => item.kind === 'law'));
+});
+
+test('los antecedentes son del mismo expediente o proyecto y quedan limitados a publicaciones ya disponibles', () => {
+  const state = { ...start(), currentDate: '2027-04-04' };
+  const project = (id: string) => [{ kind: 'project' as const, id }];
+  const approved = makeEvent(state, { id: 'previous', date: '2027-04-01', headline: 'Aprobación', references: project('obra-1') });
+  const unrelated = makeEvent(state, { id: 'unrelated', date: '2027-04-02', headline: 'Otra obra', references: project('obra-2') });
+  const current = makeEvent(state, { id: 'present', date: '2027-04-03', headline: 'Primer avance', references: project('obra-1') });
+  const reaction = makeEvent(state, { id: 'reaction', headline: 'Primera reacción', relatedNewsId: current.id });
+  const future = makeEvent(state, { id: 'future', date: '2027-04-05', headline: 'Apertura', relatedNewsId: current.id });
+  const published = { ...state, newsFeed: [future, reaction, current, unrelated, approved] };
+  const continuity = articleContinuity(published, current);
+  assert.deepEqual(continuity.antecedents.map(row => row.id), [approved.id]);
+  assert.deepEqual(continuity.followUps.map(row => row.id), [reaction.id]);
+});
+
+test('una causa conocida por Presidencia no se convierte en referencia pública antes de su revelación', () => {
+  const initial = start();
+  const personId = initial.constitution.playerPersonId;
+  const state = registerJudicialLead(initial, { id: 'cronica-reserva', personId, regionId: 'ES-ANDALUCIA',
+    category: 'patrimonio', source: 'denuncia', occurred: false, trace: .9, severity: .48,
+    reason: 'Una denuncia documenta una posible irregularidad.', reportedPeriod: { from: '2026-12', approximate: true },
+  });
+  const row = state.judicialCases?.[0];
+  assert.ok(row);
+  const reference = { kind: 'judicial-case' as const, id: row.id };
+  assert.ok(newsReferenceDestination(state, reference), 'el propio interesado puede consultar su expediente');
+  const historical = makeEvent(state, { id: 'historical-test', headline: 'Mención anterior a la revelación',
+    references: [reference, { kind: 'person', id: personId }] });
+  assert.ok(!articleReferences(state, historical).some(ref => ref.kind === 'judicial-case' || ref.kind === 'person'));
+  const published = discloseJudicialCase({ ...state, currentDate: addDays(state.currentDate, 5) }, row, undefined);
+  const news = published.newsFeed.find(event => event.id === `noticia-${row.id}-apertura`)!;
+  assert.ok(news.revelation?.period?.approximate);
+  assert.equal(news.revelation?.date, published.currentDate);
+  assert.ok(articleReferences(published, news).some(item => item.kind === 'judicial-case'));
+  assert.equal(resolveNewsProtagonist(published, news)?.id, personId);
+  assert.equal(resolveNewsProtagonist(published, { ...news, certainty: 'rumor' }), undefined);
+  assert.ok(!articleReferences(published, historical).some(ref => ref.kind === 'judicial-case'));
+});
+
+test('los sucesos exteriores y el expediente de comercio conservan sus hechos e identidades distintos', () => {
+  const state = start(52);
+  const external: Incident[] = ['comprador', 'expansion', 'congreso', 'interrupcion', 'crisis', 'avance',
+    'energia', 'recursos', 'demanda', 'inversion', 'destino', 'restriccion'];
+  for (const kind of external) {
+    const result = applyIncident(state, kind, '250');
+    assert.ok(result, kind);
+    assert.equal(result.news.nationId, '250');
+    assert.equal(result.news.scope, 'mundial');
+    assert.equal(resolveNewsProtagonist(result.state, result.news), undefined);
+    assert.match(newsHeadline(result.news), /Francia/u);
+    assert.ok(!articleReferences(result.state, result.news).some(ref => ref.kind === 'region'), 'sin detalle territorial inventado');
+  }
+  const policy = proposePolicy(state, { kind: 'comercial', product: '*', partner: '840' });
+  const agreement = policy.exchange!.agreements[0];
+  const story = policy.newsFeed.find(event => event.id === agreement.id)!;
+  assert.ok(story);
+  const ref = story.editorial?.context?.find(item => item.kind === 'trade-agreement')!;
+  assert.deepEqual(newsReferenceDestination(policy, ref), {
+    window: { menu: 'internacional', id: 'paises' }, focusId: `840/${agreement.id}`,
+  });
+  assert.equal(newsReferenceDestination(state, ref), undefined);
 });
 

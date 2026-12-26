@@ -1,6 +1,7 @@
 import { addMonths } from '../calendar';
 import { interiorRegions } from '../interior/security';
 import { addNews, nationalNews } from '../news';
+import { formatSpanishDateLong, formatSpanishNumber } from '../concepts';
 import { clamp } from '../policies';
 import type { GameState, NewsReference } from '../types';
 import { controlsServiceRegion, territorialKey, territorialServices, type TerritorialTarget } from './orders';
@@ -56,5 +57,10 @@ export function reportTerritorialBalance(before: GameState, state: GameState, ge
     headline: region + ' actualiza el balance de ' + territorialServices[order.service].name.toLocaleLowerCase('es'),
     summary: `${current.label} en ${region} ${shift > 0 ? 'sube' : 'baja'} a ${current.value.toLocaleString('es-ES', { maximumFractionDigits: 1 })} ${current.unit}. El resultado refleja tanto el refuerzo territorial aplicado como la evolución ordinaria del servicio en el último mes.`,
     references: territorialReferences(order),
+    editorial: {
+      headline: `${shift > 0 ? 'Sube' : 'Baja'} el indicador de ${current.label.toLocaleLowerCase('es')} en ${region}`,
+      lead: `El balance del ${formatSpanishDateLong(date)} pasa de ${formatSpanishNumber(current.value - shift)} a ${formatSpanishNumber(current.value)} ${current.unit === '/100' ? 'puntos sobre 100' : current.unit}.`,
+      paragraphs: ['En este periodo se registraron pagos del refuerzo territorial. La medida del servicio también recoge su evolución ordinaria.'],
+    },
   })]);
 }

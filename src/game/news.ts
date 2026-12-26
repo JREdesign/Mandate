@@ -1,4 +1,5 @@
 import { daysBetween, formatClockTime } from './calendar';
+import { formatSpanishNumber } from './concepts';
 import { CIVIC_ISSUES, ISSUES, LAW_BY_ID } from './civicData';
 import { organizationById, SOCIAL_GROUPS, type SocialGroup } from './organizations';
 import { randomDraw } from './characters';
@@ -20,14 +21,19 @@ import { INTERIOR_BY_AREA, type InteriorArea } from './interior/profile';
 import { JUSTICE_BY_AREA, type JusticeArea } from './justice/profile';
 import { availableNationSubjects } from './nationState';
 import { TRANSPORT_AREAS, type TransportArea } from './transport/catalog';
+import { creditors, type Creditor } from './finance/credit';
 
 const MINISTRY_TAB_LABELS: Record<string, string> = {
   resumen: 'Resumen',
   legislacion: 'Legislación',
   presupuestos: 'Presupuestos',
   construccion: 'Construcción',
-  physical: 'Energía y extracción',
 };
+export const PHYSICAL_SECTION_LABELS = {
+  industria: 'Energía y extracción',
+  'medio-ambiente': 'Indicadores ambientales',
+  ciencia: 'Modernización',
+} as const;
 
 const NATION_SUBVIEW_LABELS: Record<string, (state: GameState) => string | undefined> = {
   'poblacion:inmigracion': state => state.interior && 'Inmigración',
@@ -46,6 +52,7 @@ export const TREASURY_REFERENCE_SECTIONS = {
   expense: 'Desglose de gastos',
   'debt-calendar': 'Calendario de pagos',
   creditors: 'Entidades acreedoras',
+  'credit-settings': 'Financiación automática',
 } as const;
 export type TreasuryReferenceSection = keyof typeof TREASURY_REFERENCE_SECTIONS;
 
@@ -94,7 +101,7 @@ export function nationalNews(
   state: Pick<GameState, 'nations' | 'playerNationId' | 'currentDate' | 'minutesOfDay'>,
   story: Pick<SimulatedNewsEvent, 'id' | 'category' | 'headline' | 'summary'> &
     Partial<Pick<SimulatedNewsEvent, 'impacts' | 'sourceOrganizationId' | 'references' | 'issueChanges' | 'organizationReactions' |
-      'popularityChange' | 'popularityLimited' | 'revelation' | 'relatedNewsId' | 'certainty' | 'historical' | 'editorialTone' | 'priority'>>,
+      'popularityChange' | 'popularityLimited' | 'revelation' | 'relatedNewsId' | 'certainty' | 'historical' | 'editorialTone' | 'priority' | 'editorial'>>,
 ): SimulatedNewsEvent {
   const nation = state.nations[state.playerNationId];
   return {
@@ -102,6 +109,9 @@ export function nationalNews(
     nationId: nation.id, nationName: nation.name, impacts: [], ...story,
   };
 }
+
+export const newsHeadline = (event: SimulatedNewsEvent) => event.editorial?.headline ?? event.headline;
+export const newsLead = (event: SimulatedNewsEvent) => event.editorial?.lead ?? event.summary;
 
 export function newsOutlet(civic: Pick<CivicState, 'seed'>, eventId: string, relevance: (group: SocialGroup) => number) {
   const outlets = SOCIAL_GROUPS.filter(group => group.category === 'medio');
@@ -123,7 +133,9 @@ export function newsReferenceLabel(state: GameState, reference: NewsReference): 
     case 'agenda-event': return state.agenda.find(event => event.id === reference.id)?.title;
     case 'interior-incident': {
       const incident = state.interior?.incident;
-      return incident?.id === reference.id ? 'Estado de emergencia' : undefined;
+      if (incident?.id !== reference.id) return;
+      const region = state.territorialEconomy?.regions[incident.regionId]?.name;
+      return region ? `Expediente de emergencia · ${region}` : 'Expediente de emergencia';
     }
     case 'legislative-file': {
       const bill = legislativeReferenceRecord(state, reference.id);
@@ -133,6 +145,22 @@ export function newsReferenceLabel(state: GameState, reference: NewsReference): 
     case 'treasury-section':
       return state.finance && Object.hasOwn(TREASURY_REFERENCE_SECTIONS, reference.id)
         ? TREASURY_REFERENCE_SECTIONS[reference.id as TreasuryReferenceSection] : undefined;
+    case 'treasury-creditor':
+      return state.finance && state.territorialEconomy && Object.hasOwn(creditors, reference.id)
+        ? creditors[reference.id as Creditor].name : undefined;
+    case 'treasury-spending': {
+      const ministry = MINISTRIES.find(item => item.id === reference.id);
+      return state.finance && state.territorialEconomy && ministry ? `Gasto de ${ministry.name}` : undefined;
+    }
+    case 'news-article': {
+      const event = state.newsFeed.find(item => item.id === reference.id);
+      return event && newsHeadline(event);
+    }
+    case 'trade-agreement': {
+      const agreement = state.exchange?.agreements.find(item => item.id === reference.id);
+      const nation = agreement && state.nations[agreement.partner];
+      return nation && `Medida comercial con ${nation.name}`;
+    }
     case 'judicial-case': {
       const row = knownJudicialCase(state, reference.id);
       if (row) return 'Expediente de ' + row.personName;
@@ -164,8 +192,10 @@ export function newsReferenceLabel(state: GameState, reference: NewsReference): 
     case 'ministry-tab': {
       const [ministryId, tab, extra] = reference.id.split('/');
       const ministry = MINISTRIES.find(item => item.id === ministryId);
-      if (!ministry || extra !== undefined || !Object.hasOwn(MINISTRY_TAB_LABELS, tab)) return;
-      if (tab === 'physical' && (ministryId !== 'industria' || !state.territorialEconomy?.resources)) return;
+      if (!ministry || extra !== undefined) return;
+      if (tab === 'physical') return state.territorialEconomy?.resources && Object.hasOwn(PHYSICAL_SECTION_LABELS, ministryId)
+        ? PHYSICAL_SECTION_LABELS[ministryId as keyof typeof PHYSICAL_SECTION_LABELS] : undefined;
+      if (!Object.hasOwn(MINISTRY_TAB_LABELS, tab)) return;
       if (tab === 'resumen' && !(['hacienda', 'interior', 'justicia', 'transporte'].includes(ministryId))) return;
       if (ministryId === 'hacienda' && tab !== 'resumen' && tab !== 'legislacion') return;
       const tabLabel = MINISTRY_TAB_LABELS[tab];
@@ -323,9 +353,24 @@ export function opinionNews(state: GameState, before: CivicState['opinionWeek'],
     `«${name}» · ${measure.toLowerCase()} ${difference>0?'alcanza':'desciende a'} ${number(level)} sobre 100`,
     `${difference>0?'Repunte':'Descenso'} de ${measure.toLowerCase()} en «${name}»`];
   const headline=leading?standard:variants[randomDraw(state.civic.seed,'opinion/'+issue+state.currentDate,variants.length)];
+  const topic = name.replace(/ \(política\)$/u, '');
+  const measureName = attentionDominates ? 'preocupación' : 'satisfacción con el Gobierno';
+  const related = attentionDominates ? 'satisfacción con el Gobierno' : 'preocupación';
+  const otherBefore = attentionDominates ? before.satisfaction[issue] : before.attention[issue];
+  const otherAfter = attentionDominates ? satisfaction[issue] : attention[issue];
+  const mainBefore = attentionDominates ? before.attention[issue] : before.satisfaction[issue];
+  const period = weekly ? 'En el último balance semanal' : 'Respecto al día anterior';
   return nationalNews(state, {
     id: `news-opinion-${issue}-${state.currentDate}`, category: 'sociedad', headline,
     summary: `${weekly ? 'Desde el anterior corte semanal' : 'En el último balance diario'}, la preocupación pasó de ${number(before.attention[issue])} a ${number(attention[issue])} y la satisfacción de ${number(before.satisfaction[issue])} a ${number(satisfaction[issue])}, ambas en una escala de 0 a 100.`,
     references: [{ kind: 'issue', id: issue }], issueChanges: [{ issue, ...deltas }],
+    editorial: {
+      headline: leading ? `«${topic}» pasa a ser la principal preocupación`
+        : `${difference > 0 ? 'Sube' : 'Baja'} la ${measureName} en «${topic}»`,
+      lead: `${period}, la ${measureName} en este asunto pasó de ${formatSpanishNumber(mainBefore)} a ${formatSpanishNumber(level)} puntos sobre 100.`,
+      ...(round1(otherAfter - otherBefore) && {
+        paragraphs: [`En la misma comparación, la ${related} pasó de ${formatSpanishNumber(otherBefore)} a ${formatSpanishNumber(otherAfter)} puntos sobre 100.`],
+      }),
+    },
   });
 }

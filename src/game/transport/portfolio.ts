@@ -53,7 +53,14 @@ export function setTransportBudget(state: GameState, id: TransportArea, level: n
   const title = 'Transporte ajusta su financiación · ' + reference.name;
   const summary = 'La asignación cambia en ' + transportMoney(quote.change) + ' al año. La ejecución dependerá de la plantilla, el suministro y los pagos.';
   const initial = quote.initialReaction;
-  return scheduleRepercussion(addNews(changed, [nationalNews(state, { id: newsId, headline: title, summary, category: 'economia', references })]), {
+  return scheduleRepercussion(addNews(changed, [nationalNews(state, {
+    id: newsId, headline: title, summary, category: 'economia', references,
+    editorial: {
+      headline: `Transporte ${quote.change > 0 ? 'amplía' : 'reduce'} la financiación prevista de ${reference.name.toLocaleLowerCase('es')}`,
+      lead: `La asignación prevista cambia en ${transportMoney(quote.change)} anuales. El gasto efectivo dependerá de los pagos, el personal y el suministro.`,
+      context: [{ kind: 'ministry-budget', id: 'transporte/' + id }], protagonistId: null,
+    },
+  })]), {
     id: newsId, title, references, relatedNewsId: newsId, kind: 'presupuesto',
     changes: [{ issue: reference.issue, attention: .65, satisfaction: initial }],
     organizationReactions: Math.abs(initial) > .05 ? { id: newsId, days: 25, entries: [

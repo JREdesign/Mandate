@@ -245,6 +245,10 @@ export function referenceTagTone(reference: NewsReference): InboxReferenceTagTon
     case 'commitments':
     case 'commitment':
     case 'treasury-section':
+    case 'treasury-creditor':
+    case 'treasury-spending':
+    case 'trade-agreement':
+    case 'news-article':
     case 'agenda-event':
     case 'interior-incident':
       return 'country';

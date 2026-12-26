@@ -156,7 +156,19 @@ function reportSecurityTrend(state: GameState): GameState {
     : issue === 'libertades'
       ? [{ kind: 'ministry-budget', id: 'interior/asuntos-internos' }, { kind: 'nation-subject', id: 'seguridad' }, { kind: 'ministry', id: 'interior' }, { kind: 'issue', id: issue }]
       : [{ kind: 'ministry-budget', id: 'interior/migratoria' }, { kind: 'law', id: 'asilo' }, { kind: 'nation-subject', id: 'poblacion:inmigracion' }, { kind: 'ministry', id: 'interior' }, { kind: 'issue', id: issue }];
-  return addNews(next, [nationalNews(next, { id: 'interior-balance-' + state.currentDate, category: 'seguridad', headline, summary, references })]);
+  const editorial = issue === 'seguridad' ? {
+    headline: `${shift > 0 ? 'Sube' : 'Baja'} la tasa de delitos registrados por la policía`,
+    lead: `En tres meses, la tasa anualizada pasa de ${formatSpanishInteger(recordedBefore)} a ${formatSpanishInteger(recordedNow)} delitos por cada 100.000 habitantes.`,
+    paragraphs: [`La estimación total, que incorpora los delitos sin registrar, pasa de ${formatSpanishInteger(estimatedBefore)} a ${formatSpanishInteger(estimatedNow)} por cada 100.000 habitantes al año.`],
+  } : issue === 'libertades' ? {
+    lead: `La confianza en las fuerzas de seguridad pasa de ${Math.round(before.security.trust)} a ${Math.round(current.security.trust)} puntos sobre 100 en tres meses.`,
+  } : {
+    headline: `Interior tiene ${formatSpanishInteger(pending)} solicitudes de asilo pendientes`,
+    lead: `El balance migratorio registra ${formatSpanishInteger(current.migration.asylumApplications)} nuevas peticiones en el último mes. Siguen pendientes solicitudes acumuladas de meses anteriores.`,
+    facts: [{ label: 'Solicitudes sin resolución', value: formatSpanishInteger(pending),
+      source: 'Expedientes pendientes de resolución en el registro de asilo en la fecha del balance.' }],
+  };
+  return addNews(next, [nationalNews(next, { id: 'interior-balance-' + state.currentDate, category: 'seguridad', headline, summary, references, editorial })]);
 }
 
 /** Split existing administration for the working roster, then let the ordinary labour matcher fill posts. */

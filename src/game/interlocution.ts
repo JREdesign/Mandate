@@ -153,7 +153,16 @@ function statement(s: GameState, p: PoliticalContact, t: DialogueTopic, positive
   const headline = p.name + (positive ? ' respalda la actuación del ' : ' pide explicaciones al ') + ministry;
   const id = 'interlocucion-' + sourceId;
   const next = addNews(s, [nationalNews(s, { id, headline, summary: commitmentActionLabel(s, t) + '. ' + t.summary
-    + (proposal ? ' El representante propone acordar una condición verificable.' : ''), category: 'sociedad', references })]);
+    + (proposal ? ' El representante propone acordar una condición verificable.' : ''), category: 'sociedad', references,
+    editorial: {
+      headline: `${p.name} ${positive ? 'respalda la actuación en' : 'pide explicaciones sobre'} «${t.title}»`,
+      lead: `${group ? `En nombre de ${group.name}, ` : ''}${p.name} se pronunció sobre la gestión de ${ministry} en este asunto.`,
+      paragraphs: [t.summary, ...(proposal ? ['La intervención incluye una propuesta de acuerdo sobre la medida.'] : [])],
+      context: t.billId ? [{ kind: 'legislative-file', id: t.billId }]
+        : t.demand?.kind === 'allocation' ? [{ kind: 'ministry-budget', id: `${t.demand.ministryId}/${t.demand.area}` }] : undefined,
+      protagonistId: p.id,
+    },
+  })]);
   return scheduleRepercussion(next, { id, title: headline, kind: 'declaracion', relatedNewsId: id, references,
     changes: [{ issue: t.issue, attention: Math.abs(effect), satisfaction: effect }],
     organizationReactions: group ? { id, days: 30, entries: [{ organizationId: group.id, value: effect, reason: 'Posición pública de su representante' }] } : undefined,

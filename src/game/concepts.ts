@@ -1,4 +1,4 @@
-import { MONTHS_ES, formatCalendarDateShort, parseIsoDate } from './calendar';
+import { MONTHS_ES, formatCalendarDateShort, formatMonthYear, parseIsoDate } from './calendar';
 import { INTERIOR_BY_AREA, type InteriorArea } from './interior/profile';
 import {
   ASYLUM_ADMIN_WEIGHTS as ENGINE_ASYLUM_ADMIN_WEIGHTS,
@@ -44,6 +44,11 @@ export function formatSpanishDateLong(isoDate: string): string {
 
 /** Compact Spanish date for dense labels, tables, and timelines (e.g. "19 abr 2027"). */
 export const formatSpanishDateShort = formatCalendarDateShort;
+
+export function formatSpanishMonth(isoDate: string): string {
+  const { month, year } = parseIsoDate(isoDate);
+  return formatMonthYear(year, month);
+}
 
 /**
  * Formats a snapshot date into natural Spanish without internal engine jargon ("corte", "cierre").
