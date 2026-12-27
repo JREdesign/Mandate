@@ -886,7 +886,8 @@ export default function App() {
     calendarOpen,
   );
 
-  useEffect(() => {
+  // Restore the source before paint, so Escape always has a visible consultation to close.
+  useLayoutEffect(() => {
     if (newsPausedForContext && !hasContextualOverlayFromNews) {
       setNewsPausedForContext(false);
     }

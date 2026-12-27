@@ -20,9 +20,10 @@ Jorge puede probar cualquier sistema mientras Codex trabaja en otro. Registrar h
 | REV-PAT-002 | [Mercado y progresión patrimonial](#seccion-patrimonio) | Pendiente | Normal |
 | REV-PAT-003 | [Liquidez NPC antes de transferencias](#seccion-patrimonio) | Pendiente | Alta antes de transferencias |
 | REV-UI-001 | [Continuidad de borradores legislativos](#seccion-interfaz-rev-ui-001--continuidad-de-borradores-legislativos) | Pendiente (flujos originales IVA 18 % validados) | Normal (antes de negociación legislativa) |
-| REV-UI-002 | [Revisión integral de comunicación y experiencia jugable](#rev-ui-002) | Fases 1 a 4 publicadas; corrección editorial de Fase 4 validada | Alta de usabilidad y comprensión |
+| REV-UI-002 | [Revisión integral de comunicación y experiencia jugable](#rev-ui-002) | Fases 1 a 6 aprobadas y publicadas; Fase 7 validada, ciclo cerrado | Alta de usabilidad y comprensión |
 | REV-SOC-001 | [Recorrido y recuperación de popularidad](#rev-soc-001) | Pendiente | Normal |
 | REV-SOC-002 | [Acumulación de reacciones y memoria](#rev-soc-002) | Pendiente | Normal |
+| REV-SOC-003 | [Valoración contextual y repercusión de las decisiones](#rev-soc-003) | Pendiente de investigación | Normal |
 | REV-TEC-001 | [Hallazgos arquitectónicos y deuda técnica no crítica (auditoría `7ad635a`)](#rev-tec-001) | Pendiente | Baja / mantenimiento |
 
 Las prioridades son propuestas organizativas, no cambios de roadmap. La etapa de bienestar y la secuencia de negociación conservan su planificación vigente.
@@ -133,7 +134,7 @@ No se ha reimplementado ninguna corrección adicional sobre este punto. Quedan p
 <a name="rev-ui-002"></a>
 ## REV-UI-002 — Revisión integral de comunicación, armonización conceptual y experiencia jugable
 
-Fecha de inicio: 25/12/2026. Las fases 1, 1B, 2, 3 y 4 originales están publicadas en `eb1f568`, `5c4d7ba`, `f4b2e9c`, `81f2dc0` y `8c44297`. La corrección editorial de Fase 4 queda validada y a revisión de Jorge, que ha autorizado su publicación. [D-216](../decisiones.md#d-216) · [Principios de diseño](../principios-diseno.md#comprensión-de-la-simulación-y-capacidad-de-actuación).
+Fecha de inicio: 25/12/2026. Las fases 1, 1B, 2, 3 y 4 originales están publicadas en `eb1f568`, `5c4d7ba`, `f4b2e9c`, `81f2dc0` y `8c44297`. La corrección editorial de Fase 4 se publicó en `831096d`; las fases 5 y 6 se aprobaron y publicaron en `93c638b` y `87fcb8a`. La Fase 7 completa el ciclo con una validación de integración en local, sin incidencias bloqueantes identificadas. [D-216](../decisiones.md#d-216) · [Principios de diseño](../principios-diseno.md#comprensión-de-la-simulación-y-capacidad-de-actuación).
 
 ### Origen y evidencia inicial comunicada por Jorge
 
@@ -237,15 +238,36 @@ La intervención recorre los generadores de prensa nacionales e internacionales 
 Consolidación del modelo ministerial, revisión de Hacienda, Interior y Justicia, auditoría de Transporte y preparación de la transformación progresiva de las restantes carteras. La auditoría distingue las herramientas especializadas de las competencias y accesos heredados. [Informe y matrices](rev-ui-002-fase-4.md) · [Guía de incorporación](../arquitectura.md#incorporar-una-cartera-especializada)
 
 <a name="rev-ui-002-fase-4-retorno-contextual"></a>
-#### Hallazgo pendiente de navegación — Escape inmediato al volver a Crónica
+#### Hallazgo de navegación — Escape inmediato al volver a Crónica (corregido en Fase 7)
 
-**Fecha:** 27/12/2026. **Estado:** defecto reproducido; pendiente de revisión independiente, no corregido en la intervención editorial. **Prioridad orientativa:** normal (continuidad contextual, con alternativa disponible). Evidencia: navegador a 1366 × 768, campaña desechable en oposición, compilación y fixture de prueba originales del commit publicado `8c44297ef75476964c40967b041fdb2309ae91b6` y versión local de corrección editorial. Se reprodujo dos veces de dos en la versión corregida y también en la compilación original sin cambios.
+**Fecha:** 27/12/2026. **Estado inicial:** defecto reproducido; no corregido en la intervención editorial. **Estado actual:** corregido y validado en Fase 7; publicación autorizada por Jorge. **Prioridad orientativa:** normal (continuidad contextual, con alternativa disponible). Evidencia: navegador a 1366 × 768, campaña desechable en oposición, compilación y fixture de prueba originales del commit publicado `8c44297ef75476964c40967b041fdb2309ae91b6` y versión local de corrección editorial. Se reprodujo dos veces de dos en la versión corregida y también en la compilación original sin cambios.
 
 1. En oposición, abrir una noticia que enlace a la partida «Tribunales y juzgados» de Justicia.
 2. Seguir el enlace contextual, consultar el presupuesto en modo de solo lectura y pulsar «Cerrar cartera» para retornar al artículo.
 3. Pulsar Escape inmediatamente tras el retorno, sin esperar al próximo repintado.
 
-**Resultado esperado:** Escape cierra el artículo al que se acaba de volver, respetando la navegación contextual. **Resultado observado:** se abre Inicio en su lugar. Si se esperan dos fotogramas de navegador (`requestAnimationFrame`) antes de pulsar Escape, o se cierra explícitamente el artículo con su X, el recorrido pasa. No se detectaron pérdida de datos ni modificaciones de partidas reales. La incidencia antecede a la corrección editorial; no implica una causa interna confirmada ni autoriza modificar la navegación. Revisar la entrega del foco y la prioridad de Escape al retornar de carteras en una intervención futura.
+**Resultado esperado:** Escape cierra el artículo al que se acaba de volver, respetando la navegación contextual. **Resultado observado:** se abre Inicio en su lugar. Si se esperan dos fotogramas de navegador (`requestAnimationFrame`) antes de pulsar Escape, o se cierra explícitamente el artículo con su X, el recorrido pasa. No se detectaron pérdida de datos ni modificaciones de partidas reales. La incidencia antecede a la corrección editorial; no implica una causa interna confirmada ni autoriza modificar la navegación. **Resolución en Fase 7.** Sobre `87fcb8a` el fallo persistía en ambas resoluciones, al pulsar Escape por teclado y al primer cambio del DOM tras cerrar Justicia. La consulta de origen permanecía oculta hasta el repintado siguiente. Se cambió únicamente el efecto que restaura Crónica y Mensajes privados en `src/App.tsx` por un efecto de disposición (`useLayoutEffect`), sin reconstruir el gestor de ventanas. Sobre la compilación pública corregida pasaron las cuatro variantes (teclado y primer cambio del DOM en 1366 × 768 y 1920 × 1080): se recupera el artículo, el foco en «Tribunales y juzgados» y Escape no abre Inicio. La prueba de navegador temporal reproduce el fallo y valida la solución.
+
+### Fases 5 y 6 — Estado de la nación, territorio y fichas
+
+Aprobadas y publicadas en `93c638b` y `87fcb8a`. La Fase 6 unifica el PIB y explica el crecimiento económico según [D-218](../decisiones.md#d-218), con patrimonio, fichas y retornos compartidos. [Entregas y validaciones anteriores](../handoff.md#entrega-publicada--rev-ui-002--fase-6).
+
+<a name="rev-ui-002-fase-7"></a>
+### Fase 7 — Integración, estabilidad y cierre
+
+Base publicada `87fcb8aa1364cf82e74bb07f6df7e6112d570243`; validación sobre su árbol local con la corrección de Escape. Se comprobó a ambas resoluciones, en campañas desechables independientes:
+
+- Gobierno de inicio: población → partida Policía migratoria (consulta sin efecto y ajuste explícito de un nivel) → retorno con foco; Hacienda → borrador IVA al 18 % → ficha → presentación; nota de Agenda → avance de un día → aviso → recarga con propuesta, nota y financiación conservadas.
+- Gobierno con varios balances y oposición: PIB único y ayuda coincidentes entre HUD y Estado de la nación, ingresos, gastos, saldo, caja y relación deuda/PIB según el libro; empleo de Andalucía y retorno con desplazamiento y foco; servicio de Justicia y dotación territorial sin refuerzo involuntario, restricciones de oposición; Vivienda → colectivo y representante → recuperación del asunto, filtro y foco.
+- Gobierno con balances: informe de Gabinete → remitente → Agenda → ficha → turno y discreción del borrador conservados; Mi dinero → automóvil inventariado → mapa → retorno a la propiedad y filtro, sin movimiento patrimonial.
+- Crónica: diligencias públicas de caso controlado → expediente → protagonista → expediente → retorno al mismo artículo y filtro, casos judiciales intactos.
+- Guardado anterior de Fase 3: carga, avance y nueva recarga con continuidad de fecha y país. Cuatro comprobaciones de Escape documentadas arriba.
+
+**Validación técnica:** en la sesión original, 442/442 pruebas automatizadas (0 fallos, cancelaciones, omisiones o pendientes), compilaciones pública e interna correctas, 0 archivos Debug en la pública y 3 en la interna; las diez sesiones de navegador pasaron sin errores de aplicación tras completar los recorridos. Lumbre verificó el registro de resultados y la coincidencia temporal con la única modificación de código, ejecutó `tsc --noEmit --strict` con éxito y repitió las diez sesiones y las cuatro regresiones de Escape sobre la compilación pública final: 14/14 superadas. No se repitieron auditorías exhaustivas ni comparaciones deterministas de estados: la única corrección es de presentación y retorno contextual; no cambia motores, reglas, permisos, dependencias ni formato de guardado. Las 635 comparaciones deterministas son de Fase 6, no de esta entrega.
+
+**Límites:** se probaron recorridos representativos, no todas las leyes, infraestructuras, citas, posibilidades de actuación ni combinaciones de ventanas; la oposición se comprobó como escenario controlado, no como una campaña política completa. No se tocaron partidas de Jorge. El equilibrio, la calibración y la riqueza narrativa quedan fuera de alcance. Se conserva [REV-SOC-003](#rev-soc-003) como investigación futura, junto con las demás revisiones abiertas.
+
+Cierre técnico de REV-UI-002, sin incidencias bloqueantes identificadas. Jorge autorizó la publicación el 27/12/2026; D-217 y, posteriormente, D-185 son los siguientes desarrollos previstos, sin implementación anticipada.
 
 ---
 
@@ -281,6 +303,15 @@ Fecha: 24/12/2026. Pendiente. Prioridad orientativa: normal. Jorge plantea que i
 ## REV-SOC-002 — Acumulación de reacciones y memoria
 
 Fecha: 24/12/2026. Pendiente. Prioridad orientativa: normal. Hipótesis de diseño, no defecto confirmado: transformaciones próximas pueden generar reacciones encadenadas que el motor actual quizá no represente suficientemente. Auditar reacciones temporales, memoria, inquietudes, movilización y acontecimientos; comparar cambios de distinta magnitud y contexto, apoyo y oposición, persistencia de efectos y ausencia de duplicidades. Determinar si basta reutilizar mecanismos existentes o se necesita acumulador compartido. No fijar decay, umbrales ni nuevos índices antes de acordar solución. [D-207](../decisiones.md#d-207) · [D-209](../decisiones.md#d-209).
+
+<a name="rev-soc-003"></a>
+## REV-SOC-003 — Valoración contextual y repercusión de las decisiones
+
+Pendiente de investigación. Durante sus partidas, Jorge observó cambios de la remuneración presidencial con una repercusión mostrada de 0,0 puntos porcentuales sobre la popularidad, y noticias legislativas que describían sobre todo el trámite. Son observaciones de juego. Conviene comprobar el efecto registrado, el redondeo y las reacciones que llegan con el tiempo antes de atribuirles una causa.
+
+Investigar decisiones de distinta naturaleza y magnitud en varios contextos económicos, sociales e institucionales. Comparar quién gana y quién pierde, los intereses de los actores, los antecedentes, los compromisos y los resultados posteriores. Buscar reacciones favorables y desfavorables sin prescribir una opción política. Revisar cómo la prensa puede contar mejor las reacciones que la partida realmente genera. [Acumulación y memoria](#rev-soc-002) · [Recorrido de la popularidad](#rev-soc-001) · [Veracidad informativa](../principios-diseno.md#veracidad-trazabilidad-y-acceso-contextual-a-la-información)
+
+La investigación determinará qué mecanismos existentes sirven y qué lagunas quedan. El sueldo es un caso de prueba para esa revisión. La Fase 7 registra la observación como trabajo futuro, sin aprobar fórmulas, coeficientes ni arquitectura.
 
 ---
 

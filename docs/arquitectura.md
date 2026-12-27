@@ -320,6 +320,8 @@ En `App`, la ventana de origen queda montada mientras se lee cuando comparte la 
 
 La ficha y el detalle de una propiedad pueden permanecer montados mientras se consulta la agenda, una ley o el mapa. `App` reutiliza el retorno contextual de la Fase 5 y conserva la pestaña, el desplazamiento y el control de origen. La agenda conserva el turno y el carácter de la cita al abrir la ficha del participante. El estado de navegación pertenece a la interfaz de la sesión.
 
+Al cerrar la última consulta superpuesta, `App` restaura Crónica o la bandeja de mensajes antes de repintar. Crónica recupera en ese mismo retorno el enlace enfocado y la posición de lectura. Escape puede cerrar la consulta recuperada de inmediato. [Comprobación de Fase 7](revisiones/README.md#rev-ui-002-fase-4-retorno-contextual)
+
 ### Mantenimiento técnico posterior a los rediseños (sobre `7ad635a`)
 
 La auditoría de mantenimiento posterior a los rediseños retiró de forma verificada los paneles sustituidos `PublicOpinion` y `ElectoratePanel` de `src/components/CivicWorkspace.tsx`, selectores y variables CSS sin consumidores heredados de vistas reemplazadas (agenda semanal antigua, indicadores previos y editores legislativos inline), exportaciones locales sin uso y la dependencia no utilizada `motion` en `package.json`, además de consolidar `semanticEffectTone` (`src/game/newsEditorial.ts`) sobre `semanticModifierTone` (`src/game/publicOpinion.ts`). Se conservaron intactos los ganchos de compatibilidad (`legacyIndicatorTarget`), la separación entre compilación pública e interna de Debug, los recursos estáticos activos y las exportaciones de motor de uso incierto. Los hallazgos arquitectónicos aplazados (Categoría C) figuran en [Revisiones](revisiones/README.md#rev-tec-001).
