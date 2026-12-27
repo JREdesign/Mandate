@@ -223,8 +223,9 @@ Se implementa el rediseño de **Capas del mapa** (dos pestañas, buscador por pe
 - **Fase 2 publicada en `f4b2e9c`.** Revisión horizontal de informes, mensajes privados e iniciativas. La bandeja separa datos y prosa, conecta el destino exacto y recupera el contexto al volver. [Matriz de cobertura](revisiones/README.md#rev-ui-002-fase-2)
 - **Fase 3 publicada en `81f2dc0`.** Armonización de Crónica Nacional y Mundial, continuidad por registros públicos, navegación contextual y teletipo. Conserva los circuitos de publicación y el guardado anterior. [Informe y matriz de prensa](revisiones/rev-ui-002-fase-3.md)
 - **Fase 4 aprobada y publicada.** Consolidación del modelo ministerial, revisión de Hacienda, Interior y Justicia, auditoría de Transporte y corrección editorial. [Informe y matrices](revisiones/rev-ui-002-fase-4.md)
-- **Fase 5 en revisión local.** Lectura de la evolución de Estado de la nación, explicaciones de Opinión pública y sus colectivos, fichas territoriales y accesos con retorno contextual. [Interfaz](interfaz.md#seccion-indicadores-y-graficos)
-- **Fases 6 y 7 pendientes.** Personajes y restantes interfaces en Fase 6. Validación integral de REV-UI-002 en Fase 7.
+- **Fase 5 aprobada y publicada en `93c638b`.** Lectura de la evolución de Estado de la nación, explicaciones de Opinión pública y sus colectivos, fichas territoriales y accesos con retorno contextual. [Interfaz](interfaz.md#seccion-indicadores-y-graficos)
+- **Fase 6 lista para revisión local.** Un solo PIB en la interfaz, nuevo panorama económico en Estado de la nación y revisión de fichas personales, patrimonio, procedimientos y retornos. [Conceptos económicos](interfaz.md#panorama-económico-y-conceptos-fundamentales) · [Ficha universal](personalidades.md#ficha-universal)
+- **Fase 7 pendiente.** Validación integral de REV-UI-002.
 
 ### Evolución de encuentros, conversaciones y relaciones personales (D-217)
 

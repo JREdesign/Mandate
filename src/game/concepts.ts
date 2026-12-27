@@ -1,4 +1,4 @@
-import { MONTHS_ES, formatCalendarDateShort, formatMonthYear, parseIsoDate } from './calendar';
+import { MONTHS_ES, addMonths, formatCalendarDateShort, formatMonthYear, parseIsoDate } from './calendar';
 import { INTERIOR_BY_AREA, type InteriorArea } from './interior/profile';
 import {
   ASYLUM_ADMIN_WEIGHTS as ENGINE_ASYLUM_ADMIN_WEIGHTS,
@@ -55,6 +55,9 @@ export function formatSpanishMonthLong(isoDate: string): string {
   return `${MONTHS_ES[month - 1]} de ${year}`;
 }
 
+export const economyBalancePeriod = (date?: string) => date
+  ? `Balance de ${formatSpanishMonthLong(addMonths(date, -1))}` : 'Referencia de partida';
+
 /**
  * Formats a snapshot date into natural Spanish without internal engine jargon ("corte", "cierre").
  */
@@ -66,6 +69,37 @@ export const JUSTICE_EFFICACY_EXPLANATION = {
   opening: 'La estimación inicial de 0 a 100 parte de los tiempos de espera al comienzo de la campaña.',
   monthly: 'Mide, sobre 100, la capacidad de la Justicia para atender los asuntos que recibe. Tiene en cuenta los casos resueltos, la independencia y las garantías judiciales, la asistencia jurídica y la atención a las víctimas. Una espera prolongada reduce la puntuación.',
 } as const;
+
+export const ECONOMY_CONCEPTS = {
+  gdp: 'Valor de los bienes y servicios finales producidos durante el periodo indicado.',
+  growth: 'Cuánto aumenta o disminuye la producción al descontar el efecto de los cambios de precios.',
+  inflation: 'Evolución de los precios de los bienes y servicios que consumen los hogares.',
+  unemployment: 'Porcentaje de la población activa que no tiene empleo.',
+  activePopulation: 'Personas que trabajan y personas sin empleo que están disponibles en el mercado laboral.',
+  perCapita: 'PIB dividido entre el número de habitantes. Mide la producción por persona, con independencia de lo que cobre cada hogar.',
+  treasury: 'Dinero del que dispone hoy el Estado para afrontar sus pagos.',
+  revenue: 'Recursos que obtiene el Estado mediante impuestos, cotizaciones y otras fuentes de ingresos públicos.',
+  expense: 'Recursos destinados a servicios públicos, prestaciones, salarios, inversiones, intereses y otras obligaciones.',
+  balance: 'Diferencia entre los ingresos y los gastos públicos del periodo. Hay déficit si se gasta más de lo que se ingresa y superávit si se ingresa más de lo que se gasta.',
+  debt: 'Dinero que el Estado aún debe devolver a sus acreedores. Los intereses se contabilizan aparte.',
+  debtRatio: 'Compara el importe de la deuda pública con el PIB a ritmo anual.',
+  growthBasis: 'Cada balance compara la producción con la de doce meses antes. Si falta ese mes, el cambio desde el inicio se convierte a una tasa anual.',
+} as const;
+
+/** Presenta las expresiones económicas conservadas en despachos e informes guardados. */
+export function presentEconomicText(text: string): string {
+  return text
+    .replace(/El PIB real descendió un (\d[\d.,]*\s*%) en tres meses simulados\./gu,
+      'La producción descendió un $1 en tres meses, descontando el efecto de los precios.')
+    .replaceAll(', medida por el PIB real,', ', descontado el efecto de los precios,')
+    .replace(/Variación (?:anualizada del PIB real en|del PIB real de) los últimos tres meses ([+−-]?[\d.,]+\s*%)(?: anualizada)?\./gu,
+      'El cambio de la producción en tres meses equivale a una tasa anual del $1, descontado el efecto de los precios.')
+    .replaceAll('Crecimiento de referencia en la toma de posesión', 'Crecimiento económico de referencia al tomar posesión')
+    .replaceAll('% del PIB nominal al mes', '% del PIB anual de referencia cada mes')
+    .replace(/El límite mensual queda en el ([\d.,]+) % del PIB nominal\. Cada disposición depende de la oferta\./gu,
+      (_, limit: string) => `El límite mensual es del ${limit.replace('.', ',')} % del PIB anual de referencia. El importe de cada préstamo depende del crédito disponible.`)
+    .replaceAll('PIB real por habitante respecto al país', 'Producción por habitante frente a la media nacional, a precios comparables');
+}
 
 // ---------------------------------------------------------------------------
 // Shared conceptual registry & engine-derived factor breakdowns

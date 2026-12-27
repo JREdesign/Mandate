@@ -56,6 +56,12 @@
 .personality-portrait .portrait-affiliations .affiliation-logo { width: 1.35rem; font-size: .47rem; }
 .personality-identity-text { min-width: 0; }
 .personality-identity h3 { margin: 0 0 .22rem; font: 650 1.65rem/1.12 var(--font-display); color: var(--personality-bright); }
+.personality-identity--profile {
+  background: linear-gradient(105deg, #233844, var(--personality-panel) 84%);
+  border-left: 3px solid #93a998;
+}
+.personality-identity--profile h3 { font-size: 1.88rem; }
+.personality-affiliation { display: block; color: var(--personality-muted); font-size: .79rem; }
 .personality-office { display: block; color: var(--personality-accent); font-size: .88rem; line-height: 1.35; }
 .personality-profession { display: block; color: var(--color-mandate-text); font-size: .79rem; }
 .personality-meta { margin: .28rem 0 .3rem; font-size: .76rem; color: var(--personality-muted); }
@@ -78,6 +84,9 @@
 .personality-relation[data-tone='positive'] { --personality-fill: #83b69a; }
 .personality-relation[data-tone='negative'] { --personality-fill: #da938b; }
 .personality-relation b { color: var(--personality-fill); font: 650 1.9rem/1.1 var(--font-mono); white-space: nowrap; }
+.personality-identity--profile .personality-relation { background: #101a21; border: 1px solid var(--personality-edge); border-radius: 3px; }
+.personality-identity--profile .personality-relation b { display: inline-flex; align-items: baseline; gap: .25rem; font-size: 1.65rem; }
+.personality-relation b small { font-size: .68rem; color: var(--personality-muted); }
 .personality-own-note { align-self: center; color: var(--personality-accent); font-size: .78rem; text-align: center; }
 .personality-meter { display: block; height: 6px; background: color-mix(in srgb, var(--personality-edge) 78%, var(--personality-panel)); border-radius: 3px; }
 .personality-meter > span { display: block; height: 100%; max-inline-size: 100%; border-radius: inherit; background: var(--personality-fill, var(--personality-accent)); }

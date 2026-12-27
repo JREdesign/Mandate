@@ -77,7 +77,7 @@ function PolicyTooltip({ state, text, inForce = false }: { state: GameState; tex
   const effects = inForce ? policyEffects(text) : policyChange(text, state.civic.enacted[law.policyId]);
   return <><span className="tooltip-copy">{law.summary}<br />Vigente {valueLabel(law.id, currentValue(state.civic, law.id))}{!inForce && <><br />Propuesto {valueLabel(law.id, billValue(text))}</>}</span>
     <span className="tooltip-subtitle">{inForce ? 'Efecto vigente respecto al inicio de la partida' : 'Variación si se aprueba'}</span>
-    <span className="tooltip-copy">Tesoro {money(effects.budget)} / mes<br />PIB {number.format(effects.growth)} pp · Inflación {number.format(effects.inflation)} pp<br />Estabilidad {number.format(effects.stability)} · Tecnología {number.format(effects.technology)}</span></>;
+    <span className="tooltip-copy">Tesoro {money(effects.budget)} / mes<br />Crecimiento económico {number.format(effects.growth)} puntos porcentuales<br />Inflación {number.format(effects.inflation)} puntos porcentuales<br />Estabilidad {number.format(effects.stability)} · Tecnología {number.format(effects.technology)}</span></>;
 }
 
 function Presidency({ state, onMeet, onPickCandidate, onReference, focusId }: Pick<Props, 'state' | 'onMeet' | 'onPickCandidate' | 'onReference' | 'focusId'>) {
@@ -147,17 +147,18 @@ function Presidency({ state, onMeet, onPickCandidate, onReference, focusId }: Pi
 
       <section className="civic-panel presidency-roster" aria-labelledby={`${headingId}-cabinet`}>
         <h3 id={`${headingId}-cabinet`}>Consejo de Ministros</h3>
+        {!executive && MINISTRIES.some(ministry => !contactsById.has(cabinet[ministry.id])) && <p className="civic-muted">El Gobierno en ejercicio puede cubrir las vacantes del Consejo de Ministros.</p>}
         <ul className="presidency-cabinet">
           {MINISTRIES.map(ministry => {
             const minister = contactsById.get(cabinet[ministry.id]);
             return (
               <li key={ministry.id}>
                 {minister
-                  ? <ContactCard state={state} contact={minister} onMeet={onMeet} note={`Efectividad de gestión ${ministryManagement(civic, ministry.id).effectiveness} %`} />
+                  ? <ContactCard state={state} contact={minister} onMeet={onMeet} note={`Rendimiento de la cartera ${ministryManagement(civic, ministry.id).effectiveness} %`} />
                   : <div className="contact-row">
                     <VacantPortrait className="contact-thumb" label={`Buscar titular · ${ministry.name}`}
                       onSelect={executive ? () => onPickCandidate({ portfolioId: ministry.id }) : undefined} />
-                    <span className="contact-identity"><strong>{ministry.name}</strong><small>Vacante · Gestión al 50 %</small></span>
+                    <span className="contact-identity"><strong>{ministry.name}</strong><small>Sin titular · Rendimiento al {ministryManagement(civic, ministry.id).effectiveness} %</small></span>
                   </div>}
               </li>
             );
@@ -192,6 +193,8 @@ function Presidency({ state, onMeet, onPickCandidate, onReference, focusId }: Pi
 
 function Files({ state, onWithdraw, onAdvance, onMeet }: Props) {
   const { bills, history, enacted } = state.civic;
+  const [withdrawal, setWithdrawal] = useState<string>();
+  const canWithdraw = canExerciseExecutive(state);
   return (
     <div className="gps-opinion">
       <section className="civic-panel">
@@ -213,7 +216,7 @@ function Files({ state, onWithdraw, onAdvance, onMeet }: Props) {
       </section>
       <div className="space-y-5">
         <section className="civic-panel">
-          <h3>En tramitación</h3>
+          <h3>Proyectos en tramitación</h3>
           {!bills.length && <p className="civic-muted">Todavía no hay proyectos en tramitación.</p>}
           {bills.map(bill => (
             <div className="bill-file" key={bill.id}>
@@ -221,10 +224,18 @@ function Files({ state, onWithdraw, onAdvance, onMeet }: Props) {
                 <strong>{lawTitle(bill)}</strong>
               </Explain>
               <small>Pleno del {formatCalendarDateShort(bill.voteDate)} · {bill.pledges.length} {bill.pledges.length === 1 ? 'compromiso' : 'compromisos'}</small>
+              <p className="civic-muted">Previsión de la votación</p>
               <VoteStrip vote={billOutlook(state, bill, bill.pledges).result} />
+              {withdrawal === bill.id && canWithdraw && <p className="civic-muted" role="status">Si confirmas, el proyecto se retirará de la votación y quedará registrado en las actas.</p>}
               <div className="bill-submit">
-                <button className="civic-primary" onClick={() => onAdvance(bill.id)}>Ir al pleno</button>
-                <button className="civic-link" onClick={() => onWithdraw(bill.id)}>Retirar</button>
+                <button className="civic-primary" onClick={() => onAdvance(bill.id)}>Avanzar a la votación</button>
+                {withdrawal === bill.id && canWithdraw ? <>
+                  <button className="civic-action" onClick={() => { onWithdraw(bill.id); setWithdrawal(undefined); }}>Confirmar retirada</button>
+                  <button className="civic-link" onClick={() => setWithdrawal(undefined)}>Volver</button>
+                </> : canWithdraw ? <button className="civic-link" onClick={() => setWithdrawal(bill.id)}>Retirar proyecto</button>
+                  : <Explain title="Retirar proyecto" content="El Gobierno en ejercicio puede retirar sus proyectos antes de la votación.">
+                    <button className="civic-action" type="button" disabled>Retirar proyecto</button>
+                  </Explain>}
               </div>
             </div>
           ))}

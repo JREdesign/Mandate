@@ -1,5 +1,8 @@
 import './finance.css';
 import { fiscalBalanceReport } from '../game/finance/reports';
+import { fiscalMonthLabel } from '../game/finance/history';
+import { ECONOMY_CONCEPTS, economyBalancePeriod, formatSpanishNumber } from '../game/concepts';
+import { formatUsdExact } from '../game/nationState';
 import React, { useMemo, useState } from 'react';
 import { useDraggableWindow } from './useDraggableWindow';
 import {
@@ -50,9 +53,11 @@ import {
 } from '../game/newsEditorial';
 import { newsHeadline } from '../game/news';
 import { NationFlag } from './NationFlag';
+import { Explain } from './Explain';
 
 interface TopHudBarProps {
   finance?: import('../game/finance/types').Finance;
+  economyBalanceDate?: string;
   extraControl?: React.ReactNode;
   onFinance?: () => void;
   onOpenCountry: () => void;
@@ -260,7 +265,7 @@ function DueAgendaNotice({
 }
 
 export const TopHudBar: React.FC<TopHudBarProps> = ({
-  finance, extraControl, onFinance, onOpenCountry,
+  finance, economyBalanceDate, extraControl, onFinance, onOpenCountry,
   player,
   atlas,
   nations,
@@ -302,6 +307,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
 }) => {
   const fiscalBalance = useMemo(() => finance && fiscalBalanceReport(finance), [finance]);
   const balance = fiscalBalance?.ratio;
+  const debtRatio = finance && finance.current.nominal > 0 ? finance.current.debt * 100 / finance.current.nominal : undefined;
   const [regionSearchOpen, setRegionSearchOpen] = useState(false);
   const [regionSearchQuery, setRegionSearchQuery] = useState('');
   const [calendarMeetingId, setCalendarMeetingId] = useState<string>();
@@ -408,20 +414,23 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
             </div>
           </div>
           <div className="leading-tight">
-            <div className="text-[10px] text-[#8097ad]">PIB nominal</div>
+            <div className="text-[10px] text-[#8097ad]">PIB</div>
             <div className="font-mono-num text-xs font-semibold text-[#e6bc70] whitespace-nowrap">
-              {Math.round(player.gdp).toLocaleString('es-ES')} mil M$
+              <Explain title="PIB" content={`${ECONOMY_CONCEPTS.gdp} ${economyBalancePeriod(economyBalanceDate)}. El importe equivale a ${formatUsdExact(player.gdp)} a ritmo anual.`}>
+                {formatSpanishNumber(player.gdp, 0)} mil M USD
+              </Explain>
             </div>
           </div>
           {finance && <div className="hud-finance">
-            <button onClick={onFinance} title="Dinero disponible hoy, en miles de millones de USD. El PIB mide la producción anual.">
-              Tesorería<b>{player.treasury.toLocaleString('es-ES',{maximumFractionDigits:1})} mil M$</b></button>
-            <button onClick={onFinance} title={fiscalBalance?.inherited ? 'Saldo fiscal del ejercicio heredado sobre su PIB nominal.'
-              : 'Ingresos menos gastos sobre el PIB nominal anual. Se suman hasta doce cierres.'}>
-              Saldo/PIB · {fiscalBalance?.inherited ? fiscalBalance.date.slice(0, 4) : `${fiscalBalance?.months ?? 0} m`}<b style={{color:(balance??0)<0?'#f8b193':'#a2dbcb'}}>
+            <button onClick={onFinance} title={`${ECONOMY_CONCEPTS.treasury} Hacienda dispone de ${formatUsdExact(finance.current.cash)}.`}>
+              Tesorería<b>{formatSpanishNumber(finance.current.cash, 1)} mil M USD</b></button>
+            <button onClick={onFinance} title={fiscalBalance?.inherited ? `${ECONOMY_CONCEPTS.balance} El saldo de ${fiscalBalance.date.slice(0, 4)} se compara con el PIB de ese ejercicio heredado.`
+              : fiscalBalance ? `${ECONOMY_CONCEPTS.balance} Abarca ${fiscalBalance.months} ${fiscalBalance.months === 1 ? 'mes' : 'meses'} hasta ${fiscalMonthLabel(fiscalBalance.date)} y se compara con el PIB anual de referencia.`
+                : 'El saldo sobre el PIB estará disponible cuando Hacienda cierre el primer balance mensual.'}>
+              Saldo/PIB{fiscalBalance && ` · ${fiscalBalance.inherited ? fiscalBalance.date.slice(0, 4) : `${fiscalBalance.months} m`}`}<b style={{color:(balance??0)<0?'#f8b193':'#a2dbcb'}}>
                 {balance==null?'—':(balance>0?'+':'')+balance.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' %'}</b></button>
-            <button onClick={onFinance} title="Deuda pendiente sobre el PIB nominal actual">
-              Deuda / PIB<b>{player.debtRatio.toLocaleString('es-ES',{maximumFractionDigits:1})} %</b></button>
+            <button onClick={onFinance} title={`${ECONOMY_CONCEPTS.debt} ${ECONOMY_CONCEPTS.debtRatio} La deuda asciende a ${formatUsdExact(finance.current.debt)}.`}>
+              Deuda / PIB<b>{debtRatio === undefined ? '—' : `${formatSpanishNumber(debtRatio, 1)} %`}</b></button>
           </div>}
           <div className="hidden leading-tight min-[88rem]:block">
             <div className="text-[10px] text-[#8097ad]">Tecnología</div>
@@ -438,7 +447,9 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           <div className="hidden leading-tight min-[88rem]:block">
             <div className="text-[10px] text-[#8097ad]">Inflación</div>
             <div className="font-mono-num text-xs font-semibold text-mandate-text whitespace-nowrap">
-              {player.inflation.toFixed(1)}%
+              <Explain title="Inflación" content={`${ECONOMY_CONCEPTS.inflation} La cifra de la barra muestra el ritmo anual vigente.`}>
+                {formatSpanishNumber(player.inflation)} %
+              </Explain>
             </div>
           </div>
         </div>

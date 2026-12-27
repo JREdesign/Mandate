@@ -3,20 +3,21 @@ import { X, type LucideIcon } from 'lucide-react';
 import { useDraggableWindow } from './useDraggableWindow';
 import './personality.css';
 
-export function PersonalityFrame({ title, icon: Icon, meeting, overMeeting, identity, tabs, footer, onClose, section, children }: {
-  title: string; icon: LucideIcon; meeting?: boolean; overMeeting?: boolean; identity: ReactNode; tabs: ReactNode; footer?: ReactNode;
+export function PersonalityFrame({ title, icon: Icon, meeting, overMeeting, suspended, identity, tabs, footer, onClose, section, children }: {
+  title: string; icon: LucideIcon; meeting?: boolean; overMeeting?: boolean; suspended?: boolean; identity: ReactNode; tabs: ReactNode; footer?: ReactNode;
   onClose: () => void; section: string; children: ReactNode;
 }) {
   const heading = useId();
   const { windowRef, dragHandle } = useDraggableWindow<HTMLDialogElement>();
   useLayoutEffect(() => {
+    if (suspended) return;
     const dialog = windowRef.current;
     dialog?.showModal();
     return () => dialog?.close();
-  }, [windowRef]);
+  }, [windowRef, suspended]);
 
   return <dialog ref={windowRef} className={`civic game-window-frame personality-window ${meeting ? 'personality-window--meeting' : overMeeting ? 'personality-window--over-meeting' : ''}`}
-    aria-labelledby={heading} data-map-ui="true" onCancel={event => {
+    hidden={suspended} aria-labelledby={heading} data-map-ui="true" onCancel={event => {
       event.preventDefault();
       event.stopPropagation();
       onClose();

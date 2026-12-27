@@ -36,13 +36,13 @@ export function PersonalPropertyList({ state, onOpen }: { state: GameState; onOp
         <span className="property-emblem" data-category={info.category}><Icon size={23} strokeWidth={1.6} aria-hidden="true" /></span>
         <span className="property-brief"><strong>{row.name}</strong><small><MapPin size={11} aria-hidden="true" />{row.location.name}</small>
           <Explain title={offer ? 'Precio de adquisición' : 'Valoración actual'} focusable={false} content={<span className="tooltip-copy">
-            {offer ? 'Precio fijado al generar la oferta. La ficha desglosa sus características y el contexto del mercado.' :
-              'Última valoración del inventario. La ficha muestra sus factores y el precio de venta inmediata.'}
+            {offer ? 'Importe que saldría de tu cuenta personal si compras esta propiedad. La ficha detalla el precio.' :
+              'Valor estimado del bien según la última revisión. En la ficha también puedes consultar cuánto recibirías si lo vendes ahora.'}
           </span>}><span className="property-brief-price">{wholeUSD(offer ? row.priceUSD : row.valueUSD)}</span></Explain>
         </span>
         <ArrowUpRight size={15} aria-hidden="true" />
       </button></li>;
-    })}</ul> : <p className="personal-property-empty">{market ? 'No hay ofertas en esta categoría. El mercado repone las vacantes en la revisión trimestral.'
+    })}</ul> : <p className="personal-property-empty">{market ? 'No hay ofertas en esta categoría. Pueden aparecer nuevas en la próxima revisión trimestral.'
       : 'Todavía no tienes propiedades en esta categoría.'}</p>}
   </section>;
 }

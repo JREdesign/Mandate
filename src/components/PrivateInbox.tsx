@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { invitationUnavailable, MEETING_SLOTS } from '../game/appointments';
 import { formatCalendarDateShort } from '../game/calendar';
+import { presentEconomicText } from '../game/concepts';
 import { contactRole } from '../game/characters';
 import { initiativeStatusLabel, isHighPriorityInitiative } from '../game/initiativeEditorial';
 import { activeInitiative, terminalInitiative, visibleInitiatives } from '../game/initiatives';
@@ -590,7 +591,7 @@ export function PrivateInbox({
                     <span className="private-inbox-unread-dot" aria-hidden="true" />
                     <span className="sr-only">No leído. </span>
                   </>}
-                  {item.title}
+                  {presentEconomicText(item.title)}
                 </strong>
                 <small>{sender?.name ?? item.senderPost ?? 'Presidencia'} · {formatCalendarDateShort(item.date)}</small>
               </button>
@@ -668,10 +669,10 @@ export function PrivateInbox({
                 </div>
               </header>
 
-              <h3 className="private-inbox-message-title">{message.title}</h3>
+              <h3 className="private-inbox-message-title">{presentEconomicText(message.title)}</h3>
 
               <div className="private-inbox-message-body">
-                {message.body.split('\n').map((line, index) => (
+                {presentEconomicText(message.body).split('\n').map((line, index) => (
                   <p key={index}>
                     <EntityLinkedText state={state} value={line} references={message.references ?? []} onReference={onReference} />
                   </p>

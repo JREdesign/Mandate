@@ -154,7 +154,7 @@ Las fichas indican la unidad, si el corte es una proyección o un periodo cerrad
 
 **Indicadores → Economía** incluye tejido empresarial y cuentas públicas del último cierre. La ficha regional distingue las sedes de la presencia productiva. Sociedad ofrece una ficha compartida de empresa con General, Intervenciones y Evolución e historial. Las carteras con actividades asociadas incorporan la pestaña Empresas. [Empresas](empresas.md#interfaz-guardado-y-límites)
 
-La barra superior muestra población y PIB nominal a partir de las cuentas territoriales. Con ancho suficiente incluye tecnología, estabilidad e inflación, junto a los controles de mapa, fecha, velocidad, agenda y noticias. La composición definitiva de las métricas sigue en debate. Las fichas de Economía, Demografía, Empleo y Desarrollo consultan los mismos cortes que los seis ministerios con datos productivos o laborales. [Barra superior](../src/components/TopHudBar.tsx) · [Fichas de indicadores](../src/components/ReferenceWindow.tsx)
+La barra superior muestra población y PIB a ritmo anual a partir de las cuentas territoriales. Tesorería, saldo y deuda proceden del libro de Hacienda. Con ancho suficiente incluye tecnología, estabilidad e inflación, junto a los controles de mapa, fecha, velocidad, agenda y noticias. Las fichas de Economía, Demografía, Empleo y Desarrollo consultan los mismos cortes que los seis ministerios con datos productivos o laborales. [Barra superior](../src/components/TopHudBar.tsx) · [Fichas de indicadores](../src/components/ReferenceWindow.tsx)
 
 Usa los miles de millones USD del modelo donde corresponda y explicita la unidad y el periodo. La barra abrevia el PIB en `B` y la población en `M`. Las fichas pueden explicitar millones de habitantes, millones de dólares o USD por habitante. Algunas medidas usan euros, porcentajes o unidades propias. Distingue porcentajes, cambios en puntos porcentuales, índices sobre 100, stocks y producción por periodo. La estabilidad se imprime hoy con `%` en la barra y su tipo la define como índice de 0 a 100. La moneda y la presentación final de magnitudes siguen abiertas. [Tipos del modelo](../src/game/types.ts) · [Decisiones pendientes](decisiones.md)
 
@@ -321,7 +321,7 @@ El antiguo menú **Indicadores** de 14 ventanas independientes queda sustituido 
 **Estado de la nación** usa pestañas superiores sobre un registro extensible (`NATION_STATE_SUBJECTS`) con siete materias iniciales:
 
 1. **Visión general:** lectura panorámica inmediata (economía, finanzas públicas, empleo, población, sociedad, seguridad y justicia, y resumen con acceso a obras públicas).
-2. **Economía:** PIB nominal/real, crecimiento, inflación, PIB por habitante, treemap dinámico de estructura productiva por sector, distribución territorial del PIB y vistas integradas de *Comercio exterior*, *Turismo*, *Inversión*, *Empresas* y *Desarrollo*.
+2. **Economía:** panorama de producción, precios, empleo y cuentas del Estado, con estructura productiva por sector y distribución territorial del PIB. Integra *Comercio exterior*, *Turismo*, *Inversión*, *Empresas* y *Desarrollo*.
 3. **Finanzas públicas:** selector de periodo (*Último mes*, *Este año*, *Último año cerrado*, *Últimos doce meses*), barras comparadas de ingresos y gastos con distinción visual de déficit/superávit, relación explicativa «Por cada 100 USD…», gráfico circular interactivo de gasto por ministerio, evolución real distinguiendo cierres de campaña y referencia heredada 2026, y cuenta detallada desplegable.
 4. **Empleo:** separación explícita entre población activa y población en edad laboral, ocupación sectorial, disponibilidad frente a vacantes por cualificación en escala común y diferencias territoriales.
 5. **Población:** población total, distribución real por grandes grupos de edad disponibles (sin inventar pirámides por sexo), diagrama de flujo demográfico (*Nacimientos* e *Inmigración* → *Crecimiento neto* → *Fallecimientos* y *Emigración*), integración de inmigración y situación administrativa, evolución real y tabla regional.
@@ -330,7 +330,28 @@ El antiguo menú **Indicadores** de 14 ventanas independientes queda sustituido 
 
 Cada materia se estructura en tres niveles progresivos: **comprender** (cifra principal y visualización directa), **explorar** (composición, evolución real y desglose regional/subvistas) e **investigar** (tablas desplegables con cifras exactas y trazabilidad mediante tooltips). El lenguaje visual panorámico sigue `estado-nacion-referencia.html` (cabecera con bandera y fecha, pestañas sobrias, paleta oscura con acentos en oro envejecido, desplazamiento interno y marco estable adaptado a `1920 × 1080` y `1366 × 768`). La armonización visual general del resto de ventanas de Mandate queda reservada como una línea de trabajo posterior independiente.
 
-El **Panorama nacional** identifica las cifras iniciales de la campaña. Cuando hay dos balances mensuales consecutivos, describe el cambio del PIB real y del paro entre ambos. Los gráficos identifican el periodo de cada dato al señalarlo o recorrerlo con el teclado. Finanzas públicas utiliza el libro de Hacienda para los cierres, la caja y la deuda, y muestra su previsión con las hipótesis vigentes. Los enlaces del gasto abren la cartera seleccionada en el informe de Hacienda.
+El **Panorama nacional** identifica las cifras iniciales de la campaña. Con dos balances mensuales consecutivos, describe el cambio de la producción a precios comparables y la evolución del paro. Los gráficos identifican el periodo al señalar cada dato o recorrerlos con el teclado. Los enlaces del gasto abren la cartera seleccionada en el informe de Hacienda.
+
+### Panorama económico y conceptos fundamentales
+
+Mandate presenta al jugador una única magnitud monetaria denominada **PIB**. El crecimiento económico comunica la evolución de la producción descontando las variaciones de precios. El motor conserva internamente las magnitudes económicas necesarias para garantizar el rigor de la simulación. Las tasas distinguen las comparaciones de un mes a otro, las interanuales y las expresadas a ritmo anual a partir de un intervalo más corto. [D-218](decisiones.md#d-218)
+
+En **Estado de la nación → Economía**, el panorama reúne los principales indicadores y abre **Finanzas públicas** desde las cuentas del Estado. La tesorería y la deuda corresponden al día actual. Los ingresos, gastos y saldo abarcan hasta doce balances mensuales cerrados, con la referencia heredada identificada al empezar. Las ayudas de cada cifra explican su procedencia y periodo. La previsión usa las hipótesis vigentes de Hacienda.
+
+| Concepto | Qué mide |
+| --- | --- |
+| Tesorería | Dinero del que dispone hoy el Estado para afrontar sus pagos. La caja incorpora cobros y pagos, incluidos los movimientos de financiación. |
+| Ingresos públicos | Recursos que obtiene el Estado mediante impuestos, cotizaciones y otras fuentes de ingresos públicos. Los préstamos se registran como financiación. |
+| Gastos públicos | Recursos destinados a servicios, prestaciones, salarios, inversiones, intereses y otras obligaciones. Devolver el principal de un préstamo reduce la deuda. |
+| Déficit o superávit | Diferencia entre ingresos y gastos del periodo. Hay déficit si se gasta más de lo que se ingresa y superávit si se ingresa más de lo que se gasta. |
+| Deuda pública | Dinero que el Estado aún debe devolver a sus acreedores. |
+| PIB | Valor de los bienes y servicios finales producidos en el periodo, a sus precios. |
+| Crecimiento económico | Cuánto aumenta o disminuye la producción al descontar el efecto de los cambios de precios. |
+| Inflación | Evolución de los precios de los bienes y servicios que consumen los hogares. |
+| Desempleo | Porcentaje de la población activa que no tiene empleo. |
+| PIB por habitante | PIB dividido entre la población. Indica cuánto se produce por persona, con independencia del salario o patrimonio de cada hogar. |
+
+La deuda sobre PIB compara el saldo pendiente con el PIB a ritmo anual. El déficit o superávit sobre PIB usa el saldo del periodo identificado y su PIB de referencia. Los conceptos compartidos están en [`src/game/concepts.ts`](../src/game/concepts.ts).
 
 <a name="seccion-opinion-publica"></a>
 ### Opinión pública (**Sociedad → Opinión pública**) y significado visual semántico
@@ -356,7 +377,7 @@ Los enlaces de Estado de la nación, Sociedad y Territorio mantienen abierta la 
 | [Comercio](comercio-y-economia-mundial.md) | Exportaciones, importaciones, saldo y crecimiento del resto del mundo ponderado por PIB | Bienes y servicios, cobertura, envíos interiores, aranceles, compradores, proveedores, sectores, productos, precios, exposición y acuerdos |
 | [Turismo](comercio-y-economia-mundial.md#seccion-turismo) | Viajes de residentes, llegadas internacionales y gasto de ambos grupos en destino | Noches, estancia, plazas, ocupación, regiones por visitas, gasto y saturación, procedencias y destinos exteriores |
 | [Inversión](comercio-y-economia-mundial.md#seccion-inversion-extranjera) | Ejecución por financiación pública, privada nacional y exterior, entradas y repatriaciones | Origen de fondos, actividad, sector y región, proyectos, empleo y enlaces a empresas |
-| Economía | PIB real y nominal anualizado, crecimiento real, inflación y evolución de las seis ramas por magnitud | Composición del VAB y cifras de la economía territorial |
+| Economía | PIB a ritmo anual, crecimiento económico, inflación y evolución de las seis ramas por magnitud | Composición del VAB y cifras de la economía territorial |
 | Demografía | Población y movimientos migratorios | Menores, personas en edad laboral y mayores |
 | Empleo | Paro y ocupación | Puestos por sector y personas ocupadas por cualificación |
 | Desarrollo | Índice nacional | Comparación de índices regionales |

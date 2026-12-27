@@ -936,7 +936,7 @@ export function CalendarAgendaPanel({
                     {proposal?.meeting && (
                       <div className="agenda-drawer-actions">
                         <span className="agenda-drawer-hint">
-                          Alternativa · {formatCalendarDateShort(proposal.date)} ·{' '}
+                          Te propone el {formatCalendarDateShort(proposal.date)}, {' '}
                           {MEETING_SLOTS[proposal.meeting.slot].label}
                         </span>
                         <button
@@ -945,7 +945,7 @@ export function CalendarAgendaPanel({
                           disabled={!isMeetingSlotOpen(state, proposal.date, proposal.meeting.slot)}
                           onClick={() => {
                             if (!onAcceptProposal(proposal.id)) {
-                              setReply({ text: 'El turno o la cita original ya no están disponibles.' });
+                              setReply({ text: 'Ya no se puede aceptar esta hora. Consulta la agenda y vuelve a solicitar la cita si sigue pendiente.' });
                               return;
                             }
                             onFinishDraft();

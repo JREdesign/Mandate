@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useId, useLayoutEffect, useState } from 'react';
 import { CalendarDays, LocateFixed, MapPin, Tag, X } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { IMMEDIATE_SALE_SHARE, PROPERTY_CATEGORIES, PROPERTY_QUALITIES, propertyType } from '../game/estate/catalog';
@@ -21,20 +21,23 @@ const coefficients = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 3 }
 
 function valuationOrigin(property: PersonalProperty) {
   const data = property.lastValuation;
-  if (!data) return 'Valor inicial de inventario igual al precio de adquisición. La valoración se revisa en el cierre anual.';
+  if (!data) return 'La primera valoración corresponde al precio que pagaste. Se revisará al terminar el ejercicio.';
   const factors = data.inflation !== undefined
-    ? `Inflación ${signedPercentage(data.inflation)} y crecimiento real ${signedPercentage(data.realGrowth ?? 0)}. Se ponderan al 60 % y 40 %, con tope anual de ±15 %.`
+    ? `La inflación (${signedPercentage(data.inflation)}) pesa un 60 % y el crecimiento económico (${signedPercentage(data.realGrowth ?? 0)}) un 40 %. Ese ajuste oscila entre −15 % y +15 % al año.`
     : `Depreciación de la categoría, con un mínimo de ${wholeUSD(data.residualUSD ?? 0)}.`;
-  return `${formatCalendarDateShort(data.date)}: ${wholeUSD(data.previousUSD)} anteriores, tasa anual ${signedPercentage(data.rate)} aplicada al ${coefficients.format(data.fractionOfYear * 100)} % del ejercicio en propiedad. ${factors} Variación efectiva: ${signedUSD(property.valueUSD - data.previousUSD)}.`;
+  return `El ${formatCalendarDateShort(data.date)} se revisó el valor anterior de ${wholeUSD(data.previousUSD)}. El cambio anual de ${signedPercentage(data.rate)} se ajustó al tiempo que el bien fue tuyo, un ${coefficients.format(data.fractionOfYear * 100)} % del ejercicio. ${factors} El valor cambió en ${signedUSD(property.valueUSD - data.previousUSD)}.`;
 }
 
 function askingOrigin(offer: PropertyOffer) {
   const { baseUSD, economyFactor, locationWeight } = offer.pricing;
-  return `Base de ${wholeUSD(baseUSD)} dentro del intervalo del tipo. Influyen calidad, antigüedad y variación de la oferta${offer.areaM2 ? ', superficie y tamaño de la localidad' : ''}. ${locationWeight !== undefined ? `Peso de la ubicación: ${coefficients.format(locationWeight)} sobre 1. ` : ''}Factor económico al publicarse: ×${coefficients.format(economyFactor)}.`;
+  return `La oferta parte de ${wholeUSD(baseUSD)} para este tipo de bien. En el precio influyen la calidad, la antigüedad y la oferta disponible${offer.areaM2 ? ', además de la superficie y el tamaño de la localidad' : ''}. ${locationWeight !== undefined ? `La localidad aportó ${coefficients.format(locationWeight * 20)} de los 20 puntos posibles por ubicación. ` : ''}La situación económica al publicar la oferta multiplicó el precio de partida por ${coefficients.format(economyFactor)}.`;
 }
 
-export function PropertyDetail({ state, id, onClose, onLocate, onSchedule, transact }: {
-  state: GameState; id: string; onClose: () => void; onLocate: (property: PersonalProperty) => void;
+const propertyProblem = (reason: string) => reason === 'La liquidez disponible es insuficiente.'
+  ? 'No tienes dinero suficiente en tu cuenta personal para esta compra.' : reason;
+
+export function PropertyDetail({ state, id, suspended, onClose, onLocate, onSchedule, transact }: {
+  state: GameState; id: string; suspended?: boolean; onClose: () => void; onLocate: (property: PersonalProperty) => void;
   onSchedule: (subject: PersonalActivitySubject) => void;
   transact: (kind: 'buy' | 'sell', id: string, expectedUSD: number) => string | undefined;
 }) {
@@ -42,11 +45,12 @@ export function PropertyDetail({ state, id, onClose, onLocate, onSchedule, trans
   const heading = useId();
   const [confirmation, setConfirmation] = useState<number>();
   const [message, setMessage] = useState<string>();
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (suspended) return;
     const node = windowRef.current;
     node?.showModal();
     return () => node?.close();
-  }, [windowRef]);
+  }, [windowRef, suspended]);
 
   const ownerId = state.constitution.playerPersonId;
   const property = state.personalFinances?.properties.find(row => row.id === id && row.ownerId === ownerId);
@@ -62,11 +66,11 @@ export function PropertyDetail({ state, id, onClose, onLocate, onSchedule, trans
     if (!quote.ok || confirmation !== quote.amountUSD || !item) return;
     const error = transact(property ? 'sell' : 'buy', id, quote.amountUSD);
     setConfirmation(undefined);
-    if (error) setMessage(error);
+    if (error) setMessage(propertyProblem(error));
     else if (property) onClose();
     else setMessage(benefit ? `Propiedad adquirida. Salud +${personalPoints(benefit.health)} · Estrés −${personalPoints(benefit.stress)} puntos.` : 'Propiedad adquirida.');
   };
-  return <dialog ref={windowRef} className="civic audience-dialog property-detail game-window-frame" aria-labelledby={heading} data-map-ui="true"
+  return <dialog ref={windowRef} className="civic audience-dialog property-detail game-window-frame" hidden={suspended} aria-labelledby={heading} data-map-ui="true"
     onCancel={event => { event.preventDefault(); onClose(); }}>
     <header className="audience-top" {...dragHandle}>
       <span>{property ? 'Inventario personal' : 'Mercado de propiedades'}</span>
@@ -97,7 +101,7 @@ export function PropertyDetail({ state, id, onClose, onLocate, onSchedule, trans
             {valuationOrigin(property)}
           </span>}>{wholeUSD(property.valueUSD)}</Explain></dd></div>
           <div><dt>Precio de adquisición</dt><dd><Explain title="Adquisición registrada" content={<span className="tooltip-copy">
-            Precio pagado el {formatCalendarDateShort(property.acquiredOn)} · {property.acquisitionRef}
+            Precio pagado desde tu cuenta personal el {formatCalendarDateShort(property.acquiredOn)}.
           </span>}>{wholeUSD(property.acquisitionPriceUSD)}</Explain></dd></div>
           <div><dt>Venta inmediata</dt><dd><Explain title="Liquidación en el mercado" content={<span className="tooltip-copy">
             {IMMEDIATE_SALE_SHARE * 100} % de la valoración vigente de {wholeUSD(property.valueUSD)}, redondeado a USD completos.
@@ -110,10 +114,10 @@ export function PropertyDetail({ state, id, onClose, onLocate, onSchedule, trans
           <h3>{property ? 'Confirmar venta' : 'Confirmar compra'}</h3>
           <dl className="personal-amounts">
             <div><dt>{property ? 'Importe que recibirás' : 'Importe que pagarás'}</dt><dd>{wholeUSD(quote.amountUSD)}</dd></div>
-            <div><dt>Liquidez actual</dt><dd>{wholeUSD(quote.cashUSD)}</dd></div>
+            <div><dt>Dinero disponible hoy</dt><dd>{wholeUSD(quote.cashUSD)}</dd></div>
             {property && <div><dt>Respecto a la adquisición</dt><dd>{signedUSD(quote.amountUSD - property.acquisitionPriceUSD)}</dd></div>}
-            <div><dt>Liquidez resultante</dt><dd><Explain title="Saldo tras la operación" content={<span className="tooltip-copy">
-              Liquidez actual {property ? 'más el ingreso por venta' : 'menos el precio de adquisición'}.
+            <div><dt>Dinero que te quedará</dt><dd><Explain title="Saldo tras la operación" content={<span className="tooltip-copy">
+              Saldo de tu cuenta personal {property ? 'más el importe de la venta' : 'menos el precio de compra'}.
             </span>}>{wholeUSD(quote.afterUSD)}</Explain></dd></div>
           </dl>
           {confirmation !== quote.amountUSD && <p role="status">Cambió el importe. Revisa las cifras y vuelve a confirmar.</p>}
@@ -130,7 +134,7 @@ export function PropertyDetail({ state, id, onClose, onLocate, onSchedule, trans
           </button>}
           {property && <button type="button" className="civic-action" onClick={() => onLocate(property)}><LocateFixed size={15} aria-hidden="true" /> Localizar en el mapa</button>}
           <button type="button" className="civic-primary" disabled={!quote.ok} onClick={() => quote.ok && setConfirmation(quote.amountUSD)}>{property ? 'Vender al mercado' : 'Comprar propiedad'}</button>
-          {!quote.ok && <p className="civic-muted" role="status">{quote.reason}{offer && ` Liquidez actual: ${wholeUSD(personalBalanceUSD(state, ownerId) ?? 0)}.`}</p>}
+          {!quote.ok && <p className="civic-muted" role="status">{propertyProblem(quote.reason)}{offer && ` Tienes ${wholeUSD(personalBalanceUSD(state, ownerId) ?? 0)} disponibles.`}</p>}
         </div>}
       </> : <p className="civic-muted">El bien ya no está disponible en el mercado ni en tu inventario.</p>}
     </div>

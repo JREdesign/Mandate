@@ -1,6 +1,7 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { HardHat, MapPin, Wallet } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
+import { presentEconomicText } from '../game/concepts';
 import { aggregateConstructionRegions, type AggregateInventoryId } from '../game/construction';
 import { INTERIOR_INFRASTRUCTURES, type InteriorInventoryId } from '../game/interior/profile';
 import { JUSTICE_FACILITIES, type JusticeFacilityId } from '../game/justice/profile';
@@ -86,7 +87,7 @@ export function TerritorialDecision({ state, focus, geography, update, close }: 
             onClick={() => update(previous => setTerritorialPriority(previous, target, priority, geography))}>Guardar prioridad</button></div>
           <dl><ConstructionMetric label="Necesidad relativa en el reparto"
             explanation={<>{needFacts.map(fact => <span className="territory-tooltip-line" key={fact.label}>
-              {fact.label}: {quantity(fact.value, 2)} {fact.unit}
+              {presentEconomicText(fact.label)} · {quantity(fact.value, 2)} {fact.unit}
             </span>)}<span className="territory-tooltip-line">La necesidad parte de {quantity(row.basis, 2)} y se ajusta según la presión sobre el servicio ({quantity(row.pressure, 3)}).
               Al repartir nuevas dotaciones u obras también se tiene en cuenta la prioridad vigente, con un factor de {priorities[currentPriority]}.</span></>}>
             {quantity(100 * needWeight(row) / Math.max(1e-8, available.reduce((total, item) => total + needWeight(item), 0)), 2)} %

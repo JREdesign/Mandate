@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { exportChanges, laborChanges } from '../game/exchange/explanations';
 import { ANNUAL_HISTORY_LIMIT, MONTHLY_HISTORY_LIMIT } from '../game/statisticalHistory';
 import { addMonths } from '../game/calendar';
@@ -28,7 +28,7 @@ export function Bars({title,rows,format=usd,limit=6}:{title:string;rows:Bar[];fo
   </section>;
 }
 
-export function Cards({items}:{items:[string,string,string?][]}) {
+export function Cards({items}:{items:[string,ReactNode,string?][]}) {
   return <dl className="exch-cards">{items.map(([label,value,note])=><div key={label}>
     <dt>{label}</dt><dd>{value}</dd>{note && <small>{note}</small>}</div>)}</dl>;
 }
@@ -135,7 +135,7 @@ export function IndicatorTrends({state,id}:{state:GameState;id:string}) {
     switch(id) {
       case 'comercio': return <>
         {line('Balanza exterior',money,[['Exportaciones',exported],['Importaciones',imported],['Saldo',p=>exported(p)-imported(p)]])}
-        {line('Crecimiento del resto del mundo','% anual ponderado por PIB',[['PIB',p=>p.worldGrowth]],false)}</>;
+        {line('Crecimiento del resto del mundo','% a ritmo anual, ponderado por el PIB de cada país',[['Crecimiento',p=>p.worldGrowth]],false)}</>;
       case 'turismo': return <>
         {line('Temporada turística','millones de viajes',[['Residentes',p=>p.domestic/1e6],['Del exterior',p=>p.international/1e6]])}
         {line('Gasto en destino',money,[['Residentes',p=>p.spending-p.foreignSpend],['Del exterior',p=>p.foreignSpend]])}</>;
@@ -143,8 +143,8 @@ export function IndicatorTrends({state,id}:{state:GameState;id:string}) {
         {line('Inversión ejecutada',money,[['Pública',p=>p.public],['Privada nacional',p=>p.private],['Extranjera',p=>p.foreign]])}
         {line('Capital exterior',money,[['Recibido',p=>p.received],['Repatriado',p=>p.returned]])}</>;
       case 'economia': return <>
-        {trend('PIB anualizado',money,[['Real',p=>p.national.realGdp],['Nominal',p=>p.national.nominalGdp]])}
-        {trend('Crecimiento del PIB','% anualizado',[['Real',p=>p.national.growth]])}
+        {trend('PIB a ritmo anual',money,[['PIB',p=>p.national.nominalGdp]])}
+        {trend('Crecimiento económico','% a ritmo anual',[['Crecimiento',p=>p.national.growth]])}
         {line('Inflación','% anual',[['Precios',p=>p.inflation]],false)}
         {sectors('Composición actual del VAB real',s=>ratio(economy,s),v=>quantity(v)+' %')}
         {sectorChart()}</>;
@@ -175,7 +175,7 @@ export function IndicatorTrends({state,id}:{state:GameState;id:string}) {
           {fiscal('Ingresos y gastos',money,[['Ingresos',p=>p.income],['Gastos',p=>p.expense]])}
           {fiscal('Resultado fiscal',money,[['Saldo',p=>p.balance],['Intereses',p=>p.interest]])}
           {fiscal('Tesoro y principal al cierre',money,[['Caja',p=>p.cash],['Deuda',p=>p.debt]])}
-          {fiscal('Peso en el PIB nominal','% · impuestos y cotizaciones anualizados',[['Deuda',p=>p.debt*100/p.nominal],
+          {fiscal('Peso sobre el PIB','% · impuestos y cotizaciones a ritmo anual',[['Deuda',p=>p.debt*100/p.nominal],
             ['Presión fiscal',p=>p.taxes*1200/p.months/p.nominal]])}
         </>;
       }

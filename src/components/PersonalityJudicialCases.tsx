@@ -3,7 +3,7 @@ import { FolderOpen, Gavel, Scale } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { archivedJudicialCasesFor } from '../game/justice/cases/memory';
 import { knownCustody, knownJudicialCasesFor } from '../game/justice/cases/queries';
-import { judicialCategories, judicialPublicOutcomes, phaseLabels, type JudicialCase } from '../game/justice/cases/types';
+import { judicialCategories, judicialPublicOutcomes, judicialVerdictLabel, phaseLabels, type JudicialCase } from '../game/justice/cases/types';
 import type { GameState, PoliticalContact } from '../game/types';
 import { Explain } from './Explain';
 import { wholeUSD } from './personalMoney';
@@ -24,13 +24,12 @@ function custodialOutcome(row: JudicialCase) {
 
 function CaseResult({ row }: { row: JudicialCase }) {
   const result = row.verdict!;
-  if (result.kind === 'libertad') return <><strong>Libertad</strong>
-    <small>{result.reason === 'exoneracion' ? 'Absolución' : result.reason === 'insuficiencia' ? 'Falta de prueba' : 'Archivo por fallecimiento'}</small></>;
+  if (result.kind === 'libertad') return <strong>{judicialVerdictLabel(result)}</strong>;
   if (result.kind === 'multa') return <Explain title="Liquidación de la multa" content="Cuantía original impuesta y saldo pendiente de cobro según el expediente.">
-    <strong>Multa · {wholeUSD(result.amountUSD)}</strong>
-    <small>{result.outstandingUSD > 0 ? `Pendiente · ${wholeUSD(result.outstandingUSD)}` : 'Multa satisfecha'}</small>
+    <strong>{judicialVerdictLabel(result)} · {wholeUSD(result.amountUSD)}</strong>
+    <small>{result.outstandingUSD > 0 ? `Quedan por pagar ${wholeUSD(result.outstandingUSD)}` : 'Multa pagada'}</small>
   </Explain>;
-  return <><strong>{result.kind === 'prision' ? 'Prisión' : 'Pena de muerte'}</strong>
+  return <><strong>{judicialVerdictLabel(result)}</strong>
     <small>{custodialOutcome(row)}</small></>;
 }
 
@@ -65,7 +64,8 @@ export function PersonalityJudicialCases({ state, person, onOpen }: {
           const current = phases.findIndex(([id]) => id === row.phase);
           return <li key={row.id} className="personality-case">
             <Gavel size={19} aria-hidden="true" /><div>
-              <strong>{judicialCategories[row.lead.category]}</strong><small>Apertura · {formatCalendarDateShort(row.openedOn)}</small>
+              <strong>{judicialCategories[row.lead.category]}</strong><small>Expediente abierto el {formatCalendarDateShort(row.openedOn)}</small>
+              {row.accusationOn && <small>La Fiscalía presentó la acusación el {formatCalendarDateShort(row.accusationOn)}.</small>}
               <ol className="personality-case-phases" aria-label="Fases del expediente">{phases.map(([id, label], index) =>
                 <li key={id} aria-current={index === current ? 'step' : undefined} data-step={index < current ? 'complete' : index === current ? 'current' : 'pending'}>
                   {label}
@@ -84,6 +84,7 @@ export function PersonalityJudicialCases({ state, person, onOpen }: {
             <Scale size={19} aria-hidden="true" /><div><strong>{judicialCategories[row.category]}</strong><small>{formatCalendarDateShort(row.date)} · Archivo público</small></div>
             <div className="personality-case-result"><strong>{judicialPublicOutcomes[row.outcome]}</strong>
               {row.clemency && <small>{row.clemency.action === 'indultar' ? 'Indulto' : 'Conmutación'}</small>}</div>
+            <button type="button" className="civic-action" onClick={() => onOpen(row.id)}><FolderOpen size={15} aria-hidden="true" /> Ver antecedente</button>
           </li>)}
       </ul>}
   </section>;

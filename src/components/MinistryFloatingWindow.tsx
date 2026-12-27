@@ -106,7 +106,7 @@ export const StateFloatingWindow: React.FC<StateFloatingWindowProps> = ({
             <div className="hidden items-center gap-2.5 text-xs text-mandate-muted sm:flex">
               <NationFlag nation={player} size="xs" />
               <span className="font-mono-num text-[#f0e8d8]">
-                PIB ${Math.round(player.gdp).toLocaleString('es-ES')}B
+                PIB {Math.round(player.gdp).toLocaleString('es-ES')} mil M USD
               </span>
               <span className="text-[#3b5670]" aria-hidden="true">
                 ·

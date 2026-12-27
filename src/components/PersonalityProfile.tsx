@@ -25,7 +25,7 @@ const publicTabs = [
   ['summary', 'Resumen', UserRound], ['relationships', 'Relaciones', Users], ['career', 'Trayectoria', BriefcaseBusiness],
   ['commitments', 'Compromisos', Handshake], ['justice', 'Casos judiciales', Scale],
 ] as const;
-const ownTabs = [publicTabs[0], ['finance', 'Finanzas', Wallet], ['properties', 'Propiedades', Landmark], ...publicTabs.slice(1)] as const;
+const ownTabs = [publicTabs[0], ['finance', 'Mi dinero', Wallet], ['properties', 'Propiedades', Landmark], ...publicTabs.slice(1)] as const;
 const statDefinitions = [
   ['charisma', 'Carisma', Sparkles, 'Facilidad para persuadir y transmitir un mensaje.'],
   ['influence', 'Influencia', Users, 'Alcance personal para hacerse oír y movilizar a otros actores.'],
@@ -35,11 +35,11 @@ const statDefinitions = [
   ['greed', 'Codicia', Wallet, 'Rasgo propio que influye en la satisfacción por las adquisiciones.'],
 ] as const;
 type ProfileTab = typeof ownTabs[number][0];
-const hiddenHelp = 'Los informes de investigación pueden revelar datos según su alcance. El descubrimiento mediante una relación personal elevada está previsto para más adelante.';
+const hiddenHelp = 'La información que tiene sobre esta persona aún no permite conocer este rasgo.';
 
-export function PersonalityProfile({ state, person, meetingVisible, onClose, onReference, onProperty, onPersonalActivity, onSchedule,
+export function PersonalityProfile({ state, person, meetingVisible, suspended, onClose, onReference, onProperty, onPersonalActivity, onSchedule,
   onMeeting, onAccept, onCancelMeeting, onDismiss }: {
-  state: GameState; person: PoliticalContact; meetingVisible: boolean; onClose: () => void; onReference: (reference: NewsReference) => void;
+  state: GameState; person: PoliticalContact; meetingVisible: boolean; suspended?: boolean; onClose: () => void; onReference: (reference: NewsReference) => void;
   onProperty: (id: string) => void; onPersonalActivity: (subject: PersonalActivitySubject) => void;
   onSchedule: (appointment?: ScheduledEvent) => void; onMeeting: (event: ScheduledEvent, begin?: boolean) => void;
   onAccept: (id: string) => void; onCancelMeeting: (id: string) => void; onDismiss: () => void;
@@ -49,15 +49,15 @@ export function PersonalityProfile({ state, person, meetingVisible, onClose, onR
   const own = person.id === state.constitution.playerPersonId;
   const doctor = personalDoctor(state);
   const hasActions = !own && (canRequestAppointmentWith(state, person) || canDismiss(state, person));
-  return <PersonalityFrame title={own ? 'Presidencia · Ficha personal' : 'Sociedad · Ficha de personalidad'}
-    icon={UserRound} onClose={onClose} section={tab} overMeeting={meetingVisible} identity={<PersonalityIdentity state={state} person={person} />}
+  return <PersonalityFrame title={own ? 'Mi ficha personal' : 'Ficha personal'}
+    icon={UserRound} onClose={onClose} section={tab} overMeeting={meetingVisible} suspended={suspended} identity={<PersonalityIdentity state={state} person={person} />}
     tabs={<PersonalityTabs<ProfileTab> label="Secciones de la ficha" tabs={own ? ownTabs : publicTabs} active={tab} onChange={select} />}
     footer={hasActions && <ProfileActions state={state} person={person} meetingVisible={meetingVisible} confirming={confirmDismissal} confirm={confirm}
       onSchedule={onSchedule} onMeeting={onMeeting} onAccept={onAccept} onCancelMeeting={onCancelMeeting} onDismiss={onDismiss} />}>
     {tab === 'summary' && <>
+      {own && <PersonalOverview state={state} person={person} />}
       {own && <dl className="personality-wellbeing" aria-label="Bienestar personal"><WellbeingReadings state={state} /></dl>}
       <ProfileStats state={state} person={person} />
-      {own && <PersonalOverview state={state} person={person} />}
       {doctor?.id === person.id && <MedicalAppointments state={state} doctor={doctor} onSchedule={onPersonalActivity} />}
     </>}
     {tab === 'relationships' && <ProfileRelationships state={state} person={person} onReference={onReference} />}
@@ -73,8 +73,8 @@ export function PersonalityProfile({ state, person, meetingVisible, onClose, onR
 function ProfileStats({ state, person }: { state: GameState; person: PoliticalContact }) {
   const known = knownPersonalityStats(state, person);
   const own = state.constitution.playerPersonId === person.id;
-  return <section aria-label="Características">
-    <header className="personality-section-heading"><h4>Características</h4>
+  return <section aria-label="Rasgos personales">
+    <header className="personality-section-heading"><h4>Rasgos personales</h4>
       {!person.foreignOffice && <span>{TRAITS[person.trait]}</span>}</header>
     <ul className="personality-stats">{statDefinitions.filter(([key]) => key !== 'greed' || own).map(([key, label, icon, description]) =>
       <StatRow key={key} icon={icon} label={label} value={known[key]}
@@ -91,7 +91,7 @@ function StatRow({ icon: Icon, label, value, description }: {
     <Icon size={17} aria-hidden="true" /><strong>{label}</strong>
     <span className="personality-meter" aria-hidden="true">{value !== null && <span style={{ inlineSize: `${value}%` }} />}</span>
     <Explain title={label} content={value === null ? hiddenHelp : description}>
-      {value === null ? <span className="personality-hidden"><LockKeyhole size={13} aria-hidden="true" />Oculto</span>
+      {value === null ? <span className="personality-hidden"><LockKeyhole size={13} aria-hidden="true" />Reservado</span>
         : <span className="personality-stat-value">{personalPoints(value)}<small>/100</small></span>}
     </Explain>
   </li>;
@@ -102,7 +102,7 @@ function ProfileRelationships({ state, person, onReference }: {
 }) {
   const links = personalityLinks(state, person);
   const icons = { party: Landmark, organization: Users, company: BriefcaseBusiness, personal: Handshake, institution: Landmark };
-  if (!links.length) return <div className="personality-empty"><Users size={24} aria-hidden="true" />Sin vínculos registrados</div>;
+  if (!links.length) return <div className="personality-empty"><Users size={24} aria-hidden="true" />Por ahora no consta ningún vínculo público de esta persona.</div>;
   return <ul className="personality-records">{links.map(({ id, kind, name, role, reference }) => {
     const Icon = icons[kind];
     return <li className="personality-link" key={kind + '/' + id}>
@@ -116,7 +116,7 @@ function ProfileRelationships({ state, person, onReference }: {
 
 function ProfileCareer({ state, person }: { state: GameState; person: PoliticalContact }) {
   const rows = personalityCareer(state, person);
-  if (!rows.length) return <div className="personality-empty"><BriefcaseBusiness size={24} aria-hidden="true" />Sin trayectoria registrada</div>;
+  if (!rows.length) return <div className="personality-empty"><BriefcaseBusiness size={24} aria-hidden="true" />Todavía no constan cargos o mandatos en esta ficha.</div>;
   return <ol className="personality-career">{rows.map(row => <li key={row.id}><BriefcaseBusiness size={17} aria-hidden="true" />
     <div><strong>{row.label}</strong>{row.context && <small>{row.context}</small>}</div>
     {(row.start || row.end || row.current) && <Explain title="Periodo registrado" content="Fechas conocidas de los cargos y mandatos. Si falta una fecha, solo se muestra el dato conservado.">
@@ -131,7 +131,7 @@ function ProfileActions({ state, person, meetingVisible, confirming, confirm, on
   onAccept: (id: string) => void; onCancelMeeting: (id: string) => void; onDismiss: () => void;
 }) {
   if (confirming && canDismiss(state, person)) return <>
-    <span className="personality-footer-context">¿Destituir a {person.name}?</span>
+    <span className="personality-footer-context">Si confirmas, {person.name} dejará su cargo.</span>
     <button className="civic-action" type="button" onClick={() => confirm(false)}>Cancelar</button>
     <button className="civic-primary" type="button" onClick={() => { onDismiss(); confirm(false); }}>Confirmar destitución</button>
   </>;
@@ -148,7 +148,7 @@ function ProfileActions({ state, person, meetingVisible, confirming, confirm, on
   return <>
     {canDismiss(state, person) && <button className="civic-action" type="button" onClick={() => confirm(true)}>Destituir</button>}
     {date?.meeting && <span className="personality-footer-context"><CalendarDays size={15} aria-hidden="true" />
-      {alternative ? 'Alternativa' : 'Cita confirmada'} · {formatCalendarDateShort(date.date)} · {MEETING_SLOTS[date.meeting.slot].label}
+      {alternative ? 'Te propone otra hora' : 'Cita confirmada'} · {formatCalendarDateShort(date.date)} · {MEETING_SLOTS[date.meeting.slot].label}
     </span>}
     {alternative ? <>
       <button className="civic-action" type="button" onClick={() => onCancelMeeting(alternative.id)}>Rechazar alternativa</button>

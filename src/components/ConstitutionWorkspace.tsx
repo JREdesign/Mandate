@@ -59,7 +59,7 @@ function ConstitutionalSummary({ state, onMeet, onInterimState, onInterimGovernm
       <div><dt>Marco económico</dt><dd>{alternativeLabel('modelo-economico', p['modelo-economico'])}</dd></div>
       <div><dt>Pluralidad política</dt><dd>{alternativeLabel('pluralidad-politica', p['pluralidad-politica'])}</dd></div>
       <div><dt>Legislatura</dt><dd>{alternativeLabel('duracion-legislatura', p['duracion-legislatura'])}<small>{format(politics.calledElectionDate ?? politics.nextScheduledElectionDate)}</small></dd></div>
-      <div><dt>Potestad legislativa</dt><dd>{alternativeLabel('poder-legislativo', p['poder-legislativo'])}</dd></div>
+      <div><dt>Quién aprueba las leyes</dt><dd>{alternativeLabel('poder-legislativo', p['poder-legislativo'])}</dd></div>
       <div><dt>Procedimiento de reforma</dt><dd>{alternativeLabel('reforma', p.reforma)}</dd></div>
     </dl>
     {!!stateCandidates.length && <div className="constitution-transition">
@@ -69,7 +69,7 @@ function ConstitutionalSummary({ state, onMeet, onInterimState, onInterimGovernm
       <button type="button" className="civic-primary" disabled={!stateChoice} onClick={() => onInterimState(stateChoice)}>Confirmar interinidad</button>
     </div>}
     {!!governmentCandidates.length && <div className="constitution-transition">
-      <div><strong>Transición del Ejecutivo</strong><p className="civic-muted">Confirma un mandato interino. Si el relevo recae en otra persona, conservarás tu identidad y pasarás a una posición sin autoridad ejecutiva.</p></div>
+      <div><strong>Presidencia interina del Gobierno</strong><p className="civic-muted">Si eliges a otra persona, asumirá la Presidencia de forma interina. Tú continuarás con tu personaje en la posición que te corresponda tras el relevo.</p></div>
       <label className="measure-field">Titular<select className="civic-select" value={governmentChoice} onChange={event => setGovernmentChoice(event.target.value)}><option value="">Elegir titular</option>
         {governmentCandidates.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>
       <button type="button" className="civic-primary" disabled={!governmentChoice} onClick={() => onInterimGovernment(governmentChoice)}>Confirmar transición</button>
@@ -203,7 +203,7 @@ export function ConstitutionWorkspace({ state, focusId, onSubmit, onInterimState
         {changedArticles.includes('duracion-legislatura') && <p className="civic-muted">La legislatura {rules.legislatureYears ? `tendrá una duración de ${rules.legislatureYears} años desde su inicio real` : 'pasará a tener duración indefinida'}.</p>}
         {changedArticles.includes('reforma') && <p className="civic-muted">Las reformas posteriores usarán la disposición propuesta una vez que entre en vigor.</p>}
         <ReformSocialEstimate state={state} reform={review} />
-        <p><strong>Procedimiento aplicable</strong> · {alternativeLabel('reforma', p.reforma)}{required !== undefined && ` · ${required} votos de ${state.politics.totalSeats}`}</p>
+        <p><strong>Cómo se aprueba esta reforma</strong> · {alternativeLabel('reforma', p.reforma)}{required !== undefined && ` · Requiere ${required} votos a favor de ${state.politics.totalSeats} escaños`}</p>
         {required !== undefined && <><ReformEstimate state={state} reform={review} required={required} />
           <p className="parliament-risk">{parliamentaryDefeatRisk('reforma')}</p></>}
       </section>}

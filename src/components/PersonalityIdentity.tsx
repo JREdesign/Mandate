@@ -1,6 +1,7 @@
 import { Compass, Crosshair, HeartHandshake, Landmark, Wallet } from 'lucide-react';
 import { personalPriority, PLAYER_CHARACTER_NOTE } from '../game/characters';
 import { axisLabel, ISSUES } from '../game/civicData';
+import { formatSpanishNumber } from '../game/concepts';
 import { relationshipExplanation } from '../game/opinions';
 import { personalityLinks, personalityOffice } from '../game/personality';
 import { relationshipOwner } from '../game/relationships';
@@ -24,16 +25,19 @@ export function PersonalityIdentity({ state, person, onOpenProfile }: {
   const detail = organization && !office.includes(organization.name) ? `${office} · ${organization.name}` : office;
   const owner = relationshipOwner(state.civic, person);
   const opinion = own ? undefined : relationshipExplanation(state, person);
-  const relationLabel = owner.kind === 'organization' || owner.kind === 'party' ? 'Apoyo político'
+  const represented = links.find(link => link.id === owner.id)?.name;
+  const relationLabel = owner.kind === 'organization' || owner.kind === 'party'
+    ? meeting ? 'Apoyo político' : 'Valoración de la entidad'
     : owner.kind === 'person' ? 'Relación personal' : 'Relación institucional';
   const affiliations = links.filter(link => link !== organization && (link.kind === 'party' || link.kind === 'organization'));
-  return <div className="personality-identity">
+  return <div className={`personality-identity${meeting ? '' : ' personality-identity--profile'}`}>
     {onOpenProfile ? <PersonalityPortraitButton className="personality-portrait" person={person} state={state} onOpen={onOpenProfile} />
       : <div className="personality-portrait"><ContactPortrait person={person} state={state} /></div>}
     <div className="personality-identity-text">
       <h3>{person.name}</h3>
-      <strong className="personality-office">{detail}</strong>
+      <strong className="personality-office">{meeting ? detail : office}</strong>
       {!meeting && <>
+        {organization && !office.includes(organization.name) && <span className="personality-affiliation">{organization.name}</span>}
         {person.profession && person.profession !== office && <span className="personality-profession">{person.profession}</span>}
         <p className="personality-meta">{[!person.foreignOffice && `${person.age} años`, country, !person.foreignOffice && person.faith,
           residence && `Residencia en ${residence}`].filter(Boolean).join(' · ')}</p>
@@ -50,9 +54,14 @@ export function PersonalityIdentity({ state, person, onOpenProfile }: {
         </div>
       </>}
     </div>
-    {opinion ? <Explain title={relationLabel} content={<ModifierRows modifiers={opinion.modifiers} />}>
+    {opinion ? <Explain title={relationLabel} content={<>
+      {!meeting && <span className="tooltip-copy">{owner.kind === 'person'
+        ? `Valoración de ${person.name} en su relación personal con usted. Se expresa en una escala de 0 a 100.`
+        : `Valoración de ${represented ?? 'la entidad representada'} en una escala de 0 a 100. Sus representantes comparten esta valoración.`}</span>}
+      <ModifierRows modifiers={opinion.modifiers} />
+    </>}>
       <div className="personality-relation" data-tone={opinion.value >= 60 ? 'positive' : opinion.value < 40 ? 'negative' : 'neutral'}>
-        <span>{relationLabel}</span><b>{relationshipPercent(opinion.value)}</b>
+        <span>{relationLabel}</span><b>{meeting ? relationshipPercent(opinion.value) : <>{formatSpanishNumber(opinion.value)} <small>/ 100</small></>}</b>
         <span className="personality-meter" aria-hidden="true"><span style={{ inlineSize: `${opinion.value}%` }} /></span>
       </div>
     </Explain> : own && <span className="personality-own-note">{PLAYER_CHARACTER_NOTE}</span>}

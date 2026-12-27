@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Landmark, Map as MapIcon } from 'lucide-react';
 import { addMonths, formatCalendarDateShort } from '../game/calendar';
-import { ASYLUM_ADMIN_WEIGHTS_NOTE, COMMUNICATION_CONCEPTS, INTERIOR_CONCEPTS, formatDataPeriod, formatSpanishMonthLong } from '../game/concepts';
+import { ASYLUM_ADMIN_WEIGHTS_NOTE, COMMUNICATION_CONCEPTS, ECONOMY_CONCEPTS, INTERIOR_CONCEPTS, formatDataPeriod, formatSpanishMonthLong } from '../game/concepts';
 import { latestEconomy, unemploymentRate } from '../game/economy/accounts';
 import { count as sumCounts } from '../game/economy/labor';
 import { corruptionFactors, corruptionIndex } from '../game/integrity';
@@ -21,7 +21,6 @@ import {
   formatPeopleAbbrev,
   formatPeopleExact,
   formatScore,
-  NATION_DATA_GUIDE,
 } from '../game/nationState';
 import { explainTotal, popularityExplanation } from '../game/opinions';
 import type { ThematicLayerId } from '../game/thematicLayers';
@@ -124,7 +123,7 @@ export function NationEmploymentSubject({
           <div className="ns-hero">
             <Explain
               title="Tasa de desempleo"
-              content={`${period}. ${NATION_DATA_GUIDE.unemployment} Hay ${formatPeopleExact(labor.unemployed, 'personas sin empleo')} entre ${formatPeopleExact(labor.active, 'personas activas')}.`}
+              content={`${period}. ${ECONOMY_CONCEPTS.unemployment} Hay ${formatPeopleExact(labor.unemployed, 'personas sin empleo')} entre ${formatPeopleExact(labor.active, 'personas activas')}.`}
             >
               {formatPct(labor.unemploymentRate, 1)}
             </Explain>
@@ -133,7 +132,7 @@ export function NationEmploymentSubject({
 
           <div className="ns-bar-label">
             <span>Composición de la población activa</span>
-            <Explain title="Población activa" content={`${period}. ${NATION_DATA_GUIDE.activePopulation}`}><strong>{formatPeopleAbbrev(labor.active)}</strong></Explain>
+            <Explain title="Población activa" content={`${period}. ${ECONOMY_CONCEPTS.activePopulation}`}><strong>{formatPeopleAbbrev(labor.active)}</strong></Explain>
           </div>
           <CompositionBar
             segments={[

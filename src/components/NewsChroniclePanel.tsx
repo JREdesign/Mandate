@@ -11,6 +11,7 @@ import type {
 import { formatCalendarDateShort } from '../game/calendar';
 import { institutionalGender } from '../game/constitution/profiles';
 import { newsHeadline, newsLead, newsReferenceLabel } from '../game/news';
+import { presentEconomicText } from '../game/concepts';
 import { newsReferenceDestination, referenceUnavailableReason } from '../game/navigation';
 import {
   articleContinuity,
@@ -545,7 +546,7 @@ export function NewsChroniclePanel({
                     </p>
                     {selected.editorial?.paragraphs?.map((paragraph, index) => (
                       <p className="news-article-text" key={index}>
-                        <EntityLinkedText state={state} value={paragraph} references={selectedReferences} onReference={followReference} />
+                        <EntityLinkedText state={state} value={presentEconomicText(paragraph)} references={selectedReferences} onReference={followReference} />
                       </p>
                     ))}
                   </div>

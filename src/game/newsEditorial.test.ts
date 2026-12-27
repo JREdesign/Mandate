@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { addDays } from './calendar';
+import { presentEconomicText } from './concepts';
 import { addNews, nationalNews, newsHeadline, newsLead } from './news';
 import { applyIncident, type Incident } from './exchange/events';
 import { proposePolicy } from './exchange/policy';
@@ -48,6 +49,19 @@ function makeEvent(
     ...overrides,
   };
 }
+
+test('economic presentation keeps the figures and periods of stored communications', () => {
+  const summary = 'El PIB real descendió un 1,37 % en tres meses simulados.';
+  const event = makeEvent(start(), { id: 'legacy-output', headline: 'Cae la producción', summary, category: 'economia' });
+  assert.equal(newsLead(event), 'La producción descendió un 1,37 % en tres meses, descontando el efecto de los precios.');
+  assert.equal(event.summary, summary);
+  assert.equal(presentEconomicText('Variación del PIB real de los últimos tres meses −2,7 % anualizada.'),
+    'El cambio de la producción en tres meses equivale a una tasa anual del −2,7 %, descontado el efecto de los precios.');
+  assert.equal(presentEconomicText('Hasta el 0,7 % del PIB nominal al mes.'),
+    'Hasta el 0,7 % del PIB anual de referencia cada mes.');
+  assert.equal(presentEconomicText('El límite mensual queda en el 0.8 % del PIB nominal. Cada disposición depende de la oferta.'),
+    'El límite mensual es del 0,8 % del PIB anual de referencia. El importe de cada préstamo depende del crédito disponible.');
+});
 
 test('editorial composition renders every visible event exactly once with no duplicates or loss', () => {
   const state = start();

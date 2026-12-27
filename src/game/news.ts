@@ -1,5 +1,5 @@
 import { daysBetween, formatClockTime } from './calendar';
-import { formatSpanishNumber } from './concepts';
+import { formatSpanishNumber, presentEconomicText } from './concepts';
 import { CIVIC_ISSUES, ISSUES, LAW_BY_ID } from './civicData';
 import { organizationById, SOCIAL_GROUPS, type SocialGroup } from './organizations';
 import { randomDraw } from './characters';
@@ -81,8 +81,8 @@ export function nationalNews(
   };
 }
 
-export const newsHeadline = (event: SimulatedNewsEvent) => event.editorial?.headline ?? event.headline;
-export const newsLead = (event: SimulatedNewsEvent) => event.editorial?.lead ?? event.summary;
+export const newsHeadline = (event: SimulatedNewsEvent) => presentEconomicText(event.editorial?.headline ?? event.headline);
+export const newsLead = (event: SimulatedNewsEvent) => presentEconomicText(event.editorial?.lead ?? event.summary);
 
 export function newsOutlet(civic: Pick<CivicState, 'seed'>, eventId: string, relevance: (group: SocialGroup) => number) {
   const outlets = SOCIAL_GROUPS.filter(group => group.category === 'medio');

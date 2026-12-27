@@ -52,6 +52,7 @@ export function ProposalPanel({ state, person, update, showCommitments, appointm
   const options = picker && editable ? proposalChoices(context, row, picker.side, replace || undefined) : [];
   const label = row.disposition <= 0 || row.round >= row.roundLimit ? 'Agotada'
     : row.roundLimit - row.round === 1 ? 'Última oportunidad' : row.disposition < 34 ? 'Baja' : row.disposition < 66 ? 'Moderada' : 'Alta';
+  const shownMargin = { Agotada: 0, 'Última oportunidad': 15, Baja: 30, Moderada: 60, Alta: 90 }[label];
   const hasTerms = row.terms.offered.length + row.terms.requested.length > 0;
   const agreement = row.response?.status === 'aceptada' ? row.agreements.at(-1) : undefined;
   const commitmentId = agreement?.commitmentId;
@@ -79,15 +80,14 @@ export function ProposalPanel({ state, person, update, showCommitments, appointm
 
   return <section className="proposal-sheet" aria-label="Propuestas">
     <div className="proposal-meter-line">
-      <Explain title="Disposición a negociar" content={<span className="tooltip-copy">
-        {row.round ? `Se han evaluado ${row.round} de hasta ${row.roundLimit} rondas. ` : 'El margen inicial depende de la relación y de los compromisos anteriores. '}
-        Las condiciones alejadas de los intereses consumen más margen. La barra indica cuánto diálogo queda.
+      <Explain title="Margen para seguir negociando" content={<span className="tooltip-copy">
+        {row.round ? `Ya se han evaluado ${row.round} de hasta ${row.roundLimit} propuestas. ` : 'El margen inicial depende de la relación y de los compromisos anteriores. '}
+        Las condiciones alejadas de los intereses del interlocutor reducen el margen disponible.
       </span>}>
         <span className="proposal-meter-title"><Handshake size={16} aria-hidden="true" />Disposición a negociar</span>
       </Explain>
-      <span className="proposal-meter" data-low={row.disposition < 34} role="meter" aria-label="Disposición a negociar"
-        aria-valuemin={0} aria-valuemax={100} aria-valuenow={row.disposition} aria-valuetext={label}>
-        <span style={{ inlineSize: `${row.disposition}%` }} />
+      <span className="proposal-meter" data-low={shownMargin <= 30} aria-hidden="true">
+        <span style={{ inlineSize: `${shownMargin}%` }} />
       </span>
       <strong>{label}</strong>
     </div>
@@ -176,7 +176,9 @@ export function ProposalPanel({ state, person, update, showCommitments, appointm
       <p className="proposal-note">{appointmentWarning}</p>}
     {gate && !row.response && hasTerms && <p className="proposal-note">{gate}</p>}
     {gate && row.counter && <p className="proposal-note">{gate}</p>}
-    {confirmed && incumbentName && <p className="proposal-note">El acuerdo relevará a {incumbentName}.</p>}
+    {confirmed && incumbentName && <p className="proposal-note">{exact
+      ? `Si aceptas el acuerdo, ${incumbentName} dejará el cargo.`
+      : `Si la otra parte acepta la propuesta, ${incumbentName} dejará el cargo.`}</p>}
     <div className="proposal-footer">
       {row.counter && <button type="button" className="civic-action" onClick={() => {
         setPicker(undefined); setConfirmation(undefined); update(current => leaveProposal(current, person.id, true));

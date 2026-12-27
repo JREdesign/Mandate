@@ -75,6 +75,12 @@ export const judicialPublicOutcomes = {
   'pena de muerte': 'Condena capital',
 } as const;
 
+export function judicialVerdictLabel(verdict: JudicialVerdict): string {
+  if (verdict.kind !== 'libertad') return judicialPublicOutcomes[verdict.kind];
+  if (verdict.reason === 'fallecimiento') return 'Archivo por fallecimiento';
+  return verdict.reason === 'exoneracion' ? 'Absolución' : judicialPublicOutcomes.insuficiencia;
+}
+
 /** Public facts used by appointments and preserved in place of expired case detail. */
 export interface JudicialPublicRecord {
   id: string;

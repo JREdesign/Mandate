@@ -292,7 +292,7 @@ export function articleImpacts(event: SimulatedNewsEvent) {
   return event.impacts.filter(impact => !impact.startsWith('Impulso sobre la actividad ')).map(impact => {
     const turnout = /^Participación (\d+(?:\.\d+)?) %$/u.exec(impact);
     if (turnout) return `Participación electoral del ${formatSpanishNumber(Number(turnout[1]))} %`;
-    const label = impact.replace('Crec. PIB ', 'Tasa de crecimiento del PIB ');
+    const label = impact.replace('Crec. PIB ', 'Crecimiento económico ');
     return /(?:^| · )(?:Estabilidad|Prestigio|Tecnología) [+-−]/u.test(label) ? label + ' puntos' : label;
   });
 }

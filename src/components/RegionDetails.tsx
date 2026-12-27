@@ -1,8 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { addMonths } from '../game/calendar';
-import { formatSpanishMonthLong } from '../game/concepts';
-import { NATION_DATA_GUIDE } from '../game/nationState';
+import { ECONOMY_CONCEPTS, formatSpanishMonthLong } from '../game/concepts';
 import { SPAIN_REGION_PROFILES } from '../game/regionProfiles';
 import { formatRegionArea, regionControllersFor, isCityVisibleOnMap, type LoadedWorldAtlas } from '../game/regions';
 import { latestEconomy, unemploymentRate } from '../game/economy/accounts';
@@ -120,10 +119,10 @@ export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenRegio
           </>}
           {figures && <>
             <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Población</dt><dd className="font-mono-num">{populationFormat.format(figures.population)}</dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-mandate-muted">PIB nominal</dt><dd className="font-mono-num"><Explain title="PIB nominal de la región" content={`${period}. Valor de lo producido en la región a los precios del periodo, expresado a ritmo anual.`}>
+            <div className="flex justify-between gap-3"><dt className="text-mandate-muted">PIB</dt><dd className="font-mono-num"><Explain title="PIB de la región" content={`${period}. ${ECONOMY_CONCEPTS.gdp} Esta cifra corresponde a la región y se expresa a ritmo anual.`}>
               {figures.nominalGdp.toLocaleString('es-ES', { maximumFractionDigits: 2 })} mil M USD
             </Explain></dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Desempleo</dt><dd className="font-mono-num"><Explain title="Tasa de desempleo regional" content={`${period}. ${NATION_DATA_GUIDE.unemployment}`}>
+            <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Desempleo</dt><dd className="font-mono-num"><Explain title="Tasa de desempleo regional" content={`${period}. ${ECONOMY_CONCEPTS.unemployment}`}>
               {unemploymentRate(figures).toLocaleString('es-ES', { maximumFractionDigits: 2 })} %
             </Explain></dd></div>
             <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Acceso a la red estratégica</dt><dd className="font-mono-num">{Math.round(transportAccess(transportNetwork(state.construction?.transport), region.id, snapshot?.regions, economy?.resources?.current.facilities) * 100)} / 100</dd></div>

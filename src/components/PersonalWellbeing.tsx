@@ -19,6 +19,12 @@ const READINGS = {
 } as const;
 type Reading = keyof typeof READINGS;
 
+function dailyOutlook(change: number) {
+  const amount = Math.abs(change);
+  return amount < .0005 ? 'Con las condiciones actuales, apenas variaría de un día para otro.'
+    : `Si se mantienen las condiciones actuales, puede ${change > 0 ? 'subir' : 'bajar'} ${amount.toLocaleString('es-ES', { maximumFractionDigits: 3 })} puntos al día.`;
+}
+
 function WellbeingReading({ reading, profile, outlook, hud }: { reading: Reading; profile: PersonalWellbeing;
   outlook: ReturnType<typeof wellbeingOutlook>; hud?: boolean }) {
   const { name, icon: Icon } = READINGS[reading];
@@ -27,18 +33,19 @@ function WellbeingReading({ reading, profile, outlook, hud }: { reading: Reading
     ['Recuperación natural', outlook.naturalRecovery], ['Envejecimiento', -outlook.ageing],
     ['Desgaste por estrés', -outlook.strain], ['Condiciones de vida', outlook.comfort],
   ] as const : [
-    ['Impopularidad', outlook.publicSupport], ['Situación económica', outlook.economy],
+    ['Caída del respaldo público', outlook.publicSupport], ['Situación económica', outlook.economy],
     ['Inestabilidad y movilizaciones', outlook.conflict], ['Procedimientos judiciales propios', outlook.proceedings],
     ['Condiciones de vida', outlook.housingPressure],
   ] as const;
   const help = reading === 'health' ? <>
-    <span className="tooltip-copy">Estado físico. La edad y el estrés prolongado pueden reducirlo. El tratamiento y el descanso pueden favorecer la recuperación. Al 0 % el personaje fallece.</span>
-    <span className="tooltip-copy">Con las condiciones actuales, el cambio diario estimado es de {daily.format(outlook.healthChange)} puntos.</span>
+    <span className="tooltip-copy">Tu estado físico. La edad y el estrés prolongado pueden deteriorarlo. El descanso y la atención médica pueden ayudar a recuperarte. Si la salud llega a cero, el personaje fallece.</span>
+    <span className="tooltip-copy">{dailyOutlook(outlook.healthChange)}</span>
   </> : <>
-    <span className="tooltip-copy">Desgaste acumulado. Las derrotas y crisis aumentan la presión. Los éxitos, el descanso y la atención médica pueden aliviarla. Al 100 % puede producirse una crisis fatal.</span>
-    <span className="tooltip-copy">La presión actual equivale a {personalPoints(outlook.stressTarget)} puntos de referencia, con base 25. Mueve el estrés en {daily.format(outlook.stressChange)} puntos al día en las condiciones actuales.</span>
+    <span className="tooltip-copy">La presión del cargo se acumula con el tiempo. Los contratiempos pueden agravarla, y el descanso y la atención médica pueden aliviarla. Al llegar al 100 % puede producirse una crisis grave.</span>
+    <span className="tooltip-copy">{dailyOutlook(outlook.stressChange)}</span>
   </>;
   return <Explain title={name} content={<>{help}{items.some(([, amount]) => amount !== 0) && <span className="modifier-rows">
+    <span className="tooltip-subtitle">{reading === 'health' ? 'Cambios estimados en puntos al día' : 'Factores que influyen en la presión, en puntos'}</span>
     {items.filter(([, amount]) => amount !== 0).map(([label, amount]) => <span className="modifier-row" key={label}>
       <span>{label}</span><b>{daily.format(amount)}</b>
     </span>)}
@@ -71,7 +78,7 @@ export function MedicalAppointments({ state, doctor, onSchedule }: { state: Game
     <h4><Stethoscope size={17} aria-hidden="true" /> Atención médica</h4>
     <div>{(Object.keys(MEDICAL_ACTIVITIES) as MedicalActivity[]).map(kind =>
       <button key={kind} type="button" className="civic-action" disabled={!canUsePersonalTime(state)}
-        title={emergency ? 'Puedes agendar atención urgente tras la crisis reciente.' : 'Reserva un turno de atención privada.'}
+        title={emergency && kind === 'tratamiento' ? 'La crisis reciente permite solicitar tratamiento urgente.' : 'Elige una hora para consultar al médico.'}
         onClick={() => onSchedule({ kind, doctorId: doctor.id })}>{MEDICAL_ACTIVITIES[kind].title}</button>)}</div>
   </section>;
 }

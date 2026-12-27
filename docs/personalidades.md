@@ -14,7 +14,7 @@ La cabecera reúne retrato, nombre, cargo, profesión, datos conocidos y afiliac
 | Compromisos | Registro de Presidencia. La ficha de un representante muestra los acuerdos de su entidad y el registro acompaña al relevo. |
 | Casos judiciales | Expedientes conocidos de la persona y memoria pública conservada por Justicia. |
 
-El personaje controlado añade Finanzas y Propiedades y consulta sus casos por la misma vía. La ficha identifica al personaje propio y las solicitudes de reunión usan la agenda, incluidas las visitas cuando procede.
+El personaje controlado añade **Mi dinero** y **Propiedades**. La ficha distingue saldo disponible, valor de los bienes y obligaciones. Al abrir la ley del sueldo, la agenda o el mapa desde una propiedad se puede regresar a la pestaña y al control de origen. Las solicitudes de reunión usan la misma agenda, incluidas las visitas cuando procede.
 
 ### Características y privacidad
 
@@ -24,7 +24,7 @@ La trayectoria consulta los mandatos y cargos que existen en la partida. Un carg
 
 ### Casos judiciales
 
-Justicia determina si un expediente es conocido. La ficha indica la custodia conocida, cuenta los casos sin resolución y las resoluciones conservadas, y distingue las tres fases del expediente. Las multas muestran su cuantía y el saldo registrado. Una absolución se presenta como resolución de libertad. Cada expediente detallado abre la misma ventana del Ministerio de Justicia. La memoria pública sin expediente se presenta como una fila histórica. Las cifras se actualizan desde el estado de Justicia al divulgar una causa, cambiar la custodia o liquidar una multa. [Modelo judicial](justicia.md#seccion-justicia-casos)
+Justicia determina si un expediente es conocido. La ficha muestra la custodia conocida y distingue la investigación, la acusación formal si se ha presentado y la resolución. Una absolución y un archivo por falta de pruebas tienen rótulos propios. Las multas muestran el importe impuesto y la cantidad pendiente. La ficha abre el mismo expediente que el Ministerio de Justicia, o la resolución pública conservada cuando solo queda ese registro. [Modelo judicial](justicia.md#seccion-justicia-casos)
 
 ## Reuniones y auditoría de actuaciones
 

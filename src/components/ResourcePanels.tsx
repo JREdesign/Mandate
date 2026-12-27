@@ -367,7 +367,8 @@ export function EnvironmentalIndicators({ territorial, navigation }: ResourceVie
         { label: 'CO₂ biogénico de la generación', value: co2(environment.biogenicCo2) },
         { label: 'CO₂ por habitante del periodo', value: physicalNumber(environment.co2 / Math.max(1, record.population)) + ' t' },
         { label: 'CO₂ nacional atribuido al consumo eléctrico', value: co2(record.power.served * electricityEmissionsPerMWh(record.power)) },
-        { label: 'Intensidad económica', value: record.realGdp ? physicalNumber(environment.co2 / (record.realGdp * 1000)) + ' g CO₂ / USD real' : 'Sin dato' },
+        { label: 'Emisiones por dólar de producción', value: record.realGdp ? physicalNumber(environment.co2 / (record.realGdp * 1000)) + ' g CO₂/USD' : 'Sin dato',
+          help: 'Emisiones directas del periodo por cada dólar de producción medido a precios del inicio de la campaña. Así, una subida de precios no cambia por sí sola la comparación.' },
         { label: 'Consumo de agua modelado', value: commodityAmount(environment.water, 'm³') },
         { label: 'Presión ambiental media simulada', value: physicalNumber(environment.pressure) + '/100' },
       ]} />

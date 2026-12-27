@@ -5,7 +5,7 @@ import { LAW_BY_ID } from '../game/civicData';
 import { getMinistryTitle, type MinistryId } from '../game/ministries';
 import { valueLabel } from '../game/policies';
 import { normalizeSearchText } from '../game/regions';
-import { NATION_DATA_GUIDE } from '../game/nationState';
+import { ECONOMY_CONCEPTS } from '../game/concepts';
 import { economyTimeline, latestEconomy, perCapita, unemploymentRate } from '../game/economy/accounts';
 import { SECTOR_LABELS } from '../game/economy/activities';
 import { count } from '../game/economy/labor';
@@ -36,12 +36,12 @@ export function MetricGrid({ values }: { values: Metric[] }) {
   </dl>;
 }
 
-export function productionMetrics(figures: EconomyFigures, growthLabel = 'Crecimiento real anualizado', growth = figures.growth): Metric[] {
+function productionMetrics(figures: EconomyFigures, hasClosing: boolean): Metric[] {
   return [
-    { label: 'PIB nominal', value: money(figures.nominalGdp) },
-    { label: 'PIB real a precios iniciales', value: money(figures.realGdp) },
-    { label: 'PIB por habitante', value: perPerson(figures) },
-    { label: growthLabel, value: percentage(growth) },
+    { label: 'PIB a ritmo anual', value: money(figures.nominalGdp), help: ECONOMY_CONCEPTS.gdp },
+    { label: 'PIB por habitante', value: perPerson(figures), help: ECONOMY_CONCEPTS.perCapita },
+    { label: 'Crecimiento económico a ritmo anual', value: hasClosing ? percentage(figures.growth) : '—',
+      help: hasClosing ? `${ECONOMY_CONCEPTS.growth} ${ECONOMY_CONCEPTS.growthBasis}` : 'El primer balance permitirá medir cómo ha cambiado la producción de esta región.' },
   ];
 }
 
@@ -52,11 +52,11 @@ function LaborTable({ figures, shortage = shortageByGrade(figures) }: { figures:
   return <div className="space-y-3">
     <MetricGrid values={[
       { label: 'Población de 16 años o más', value: persons(figures.workingAge), help: 'Incluye tanto a quienes están disponibles para trabajar como a quienes se encuentran fuera del mercado laboral.' },
-      { label: 'Población activa', value: persons(active), help: NATION_DATA_GUIDE.activePopulation },
+      { label: 'Población activa', value: persons(active), help: ECONOMY_CONCEPTS.activePopulation },
       { label: 'Población inactiva de 16 años o más', value: persons(figures.workingAge - active) },
       { label: 'Ocupados', value: persons(employed) },
       { label: 'Desempleados', value: persons(active - employed) },
-      { label: 'Tasa de desempleo', value: percentage(unemploymentRate(figures)), help: NATION_DATA_GUIDE.unemployment },
+      { label: 'Tasa de desempleo', value: percentage(unemploymentRate(figures)), help: ECONOMY_CONCEPTS.unemployment },
       { label: 'Tasa de actividad', value: percentage(figures.workingAge ? active / figures.workingAge * 100 : 0) },
       { label: 'Puestos de trabajo', value: persons(employed + open) },
       { label: 'Vacantes', value: persons(open) },
@@ -177,7 +177,7 @@ function historyFields(figures: EconomyFigures, view: HistoryView, sector: Econo
       { label: 'Peso en el VAB', value: percentage(total ? totals.realValueAdded / total * 100 : 0) }];
   }
   return [
-    { label: 'Población', value: persons(figures.population) }, ...productionMetrics(figures),
+    { label: 'Población', value: persons(figures.population) }, ...productionMetrics(figures, hasRecordedFlows),
     { label: 'Paro', value: percentage(unemploymentRate(figures)) },
     { label: 'Desarrollo', value: numeric(figures.development) + '/100' },
   ];
@@ -229,7 +229,7 @@ function RegionalRanking({ economy, title, metric, select }: {
   return <section className="civic-panel overflow-x-auto">
     <h3>{title}</h3>
     <table className="civic-table">
-      <thead><tr><th scope="col">Región</th><th scope="col">PIB nominal</th><th scope="col">Peso nacional</th>
+      <thead><tr><th scope="col">Región</th><th scope="col">PIB a ritmo anual</th><th scope="col">Peso nacional</th>
         <th scope="col">Desarrollo</th><th scope="col">Vacantes</th><th scope="col">Escasez laboral</th></tr></thead>
       <tbody>{items.map(({ id, figures }) => <tr key={id}>
         <th scope="row">{select ? <button className="civic-link" type="button" onClick={() => select(id)}>{economy.regions[id].name}</button> : economy.regions[id].name}</th>
@@ -269,7 +269,7 @@ export function RegionEconomyPanel({ economy, regionId, geography, physical, inf
     {tab === 'general' && <MetricGrid values={[
       ...geography, { label: 'Población', value: persons(figures.population) },
       { label: 'Variación de población desde el inicio', value: percentage(populationChange) },
-      ...productionMetrics(figures),
+      ...productionMetrics(figures, economy.history.monthly.length > 0),
       { label: 'Desarrollo territorial', value: numeric(figures.development) + '/100' },
     ]} />}
     {tab === 'general' && market}

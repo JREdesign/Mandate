@@ -161,6 +161,7 @@ type ConsultationSource = {
   construction?: ConstructionFocus & { sequence: number };
   physical?: PhysicalTarget;
   transport?: string;
+  personalityId?: string;
   control?: HTMLElement;
 };
 
@@ -212,6 +213,9 @@ export default function App() {
   const mapRouteOptions = useMemo(() => routeMode && transportGeography ? routeOptions(gameState, transportGeography, routeMode) : undefined,
     [transportGeography, routeMode, gameState.playerNationId, gameState.regionControllers, gameState.construction?.transport, resourceState]);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [agendaFromProfile, setAgendaFromProfile] = useState(false);
+  const [agendaProfileReview, setAgendaProfileReview] = useState(false);
+  const profileAgendaControl = useRef<HTMLElement>(undefined);
   const [agendaFocusDate, setAgendaFocusDate] = useState<string>();
   const [agendaFocusEvent, setAgendaFocusEvent] = useState<string>();
   const [agendaDraft, setAgendaDraft] = useState<AgendaDraft>();
@@ -252,6 +256,8 @@ export default function App() {
   const [openWindow, setOpenWindow] = useState<GameWindowTarget | null>(null);
   const [windowFocusId, setWindowFocusId] = useState<string>();
   const [consultationSources, setConsultationSources] = useState<ConsultationSource[]>([]);
+  const profileSuspended = !!profileId && (calendarOpen && agendaFromProfile && !agendaProfileReview
+    || consultationSources.some(source => source.personalityId === profileId));
   const consultationControl = useRef<HTMLElement>(undefined);
   const [ministryFocus, setMinistryFocus] = useState<MinistryNavigationFocus & { sequence: number }>();
   const [commitmentTarget, setCommitmentTarget] = useState<CommitmentDestination>();
@@ -279,7 +285,7 @@ export default function App() {
     const control = consultationControl.current;
     consultationControl.current = undefined;
     if (control?.isConnected) control.focus({ preventScroll: true });
-  }, [openWindow, consultationSources.length]);
+  }, [openWindow, consultationSources.length, calendarOpen]);
   const newsReturn = useRef<{
     window: GameWindowTarget | null;
     focus: typeof windowFocusId;
@@ -298,6 +304,10 @@ export default function App() {
   };
   const portfolioSequence = useRef(0);
   const closeCalendar = useCallback(() => {
+    if (profileAgendaControl.current) consultationControl.current = profileAgendaControl.current;
+    profileAgendaControl.current = undefined;
+    setAgendaFromProfile(false);
+    setAgendaProfileReview(false);
     setCalendarOpen(false);
     setAgendaFocusDate(undefined);
     setAgendaFocusEvent(undefined);
@@ -306,6 +316,10 @@ export default function App() {
   }, []);
 
   const toggleCalendar = useCallback(() => {
+    if (calendarOpen) {
+      closeCalendar();
+      return;
+    }
     setActiveMenu(null);
     setOpenWindow(null);
     setNewsOpen(false);
@@ -314,8 +328,8 @@ export default function App() {
     setAgendaFocusEvent(undefined);
     setAgendaDraft(undefined);
     setPersonalDraft(undefined);
-    setCalendarOpen(open => !open);
-  }, []);
+    setCalendarOpen(true);
+  }, [calendarOpen, closeCalendar]);
 
   useEffect(() => {
     let cancelled = false;
@@ -373,7 +387,7 @@ export default function App() {
   const inPlenary = plenaryOpen(gameState);
   const criticalNotice = pendingCriticalNotice(gameState);
   const simPausedByModal =
-    gameState.phase !== 'playing' || !!profile || !!meetingAppointment || !!personSelection || (calendarOpen && !!(agendaDraft || personalDraft)) || !!breakParty || !!territorialFocus
+    gameState.phase !== 'playing' || !!profile && !profileSuspended || !!meetingAppointment || !!personSelection || (calendarOpen && !!(agendaDraft || personalDraft)) || !!breakParty || !!territorialFocus
     || inPlenary || !!gameState.campaignEnd || !!criticalNotice || !!judicialFocus;
 
   useEffect(() => {
@@ -615,14 +629,15 @@ export default function App() {
     }
   }, []);
 
-  function rememberConsultation(toKnowledgeWindow = false) {
+  function rememberConsultation(toKnowledgeWindow = false, personalityId?: string) {
     const fromMinistry = toKnowledgeWindow && openWindow?.menu === 'ministerios';
     const fromMap = !openWindow && (consultationSources.length > 0 || !!selectedPhysical || !!selectedTransportId);
-    if (!isKnowledgeWindow(openWindow) && !fromMinistry && !fromMap) return;
+    if (!isKnowledgeWindow(openWindow) && !fromMinistry && !fromMap && !personalityId) return;
     const control = document.activeElement;
     setConsultationSources(sources => [...sources, {
       target: openWindow, focus: windowFocusId, region: initialRegionSection,
       ministry: ministryFocus, construction: constructionFocus, physical: selectedPhysical, transport: selectedTransportId,
+      personalityId,
       control: control instanceof HTMLElement && control !== document.body ? control : undefined,
     }]);
   }
@@ -657,9 +672,23 @@ export default function App() {
 
   const handleMeet = (id: string) => {
     soundEngine.playSelect();
+    if (calendarOpen && agendaFromProfile && id === profileId) {
+      setAgendaProfileReview(true);
+      return;
+    }
+    setAgendaFromProfile(false);
+    setAgendaProfileReview(false);
     setProfileId(id);
   };
   const handlePickCandidate = (target: AppointmentTarget) => setPersonSelection({ target });
+
+  function preserveProfileForAgenda() {
+    const control = document.activeElement;
+    setAgendaFromProfile(!!profileId);
+    if (!agendaProfileReview) profileAgendaControl.current = profileId && control instanceof HTMLElement ? control : undefined;
+    setAgendaProfileReview(false);
+    if (!profileId) setMeetingPersonId(undefined);
+  }
 
   const openAppointmentAgenda = (
     personId: string,
@@ -686,8 +715,7 @@ export default function App() {
       preferredSlot: (preferred?.date ?? gameState.currentDate) < availableOn ? firstMeetingSlot(gameState, availableOn, existing?.id, person) : preferred,
     });
     setPersonSelection(undefined);
-    setProfileId(undefined);
-    setMeetingPersonId(undefined);
+    preserveProfileForAgenda();
     setNewsOpen(false);
     setNewsPausedForContext(false);
     setInboxOpen(preserveInbox);
@@ -699,9 +727,8 @@ export default function App() {
   const openPersonalAgenda = (subject: PersonalActivitySubject) => {
     setAgendaDraft(undefined);
     setPersonalDraft(subject);
-    setProfileId(undefined);
-    setMeetingPersonId(undefined);
-    setPropertyId(undefined);
+    preserveProfileForAgenda();
+    if (!profileId) setPropertyId(undefined);
     setPersonSelection(undefined);
     setNewsOpen(false);
     setNewsPausedForContext(false);
@@ -1034,7 +1061,7 @@ export default function App() {
             setPersonSelection(undefined);
           } else if (commitmentTarget) {
             setCommitmentTarget(undefined);
-          } else if (profileId) {
+          } else if (profileId && !profileSuspended) {
             setProfileId(undefined);
           } else if (inboxOpen && !inboxPausedForContext) {
             setInboxOpen(false);
@@ -1115,6 +1142,7 @@ export default function App() {
     newsOpen,
     newsPausedForContext,
     profileId,
+    profileSuspended,
     judicialFocus,
     territorialFocus,
     inboxOpen,
@@ -1222,9 +1250,9 @@ export default function App() {
     setPropertyId(id);
   }, []);
   const handleLocateProperty = (property: PersonalProperty) => {
+    if (profileId) rememberConsultation(false, profileId);
+    else setPropertyId(undefined);
     setMapLayers(previous => previous.properties ? previous : { ...previous, properties: true });
-    setPropertyId(undefined);
-    setProfileId(undefined);
     setOpenWindow(null);
     setActiveMenu(null);
     setSelectedCityId(null);
@@ -1354,7 +1382,7 @@ export default function App() {
     if (!target || target.menu === 'estado' || target.menu === 'ministerios') return [];
     return [[[target.menu, target.id, source.focus, source.region].join('/'), { ...source, target }]] as const;
   }));
-  const showMapReturn = consultationSources.length > 0 && !openWindow && !profileId && !calendarOpen
+  const showMapReturn = consultationSources.length > 0 && !openWindow && (!profileId || profileSuspended) && !calendarOpen
     && !selectedPhysical && !selectedTransport && !territorialFocus && !constructionOnMap && (!newsOpen || newsPausedForContext);
 
   return (
@@ -1439,6 +1467,7 @@ export default function App() {
             extraControl={DebugControl && <Suspense fallback={null}><DebugControl stateRef={latestGameStateRef}
               update={setGameState} stopClock={handleCancelFastForward} openCase={openJudicialCase} geography={transportGeography} /></Suspense>}
             finance={gameState.finance}
+            economyBalanceDate={gameState.territorialEconomy?.history.monthly.at(-1)?.date}
             onFinance={() => handleSelectWindow({ menu: 'ministerios', id: 'hacienda' })}
             onOpenCountry={() => handleOpenCountry(player.id)}
             player={player}
@@ -1641,7 +1670,7 @@ export default function App() {
                 setNewsOpen(false);
                 setCalendarOpen(true);
               }}
-              onClose={() => setOpenWindow(null)}
+              onClose={closeConsultation}
             />
           )}
           </div>
@@ -1736,7 +1765,7 @@ export default function App() {
 
         {gameState.phase === 'playing' && meetingPerson && meetingAppointment && <Suspense fallback={null}>
           <PoliticalAudience key={meetingAppointment.id} state={gameState} contact={meetingPerson} appointment={meetingAppointment}
-          update={setGameState} onProfile={handleMeet} profileOpen={!!profileId}
+          update={setGameState} onProfile={handleMeet} profileOpen={!!profileId} suspended={profileSuspended}
           onPersonalActivity={openPersonalAgenda}
           onAction={(action, subject) => { soundEngine.playSelect(); setGameState(prev => holdMeeting(prev, meetingPerson.id, action, subject)); }}
           onFinanceConfirm={confirmation => {
@@ -1752,10 +1781,14 @@ export default function App() {
             setMeetingPersonId(undefined);
           }} /></Suspense>}
         {gameState.phase === 'playing' && profile && <Suspense fallback={null}><PersonalityProfile key={profile.id}
-          state={gameState} person={profile} meetingVisible={meetingPersonId === profile.id}
-          onClose={() => setProfileId(undefined)}
+          state={gameState} person={profile} meetingVisible={meetingPersonId === profile.id} suspended={profileSuspended}
+          onClose={() => {
+            if (agendaProfileReview) setAgendaProfileReview(false);
+            else setProfileId(undefined);
+          }}
           onReference={reference => {
-            if (reference.kind !== 'judicial-case' && reference.kind !== 'person') setProfileId(undefined);
+            const destination = newsReferenceDestination(gameState, reference);
+            if (destination && 'window' in destination) rememberConsultation(false, profile.id);
             handleNewsReference(reference);
           }}
           onProperty={handleOpenProperty} onPersonalActivity={openPersonalAgenda}
@@ -1776,7 +1809,7 @@ export default function App() {
             : <LawDossier {...legislativeActions} lawId={exactBill.lawId} onClose={closeCommitmentTarget} />)}
         </Suspense>}
         {gameState.phase === 'playing' && propertyId && <Suspense fallback={null}>
-          <PropertyDetail key={propertyId} id={propertyId} state={gameState} onClose={() => setPropertyId(undefined)}
+          <PropertyDetail key={propertyId} id={propertyId} state={gameState} suspended={profileSuspended} onClose={() => setPropertyId(undefined)}
             onLocate={handleLocateProperty} onSchedule={openPersonalAgenda} transact={transactProperty} />
         </Suspense>}
 

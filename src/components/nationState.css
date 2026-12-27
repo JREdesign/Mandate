@@ -166,6 +166,43 @@
   margin-bottom: 15px;
 }
 
+.ns-economy-panorama {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .92fr);
+  gap: 18px;
+}
+
+.ns-economy-output,
+.ns-economy-accounts {
+  padding: 14px 18px;
+  border: 1px solid var(--ns-border);
+  border-radius: 3px;
+}
+
+.ns-economy-output {
+  background: linear-gradient(115deg, #21343f, #19252f 76%);
+  border-top: 2px solid #799aaf;
+}
+
+.ns-economy-output > .ns-hero { margin-top: 10px; }
+.ns-economy-output > .ns-note { margin-top: 3px; }
+.ns-economy-accounts { border-top: 2px solid #ab9773; }
+.ns-economy-accounts .ns-section-heading { margin-bottom: 9px; }
+.ns-economy-accounts .ns-note { margin: 8px 0 3px; }
+.ns-economy-accounts .ns-bar { margin-bottom: 6px; }
+
+.ns-economy-indicators {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 20px;
+  margin: 11px 0 0;
+}
+.ns-economy-indicators > div { min-width: 0; }
+.ns-economy-indicators dt, .ns-economy-indicators small { color: var(--ns-muted); font-size: 12px; }
+.ns-economy-indicators dd { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ns-economy-stocks { margin-top: 0; padding-bottom: 6px; border-bottom: 1px solid var(--ns-border); }
+.ns-economy-balance { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; }
+
 .ns-finance-calendar {
   margin-top: 12px;
 }

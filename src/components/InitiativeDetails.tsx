@@ -37,7 +37,7 @@ import {
 } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { canRequestAppointmentWith } from '../game/appointments';
-import { INTERIOR_FACTOR_BREAKDOWNS, type FactorBreakdown } from '../game/concepts';
+import { INTERIOR_FACTOR_BREAKDOWNS, presentEconomicText, type FactorBreakdown } from '../game/concepts';
 import {
   buildInitiativeTimeline,
   classifyInitiativeFacts,
@@ -623,7 +623,7 @@ export function InitiativeDetails({
           <p>
             <EntityLinkedText
               state={state}
-              value={latest.summary}
+              value={presentEconomicText(latest.summary)}
               references={latest.references}
               onReference={onReference}
             />
@@ -758,7 +758,7 @@ export function InitiativeDetails({
             <p className="disclosure-original-summary">
               <EntityLinkedText
                 state={state}
-                value={entry.summary}
+                value={presentEconomicText(entry.summary)}
                 references={entry.references}
                 onReference={onReference}
               />

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { ECONOMY_CONCEPTS } from '../game/concepts';
 import {
   formatInteger,
   formatPct,
@@ -58,10 +59,12 @@ export function CompositionBar({
 export function BudgetBalanceBars({
   income,
   expense,
+  period,
   large = false,
 }: {
   income: number;
   expense: number;
+  period?: string;
   large?: boolean;
 }) {
   const max = Math.max(income, expense, 0.001);
@@ -74,8 +77,8 @@ export function BudgetBalanceBars({
     <div>
       <div className="ns-bar-label">
         <span>Ingresos públicos</span>
-        <Explain title="Ingresos públicos" content={formatUsdExact(income)}>
-          <strong>{formatUsdAbbrev(income)}</strong>
+        <Explain title="Ingresos públicos" content={`${ECONOMY_CONCEPTS.revenue} ${period ? period + '. ' : ''}Total de ${formatUsdExact(income)} según el libro de Hacienda.`}>
+          <strong>{formatUsdAbbrev(income)} USD</strong>
         </Explain>
       </div>
       <div className={`ns-bar${large ? ' large' : ''}`}>
@@ -88,9 +91,9 @@ export function BudgetBalanceBars({
       </div>
 
       <div className="ns-bar-label">
-        <span>Gastos totales</span>
-        <Explain title="Gastos públicos totales" content={formatUsdExact(expense)}>
-          <strong>{formatUsdAbbrev(expense)}</strong>
+        <span>Gastos públicos</span>
+        <Explain title="Gastos públicos" content={`${ECONOMY_CONCEPTS.expense} ${period ? period + '. ' : ''}Total de ${formatUsdExact(expense)} contabilizado por Hacienda.`}>
+          <strong>{formatUsdAbbrev(expense)} USD</strong>
         </Explain>
       </div>
       <div className={`ns-bar${large ? ' large' : ''}`}>

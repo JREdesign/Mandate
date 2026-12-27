@@ -10,7 +10,7 @@ import { Explain } from './Explain';
 
 const importanceLabels = { menor: 'Menor', importante: 'Importante', estrategico: 'Estratégico' } as const;
 const statusLabels: Record<CommitmentStatus, string> = {
-  aceptado: 'Pendiente', ofrecido: 'Propuesta', cumplido: 'Cumplido', incumplido: 'Incumplido', rechazado: 'Rechazado', 'sin efecto': 'Sin efecto',
+  aceptado: 'Aceptado, pendiente de cumplir', ofrecido: 'Propuesta por aceptar', cumplido: 'Cumplido', incumplido: 'Incumplido', rechazado: 'Rechazado', 'sin efecto': 'Sin efecto',
 };
 const filters = [
   ['aceptado', 'Pendientes'], ['cumplido', 'Cumplidos'], ['incumplido', 'Incumplidos'], ['ofrecido', 'Propuestas'], ['todos', 'Todos'],
@@ -29,10 +29,15 @@ const commitmentIcons = { aceptado: CalendarClock, ofrecido: FileText, cumplido:
 
 function counterpart(state: GameState, row: Commitment) {
   const owner = commitmentOwner(row);
-  const target: NewsReference = owner.kind === 'creditor' ? { kind: 'person', id: row.actorId } : { kind: owner.kind, id: owner.id };
+  const target: NewsReference = owner.kind === 'creditor' ? { kind: 'treasury-creditor', id: owner.id } : { kind: owner.kind, id: owner.id };
   const referenceLabel = newsReferenceLabel(state, target);
   const label = referenceLabel ?? state.civic.contacts.find(person => person.id === row.actorId)?.name ?? 'Contraparte del acuerdo';
   return { target, label, referenceLabel };
+}
+
+function deadlineText(row: Commitment) {
+  const deadline = formatCalendarDateShort(row.deadline);
+  return row.status === 'ofrecido' ? `Plazo propuesto hasta el ${deadline}` : `Fecha límite ${deadline}`;
 }
 
 function Terms({ state, row }: { state: GameState; row: Commitment }) {
@@ -44,7 +49,7 @@ export function AgreementCommitment({ state, row, onContinue }: { state: GameSta
     <span className="commitment-note">{counterpart(state, row).label}</span>
     <CommitmentHeading state={state} condition={row.condition} fallback={row.topic.title} />
     <Terms state={state} row={row} />
-    <small className="commitment-note">Fecha límite {formatCalendarDateShort(row.deadline)}</small>
+    <small className="commitment-note">{deadlineText(row)}</small>
     <div className="proposal-agreement-actions">
       <button type="button" className="civic-action" onClick={onContinue}>Ver compromiso</button>
       <CommitmentLink state={state} condition={row.condition} confirmation />
@@ -58,21 +63,24 @@ export function CompactCommitments({ state, rows, actions }: {
   if (!rows.length) return <div className="personality-empty"><Handshake size={24} aria-hidden="true" />Sin compromisos registrados</div>;
   return <ul className="personality-records" aria-label="Compromisos con la Presidencia">{[...rows].sort(sortAgreements).map(row => {
     const Icon = commitmentIcons[row.status];
-    const date = row.resolvedOn ?? row.deadline;
     const impact = COMMITMENT_IMPACTS[commitmentImportance(state, row)];
     const tone = row.status === 'cumplido' ? 'opinion-good' : row.status === 'incumplido' ? 'opinion-bad' : '';
     return <li key={row.id} className={`personality-agreement ${tone}`}>
       <Icon aria-hidden="true" size={19} />
       <div className="space-y-1">
         <div className="flex items-start justify-between gap-2">
-          <div><CommitmentHeading state={state} condition={row.condition} fallback={row.topic.title} /></div>
+          <div><CommitmentHeading state={state} condition={row.condition} fallback={row.topic.title} />
+            <small>{counterpart(state, row).label}</small>
+          </div>
           <Explain title={statusLabels[row.status]} content={<>
             {row.result && <span className="tooltip-copy">{row.result}</span>}
-            <span className="tooltip-copy">Cumplir aporta +{impact.fulfilled} pp a la relación. Incumplir resta {Math.abs(impact.missed)} pp.</span>
+            <span className="tooltip-copy">{row.status === 'ofrecido' && 'El compromiso empieza al aceptar la propuesta. '}
+              Cumplirlo mejora la relación en {impact.fulfilled} puntos sobre 100. Incumplirlo la reduce en {Math.abs(impact.missed)} puntos.
+            </span>
           </>}><span className="personality-agreement-status">{statusLabels[row.status]}</span></Explain>
         </div>
         <Terms state={state} row={row} />
-        <small>{row.resolvedOn ? 'Resuelto ' : 'Vence '}{formatCalendarDateShort(date)}</small>
+        <small>{row.resolvedOn ? `Resuelto el ${formatCalendarDateShort(row.resolvedOn)}` : deadlineText(row)}</small>
         <div className="personality-agreement-actions">
           {actions?.(row)}
           <CommitmentLink state={state} condition={row.condition} />
@@ -104,13 +112,13 @@ export function CommitmentDetails({ state, row, onReference }: {
       <span>· {row.visibility === 'publica' ? 'Público' : 'Reservado'}</span>
       <span>· <Explain title={`Compromiso ${importanceLabels[importance].toLowerCase()}`} content={<span className="tooltip-copy">
         {levels === undefined ? 'La importancia se determina al acordar la actuación.' : `El aumento acordado es de ${levels} niveles.`}
-        {' '}Cumplir aporta +{effect.fulfilled} pp e incumplir resta {Math.abs(effect.missed)} pp a la relación. El efecto se atenúa a lo largo de {effect.days} días.
+        {' '}El cumplimiento mejora la relación en {effect.fulfilled} puntos y el incumplimiento la reduce en {Math.abs(effect.missed)}. El efecto se atenúa a lo largo de {effect.days} días.
       </span>}>{importanceLabels[importance]}</Explain></span>
     </div>
     <div className="mt-2"><Terms state={state} row={row} /></div>
     <p className="mt-1 text-xs text-mandate-muted">
-      {row.acceptedOn ? `Adquirido el ${formatCalendarDateShort(row.acceptedOn)}` : `Registrado el ${formatCalendarDateShort(row.date)}`}
-      {' · '}Fecha límite {formatCalendarDateShort(row.deadline)}
+      {row.acceptedOn ? `Aceptado el ${formatCalendarDateShort(row.acceptedOn)}` : `Propuesto el ${formatCalendarDateShort(row.date)}`}
+      {' · '}{deadlineText(row)}
       {row.resolvedOn && ` · Resuelto el ${formatCalendarDateShort(row.resolvedOn)}`}
     </p>
     {row.result && <p className="mt-1 text-xs text-mandate-light">{row.result}</p>}

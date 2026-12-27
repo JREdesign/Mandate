@@ -322,13 +322,21 @@ Sobre la Fase 4 publicada en `8c44297ef75476964c40967b041fdb2309ae91b6`, se revi
 
 Validación final sobre la corrección: TypeScript estricto y ambas compilaciones superados (Debug: 0 archivos en la pública y 3 en la interna); 440/440 pruebas en 52 archivos, 0 fallos ni omisiones (220,932 s). Tras el último cambio de redacción próximo al motor, 439 comparaciones exactas del estado completo y 25 controles estructurados no mostraron diferencias mecánicas. En navegador, 170 comprobaciones (85 en cada resolución de escritorio, 1920 × 1080 y 1366 × 768), incluidas 80 comprobaciones geométricas y 24 tooltips, sin errores de consola. Siete de ocho recorridos de regresión funcional previos pasaron literalmente; el octavo, en oposición a 1366 × 768, pasa si se esperan dos fotogramas o se usa la X. La carrera al pulsar Escape inmediatamente después de cerrar la cartera se reproduce también en la Fase 4 publicada sin modificaciones: queda [registrada por separado](revisiones/README.md#rev-ui-002-fase-4-retorno-contextual) y no se modifica en este encargo. Partidas desechables, sin tocar las reales. Corrección editorial validada y a revisión de Jorge, que ha autorizado su publicación.
 
-## Entrega local — REV-UI-002 · Fase 5
+## Entrega publicada — REV-UI-002 · Fase 5
 
 Sobre `831096d`, Estado de la nación incorpora el panorama de apertura y la comparación entre meses consecutivos, con consulta directa de las cuentas y previsiones de Hacienda. Opinión pública explica los valores vigentes y enlaza las fichas de colectivos y representantes. Las fichas regionales reúnen servicios y cuentas, comparan empleo y enlazan con las capas temáticas y la actuación territorial existente. El retorno contextual conserva la selección y la lectura de la consulta de origen. [Interfaz](interfaz.md#seccion-indicadores-y-graficos)
 
 Validación con 441 pruebas automatizadas, TypeScript estricto y compilaciones pública e interna. La pública contiene 0 archivos de Debug frente a 3 en la interna. Coincidieron 439 comparaciones deterministas de estados y eventos con las semillas 42, 731 y 193. Chrome a 1920 × 1080 y 1366 × 768 verificó el arranque, las campañas con crecimiento y contracción, los enlaces a Hacienda e Interior, el recorrido de Vivienda a colectivo y representante, las capas, ciudades, recursos y obras, y los permisos de actuación de Gobierno y oposición. Se utilizaron copias desechables y un escenario controlado de opinión pública.
 
-La entrega queda en local para la revisión de Jorge. La incidencia preexistente de Escape al volver a Crónica desde una cartera sigue en su revisión propia. [Retorno contextual de Fase 4](revisiones/README.md#rev-ui-002-fase-4-retorno-contextual) · [Hoja de ruta](roadmap.md#revisión-integral-de-comunicación-y-experiencia-jugable-rev-ui-002--d-216)
+Jorge aprobó la Fase 5 y se publicó en `93c638b`. La incidencia preexistente de Escape al volver a Crónica desde una cartera sigue en su revisión propia. [Retorno contextual de Fase 4](revisiones/README.md#rev-ui-002-fase-4-retorno-contextual) · [Hoja de ruta](roadmap.md#revisión-integral-de-comunicación-y-experiencia-jugable-rev-ui-002--d-216)
+
+## Entrega local — REV-UI-002 · Fase 6
+
+Sobre `93c638b`, la Fase 6 incorpora un único PIB monetario, crecimiento económico en porcentaje y un panorama de producción, empleo y cuentas en **Estado de la nación → Economía**. Las fichas destacan la identidad de la persona y la procedencia de su relación. **Mi dinero** distingue el saldo disponible, el valor de los bienes y las obligaciones. Se revisan las explicaciones de bienestar, las actuaciones institucionales y los expedientes, con retorno desde consultas relacionadas. [D-218](decisiones.md#d-218) · [Ficha universal](personalidades.md#ficha-universal)
+
+Pasaron 442 pruebas automatizadas, TypeScript estricto y las compilaciones pública e interna. La versión pública contiene 0 archivos de Debug y la interna, 3. Coincidieron 635 comparaciones deterministas con la Fase 5. En Chrome a 1920 × 1080 y 1366 × 768 se verificaron los estados económicos de apertura, crecimiento y contracción, la Crónica y los informes guardados, el retorno a la ficha desde la ley del sueldo, la agenda y el mapa, una reunión con propuesta y compromiso, los permisos institucionales y judiciales de Gobierno y oposición y la carga de una partida de la Fase 3. Se usaron partidas aisladas y escenarios de prueba.
+
+La entrega queda lista para revisión local. Continúan pendientes la validación integral de Fase 7 y los encargos de D-217 y D-185 en el orden acordado.
 
 ## Diseño aprobado pendiente — D-217 (26/12/2026)
 

@@ -30,7 +30,7 @@ export function CommitmentTerms({ state, condition, agreed = false, topic, expan
 }) {
   const quote = useMemo(() => condition.kind === 'allocation' ? quoteCommitmentBudget(state, condition) : undefined, [state, condition]);
   if (condition.kind === 'bill') return <div className="commitment-term">
-    <span>Aprobar el expediente</span>
+    <span>{agreed ? 'Se acordó aprobar este expediente' : 'Se propone aprobar este expediente'}</span>
     <Explain title="Cómo cumplir este compromiso" content={<span className="tooltip-copy">
       Debe aprobarse el expediente concreto que figura en el acuerdo dentro del plazo. Si se rechaza o se retira, el compromiso se considera incumplido.
     </span>}><CircleHelp size={15} aria-hidden="true" /></Explain>
@@ -52,18 +52,18 @@ export function CommitmentTerms({ state, condition, agreed = false, topic, expan
       <ArrowRight size={15} aria-hidden="true" />
       <dl><dt>{agreed ? 'Mínimo acordado' : 'Propuesta'}</dt>
         <dd>Nivel {threshold}/{MAX_LEVEL}</dd>
-        {quote && <dd className="commitment-money">{money(quote.after.planned * 12)} al año est.</dd>}
+        {quote && <dd className="commitment-money">{money(quote.after.planned * 12)} al año, estimados</dd>}
       </dl>
     </div>
     <div className="commitment-term">
-      <span>{steps === undefined ? 'Nivel inicial sin registrar' : baseline !== current
+      <span>{steps === undefined ? 'El registro solo conserva el nivel solicitado' : baseline !== current
         ? `Nivel ${baseline} → ${threshold} (${number(steps)})` : `${number(steps)} niveles`}
-      {change !== undefined && ` · ${change > 0 ? '+' : ''}${money(change)} al año est.`}</span>
+      {change !== undefined && ` · ${change > 0 ? '+' : ''}${money(change)} al año, estimados`}</span>
       <Explain title="Cómo cumplir este compromiso" content={<>
         {topic && <span className="tooltip-copy">{topic}</span>}
         <span className="tooltip-copy">En {getMinistryTitle(ministryId)}, abre Presupuestos y fija al menos el nivel {threshold}.
-          Entre la aceptación y el vencimiento debe haber un cierre mensual con ese nivel o uno superior y un pago de al menos el {minimum} % de la dotación ordinaria.
-          Si Hacienda no alcanza ese pago, el compromiso sigue pendiente hasta otro cierre o hasta que venza el plazo.</span>
+          Para cumplir el acuerdo, Hacienda debe registrar antes del vencimiento un balance mensual con ese nivel o uno superior y pagar al menos el {minimum} % de la dotación ordinaria.
+          Si todavía falta parte del pago, el compromiso queda pendiente hasta el siguiente balance o hasta que venza el plazo.</span>
         {quote && <span className="tooltip-copy">La dotación ordinaria de nivel {OPENING_LEVEL} equivale a {money(quote.before.base * 12)} al año a los precios y necesidades actuales.
           El presupuesto vigente es el {referenceShare(quote.before.level)} % de esa asignación y el nivel acordado representa el {referenceShare(threshold)} %.
           La diferencia compara ambas asignaciones anuales. El importe futuro es estimado y el pago efectivo depende del cierre de Hacienda.</span>}

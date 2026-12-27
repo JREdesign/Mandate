@@ -149,8 +149,8 @@ export function AutomaticCreditWindow({ state, update, onClose }: { state: GameS
       <p>Al final de cada mes, el Tesoro puede pedir préstamos automáticamente para afrontar pagos y mantener una reserva de dinero. El importe dependerá de cuánto crédito puedan ofrecer al país.</p>
       <label className="debt-switch"><input type="checkbox" checked={automatic} onChange={event => setAutomatic(event.target.checked)} disabled={!allowed} />Permitir emisiones automáticas</label>
       <label className="debt-amount">Límite mensual <input type="number" min={0} max={5} step="any" value={limit}
-        disabled={!allowed || !automatic} onChange={event => setLimit(event.target.value)} /> % del PIB</label>
-      <p className="treasury-quiet" role="status">Vigente · {finance.automatic ? `${quantity(finance.limit, 2)} % del PIB al mes` : 'Desactivada'}.{!allowed && ' La Constitución reserva este ajuste a las autoridades que pueden tomar decisiones ejecutivas.'}</p>
+        disabled={!allowed || !automatic} onChange={event => setLimit(event.target.value)} /> % del PIB anual de referencia</label>
+      <p className="treasury-quiet" role="status">{finance.automatic ? `El límite vigente es del ${quantity(finance.limit, 2)} % del PIB anual de referencia cada mes.` : 'La financiación automática está desactivada.'}{!allowed && ' La Constitución reserva este ajuste a la autoridad ejecutiva competente.'}</p>
       <p className="treasury-quiet">Las cuotas y los intereses se seguirán pagando al final de mes siempre que haya fondos.</p>
     </div>
   </TreasuryDialog>;

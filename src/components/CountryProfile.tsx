@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CalendarDays } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
+import { ECONOMY_CONCEPTS, economyBalancePeriod } from '../game/concepts';
 import { executiveOfficeId, governmentFormLabel } from '../game/constitution/rules';
 import { institutionalOfficeTitle } from '../game/constitution/transitions';
 import { latestEconomy, unemploymentRate } from '../game/economy/accounts';
@@ -15,6 +16,7 @@ import { CountryMarket } from './ExchangePanels';
 import { Bars, Cards, quantity } from './IndicatorCharts';
 import { NationFlag, RegionFlag } from './NationFlag';
 import { TransportInventory } from './TransportInventory';
+import { Explain } from './Explain';
 
 const PREVIEW_REGIONS = 9;
 const people = (value: number | undefined, millions = false) => Number.isFinite(value)
@@ -75,6 +77,8 @@ export function CountryProfile({ state, nation, atlas, onRegion, onMeet, onSched
   }
   const employment = national?.national.employed.reduce((total, count) => total + count, 0);
   const unemployment = national ? unemploymentRate(national.national) : aggregate?.unemployment;
+  const economicPeriod = domestic ? economyBalancePeriod(economy?.history.monthly.at(-1)?.date)
+    : `Estimación del escenario a ${formatCalendarDateShort(state.currentDate)}`;
   return <div className="space-y-3" data-testid="country-profile">
     <section className="civic-panel flex flex-wrap items-center gap-x-5 gap-y-3">
       <NationFlag nation={nation} size="xl" showInfo={false} />
@@ -105,19 +109,22 @@ export function CountryProfile({ state, nation, atlas, onRegion, onMeet, onSched
     </section>
     <section className="civic-panel">
       <h3>Situación nacional</h3>
-      <p className="civic-muted mb-2">{national
-        ? `Economía territorial · ${formatCalendarDateShort(national.date)}` : 'Magnitudes agregadas de la campaña'}</p>
+      <p className="civic-muted mb-2">{economicPeriod}</p>
       <Cards items={[
         ['Población', people(nation.population, true)],
-        ['PIB nominal anualizado', measure(nation.gdp, ' mil M USD')],
-        ['PIB real anualizado', measure(national?.national.realGdp, ' mil M USD constantes')],
-        ['Crecimiento', measure(nation.gdpGrowth, ' % anualizado')],
+        ['PIB', <Explain title="PIB" content={`${ECONOMY_CONCEPTS.gdp} ${economicPeriod}. El importe se expresa a ritmo anual.`}>{measure(nation.gdp, ' mil M USD')}</Explain>, 'A ritmo anual'],
+        ['Crecimiento económico', <Explain title="Crecimiento económico" content={`${ECONOMY_CONCEPTS.growth} ${economicPeriod}. ${domestic
+          ? economy?.history.monthly.length ? ECONOMY_CONCEPTS.growthBasis : 'Tasa de partida.' : 'La cifra es una estimación a ritmo anual.'}`}>
+          {measure(nation.gdpGrowth, ' %')}
+        </Explain>, domestic && !economy?.history.monthly.length ? 'Tasa de partida' : 'A ritmo anual'],
         ['Ocupación', employment !== undefined ? people(employment) : people(aggregate?.employed, true), 'Personas ocupadas'],
-        ['Desempleo', measure(unemployment, ' %')],
-        ['Inflación', measure(nation.inflation, ' % anual')],
+        ['Desempleo', unemployment === undefined ? 'Sin datos' : <Explain title="Desempleo" content={`${ECONOMY_CONCEPTS.unemployment} ${economicPeriod}.`}>{measure(unemployment, ' %')}</Explain>],
+        ['Inflación', <Explain title="Inflación" content={`${ECONOMY_CONCEPTS.inflation} Tasa a ritmo anual a ${formatCalendarDateShort(state.currentDate)}.`}>{measure(nation.inflation, ' %')}</Explain>, 'A ritmo anual'],
         ['Estabilidad', measure(nation.stability, ' / 100')],
         ['Tecnología', measure(nation.technology, ' / 100')],
-        ['Deuda pública', measure(nation.debtRatio, ' % del PIB nominal')],
+        ['Deuda sobre PIB', <Explain title="Deuda sobre PIB" content={`${ECONOMY_CONCEPTS.debt} ${ECONOMY_CONCEPTS.debtRatio}`}>
+          {measure(nation.debtRatio, ' %')}
+        </Explain>],
       ]} />
       {totalVab > 0 && <div className="exch-grid mt-3">
         <Bars title="Composición del VAB real" rows={sectors.map(([id, sector]) => ({

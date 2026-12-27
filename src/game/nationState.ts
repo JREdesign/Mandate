@@ -133,13 +133,6 @@ export const NATION_STATE_SUBJECTS: readonly NationStateSubjectDefinition[] = [
   },
 ] as const;
 
-export const NATION_DATA_GUIDE = {
-  nominalGdp: 'Valor de lo producido en el país a los precios del periodo, expresado a ritmo anual.',
-  realGdp: 'Valor de lo producido, medido a los precios del inicio para comparar cuánto se produce sin confundirlo con una subida de precios.',
-  unemployment: 'Proporción de la población activa que no tiene empleo. Se obtiene restando las personas ocupadas del total de activos y dividiendo el resultado entre ese mismo total.',
-  activePopulation: 'Personas que trabajan y personas sin empleo que están disponibles en el mercado laboral.',
-} as const;
-
 export function comparableEconomyMonths(history: TerritorialEconomy['history']) {
   const latest = history.monthly.at(-1);
   const previous = history.monthly.at(-2);

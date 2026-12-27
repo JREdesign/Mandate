@@ -123,7 +123,7 @@ export function DebtPanel({ state, update, meet, schedule, anchor, initialDialog
             <CalendarDays size={16} aria-hidden="true" />Calendario de pagos
           </button>
           <Explain title="Financiación automática" focusable={false} content={<span className="tooltip-copy">
-            {finance.automatic ? `Activa · límite de ${quantity(finance.limit, 2)} % del PIB al mes.` : 'Desactivada.'} Consulte o ajuste la financiación automática del Tesoro para afrontar pagos.
+            {finance.automatic ? `El Tesoro puede pedir hasta el ${quantity(finance.limit, 2)} % del PIB anual de referencia cada mes.` : 'El Tesoro tiene desactivada la financiación automática.'} Puedes consultar o ajustar este límite.
           </span>}><button type="button" className="treasury-action" aria-label="Configurar financiación automática" aria-haspopup="dialog"
             onClick={() => setDialog({ kind: 'configuration' })}><Settings2 size={17} aria-hidden="true" /></button></Explain>
         </div>

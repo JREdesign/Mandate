@@ -24,11 +24,11 @@ const meetingTabs = [
 ] as const;
 type MeetingTab = typeof meetingTabs[number][0];
 
-export function PoliticalAudience({ state, contact, appointment, onAction, onFinanceConfirm, onClose, onFinish, onProfile, onPersonalActivity, update, profileOpen }: {
+export function PoliticalAudience({ state, contact, appointment, onAction, onFinanceConfirm, onClose, onFinish, onProfile, onPersonalActivity, update, profileOpen, suspended }: {
   state: GameState; contact: PoliticalContact; appointment: ScheduledEvent;
   onAction: (action: MeetingAction, subject: MeetingSubject) => void; onFinanceConfirm: (confirmation: FinanceConfirmation) => string | undefined;
   onClose: () => void; onFinish: () => void; onProfile: (id: string) => void;
-  onPersonalActivity: (subject: PersonalActivitySubject) => void; update: FinanceUpdate; profileOpen?: boolean;
+  onPersonalActivity: (subject: PersonalActivitySubject) => void; update: FinanceUpdate; profileOpen?: boolean; suspended?: boolean;
 }) {
   const [selected, select] = useState<MeetingTab>(() => appointment.meeting?.target
     || state.civic.interlocution?.negotiations?.some(row => row.meetingId === appointment.id && !row.closedOn) ? 'proposals' : 'conversation');
@@ -49,12 +49,12 @@ export function PoliticalAudience({ state, contact, appointment, onAction, onFin
   const canLoad = context && negotiation && !remainingTalk(context, negotiation) && !negotiation.counter
     && (!!negotiation.response || !negotiation.terms.offered.length && !negotiation.terms.requested.length);
 
-  return <PersonalityFrame title={title} icon={CalendarClock} meeting onClose={onClose} section={tab}
+  return <PersonalityFrame title={title} icon={CalendarClock} meeting onClose={onClose} section={tab} suspended={suspended}
     identity={<PersonalityIdentity state={state} person={contact} onOpenProfile={onProfile} />}
     tabs={<PersonalityTabs label="Secciones de la reunión" tabs={meetingTabs} active={tab} onChange={select} restricted={restricted} />}
     footer={<><span className="personality-footer-context"><CalendarClock size={15} aria-hidden="true" />
       {extraordinary ? 'Convocatoria extraordinaria' : appointment.meeting?.visibility === 'publica' ? 'Reunión pública' : 'Reunión discreta'}
-      {!extraordinary && <Explain title="Tiempo de conversación" content="Las intervenciones de la cita comparten el límite del encuentro.">
+      {!extraordinary && <Explain title="Intervenciones de la reunión" content="Las intervenciones que has utilizado cuentan para el límite de esta cita.">
         <span className="meeting-interventions">{interventions}/6</span>
       </Explain>}
     </span><button type="button" className="civic-primary" onClick={onFinish}>Terminar reunión</button></>}>

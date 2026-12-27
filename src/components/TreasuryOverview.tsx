@@ -1,5 +1,6 @@
 import { ArrowDownRight, ArrowRight, ArrowUpRight, CalendarDays, Coins, ReceiptText, Scale, Wallet } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
+import { ECONOMY_CONCEPTS } from '../game/concepts';
 import { fiscalMonthLabel, isInheritedFinance } from '../game/finance/history';
 import type { treasuryOverview } from '../game/finance/treasury';
 import type { TreasuryAdviceTarget } from '../game/finance/treasuryAdvice';
@@ -31,7 +32,7 @@ export function TreasuryIndicators({ overview, date }: { overview: Overview; dat
       <Wallet size={23} aria-hidden="true" />
       <span>Tesorería</span>
       <Explain title="Tesorería" content={<>
-        <span className="tooltip-copy">{exactUsd(overview.cash)} disponibles al {formatCalendarDateShort(date)}.</span>
+        <span className="tooltip-copy">{ECONOMY_CONCEPTS.treasury} Hacienda dispone de {exactUsd(overview.cash)} el {formatCalendarDateShort(date)}.</span>
         <span className="treasury-tooltip-row">Caja al empezar el mes <b>{exactUsd(current.opening)}</b></span>
         <span className="treasury-tooltip-row">+ Cobros <b>{exactUsd(current.receipts)}</b></span>
         <span className="treasury-tooltip-row">− Pagos <b>{exactUsd(current.payments)}</b></span>
@@ -60,15 +61,15 @@ export function TreasuryIndicators({ overview, date }: { overview: Overview; dat
     </li>
     <li>
       <Scale size={23} aria-hidden="true" />
-      <span>Balance fiscal</span>
-      <Explain title="Balance fiscal" content={fiscalBalance && balancePeriod && balanceNominal !== undefined ? <>
-        <span className="tooltip-copy">{fiscalBalance.inherited ? 'Diferencia entre los ingresos y los gastos de aquel año, expresada como porcentaje del PIB nominal de entonces.'
-          : `Diferencia entre ingresos y gastos de ${fiscalBalance.months} ${fiscalBalance.months === 1 ? 'mes contabilizado' : 'meses contabilizados'} hasta ${fiscalMonthLabel(fiscalBalance.date).toLowerCase()}, como porcentaje del PIB nominal anual estimado actualmente.`}</span>
+      <span>Saldo presupuestario</span>
+      <Explain title="Saldo presupuestario" content={fiscalBalance && balancePeriod && balanceNominal !== undefined ? <>
+        <span className="tooltip-copy">{ECONOMY_CONCEPTS.balance} {fiscalBalance.inherited ? 'La referencia es el PIB del ejercicio heredado.'
+          : `Abarca ${fiscalBalance.months} ${fiscalBalance.months === 1 ? 'mes' : 'meses'} hasta ${fiscalMonthLabel(fiscalBalance.date).toLowerCase()} y se compara con el PIB anual vigente.`}</span>
         <span className="treasury-tooltip-row">Ingresos <b>{exactUsd(balancePeriod.income)}</b></span>
         <span className="treasury-tooltip-row">− Gastos <b>{exactUsd(balancePeriod.expense)}</b></span>
         <span className="treasury-tooltip-row">Saldo <b>{exactUsd(balance)}</b></span>
-        <span className="treasury-tooltip-row">PIB nominal <b>{exactUsd(balanceNominal)}</b></span>
-      </> : <span className="tooltip-copy">El saldo compara ingresos y gastos. Aún no hay un cierre con el que calcularlo.</span>}>
+        <span className="treasury-tooltip-row">PIB de referencia <b>{exactUsd(balanceNominal)}</b></span>
+      </> : <span className="tooltip-copy">El primer balance mostrará la diferencia entre ingresos y gastos y su peso sobre el PIB.</span>}>
       <strong className="treasury-indicator-value" data-tone={balance < 0 ? 'problem' : balance > 0 ? 'opportunity' : undefined}>
         {fiscalBalance ? `${signedPercent.format(fiscalBalance.ratio)} %` : '—'}
       </strong></Explain>
@@ -80,9 +81,9 @@ export function TreasuryIndicators({ overview, date }: { overview: Overview; dat
       <ReceiptText size={23} aria-hidden="true" />
       <span>Deuda pública</span>
       <Explain title="Deuda pública" content={<>
-        <span className="tooltip-copy">Dinero que el Tesoro aún debe devolver, sin contar intereses, al {formatCalendarDateShort(date)}. Se expresa como porcentaje del PIB nominal anual estimado actualmente.</span>
+        <span className="tooltip-copy">{ECONOMY_CONCEPTS.debt} {ECONOMY_CONCEPTS.debtRatio} Datos a {formatCalendarDateShort(date)}.</span>
         <span className="treasury-tooltip-row">Principal pendiente <b>{exactUsd(overview.debt)}</b></span>
-        {debtRatio !== undefined && <span className="treasury-tooltip-row">PIB nominal <b>{exactUsd(current.nominal)}</b></span>}
+        {debtRatio !== undefined && <span className="treasury-tooltip-row">PIB a ritmo anual <b>{exactUsd(current.nominal)}</b></span>}
       </>}><strong className="treasury-indicator-value">{debtRatio === undefined ? '—' : `${quantity(debtRatio, 2)} %`}</strong></Explain>
       <small>Deuda pendiente sobre el PIB</small>
     </li>

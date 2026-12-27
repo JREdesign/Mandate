@@ -32,7 +32,7 @@ function offerLimitReason(quote: NegotiatedQuote, request: Request) {
   const { terms } = quote;
   if (request.grant) return `El Fondo cubre hasta los atrasos reconocidos, con un tope del ${quantity(quote.grantCap * 100 / terms.gdp, 2)} % del PIB (${exactUsd(quote.grantCap)}).`;
   if (request.kind === 'asistencia' && terms.assistanceShare !== undefined) {
-    return `Esta entidad puede prestar, como máximo, una cantidad equivalente al ${quantity(terms.assistanceShare * 100, 2)} % del PIB nominal actual.`;
+    return `Esta entidad puede prestar, como máximo, una cantidad equivalente al ${quantity(terms.assistanceShare * 100, 2)} % del PIB anual de referencia.`;
   }
   if (request.kind === 'amortización') return 'La caja disponible y el principal pendiente determinan cuánto puedes devolver.';
   return <>

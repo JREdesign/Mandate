@@ -1,7 +1,7 @@
 import { addMonths } from '../game/calendar';
-import { formatSpanishMonthLong } from '../game/concepts';
+import { ECONOMY_CONCEPTS, formatSpanishMonthLong } from '../game/concepts';
 import { latestEconomy, unemploymentRate } from '../game/economy/accounts';
-import { buildSectorSlices, comparableEconomyMonths, formatPct, NATION_DATA_GUIDE } from '../game/nationState';
+import { buildSectorSlices, comparableEconomyMonths, formatPct } from '../game/nationState';
 import type { TerritorialEconomy } from '../game/economy/types';
 import { Explain } from './Explain';
 import './regionOverview.css';
@@ -34,11 +34,11 @@ export function RegionOverview({ economy, regionId }: { economy: TerritorialEcon
     <dl aria-label="Comparación del desempleo">
       <div>
         <dt>Desempleo regional</dt>
-        <dd><Explain title="Tasa de desempleo regional" content={`Datos de ${period}. ${NATION_DATA_GUIDE.unemployment} Aquí se utiliza la población activa de la región.`}>{localRate}</Explain></dd>
+        <dd><Explain title="Tasa de desempleo regional" content={`Datos de ${period}. ${ECONOMY_CONCEPTS.unemployment} Aquí se utiliza la población activa de la región.`}>{localRate}</Explain></dd>
       </div>
       <div>
         <dt>Conjunto nacional</dt>
-        <dd><Explain title="Tasa de desempleo nacional" content={`Datos de ${period}. ${NATION_DATA_GUIDE.unemployment} Aquí se utiliza la población activa de todo el país.`}>{nationalRate}</Explain></dd>
+        <dd><Explain title="Tasa de desempleo nacional" content={`Datos de ${period}. ${ECONOMY_CONCEPTS.unemployment} Aquí se utiliza la población activa de todo el país.`}>{nationalRate}</Explain></dd>
       </div>
     </dl>
   </section>;

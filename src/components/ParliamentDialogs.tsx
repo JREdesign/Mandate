@@ -89,7 +89,7 @@ export function PlenarySession({ state, cast, acknowledge }: { state: GameState;
     heading={<>{state.politics.chamberName} <span>{formatCalendarDateShort(result?.date ?? state.currentDate)}</span></>}>
     <div className="session-body"><h2 id="plenary-title">{result || reform ? title : `La ley «${title}» está a punto de votarse`}</h2>
       {reform && <details className="civic-details"><summary>Artículos de la reforma</summary><ConstitutionalChanges state={state} reform={reform} /></details>}
-      {required !== undefined && <p className="civic-muted">Umbral constitucional · <strong>{required} votos favorables</strong> de {seats} escaños.</p>}
+      {required !== undefined && <p className="civic-muted">La reforma requiere <strong>{required} votos a favor</strong> de los {seats} escaños de la cámara.</p>}
       <ChamberCount key={text.id + (result ? '-recuento' : '-aviso')} state={state} vote={vote} outcome={outcome}
         onContinue={() => result ? acknowledge(result.id) : cast(text.id)} />
     </div>

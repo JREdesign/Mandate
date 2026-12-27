@@ -12,7 +12,7 @@ import { Explain } from './Explain';
 import { monthlyUSD, signedUSD, wholeUSD } from './personalMoney';
 import './personalAccount.css';
 
-const cashOrigin = 'Saldo de apertura o recuperado de la partida, más los abonos y menos los cargos personales efectivos.';
+const cashOrigin = 'Dinero que tienes en tu cuenta personal. Parte del saldo inicial y refleja lo que ya has cobrado o pagado.';
 
 export function PersonalBalance({ state, open }: { state: GameState; open?: () => void }) {
   const balance = personalBalanceUSD(state, state.constitution.playerPersonId);
@@ -22,10 +22,10 @@ export function PersonalBalance({ state, open }: { state: GameState; open?: () =
     else total.debits -= row.amountUSD;
     return total;
   }, { credits: 0, debits: 0 });
-  return <Explain title="Liquidez personal" focusable={!open} content={<>
+  return <Explain title="Dinero personal disponible" focusable={!open} content={<>
     <span className="tooltip-copy">{cashOrigin}</span>
     {(amounts.credits > 0 || amounts.debits > 0) && <span className="tooltip-copy">
-      Movimientos conservados · {wholeUSD(amounts.credits)} en abonos y {wholeUSD(amounts.debits)} en cargos.
+      En los movimientos que conserva la cuenta constan {wholeUSD(amounts.credits)} cobrados y {wholeUSD(amounts.debits)} pagados.
     </span>}
   </>}>
     {open ? <button className="civic-link" type="button" aria-label={`Abrir ficha personal · ${wholeUSD(balance)}`} aria-haspopup="dialog" onClick={open}>
@@ -37,7 +37,7 @@ export function PersonalBalance({ state, open }: { state: GameState; open?: () =
 export function EconomicPositionValue({ state, person }: { state: GameState; person: PoliticalContact }) {
   const position = economicPosition(state, person);
   return position && <Explain title="Posición económica" content={<span className="tooltip-copy">
-    Nivel cualitativo de patrimonio neto en cinco bandas del escenario. La ficha de cada persona mantiene reservados su saldo y sus movimientos.
+    Estimación general de su patrimonio después de descontar obligaciones. El saldo y los movimientos personales se mantienen reservados.
   </span>}>{position}</Explain>;
 }
 
@@ -49,15 +49,15 @@ function Money({ title, amount, description }: { title: string; amount: number; 
   return <Explain title={title} content={<span className="tooltip-copy">{description}</span>}>{wholeUSD(amount)}</Explain>;
 }
 
-function netOrigin({ grossUSD, obligationsUSD }: ReturnType<typeof estateTotals>) {
-  return `${wholeUSD(grossUSD)} de patrimonio bruto menos ${wholeUSD(obligationsUSD)} de obligaciones pendientes reconocidas.`;
+function netOrigin({ cashUSD, propertyUSD, obligationsUSD }: ReturnType<typeof estateTotals>) {
+  return `Suma ${wholeUSD(cashUSD)} de dinero disponible y ${wholeUSD(propertyUSD)} de valor de las propiedades. Se descuentan ${wholeUSD(obligationsUSD)} en obligaciones pendientes.`;
 }
 
 export function PersonalOverview({ state, person }: { state: GameState; person: PoliticalContact }) {
   const totals = estateTotals(state, person.id);
   return <dl className="personal-amounts personal-overview" aria-label="Resumen patrimonial">
+    <Fact label="Dinero personal disponible"><PersonalBalance state={state} /></Fact>
     <Fact label="Patrimonio neto"><Money title="Patrimonio neto" amount={totals.netUSD} description={netOrigin(totals)} /></Fact>
-    <Fact label="Liquidez"><PersonalBalance state={state} /></Fact>
     <Fact label="Propiedades"><Explain title="Inventario personal" content={<span className="tooltip-copy">
       Número de bienes actualmente registrados a tu nombre.
     </span>}><span className="personal-inline"><House size={14} aria-hidden="true" />{totals.propertyCount}</span></Explain></Fact>
@@ -65,10 +65,10 @@ export function PersonalOverview({ state, person }: { state: GameState; person: 
   </dl>;
 }
 
-const movementNames = { sueldo: 'Sueldo presidencial', multa: 'Multa judicial', audiencia: 'Cargo de audiencia',
+const movementNames = { sueldo: 'Sueldo de la Presidencia', multa: 'Multa judicial', audiencia: 'Gasto durante una reunión',
   'compra-propiedad': 'Compra de propiedad', 'venta-propiedad': 'Venta de propiedad' };
-const movementSources = { sueldo: 'Apunte de Hacienda', multa: 'Resolución judicial', audiencia: 'Cargo personal de audiencia',
-  'compra-propiedad': 'Adquisición en el mercado personal', 'venta-propiedad': 'Liquidación en el mercado personal' };
+const movementSources = { sueldo: 'Ingreso al abonarse la nómina de la Presidencia', multa: 'Pago que figura en la resolución judicial', audiencia: 'Gasto de la reunión registrado en tu cuenta personal',
+  'compra-propiedad': 'Pago al comprar una propiedad', 'venta-propiedad': 'Ingreso al vender una propiedad' };
 
 export function PersonalAccount({ state, onReference, onProperty }: {
   state: GameState; onReference: (reference: NewsReference) => void; onProperty: (id: string) => void;
@@ -85,39 +85,40 @@ export function PersonalAccount({ state, onReference, onProperty }: {
     .reduce((sum, posting) => sum + ledgerToUSD(posting.amount), 0);
   const fines = personallyOwedFines(state, playerId);
   return <div className="personal-account">
-    <section className="appointment-form" aria-label="Balance personal">
-      <h3 className="personal-inline"><Wallet size={16} aria-hidden="true" /> Balance personal</h3>
-      <dl className="personal-amounts">
-        <Fact label="Liquidez disponible"><PersonalBalance state={state} /></Fact>
-        <Fact label="Valor de las propiedades"><Money title="Bienes a tu nombre" amount={totals.propertyUSD} description={`Suma de las valoraciones vigentes de ${totals.propertyCount} bienes del inventario.`} /></Fact>
-        <Fact label="Patrimonio bruto"><Money title="Patrimonio bruto" amount={totals.grossUSD} description={`${wholeUSD(totals.cashUSD)} de liquidez más ${wholeUSD(totals.propertyUSD)} de propiedades.`} /></Fact>
-        <Fact label="Obligaciones pendientes"><Money title="Multas pendientes reconocidas" amount={totals.obligationsUSD} description={`${fines.length} resoluciones con importe pendiente. Las cantidades ya cobradas forman parte de los cargos del saldo.`} /></Fact>
+    <section className="appointment-form personal-balance-sheet" aria-label="Mi dinero y mis bienes">
+      <h3 className="personal-inline"><Wallet size={16} aria-hidden="true" /> Mi dinero y mis bienes</h3>
+      <dl className="personal-amounts personal-balance-headline">
+        <Fact label="Dinero personal disponible"><PersonalBalance state={state} /></Fact>
         <Fact label="Patrimonio neto"><Money title="Patrimonio neto" amount={totals.netUSD} description={netOrigin(totals)} /></Fact>
+      </dl>
+      <dl className="personal-amounts">
+        <Fact label="Valor de las propiedades"><Money title="Bienes a tu nombre" amount={totals.propertyUSD} description={`Suma de las valoraciones vigentes de ${totals.propertyCount} bienes del inventario.`} /></Fact>
+        <Fact label="Obligaciones pendientes"><Money title="Multas pendientes de pago" amount={totals.obligationsUSD} description="Importe que queda por pagar de las multas reconocidas en tus expedientes judiciales." /></Fact>
       </dl>
       {fines.some(row => knownJudicialCase(state, row.id)) && <div className="personal-fines">
         {fines.filter(row => knownJudicialCase(state, row.id)).map(row => <button key={row.id} type="button" className="civic-link"
           onClick={() => onReference({ kind: 'judicial-case', id: row.id })}>Consultar multa del {formatCalendarDateShort(row.verdict!.date)}</button>)}
       </div>}
     </section>
-    <section className="appointment-form" aria-label="Sueldo presidencial">
-      <div className="personal-section-heading"><h3 className="personal-inline"><Landmark size={16} aria-hidden="true" /> Remuneración presidencial</h3>
+    <section className="appointment-form" aria-label="Sueldo de la Presidencia">
+      <div className="personal-section-heading"><h3 className="personal-inline"><Landmark size={16} aria-hidden="true" /> Sueldo de la Presidencia</h3>
         <button type="button" className="civic-link personal-inline" onClick={() => onReference({ kind: 'law', id: PRESIDENTIAL_REMUNERATION })}>
-          Abrir expediente <ArrowUpRight size={13} aria-hidden="true" />
+          Consultar la ley del sueldo <ArrowUpRight size={13} aria-hidden="true" />
         </button>
       </div>
-      {!serves && <p className="civic-muted">Consulta del sueldo del cargo. Actualmente no devengas esta remuneración.</p>}
+      {!serves && <p className="civic-muted">El sueldo corresponde a quien ejerce la Presidencia del Gobierno. Los pagos pendientes a tu nombre aparecen aquí.</p>}
       <dl className="personal-amounts">
         <Fact label="Sueldo anual vigente"><Money title="Sueldo presidencial vigente" amount={annualUSD} description="Importe anual que fija la ley de remuneración presidencial." /></Fact>
         <Fact label="Equivalente mensual"><Explain title="Equivalente mensual" content={<span className="tooltip-copy">
-          Doceava parte del sueldo anual vigente. Hacienda liquida según los días de ejercicio, los tipos vigentes y el pago efectivo.
+          Una doceava parte del sueldo anual. El ingreso efectivo depende de los días en el cargo, los impuestos aplicables y el pago de Hacienda.
         </span>}>{monthlyUSD(annualUSD)}</Explain></Fact>
-        {pendingUSD > 0 && <Fact label="Sueldo pendiente de cobro"><Money title="Atrasos de Hacienda" amount={pendingUSD} description="Suma de los devengos pendientes de Hacienda a tu nombre. Entran en el saldo al pagarse." /></Fact>}
+        {pendingUSD > 0 && <Fact label="Sueldo pendiente de cobro"><Money title="Sueldo pendiente de cobro" amount={pendingUSD} description="Suma de los importes de tu sueldo que Hacienda ha reconocido y todavía están pendientes de pago." /></Fact>}
       </dl>
     </section>
     <section className="appointment-form" aria-label="Movimientos económicos">
-      <h3><Explain title="Historial de movimientos efectivos" content={<span className="tooltip-copy">
-        Se conservan hasta los últimos {MAX_PERSONAL_MOVEMENTS} abonos y cargos de la cuenta personal, dentro del periodo contable de 24 meses. Tu liquidez, propiedades y obligaciones conservan sus propios saldos.
-      </span>}>Movimientos efectivos</Explain></h3>
+      <h3><Explain title="Movimientos recientes" content={<span className="tooltip-copy">
+        Puedes consultar hasta {MAX_PERSONAL_MOVEMENTS} cobros y pagos de los últimos 24 meses. El dinero disponible, las propiedades y las obligaciones se consultan arriba.
+      </span>}>Movimientos recientes</Explain></h3>
       {personalFinances.playerMovements.length ? <ul className="personal-movements atlas-scroll">
         {personalFinances.playerMovements.slice().reverse().map(movement => <li key={movement.id}>
           <time dateTime={movement.date}>{formatCalendarDateShort(movement.date)}</time>
@@ -130,11 +131,11 @@ export function PersonalAccount({ state, onReference, onProperty }: {
           </span>
           <strong className={movement.amountUSD > 0 ? 'opinion-good' : 'opinion-bad'}>
             <Explain title={movementNames[movement.kind]} content={<span className="tooltip-copy">
-              {movementSources[movement.kind]} · {movement.id}
+              {movementSources[movement.kind]}. Figura en la cuenta del {formatCalendarDateShort(movement.date)}.
             </span>}>{signedUSD(movement.amountUSD)}</Explain>
           </strong>
         </li>)}
-      </ul> : <p className="civic-muted">Aún no hay abonos ni cargos registrados.</p>}
+      </ul> : <p className="civic-muted">Aquí aparecerán los primeros cobros y pagos de tu cuenta personal.</p>}
     </section>
   </div>;
 }

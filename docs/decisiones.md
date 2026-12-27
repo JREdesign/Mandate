@@ -363,3 +363,9 @@ La Fase 4 consolida el modelo ministerial común. Hacienda, Interior y Justicia 
 | ID | Ámbito | Decisión aprobada | Implementación |
 | --- | --- | --- | --- |
 | D-217 | <a name="d-217"></a>Encuentros, conversaciones y relaciones personales | Sustituir seis acciones por saldo temporal simbólico; duración pactada de 30, 60 o 90 minutos, disponibilidad y contrapropuestas NPC, pausa durante diálogo y avance íntegro de la reserva al finalizar. Familias Acercamiento, Distendida, Política y Personal, alternativas superiores al saldo, resultados contextuales, recuperación y amistad duradera sin obediencia política ni transferencia por relevo. Narrativa animada y natural. Precisa D-179–182 y D-196–197 sin sustituir sus garantías institucionales. | Diseño aprobado, pendiente de encargo tras REV-UI-002 Fase 7 y antes de D-185. [Especificación completa](personalidades.md#d-217--evolución-de-encuentros-conversaciones-y-relaciones-personales) |
+
+## Presentación económica y ayuda bajo demanda
+
+| ID | Ámbito | Decisión aprobada | Implementación |
+| --- | --- | --- | --- |
+| D-218 | <a name="d-218"></a>Comunicación económica y comprensión del juego (REV-UI-002 · Fase 6) | Presentar un único PIB monetario a los precios del periodo y expresar en porcentaje el crecimiento de la producción descontando los cambios de precios. El motor conserva las magnitudes internas. Ofrecer información suficiente para jugar sin conocimientos especializados, con detalle adicional al solicitarlo. | Aplicada en la entrega local de la Fase 6. [Conceptos económicos](interfaz.md#panorama-económico-y-conceptos-fundamentales) · [Principio de comprensión](principios-diseno.md#comprensión-de-la-simulación-y-capacidad-de-actuación) |
