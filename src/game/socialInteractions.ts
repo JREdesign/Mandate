@@ -1,60 +1,100 @@
 import { addDays } from './calendar';
-import { playerWellbeing } from './wellbeing/model';
 import { personalPriority } from './characters';
 import { commitmentsForOwner } from './commitments';
+import { CONVERSATION, conversationLines, type ConversationAction } from './conversationCatalog';
+import { meetingCostProblem, meetingDuration, meetingTone, meetingTurns, recordMeetingTurn, relationshipReading, type MeetingTone } from './meetingSession';
 import { organizationById } from './organizations';
 import { relationshipExplanation } from './opinions';
 import { clamp, round1 } from './policies';
 import { randomDraw } from './random';
-import { relationshipOwner, setRelationshipModifier } from './relationships';
-import type { CivicIssue, GameState, MeetingAction, PoliticalContact } from './types';
+import { consolidatePersonalTrust, consolidatedPersonalTrust, relationshipOwner, setRelationshipModifier } from './relationships';
+import { playerWellbeing } from './wellbeing/model';
+import type { CivicIssue, GameState, NewsReference, PoliticalContact, ScheduledEvent } from './types';
 
-const socialScales = {
-  cafe: { favorable: [1, 3], adverse: [1, 2] },
-  cordial: { favorable: [1, 4], adverse: [1, 3] },
-  adular: { favorable: [2, 5], adverse: [2, 5] },
-  escuchar: { favorable: [1, 4], adverse: [1, 3] },
-  explicar: { favorable: [2, 6], adverse: [2, 6] },
-} as const;
-type SocialInteraction = keyof typeof socialScales;
-const beneficialWeight = [1, .75, .5, .25] as const;
+const effectRange: Record<ConversationAction, readonly [gain: number, loss: number]> = {
+  respeto: [3, 1], trayectoria: [4, 2], 'puntos-comunes': [5, 2], 'limar-asperezas': [5, 2], adular: [5, 5],
+  cafe: [3, 1], charla: [4, 2], humor: [5, 4], escuchar: [5, 2], debatir: [6, 5], actualidad: [4, 3], explicar: [6, 5],
+  bienestar: [4, 2], preocupaciones: [5, 4], consejo: [5, 3], amistad: [6, 4], familia: [5, 3],
+};
 
-export const meetingSocialAction = (action: MeetingAction): SocialInteraction | undefined => action === 'familia' ? 'cordial'
-  : action === 'cafe' || action === 'adular' || action === 'escuchar' ? action : undefined;
+const personOwner = (person: PoliticalContact) => ({ kind: 'person' as const, id: person.id });
 
-export function socialInteraction(state: GameState, person: PoliticalContact, meetingId: string, action: SocialInteraction,
-  issue: CivicIssue = personalPriority(state.civic, person), preference = 0) {
-  const { civic } = state;
-  const owner = relationshipOwner(civic, person);
-  const relation = relationshipExplanation(state, person).value;
-  const recent = [...person.interactions, ...(civic.interlocution?.contacts[person.id] ?? [])];
-  const beneficial = recent.filter(item => item.meetingId === meetingId && (item.socialChange ?? 0) > 0);
-  const awarded = beneficial.reduce((sum, item) => sum + item.socialChange!, 0);
-  const group = owner.kind === 'organization' && organizationById(civic, owner.id);
-  const importance = group ? Math.abs(group.interests[issue] ?? 0) : .6;
-  const confidence = commitmentsForOwner(state, owner)
-    .reduce((sum, row) => sum + (row.status === 'cumplido' ? 3 : row.status === 'incumplido' ? -5 : 0), 0);
-  const trait = action === 'adular' ? person.trait === 'orgullo' ? 18 : person.trait === 'conviccion' ? -18 : 0
-    : person.trait === 'dialogo' ? 9 : 0;
-  const distance = (Math.abs(person.axis - civic.president.axis) + Math.abs(person.socialAxis - civic.president.socialAxis)) / 2;
-  const receptivity = clamp(44 + (relation - 50) * .46 + (civic.president.charisma - 50) * .25 + trait
-    - (playerWellbeing(state)?.stress ?? 24) * .10 - distance * .12 + (civic.satisfaction[issue] - 50) * importance * .20
-    + clamp(confidence, -12, 9) + (action === 'explicar' ? preference * .4 : 0), 8, 77);
-  const key = `conversacion/${meetingId}/${person.id}/${action}`;
-  const draw = randomDraw(civic.seed, key);
-  const tone = draw < receptivity ? 'favorable' : draw < receptivity + 18 ? 'neutro' : 'desfavorable';
-  const [min, max] = tone === 'favorable' ? socialScales[action].favorable : socialScales[action].adverse;
-  const magnitude = min + randomDraw(civic.seed, key + '/magnitud', max - min + 1);
-  const points = round1(tone === 'favorable' ? Math.min(Math.max(0, 8 - awarded), magnitude * beneficialWeight[Math.min(3, beneficial.length)])
-    : tone === 'desfavorable' ? -magnitude : 0);
-  return { tone, points, owner };
+export function personalRelationship(state: GameState, person: PoliticalContact) {
+  return relationshipExplanation(state, person, personOwner(person));
 }
 
-export function recordSocialChange(state: GameState, meetingId: string, action: SocialInteraction, label: string,
-  result: ReturnType<typeof socialInteraction>) {
-  if (!result.points) return state;
-  const id = `conversacion-${meetingId}-${action}`;
-  return setRelationshipModifier(state, result.owner, id, {
-    id, label, value: result.points, fadesFrom: state.currentDate, expiresOn: addDays(state.currentDate, 90),
-  });
+export function conversationProblem(state: GameState, person: PoliticalContact, meeting: ScheduledEvent, action: ConversationAction) {
+  const turns = meetingTurns(meeting);
+  const repetitions = turns.filter(turn => turn.action === action).length;
+  const previous = person.interactions.some(row => row.meetingId === meeting.id && row.action === action);
+  const relation = personalRelationship(state, person).value;
+  if (action === 'cafe' && (repetitions || previous)) return 'Ya le has ofrecido un café en esta cita.';
+  if (action === 'adular' && repetitions >= 2) return 'Ya has hecho varios elogios en esta cita.';
+  if (action === 'limar-asperezas' && relation >= 70 && !turns.some(turn => turn.tone === 'desfavorable'))
+    return 'No hay asperezas que limar en este momento.';
+  if (action === 'preocupaciones' && relation < 38 && !person.familyRole)
+    return 'Todavía hay poca confianza para hablar de algo tan personal.';
+  if (action === 'amistad' && !person.familyRole && (relation < 75 || consolidatedPersonalTrust(state, person.id) < 12))
+    return 'La amistad necesita tiempo y trato, además de una buena conversación.';
+  return meetingCostProblem(meeting, CONVERSATION[action].cost);
+}
+
+export function socialInteraction(state: GameState, person: PoliticalContact, meeting: ScheduledEvent, action: ConversationAction,
+  issue: CivicIssue = personalPriority(state.civic, person), preference = 0, subject?: string) {
+  const { civic } = state;
+  const family = CONVERSATION[action].family;
+  const owner = action === 'explicar' ? relationshipOwner(civic, person) : personOwner(person);
+  const relation = personalRelationship(state, person).value;
+  const turns = meetingTurns(meeting);
+  const similar = turns.filter(turn => turn.action === action).length;
+  const last = turns.at(-1);
+  const gained = turns.reduce((sum, turn) => sum + Math.max(0, turn.socialChange ?? 0), 0);
+  const representative = relationshipOwner(civic, person);
+  const group = representative.kind === 'organization' && organizationById(civic, representative.id);
+  const salience = group ? Math.abs(group.interests[issue] ?? 0) : .6;
+  const followThrough = commitmentsForOwner(state, owner).reduce((sum, row) =>
+    sum + (row.status === 'cumplido' ? 3 : row.status === 'incumplido' ? -5 : 0), 0);
+  const taste = action === 'adular' ? person.trait === 'orgullo' ? 17 : person.trait === 'conviccion' ? -18 : 0
+    : person.trait === 'dialogo' ? 8 : 0;
+  const distance = (Math.abs(person.axis - civic.president.axis) + Math.abs(person.socialAxis - civic.president.socialAxis)) / 2;
+  const reparative = family === 'Acercamiento' && action !== 'adular';
+  const context = (last?.tone === 'favorable' ? 6 : last?.tone === 'desfavorable' ? -8 : 0)
+    + (reparative ? 12 + Math.max(0, 50 - relation) * .32 : 0)
+    + (family === 'Política' ? (civic.satisfaction[issue] - 50) * salience * .26 - distance * .20 : 0)
+    + (family === 'Personal' && person.familyRole ? 14 : 0)
+    + (action === 'limar-asperezas' && last?.tone === 'desfavorable' ? 14 : 0);
+  const reception = clamp(44 + (relation - 50) * .40 + (civic.president.charisma - 50) * .22 + taste + context
+    - (playerWellbeing(state)?.stress ?? 24) * .10 + clamp(followThrough, -12, 9) + preference * .4 - similar * 5, 10, 87);
+  const key = `conversacion/${meeting.id}/${turns.length + 1}/${person.id}/${action}`;
+  const draw = randomDraw(civic.seed, key);
+  const tone: MeetingTone = draw < reception ? 'favorable' : draw < reception + (reparative ? 26 : 20) ? 'neutro' : 'desfavorable';
+  const [gain, loss] = effectRange[action];
+  const magnitude = 1 + randomDraw(civic.seed, key + '/magnitud', tone === 'favorable' ? gain : loss);
+  const room = Math.max(0, 6 + meetingDuration(meeting.meeting) * .24 - gained);
+  const points = round1(tone === 'favorable' ? Math.min(room, magnitude / (1 + similar * .42))
+    : tone === 'desfavorable' ? -magnitude : reparative && relation < 43 && similar === 0 ? .7 : 0);
+  return { tone, points, owner, ...conversationLines(state, person, action, issue, key, tone, relation, turns, subject) };
+}
+
+export function recordSocialChange(next: GameState, before: GameState, person: PoliticalContact, meeting: ScheduledEvent, action: ConversationAction,
+  result: ReturnType<typeof socialInteraction>, references?: NewsReference[]) {
+  const id = `conversacion/${meeting.id}/${meetingTurns(meeting).length + 1}`;
+  const label = CONVERSATION[action].title;
+  const personal = result.owner.kind === 'person';
+  const portion = result.tone === 'favorable' ? .32 : .18;
+  const trusted = personal && result.points ? consolidatePersonalTrust(next, person.id, result.points * portion) : { state: next, change: 0 };
+  const impression = round1(result.points - trusted.change);
+  const state = impression ? setRelationshipModifier(trusted.state, result.owner, id, {
+    id, label, value: impression, fadesFrom: next.currentDate, expiresOn: addDays(next.currentDate, 90),
+    ...(personal && { relationshipPlayerId: before.constitution.playerPersonId }),
+  }) : trusted.state;
+  const updated = state.civic.contacts.find(row => row.id === person.id) ?? person;
+  const change = round1(relationshipExplanation(state, updated, result.owner).value - relationshipExplanation(before, person, result.owner).value);
+  const reading = personal ? relationshipReading(change)
+    : change >= .2 ? 'Mejora la disposición de la entidad.' : change <= -.2 ? 'Se resiente la relación con la entidad.' : 'La posición de la entidad apenas cambia.';
+  const reaction = result.tone === 'favorable' ? 'Ha acogido bien tu intervención.' : result.tone === 'desfavorable'
+    ? 'Tu intervención no ha sido bien recibida.' : 'Ha respondido con cautela.';
+  return recordMeetingTurn(state, meeting.id, { action, cost: CONVERSATION[action].cost, opening: result.opening, reply: result.reply,
+    tone: meetingTone(change), responseTone: result.tone, reception: reaction + ' ' + reading, socialChange: result.points,
+    ...(personal && { personalChange: change }), ...(references?.length && { references }) });
 }

@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { invitationUnavailable, MEETING_SLOTS } from '../game/appointments';
+import { meetingDuration } from '../game/meetingSession';
 import { formatCalendarDateShort } from '../game/calendar';
 import { presentEconomicText } from '../game/concepts';
 import { contactRole } from '../game/characters';
@@ -114,6 +115,7 @@ export function PrivateInbox({
   onReference,
   onOpenProfile,
   onAccept,
+  onDeclineAlternative,
   onRequestMeeting,
   onClose,
   ...initiativeActions
@@ -130,6 +132,7 @@ export function PrivateInbox({
   onReference: (reference: NewsReference) => void;
   onOpenProfile: (id: string) => void;
   onAccept: (id: string) => void;
+  onDeclineAlternative: (id: string) => void;
   onRequestMeeting: (id: string) => void;
   onClose: () => void;
 }) {
@@ -227,7 +230,8 @@ export function PrivateInbox({
   const initiative = allInitiatives.find(entry => entry.id === message?.initiativeId);
   const selectedInitiative = entries.find(entry => entry.id === initiativeId) ?? entries[0];
   const invitation = message?.invitation;
-  const appointment = state.agenda.find(event => event.id === invitation?.appointmentId);
+  const appointment = state.agenda.find(event => event.id === invitation?.appointmentId
+    || event.id === invitation?.proposalId && event.status === 'cancelled');
   const invitationReason = message && invitation && !appointment && invitationUnavailable(state, message);
 
   const effectiveSplitPct = clampInboxSplit(
@@ -762,6 +766,8 @@ export function PrivateInbox({
                       <Clock size={13} aria-hidden="true" />
                       {MEETING_SLOTS[invitation.slot].label}
                     </span>
+                    <span className="private-inbox-invitation-chip">{appointment?.meeting?.duration
+                      ?? meetingDuration(invitation)} min</span>
                   </div>
 
                   {appointment ? (
@@ -786,9 +792,10 @@ export function PrivateInbox({
                           disabled={!!invitationReason}
                           onClick={() => onAccept(message.id)}
                         >
-                          Aceptar cita
+                          {invitation.proposalId ? 'Aceptar alternativa' : 'Aceptar cita'}
                         </button>
-                        {!invitation.extraordinary && person && (
+                        {invitation.proposalId ? <button type="button" className="private-inbox-btn-secondary" disabled={!!invitationReason}
+                          onClick={() => onDeclineAlternative(invitation.proposalId!)}>Rechazar alternativa</button> : !invitation.extraordinary && person && (
                           <button
                             type="button"
                             className="private-inbox-btn-secondary"

@@ -74,7 +74,8 @@ test('al cargar se cancelan las citas abiertas con el jugador y se conserva la a
 
   const restored = loadCampaign();
   assert.ok(restored);
-  assert.deepEqual(restored.agenda, [completed, { ...priorMeeting, status: 'cancelled', closedOn: initial.currentDate }, otherMeeting]);
+  assert.deepEqual(restored.agenda, [completed, { ...priorMeeting, status: 'cancelled', closedOn: initial.currentDate },
+    { ...otherMeeting, meeting: { ...otherMeeting.meeting!, duration: 60 } }]);
   assert.deepEqual(restored.dueEventsToday, []);
   assert.equal(restored.stoppedEarlyForEvent, false);
   assert.equal(advanceRealTimeMinutes(restored, 60).shouldPause, false);

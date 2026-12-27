@@ -33,6 +33,7 @@ import { addDemandImpulse } from './economy/model';
 import { advanceJudicialCases } from './justice/cases/model';
 import { pendingCriticalNotice, queueCriticalNotice } from './interruptions';
 import { advancePersonalActivities, interruptPersonalTime } from './wellbeing/activities';
+import { simulatedMinute } from './wellbeing/saturation';
 import { recordPoliticalPressure } from './wellbeing/model';
 import { advancePersonalWellbeing } from './wellbeing/pressure';
 import { reportEconomy } from './economy/reporting';
@@ -1022,21 +1023,31 @@ function reachMinute(state: GameState, minute: number, runPersonalTime = true) {
   const actual = appointment?.meeting ? Math.max(state.minutesOfDay, MEETING_SLOTS[appointment.meeting.slot].minute) : minute;
   const updated = runPersonalTime ? advancePersonalActivities(state, actual) : { ...state, minutesOfDay: actual };
   const resolved = resolveRepercussions(updated);
-  if (!appointment) return { ...resolved, shouldPause: false };
+  if (!appointment) return { ...resolved, shouldPause: !!pendingCriticalNotice(resolved.state) || !!resolved.state.campaignEnd };
   const attended = interruptPersonalTime(resolved.state, 'Interrumpida al llegar una cita de la agenda.');
   const notices = attended.dueEventsToday.some(item => item.id === appointment.id)
     ? attended.dueEventsToday : [...attended.dueEventsToday, appointment];
   return { ...resolved, state: { ...attended, dueEventsToday: notices, stoppedEarlyForEvent: true }, shouldPause: true };
 }
 
-export function simulateSingleDayStep(state: GameState, arrivalMinute = state.minutesOfDay, geography?: TransportGeography): DaySimulationResult {
+function advanceCalendarStep(state: GameState, arrivalMinute: number, geography?: TransportGeography): DaySimulationResult {
   if (plenaryOpen(state) || state.campaignEnd || pendingCriticalNotice(state)) return { nextState: state, hitBlockingEvent: true, hitElection: false, generatedEvents: [] };
   const evening = reachMinute(state, MINUTES_PER_DAY - 1);
   if (evening.shouldPause) return { nextState: evening.state, hitBlockingEvent: true, hitElection: false, generatedEvents: evening.news };
   const day = simulateCalendarDay(evening.state, geography);
-  const morning = reachMinute(day.nextState, day.hitBlockingEvent ? 9 * 60 : arrivalMinute, !day.hitBlockingEvent);
+  const interruptedArrival = state.meetingTimeUntil === undefined ? 9 * 60 : 0;
+  const morning = reachMinute(day.nextState, day.hitBlockingEvent ? interruptedArrival : arrivalMinute, !day.hitBlockingEvent);
   return { ...day, nextState: morning.state, hitBlockingEvent: day.hitBlockingEvent || morning.shouldPause,
     generatedEvents: [...evening.news, ...day.generatedEvents, ...morning.news] };
+}
+
+export function simulateSingleDayStep(state: GameState, arrivalMinute = state.minutesOfDay, geography?: TransportGeography): DaySimulationResult {
+  const reserved = advanceMeetingTime(state, geography);
+  if (!reserved) return advanceCalendarStep(state, arrivalMinute, geography);
+  if (reserved.shouldPause || reserved.daysCrossed) return { nextState: reserved.nextState, hitBlockingEvent: reserved.shouldPause,
+    hitElection: reserved.hitElection, generatedEvents: reserved.generatedEvents };
+  const day = advanceCalendarStep(reserved.nextState, arrivalMinute, geography);
+  return { ...day, hitElection: reserved.hitElection || day.hitElection, generatedEvents: [...reserved.generatedEvents, ...day.generatedEvents] };
 }
 
 export interface RealTimeTickResult {
@@ -1053,6 +1064,47 @@ export interface RealTimeTickResult {
  * auto-pausing at blocking agenda appointments and plenary sessions.
  */
 export function advanceRealTimeMinutes(
+  state: GameState,
+  deltaMinutes: number,
+  geography?: TransportGeography,
+): RealTimeTickResult {
+  const reserved = advanceMeetingTime(state, geography);
+  if (!reserved) return advanceClockMinutes(state, deltaMinutes, geography);
+  const end = reserved.nextState;
+  const elapsed = simulatedMinute(end.currentDate, end.minutesOfDay) - simulatedMinute(state.currentDate, state.minutesOfDay);
+  if (reserved.shouldPause || elapsed >= deltaMinutes) return reserved;
+  const tick = advanceClockMinutes(end, deltaMinutes - elapsed, geography);
+  return { ...tick, daysCrossed: reserved.daysCrossed + tick.daysCrossed, hitElection: reserved.hitElection || tick.hitElection,
+    generatedEvents: [...reserved.generatedEvents, ...tick.generatedEvents] };
+}
+
+function advanceMeetingTime(state: GameState, geography?: TransportGeography): RealTimeTickResult | undefined {
+  const end = state.meetingTimeUntil;
+  if (end === undefined) return;
+  let current = state;
+  let daysCrossed = 0;
+  let shouldPause = false;
+  let hitElection = false;
+  const generatedEvents: SimulatedNewsEvent[] = [];
+  let remaining = end - simulatedMinute(current.currentDate, current.minutesOfDay);
+  if (!Number.isFinite(remaining)) return { nextState: { ...state, meetingTimeUntil: undefined }, daysCrossed, shouldPause, hitElection, generatedEvents };
+  while (remaining > 0) {
+    const tick = advanceClockMinutes(current, Math.min(15, remaining), geography);
+    current = tick.nextState;
+    daysCrossed += tick.daysCrossed;
+    hitElection ||= tick.hitElection;
+    generatedEvents.push(...tick.generatedEvents);
+    shouldPause = tick.shouldPause;
+    if (shouldPause) break;
+    remaining = end - simulatedMinute(current.currentDate, current.minutesOfDay);
+  }
+  if (current.campaignEnd || simulatedMinute(current.currentDate, current.minutesOfDay) >= end) {
+    current = { ...current, meetingTimeUntil: undefined };
+  }
+  return { nextState: current, daysCrossed, shouldPause, hitElection, generatedEvents };
+}
+
+function advanceClockMinutes(
   state: GameState,
   deltaMinutes: number,
   geography?: TransportGeography,
@@ -1077,7 +1129,7 @@ export function advanceRealTimeMinutes(
   while (totalMinutes >= MINUTES_PER_DAY) {
     totalMinutes -= MINUTES_PER_DAY;
     const oldDate = current.currentDate;
-    const dayRes = simulateSingleDayStep(current, 0, geography);
+    const dayRes = advanceCalendarStep(current, 0, geography);
     current = dayRes.nextState;
     hitElection ||= dayRes.hitElection;
     if (current.currentDate !== oldDate) daysCrossed += 1;
@@ -1118,6 +1170,13 @@ export function advanceFastForwardTick(
   stepKind: TimeAdvanceStep,
   geography?: TransportGeography,
 ): FastForwardTickResult {
+  const reserved = advanceMeetingTime(state, geography);
+  if (reserved) {
+    const reachedTarget = reserved.shouldPause || reserved.nextState.currentDate >= targetDate;
+    if (reachedTarget || reserved.daysCrossed) return { ...reserved, reachedTarget };
+    const tick = advanceFastForwardTick(reserved.nextState, targetDate, stepKind, geography);
+    return { ...tick, hitElection: reserved.hitElection || tick.hitElection, generatedEvents: [...reserved.generatedEvents, ...tick.generatedEvents] };
+  }
   const remainingDays = daysBetween(state.currentDate, targetDate);
   if (plenaryOpen(state) || state.campaignEnd || pendingCriticalNotice(state)) return { nextState: state, reachedTarget: true, shouldPause: true, hitElection: false, generatedEvents: [] };
   if (nextAppointment(state)) {

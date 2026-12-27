@@ -5,6 +5,7 @@ import type { Request } from '../game/finance/debt';
 import { financeMeetingActions, negotiableDebts, negotiationQuote, type FinanceConfirmation, type FinanceMeetingAction,
   type NegotiatedQuote } from '../game/finance/negotiation';
 import type { GameState, PoliticalContact } from '../game/types';
+import { meetingActionCost, meetingUnavailable } from '../game/meetings';
 import { PersonalityPortraitButton } from './ContactPortrait';
 import { annualRate, debtDate, DebtMoney, debtTitle, DebtValue, signedNumber } from './DebtFacts';
 import { quantity, usd } from './IndicatorCharts';
@@ -93,14 +94,15 @@ export function DebtNegotiation({ state, person, action, meetingId, confirm, onC
   const request = draft && { ...draft, amount: full ? draft.amount : Number(amountText) / 1000 };
   const quote = request && negotiationQuote(state, person.id, action, request);
   const available = !!quote && !quote.restriction && (quote.limit > 0 || full);
-  const preview = available && request && quote && !quote.error ? { action, meetingId, request, quote } : undefined;
+  const unavailable = meetingUnavailable(state, person, action);
+  const preview = available && request && quote && !quote.error && !unavailable ? { action, meetingId, request, quote } : undefined;
   const transferLabel = grant ? 'Ayuda que entra en caja' : refinancing ? 'Principal que se sustituye'
     : full || kind === 'amortización' ? 'Principal que se devuelve' : 'Fondos que recibe el Tesoro';
   const transferDetail = grant ? 'Esta ayuda entra en las arcas públicas como ingreso y puede utilizarse para atender pagos atrasados.'
     : refinancing ? 'El nuevo préstamo cubrirá esta parte del importe que todavía se debe por el préstamo elegido.'
       : full || kind === 'amortización' ? 'La Tesorería paga esta parte del principal a la entidad acreedora.'
         : 'El dinero entra en las arcas y el Estado adquiere una deuda por ese mismo importe.';
-  const error = message || quote?.error || (!quote ? 'El representante ya no puede tramitar esta actuación.' : '');
+  const error = message || unavailable || quote?.error || (!quote ? 'El representante ya no puede tramitar esta actuación.' : '');
   const reset = () => { setMessage(''); setAmount(undefined); };
   return <TreasuryDialog title={title} subtitle={creditor && creditors[creditor].name} icon={negotiationIcons[action]} closeLabel="Cerrar negociación" onClose={onClose}
     className="treasury-negotiation" suspended={profileOpen} footer={<>
@@ -110,7 +112,7 @@ export function DebtNegotiation({ state, person, action, meetingId, confirm, onC
         const failure = confirm(preview);
         if (failure) setMessage(failure);
         else onClose();
-      }}><HandCoins size={17} aria-hidden="true" />Confirmar operación</button>
+      }}><HandCoins size={17} aria-hidden="true" />Confirmar operación · {meetingActionCost(action)} puntos</button>
     </>}>
     <div className="negotiation-body">
       <div className="negotiation-person"><PersonalityPortraitButton className="creditor-portrait" person={person} state={state} onOpen={onProfile} />

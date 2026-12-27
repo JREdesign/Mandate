@@ -5,7 +5,8 @@ import { commitmentActionLabel } from '../game/commitmentActions';
 import { AgreementCommitment } from './CommitmentsPanel';
 import { CommitmentLink, CommitmentTerms } from './CommitmentTerms';
 import { answerProposal, changeProposalElement, hasExactCounter, isOriginalIncomingOffer, leaveProposal, negotiationFor, newProposal, openCommitmentProposal,
-  proposalActionUnavailable, proposalChoices, proposalContext, proposalSource, receivedCommitmentOffers, remainingTalk, replacementFor } from '../game/proposals';
+  PROPOSAL_COST, proposalActionUnavailable, proposalChoices, proposalContext, proposalSource, receivedCommitmentOffers, remainingTalk, replacementFor } from '../game/proposals';
+import { meetingCostProblem } from '../game/meetingSession';
 import { elementTermsKey, isSubstantive, proposalCard, proposalCardContext } from '../game/proposals/catalog';
 import type { ProposalElement, ProposalSide } from '../game/proposals/model';
 import type { GameState, PoliticalContact } from '../game/types';
@@ -41,8 +42,7 @@ export function ProposalPanel({ state, person, update, showCommitments, appointm
   const offered = receivedCommitmentOffers(context);
   const exact = hasExactCounter(row);
   const incoming = isOriginalIncomingOffer(row);
-  const remaining = remainingTalk(context, row);
-  const editable = (!row.response || row.response.status === 'contraoferta') && !remaining;
+  const editable = !row.response || row.response.status === 'contraoferta';
   const gate = proposalActionUnavailable(context, row, exact ? 'accept' : 'send');
   const primary = exact ? 'accept' : 'send';
   const incumbent = replacementFor(row);
@@ -59,7 +59,8 @@ export function ProposalPanel({ state, person, update, showCommitments, appointm
   const agreementCommitment = commitmentId ? state.civic.interlocution?.commitments.find(record => record.id === commitmentId) : undefined;
   const termsSource = source ?? agreementCommitment;
   const sideLabel = (side: ProposalSide) => side === 'offered' ? 'Tú ofreces' : person.gender === 'f' ? 'Ella ofrece' : 'Él ofrece';
-  const mayReadOffer = !remaining && !row.counter && (!!row.response || !hasTerms);
+  const mayReadOffer = !row.counter && (!!row.response || !hasTerms);
+  const refusalProblem = row.counter && meetingCostProblem(context.meeting, PROPOSAL_COST.refuse);
   const choices = editable ? { offered: proposalChoices(context, row, 'offered'), requested: proposalChoices(context, row, 'requested') }
     : { offered: [], requested: [] };
   const blockedByScope = [...row.terms.offered, ...row.terms.requested].some(isSubstantive);
@@ -81,8 +82,7 @@ export function ProposalPanel({ state, person, update, showCommitments, appointm
   return <section className="proposal-sheet" aria-label="Propuestas">
     <div className="proposal-meter-line">
       <Explain title="Margen para seguir negociando" content={<span className="tooltip-copy">
-        {row.round ? `Ya se han evaluado ${row.round} de hasta ${row.roundLimit} propuestas. ` : 'El margen inicial depende de la relación y de los compromisos anteriores. '}
-        Las condiciones alejadas de los intereses del interlocutor reducen el margen disponible.
+        La relación y los compromisos anteriores influyen en las ganas de negociar. Cuanto más se alejen tus propuestas de sus intereses, antes dará por terminada la negociación.
       </span>}>
         <span className="proposal-meter-title"><Handshake size={16} aria-hidden="true" />Disposición a negociar</span>
       </Explain>
@@ -180,19 +180,19 @@ export function ProposalPanel({ state, person, update, showCommitments, appointm
       ? `Si aceptas el acuerdo, ${incumbentName} dejará el cargo.`
       : `Si la otra parte acepta la propuesta, ${incumbentName} dejará el cargo.`}</p>}
     <div className="proposal-footer">
-      {row.counter && <button type="button" className="civic-action" onClick={() => {
+      {row.counter && <button type="button" className="civic-action" disabled={!!refusalProblem} title={refusalProblem} onClick={() => {
         setPicker(undefined); setConfirmation(undefined); update(current => leaveProposal(current, person.id, true));
-      }}>Rechazar</button>}
-      {editable && (hasTerms || row.counter) && <button type="button" className="civic-action" onClick={() => {
+      }}>Rechazar · {PROPOSAL_COST.refuse} puntos</button>}
+      {editable && (hasTerms || row.counter) && <button type="button" className="civic-action" disabled={!!refusalProblem} title={refusalProblem} onClick={() => {
         setPicker(undefined); setConfirmation(undefined); update(current => leaveProposal(current, person.id));
-      }}>Abandonar</button>}
+      }}>{row.counter ? `Retirar · ${PROPOSAL_COST.refuse} puntos` : 'Descartar borrador'}</button>}
       {confirmed && <button type="button" className="civic-action" onClick={() => setConfirmation(undefined)}>Cancelar confirmación</button>}
       {(!row.response || row.counter) && <button type="button" className="civic-primary proposal-submit" disabled={!!gate} onClick={answer}>
         {exact ? <Check size={16} aria-hidden="true" /> : <Send size={15} aria-hidden="true" />}
         {confirmed ? exact ? 'Confirmar acuerdo' : 'Confirmar envío' : exact ? incoming ? 'Aceptar oferta' : 'Aceptar contraoferta'
-          : row.counter ? 'Enviar contraoferta' : 'Enviar propuesta'}
+          : row.counter ? 'Enviar contraoferta' : 'Enviar propuesta'} · {PROPOSAL_COST[primary]} puntos
       </button>}
-      {row.response && !row.counter && !remaining && <button type="button" className="civic-primary proposal-submit" onClick={() => {
+      {row.response && !row.counter && !remainingTalk(row) && <button type="button" className="civic-primary proposal-submit" onClick={() => {
         setPicker(undefined); setConfirmation(undefined); update(current => newProposal(current, person.id));
       }}><Plus size={16} aria-hidden="true" />Nueva propuesta</button>}
     </div>

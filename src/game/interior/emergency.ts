@@ -170,7 +170,7 @@ export function registerInteriorIncident(state: GameState, regionId: string, kin
   const published = addNews(next, [story]);
   if (severity < .68) return published;
   const minister = published.civic.contacts.find(person => person.id === published.civic.cabinet.interior);
-  const turn = isAvailableInterlocutor(published, minister) ? firstMeetingSlot(published) : undefined;
+  const turn = isAvailableInterlocutor(published, minister) ? firstMeetingSlot(published, published.currentDate, undefined, undefined, 30) : undefined;
   const office = minister && turn && turn.date < incident.endsOn ? {
     ...published, civic: { ...published.civic, messages: [{ id: `${key}/reunion`, senderId: minister.id, senderPost: contactRole(published.civic, minister),
       date: published.currentDate, topic: 'emergencias', title: `Emergencia grave en ${name} · petición de reunión`,
@@ -181,7 +181,7 @@ export function registerInteriorIncident(state: GameState, regionId: string, kin
         { label: 'Víctimas mortales', value: incident.deaths, unit: 'personas', explanation: 'Recuento del parte inicial registrado para este incidente.' },
         { label: 'Capacidad de respuesta', value: response, unit: '/100', explanation: 'Capacidad de los servicios de emergencia que recoge el parte para esta región.' },
       ] },
-      invitation: { ...turn, visibility: 'discreta' as const, extraordinary: { incidentId: key, topicId: 'emergencias' } },
+      invitation: { ...turn, visibility: 'discreta' as const, duration: 30 as const, extraordinary: { incidentId: key, topicId: 'emergencias' } },
     }, ...published.civic.messages] },
   } : published;
   return severity >= .95 && kind !== 'siniestro' ? queueCriticalNotice(office,

@@ -20,7 +20,11 @@
 }
 .personality-window::backdrop { background: #02081285; }
 .personality-window:has(~ .personality-window[open])::backdrop { background: #02081250; }
-.personality-window--meeting { --game-window-height: 38.5rem; width: min(745px, calc(100vw - 3rem)); }
+.personality-window--meeting {
+  --game-window-height: 47rem;
+  --game-window-inset: 3.75rem;
+  width: min(72rem, calc(100vw - 3rem));
+}
 .personality-window--over-meeting {
   inset-inline-start: clamp(0px, calc(100vw - 52rem), 23rem);
   inset-block-start: 2rem;
@@ -145,7 +149,8 @@
   border-color: var(--personality-accent);
   color: var(--personality-accent);
 }
-.meeting-interventions { font-family: var(--font-mono); margin-inline-start: .45rem; }
+.meeting-interventions { display: inline-block; padding: .3rem .6rem; color: var(--personality-text, var(--color-mandate-text)); font-size: .79rem; }
+.meeting-interventions b { color: var(--personality-accent); font: 650 1.05rem var(--font-mono); }
 
 .personality-section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; margin-bottom: .35rem; }
 .personality-section-heading h4 { font: 650 1.05rem var(--font-display); color: var(--personality-bright); }
@@ -208,24 +213,82 @@
 .personality-case-phases li[aria-current] { border-color: var(--personality-accent); color: var(--personality-bright); font-weight: 650; }
 .personality-case-result { text-align: right; }
 
-.meeting-conversation { display: grid; gap: .8rem; }
-.meeting-quote {
+.personality-window--meeting .personality-scroll { overflow: hidden; padding: 0; scrollbar-gutter: auto; }
+.meeting-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .93fr);
+  block-size: 100%;
+}
+.meeting-controls, .meeting-transcript-scroll {
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.meeting-controls { padding: .95rem 1.05rem; }
+.meeting-transcript {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-block-size: 0;
+  border-inline-start: 1px solid var(--personality-edge);
+  background: #172424;
+}
+.meeting-transcript-header, .meeting-playback, .meeting-playback label {
   display: flex;
   align-items: center;
-  gap: .7rem;
-  min-height: 3.45rem;
-  margin: 0;
-  padding: .65rem .8rem;
-  border-left: 2px solid var(--personality-accent);
-  color: var(--personality-bright);
-  background: var(--personality-surface);
-  font: 500 .94rem/1.35 var(--font-display);
+  gap: .55rem;
 }
-.meeting-quote svg { color: var(--personality-accent); flex-shrink: 0; }
-.meeting-actions-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+.meeting-transcript-header {
+  justify-content: space-between;
+  padding: .55rem 1.05rem;
+  border-bottom: 1px solid #394d46;
+  color: #ebdec4;
+  background: #21312d;
+}
+.meeting-transcript-header h3 { font: 650 1.1rem var(--font-display); }
+.meeting-playback { color: #cad7cc; font-size: .76rem; flex-wrap: wrap; justify-content: flex-end; }
+.meeting-playback select, .meeting-playback button {
+  padding: .17rem .4rem;
+  border: 1px solid #53675c;
+  border-radius: 2px;
+  color: #f0e7d6;
+  background: #172424;
+}
+.meeting-transcript-scroll { padding: .9rem 1.05rem; }
+.meeting-transcript-context { color: #c4d2c8; }
+.meeting-transcript-lines { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.meeting-exchange { display: grid; justify-items: start; gap: .55rem; min-width: 0; }
+.meeting-exchange + .meeting-exchange { padding-top: .9rem; border-top: 1px solid #31453d; }
+.meeting-dialogue-line {
+  max-inline-size: 91%;
+  margin: 0;
+  padding: .25rem .6rem .45rem .7rem;
+  border-inline-start: 2px solid #8da78f;
+  color: #f1eadd;
+  background: #22342e;
+}
+.meeting-dialogue-line[data-player='true'] {
+  justify-self: end;
+  border-inline-start: 0;
+  border-inline-end: 2px solid #bca27b;
+  background: #32342e;
+}
+.meeting-dialogue-line cite { font: 650 .7rem/1.4 var(--font-sans); color: #dec8a1; }
+.meeting-dialogue-line p { margin: .12rem 0 0; font: 400 .98rem/1.45 Georgia, serif; overflow-wrap: anywhere; }
+.meeting-exchange-note { display: grid; justify-items: start; gap: .3rem; padding-inline-start: .35rem; font-size: .77rem; }
+.meeting-exchange-note > strong { color: #e0c49b; }
+.meeting-reading { display: inline-flex; align-items: baseline; gap: .36rem; color: #c7d2cb; font-size: .8rem; }
+.meeting-reading svg { flex: 0 0 auto; align-self: flex-start; margin-block-start: .1rem; }
+.meeting-reading[data-tone='favorable'] { color: #a9d8b8; }
+.meeting-reading[data-tone='desfavorable'] { color: #f1b1a7; }
+.meeting-conversation { display: grid; gap: .8rem; }
+.meeting-families { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; }
+.meeting-families button { justify-content: center; }
+.meeting-actions-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
 .meeting-actions-grid > .explain { display: block; }
 .meeting-action {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: .58rem;
   width: 100%;
@@ -240,6 +303,8 @@
   font-weight: 650;
 }
 .meeting-action svg { color: var(--personality-accent); flex-shrink: 0; }
+.meeting-action small { grid-column: 2; color: var(--personality-muted); font-weight: 400; }
+.meeting-action:disabled { opacity: .6; }
 .meeting-action:is(:hover, :focus-visible):not(:disabled) { border-color: var(--personality-accent); background: var(--personality-surface); }
 .personality-specialty { display: grid; gap: .45rem; padding-top: .65rem; border-top: 1px solid var(--personality-edge); }
 .personality-stats + .personality-specialty, .personality-scroll > section + .personality-specialty { margin-top: .85rem; }
@@ -251,3 +316,8 @@
 .meeting-reserved-body small, .meeting-subject { color: var(--personality-muted); font-size: .76rem; }
 .meeting-subject { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
 .meeting-subject select { max-width: 100%; }
+.meeting-summary { display: grid; gap: .75rem; padding: 1.05rem; border-left: 2px solid var(--personality-accent); background: var(--personality-surface); }
+.meeting-summary h3 { color: var(--personality-bright); font: 650 1.5rem/1.15 var(--font-display); }
+.meeting-summary p { margin: 0; }
+.meeting-summary-duration { color: var(--personality-muted); font-size: .8rem; }
+.meeting-all-commitments { margin-block-end: .65rem; }

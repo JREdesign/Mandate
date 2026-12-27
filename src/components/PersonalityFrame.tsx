@@ -24,13 +24,13 @@ export function PersonalityFrame({ title, icon: Icon, meeting, overMeeting, susp
     }}>
     <header className="personality-title" {...dragHandle}>
       <Icon aria-hidden="true" size={17} /><h2 id={heading}>{title}</h2>
-      <button type="button" className="map-control" aria-label={meeting ? 'Cerrar reunión' : 'Cerrar ficha'} onClick={onClose} autoFocus>
+      <button type="button" className="map-control" aria-label={meeting ? 'Cerrar ventana de reunión' : 'Cerrar ficha'} onClick={onClose} autoFocus>
         <X aria-hidden="true" size={17} />
       </button>
     </header>
     {identity}
     {tabs}
-    <div key={section} className="personality-scroll game-window-scroll atlas-scroll">{children}</div>
+    <div key={meeting ? 'meeting' : section} className="personality-scroll game-window-scroll atlas-scroll">{children}</div>
     {footer && <footer className="personality-footer">{footer}</footer>}
   </dialog>;
 }

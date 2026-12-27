@@ -60,7 +60,9 @@ function relationshipDrivers(context: PersonalContext, contact: PoliticalContact
     const opinion = policyPreference(contact, text, civic).value;
     if (Math.abs(opinion) >= 1) modifiers.push({ id: `ley-${LAW_BY_ID[text.lawId].policyId}`, label: LAW_BY_ID[text.lawId].title, value: round1(opinion * .17), detail: lawTitle(text) });
   }
-  modifiers.push(...activeOpinionModifiers(contact.modifiers, context.currentDate));
+  const personalModifiers = contact.modifiers.filter(row => !row.relationshipPlayerId
+    || !context.constitution || row.relationshipPlayerId === context.constitution.playerPersonId);
+  modifiers.push(...activeOpinionModifiers(personalModifiers, context.currentDate));
   return modifiers;
 }
 

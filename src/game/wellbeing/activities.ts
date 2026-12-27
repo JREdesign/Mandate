@@ -2,6 +2,7 @@ import { addDays, isValidIsoDate, MEETING_SLOTS, MINUTES_PER_DAY } from '../cale
 import { communicationFact } from '../concepts';
 import { propertyType, type PropertyCategory } from '../estate/catalog';
 import type { GameState, MeetingSlot, ScheduledEvent } from '../types';
+import { meetingDuration } from '../meetingSession';
 import type { MedicalActivity, PersonalActivitySubject } from './activityTypes';
 import { applyWellbeing, canUsePersonalTime, emergencyCareAvailable, notifyPersonal, personalDoctor, playerWellbeing } from './model';
 import { evaluateUse, simulatedMinute } from './saturation';
@@ -35,12 +36,12 @@ export function activityDefinition(state: GameState, subject: PersonalActivitySu
 
 const openActivity = (event: ScheduledEvent) => !!event.personalActivity && (event.status === 'active' || event.status === 'pending');
 
-export function activityAtSlot(state: GameState, date: string, slot: MeetingSlot) {
+export function activityAtSlot(state: GameState, date: string, slot: MeetingSlot, minutes = 1) {
   const instant = simulatedMinute(date, MEETING_SLOTS[slot].minute);
   return state.agenda.find(event => {
     if (!openActivity(event)) return false;
     const start = simulatedMinute(event.date, MEETING_SLOTS[event.personalActivity!.slot].minute);
-    return instant >= start && instant < start + event.personalActivity!.duration;
+    return instant < start + event.personalActivity!.duration && start < instant + minutes;
   });
 }
 
@@ -57,8 +58,8 @@ export function personalSlotProblem(state: GameState, subject: PersonalActivityS
       return other < end && other + event.personalActivity!.duration > start;
     }
     if (!event.meeting || !['pending', 'active'].includes(event.status)) return false;
-    const meeting = simulatedMinute(event.date, MEETING_SLOTS[event.meeting.slot].minute);
-    return meeting >= start && meeting < end;
+    const meeting = event.meeting.session?.start ?? simulatedMinute(event.date, MEETING_SLOTS[event.meeting.slot].minute);
+    return meeting < end && start < meeting + meetingDuration(event.meeting);
   });
   if (conflict) return 'El intervalo se solapa con una cita u otra actividad.';
 }

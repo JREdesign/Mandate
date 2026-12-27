@@ -5,14 +5,15 @@ import { formatSpanishNumber } from '../game/concepts';
 import { relationshipExplanation } from '../game/opinions';
 import { personalityLinks, personalityOffice } from '../game/personality';
 import { relationshipOwner } from '../game/relationships';
+import { personalRelationship } from '../game/socialInteractions';
 import type { GameState, PoliticalContact } from '../game/types';
 import { ContactPortrait, PersonalityPortraitButton } from './ContactPortrait';
 import { Explain, ModifierRows } from './Explain';
 import { EconomicPositionValue } from './PersonalAccount';
 import { relationshipPercent } from './RelationshipValue';
 
-export function PersonalityIdentity({ state, person, onOpenProfile }: {
-  state: GameState; person: PoliticalContact; onOpenProfile?: (id: string) => void;
+export function PersonalityIdentity({ state, person, onOpenProfile, meetingContext }: {
+  state: GameState; person: PoliticalContact; onOpenProfile?: (id: string) => void; meetingContext?: string;
 }) {
   const meeting = !!onOpenProfile;
   const own = state.constitution.playerPersonId === person.id;
@@ -24,11 +25,11 @@ export function PersonalityIdentity({ state, person, onOpenProfile }: {
   const { axis, socialAxis } = own ? state.civic.president : person;
   const detail = organization && !office.includes(organization.name) ? `${office} · ${organization.name}` : office;
   const owner = relationshipOwner(state.civic, person);
-  const opinion = own ? undefined : relationshipExplanation(state, person);
+  const institutional = own || owner.kind === 'person' ? undefined : relationshipExplanation(state, person);
+  const opinion = own ? undefined : meeting ? personalRelationship(state, person) : institutional ?? personalRelationship(state, person);
   const represented = links.find(link => link.id === owner.id)?.name;
-  const relationLabel = owner.kind === 'organization' || owner.kind === 'party'
-    ? meeting ? 'Apoyo político' : 'Valoración de la entidad'
-    : owner.kind === 'person' ? 'Relación personal' : 'Relación institucional';
+  const relationLabel = meeting || owner.kind === 'person' ? 'Relación personal'
+    : owner.kind === 'organization' || owner.kind === 'party' ? 'Valoración de la entidad' : 'Relación institucional';
   const affiliations = links.filter(link => link !== organization && (link.kind === 'party' || link.kind === 'organization'));
   return <div className={`personality-identity${meeting ? '' : ' personality-identity--profile'}`}>
     {onOpenProfile ? <PersonalityPortraitButton className="personality-portrait" person={person} state={state} onOpen={onOpenProfile} />
@@ -36,6 +37,7 @@ export function PersonalityIdentity({ state, person, onOpenProfile }: {
     <div className="personality-identity-text">
       <h3>{person.name}</h3>
       <strong className="personality-office">{meeting ? detail : office}</strong>
+      {meetingContext && <span className="personality-profession">{meetingContext}</span>}
       {!meeting && <>
         {organization && !office.includes(organization.name) && <span className="personality-affiliation">{organization.name}</span>}
         {person.profession && person.profession !== office && <span className="personality-profession">{person.profession}</span>}
@@ -55,10 +57,11 @@ export function PersonalityIdentity({ state, person, onOpenProfile }: {
       </>}
     </div>
     {opinion ? <Explain title={relationLabel} content={<>
-      {!meeting && <span className="tooltip-copy">{owner.kind === 'person'
-        ? `Valoración de ${person.name} en su relación personal con usted. Se expresa en una escala de 0 a 100.`
-        : `Valoración de ${represented ?? 'la entidad representada'} en una escala de 0 a 100. Sus representantes comparten esta valoración.`}</span>}
+      <span className="tooltip-copy">{meeting || owner.kind === 'person'
+        ? `Cómo valora ${person.name} vuestra relación. La escala va de 0 a 100 y recoge el trato reciente y la confianza que habéis construido.`
+        : `Valoración de ${represented ?? 'la entidad representada'} en una escala de 0 a 100. Sus representantes comparten esta valoración.`}</span>
       <ModifierRows modifiers={opinion.modifiers} />
+      {meeting && institutional && <span className="tooltip-copy">La valoración de {represented ?? 'la entidad que representa'} es {relationshipPercent(institutional.value)}. Sus representantes consultan esa misma valoración.</span>}
     </>}>
       <div className="personality-relation" data-tone={opinion.value >= 60 ? 'positive' : opinion.value < 40 ? 'negative' : 'neutral'}>
         <span>{relationLabel}</span><b>{meeting ? relationshipPercent(opinion.value) : <>{formatSpanishNumber(opinion.value)} <small>/ 100</small></>}</b>

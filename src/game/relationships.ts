@@ -2,6 +2,7 @@ import { companyIdFromPost } from './enterprises/queries';
 import { SPAIN } from './finance/spain';
 import { activeOpinionModifiers, explainTotal } from './opinionModifiers';
 import { organizationById } from './organizations';
+import { round1 } from './policies';
 import type { CivicState, GameState, OpinionModifier, PoliticalContact, PoliticalParty } from './types';
 
 export type RelationshipOwner = { kind: 'person' | 'organization' | 'party' | 'company' | 'creditor'; id: string };
@@ -55,6 +56,27 @@ export function setRelationshipModifier(state: GameState, owner: RelationshipOwn
       ...civic.institutionalRelationships, [relationshipKey(owner)]: modifiers,
     } } };
   }
+}
+
+/** Consolidate part of an observed change as a personal tie. The caller keeps only the remainder as an immediate impression. */
+export function consolidatePersonalTrust(state: GameState, personId: string, amount: number) {
+  const playerId = state.constitution.playerPersonId;
+  const owner = { kind: 'person' as const, id: personId };
+  const id = 'confianza-compartida/' + playerId;
+  const previous = consolidatedPersonalTrust(state, personId);
+  const room = 1 - previous * Math.sign(amount) / 80;
+  const change = round1(amount * Math.min(1, Math.max(0, room)));
+  if (!change) return { state, change: 0 };
+  const value = round1(previous + change);
+  return { change, state: setRelationshipModifier(state, owner, id, value ? {
+    id, value, label: 'Confianza construida con el tiempo', relationshipPlayerId: playerId,
+    detail: 'Recoge parte del efecto de los encuentros y las experiencias compartidas. Cambia con el trato y las promesas que se cumplen o se rompen.',
+  } : undefined) };
+}
+
+export function consolidatedPersonalTrust(state: GameState, personId: string) {
+  const id = 'confianza-compartida/' + state.constitution.playerPersonId;
+  return relationshipModifiers(state, { kind: 'person', id: personId }).find(row => row.id === id)?.value ?? 0;
 }
 
 export function relationshipRepresentatives(civic: CivicState) {

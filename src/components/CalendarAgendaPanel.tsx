@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import {
   appointmentAvailabilityMessage,
+  counterOfferUnavailable,
   isMeetingSlotOpen,
   MEETING_SLOTS,
   nextAppointment,
@@ -48,6 +49,7 @@ import {
 import { contactRole } from '../game/characters';
 import { institutionalGender } from '../game/constitution/profiles';
 import { institutionalOfficeTitle } from '../game/constitution/transitions';
+import { MEETING_DURATIONS, MEETING_DURATION_NAMES, meetingDuration, type MeetingDuration } from '../game/meetingSession';
 import { MINISTRIES } from '../game/ministries';
 import { appointmentPost as availablePost } from '../game/personnel';
 import type {
@@ -85,6 +87,7 @@ export interface AgendaDraft {
   replacesId?: string;
   preferredSlot?: AgendaSlot;
   visibility?: MeetingVisibility;
+  duration?: MeetingDuration;
 }
 
 export interface NewScheduledEventInput {
@@ -107,7 +110,7 @@ interface Props {
   onFinishDraft: () => void;
   onSchedulePersonal: (subject: PersonalActivitySubject, slot: AgendaSlot, duration: number) => string | undefined;
   onFinishPersonalDraft: () => void;
-  onMeeting: (event: ScheduledEvent, mode?: 'begin' | 'move') => void;
+  onMeeting: (event: ScheduledEvent, mode?: 'begin' | 'move' | 'review') => void;
   onProfile: (id: string) => void;
   onScheduleEvent: (input: NewScheduledEventInput) => void;
   onRemoveEvent: (eventId: string) => void;
@@ -218,6 +221,7 @@ export function CalendarAgendaPanel({
   );
   const [chosenSlot, setChosenSlot] = useState<AgendaSlot>();
   const [duration, setDuration] = useState(0);
+  const [selectedDuration, setSelectedDuration] = useState<MeetingDuration>(draft?.duration ?? 60);
   const [visibility, setVisibility] = useState<MeetingVisibility | undefined>(draft?.visibility);
   const [reply, setReply] = useState<{ text: string; proposalId?: string }>();
   const [drawer, setDrawer] = useState<DrawerMode | undefined>();
@@ -244,6 +248,7 @@ export function CalendarAgendaPanel({
   const due = nextAppointment(state);
   const requester = draft && state.civic.contacts.find(contact => contact.id === draft.personId);
   const prisonVisit = !!requester?.custodyCaseId;
+  const reservedDuration = prisonVisit ? 30 : selectedDuration;
   const appointmentPost =
     draft?.target &&
     (MINISTRIES.find(item => item.id === draft.target?.portfolioId)?.name ??
@@ -267,7 +272,7 @@ export function CalendarAgendaPanel({
   const currentActivity = agenda.find(event => event.personalActivity && event.status === 'active');
   const slotValid =
     !!chosenSlot &&
-    isMeetingSlotOpen(state, chosenSlot.date, chosenSlot.slot, draft?.replacesId) &&
+    isMeetingSlotOpen(state, chosenSlot.date, chosenSlot.slot, draft?.replacesId, reservedDuration) &&
     (!requester || !appointmentAvailabilityMessage(state, requester, chosenSlot.date));
   const effectiveVisibility = prisonVisit ? 'discreta' : visibility;
 
@@ -284,6 +289,7 @@ export function CalendarAgendaPanel({
     if (!draft) return;
     setChosenSlot(draft.preferredSlot);
     setVisibility(draft.visibility);
+    setSelectedDuration(draft.duration ?? 60);
     setReply(undefined);
     setDrawer(undefined);
   }, [draft]);
@@ -424,7 +430,8 @@ export function CalendarAgendaPanel({
             const person =
               event && state.civic.contacts.find(contact => contact.id === event.meeting?.personId);
             const activity = activityAtSlot(state, date, slot);
-            const free = isMeetingSlotOpen(state, date, slot, draft?.replacesId);
+            const free = personalDraft ? !personalSlotProblem(state, personalDraft, date, slot, duration)
+              : isMeetingSlotOpen(state, date, slot, draft?.replacesId, reservedDuration);
             const availability = requester && appointmentAvailabilityMessage(state, requester, date);
             const personalProblem =
               personalDraft && personalSlotProblem(state, personalDraft, date, slot, duration);
@@ -475,6 +482,7 @@ export function CalendarAgendaPanel({
                           {personAffiliationLabel(state, person)}
                         </span>
                         <span className="agenda-meeting-sep" aria-hidden="true">·</span>
+                        {event.meeting?.duration && <span>{event.meeting.duration} min ·</span>}
                         <span
                           className={
                             'agenda-vis-dot ' +
@@ -511,7 +519,7 @@ export function CalendarAgendaPanel({
                     <span className="agenda-book-time">{timeText}</span>
                     <span className="agenda-activity-title">{activity.title}</span>
                   </button>
-                ) : free && (availability || personalProblem) ? (
+                ) : (free && availability || personalProblem) ? (
                   <span className="agenda-slot-muted" title={availability ?? personalProblem}>
                     <span className="agenda-book-time">
                       {MEETING_SLOTS[slot].label} {timeText}
@@ -937,15 +945,16 @@ export function CalendarAgendaPanel({
                       <div className="agenda-drawer-actions">
                         <span className="agenda-drawer-hint">
                           Te propone el {formatCalendarDateShort(proposal.date)}, {' '}
-                          {MEETING_SLOTS[proposal.meeting.slot].label}
+                          {formatClockTime(MEETING_SLOTS[proposal.meeting.slot].minute)} · {meetingDuration(proposal.meeting)} min
                         </span>
                         <button
                           type="button"
                           className="agenda-btn-primary"
-                          disabled={!isMeetingSlotOpen(state, proposal.date, proposal.meeting.slot)}
+                          disabled={!!counterOfferUnavailable(state, proposal)}
+                          title={counterOfferUnavailable(state, proposal)}
                           onClick={() => {
                             if (!onAcceptProposal(proposal.id)) {
-                              setReply({ text: 'Ya no se puede aceptar esta hora. Consulta la agenda y vuelve a solicitar la cita si sigue pendiente.' });
+                              setReply({ text: 'Ya no se puede aceptar la alternativa. Consulta la agenda para solicitar un nuevo turno.' });
                               return;
                             }
                             onFinishDraft();
@@ -1075,6 +1084,7 @@ export function CalendarAgendaPanel({
                           ...chosenSlot,
                           visibility: effectiveVisibility,
                           target: draft.target,
+                          duration: reservedDuration,
                         },
                         draft.replacesId
                       );
@@ -1130,11 +1140,20 @@ export function CalendarAgendaPanel({
                       </div>
                     </div>
 
+                    {!prisonVisit && <fieldset className="agenda-vis-group agenda-duration" data-testid="meeting-duration-selector">
+                      <legend className="agenda-vis-legend">Duración de la reunión</legend>
+                      <div className="agenda-vis-cards">
+                        {MEETING_DURATIONS.map(value => <button key={value} type="button" className="agenda-vis-card" aria-pressed={selectedDuration === value}
+                          onClick={() => setSelectedDuration(value)}><strong>{MEETING_DURATION_NAMES[value]}</strong><span>{value} min</span></button>)}
+                      </div>
+                      <p className="agenda-drawer-hint">Cada minuto reservado da un punto para conversar o negociar.</p>
+                    </fieldset>}
+
                     {!prisonVisit ? (
                       <VisibilitySelector value={visibility} onChange={setVisibility} />
                     ) : (
                       <p className="agenda-drawer-hint">
-                        Las visitas penitenciarias se celebran siempre con carácter discreto.
+                        La visita dura 30 minutos y se celebra en privado.
                       </p>
                     )}
 
@@ -1149,6 +1168,7 @@ export function CalendarAgendaPanel({
                         Pulsa cualquier turno libre en la agenda para asignar día y franja.
                       </p>
                     )}
+                    {chosenSlot && !slotValid && <p className="agenda-drawer-hint">El turno elegido no admite esta reserva. Elige otro turno en la agenda.</p>}
 
                     <div className="agenda-drawer-actions">
                       <button
@@ -1464,6 +1484,9 @@ export function CalendarAgendaPanel({
                             <span>Estado</span>
                             <strong>{meetingStatus[selectedEvent.status]}</strong>
                           </div>
+                          {selectedEvent.meeting.duration && <div className="agenda-drawer-meta-row">
+                            <span>Duración</span><strong>{selectedEvent.meeting.duration} min</strong>
+                          </div>}
                         </>
                       )}
                       {selectedEvent.personalActivity && (
@@ -1513,13 +1536,8 @@ export function CalendarAgendaPanel({
                               <button
                                 type="button"
                                 className="agenda-btn-primary"
-                                disabled={
-                                  !isMeetingSlotOpen(
-                                    state,
-                                    selectedEvent.date,
-                                    selectedEvent.meeting.slot
-                                  )
-                                }
+                                disabled={!!counterOfferUnavailable(state, selectedEvent)}
+                                title={counterOfferUnavailable(state, selectedEvent)}
                                 onClick={() => {
                                   if (onAcceptProposal(selectedEvent.id)) {
                                     setDrawer(undefined);
@@ -1545,6 +1563,8 @@ export function CalendarAgendaPanel({
                               </button>
                             </>
                           )}
+                          {selectedEvent.status === 'completed' && selectedEvent.meeting.session && <button type="button" className="agenda-btn-secondary"
+                            onClick={() => onMeeting(selectedEvent, 'review')}>Leer conversación</button>}
                           {selectedEvent.status === 'pending' &&
                             !selectedEvent.meeting.extraordinary &&
                             due?.id !== selectedEvent.id && (

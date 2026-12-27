@@ -36,7 +36,7 @@ Debajo del domingo, el bloque **Notas de la semana** permite al jugador escribir
 
 Las citas requieren un interlocutor distinto del personaje del jugador. Al recuperar una partida de prueba, las citas previas con el propio personaje que sigan abiertas pasan a canceladas y liberan su turno.
 
-El reloj se pausa en el turno confirmado y muestra un aviso central con la cita, la hora y el botón para iniciarla. La X permite continuar la misma reunión desde ese aviso o desde Agenda. **Terminar reunión** cierra la cita. Las reuniones públicas relevantes pueden generar cobertura. Las discretas aplican una probabilidad de filtración a partir de la exposición del interlocutor, su integridad y los asuntos tratados. También pueden circular rumores sobre una cita cancelada.
+El reloj se pausa en el turno confirmado y muestra la cita, la hora, la duración pactada y el botón para iniciarla. La X permite continuar la misma reunión desde ese aviso o desde Agenda. **Terminar reunión** cierra la cita y consume la reserva completa en el reloj común. La agenda permite leer después el diálogo y la valoración conservados. Las reuniones públicas relevantes pueden generar cobertura. Las discretas aplican una probabilidad de filtración a partir de la exposición del interlocutor, su integridad y los asuntos tratados. También pueden circular rumores sobre una cita cancelada.
 
 Las citas con representantes de acreedores agrupan las **Operaciones financieras** en Conversación. La competencia sigue al puesto de representación. Cada acuerdo se comprueba y confirma en la cita activa y se registra como intervención del encuentro. El ajuste de los tipos usa la relación con el acreedor que muestra la ficha. La operación formalizada conserva la comunicación prevista en Hacienda. [Negociación financiera](hacienda-publica.md#consulta-y-negociación)
 
@@ -52,15 +52,9 @@ Justicia incorpora tres interlocutores institucionales mediante los cargos y la 
 
 La disponibilidad se fija al cerrar la cita y se guarda en el mismo registro de agenda. Familiares, allegados, ministros y gabinete esperan 1–3 días. Los interlocutores nacionales de entidades, la esfera judicial y los dirigentes políticos esperan 15–20. Los dirigentes extranjeros esperan 30–40. El jugador puede reservar por adelantado a partir del primer turno disponible. La agenda distingue un turno incompatible, una cita ya confirmada y un rechazo del interlocutor. Las visitas penitenciarias siguen su procedimiento. Una convocatoria extraordinaria requiere una referencia vigente y limita la conversación a su asunto. Interior ya puede convocarla para un incidente con gravedad de al menos 0,68. [D-180](decisiones.md#d-180)
 
-| Conversación | Favorable | Desfavorable |
-| --- | ---: | ---: |
-| Café | +1 a +3 pp | −1 a −2 pp |
-| Conversación cordial con un allegado | +1 a +4 pp | −1 a −3 pp |
-| Adular | +2 a +5 pp | −2 a −5 pp |
-| Escuchar preocupaciones | +1 a +4 pp | −1 a −3 pp |
-| Explicar una decisión política | +2 a +6 pp | −2 a −6 pp |
+La reserva breve, ordinaria o prolongada fija un saldo común de 30, 60 o 90 puntos. Una alternativa de duración se puede aceptar desde Agenda, la ficha o la bandeja. La cita anterior se conserva mientras su reprogramación siga pendiente. Las visitas penitenciarias y las convocatorias extraordinarias reservan 30 minutos con su tratamiento específico.
 
-Cada acción social se puede usar una vez por cita y admite un resultado neutro. Los resultados favorables sucesivos aportan el 100 %, 75 %, 50 % y 25 % de su valor, con un máximo acumulado de +8 pp. Los desfavorables conservan su magnitud. La relación, los intereses, la personalidad, la situación y el historial de acuerdos influyen en la respuesta. Los efectos se atenúan linealmente durante 90 días. La interfaz muestra el resultado y los factores de la valoración. La conversación rutinaria se retira del registro de interlocución después del horizonte de 180 días y el historial general de audiencias mantiene su política de retención.
+Conversar, hacer propuestas y confirmar actuaciones profesionales descuenta del mismo saldo. El acercamiento puede repetirse con respuestas diferentes y rendimientos decrecientes. Las impresiones personales duran hasta 90 días y una parte pasa a la confianza que han construido las dos personas. Las relaciones institucionales, sus compromisos y los plazos de disponibilidad se conservan cuando cambia el representante. El diálogo y la valoración siguen el periodo de retención de la cita en Agenda. [D-217](personalidades.md#d-217--evolución-de-encuentros-conversaciones-y-relaciones-personales)
 
 ## Compromisos
 

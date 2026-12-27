@@ -1171,6 +1171,14 @@
   grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
 }
+.agenda-duration .agenda-vis-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.agenda-duration .agenda-vis-card {
+  min-height: auto;
+  gap: .1rem;
+  padding: .48rem .6rem;
+}
 
 .agenda-vis-card {
   position: relative;

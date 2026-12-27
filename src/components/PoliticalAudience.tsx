@@ -1,19 +1,21 @@
 import { useState } from 'react';
 import { CalendarClock, Handshake, MessageSquareText, ScrollText } from 'lucide-react';
-import { dialogueActionsToday } from '../game/interlocution';
 import { contactCommitments } from '../game/commitments';
-import { formatCalendarDateShort } from '../game/calendar';
+import { formatCalendarDateShort, formatClockTime, MEETING_SLOTS } from '../game/calendar';
 import type { FinanceConfirmation } from '../game/finance/negotiation';
 import { knownAppointmentControversy } from '../game/justice/cases/memory';
 import { judicialPublicOutcomes } from '../game/justice/cases/types';
+import { meetingDuration, meetingTimeLeft } from '../game/meetingSession';
+import { appointmentPostTitle } from '../game/personnel';
 import type { MeetingSubject } from '../game/meetings';
 import { activeCommitmentExtension, activeCommitmentOffer } from '../game/interlocution';
-import { negotiationFor, openCommitmentExtension, openCommitmentProposal, proposalContext, remainingTalk } from '../game/proposals';
+import { negotiationFor, openCommitmentExtension, openCommitmentProposal, proposalContext } from '../game/proposals';
 import type { GameState, MeetingAction, PoliticalContact, ScheduledEvent } from '../game/types';
 import type { PersonalActivitySubject } from '../game/wellbeing/activityTypes';
 import { CompactCommitments } from './CommitmentsPanel';
 import { Explain } from './Explain';
 import { MeetingConversation } from './MeetingConversation';
+import { MeetingSummary, MeetingTranscript } from './MeetingTranscript';
 import { PersonalityFrame, PersonalityTabs } from './PersonalityFrame';
 import { PersonalityIdentity } from './PersonalityIdentity';
 import { ProposalPanel } from './ProposalPanel';
@@ -23,6 +25,7 @@ const meetingTabs = [
   ['conversation', 'Conversación', MessageSquareText], ['proposals', 'Propuestas', Handshake], ['commitments', 'Compromisos', ScrollText],
 ] as const;
 type MeetingTab = typeof meetingTabs[number][0];
+const completedTabs = [['conversation', 'Valoración', MessageSquareText], ['commitments', 'Compromisos', ScrollText]] as const;
 
 export function PoliticalAudience({ state, contact, appointment, onAction, onFinanceConfirm, onClose, onFinish, onProfile, onPersonalActivity, update, profileOpen, suspended }: {
   state: GameState; contact: PoliticalContact; appointment: ScheduledEvent;
@@ -32,13 +35,19 @@ export function PoliticalAudience({ state, contact, appointment, onAction, onFin
 }) {
   const [selected, select] = useState<MeetingTab>(() => appointment.meeting?.target
     || state.civic.interlocution?.negotiations?.some(row => row.meetingId === appointment.id && !row.closedOn) ? 'proposals' : 'conversation');
+  const [detail, setDetail] = useState<string>();
   const extraordinary = appointment.meeting?.extraordinary;
+  const completed = appointment.status === 'completed';
   const restricted = !!(extraordinary || appointment.meeting?.custodyCaseId);
-  const tab = restricted ? 'conversation' : selected;
-  const entries = contact.interactions.filter(row => row.meetingId === appointment.id);
-  const interventions = entries.length + dialogueActionsToday(state, contact.id);
-  const title = extraordinary ? 'Presidencia · Reunión extraordinaria' : appointment.meeting?.custodyCaseId
-    ? 'Presidencia · Visita penitenciaria' : 'Presidencia · Reunión';
+  const tab = restricted || completed && selected === 'proposals' ? 'conversation' : selected;
+  const title = extraordinary ? 'Reunión extraordinaria' : appointment.meeting?.custodyCaseId ? 'Visita penitenciaria' : 'Reunión';
+  const target = appointment.meeting?.target;
+  const postId = target?.postId ?? (target?.portfolioId ? `ministro-${target.portfolioId}` : undefined);
+  const postTitle = postId && appointmentPostTitle(state, postId);
+  const meetingContext = postTitle ? `Candidatura a ${postTitle}` : appointment.notes;
+  const duration = meetingDuration(appointment.meeting);
+  const reservedTime = appointment.meeting && formatClockTime(MEETING_SLOTS[appointment.meeting.slot].minute);
+  const points = meetingTimeLeft(appointment);
   const controversy = tab === 'proposals' && knownAppointmentControversy(state, contact.id);
   const warning = controversy && <Explain title="Antecedentes públicos" content={<>
     <span className="tooltip-copy">{judicialPublicOutcomes[controversy.record.outcome]} · {formatCalendarDateShort(controversy.record.date)}</span>
@@ -46,31 +55,52 @@ export function PoliticalAudience({ state, contact, appointment, onAction, onFin
   </>}>El nombramiento podría reabrir el debate sobre antecedentes públicos.</Explain>;
   const context = tab === 'commitments' ? proposalContext(state, contact.id) : undefined;
   const negotiation = context && negotiationFor(context);
-  const canLoad = context && negotiation && !remainingTalk(context, negotiation) && !negotiation.counter
+  const canLoad = context && negotiation && !negotiation.counter
     && (!!negotiation.response || !negotiation.terms.offered.length && !negotiation.terms.requested.length);
+  const commitments = detail ? state.civic.interlocution?.commitments.filter(row => row.id === detail) ?? [] : contactCommitments(state, contact.id);
+  function chooseTab(next: MeetingTab) {
+    setDetail(undefined);
+    select(next);
+  }
 
   return <PersonalityFrame title={title} icon={CalendarClock} meeting onClose={onClose} section={tab} suspended={suspended}
-    identity={<PersonalityIdentity state={state} person={contact} onOpenProfile={onProfile} />}
-    tabs={<PersonalityTabs label="Secciones de la reunión" tabs={meetingTabs} active={tab} onChange={select} restricted={restricted} />}
+    identity={<PersonalityIdentity state={state} person={contact} onOpenProfile={onProfile} meetingContext={meetingContext} />}
+    tabs={<PersonalityTabs label="Secciones de la reunión" tabs={completed ? completedTabs : meetingTabs} active={tab} onChange={chooseTab} restricted={restricted} />}
     footer={<><span className="personality-footer-context"><CalendarClock size={15} aria-hidden="true" />
-      {extraordinary ? 'Convocatoria extraordinaria' : appointment.meeting?.visibility === 'publica' ? 'Reunión pública' : 'Reunión discreta'}
-      {!extraordinary && <Explain title="Intervenciones de la reunión" content="Las intervenciones que has utilizado cuentan para el límite de esta cita.">
-        <span className="meeting-interventions">{interventions}/6</span>
+      {extraordinary ? 'Convocatoria extraordinaria' : appointment.meeting?.visibility === 'publica' ? 'Reunión pública' : 'Reunión discreta'} · {formatCalendarDateShort(appointment.date)} · {reservedTime} · {duration} min
+    </span>
+      {!completed && <Explain title="Tiempo disponible durante la cita" content={<span className="tooltip-copy">Dispones de {duration} puntos por la duración pactada. Las intervenciones y las propuestas usan ese mismo saldo. Consultar información y preparar borradores es gratis. Al terminar transcurre toda la reserva, incluso si sobran puntos.</span>}>
+        <span className="meeting-interventions" aria-live="polite">Quedan <b>{points}</b> de {duration} puntos</span>
       </Explain>}
-    </span><button type="button" className="civic-primary" onClick={onFinish}>Terminar reunión</button></>}>
-    {tab === 'conversation' && <MeetingConversation state={state} person={contact} appointment={appointment}
-      onAction={onAction} onFinanceConfirm={onFinanceConfirm} onPersonalActivity={onPersonalActivity} onProfile={onProfile} profileOpen={profileOpen} update={update} />}
-    {tab === 'proposals' && <ProposalPanel state={state} person={contact} update={update} appointmentWarning={warning}
-      showCommitments={() => select('commitments')} />}
-    {tab === 'commitments' && <CompactCommitments state={state} rows={contactCommitments(state, contact.id)} actions={row => {
-      const offer = row.status === 'ofrecido' && !!activeCommitmentOffer(state, contact, row.id);
-      const extension = row.status === 'aceptado' && !!activeCommitmentExtension(state, contact, row.id);
-      if (!offer && !extension) return null;
-      return <button type="button" className="civic-action" disabled={!canLoad}
-        title={!canLoad ? 'Resuelve o retira la propuesta actual para abrir este compromiso.' : undefined} onClick={() => {
-          update(current => offer ? openCommitmentProposal(current, contact.id, row.id) : openCommitmentExtension(current, contact.id, row.id));
-          select('proposals');
-        }}><ScrollText size={15} aria-hidden="true" />{offer ? 'Ver propuesta' : 'Pedir más plazo'}</button>;
-    }} />}
+      <button type="button" className="civic-primary" onClick={() => {
+        if (completed) onClose();
+        else { chooseTab('conversation'); onFinish(); }
+      }}>{completed ? 'Cerrar valoración' : 'Terminar reunión'}</button>
+    </>}>
+    <div className="meeting-layout">
+      <div className="meeting-controls atlas-scroll">
+        {completed && tab === 'conversation' && <MeetingSummary appointment={appointment} />}
+        {!completed && <div hidden={tab !== 'conversation'}>
+          <MeetingConversation state={state} person={contact} appointment={appointment} onAction={onAction} onFinanceConfirm={onFinanceConfirm}
+            onPersonalActivity={onPersonalActivity} onProfile={onProfile} profileOpen={profileOpen} update={update} />
+        </div>}
+        {!completed && tab === 'proposals' && <ProposalPanel state={state} person={contact} update={update} appointmentWarning={warning}
+          showCommitments={() => chooseTab('commitments')} />}
+        {tab === 'commitments' && <>
+          {detail && <button type="button" className="civic-action meeting-all-commitments" onClick={() => setDetail(undefined)}>Todos los compromisos</button>}
+          <CompactCommitments state={state} rows={commitments} actions={completed ? undefined : row => {
+            const offer = row.status === 'ofrecido' && !!activeCommitmentOffer(state, contact, row.id);
+            const extension = row.status === 'aceptado' && !!activeCommitmentExtension(state, contact, row.id);
+            if (!offer && !extension) return null;
+            return <button type="button" className="civic-action" disabled={!canLoad}
+              title={!canLoad ? 'Resuelve o retira la propuesta actual para abrir este compromiso.' : undefined} onClick={() => {
+                update(current => offer ? openCommitmentProposal(current, contact.id, row.id) : openCommitmentExtension(current, contact.id, row.id));
+                chooseTab('proposals');
+              }}><ScrollText size={15} aria-hidden="true" />{offer ? 'Ver propuesta' : 'Preparar solicitud de más plazo'}</button>;
+          }} />
+        </>}
+      </div>
+      <MeetingTranscript state={state} person={contact} appointment={appointment} onCommitment={id => { setDetail(id); select('commitments'); }} />
+    </div>
   </PersonalityFrame>;
 }

@@ -9,7 +9,7 @@ import { initializeWellbeing } from '../game/wellbeing/propertyBenefits';
 import { startExchange } from '../game/exchange/world';
 import { GameState } from '../game/types';
 import { gzipSync, gunzipSync, strFromU8, strToU8 } from 'fflate';
-import { cancelSelfAppointments } from '../game/appointments';
+import { cancelSelfAppointments, normalizeMeetingAgenda } from '../game/appointments';
 import { normalizeAgendaNotes } from '../game/agendaNotes';
 import { isValidIsoDate } from '../game/calendar';
 import {
@@ -241,7 +241,7 @@ export function loadCampaign(): GameState | null {
     const normalized = startJustice(startInterior(startFinance(startExchange(initializeEnterprises(cancelSelfAppointments(parsed))))));
     normalized.civic = withJusticeContacts(normalized.civic, normalized.playerNationId);
     normalizeSavedStatistics(normalized);
-    const restored = synchronizeManagement(initializeWellbeing(startPersonalFinances(normalized)));
+    const restored = normalizeMeetingAgenda(synchronizeManagement(initializeWellbeing(startPersonalFinances(normalized))));
     if (legacy) {
       try {
         storage.setItem(STORAGE_KEY, serializeCampaign(restored));

@@ -256,7 +256,8 @@ export interface ScheduledEvent {
   /** Extensible hook for future systems (lawId, characterId, nationId, etc.) */
   linkedEntityId?: string;
   meeting?: { personId: string; slot: MeetingSlot; visibility: MeetingVisibility; replacesId?: string; target?: AppointmentTarget; custodyCaseId?: string;
-    owner?: import('./relationships').RelationshipOwner; availableOn?: string; extraordinary?: ExtraordinaryMeeting };
+    owner?: import('./relationships').RelationshipOwner; availableOn?: string; extraordinary?: ExtraordinaryMeeting;
+    duration?: import('./meetingSession').MeetingDuration; session?: import('./meetingSession').MeetingSession };
   personalActivity?: import('./wellbeing/activityTypes').PersonalActivity;
   judicialCaseId?: string;
   agendaNoteId?: string;
@@ -300,7 +301,8 @@ export interface PrivateMessage {
   priority?: 'importante';
   approval?: number;
   polling?: number;
-  invitation?: { date: string; slot: MeetingSlot; visibility: MeetingVisibility; appointmentId?: string; extraordinary?: ExtraordinaryMeeting };
+  invitation?: { date: string; slot: MeetingSlot; visibility: MeetingVisibility; appointmentId?: string; extraordinary?: ExtraordinaryMeeting;
+    duration?: import('./meetingSession').MeetingDuration; proposalId?: string };
 }
 
 export type PlayerPoliticalRole = 'gobierno' | 'oposicion';
@@ -416,6 +418,7 @@ export type ContactTrait = 'pragmatismo' | 'conviccion' | 'orgullo' | 'dialogo';
 export type MeetingAction =
   | 'escuchar' | 'cafe' | 'adular' | 'pedir' | 'negociar' | 'chantajear'
   | 'sobornar' | 'condecorar' | 'entrevista' | 'calmar' | 'familia' | 'investigar' | 'nombrar' | 'afiliar'
+  | Exclude<import('./conversationCatalog').ConversationAction, 'explicar'>
   | import('./finance/negotiation').FinanceMeetingAction;
 
 export interface OpinionModifier {
@@ -427,6 +430,7 @@ export interface OpinionModifier {
   fadesFrom?: string;
   /** Direct relationship contributions are distinct from the aggregate of ordinary public reactions. */
   relationship?: true;
+  relationshipPlayerId?: string;
   /** Structural reference row (e.g. starting scale baseline of 50) shown in neutral tone without +/- sign. */
   baseline?: true;
   reference?: NewsReference;
@@ -647,6 +651,7 @@ export interface GameState {
   initiatives?: import('./initiativeTypes').InitiativeState;
   /** National agenda of scheduled meetings, law votes, elections, summits, and dates */
   agenda: ScheduledEvent[];
+  meetingTimeUntil?: number;
   /** Weekly personal notes and optional linked reminders in the presidential pocket agenda */
   agendaNotes?: AgendaNote[];
   /** Events reached on the latest time advance awaiting player review */

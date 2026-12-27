@@ -171,16 +171,16 @@ test('material and social priorities can differ from the economic left-right axi
   assert.ok(policyPreference(consumer, { lawId: 'iva', value: 25, amended: false }, s.civic, 21).value < 0);
 });
 
-test('a conversation permits several distinct actions, each once per appointment', () => {
+test('social exchanges have different impressions and preserve the organization’s position', () => {
   let s = campaign();
   const id = 'social-trabajo';
-  const before = relationshipExplanation(s, contact(s, id)).value;
+  const before = relationshipExplanation(s, contact(s, id));
   for (const action of ['escuchar', 'cafe', 'adular'] as MeetingAction[]) s = holdMeeting(s, id, action);
   assert.equal(contact(s, id).interactions.length, 3);
-  assert.equal(holdMeeting(s, id, 'adular'), s);
+  assert.equal(holdMeeting(s, id, 'cafe'), s);
   const replies = contact(s, id).interactions;
-  const change = replies.reduce((sum, entry) => sum + (entry.socialChange ?? 0), 0);
-  assert.ok(Math.abs(relationshipExplanation(s, contact(s, id)).value - (before + change)) <= .1);
+  assert.ok(replies.every(entry => typeof entry.socialChange === 'number'));
+  assert.deepEqual(relationshipExplanation(s, contact(s, id)), before);
   const next = holdMeeting(waitDays(s, 20), id, 'escuchar');
   assert.equal(contact(next, id).interactions.filter(entry => entry.action === 'escuchar').length, 2);
 });
@@ -201,7 +201,7 @@ test('support agreements are specific to a law and change the caucus forecast', 
     billOutlook(s, bill, []).result.byParty.pp.yes);
 });
 
-test('a refused request cannot be retried by omitting the bill, and the daily quota resets', () => {
+test('a refused request cannot be retried by omitting the bill, and distinct proposals keep their own subjects', () => {
   let s = proposeBill(proposeBill(campaign(), 'iva', 20), 'irpf', 47);
   const id = 'parlamentario-pp';
   const first = s.civic.bills[0];
@@ -214,10 +214,8 @@ test('a refused request cannot be retried by omitting the bill, and the daily qu
   assert.equal(contact(s, id).interactions.at(-1)?.success, false);
   assert.equal(resolvedMeetingAction(s, id, 'pedir', {}, false), s);
   s = resolvedMeetingAction(s, id, 'pedir', { billId: s.civic.bills[1].id }, true);
-  for (const action of ['escuchar', 'cafe', 'adular', 'condecorar'] as const) s = holdMeeting(s, id, action);
-  assert.equal(contact(s, id).interactions.length, 6);
-  assert.equal(holdMeeting(s, id, 'investigar'), s);
-  assert.ok(holdMeeting({ ...s, currentDate: addDays(day, 1) }, id, 'investigar').civic.dossiers[id]);
+  assert.equal(contact(s, id).interactions.at(-1)?.billId, s.civic.bills[1].id);
+  assert.equal(contact(s, id).interactions.length, 2);
 });
 
 test('discontent can start a strike, change the economy and end on the recorded date', () => {

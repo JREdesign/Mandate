@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { acceptCounterOffer, acceptMessageInvitation, appointmentAvailableOn, beginAppointment, finishAppointment,
+import { acceptCounterOffer, acceptMessageInvitation, appointmentAvailableOn, beginAppointment, finishAppointment, normalizeMeetingAgenda,
   firstMeetingSlot, nextAppointment, requestAppointment } from './appointments';
 import { addDays, daysBetween } from './calendar';
 import { commitmentActionLabel } from './commitmentActions';
@@ -14,12 +14,13 @@ import { registerJudicialLead } from './justice/cases/model';
 import { judicialRegion } from './justice/cases/origins';
 import { castPlenaryVote, proposeBill } from './legislation';
 import { holdMeeting } from './meetings';
+import { meetingTurns } from './meetingSession';
 import { groupExplanation, relationshipExplanation } from './opinions';
 import { leaveOffice } from './personnel';
 import { advancePrivateMessages } from './privateMessages';
 import { answerProposal, openCommitmentExtension, openCommitmentProposal } from './proposals';
 import { resolveRepercussions, scheduleRepercussion } from './repercussions';
-import { partyRelationship, relationshipModifiers, relationshipOwner } from './relationships';
+import { partyRelationship, relationshipModifiers, relationshipOwner, setRelationshipModifier } from './relationships';
 import { advanceEconomyAndConstruction } from './construction';
 import { advanceFastForwardTick, advanceRealTimeMinutes, simulateSingleDayStep } from './simulation';
 import type { GameState, PoliticalContact, ScheduledEvent } from './types';
@@ -37,7 +38,7 @@ const acceptOffer = (s: GameState, person: PoliticalContact, offer: Commitment) 
 function audience(state: GameState, person: PoliticalContact) {
   const event: ScheduledEvent = { id: 'audiencia-prueba', kind: 'reunion', title: 'Reunión', date: state.currentDate,
     status: 'active', pauseOnReach: true, meeting: { personId: person.id, owner: relationshipOwner(state.civic, person), slot: 'manana', visibility: 'discreta' } };
-  return { ...state, minutesOfDay: 540, agenda: [...state.agenda, event] };
+  return normalizeMeetingAgenda({ ...state, minutesOfDay: 540, agenda: [...state.agenda, event] });
 }
 
 test('organization and representative share one explanation that survives an ordinary succession', () => {
@@ -50,15 +51,16 @@ test('organization and representative share one explanation that survives an ord
   const delegate = initial.civic.contacts.find(p => p.postId === 'parlamentario-psoe')!;
   assert.deepEqual(relationshipExplanation(initial, delegate), partyRelationship(initial.politics.parties.find(p => p.id === 'psoe')!, initial.currentDate));
 
-  let state = audience(initial, actor);
+  let state = setRelationshipModifier(audience(initial, actor), owner, 'consulta-anterior', { id: 'consulta-anterior', value: 5, label: 'Consulta anterior' });
   for (const action of ['cafe', 'adular', 'escuchar'] as const) state = holdMeeting(state, actor.id, action);
-  const touched = relationshipModifiers(state, owner).filter(row => row.id.startsWith('conversacion-'));
+  const touched = relationshipModifiers(state, { kind: 'person', id: actor.id }).filter(row => row.id.startsWith('conversacion/'));
   assert.ok(touched.length);
-  assert.equal(relationshipModifiers(state, { kind: 'person', id: actor.id }).some(row => touched.some(item => item.id === row.id)), false);
+  assert.equal(relationshipModifiers(state, owner).some(row => touched.some(item => item.id === row.id)), false);
   const before = groupExplanation(state, actor.affiliationId);
   const transition = { ...state, civic: leaveOffice(state.civic, state.politics, actor.id) };
   const replacement = securityRep(transition);
   assert.notEqual(replacement.id, actor.id);
+  assert.equal(replacement.modifiers.some(row => touched.some(item => item.id === row.id)), false);
   assert.deepEqual(relationshipExplanation(transition, replacement), before);
   assert.deepEqual(groupExplanation(transition, actor.affiliationId), before);
   assert.equal(state.leader.popularity, initial.leader.popularity);
@@ -96,19 +98,19 @@ test('ordinary availability is deterministic, follows the seat, and allows a boo
   }
 });
 
-test('conversation has three outcomes, decays, and uses one declining benefit ceiling across the agenda', t => {
+test('conversation has three outcomes and impressions fade while lasting trust remains', t => {
   const initial = proposeBill(start(), 'iva', 18);
   const actor = initial.civic.contacts.find(person => person.id === initial.civic.cabinet.hacienda)!;
   const owner = relationshipOwner(initial.civic, actor);
   const opening = audience(initial, actor);
   const tones = { favorable: 0, neutro: 0, desfavorable: 0 };
-  let capped = false;
+  let consolidated = false;
   let adverseWithBenefit = false;
   for (let seed = 1; seed <= 120; seed++) {
     let state: GameState = { ...opening, civic: { ...opening.civic, seed } };
     for (const action of ['cafe', 'escuchar', 'adular'] as const) {
       state = holdMeeting(state, actor.id, action);
-      assert.equal(holdMeeting(state, actor.id, action), state);
+      if (action === 'cafe') assert.equal(holdMeeting(state, actor.id, action), state);
     }
     const matter = topicsForContact(state, actor).find(row => row.billId)!;
     state = speakAbout(state, actor.id, matter.id, 'explicar');
@@ -117,19 +119,21 @@ test('conversation has three outcomes, decays, and uses one declining benefit ce
     const coffee = conversation.find(row => row.action === 'cafe')!.socialChange!;
     tones[coffee > 0 ? 'favorable' : coffee < 0 ? 'desfavorable' : 'neutro']++;
     assert.ok(coffee >= -2 && coffee <= 3);
-    const points = [...conversation.map(row => row.socialChange ?? 0), ...dialogueLog(state, actor.id).map(row => row.socialChange ?? 0)];
+    const points = meetingTurns(state.agenda.find(event => event.id === 'audiencia-prueba')).map(turn => turn.socialChange ?? 0);
     const positive = points.filter(value => value > 0).reduce((sum, value) => sum + value, 0);
-    assert.ok(positive <= 8.001);
-    capped ||= positive >= 7.99;
-    adverseWithBenefit ||= positive >= 7.99 && points.some(value => value < 0);
+    assert.ok(positive <= 20.401);
+    adverseWithBenefit ||= positive > 0 && points.some(value => value < 0);
     const explanation = (s: GameState) => relationshipExplanation(s, s.civic.contacts.find(person => person.id === owner.id)!)
-      .modifiers.filter(m => m.id.startsWith('conversacion-'));
+      .modifiers;
+    const immediate = explanation(state).filter(m => m.id.startsWith('conversacion/'));
     const half = explanation(atDay(state, 45));
-    explanation(state).forEach(item => assert.ok(Math.abs((half.find(row => row.id === item.id)?.value ?? 0) - item.value / 2) <= .051));
-    assert.equal(explanation(atDay(state, 90)).length, 0);
+    immediate.forEach(item => assert.ok(Math.abs((half.find(row => row.id === item.id)?.value ?? 0) - item.value / 2) <= .051));
+    const late = explanation(atDay(state, 90));
+    assert.equal(late.filter(row => row.id.startsWith('conversacion/')).length, 0);
+    consolidated ||= late.some(row => row.id.startsWith('confianza-compartida/') && row.value > 0);
   }
   assert.ok(Object.values(tones).every(total => total > 0), JSON.stringify(tones));
-  assert.ok(capped && adverseWithBenefit, `Resultados de café: ${JSON.stringify(tones)}`);
+  assert.ok(consolidated && adverseWithBenefit, `Resultados de café: ${JSON.stringify(tones)}`);
   t.diagnostic(`120 citas controladas. Café ${JSON.stringify(tones)}`);
 });
 

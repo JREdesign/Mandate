@@ -3,7 +3,7 @@ import { MAX_LEVEL } from '../budgetLevels';
 import { formatCalendarDateShort } from '../calendar';
 import { playerCharacter, personalPriority } from '../characters';
 import { LAW_BY_ID } from '../civicData';
-import { actionCategory, commitmentAction, commitmentActionLabel } from '../commitmentActions';
+import { actionCategory, commitmentAction } from '../commitmentActions';
 import { canOfferCommitment, commitmentOwner, contactCommitments, type Commitment, type CommitmentCondition } from '../commitments';
 import { findReform, reformTitle } from '../constitution/model';
 import { canTakeDirectExecutiveDecision, partyRecognized } from '../constitution/rules';
@@ -389,7 +389,7 @@ export function counterReason(context: ProposalContext, item: Executable, source
   if (item.kind === 'appointment') return `Estaría en disposición de asumir ${appointmentPostTitle(context.state, item.postId) ?? 'ese cargo'}. Se ajusta mejor a mi trayectoria o a mis prioridades.`;
   if (item.kind === 'commitment') {
     const topic = conditionTopic(context, item, source);
-    if (topic?.demand?.kind === 'allocation') return `Podría aceptar un aumento mayor. ${commitmentActionLabel(context.state, topic)} al nivel ${item.threshold}.`;
+    if (topic?.demand?.kind === 'allocation') return 'Podría aceptar si podemos contar con una asignación mayor.';
   }
   if (item.kind === 'parliament') return `Podría respaldar el texto si acordamos los cambios. ${proposalCard(context, item).title}.`;
   return 'Necesito que ajustemos las condiciones.';

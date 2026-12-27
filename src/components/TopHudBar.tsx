@@ -30,6 +30,7 @@ import {
   TimeAdvanceStep,
 } from '../game/types';
 import { MEETING_SLOTS } from '../game/appointments';
+import { meetingDuration } from '../game/meetingSession';
 import {
   addDays,
   agendaKindLabel,
@@ -154,7 +155,7 @@ function DueAgendaNotice({
           {meeting ? 'Partida pausada' : stoppedEarlyForEvent ? 'Simulación detenida por cita en agenda' : 'Agenda del día'}
         </h2>
         <p className={meeting ? 'mt-2 font-mono-num text-sm text-mandate-muted' : 'mt-0.5 font-mono-num text-xs font-semibold text-mandate-text'}>
-          {date}{meetingTime && ` · ${meetingTime}`}
+            {date}{meetingTime && ` · ${meetingTime} · ${meetingDuration(meeting?.meeting)} min`}
         </p>
       </header>
 

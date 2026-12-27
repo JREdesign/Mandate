@@ -43,6 +43,7 @@ import type { ReformDraft } from './game/constitution/model';
 import { appointInterimStateHolder, confirmInterimGovernment } from './game/constitution/transitions';
 import { changeGovernmentPact, dissolveParliament } from './game/governance';
 import { acceptCounterOffer, acceptMessageInvitation, activeAppointment, appointmentAvailableOn, beginAppointment, cancelAppointment, canRequestAppointmentWith, finishAppointment, firstMeetingSlot, nextAppointment, requestAppointment } from './game/appointments';
+import { meetingDuration, meetingTurns } from './game/meetingSession';
 import { archivedJudicialCase } from './game/justice/cases/memory';
 import { knownJudicialCase } from './game/justice/cases/queries';
 import { acknowledgeCriticalNotice, isCriticalNotice, pendingCriticalNotice } from './game/interruptions';
@@ -225,6 +226,7 @@ export default function App() {
   const [newsPausedForContext, setNewsPausedForContext] = useState(false);
   const [profileId, setProfileId] = useState<string>();
   const [meetingPersonId, setMeetingPersonId] = useState<string>();
+  const [meetingReviewId, setMeetingReviewId] = useState<string>();
   const [propertyId, setPropertyId] = useState<string>();
   const propertyMarkers = useMemo(() => personalPropertyMarkers(gameState),
     [gameState.personalFinances?.properties, gameState.constitution.playerPersonId]);
@@ -242,8 +244,10 @@ export default function App() {
   const [breakPartyId, setBreakPartyId] = useState<string | null>(null);
   const breakParty = gameState.politics.parties.find(p => p.id === breakPartyId && gameState.politics.coalitionPartyIds.includes(p.id));
   const profile = profileId && gameState.civic.contacts.find(person => person.id === profileId);
-  const meetingPerson = meetingPersonId && gameState.civic.contacts.find(person => person.id === meetingPersonId);
-  const meetingAppointment = meetingPerson && activeAppointment(gameState, meetingPerson.id);
+  const meetingReview = meetingReviewId && gameState.agenda.find(event => event.id === meetingReviewId && event.status === 'completed');
+  const audienceId = (meetingReview && meetingReview.meeting?.personId) || meetingPersonId;
+  const meetingPerson = audienceId && gameState.civic.contacts.find(person => person.id === audienceId);
+  const meetingAppointment = meetingReview || meetingPerson && activeAppointment(gameState, meetingPerson.id);
   const selectionTarget = personSelection?.target;
   const selectionPostId = selectionTarget?.postId ?? (selectionTarget?.portfolioId && `ministro-${selectionTarget.portfolioId}`);
   const selectionPost = selectionPostId && appointmentPostTitle(gameState, selectionPostId);
@@ -386,6 +390,9 @@ export default function App() {
   // Continuous Real-Time Clock & Animated Fast-Forward Loop
   const inPlenary = plenaryOpen(gameState);
   const criticalNotice = pendingCriticalNotice(gameState);
+  const dueMeeting = nextAppointment(gameState);
+  const hudEvents = dueMeeting && !gameState.dueEventsToday.some(event => event.id === dueMeeting.id)
+    ? [...gameState.dueEventsToday, dueMeeting] : gameState.dueEventsToday;
   const simPausedByModal =
     gameState.phase !== 'playing' || !!profile && !profileSuspended || !!meetingAppointment || !!personSelection || (calendarOpen && !!(agendaDraft || personalDraft)) || !!breakParty || !!territorialFocus
     || inPlenary || !!gameState.campaignEnd || !!criticalNotice || !!judicialFocus;
@@ -396,6 +403,12 @@ export default function App() {
       setSimSpeed(0);
     }
   }, [gameState.campaignEnd, criticalNotice]);
+
+  useEffect(() => {
+    if (gameState.phase !== 'playing' || gameState.meetingTimeUntil === undefined || inPlenary || criticalNotice
+      || judicialFocus || nextAppointment(gameState) || gameState.stoppedEarlyForEvent && gameState.dueEventsToday.some(event => event.pauseOnReach)) return;
+    setGameState(current => advanceRealTimeMinutes(current, 0, transportGeography).nextState);
+  }, [gameState, inPlenary, criticalNotice, judicialFocus, transportGeography]);
 
   useEffect(() => {
     if (simPausedByModal) return;
@@ -474,7 +487,8 @@ export default function App() {
     closeCalendar();
     setNewsOpen(false);
     setFastForward(null);
-    setSimSpeed(plenaryOpen(savedCampaign) || pendingCriticalNotice(savedCampaign) || savedCampaign.campaignEnd ? 0 : 1);
+    setSimSpeed(plenaryOpen(savedCampaign) || pendingCriticalNotice(savedCampaign) || savedCampaign.stoppedEarlyForEvent
+      || !!nextAppointment(savedCampaign) || savedCampaign.campaignEnd ? 0 : 1);
     setActiveMenu(null);
     setOpenWindow(null);
     setConsultationSources([]);
@@ -497,6 +511,7 @@ export default function App() {
     setPersonSelection(undefined);
     setProfileId(undefined);
     setMeetingPersonId(undefined);
+    setMeetingReviewId(undefined);
     setPropertyId(undefined);
     setSelectedRegionId(null);
     setSelectedCityId(null);
@@ -682,12 +697,12 @@ export default function App() {
   };
   const handlePickCandidate = (target: AppointmentTarget) => setPersonSelection({ target });
 
-  function preserveProfileForAgenda() {
+  function preserveProfileForAgenda(keepMeeting = false) {
     const control = document.activeElement;
     setAgendaFromProfile(!!profileId);
     if (!agendaProfileReview) profileAgendaControl.current = profileId && control instanceof HTMLElement ? control : undefined;
     setAgendaProfileReview(false);
-    if (!profileId) setMeetingPersonId(undefined);
+    if (!profileId && !keepMeeting) setMeetingPersonId(undefined);
   }
 
   const openAppointmentAgenda = (
@@ -704,6 +719,7 @@ export default function App() {
     if (appointment?.extraordinary) return;
     const availableOn = appointmentAvailableOn(gameState, person);
     const preferred = slot ?? (existing && appointment ? { date: existing.date, slot: appointment.slot } : undefined);
+    const duration = person.custodyCaseId ? 30 : meetingDuration(appointment);
     setAgendaFocusDate(undefined);
     setAgendaFocusEvent(undefined);
     setPersonalDraft(undefined);
@@ -712,7 +728,8 @@ export default function App() {
       target: target ?? appointment?.target,
       replacesId: existing?.id,
       visibility: person.custodyCaseId ? 'discreta' : visibility ?? appointment?.visibility,
-      preferredSlot: (preferred?.date ?? gameState.currentDate) < availableOn ? firstMeetingSlot(gameState, availableOn, existing?.id, person) : preferred,
+      duration,
+      preferredSlot: (preferred?.date ?? gameState.currentDate) < availableOn ? firstMeetingSlot(gameState, availableOn, existing?.id, person, duration) : preferred,
     });
     setPersonSelection(undefined);
     preserveProfileForAgenda();
@@ -727,7 +744,7 @@ export default function App() {
   const openPersonalAgenda = (subject: PersonalActivitySubject) => {
     setAgendaDraft(undefined);
     setPersonalDraft(subject);
-    preserveProfileForAgenda();
+    preserveProfileForAgenda(!!meetingPersonId);
     if (!profileId) setPropertyId(undefined);
     setPersonSelection(undefined);
     setNewsOpen(false);
@@ -738,9 +755,13 @@ export default function App() {
     setCalendarOpen(true);
   };
 
-  const handleAgendaMeeting = (event: ScheduledEvent, mode?: 'begin' | 'move') => {
+  const handleAgendaMeeting = (event: ScheduledEvent, mode?: 'begin' | 'move' | 'review') => {
     if (!event.meeting) return;
     const personId = event.meeting.personId;
+    if (mode === 'review' && event.status === 'completed' && event.meeting.session) {
+      setMeetingReviewId(event.id);
+      return;
+    }
     if (mode === 'move') {
       openAppointmentAgenda(personId, event);
       return;
@@ -753,6 +774,7 @@ export default function App() {
         latestGameStateRef.current = next;
         if (next !== current) setGameState(next);
         setProfileId(undefined);
+        setMeetingReviewId(undefined);
         setMeetingPersonId(personId);
         return;
       }
@@ -1488,7 +1510,7 @@ export default function App() {
             unreadNewsCount={gameState.unreadNewsCount}
             newsFeed={gameState.newsFeed}
             hideNewsTicker={inPlenary || Boolean(criticalNotice || gameState.campaignEnd)}
-            dueEventsToday={inPlenary || criticalNotice || gameState.campaignEnd ? [] : gameState.dueEventsToday}
+            dueEventsToday={inPlenary || criticalNotice || gameState.campaignEnd ? [] : hudEvents}
             stoppedEarlyForEvent={gameState.stoppedEarlyForEvent}
             onBackToTitle={handleBackToTitle}
             onToggleRegionBorders={() => setMapLayers(previous => ({ ...previous, borders: !previous.borders }))}
@@ -1570,6 +1592,7 @@ export default function App() {
           onRejectInitiative={id => setGameState(previous => updateInitiative(previous, id, 'rechazada'))}
           onRequestMeeting={id => openAppointmentAgenda(id, undefined, undefined, undefined, undefined, true)}
           onAccept={id => setGameState(prev => acceptMessageInvitation(prev, id))}
+          onDeclineAlternative={handleRemoveEvent}
         />}
 
         <Suspense fallback={<span role="status" className="sr-only">Abriendo panel…</span>}>
@@ -1766,9 +1789,17 @@ export default function App() {
 
         {gameState.phase === 'playing' && meetingPerson && meetingAppointment && <Suspense fallback={null}>
           <PoliticalAudience key={meetingAppointment.id} state={gameState} contact={meetingPerson} appointment={meetingAppointment}
-          update={setGameState} onProfile={handleMeet} profileOpen={!!profileId} suspended={profileSuspended}
+          update={setGameState} onProfile={handleMeet} profileOpen={!!profileId} suspended={profileSuspended || calendarOpen && !!personalDraft}
           onPersonalActivity={openPersonalAgenda}
-          onAction={(action, subject) => { soundEngine.playSelect(); setGameState(prev => holdMeeting(prev, meetingPerson.id, action, subject)); }}
+          onAction={(action, subject) => {
+            const count = meetingTurns(meetingAppointment).length;
+            setGameState(prev => {
+              const active = activeAppointment(prev, meetingPerson.id);
+              return active?.id === meetingAppointment.id && meetingTurns(active).length === count
+                ? holdMeeting(prev, meetingPerson.id, action, subject) : prev;
+            });
+            soundEngine.playSelect();
+          }}
           onFinanceConfirm={confirmation => {
             const result = confirmFinanceMeeting(latestGameStateRef.current, meetingPerson.id, confirmation);
             if (result.error) return result.error;
@@ -1776,9 +1807,20 @@ export default function App() {
             setGameState(result.state);
             soundEngine.playOrderAdd();
           }}
-          onClose={() => setMeetingPersonId(undefined)}
+          onClose={() => {
+            if (meetingReviewId) setMeetingReviewId(undefined);
+            else setMeetingPersonId(undefined);
+          }}
           onFinish={() => {
-            setGameState(prev => finishAppointment(prev, meetingAppointment.id));
+            const current = latestGameStateRef.current;
+            const finished = finishAppointment(current, meetingAppointment.id);
+            if (finished === current) return;
+            const result = advanceRealTimeMinutes(finished, 0, transportGeography);
+            latestGameStateRef.current = result.nextState;
+            setGameState(result.nextState);
+            setFastForward(null);
+            setSimSpeed(0);
+            setMeetingReviewId(meetingAppointment.id);
             setMeetingPersonId(undefined);
           }} /></Suspense>}
         {gameState.phase === 'playing' && profile && <Suspense fallback={null}><PersonalityProfile key={profile.id}

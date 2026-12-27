@@ -1,20 +1,21 @@
 import { post } from './finance/ledger';
 import { recordBillDebate } from './billRelations';
-import { dialogueActionsToday } from './interlocution';
 import { executeDebt } from './finance/debt';
 import { financeActionOffered, financeMeetingActions, isFinanceAction, negotiationQuote, sameNegotiatedQuote,
   type FinanceConfirmation } from './finance/negotiation';
 import { addDays } from './calendar';
 import { activeAppointment } from './appointments';
+import { CONVERSATION, isConversationAction } from './conversationCatalog';
 import { contactReferences, isForeignContact, partyMembership, recruitmentUnavailable } from './affiliations';
 import { personalPriority, playerCharacter, randomDraw } from './characters';
-import { ISSUES, LAW_BY_ID } from './civicData';
+import { LAW_BY_ID } from './civicData';
 import { organizationById } from './organizations';
 import { companyIdFromPost, underPublicControl } from './enterprises/queries';
 import { addNews, nationalNews } from './news';
 import { getMinistryTitle, MINISTRIES } from './ministries';
 import { appointmentIncompatibility, appointmentPostTitle, canDismiss, CHIEF_OF_STAFF_POST, formalizeAppointment, postHolder } from './personnel';
 import { corruptionIndex, recordCorruption } from './integrity';
+import { pendingCriticalNotice } from './interruptions';
 import { explainTotal, policyPreference, relationshipExplanation } from './opinions';
 import { applyPersonalMovements, personalBalanceUSD } from './personalFinances';
 import { billValue, clamp, currentValue, lawTitle, round1, round3, taxProposal } from './policies';
@@ -29,7 +30,8 @@ import { judicialRegion } from './justice/cases/origins';
 import { knownCustody } from './justice/cases/queries';
 import { reappointmentReaction } from './justice/cases/publicity';
 import { relationshipModifiers, relationshipOwner, setRelationshipModifier } from './relationships';
-import { meetingSocialAction, recordSocialChange, socialInteraction } from './socialInteractions';
+import { meetingCostProblem, meetingTone, recordMeetingTurn, relationshipReading } from './meetingSession';
+import { conversationProblem, personalRelationship, recordSocialChange, socialInteraction } from './socialInteractions';
 import { applyWellbeing, playerWellbeing, recordCorruptConduct } from './wellbeing/model';
 import { evaluateUse, simulatedMinute } from './wellbeing/saturation';
 import type { GameState, MeetingAction, MeetingEntry, NewsReference, OpinionModifier, PoliticalContact } from './types';
@@ -45,9 +47,7 @@ const agreedActionSet = new Set<MeetingAction>(agreedMeetingActions);
 
 export const MEETING_ACTIONS: Record<MeetingAction, { title: string; description: string }> = {
   ...financeMeetingActions,
-  escuchar: { title: 'Escuchar sus preocupaciones', description: 'Conocer sus prioridades y mostrar disposición al diálogo.' },
-  cafe: { title: 'Ofrecer un café', description: 'Crear un ambiente cordial durante el encuentro.' },
-  adular: { title: 'Adular', description: 'Reconocer su trayectoria para mejorar la relación.' },
+  ...CONVERSATION,
   pedir: { title: 'Solicitar apoyo', description: 'Pedir que respalde el proyecto seleccionado.' },
   negociar: { title: 'Negociar el alcance', description: 'Acercar la cantidad propuesta al valor vigente para conseguir un acuerdo.' },
   investigar: { title: 'Solicitar un expediente', description: 'Encargar un informe reservado. Estará listo en tres días y cuesta 2 M$.' },
@@ -56,10 +56,14 @@ export const MEETING_ACTIONS: Record<MeetingAction, { title: string; description
   condecorar: { title: 'Conceder una condecoración', description: 'Reconocer públicamente su labor. El abuso daña tu credibilidad.' },
   entrevista: { title: 'Proponer una entrevista', description: 'Explicar tu gestión en su medio de comunicación.' },
   calmar: { title: 'Pedir que desconvoque', description: 'Negociar el fin de una huelga o protesta de su organización.' },
-  familia: { title: 'Dedicarle tiempo', description: 'Cuidar la relación familiar y reducir el estrés del Presidente.' },
   nombrar: { title: 'Proponer una cartera', description: 'Incorporar su perfil al ministerio elegido.' },
   afiliar: { title: 'Ofrecer afiliación al partido', description: 'Invitar a esta persona a ingresar en tu partido.' },
 };
+
+export function meetingActionCost(action: MeetingAction) {
+  if (isConversationAction(action)) return CONVERSATION[action].cost;
+  return isFinanceAction(action) ? 20 : 15;
+}
 
 const BILL_ACTIONS: MeetingAction[] = ['pedir', 'negociar', 'chantajear', 'sobornar'];
 const LEGACY_AUDIENCE_COST_USD = 50_000;
@@ -74,7 +78,7 @@ export function meetingActionOffered(state: GameState, contact: PoliticalContact
   if (contact.custodyCaseId) return action === 'escuchar' && !!knownCustody(state, contact);
   if (contact.retiredOn) return false;
   if (isFinanceAction(action)) return financeActionOffered(state, contact.id, action);
-  if (isForeignContact(state, contact)) return ['escuchar', 'cafe', 'adular'].includes(action);
+  if (isForeignContact(state, contact)) return isConversationAction(action) && action !== 'familia';
   if (action === 'afiliar') return !recruitmentUnavailable(state, contact);
   if (action === 'nombrar') return !appointmentIncompatibility(state, contact);
   if (action === 'familia') return !!contact.familyRole;
@@ -104,12 +108,17 @@ export function meetingUnavailable(state: GameState, contact: PoliticalContact, 
     if (reason) return reason;
   }
   if (!meetingActionOffered(state, contact, action)) return 'La acción es incompatible con su cargo o situación.';
+  if (pendingCriticalNotice(state)) return 'Atiende primero el aviso urgente.';
   if (state.civic.plenary.queue.length || state.civic.plenary.result) return 'El Presidente está en el pleno.';
   const meeting = activeAppointment(state, contact.id);
   const today = contact.interactions.filter(i => meeting ? i.meetingId === meeting.id : i.date === state.currentDate);
   const matter = BILL_ACTIONS.includes(action) ? selectedMatter(state, subject) : undefined;
-  if (today.length + dialogueActionsToday(state, contact.id) >= 6) return 'Ha concluido el tiempo disponible para hoy. Podréis hablar mañana.';
+  if (isConversationAction(action) && meeting && !meeting.meeting?.custodyCaseId) return conversationProblem(state, contact, meeting, action);
   if (today.some(i => i.action === action && (!BILL_ACTIONS.includes(action) || i.billId === matter?.id))) return 'Ya habéis tratado este asunto en esta reunión.';
+  if (meeting && !agreedActionSet.has(action)) {
+    const time = meetingCostProblem(meeting, meetingActionCost(action));
+    if (time) return time;
+  }
   if (isFinanceAction(action) && !canTakeDirectExecutiveDecision(state)) return 'Esta actuación requiere competencias ejecutivas.';
   if (BILL_ACTIONS.includes(action)) {
     if (!canExerciseExecutive(state)) return 'La negociación del expediente corresponde al Gobierno en ejercicio.';
@@ -233,8 +242,11 @@ export function confirmFinanceMeeting(state: GameState, contactId: string, confi
       : request.grant ? `Concedemos una ayuda sin devolución de ${amount}.`
         : `Formalizamos ${amount} al ${current.rate.toLocaleString('es-ES')} % anual durante ${current.term} meses.`;
   const entry = { date: state.currentDate, action, reply, success: true, meetingId };
-  return { state: { ...next, civic: { ...next.civic, contacts: next.civic.contacts.map(person => person.id === contactId
-    ? recordInteraction(person, entry) : person) } } };
+  const recorded = { ...next, civic: { ...next.civic, contacts: next.civic.contacts.map(person => person.id === contactId
+    ? recordInteraction(person, entry) : person) } };
+  return { state: recordMeetingTurn(recorded, meetingId, { action, cost: meetingActionCost(action),
+    opening: `Confirmo las condiciones para ${MEETING_ACTIONS[action].title.toLocaleLowerCase('es')}.`, reply,
+    tone: 'neutro', reception: 'La operación ha quedado formalizada.', decision: 'acuerdo' }) };
 }
 
 export function holdMeeting(state: GameState, contactId: string, action: MeetingAction, subject: MeetingSubject = {}): GameState {
@@ -256,12 +268,11 @@ function resolveMeetingAction(state: GameState, contactId: string, action: Meeti
   const matter = BILL_ACTIONS.includes(action) ? selectedMatter(state, subject) : undefined;
   const reform = matter && isReformMatter(matter) ? matter : undefined;
   const bill = matter && !isReformMatter(matter) ? matter : undefined;
-  const socialAction = meetingSocialAction(action);
-  const social = socialAction && !appointment.meeting?.custodyCaseId ? socialInteraction(state, contact, appointment.id, socialAction) : undefined;
+  const social = isConversationAction(action) && !appointment.meeting?.custodyCaseId ? socialInteraction(state, contact, appointment, action) : undefined;
   const success = decision ?? (social ? social.tone === 'favorable'
     : randomDraw(state.civic.seed, `audiencia/${contact.id}/${state.currentDate}/${action}/${matter?.id ?? ''}`) < meetingAssessment(state, contact, action, subject).value);
   let civic = { ...state.civic, president: { ...state.civic.president }, organizations: { ...state.civic.organizations }, dossiers: { ...state.civic.dossiers } };
-  let reply = '';
+  let reply = social?.reply ?? '';
   let relationship = 0;
   let scandal = false;
   let nextNation = state.nations[state.playerNationId];
@@ -269,26 +280,16 @@ function resolveMeetingAction(state: GameState, contactId: string, action: Meeti
   let duration = 21;
   switch (action) {
     case 'escuchar':
-      reply = appointment.meeting?.custodyCaseId ? 'Agradezco la visita. Mi situación se tratará a través del expediente judicial.'
-        : social?.tone === 'desfavorable' ? 'Ya hemos hablado de nuestras preocupaciones. Esperamos decisiones concretas.'
-          : social?.tone === 'neutro' ? 'He expuesto nuestras prioridades. Veremos cómo evoluciona la situación.'
-            : `Le agradezco que me reciba. Me gustaría hablar de ${ISSUES[personalPriority(civic, contact)].toLocaleLowerCase('es')}.`;
-      break;
-    case 'cafe':
-      reply = success ? 'Gracias. Siempre es más fácil hablar en un ambiente cordial.'
-        : social?.tone === 'neutro' ? 'Gracias. ¿Empezamos con el asunto de la reunión?' : 'Preferiría que dedicásemos el tiempo al asunto que nos trae aquí.';
-      break;
-    case 'adular':
-      reply = success ? 'Le agradezco que reconozca mi trabajo.' : social?.tone === 'neutro' ? 'Se lo agradezco. Sigamos con la reunión.' : 'Los cumplidos no cambian mis prioridades.';
+      if (appointment.meeting?.custodyCaseId) reply = 'Agradezco la visita. Mi situación se tratará a través del expediente judicial.';
       break;
     case 'pedir':
       reply = success ? (contact.kind === 'parlamentario' ? 'Recomendaré el sí a mi grupo. Mi influencia tiene sus límites.' : 'Defenderé esta medida ante nuestra organización.') : 'Con estas condiciones no comprometeré mi apoyo.';
-      relationship = success ? 2 : -1;
+      relationship = success ? 2 : 0;
       break;
     case 'negociar':
       reply = reform ? (success ? 'Defenderé el texto acordado. Cada grupo decidirá su voto en el pleno.' : 'Mi grupo mantiene sus reservas sobre los artículos propuestos.')
         : success ? 'Acepto una reforma gradual. Apoyaré el texto con ese cambio.' : 'La concesión no resuelve nuestras diferencias.';
-      relationship = success ? 5 : -1;
+      relationship = success ? 5 : 0;
       if (success && bill) {
         const value = compromiseValue(state, bill.id);
         civic.bills = civic.bills.map(b => b.id === bill.id ? { ...b, value, amended: true } : b);
@@ -322,18 +323,16 @@ function resolveMeetingAction(state: GameState, contactId: string, action: Meeti
       break;
     case 'calmar':
       reply = success ? 'Desconvocaremos la movilización y volveremos a la mesa de diálogo.' : 'La movilización continuará. Necesitamos medidas concretas.';
-      relationship = success ? 4 : -2;
+      relationship = success ? 4 : 0;
       if (success) civic.organizations[contact.affiliationId] = { ...civic.organizations[contact.affiliationId], mobilization: 'calma', until: undefined, lastActionDate: state.currentDate };
       break;
     case 'familia':
-      reply = success ? 'Me alegra que encontremos un momento para nosotros.' : social?.tone === 'neutro'
-        ? 'Me alegro de verte. Hoy tengo poco que contarte.' : 'Me gustaría que pudiéramos hablar con más calma otro día.';
       if (success) civic.contacts = civic.contacts.map(c => c.id === contactId ? { ...c, lastFamilyMeetingOn: state.currentDate,
         modifiers: c.modifiers.filter(m => m.id !== 'ausencia-familiar') } : c);
       break;
     case 'nombrar': {
       reply = success ? 'Acepto la responsabilidad. Tendremos que trabajar juntos.' : 'No acepto la cartera en estas condiciones.';
-      relationship = success ? 12 : -1;
+      relationship = success ? 12 : 0;
       if (subject.postId) reply = success ? 'Acepto el puesto. Prepararé el traspaso de mis funciones.' : 'Prefiero continuar con mi actividad actual.';
       if (success) {
         const postId = subject.postId ?? `ministro-${subject.portfolioId}`;
@@ -379,7 +378,7 @@ function resolveMeetingAction(state: GameState, contactId: string, action: Meeti
       return amended && e.kind === 'votacion_ley' ? { ...e, title: lawTitle(amended) } : e;
     }) };
   if (success && bill && action === 'negociar') next = recordBillDebate(next, civic.bills.find(b => b.id === bill.id)!, true);
-  if (social && socialAction) next = recordSocialChange(next, appointment.id, socialAction, label, social);
+  if (social && isConversationAction(action)) next = recordSocialChange(next, state, contact, appointment, action, social);
   if (relationship) next = setRelationshipModifier(next, action === 'nombrar' ? { kind: 'person', id: contactId } : relationshipOwner(state.civic, contact), modifierId,
     { id: modifierId, label, value: relationship, expiresOn: addDays(state.currentDate, duration) });
   if (action === 'sobornar') {
@@ -400,6 +399,21 @@ function resolveMeetingAction(state: GameState, contactId: string, action: Meeti
   if (contact.kind === 'parlamentario') references.push({ kind: 'party', id: contact.affiliationId });
   if (bill) references.push({ kind: 'law', id: bill.lawId });
   if (reform) references.push({ kind: 'constitutional-reform', id: reform.id });
+  if (!social && decision === undefined) {
+    const updated = next.civic.contacts.find(person => person.id === contactId) ?? contact;
+    const change = round1(personalRelationship(next, updated).value - personalRelationship(state, contact).value);
+    const openings: Partial<Record<MeetingAction, string>> = {
+      escuchar: 'He venido a escuchar lo que quiera contarme.',
+      entrevista: 'Me gustaría explicar mi gestión en una entrevista con su medio.',
+      condecorar: 'Quisiera reconocer públicamente su labor con una condecoración.',
+      investigar: 'Encargaré un informe reservado sobre este asunto.',
+      sobornar: 'Puedo ofrecerle una compensación personal si apoya el texto.',
+      chantajear: 'Tengo información que le compromete. Le pido que apoye el texto.',
+    };
+    next = recordMeetingTurn(next, appointment.id, { action, cost: meetingActionCost(action),
+      opening: openings[action] ?? `Me gustaría plantear lo siguiente: ${label.toLocaleLowerCase('es')}.`, reply,
+      tone: meetingTone(change), reception: relationshipReading(change), personalChange: change, references });
+  }
   if (scandal) {
     const severity = round1(13 + contact.integrity * .09 + (action === 'sobornar' ? 3 : 0));
     const headline = `${contact.name} denuncia ${action === 'sobornar' ? 'un intento de soborno' : 'presiones del Gobierno'}`;

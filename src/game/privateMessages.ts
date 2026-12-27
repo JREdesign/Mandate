@@ -1,5 +1,5 @@
 import { addDays, daysBetween } from './calendar';
-import { firstMeetingSlot, isAvailablePerson } from './appointments';
+import { firstMeetingSlot, isAvailablePerson, suggestedMeetingDuration } from './appointments';
 import { contactReferences } from './affiliations';
 import { CIVIC_ISSUES, ISSUES, LAW_BY_ID } from './civicData';
 import { communicationFact, formatSpanishDateLong, formatSpanishNumber } from './concepts';
@@ -42,12 +42,13 @@ export function advancePrivateMessages(state: GameState): GameState {
   };
   const send = (person: PoliticalContact | undefined, topic: string, title: string, body: string, references: NewsReference[] = [],
     meet = false, priority?: PrivateMessage['priority'], briefing?: PrivateMessage['briefing'], publicNews?: string[]) => {
-    const slot = person && meet && !state.agenda.some(event => event.meeting?.personId === person.id && event.status === 'pending')
-      ? firstMeetingSlot(state, addDays(currentDate, 2), undefined, person) : undefined;
+    const duration = person && meet ? suggestedMeetingDuration(state, person) : undefined;
+    const slot = person && duration && !state.agenda.some(event => event.meeting?.personId === person.id && event.status === 'pending')
+      ? firstMeetingSlot(state, addDays(currentDate, 2), undefined, person, duration) : undefined;
     sent.push({
       id: `mensaje-${topic}-${currentDate}`, topic, senderId: person?.id ?? 'presidencia', senderPost: person ? contactRole(civic, person) : 'Presidencia', date: currentDate, title, body,
       references: [...(person ? contactReferences(person) : []), ...references], priority,
-      invitation: slot ? { ...slot, visibility: 'discreta' } : undefined,
+      invitation: slot ? { ...slot, visibility: 'discreta', duration } : undefined,
       briefing, ...(publicNews?.length && { publicNews }),
     });
   };

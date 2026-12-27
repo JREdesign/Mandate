@@ -1,4 +1,4 @@
-import { activeAppointment, firstMeetingSlot, isAvailableInterlocutor } from './appointments';
+import { activeAppointment, firstMeetingSlot, isAvailableInterlocutor, suggestedMeetingDuration } from './appointments';
 import { MAX_LEVEL, requestedFundingLevel } from './budgetLevels';
 import { addDays, daysBetween } from './calendar';
 import { contactRole } from './characters';
@@ -8,6 +8,7 @@ import { canOfferCommitment, commitmentOpen, commitmentSubject, contactCommitmen
   interlocutionLedger as ledger, recordCommitmentAcceptance, settleCommitments, type Commitment, type CommitmentCondition } from './commitments';
 export { contactCommitments, minimumCommitmentPayment, type Commitment } from './commitments';
 import { canActPublicly, canExerciseExecutive } from './constitution/rules';
+import { pendingCriticalNotice } from './interruptions';
 import { interiorTopics } from './interior/interlocution';
 import { interiorLevel } from './interior/budget';
 import { INTERIOR_AREAS } from './interior/profile';
@@ -22,7 +23,8 @@ import { clamp } from './policies';
 import { randomDraw } from './random';
 import { scheduleRepercussion } from './repercussions';
 import { relationshipOwner } from './relationships';
-import { recordSocialChange, socialInteraction } from './socialInteractions';
+import { conversationProblem, recordSocialChange, socialInteraction } from './socialInteractions';
+import { recordMeetingTurn } from './meetingSession';
 import type { CivicIssue, GameState, NewsReference, PoliticalContact, PrivateMessage } from './types';
 export interface DialogueTopic {
   id: string;
@@ -112,11 +114,6 @@ export function negotiableTopics(state: GameState, person: PoliticalContact) {
 }
 
 export const dialogueLog = (s: GameState, id: string) => ledger(s).contacts[id] ?? [];
-export const dialogueActionsToday = (s: GameState, id: string) => {
-  const meeting = activeAppointment(s, id);
-  return dialogueLog(s, id).filter(event => event.action !== 'iniciativa'
-    && (meeting ? event.meetingId === meeting.id : event.date === s.currentDate)).length;
-};
 
 function record(s: GameState, actorId: string, event?: ContactEvent, commitments = ledger(s).commitments): GameState {
   const previous = ledger(s);
@@ -170,10 +167,8 @@ function statement(s: GameState, p: PoliticalContact, t: DialogueTopic, positive
 }
 
 function availableMeeting(s: GameState, p: PoliticalContact) {
-  if (!validActor(s, p) || s.civic.plenary.queue.length || s.civic.plenary.result) return undefined;
-  const meeting = activeAppointment(s, p.id);
-  if (!meeting || p.interactions.filter(row => row.meetingId === meeting.id).length + dialogueActionsToday(s, p.id) >= 6) return undefined;
-  return meeting;
+  if (!validActor(s, p) || pendingCriticalNotice(s) || s.civic.plenary.queue.length || s.civic.plenary.result) return undefined;
+  return activeAppointment(s, p.id);
 }
 
 export function dialogueAvailable(s: GameState, p: PoliticalContact, topic: DialogueTopic, action: DialogueAction) {
@@ -181,7 +176,8 @@ export function dialogueAvailable(s: GameState, p: PoliticalContact, topic: Dial
   if (!meeting || meeting.meeting!.custodyCaseId) return false;
   const extraordinary = meeting.meeting!.extraordinary;
   if (extraordinary ? action !== 'explicacion' || extraordinary.topicId !== topic.id : action === 'explicacion') return false;
-  if (action === 'explicar') return !!topic.billId && !dialogueLog(s, p.id).some(event => event.meetingId === meeting.id && event.action === 'explicar');
+  if (action === 'explicar') return !!topic.billId && !conversationProblem(s, p, meeting, 'explicar')
+    && !dialogueLog(s, p.id).some(event => event.meetingId === meeting.id && event.topic === topic.id && event.action === 'explicar');
   if (action === 'apoyo' && !visibleVoice(s, p) || action === 'compromiso' && !canOfferCommitment(s, relationshipOwner(s.civic, p), topic.demand)) return false;
   const days = action === 'explicacion' ? 1 : 45;
   return !dialogueLog(s, p.id).some(event => event.topic === topic.id
@@ -198,11 +194,13 @@ export function speakAbout(s: GameState, personId: string, topicId: string, acti
   let reply = topic.summary;
   let socialChange: number | undefined;
   if (action === 'explicar') {
-    const social = socialInteraction(s, p, meeting.id, 'explicar', topic.issue, chance(s, p, topic).affinity);
-    reply = social.tone === 'favorable' ? 'Ahora entiendo mejor la medida y puedo explicar sus motivos.'
-      : social.tone === 'desfavorable' ? 'Su explicación no resuelve nuestras objeciones.' : 'Entiendo sus motivos. Mantenemos nuestra posición por ahora.';
+    const social = socialInteraction(s, p, meeting, 'explicar', topic.issue, chance(s, p, topic).affinity, topic.title);
+    reply = social.reply;
     socialChange = social.points;
-    next = recordSocialChange(s, meeting.id, 'explicar', 'Explicación · ' + topic.title, social);
+    next = recordSocialChange(s, s, p, meeting, 'explicar', social, topic.references);
+  } else {
+    next = recordMeetingTurn(s, meeting.id, { action, cost: 0, opening: `Quiero escuchar su explicación sobre «${topic.title}».`,
+      reply, tone: 'neutro', reception: 'La explicación queda recogida en la conversación.', references: topic.references });
   }
   const recorded = record(next, p.id, { date: s.currentDate, topic: topic.id, action, meetingId: meeting.id, socialChange, reply });
   return { ...recorded, civic: { ...recorded.civic, contacts: recorded.civic.contacts.map(contact => contact.id === p.id
@@ -339,8 +337,9 @@ export function issueContactInitiative(state: GameState, person: PoliticalContac
   const key = ['iniciativa-' + topic.ministryId, person.id, topic.id, date].join('/');
   if (ordinaryInitiativeUnavailable(state, person, topic) || channel === 'declaracion' && !visibleVoice(state, person)) return state;
   const commitments = [...ledger(state).commitments];
+  const duration = channel === 'reunion' ? suggestedMeetingDuration(state, person, topic.priority) : undefined;
   const slot = channel === 'reunion' && !state.agenda.some(event => event.meeting?.personId === person.id && event.status === 'pending')
-    ? firstMeetingSlot(state, addDays(date, 1), undefined, person) : undefined;
+    ? firstMeetingSlot(state, addDays(date, 1), undefined, person, duration) : undefined;
   if (channel === 'reunion' && !slot) return state;
   const proposed = withOffer && canOfferCommitment(state, relationshipOwner(state.civic, person), topic.demand);
   const offer = proposed ? createCommitment(state, person, topic, channel === 'declaracion' ? 'publica' : 'discreta', 'ofrecido') : undefined;
@@ -360,7 +359,7 @@ export function issueContactInitiative(state: GameState, person: PoliticalContac
   const message: PrivateMessage = { id: key, topic: 'interlocucion-' + topic.id, senderId: person.id, senderPost: contactRole(state.civic, person),
     title: `${slot ? 'Petición de reunión' : 'Comunicación'} · ${commitmentActionLabel(state, topic)}`,
     body: [memberPerspective, topic.summary, offer && 'Le dejo los términos para que podamos tratarlos en audiencia.'].filter(Boolean).join('\n'),
-    date, references, ...(slot && { invitation: { ...slot, visibility: 'discreta' as const } }),
+    date, references, ...(slot && { invitation: { ...slot, visibility: 'discreta' as const, duration } }),
   };
   return { ...next, civic: { ...next.civic, messages: [message, ...next.civic.messages] } };
 }

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { ArrowUpRight, BriefcaseBusiness, CalendarDays, Handshake, Landmark, LockKeyhole,
   Scale, ShieldCheck, Sparkles, Target, UserRound, Users, Wallet } from 'lucide-react';
 import { activeAppointment, appointmentAvailabilityMessage, canRequestAppointmentWith,
-  isMeetingSlotOpen, MEETING_SLOTS, nextAppointment } from '../game/appointments';
+  counterOfferUnavailable, MEETING_SLOTS, nextAppointment } from '../game/appointments';
+import { meetingDuration } from '../game/meetingSession';
 import { formatCalendarDateShort } from '../game/calendar';
 import { TRAITS } from '../game/civicData';
 import { contactCommitments, presidentialCommitments } from '../game/commitments';
@@ -142,17 +143,18 @@ function ProfileActions({ state, person, meetingVisible, confirming, confirm, on
   const pending = state.agenda.find(event => event.meeting?.personId === person.id && event.status === 'pending');
   const due = !!pending && nextAppointment(state)?.id === pending.id;
   const alternative = state.agenda.find(event => event.meeting?.personId === person.id && event.status === 'proposed'
-    && isMeetingSlotOpen(state, event.date, event.meeting.slot) && (!pending || event.meeting.replacesId === pending.id));
+    && (!pending || event.meeting.replacesId === pending.id));
+  const alternativeProblem = alternative && counterOfferUnavailable(state, alternative);
   const availability = appointmentAvailabilityMessage(state, person);
   const date = alternative ?? pending;
   return <>
     {canDismiss(state, person) && <button className="civic-action" type="button" onClick={() => confirm(true)}>Destituir</button>}
     {date?.meeting && <span className="personality-footer-context"><CalendarDays size={15} aria-hidden="true" />
-      {alternative ? 'Te propone otra hora' : 'Cita confirmada'} · {formatCalendarDateShort(date.date)} · {MEETING_SLOTS[date.meeting.slot].label}
+      {alternative ? 'Te propone otra cita' : 'Cita confirmada'} · {formatCalendarDateShort(date.date)} · {MEETING_SLOTS[date.meeting.slot].label} · {meetingDuration(date.meeting)} min
     </span>}
     {alternative ? <>
       <button className="civic-action" type="button" onClick={() => onCancelMeeting(alternative.id)}>Rechazar alternativa</button>
-      <button className="civic-primary" type="button" onClick={() => onAccept(alternative.id)}>Aceptar alternativa</button>
+      <button className="civic-primary" type="button" disabled={!!alternativeProblem} title={alternativeProblem} onClick={() => onAccept(alternative.id)}>Aceptar alternativa</button>
     </> : pending ? <>
       <button className="civic-action" type="button" onClick={() => onCancelMeeting(pending.id)}>Cancelar cita</button>
       {due ? <button className="civic-primary" type="button" disabled={!!(state.civic.plenary.queue.length || state.civic.plenary.result)}

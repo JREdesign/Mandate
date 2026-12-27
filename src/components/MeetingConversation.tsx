@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { BriefcaseBusiness, Coffee, Ear, Heart, Medal, MessageSquareText, Mic, Shield, type LucideIcon } from 'lucide-react';
+import { BriefcaseBusiness, Coffee, Heart, Landmark, Medal, MessageSquareText, Mic, Shield, Users, type LucideIcon } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
+import { CONVERSATION, CONVERSATION_ACTIONS, CONVERSATION_FAMILIES, type ConversationFamily } from '../game/conversationCatalog';
 import { financeActionIds, type FinanceConfirmation, type FinanceMeetingAction } from '../game/finance/negotiation';
-import { dialogueAvailable, dialogueLog, speakAbout, topicsForContact } from '../game/interlocution';
-import { MEETING_ACTIONS, meetingActionOffered, meetingUnavailable, type MeetingSubject } from '../game/meetings';
+import { dialogueAvailable, speakAbout, topicsForContact } from '../game/interlocution';
+import { meetingCostProblem, meetingTurns } from '../game/meetingSession';
+import { MEETING_ACTIONS, meetingActionCost, meetingActionOffered, meetingUnavailable, type MeetingSubject } from '../game/meetings';
 import { matterTitle, parliamentaryMatters } from '../game/parliament';
 import type { GameState, MeetingAction, PoliticalContact, ScheduledEvent } from '../game/types';
 import { personalDoctor } from '../game/wellbeing/model';
@@ -13,20 +15,18 @@ import { Explain } from './Explain';
 import { MedicalAppointments } from './PersonalWellbeing';
 import type { FinanceUpdate } from './PublicFinance';
 
-const socialActions = [
-  ['cafe', 'Tomar un café', Coffee], ['escuchar', 'Escuchar', Ear], ['adular', 'Adular', Heart], ['familia', 'Dedicarle tiempo', Heart],
-] as const;
+const familyIcons = { Acercamiento: Users, Distendida: Coffee, Política: Landmark, Personal: Heart };
 const directActions = [['entrevista', 'Proponer entrevista', Mic], ['condecorar', 'Conceder condecoración', Medal]] as const;
 const reservedActions = ['investigar', 'chantajear', 'sobornar'] as const;
-const conversationIds = new Set<string>([...socialActions.map(([id]) => id), ...directActions.map(([id]) => id), ...reservedActions,
-  ...financeActionIds, 'explicar', 'explicacion']);
 
-function ActionButton({ label, icon: Icon, help, unavailable, onClick }: {
-  label: string; icon: LucideIcon; help: string; unavailable?: string; onClick: () => void;
+function ActionButton({ label, icon: Icon, cost, help, unavailable, onClick }: {
+  label: string; icon: LucideIcon; cost: number; help: string; unavailable?: string; onClick: () => void;
 }) {
   return <Explain title={label} content={unavailable ?? help} focusable={!!unavailable}>
-    <button className="meeting-action" type="button" disabled={!!unavailable} onClick={onClick}>
-      <Icon aria-hidden="true" size={22} />{label}
+    <button className="meeting-action" type="button" disabled={!!unavailable} onClick={event => {
+      if (event.detail <= 1) onClick();
+    }}>
+      <Icon aria-hidden="true" size={17} /><span>{label}</span><small>{cost} puntos</small>
     </button>
   </Explain>;
 }
@@ -37,6 +37,7 @@ export function MeetingConversation({ state, person, appointment, update, onActi
   onPersonalActivity: (subject: PersonalActivitySubject) => void; onProfile: (id: string) => void; profileOpen?: boolean;
 }) {
   const [professional, setProfessional] = useState<FinanceMeetingAction>();
+  const [family, setFamily] = useState<ConversationFamily>('Acercamiento');
   const [reserved, setReserved] = useState(false);
   const [subjectId, setSubjectId] = useState('');
   const [explainId, setExplainId] = useState<string>();
@@ -44,7 +45,7 @@ export function MeetingConversation({ state, person, appointment, update, onActi
   const custody = appointment.meeting?.custodyCaseId;
   const topics = custody ? [] : topicsForContact(state, person);
   const emergency = extraordinary && topics.find(topic => topic.id === extraordinary.topicId);
-  const explanations = topics.filter(topic => dialogueAvailable(state, person, topic, 'explicar'));
+  const explanations = !custody && !extraordinary ? topics.filter(topic => topic.billId) : [];
   const explanation = explanations.find(topic => topic.id === explainId) ?? explanations[0];
   const direct = directActions.filter(([id]) => meetingActionOffered(state, person, id));
   const financing = financeActionIds.filter(id => meetingActionOffered(state, person, id));
@@ -54,42 +55,48 @@ export function MeetingConversation({ state, person, appointment, update, onActi
   const matters = reserved && availableReserved.some(id => id !== 'investigar') ? parliamentaryMatters(state) : [];
   const matter = matters.find(row => row.id === subjectId) ?? matters[0];
   const subject = { billId: matter?.id };
-  const last = person.lastMeeting;
-  const recent = last?.meetingId === appointment.id && last.action && conversationIds.has(last.action) ? last.reply
-    : person.interactions.filter(row => row.meetingId === appointment.id && conversationIds.has(row.action)).at(-1)?.reply
-      ?? dialogueLog(state, person.id).filter(row => row.meetingId === appointment.id && (row.action === 'explicar' || row.action === 'explicacion')).at(-1)?.reply;
+  const turns = meetingTurns(appointment).length;
   function directButton([action, label, icon]: readonly [MeetingAction, string, LucideIcon]) {
-    return <ActionButton key={action} label={label} icon={icon} help={MEETING_ACTIONS[action].description}
+    return <ActionButton key={action} label={label} icon={icon} cost={meetingActionCost(action)} help={MEETING_ACTIONS[action].description}
       unavailable={meetingUnavailable(state, person, action)} onClick={() => onAction(action, {})} />;
   }
-  const explain = (id: string, kind: 'explicar' | 'explicacion') => update(current => speakAbout(current, person.id, id, kind));
+  const explain = (id: string, kind: 'explicar' | 'explicacion') => update(current =>
+    meetingTurns(current.agenda.find(event => event.id === appointment.id)).length === turns ? speakAbout(current, person.id, id, kind) : current);
 
   return <div className="meeting-conversation">
-    <blockquote className="meeting-quote" role="status"><MessageSquareText size={21} aria-hidden="true" />
-      <span>{recent ? `«${recent}»` : extraordinary ? appointment.notes : custody ? 'Visita penitenciaria en curso.' : 'La reunión acaba de comenzar.'}</span>
-    </blockquote>
     {extraordinary ? emergency && <div className="personality-specialty">
       <h4>{emergency.title}</h4>
       <button className="civic-action" type="button" disabled={!dialogueAvailable(state, person, emergency, 'explicacion')}
         onClick={() => explain(emergency.id, 'explicacion')}>Solicitar parte de situación</button>
-    </div> : <>
-      <div className="meeting-actions-grid">
-        {socialActions.filter(([id]) => meetingActionOffered(state, person, id)).map(directButton)}
-        {explanation && <ActionButton label="Dar explicaciones" icon={MessageSquareText}
-          help={`Explicar la decisión política · ${explanation.title}`} onClick={() => explain(explanation.id, 'explicar')} />}
+    </div> : custody ? directButton(['escuchar', CONVERSATION.escuchar.title, MessageSquareText]) : <>
+      <nav className="meeting-families" aria-label="Cómo conducir la conversación">{CONVERSATION_FAMILIES.map(name => {
+        const Icon = familyIcons[name];
+        return <button key={name} type="button" className="civic-action" aria-pressed={name === family} onClick={() => setFamily(name)}>
+          <Icon size={16} aria-hidden="true" />{name}
+        </button>;
+      })}</nav>
+      <div className="meeting-actions-grid" aria-label={family}>
+        {CONVERSATION_ACTIONS.flatMap(id => id !== 'explicar' && CONVERSATION[id].family === family && meetingActionOffered(state, person, id)
+          ? [directButton([id, CONVERSATION[id].title, familyIcons[family]])] : [])}
       </div>
-      {explanations.length > 1 && <label className="meeting-subject">Decisión que quieres explicar
-        <select className="civic-select" value={explanation?.id} onChange={event => setExplainId(event.target.value)}>
-          {explanations.map(topic => <option key={topic.id} value={topic.id}>{topic.title}</option>)}
-        </select>
-      </label>}
+      {family === 'Política' && explanation && <section className="personality-specialty">
+        <label className="meeting-subject">Decisión que quieres explicar
+          <select className="civic-select" value={explanation.id} onChange={event => setExplainId(event.target.value)}>
+            {explanations.map(topic => <option key={topic.id} value={topic.id}>{topic.title}</option>)}
+          </select>
+        </label>
+        <ActionButton label={CONVERSATION.explicar.title} icon={MessageSquareText} cost={CONVERSATION.explicar.cost}
+          help={explanation.summary} unavailable={dialogueAvailable(state, person, explanation, 'explicar') ? undefined
+            : meetingCostProblem(appointment, CONVERSATION.explicar.cost) ?? 'No se puede volver a explicar este expediente en la cita.'}
+          onClick={() => explain(explanation.id, 'explicar')} />
+      </section>}
       {!!direct.length && <section className="personality-specialty"><h4>Actuaciones directas</h4>
         <div className="meeting-actions-grid">{direct.map(directButton)}</div>
       </section>}
       {!custody && doctor?.id === person.id && <MedicalAppointments state={state} doctor={doctor} onSchedule={onPersonalActivity} />}
       {!!financing.length && <section className="personality-specialty"><h4><BriefcaseBusiness size={17} aria-hidden="true" /> Operaciones financieras</h4>
-        <div className="meeting-actions-grid">{financing.map(id => <ActionButton key={id} label={MEETING_ACTIONS[id].title} icon={negotiationIcons[id]}
-          help={MEETING_ACTIONS[id].description} unavailable={meetingUnavailable(state, person, id)} onClick={() => setProfessional(id)} />)}</div>
+        <div className="meeting-actions-grid">{financing.map(id => <ActionButton key={id} label={MEETING_ACTIONS[id].title} icon={negotiationIcons[id]} cost={meetingActionCost(id)}
+          help={MEETING_ACTIONS[id].description + ' Puedes revisar las condiciones antes de confirmar.'} onClick={() => setProfessional(id)} />)}</div>
       </section>}
       {!!availableReserved.length && <section className="meeting-reserved">
         <button type="button" className="civic-action" aria-expanded={reserved} onClick={() => setReserved(!reserved)}>
@@ -109,7 +116,7 @@ export function MeetingConversation({ state, person, appointment, update, onActi
           <div className="meeting-reserved-options">{availableReserved.map(id => {
             const reason = meetingUnavailable(state, person, id, subject);
             return <Explain key={id} title={MEETING_ACTIONS[id].title} content={reason ?? MEETING_ACTIONS[id].description} focusable={!!reason}>
-              <button type="button" className="civic-action" disabled={!!reason} onClick={() => onAction(id, subject)}>{MEETING_ACTIONS[id].title}</button>
+              <button type="button" className="civic-action" disabled={!!reason} onClick={() => onAction(id, subject)}>{MEETING_ACTIONS[id].title} · {meetingActionCost(id)} puntos</button>
             </Explain>;
           })}</div>
         </div>}

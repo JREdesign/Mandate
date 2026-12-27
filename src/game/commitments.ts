@@ -11,7 +11,7 @@ import { justiceLevel } from './justice/budget';
 import type { JusticeArea } from './justice/profile';
 import { addNews, nationalNews } from './news';
 import { organizationById } from './organizations';
-import { relationshipOwner, setRelationshipModifier, sameRelationship, type RelationshipOwner } from './relationships';
+import { consolidatePersonalTrust, relationshipOwner, setRelationshipModifier, sameRelationship, type RelationshipOwner } from './relationships';
 import type { DialogueTopic, InterlocutionState } from './interlocution';
 import type { GameState, MeetingVisibility, NewsReference, PoliticalContact, PrivateMessage } from './types';
 
@@ -232,8 +232,13 @@ export function settleCommitments(input: GameState): GameState {
       const scale = COMMITMENT_IMPACTS[commitmentImportance(state, row)];
       const id = `acuerdo-${row.id}`;
       const action = commitmentActionLabel(state, row.topic, row.condition);
+      const effect = final.status === 'cumplido' ? scale.fulfilled : scale.missed;
+      const durable = owner.kind === 'person' && row.presidentId === state.constitution.playerPersonId
+        ? consolidatePersonalTrust(state, owner.id, effect * .35) : { state, change: 0 };
+      state = durable.state;
       state = setRelationshipModifier(state, owner, id, { id, label: `${final.status === 'cumplido' ? 'Cumplimiento' : 'Incumplimiento'} · ${action}`,
-        value: final.status === 'cumplido' ? scale.fulfilled : scale.missed, fadesFrom: state.currentDate,
+        value: effect - durable.change, fadesFrom: state.currentDate,
+        ...(owner.kind === 'person' && { relationshipPlayerId: row.presidentId }),
         expiresOn: addDays(state.currentDate, scale.days), detail: changed.result });
       if (row.condition.kind !== 'bill' && row.presidentId === state.constitution.playerPersonId) {
         const pressure = final.status === 'cumplido' ? -scale.fulfilled : Math.abs(scale.missed);
