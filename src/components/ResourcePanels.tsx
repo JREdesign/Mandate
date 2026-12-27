@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Search, MapPin } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
+import { formatSpanishMonthLong } from '../game/concepts';
 import { SECTOR_LABELS, ACTIVITY_BY_ID } from '../game/economy/activities';
 import { count } from '../game/economy/labor';
 import type { TerritorialEconomy } from '../game/economy/types';
@@ -255,6 +256,8 @@ export function ResourceInventory({ territorial, navigation, focusId, extraction
   const resource = id && RESOURCES[id];
   const sites = id ? facilitiesFor(profile, undefined, id) : [];
   const deposits = id ? depositsFor(profile, undefined, id) : [];
+  const knownReserves = deposits.flatMap(deposit => deposit.reserve.kind !== 'unknown' && physical.reserves[deposit.id] !== undefined
+    ? [physical.reserves[deposit.id]] : []);
   const flow = id ? latest.materials[id] : undefined;
   const regionOutput = id ? Object.entries(physical.current.regions).map(([region, row]) => ({
     region, quantity: row.extracted[id] ?? 0,
@@ -278,16 +281,18 @@ export function ResourceInventory({ territorial, navigation, focusId, extraction
     {!id || !resource ? <p className="civic-muted">No hay recursos para estos filtros.</p> : <>
       <div>
         <h3 className="font-display text-lg">{resource.name}</h3>
-        <p className="civic-muted">{RESOURCE_CATEGORIES[resource.category]} · {resource.mode} · {resource.unit}{resource.strategic ? ' · estratégico' : ''}</p>
         <p className="text-sm">{resource.applications}</p>
-        <p className="civic-muted">{resource.activities.map(key => ACTIVITY_BY_ID[key].name).join(' · ')}</p>
+        {resource.activities.length > 0 && <p className="civic-muted">Actividades relacionadas · {resource.activities.map(key => ACTIVITY_BY_ID[key].name).join(', ')}</p>}
       </div>
       {!!sites.length && <MetricGrid values={[
-        { label: 'Capacidad extractiva instalada', value: commodityAmount(count(sites.map(site => site.capacity)), resource.unit) + '/año' },
-        { label: 'Explotaciones con producción', value: physicalNumber(sites.filter(site => physical.current.facilities[site.id].output > 0).length) },
-        { label: 'Reserva explotable estimada restante', value: commodityAmount(count(deposits.map(deposit => physical.reserves[deposit.id] ?? 0)), resource.unit) },
+        { label: 'Capacidad extractiva instalada', value: commodityAmount(count(sites.map(site => site.capacity)), resource.unit) + '/año',
+          help: 'Capacidad anual registrada de todas las instalaciones de extracción de este recurso. La producción efectiva depende del estado de las instalaciones y de las condiciones de explotación.' },
+        { label: 'Explotaciones con producción', value: physicalNumber(sites.filter(site => physical.current.facilities[site.id].output > 0).length),
+          help: `Instalaciones con extracción positiva en ${physical.history.monthly.length ? formatSpanishMonthLong(latest.from) : 'la proyección de partida'}.` },
+        { label: 'Reserva restante estimada', value: knownReserves.length ? commodityAmount(count(knownReserves), resource.unit) : '—',
+          help: `Cantidad que queda en los ${knownReserves.length} de ${deposits.length} yacimientos del registro con estimación disponible. Se expresa en ${resource.unit}.` },
       ]} />}
-      {flow ? <Section title={physical.history.monthly.length ? 'Abastecimiento del último mes' : 'Abastecimiento de partida estimado'}>
+      {flow ? <Section title={physical.history.monthly.length ? `Abastecimiento en ${formatSpanishMonthLong(latest.from)}` : 'Abastecimiento mensual estimado al inicio'}>
         <Table columns={['Recurso', 'Producción', 'Demanda', 'Consumo', 'Importación', 'Exportación', 'Déficit', 'Origen exterior']}>
           <BalanceRow id={id} flow={flow} />
         </Table>
@@ -298,7 +303,7 @@ export function ResourceInventory({ territorial, navigation, focusId, extraction
           { label: 'Ingresos por exportación', value: euros(flow.exportRevenue) },
           { label: 'Precio de referencia', value: euros(marketPrice(id)) + '/' + resource.unit },
         ]} />
-      </Section> : <p className="civic-muted">{id === 'tierra-agricola' ? 'Dotación territorial permanente.' : 'El balance de este periodo no registra producción ni demanda modelada.'}</p>}
+      </Section> : <p className="civic-muted">{id === 'tierra-agricola' ? 'La superficie agrícola indica cuánta tierra puede destinarse a esta actividad.' : 'Este recurso todavía no cuenta con un balance de producción y consumo.'}</p>}
       {id === 'tierra-agricola' && <MetricGrid values={[{ label: 'Tierra agrícola estimada', value: commodityAmount(count(Object.values(profile.territories).map(row => row.agriculturalLandHa)), 'ha') }]} />}
       {!!regionOutput.length && <Section title="Territorios productores">
         <Table columns={['Región', 'Producción']}>{regionOutput.map(({ region, quantity }) => <tr key={region}>
@@ -309,7 +314,8 @@ export function ResourceInventory({ territorial, navigation, focusId, extraction
       {!!deposits.length && <Section title="Yacimientos y explotaciones">
         <Table columns={['Yacimiento', 'Reserva restante', 'Explotación']}>{deposits.map(deposit => <tr key={deposit.id}>
           <th scope="row"><button type="button" className="civic-link" onClick={() => navigation.open({ kind: 'deposit', id: deposit.id })}>{deposit.name}</button></th>
-          <td>{deposit.reserve.kind === 'unknown' ? 'Desconocida' : commodityAmount(physical.reserves[deposit.id] ?? 0, resource.unit)}</td>
+          <td>{deposit.reserve.kind === 'unknown' || physical.reserves[deposit.id] === undefined
+            ? 'Desconocida' : commodityAmount(physical.reserves[deposit.id], resource.unit)}</td>
           <td>{sites.filter(site => site.kind === 'extraction' && site.depositId === deposit.id).map(site =>
             <button type="button" className="civic-link" key={site.id} onClick={() => navigation.open({ kind: 'facility', id: site.id })}>{site.name}</button>)}</td>
         </tr>)}</Table>
@@ -438,6 +444,7 @@ export function RegionalResourcesPanel({ territorial, navigation, regionId }: Re
   const region = physical.current.regions[regionId];
   if (!region || !territory) return null;
   const { power, environment } = region;
+  const last = latestResources(physical);
   const tabs = { energy: 'Energía', resources: 'Recursos', environment: 'Medio ambiente', facilities: 'Instalaciones' } as const;
   const deposits = depositsFor(profile, regionId);
   return <div className="space-y-3">
@@ -445,12 +452,17 @@ export function RegionalResourcesPanel({ territorial, navigation, regionId }: Re
       {Object.entries(tabs).map(([id, label]) => <button key={id} type="button" className="map-control px-2 py-1" aria-pressed={tab === id}
         onClick={() => setTab(id as typeof tab)}>{label}</button>)}
     </div>
+    <p className="civic-muted">{physical.history.monthly.length
+      ? `Balance de ${formatSpanishMonthLong(last.from)}. Las reservas y la capacidad corresponden al final de ese mes.`
+      : 'Estimación del primer mes de campaña. Las reservas y la capacidad son las de partida.'}</p>
     {tab === 'energy' && <>
       <MetricGrid values={[
-        { label: 'Potencia instalada', value: capacityAmount(power.installedMW) },
+        { label: 'Potencia instalada', value: capacityAmount(power.installedMW),
+          help: 'Capacidad en megavatios de las instalaciones eléctricas. La generación se mide aparte, en megavatios hora producidos durante el mes.' },
         { label: 'Generación eléctrica', value: powerAmount(power.production) },
         { label: 'Consumo eléctrico', value: powerAmount(power.served) },
-        { label: 'Saldo regional de generación − consumo', value: powerAmount(power.production - power.served) },
+        { label: 'Saldo regional de electricidad', value: powerAmount(power.production - power.served),
+          help: 'Diferencia entre la generación regional y el consumo que se pudo abastecer durante el periodo. Si el saldo es negativo, la región consume más electricidad de la que genera.' },
         { label: 'Empleo en generación eléctrica', value: physicalNumber(currentGenerationEmployment(physical, regionId)) },
       ]} />
       <GenerationTable power={power} />
@@ -461,9 +473,10 @@ export function RegionalResourcesPanel({ territorial, navigation, regionId }: Re
         { label: 'Suelo agrícola estimado', value: commodityAmount(territory.agriculturalLandHa, 'ha') },
         ...Object.entries(territory.potentials).map(([id, amount]) => ({
           label: 'Potencial ' + POTENTIALS[id as keyof typeof POTENTIALS].toLocaleLowerCase('es'), value: physicalNumber(amount) + '×',
+          help: 'Condiciones naturales de la región para este aprovechamiento respecto a una referencia de 1. La producción requiere instalaciones y recursos para sostenerla.',
         })),
       ]} />
-      <Table columns={['Recurso', 'Producción mensual', 'Existencia renovable']}>
+      <Table columns={['Recurso', 'Producción mensual', 'Reserva renovable disponible']}>
         {[...new Set([...Object.keys(region.extracted), ...Object.keys(region.renewableStocks)])].map(id => {
           const resourceId = id as ResourceId;
           const info = RESOURCES[resourceId];
@@ -475,7 +488,8 @@ export function RegionalResourcesPanel({ territorial, navigation, regionId }: Re
       {!!deposits.length && <Section title="Yacimientos">
         <Table columns={['Yacimiento', 'Reserva disponible', 'Mapa']}>{deposits.map(deposit => <tr key={deposit.id}>
           <th scope="row"><button type="button" className="civic-link" onClick={() => navigation.open({ kind: 'deposit', id: deposit.id })}>{deposit.name}</button></th>
-          <td>{deposit.reserve.kind === 'unknown' ? 'Desconocida' : commodityAmount(physical.reserves[deposit.id] ?? 0, RESOURCES[deposit.resource].unit)}</td>
+          <td>{deposit.reserve.kind === 'unknown' || physical.reserves[deposit.id] === undefined
+            ? 'Desconocida' : commodityAmount(physical.reserves[deposit.id], RESOURCES[deposit.resource].unit)}</td>
           <td>{deposit.location && <Locate target={{ kind: 'deposit', id: deposit.id }} name={deposit.name} navigation={navigation} />}</td>
         </tr>)}</Table>
       </Section>}
@@ -484,16 +498,19 @@ export function RegionalResourcesPanel({ territorial, navigation, regionId }: Re
     {tab === 'environment' && <>
       <MetricGrid values={[
         { label: 'CO₂ directo del periodo', value: co2(environment.co2) },
-        { label: 'CO₂ nacional atribuido al consumo eléctrico', value: co2(power.served * electricityEmissionsPerMWh(latestResources(physical).power)) },
-        { label: 'Presión ambiental simulada', value: physicalNumber(environment.pressure) + '/100' },
+        { label: 'CO₂ asociado al consumo eléctrico', value: co2(power.served * electricityEmissionsPerMWh(last.power)),
+          help: 'Estimación obtenida al aplicar las emisiones medias por megavatio hora de la generación nacional a la electricidad consumida en la región.' },
+        { label: 'Presión ambiental', value: physicalNumber(environment.pressure) + '/100',
+          help: 'Estimación sobre 100 del impacto de las actividades de la región en relación con su población. Conserva parte de la presión del mes anterior.' },
         { label: 'Agua consumida', value: commodityAmount(environment.water, 'm³') },
         { label: 'Agua disponible para usos modelados', value: commodityAmount(region.waterAvailable, 'm³') },
-        { label: 'Principal fuente por actividad', value: environmentalSectors[Object.entries(environment.bySector).sort(([, a], [, b]) => b - a)[0][0] as keyof typeof environmentalSectors] },
+        { label: 'Actividad con más emisiones directas', value: environment.co2 > 0
+          ? environmentalSectors[Object.entries(environment.bySector).sort(([, a], [, b]) => b - a)[0][0] as keyof typeof environmentalSectors] : '—' },
       ]} />
       <Table columns={['Periodo', 'CO₂ directo', 'Consumo de agua', 'Presión ambiental']}>
         {[...physical.history.annual.slice(-5), ...physical.history.monthly.slice(-6)].map(item => {
           const stats = item.regions[regionId];
-          return <tr key={item.from + '/' + item.to}><th scope="row">{day(item.from)} · {item.months} m.</th>
+          return <tr key={item.from + '/' + item.to}><th scope="row">{item.months === 1 ? formatSpanishMonthLong(item.from) : `${item.from.slice(0, 4)} · ${item.months} meses`}</th>
             <td>{co2(stats.co2)}</td><td>{commodityAmount(stats.water, 'm³')}</td><td>{physicalNumber(stats.pressure)}/100</td></tr>;
         })}
       </Table>

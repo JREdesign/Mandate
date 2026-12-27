@@ -73,8 +73,8 @@ export function BudgetBalanceBars({
   return (
     <div>
       <div className="ns-bar-label">
-        <span>Ingresos ordinarios</span>
-        <Explain title="Ingresos públicos ordinarios" content={formatUsdExact(income)}>
+        <span>Ingresos públicos</span>
+        <Explain title="Ingresos públicos" content={formatUsdExact(income)}>
           <strong>{formatUsdAbbrev(income)}</strong>
         </Explain>
       </div>
@@ -377,44 +377,7 @@ export function DemographicFlowDiagram({
   periodNote: string;
 }) {
   if (!hasClosing) {
-    return (
-      <div>
-        <div className="ns-flow-grid">
-          <div className="ns-flow-item">
-            <div className="ns-label">Nacimientos</div>
-            <div className="ns-hero-small ns-muted">Sin cierre</div>
-          </div>
-          <div className="ns-flow-item">
-            <div className="ns-label">Inmigración</div>
-            <div className="ns-hero-small ns-muted">Sin cierre</div>
-          </div>
-        </div>
-        <svg className="ns-flow-arrow" viewBox="0 0 400 40" aria-hidden="true">
-          <path d="M100 0V10L200 34L300 10V0" fill="none" stroke="#729b85" strokeWidth="1.8" opacity="0.55" />
-          <path d="M193 27L200 34L207 27" fill="none" stroke="#729b85" strokeWidth="1.8" opacity="0.55" />
-        </svg>
-        <div className="ns-flow-result">
-          <div className="ns-eyebrow">Crecimiento neto</div>
-          <div className="ns-hero-small">Pendiente de primer cierre</div>
-          <div className="ns-label">Los flujos demográficos se contabilizan al cierre de cada mes</div>
-        </div>
-        <svg className="ns-flow-arrow" viewBox="0 0 400 40" aria-hidden="true">
-          <path d="M200 4L100 28V40M200 4L300 28V40" fill="none" stroke="#b77565" strokeWidth="1.8" opacity="0.55" />
-          <path d="M94 33L100 40L106 33M294 33L300 40L306 33" fill="none" stroke="#b77565" strokeWidth="1.8" opacity="0.55" />
-        </svg>
-        <div className="ns-flow-grid">
-          <div className="ns-flow-item out">
-            <div className="ns-label">Fallecimientos</div>
-            <div className="ns-hero-small ns-muted">Sin cierre</div>
-          </div>
-          <div className="ns-flow-item out">
-            <div className="ns-label">Emigración</div>
-            <div className="ns-hero-small ns-muted">Sin cierre</div>
-          </div>
-        </div>
-        <p className="ns-note">{periodNote}</p>
-      </div>
-    );
+    return <EmptyChartNotice message={periodNote} />;
   }
 
   return (
@@ -422,11 +385,11 @@ export function DemographicFlowDiagram({
       <div className="ns-flow-grid">
         <div className="ns-flow-item" title={formatPeopleExact(births, 'nacimientos', true)}>
           <div className="ns-label">Nacimientos</div>
-          <div className="ns-hero-small ns-positive">{formatInteger(births, true)}</div>
+          <div className="ns-hero-small">{formatInteger(births, true)}</div>
         </div>
         <div className="ns-flow-item" title={formatPeopleExact(immigration, 'inmigrantes', true)}>
           <div className="ns-label">Inmigración</div>
-          <div className="ns-hero-small ns-positive">{formatInteger(immigration, true)}</div>
+          <div className="ns-hero-small">{formatInteger(immigration, true)}</div>
         </div>
       </div>
 
@@ -435,29 +398,37 @@ export function DemographicFlowDiagram({
         <path d="M193 27L200 34L207 27" fill="none" stroke="#729b85" strokeWidth="2" />
       </svg>
 
-      <div className="ns-flow-result" title={formatPeopleExact(netChange, 'habitantes', true)}>
-        <div className="ns-eyebrow">Crecimiento neto · {periodNote}</div>
-        <div className={`ns-hero ${netChange > 0 ? 'ns-positive' : netChange < 0 ? 'ns-negative' : ''}`}>
-          {formatPeopleAbbrev(netChange, { signed: true })}
+      <div className="ns-flow-result">
+        <div className="ns-eyebrow">Cambio en la población · {periodNote}</div>
+        <div className="ns-hero">
+          <Explain title="Cambio en la población" content={
+            `${formatPeopleExact(netChange, 'habitantes', true)} en el periodo. Se suman los nacimientos y la inmigración y se restan los fallecimientos y la emigración.`
+          }>{formatPeopleAbbrev(netChange, { signed: true })}</Explain>
         </div>
         <div className="ns-label">
-          Saldo natural {formatInteger(births - deaths, true)} · Saldo migratorio {formatInteger(immigration - emigration, true)}
+          <Explain title="Saldo natural" content="Diferencia entre los nacimientos y los fallecimientos del periodo.">
+            Saldo natural {formatInteger(births - deaths, true)}
+          </Explain>
+          {' · '}
+          <Explain title="Saldo migratorio" content="Diferencia entre las llegadas del exterior y las salidas hacia otros países. Los traslados entre regiones se compensan en el total nacional.">
+            Saldo migratorio {formatInteger(immigration - emigration, true)}
+          </Explain>
         </div>
       </div>
 
       <svg className="ns-flow-arrow" viewBox="0 0 400 40" aria-hidden="true">
-        <path d="M200 4L100 28V40M200 4L300 28V40" fill="none" stroke="#b77565" strokeWidth="2" />
-        <path d="M94 33L100 40L106 33M294 33L300 40L306 33" fill="none" stroke="#b77565" strokeWidth="2" />
+        <path d="M200 4L100 28V40M200 4L300 28V40" fill="none" stroke="#a28bb0" strokeWidth="2" />
+        <path d="M94 33L100 40L106 33M294 33L300 40L306 33" fill="none" stroke="#a28bb0" strokeWidth="2" />
       </svg>
 
       <div className="ns-flow-grid">
         <div className="ns-flow-item out" title={formatPeopleExact(-deaths, 'fallecimientos', true)}>
           <div className="ns-label">Fallecimientos</div>
-          <div className="ns-hero-small ns-negative">{formatInteger(-deaths, true)}</div>
+          <div className="ns-hero-small">{formatInteger(-deaths, true)}</div>
         </div>
         <div className="ns-flow-item out" title={formatPeopleExact(-emigration, 'emigrantes', true)}>
           <div className="ns-label">Emigración</div>
-          <div className="ns-hero-small ns-negative">{formatInteger(-emigration, true)}</div>
+          <div className="ns-hero-small">{formatInteger(-emigration, true)}</div>
         </div>
       </div>
     </div>
@@ -467,7 +438,8 @@ export function DemographicFlowDiagram({
 export interface HistoryPoint {
   date: string;
   label: string;
-  values: Record<string, number>;
+  origin?: string;
+  values: Partial<Record<string, number>>;
 }
 
 export interface HistorySeriesSpec {
@@ -486,7 +458,7 @@ export function HistoryChart({
   monthly,
   annual,
   series,
-  emptyMessage = 'Todavía no existen cierres históricos suficientes para mostrar esta evolución.',
+  emptyMessage = 'Podrá seguir la evolución cuando haya al menos dos observaciones.',
 }: {
   title?: string;
   monthly: readonly HistoryPoint[];
@@ -494,14 +466,19 @@ export function HistoryChart({
   series: readonly HistorySeriesSpec[];
   emptyMessage?: string;
 }) {
+  const hasMonthly = monthly.length >= 2;
   const hasAnnual = Boolean(annual && annual.length >= 2);
   const [period, setPeriod] = useState<'monthly' | 'annual'>('monthly');
   const [hoverIndex, setHoverIndex] = useState<number | undefined>();
 
-  const activePeriod = period === 'annual' && hasAnnual ? 'annual' : 'monthly';
+  const activePeriod = hasAnnual && (!hasMonthly || period === 'annual') ? 'annual' : 'monthly';
   const points = activePeriod === 'annual' && annual ? annual : monthly;
+  const allValues = points.flatMap(point => series.flatMap(({ id }) => {
+    const value = point.values[id];
+    return value !== undefined && Number.isFinite(value) ? [value] : [];
+  }));
 
-  if (points.length < 2) {
+  if (points.length < 2 || !allValues.length) {
     return (
       <div className="ns-chart-box">
         {title && <h3>{title}</h3>}
@@ -510,7 +487,6 @@ export function HistoryChart({
     );
   }
 
-  const allValues = points.flatMap(point => series.map(s => point.values[s.id]).filter(Number.isFinite));
   const rawMin = Math.min(...allValues);
   const rawMax = Math.max(...allValues);
   const pad = rawMax === rawMin ? Math.max(Math.abs(rawMax) * 0.08, 1) : (rawMax - rawMin) * 0.12;
@@ -528,7 +504,12 @@ export function HistoryChart({
   const yFor = (val: number) => padY + (1 - (val - minVal) / span) * plotH;
   const zeroY = minVal < 0 && maxVal > 0 ? yFor(0) : undefined;
 
-  const inspected = hoverIndex !== undefined ? points[hoverIndex] : points.at(-1)!;
+  const activeIndex = hoverIndex === undefined ? undefined : Math.min(hoverIndex, points.length - 1);
+  const inspected = activeIndex === undefined ? points.at(-1)! : points[activeIndex];
+  const valueAt = (point: HistoryPoint, id: string) => {
+    const value = point.values[id];
+    return value !== undefined && Number.isFinite(value) ? value : undefined;
+  };
 
   return (
     <div className="ns-chart-box">
@@ -536,22 +517,35 @@ export function HistoryChart({
         <div>
           {title && <h3 style={{ marginBottom: 2 }}>{title}</h3>}
           <span className="ns-note" style={{ marginTop: 0 }}>
-            {inspected.label}: {series.map(s => `${s.label} ${s.format(inspected.values[s.id] ?? 0)}`).join(' · ')}
+            {inspected.label}{inspected.origin && ` · ${inspected.origin}`} · {series.map(s => {
+              const value = valueAt(inspected, s.id);
+              return `${s.label} ${value === undefined ? 'sin dato' : s.format(value)}`;
+            }).join(' · ')}
           </span>
         </div>
-        {hasAnnual && (
+        {hasAnnual && hasMonthly && (
           <div className="ns-chart-periods" role="group" aria-label="Periodicidad del histórico">
-            <button type="button" aria-pressed={activePeriod === 'monthly'} onClick={() => setPeriod('monthly')}>Mensual</button>
-            <button type="button" aria-pressed={activePeriod === 'annual'} onClick={() => setPeriod('annual')}>Anual</button>
+            <button type="button" aria-pressed={activePeriod === 'monthly'} onClick={() => { setPeriod('monthly'); setHoverIndex(undefined); }}>Mensual</button>
+            <button type="button" aria-pressed={activePeriod === 'annual'} onClick={() => { setPeriod('annual'); setHoverIndex(undefined); }}>Anual</button>
           </div>
         )}
       </div>
 
       <svg
         className="ns-chart-svg"
+        role="img"
+        tabIndex={0}
+        aria-label={`${title ?? 'Evolución'}. Use las flechas para consultar cada observación.`}
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="none"
         onMouseLeave={() => setHoverIndex(undefined)}
+        onBlur={() => setHoverIndex(undefined)}
+        onKeyDown={event => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+          event.preventDefault();
+          const index = activeIndex ?? points.length - 1;
+          setHoverIndex(Math.max(0, Math.min(points.length - 1, index + (event.key === 'ArrowLeft' ? -1 : 1))));
+        }}
         onMouseMove={event => {
           const rect = event.currentTarget.getBoundingClientRect();
           const relX = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
@@ -567,34 +561,41 @@ export function HistoryChart({
             stroke="rgba(182,164,134,0.38)" strokeDasharray="3 3" strokeWidth="1" />
         )}
         {series.map(s => {
-          const coords = points.map((point, index) => `${xFor(index).toFixed(1)},${yFor(point.values[s.id] ?? 0).toFixed(1)}`);
+          let previousPoint = false;
+          const path = points.map((point, index) => {
+            const value = valueAt(point, s.id);
+            const command = previousPoint ? 'L' : 'M';
+            previousPoint = value !== undefined;
+            return value === undefined ? '' : `${command}${xFor(index).toFixed(1)},${yFor(value).toFixed(1)}`;
+          }).join(' ');
           return (
-            <polyline
+            <path
               key={s.id}
               fill="none"
               stroke={s.color}
               strokeWidth="2.2"
               strokeLinejoin="round"
               strokeLinecap="round"
-              points={coords.join(' ')}
+              d={path}
             />
           );
         })}
-        {hoverIndex !== undefined && (
+        {activeIndex !== undefined && (
           <>
-            <line x1={xFor(hoverIndex)} x2={xFor(hoverIndex)} y1={padY} y2={height - padY}
+            <line x1={xFor(activeIndex)} x2={xFor(activeIndex)} y1={padY} y2={height - padY}
               stroke="rgba(243,223,184,0.35)" strokeWidth="1" />
-            {series.map(s => (
-              <circle key={s.id} cx={xFor(hoverIndex)} cy={yFor(points[hoverIndex].values[s.id] ?? 0)}
-                r="3.5" fill={s.color} stroke="#141d26" strokeWidth="1.2" />
-            ))}
+            {series.map(s => {
+              const value = valueAt(inspected, s.id);
+              return value === undefined ? null : <circle key={s.id} cx={xFor(activeIndex)} cy={yFor(value)}
+                r="3.5" fill={s.color} stroke="#141d26" strokeWidth="1.2" />;
+            })}
           </>
         )}
       </svg>
 
       <div className="ns-chart-axis">
         <span>{points[0].label}</span>
-        <span>{points[Math.floor(points.length / 2)].label}</span>
+        {points.length > 2 && <span>{points[Math.floor(points.length / 2)].label}</span>}
         <span>{points.at(-1)!.label}</span>
       </div>
 

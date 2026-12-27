@@ -170,6 +170,20 @@ test('los colectivos relacionados derivan de la función compartida del motor y 
   }
 });
 
+test('la consulta conserva el colectivo aunque haya perdido a su representante', () => {
+  const state = createInitialGameState('playing', 42);
+  const before = relatedOrganizationsForIssue(state, 'vivienda');
+  const item = before.items.find(entry => entry.representative);
+  assert.ok(item?.representative);
+  const contacts = state.civic.contacts.map(person => person.affiliationId === item.group.id
+    ? { ...person, retiredOn: state.currentDate } : person);
+  const after = relatedOrganizationsForIssue({ ...state, civic: { ...state.civic, contacts } }, 'vivienda');
+  const matching = after.items.find(entry => entry.group.id === item.group.id);
+  assert.ok(matching);
+  assert.equal(matching.representative, undefined);
+  assert.equal(after.totalUnrestContribution, before.totalUnrestContribution);
+});
+
 test('el desglose separa el filtro de presentación (> 0,2) del cálculo real y concilia colectivos ocultos y redondeos', () => {
   const baseState = createInitialGameState('playing', 42);
 

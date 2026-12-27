@@ -11,6 +11,7 @@ import type { GameState } from '../game/types';
 import { money, projectDeadline, quantity } from './ConstructionEstimate';
 import { MetricGrid } from './EconomyPanels';
 import { ResourceTable } from './ResourcePanels';
+import { Explain } from './Explain';
 
 export interface InfrastructureNavigation {
   geography?: TransportGeography;
@@ -49,10 +50,11 @@ export function PublicWorksPanel({ state, navigation }: { state: GameState; navi
 
   if (!projects.length) return <p className="civic-muted">Todavía no se ha aprobado ninguna obra pública en esta partida.</p>;
   return <div className="space-y-4">
+    <p className="civic-muted">Siga el avance de las obras desde su aprobación. Puede buscar un proyecto por su nombre, por la región en la que se ejecuta o por el ministerio responsable.</p>
     <MetricGrid values={[
-      { label: 'Obras abiertas', value: quantity(projects.filter(isOpenProject).length) },
+      { label: 'Obras pendientes de terminar', value: quantity(projects.filter(isOpenProject).length), help: 'Incluye las que siguen en marcha y las que están suspendidas. Las canceladas y las ya entregadas quedan en el registro.' },
       { label: 'Finalizadas', value: quantity(projects.filter(project => project.status === 'finalizado').length) },
-      { label: 'Gasto acumulado', value: money(projects.reduce((sum, project) => sum + project.spent, 0)) },
+      { label: 'Pagos acumulados', value: money(projects.reduce((sum, project) => sum + project.spent, 0)), help: 'Suma de los pagos que constan en las obras del registro, desde que se aprobaron hasta el día de hoy.' },
     ]} />
     <div className="directory-filters">
       <label className="directory-search">
@@ -85,8 +87,12 @@ export function PublicWorksPanel({ state, navigation }: { state: GameState; navi
               aria-label={`Ver noticias sobre ${project.name}`}><Newspaper size={13} aria-hidden="true" /> Crónica</button>}
           </th>
           <td className="min-w-[7rem]"><span className="capitalize">{project.status}</span>
-            <div className="font-mono-num text-mandate-muted">{quantity(project.progress * 100)} %</div></td>
-          <td className="font-mono-num">{money(project.spent)} <span className="text-mandate-muted">/ {money(project.cost)}</span></td>
+            <div className="font-mono-num text-mandate-muted"><Explain title="Avance de la obra" content={<span className="tooltip-copy">Porcentaje del trabajo previsto que ya se ha ejecutado. En proyectos con varios frentes, la entrega requiere acabar en todos ellos.</span>}>
+              {quantity(project.progress * 100)} %
+            </Explain></div></td>
+          <td className="font-mono-num"><Explain title="Coste de la obra" content={<span className="tooltip-copy">Pagos efectuados hasta hoy frente al coste aprobado en el expediente del proyecto.</span>}>
+            {money(project.spent)} <span className="text-mandate-muted">/ {money(project.cost)}</span>
+          </Explain></td>
           <td>Aprobada el {formatCalendarDateShort(project.approved)}<p className="text-mandate-muted">{projectDeadline(project)}</p></td>
         </tr>;
       })}

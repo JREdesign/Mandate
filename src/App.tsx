@@ -1,4 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import {
   GameState,
   AppointmentTarget,
@@ -15,6 +16,7 @@ import {
   computeIdealZoomForRegion,
   getRegionControllerId,
   loadWorldRegionsAtlas,
+  REGION_DETAIL_ZOOM,
   resolveMapTerritory,
 } from './game/regions';
 import {
@@ -87,7 +89,7 @@ import { hideTerminalInitiative, updateInitiative } from './game/initiatives';
 import type { Initiative } from './game/initiativeTypes';
 import { DEFAULT_MAP_LAYERS, physicalMapLocation } from './game/resources/mapLayers';
 import { thematicTerritorialService } from './game/mapLayers';
-import { thematicView, type ThematicLayerId } from './game/thematicLayers';
+import { thematicDefinitionById, thematicView, type ThematicLayerId } from './game/thematicLayers';
 import { MapThemeLegend } from './components/PhysicalMapLayers';
 import { resolveResourceProfile } from './game/resources/model';
 import type { PhysicalTarget } from './game/resources/types';
@@ -150,6 +152,22 @@ interface ActiveFastForward {
   step: TimeAdvanceStep;
 }
 
+type RegionSection = 'physical' | 'infrastructure' | 'empleo' | 'servicios';
+type ConsultationSource = {
+  target: GameWindowTarget | null;
+  focus?: string;
+  region?: RegionSection;
+  ministry?: MinistryNavigationFocus & { sequence: number };
+  construction?: ConstructionFocus & { sequence: number };
+  physical?: PhysicalTarget;
+  transport?: string;
+  control?: HTMLElement;
+};
+
+function isKnowledgeWindow(target: GameWindowTarget | null) {
+  return target?.menu === 'indicadores' || target?.menu === 'sociedad' || target?.menu === 'territorio';
+}
+
 const SPEED_CONFIG: Record<Exclude<SimulationSpeed, 0>, { intervalMs: number; deltaMinutes: number }> = {
   1: { intervalMs: 250, deltaMinutes: 15 },  // ~24s per in-game day (visibly ticks 08:00 -> 08:15 -> 08:30)
   2: { intervalMs: 200, deltaMinutes: 60 },  // ~4.8s per in-game day
@@ -170,7 +188,7 @@ export default function App() {
   const [selectedCityId, setSelectedCityId] = useState<string | null>(null);
   const [selectedPhysical, setSelectedPhysical] = useState<PhysicalTarget>();
   const [selectedTransportId, setSelectedTransportId] = useState<string>();
-  const [initialRegionSection, setInitialRegionSection] = useState<'physical' | 'infrastructure' | 'empleo'>();
+  const [initialRegionSection, setInitialRegionSection] = useState<RegionSection>();
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
   const focusSequence = useRef(0);
   const [mapZoom, setMapZoom] = useState(1.18);
@@ -233,6 +251,8 @@ export default function App() {
   const [activeMenu, setActiveMenu] = useState<DockMenuId | null>(null);
   const [openWindow, setOpenWindow] = useState<GameWindowTarget | null>(null);
   const [windowFocusId, setWindowFocusId] = useState<string>();
+  const [consultationSources, setConsultationSources] = useState<ConsultationSource[]>([]);
+  const consultationControl = useRef<HTMLElement>(undefined);
   const [ministryFocus, setMinistryFocus] = useState<MinistryNavigationFocus & { sequence: number }>();
   const [commitmentTarget, setCommitmentTarget] = useState<CommitmentDestination>();
   const legislativeDrafts = useState<LegislativeDraftCache>({});
@@ -242,6 +262,24 @@ export default function App() {
     setCommitmentTarget(target);
   }, []);
   const [constructionFocus, setConstructionFocus] = useState<ConstructionFocus & { sequence: number }>();
+  const closeConsultation = useCallback(() => {
+    const source = consultationSources.at(-1);
+    setOpenWindow(source?.target ?? null);
+    setMinistryFocus(source?.ministry);
+    if (!source) return;
+    consultationControl.current = source.control;
+    setConsultationSources(consultationSources.slice(0, -1));
+    setWindowFocusId(source.focus);
+    setInitialRegionSection(source.region);
+    setConstructionFocus(source.construction);
+    setSelectedPhysical(source.physical);
+    setSelectedTransportId(source.transport);
+  }, [consultationSources]);
+  useLayoutEffect(() => {
+    const control = consultationControl.current;
+    consultationControl.current = undefined;
+    if (control?.isConnected) control.focus({ preventScroll: true });
+  }, [openWindow, consultationSources.length]);
   const newsReturn = useRef<{
     window: GameWindowTarget | null;
     focus: typeof windowFocusId;
@@ -407,6 +445,7 @@ export default function App() {
     setSimSpeed(1);
     setActiveMenu(null);
     setOpenWindow(null);
+    setConsultationSources([]);
   }, [closeCalendar]);
 
   const handleContinueSaved = useCallback(() => {
@@ -424,6 +463,7 @@ export default function App() {
     setSimSpeed(plenaryOpen(savedCampaign) || pendingCriticalNotice(savedCampaign) || savedCampaign.campaignEnd ? 0 : 1);
     setActiveMenu(null);
     setOpenWindow(null);
+    setConsultationSources([]);
   }, [savedCampaign, closeCalendar]);
 
   const handleDeleteSaved = useCallback(() => {
@@ -453,6 +493,7 @@ export default function App() {
     setNewsOpen(false);
     setActiveMenu(null);
     setOpenWindow(null);
+    setConsultationSources([]);
     setCommitmentTarget(undefined);
     clearLegislativeDrafts({});
   }, [closeCalendar, clearLegislativeDrafts]);
@@ -536,6 +577,7 @@ export default function App() {
     setActiveMenu(menu);
     if (menu && menu !== 'capas') {
       setOpenWindow(null);
+      setConsultationSources([]);
       setSelectedPhysical(undefined);
       setSelectedTransportId(undefined);
       setNewsPausedForContext(false);
@@ -572,6 +614,24 @@ export default function App() {
       setInboxPausedForContext(false);
     }
   }, []);
+
+  function rememberConsultation(toKnowledgeWindow = false) {
+    const fromMinistry = toKnowledgeWindow && openWindow?.menu === 'ministerios';
+    const fromMap = !openWindow && (consultationSources.length > 0 || !!selectedPhysical || !!selectedTransportId);
+    if (!isKnowledgeWindow(openWindow) && !fromMinistry && !fromMap) return;
+    const control = document.activeElement;
+    setConsultationSources(sources => [...sources, {
+      target: openWindow, focus: windowFocusId, region: initialRegionSection,
+      ministry: ministryFocus, construction: constructionFocus, physical: selectedPhysical, transport: selectedTransportId,
+      control: control instanceof HTMLElement && control !== document.body ? control : undefined,
+    }]);
+  }
+
+  const openConsultationDestination = (target: GameWindowTarget, focus?: string, section?: RegionSection) => {
+    rememberConsultation(isKnowledgeWindow(target));
+    handleSelectWindow(target, focus, newsPausedForContext, inboxPausedForContext);
+    setInitialRegionSection(section);
+  };
 
   const handleProposeBill = (lawId: string, value?: number, repeal?: boolean, provisions?: Record<string, number>) => {
     soundEngine.playOrderAdd();
@@ -706,7 +766,17 @@ export default function App() {
 
   const handleOpenProject = (id: string) => {
     const project = gameState.construction?.projects.find(item => item.id === id);
-    if (project) openConstruction(project.ministry, { tab: 'construccion', projectId: id }, newsPausedForContext, inboxPausedForContext);
+    if (!project) return;
+    rememberConsultation();
+    openConstruction(project.ministry, { tab: 'construccion', projectId: id }, newsPausedForContext, inboxPausedForContext);
+  };
+
+  const followConsultationReference = (reference: NewsReference) => {
+    const destination = newsReferenceDestination(gameState, reference);
+    if (destination && ('construction' in destination || ('window' in destination && destination.window.menu !== 'estado'))) {
+      rememberConsultation();
+    }
+    handleNewsReference(reference);
   };
 
   const openJudicialCase = useCallback((id: string) => {
@@ -776,6 +846,7 @@ export default function App() {
     ? newsReturn.current : undefined;
   const hasContextualOverlayFromNews = Boolean(
     openWindow && !sourceWindowBehindNews ||
+    consultationSources.length && !openWindow ||
     profileId ||
     selectedPhysical ||
     selectedTransportId ||
@@ -983,7 +1054,7 @@ export default function App() {
           } else if (newsOpen && !newsPausedForContext) {
             handleCloseNews();
           } else if (openWindow) {
-            setOpenWindow(null);
+            closeConsultation();
           } else if (activeMenu) {
             setActiveMenu(null);
           } else if (selectedCityId) {
@@ -991,6 +1062,8 @@ export default function App() {
             setSelectedRegionId(null);
           } else if (selectedRegionId) {
             setSelectedRegionId(null);
+          } else if (consultationSources.length) {
+            closeConsultation();
           } else {
             handleBackToTitle();
           }
@@ -1036,6 +1109,8 @@ export default function App() {
   }, [
     gameState.phase,
     openWindow,
+    closeConsultation,
+    consultationSources.length,
     calendarOpen,
     newsOpen,
     newsPausedForContext,
@@ -1115,16 +1190,28 @@ export default function App() {
     setOpenWindow(null);
   };
 
+  const showConsultationLayer = (id: ThematicLayerId, region?: MapRegionMeta) => {
+    const definition = thematicDefinitionById(id);
+    if (!atlas || !definition || (definition.available && !definition.available(gameState))) return;
+    rememberConsultation();
+    setThematicId(id);
+    setActiveMenu(null);
+    setOpenWindow(null);
+    if (region) {
+      handleShowRegion(region);
+    } else if (definition.scope === 'regional') {
+      const capital = atlas.cities.find(city => city.capitalOfNationId === gameState.playerNationId);
+      if (capital) setFocusTarget({ lon: capital.lon, lat: capital.lat, zoom: REGION_DETAIL_ZOOM, seq: ++focusSequence.current });
+      setSelectedCityId(null);
+      setSelectedRegionId(null);
+    }
+  };
+
   const handleOpenCountry = (id: string) => handleSelectWindow({ menu: 'internacional', id: 'paises' }, id);
-  const handleOpenRegionEconomy = (id: string) => handleSelectWindow({ menu: 'territorio', id: 'regiones' }, id, newsPausedForContext, inboxPausedForContext);
-  const handleOpenRegionResources = (id: string) => {
-    handleSelectWindow({ menu: 'territorio', id: 'regiones' }, id);
-    setInitialRegionSection('physical');
-  };
-  const handleOpenRegionInfrastructure = (id: string) => {
-    handleSelectWindow({ menu: 'territorio', id: 'regiones' }, id);
-    setInitialRegionSection('infrastructure');
-  };
+  const handleOpenRegionEconomy = (id: string, section?: RegionSection) =>
+    openConsultationDestination({ menu: 'territorio', id: 'regiones' }, id, section);
+  const handleOpenRegionResources = (id: string) => handleOpenRegionEconomy(id, 'physical');
+  const handleOpenRegionInfrastructure = (id: string) => handleOpenRegionEconomy(id, 'infrastructure');
   const handleOpenPhysical = useCallback((target: PhysicalTarget) => {
     setSelectedTransportId(undefined);
     setSelectedPhysical(target);
@@ -1167,6 +1254,7 @@ export default function App() {
     }), { west: origin.lon, east: origin.lon, south: origin.lat, north: origin.lat });
     const span = Math.max(bounds.east - bounds.west, bounds.north - bounds.south);
     const layer = asset.kind === 'puerto-petrolero' ? 'puerto' : asset.kind;
+    if (openWindow) rememberConsultation();
     setMapLayers(previous => previous[layer] ? previous : { ...previous, [layer]: true });
     setOpenWindow(null);
     setSelectedCityId(null);
@@ -1181,6 +1269,7 @@ export default function App() {
       const marker = physicalMapLocation(resourceProfile, target);
       if (!marker) return;
       const { location, layer } = marker;
+      if (openWindow) rememberConsultation();
       setMapLayers(previous => previous[layer] ? previous : { ...previous, [layer]: true });
       setOpenWindow(null);
       setSelectedCityId(null);
@@ -1189,10 +1278,10 @@ export default function App() {
       handleOpenPhysical(target);
     },
     region: handleOpenRegionResources,
-    resource: id => handleSelectWindow({ menu: 'territorio', id: 'recursos-naturales' }, id),
+    resource: id => openConsultationDestination({ menu: 'territorio', id: 'recursos-naturales' }, id),
   };
   const businessNavigation: BusinessNavigation = {
-    reference: handleNewsReference,
+    reference: followConsultationReference,
     openNews: id => handleOpenNews(id, true),
     meet: handleMeet,
     candidate: handlePickCandidate,
@@ -1213,6 +1302,7 @@ export default function App() {
       return true;
     },
     locate: company => {
+      if (openWindow) rememberConsultation();
       setMapLayers(previous => previous.companies ? previous : { ...previous, companies: true });
       setOpenWindow(null);
       setSelectedCityId(null);
@@ -1220,10 +1310,11 @@ export default function App() {
       setFocusTarget({ lon: company.headquarters.lon, lat: company.headquarters.lat, zoom: Math.max(mapZoom, 18), seq: ++focusSequence.current });
     },
     works: (assetId, activityId, regionId, companyId) => {
-      if (assetId) { openConstruction('industria', { tab: 'operaciones', assetId, companyId }); return; }
+      rememberConsultation();
+      if (assetId) { openConstruction('industria', { tab: 'operaciones', assetId, companyId }, newsPausedForContext, inboxPausedForContext); return; }
       const technology = ({ eolica: 'eolica', solar: 'fotovoltaica', 'termica-gas': 'ciclo', hidroelectrica: 'hidraulica' } as Record<string, SiteKind>)[activityId ?? ''];
       openConstruction('industria', { tab: technology ? 'construccion' : 'operaciones', companyId,
-        planning: technology && regionId ? { technology, regionId, capacity: CONSTRUCTION_CATALOG[technology].sizes[0] } : undefined });
+        planning: technology && regionId ? { technology, regionId, capacity: CONSTRUCTION_CATALOG[technology].sizes[0] } : undefined }, newsPausedForContext, inboxPausedForContext);
     },
   };
 
@@ -1240,6 +1331,8 @@ export default function App() {
       window: retainedMinistry.window, focus: retainedMinistry.focus, ministry: retainedMinistry.ministry,
       construction: retainedMinistry.construction, hidden: true,
     }] : []),
+    ...consultationSources.flatMap(({ target, focus, ministry, construction }) => target?.menu === 'ministerios'
+      ? [{ window: target, focus, ministry, construction, hidden: true }] : []),
     ...(openWindow?.menu === 'ministerios' ? [{
       window: openWindow, focus: windowFocusId, ministry: ministryFocus, construction: constructionFocus,
       hidden: sourceWindowBehindNews || constructionOnMap,
@@ -1248,6 +1341,21 @@ export default function App() {
   const ministerialRoutes = new Map(ministryWindows.map(route => [
     [route.window.id, route.focus, route.ministry?.sequence, route.construction?.sequence].join('/'), route,
   ]));
+  const retainedKnowledge = newsOpen && newsReturn.current && isKnowledgeWindow(newsReturn.current.window)
+    ? [{ target: newsReturn.current.window, focus: newsReturn.current.focus, region: newsReturn.current.region }]
+    : [];
+  // Keep the initiating views mounted so their tabs, filters and reading positions survive a contextual visit.
+  const referenceWindows = new Map([
+    ...consultationSources.map(source => ({ ...source, hidden: true })),
+    ...retainedKnowledge.map(source => ({ ...source, hidden: true })),
+    { target: openWindow, focus: windowFocusId, region: initialRegionSection, hidden: sourceWindowBehindNews },
+  ].flatMap(source => {
+    const target = source.target;
+    if (!target || target.menu === 'estado' || target.menu === 'ministerios') return [];
+    return [[[target.menu, target.id, source.focus, source.region].join('/'), { ...source, target }]] as const;
+  }));
+  const showMapReturn = consultationSources.length > 0 && !openWindow && !profileId && !calendarOpen
+    && !selectedPhysical && !selectedTransport && !territorialFocus && !constructionOnMap && (!newsOpen || newsPausedForContext);
 
   return (
     <LegislativeDrafts.Provider value={legislativeDrafts}>
@@ -1508,7 +1616,7 @@ export default function App() {
               focusBudgetArea={contextual?.budgetArea}
               focusLawId={contextual?.lawId ?? focus}
               constructionFocus={construction}
-              onClose={() => { setOpenWindow(null); setMinistryFocus(undefined); }}
+              onClose={closeConsultation}
             /></div>;
           })}
           <div hidden={sourceWindowBehindNews} className={sourceWindowBehindNews ? undefined : 'contents'}>
@@ -1536,60 +1644,53 @@ export default function App() {
               onClose={() => setOpenWindow(null)}
             />
           )}
-          {gameState.phase === 'playing' && openWindow?.menu === 'indicadores' && (
+          </div>
+          {gameState.phase === 'playing' && Array.from(referenceWindows, ([key, { target, focus, region, hidden }]) =>
+            <div key={key} hidden={hidden} className={hidden ? undefined : 'contents'}>
+            {target.menu === 'indicadores' ? (
             <NationStateWindow
-              key={windowFocusId ?? 'estado-nacion'}
               state={gameState}
-              focusId={windowFocusId}
-              onMeet={handleMeet}
+              focusId={focus}
               onOpenRegion={handleOpenRegionEconomy}
-              onOpenMinistry={id => handleSelectWindow({ menu: 'ministerios', id }, undefined, newsPausedForContext, inboxPausedForContext)}
-              onReference={reference => handleNewsReference(reference)}
-              onOpenPublicWorks={() => handleSelectWindow({ menu: 'territorio', id: 'obras-publicas' }, undefined, newsPausedForContext, inboxPausedForContext)}
-              onOpenPublicOpinion={issueId => handleSelectWindow({ menu: 'sociedad', id: 'opinion-publica' }, issueId, newsPausedForContext, inboxPausedForContext)}
-              onOpenThematicLayer={id => {
-                setThematicId(id);
-                setOpenWindow(null);
-              }}
+              onReference={followConsultationReference}
+              onOpenPublicWorks={() => openConsultationDestination({ menu: 'territorio', id: 'obras-publicas' })}
+              onOpenPublicOpinion={issueId => openConsultationDestination({ menu: 'sociedad', id: 'opinion-publica' }, issueId)}
+              onOpenThematicLayer={showConsultationLayer}
               businessNavigation={businessNavigation}
-              onClose={() => setOpenWindow(null)}
+              onClose={closeConsultation}
             />
-          )}
-          {gameState.phase === 'playing' && openWindow?.menu === 'sociedad' && openWindow.id === 'opinion-publica' && (
+          ) : target.menu === 'sociedad' && target.id === 'opinion-publica' ? (
             <PublicOpinionWindow
-              key="opinion-publica"
               state={gameState}
-              focusId={windowFocusId}
+              focusId={focus}
               onMeet={handleMeet}
+              onReference={followConsultationReference}
               onOpenOrganization={(sectionId, organizationId) =>
-                handleSelectWindow({ menu: 'sociedad', id: sectionId }, organizationId, newsPausedForContext, inboxPausedForContext)
+                openConsultationDestination({ menu: 'sociedad', id: sectionId }, organizationId)
               }
-              onClose={() => setOpenWindow(null)}
+              onClose={closeConsultation}
             />
-          )}
-          {gameState.phase === 'playing' && openWindow && openWindow.menu !== 'estado' && openWindow.menu !== 'ministerios' && openWindow.menu !== 'indicadores' && !(openWindow.menu === 'sociedad' && openWindow.id === 'opinion-publica') && (
+          ) : (
             <ReferenceWindow
-              key={`${openWindow.menu}-${openWindow.id}-${windowFocusId ?? ''}-${initialRegionSection ?? ''}`}
-              target={openWindow}
-              focusId={windowFocusId}
+              target={target}
+              focusId={focus}
               state={gameState}
               atlas={atlas}
               onMeet={handleMeet}
               onSchedule={id => openAppointmentAgenda(id)}
-              onShowRegion={handleShowRegion}
-              onShowCity={handleShowCity}
-              onOpenRegionEconomy={handleOpenRegionEconomy}
+              onShowRegion={item => { rememberConsultation(); handleShowRegion(item); }}
+              onShowCity={city => { rememberConsultation(); handleShowCity(city); }}
+              onOpenThematicLayer={showConsultationLayer}
               physicalNavigation={physicalNavigation}
               infrastructureNavigation={infrastructureNavigation}
               businessNavigation={businessNavigation}
-              initialRegionSection={initialRegionSection}
+              initialRegionSection={region}
               onTerritorial={id => {
                 if (controlsServiceRegion(gameState, id, transportGeography)) openTerritorial({ regionId: id });
               }}
-              onClose={() => setOpenWindow(null)}
+              onClose={closeConsultation}
             />
-          )}
-          </div>
+          )}</div>)}
           {gameState.phase === 'playing' && territorialFocus && <TerritorialDecision focus={territorialFocus} state={gameState}
             geography={transportGeography} update={setGameState} close={() => setTerritorialFocus(undefined)} />}
           {gameState.phase === 'playing' && selectedPhysical && gameState.territorialEconomy?.resources &&
@@ -1599,9 +1700,16 @@ export default function App() {
             <TransportDetailWindow key={selectedTransport.id} asset={selectedTransport} network={transportAssets} state={gameState}
               atlas={atlas} geography={transportGeography} onClose={() => setSelectedTransportId(undefined)} onRegion={handleOpenRegionInfrastructure}
               onLocate={() => handleLocateTransport(selectedTransport)}
-              onOperations={() => { setSelectedTransportId(undefined); openConstruction('transporte', { tab: 'operaciones', assetId: selectedTransport.id }); }}
+              onOperations={() => {
+                rememberConsultation();
+                openConstruction('transporte', { tab: 'operaciones', assetId: selectedTransport.id }, newsPausedForContext, inboxPausedForContext);
+              }}
               onProject={handleOpenProject} />}
         </Suspense>
+        {gameState.phase === 'playing' && showMapReturn && <button type="button" className="map-control absolute left-5 top-[calc(var(--hud-panel-top)+7rem)] z-20 flex items-center gap-2 px-3 py-2 text-sm"
+          data-map-ui="true" onClick={closeConsultation}>
+          <ArrowLeft size={16} aria-hidden="true" /> Volver a la consulta
+        </button>}
         <div id="construction-route-toolbar" className={routeEditor ? 'fixed inset-x-3 top-[calc(var(--hud-bar-height)+1rem)] z-30 mx-auto w-fit max-w-[calc(100%-1.5rem)]' : 'hidden'} />
         {constructionPoint && <div className="fixed inset-x-0 top-[calc(var(--hud-bar-height)+1rem)] z-30 mx-auto w-fit rounded border border-mandate-accent bg-mandate-panel px-3 py-2 text-sm shadow-lg"
           data-map-ui="true" role="region" aria-label="Selección de emplazamiento">

@@ -16,7 +16,7 @@ import {
   type RelatedOrganizationSummary,
 } from '../game/publicOpinion';
 import { institutionalGender } from '../game/constitution/profiles';
-import type { GameState } from '../game/types';
+import type { GameState, NewsReference, OpinionModifier } from '../game/types';
 import { AffiliationLogo } from './AffiliationLogo';
 import { Explain, ModifierRows } from './Explain';
 import { CharacterPortrait } from './LeaderBadgeCard';
@@ -29,6 +29,7 @@ interface PublicOpinionWindowProps {
   focusId?: string;
   onClose: () => void;
   onMeet: (contactId: string) => void;
+  onReference?: (reference: NewsReference) => void;
   onOpenOrganization?: (
     sectionId: RelatedOrganizationSummary['directorySectionId'],
     organizationId: string,
@@ -39,11 +40,28 @@ function isValidIssueId(id: string | undefined): id is CivicIssue {
   return Boolean(id && (CIVIC_ISSUES as readonly string[]).includes(id));
 }
 
+const factorHelp: Partial<Record<string, string>> = {
+  situacion: 'Parte de la preocupación habitual por este asunto y la ajusta según los datos del país que tienen relación con él.',
+  debate: 'Las propuestas que se están debatiendo en el Parlamento pueden dar más presencia al asunto en la conversación pública.',
+  malestar: 'Reúne la influencia de las organizaciones con voz en este asunto. Tiene en cuenta su interés, su valoración y si están movilizadas.',
+  inercia: 'Recoge la distancia entre los factores de hoy y la preocupación que ya se ha acumulado. Los acontecimientos y las reacciones cambian el nivel a ritmos distintos.',
+  partida: 'Punto de partida del cálculo de la satisfacción. Los aportes de las demás filas explican el valor vigente.',
+  preocupacion: 'Cuando un problema sigue preocupando durante un tiempo, puede bajar la satisfacción con la respuesta que recibe.',
+  evolucion: 'Recoge la diferencia entre los factores actuales y la satisfacción que ha resultado de su evolución y las reacciones anteriores.',
+};
+
+function readableFactors(modifiers: OpinionModifier[]) {
+  return modifiers.filter(factor => factor.value !== 0).map(factor => ({
+    ...factor, detail: factorHelp[factor.id] ?? factor.detail,
+  }));
+}
+
 export function PublicOpinionWindow({
   state,
   focusId,
   onClose,
   onMeet,
+  onReference,
   onOpenOrganization,
 }: PublicOpinionWindowProps) {
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
@@ -88,6 +106,8 @@ export function PublicOpinionWindow({
     () => satisfactionExplanation(state, selectedId),
     [state, selectedId],
   );
+  const concernFactors = readableFactors(concern.modifiers);
+  const satisfactionFactors = readableFactors(satisfaction.modifiers);
 
   const relatedOrgs = useMemo(
     () => relatedOrganizationsForIssue(state, selectedId),
@@ -119,7 +139,7 @@ export function PublicOpinionWindow({
         <div className="po-title-group">
           <h1>Opinión pública</h1>
           <div className="po-subtitle">
-            {nation?.name ?? state.playerNationId} · Situación social y ciudadana · {formatCalendarDateLong(state.currentDate)}
+            {nation?.name ?? state.playerNationId} · {formatCalendarDateLong(state.currentDate)}
           </div>
         </div>
         <button
@@ -133,6 +153,7 @@ export function PublicOpinionWindow({
       </header>
 
       <div className="po-content atlas-scroll">
+        <p className="po-reading-note">Un asunto puede preocupar mucho y, al mismo tiempo, recibir una valoración favorable. La preocupación indica cuánto pesa en la vida pública. La satisfacción recoge cómo se valoran la situación y las medidas adoptadas en ese ámbito.</p>
         {/* Main two-column workspace */}
         <div className="po-main-grid">
           {/* Left Column: Complete Citizen Issues Directory */}
@@ -228,9 +249,6 @@ export function PublicOpinionWindow({
               </p>
             )}
 
-            <p className="po-scale-note">
-              Índices independientes de 0 a 100. La preocupación refleja relevancia y tensión social; la satisfacción mide valoración ciudadana de la gestión.
-            </p>
           </section>
 
           {/* Right Column: Selected Issue Analysis */}
@@ -246,7 +264,7 @@ export function PublicOpinionWindow({
                 className={`po-detail-trend ${semanticToneClassName(selectedRow.trendTone)}`}
                 title={selectedRow.trendLabel}
               >
-                {selectedRow.trendSymbol} {selectedRow.trendState === 'rising' ? 'Al alza' : selectedRow.trendState === 'falling' ? 'A la baja' : 'Estable'}
+                {selectedRow.trendSymbol} {selectedRow.trendState === 'rising' ? 'Preocupación al alza' : selectedRow.trendState === 'falling' ? 'Preocupación a la baja' : 'Preocupación estable'}
               </span>
             </div>
 
@@ -260,9 +278,9 @@ export function PublicOpinionWindow({
                     content={
                       <>
                         <span className="tooltip-subtitle">
-                          Nivel vigente: {formatIndexScore(selectedRow.concern, 1)} / 100 · Objetivo: {formatIndexScore(concern.value, 1)}
+                          La escala va de 0 a 100. Un valor alto indica que el asunto ocupa un lugar importante en el debate público.
                         </span>
-                        <ModifierRows modifiers={concern.modifiers} direction="lower-is-better" />
+                        <ModifierRows modifiers={concernFactors} direction="lower-is-better" onReference={onReference} />
                       </>
                     }
                   >
@@ -285,9 +303,9 @@ export function PublicOpinionWindow({
                     content={
                       <>
                         <span className="tooltip-subtitle">
-                          Nivel vigente: {formatIndexScore(selectedRow.satisfaction, 1)} / 100 · Objetivo: {formatIndexScore(satisfaction.value, 1)}
+                          La escala va de 0 a 100. La cifra recoge la valoración actual de este asunto, en la que influyen sus resultados, las medidas y las reacciones que suscitan.
                         </span>
-                        <ModifierRows modifiers={satisfaction.modifiers} direction="higher-is-better" />
+                        <ModifierRows modifiers={satisfactionFactors} direction="higher-is-better" onReference={onReference} />
                       </>
                     }
                   >
@@ -307,12 +325,12 @@ export function PublicOpinionWindow({
             <div className="po-factors-block" data-testid="po-concern-factors">
               <div className="po-factors-head">
                 <h3>Factores de preocupación</h3>
-                <span className="po-factors-hint">Subir preocupa · Bajar alivia</span>
+                <span className="po-factors-hint">Aportes en puntos sobre 100</span>
               </div>
-              {concern.modifiers.length > 0 ? (
-                <ModifierRows modifiers={concern.modifiers} direction="lower-is-better" />
+              {concernFactors.length > 0 ? (
+                <ModifierRows modifiers={concernFactors} direction="lower-is-better" onReference={onReference} />
               ) : (
-                <p className="po-scale-note" style={{ margin: 0 }}>Sin factores activos de preocupación registrados.</p>
+                <p className="po-scale-note" style={{ margin: 0 }}>Por ahora, el desglose no recoge aportes que eleven o reduzcan la preocupación por este asunto.</p>
               )}
             </div>
 
@@ -320,12 +338,12 @@ export function PublicOpinionWindow({
             <div className="po-factors-block" data-testid="po-satisfaction-factors">
               <div className="po-factors-head">
                 <h3>Factores de satisfacción</h3>
-                <span className="po-factors-hint">Subir mejora · Bajar empeora</span>
+                <span className="po-factors-hint">Aportes en puntos sobre 100</span>
               </div>
-              {satisfaction.modifiers.length > 0 ? (
-                <ModifierRows modifiers={satisfaction.modifiers} direction="higher-is-better" />
+              {satisfactionFactors.length > 0 ? (
+                <ModifierRows modifiers={satisfactionFactors} direction="higher-is-better" onReference={onReference} />
               ) : (
-                <p className="po-scale-note" style={{ margin: 0 }}>Sin factores activos de satisfacción registrados.</p>
+                <p className="po-scale-note" style={{ margin: 0 }}>Por ahora, el desglose no recoge aportes que cambien la valoración de este asunto.</p>
               )}
             </div>
 
@@ -340,23 +358,19 @@ export function PublicOpinionWindow({
 
               {relatedOrgs.totalUnrestContribution > 0 && (
                 <p className="po-unrest-note" data-testid="po-unrest-note">
-                  Malestar agregado de colectivos sobre este asunto:{' '}
-                  <strong className="semantic-unfavorable">{formatModifierValue(relatedOrgs.totalUnrestContribution)}</strong>{' '}
-                  puntos de preocupación
-                  {relatedOrgs.otherOrganizationsCount > 0 && relatedOrgs.otherUnrestContribution > 0 && (
-                    <>
-                      {' '}· Otros {relatedOrgs.otherOrganizationsCount}{' '}
-                      {relatedOrgs.otherOrganizationsCount === 1 ? 'colectivo no mostrado' : 'colectivos no mostrados'}:{' '}
-                      <strong className="semantic-unfavorable">{formatModifierValue(relatedOrgs.otherUnrestContribution)}</strong>
-                    </>
-                  )}
-                  {relatedOrgs.roundingAdjustment !== 0 && (
-                    <>
-                      {' '}· Ajuste por redondeo:{' '}
-                      <span className="semantic-neutral">{formatModifierValue(relatedOrgs.roundingAdjustment)}</span>
-                    </>
-                  )}
-                  .
+                  El malestar de los colectivos aporta{' '}
+                  <Explain title="Aporte a la preocupación ciudadana" content={<>
+                    <span className="tooltip-copy">Cuenta tanto el descontento como la movilización de las organizaciones, según el interés que tienen en este asunto.</span>
+                    <span className="tooltip-copy">Los colectivos de la lista suman {formatModifierValue(relatedOrgs.displayedUnrestSum)} puntos en los importes que se muestran.</span>
+                    {relatedOrgs.otherOrganizationsCount > 0 && <span className="tooltip-copy">
+                      El total incluye {formatModifierValue(relatedOrgs.otherUnrestContribution)} puntos de {relatedOrgs.otherOrganizationsCount}{' '}
+                      {relatedOrgs.otherOrganizationsCount === 1 ? 'organización con un interés menor' : 'organizaciones con un interés menor'}.
+                    </span>}
+                    {relatedOrgs.roundingAdjustment !== 0 && <span className="tooltip-copy">
+                      Redondear el total y los aportes por separado deja una diferencia de {formatModifierValue(relatedOrgs.roundingAdjustment)} puntos.
+                    </span>}
+                  </>}><strong className="semantic-unfavorable">{formatModifierValue(relatedOrgs.totalUnrestContribution)}</strong></Explain>{' '}
+                  puntos a la preocupación por este asunto.
                 </p>
               )}
 
@@ -404,7 +418,7 @@ export function PublicOpinionWindow({
                             content={
                               <>
                                 <span className="tooltip-subtitle">
-                                  Apoyo al Gobierno: {formatIndexScore(item.opinion.value, 0)} / 100
+                                  Valoración vigente de la organización, en una escala de 0 a 100.
                                 </span>
                                 <ModifierRows modifiers={item.opinion.modifiers} direction="higher-is-better" />
                               </>
@@ -418,36 +432,33 @@ export function PublicOpinionWindow({
 
                         <div className="po-org-meta">
                           <span>
-                            Interés: <strong>{item.interestLabel}</strong>
+                            <Explain title="Interés en este asunto" content="Indica cuánto le importa este asunto al colectivo. Puede darle prioridad aunque mantenga una posición crítica.">
+                              Interés <strong>{item.interestLabel.toLocaleLowerCase('es')}</strong>
+                            </Explain>
                           </span>
                           <span>
-                            Alcance: <strong>{item.reach}/100</strong>
+                            <Explain title="Alcance de la organización" content="Capacidad del colectivo para hacer oír su posición. Se expresa en una escala de 0 a 100.">
+                              Alcance <strong>{item.reach}/100</strong>
+                            </Explain>
                           </span>
                           <span>
-                            Estado: <strong className={mobTone}>{item.mobilizationLabel}</strong>
+                            <strong className={mobTone}>{item.mobilizationLabel}</strong>
                           </span>
                           {item.unrestContribution > 0 && (
                             <span>
-                              Malestar: <strong className="semantic-unfavorable">{formatModifierValue(item.unrestContribution)}</strong>
+                              <Explain title="Aporte del colectivo" content="Puntos de preocupación que aporta esta organización según su interés, valoración y movilización actuales.">
+                                Aporta <strong className="semantic-unfavorable">{formatModifierValue(item.unrestContribution)}</strong>
+                              </Explain>
                             </span>
                           )}
                         </div>
 
                         <div className="po-org-rep">
                           {item.representative ? (
-                            <button
-                              type="button"
-                              className="po-org-rep-btn"
-                              aria-label={`Consultar ficha de ${item.representative.name}, representante de ${item.group.name}`}
-                              onClick={() => onMeet(item.representative!.id)}
-                            >
+                            <button type="button" className="po-org-rep-btn" onClick={() => onMeet(item.representative!.id)}
+                              aria-label={`Consultar ficha de ${item.representative.name}, representante de ${item.group.name}`}>
                               <span className="po-org-rep-portrait" aria-hidden="true">
-                                <CharacterPortrait
-                                  person={{
-                                    ...item.representative,
-                                    gender: institutionalGender(state.playerNationId, item.representative),
-                                  }}
-                                />
+                                <CharacterPortrait person={{ ...item.representative, gender: institutionalGender(state.playerNationId, item.representative) }} />
                               </span>
                               <span className="po-org-rep-text">
                                 <strong>{item.representative.name}</strong>
@@ -457,7 +468,7 @@ export function PublicOpinionWindow({
                             </button>
                           ) : (
                             <span className="po-org-no-rep">
-                              Sin representante directo accesible en la agenda actual.
+                              En este momento no hay un representante disponible.
                             </span>
                           )}
                         </div>
@@ -467,7 +478,7 @@ export function PublicOpinionWindow({
                 </ul>
               ) : (
                 <p className="po-scale-note" style={{ margin: 0 }}>
-                  Ninguna organización registrada mantiene interés prioritario específico en este asunto.
+                  Las organizaciones registradas apenas han dado prioridad a este asunto. Puede seguir su evolución en el indicador de preocupación.
                 </p>
               )}
             </div>
@@ -478,10 +489,10 @@ export function PublicOpinionWindow({
         <section className="po-ideology-section" aria-label="Orientación ideológica de la población" data-testid="po-ideology-section">
           <div className="po-section-head" style={{ marginBottom: 4 }}>
             <h2>Orientación ideológica de la población</h2>
-            <span className="po-count">Escala estructural (−100 a +100)</span>
+            <span className="po-count">Escala de −100 a +100</span>
           </div>
           <p className="po-ideology-intro">
-            Distribución ideológica del electorado en dos ejes independientes. Evoluciona a medio plazo con la legislación y el clima social; es distinta de la intención de voto, la afiliación partidista o la popularidad del Gobierno.
+            Estas cifras describen cómo se reparten las preferencias del electorado en economía y en cuestiones sociales y culturales. Pueden cambiar con la legislación y el clima social. La intención de voto y la popularidad se consultan por separado.
           </p>
 
           <div className="po-ideology-grid">

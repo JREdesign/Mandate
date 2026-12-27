@@ -1,3 +1,4 @@
+import { isAvailablePerson } from './appointments';
 import { axisLabel } from './civicData';
 import { IDEOLOGY_BANDS, ideologyMean } from './ideology';
 import { CIVIC_ISSUES, ISSUES, type CivicIssue } from './issues';
@@ -344,7 +345,7 @@ export interface RelatedOrganizationsBreakdown {
   roundingAdjustment: number;
 }
 
-const MOBILIZATION_LABELS: Record<'calma' | 'protesta' | 'huelga', string> = {
+export const MOBILIZATION_LABELS: Record<'calma' | 'protesta' | 'huelga', string> = {
   calma: 'En calma',
   protesta: 'En protesta',
   huelga: 'En huelga',
@@ -392,7 +393,7 @@ export function relatedOrganizationsForIssue(
 
   const items: RelatedOrganizationSummary[] = visibleEntries.map(entry => {
     const representative = state.civic.contacts.find(
-      contact => contact.kind === 'social' && contact.affiliationId === entry.group.id,
+      contact => contact.kind === 'social' && contact.affiliationId === entry.group.id && isAvailablePerson(contact),
     );
 
     return {

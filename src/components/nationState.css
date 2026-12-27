@@ -132,6 +132,48 @@
 
 /* Sections & asymmetric columns */
 
+.ns-national-brief {
+  display: grid;
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+  gap: 20px;
+  align-items: center;
+  padding: 16px 19px;
+  border-radius: 3px;
+  background: linear-gradient(110deg, #f1e7d6, #e1e9e5);
+  color: #23332f;
+  border-left: 4px solid #6f9c8b;
+}
+
+.ns-content .ns-national-brief h2 {
+  margin-bottom: 4px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  color: #23332f;
+}
+
+.ns-national-brief p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.ns-national-brief > p {
+  padding-left: 18px;
+  border-left: 1px solid #aeb9af;
+  font-weight: 550;
+}
+
+.ns-economy-navigation {
+  margin-bottom: 15px;
+}
+
+.ns-finance-calendar {
+  margin-top: 12px;
+}
+
+.ns-fiscal-forecast {
+  padding: .8rem 1rem;
+}
+
 .ns-section {
   padding: 14px 0;
   border-bottom: 1px solid var(--ns-border);

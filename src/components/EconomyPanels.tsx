@@ -5,11 +5,14 @@ import { LAW_BY_ID } from '../game/civicData';
 import { getMinistryTitle, type MinistryId } from '../game/ministries';
 import { valueLabel } from '../game/policies';
 import { normalizeSearchText } from '../game/regions';
+import { NATION_DATA_GUIDE } from '../game/nationState';
 import { economyTimeline, latestEconomy, perCapita, unemploymentRate } from '../game/economy/accounts';
 import { SECTOR_LABELS } from '../game/economy/activities';
 import { count } from '../game/economy/labor';
 import { hiringNeedsBySector, productionByActivity, shortageByGrade, type ActivityFigures } from '../game/economy/queries';
 import { ECONOMIC_SECTORS, GRADES, QUALIFICATIONS, type Counts, type EconomicSector, type EconomyFigures, type TerritorialEconomy } from '../game/economy/types';
+import { RegionOverview } from './RegionOverview';
+import { Explain } from './Explain';
 
 const number = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
 const integer = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
@@ -19,13 +22,15 @@ export const percentage = (value: number) => numeric(value) + ' %';
 export const money = (value: number) => numeric(value) + ' mil M USD';
 const perPerson = (figures: EconomyFigures) => persons(perCapita(figures.nominalGdp, figures.population)) + ' USD';
 
-interface Metric { label: string; value: string }
+interface Metric { label: string; value: string; help?: string }
 export function MetricGrid({ values }: { values: Metric[] }) {
   return <dl className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-    {values.map(({ label, value }) => (
+    {values.map(({ label, value, help }) => (
       <div key={label} className="rounded border border-mandate-border bg-mandate-raised/60 px-3 py-2.5">
         <dt className="text-xs text-mandate-muted">{label}</dt>
-        <dd className="font-mono-num mt-1 text-base text-mandate-light">{value}</dd>
+        <dd className="font-mono-num mt-1 text-base text-mandate-light">{help
+          ? <Explain title={label} content={<span className="tooltip-copy">{help}</span>}>{value}</Explain>
+          : value}</dd>
       </div>
     ))}
   </dl>;
@@ -46,12 +51,12 @@ function LaborTable({ figures, shortage = shortageByGrade(figures) }: { figures:
   const open = count(figures.vacancies);
   return <div className="space-y-3">
     <MetricGrid values={[
-      { label: 'Población de 16 años o más', value: persons(figures.workingAge) },
-      { label: 'Población activa', value: persons(active) },
+      { label: 'Población de 16 años o más', value: persons(figures.workingAge), help: 'Incluye tanto a quienes están disponibles para trabajar como a quienes se encuentran fuera del mercado laboral.' },
+      { label: 'Población activa', value: persons(active), help: NATION_DATA_GUIDE.activePopulation },
       { label: 'Población inactiva de 16 años o más', value: persons(figures.workingAge - active) },
       { label: 'Ocupados', value: persons(employed) },
       { label: 'Desempleados', value: persons(active - employed) },
-      { label: 'Tasa de desempleo', value: percentage(unemploymentRate(figures)) },
+      { label: 'Tasa de desempleo', value: percentage(unemploymentRate(figures)), help: NATION_DATA_GUIDE.unemployment },
       { label: 'Tasa de actividad', value: percentage(figures.workingAge ? active / figures.workingAge * 100 : 0) },
       { label: 'Puestos de trabajo', value: persons(employed + open) },
       { label: 'Vacantes', value: persons(open) },
@@ -149,14 +154,17 @@ const HISTORY_LABELS: Record<HistoryView, string> = {
   general: 'Indicadores principales', demografia: 'Demografía', cualificacion: 'Cualificación laboral', sectores: 'Sectores',
 };
 
-function historyFields(figures: EconomyFigures, view: HistoryView, sector: EconomicSector): Metric[] {
+function historyFields(figures: EconomyFigures, view: HistoryView, sector: EconomicSector, hasRecordedFlows = true): Metric[] {
   const { flows } = figures;
-  if (view === 'demografia') return [
-    { label: 'Población', value: persons(figures.population) }, { label: 'Población de 16 años o más', value: persons(figures.workingAge) },
-    { label: 'Nacimientos', value: persons(flows.births) }, { label: 'Defunciones', value: persons(flows.deaths) },
-    { label: 'Inmigración exterior', value: persons(flows.immigration) }, { label: 'Emigración exterior', value: persons(flows.emigration) },
-    { label: 'Llegadas internas', value: persons(flows.internalArrivals) }, { label: 'Salidas internas', value: persons(flows.internalDepartures) },
-  ];
+  if (view === 'demografia') {
+    const flowValue = (value: number) => hasRecordedFlows ? persons(value) : '—';
+    return [
+      { label: 'Población', value: persons(figures.population) }, { label: 'Población de 16 años o más', value: persons(figures.workingAge) },
+      { label: 'Nacimientos', value: flowValue(flows.births) }, { label: 'Defunciones', value: flowValue(flows.deaths) },
+      { label: 'Inmigración exterior', value: flowValue(flows.immigration) }, { label: 'Emigración exterior', value: flowValue(flows.emigration) },
+      { label: 'Llegadas internas', value: flowValue(flows.internalArrivals) }, { label: 'Salidas internas', value: flowValue(flows.internalDepartures) },
+    ];
+  }
   if (view === 'cualificacion') return [
     ...GRADES.map(grade => ({ label: QUALIFICATIONS[grade], value: persons(figures.active[grade]) })),
     { label: 'Ocupados', value: persons(count(figures.employed)) }, { label: 'Desempleados', value: persons(count(figures.active) - count(figures.employed)) },
@@ -200,15 +208,15 @@ function EconomyHistory({ economy, regionId, initialView = 'general', initialSec
     </div>
     <div className="overflow-x-auto">
       <table className="civic-table">
-        <thead><tr><th scope="col">Corte</th>{cells.map(cell => <th key={cell.label} scope="col">{cell.label}</th>)}</tr></thead>
+        <thead><tr><th scope="col">Fecha del balance</th>{cells.map(cell => <th key={cell.label} scope="col">{cell.label}</th>)}</tr></thead>
         <tbody>{rows.map(row => <tr key={row.date}>
           <th scope="row">{formatCalendarDateShort(row.date)}{row.date === economy.history.initial.date ? ' · Inicio'
-            : view === 'demografia' && row.flowMonths ? ' · ' + row.flowMonths + ' meses' : ''}</th>
-          {historyFields(row.figures, view, sector).map(cell => <td key={cell.label}>{cell.value}</td>)}
+            : view === 'demografia' && row.flowMonths ? ` · ${row.flowMonths} ${row.flowMonths === 1 ? 'mes' : 'meses'}` : ''}</th>
+          {historyFields(row.figures, view, sector, row.date !== economy.history.initial.date).map(cell => <td key={cell.label}>{cell.value}</td>)}
         </tr>)}</tbody>
       </table>
     </div>
-    {view === 'demografia' && <p className="civic-muted mt-2">Los flujos abarcan el mes de cada cierre o el periodo indicado en los cortes anuales.</p>}
+    {view === 'demografia' && <p className="civic-muted mt-2">La población corresponde a la fecha del balance. Los nacimientos, las defunciones y los desplazamientos se cuentan durante el periodo indicado.</p>}
   </section>;
 }
 
@@ -233,14 +241,15 @@ function RegionalRanking({ economy, title, metric, select }: {
   </section>;
 }
 
-export function RegionEconomyPanel({ economy, regionId, geography, physical, infrastructure, businesses, market, initialSection }: {
+export function RegionEconomyPanel({ economy, regionId, geography, physical, infrastructure, businesses, market, services, initialSection }: {
   economy: TerritorialEconomy; regionId: string; geography: Metric[]; physical?: React.ReactNode;
-  infrastructure?: React.ReactNode; businesses?: React.ReactNode; market?: React.ReactNode; initialSection?: 'physical' | 'infrastructure' | 'empleo';
+  infrastructure?: React.ReactNode; businesses?: React.ReactNode; market?: React.ReactNode; services?: React.ReactNode; initialSection?: 'physical' | 'infrastructure' | 'empleo' | 'servicios';
 }) {
-  const [tab, setTab] = useState<'general' | 'economia' | 'empleo' | 'evolucion' | 'physical' | 'infrastructure'>(() => {
+  const [tab, setTab] = useState<'general' | 'economia' | 'empleo' | 'evolucion' | 'physical' | 'infrastructure' | 'servicios'>(() => {
     if (initialSection === 'empleo') return 'empleo';
     if (initialSection === 'physical' && physical) return 'physical';
     if (initialSection === 'infrastructure' && infrastructure) return 'infrastructure';
+    if (initialSection === 'servicios' && services) return 'servicios';
     return 'general';
   });
   const figures = latestEconomy(economy).regions[regionId];
@@ -248,18 +257,19 @@ export function RegionEconomyPanel({ economy, regionId, geography, physical, inf
   const activities = useMemo(() => productionByActivity([region]), [region]);
   const populationChange = (figures.population / Math.max(1, economy.history.initial.regions[regionId].population) - 1) * 100;
   const tabs = { general: 'General', economia: 'Economía', empleo: 'Empleo', evolucion: 'Evolución', physical: 'Energía y recursos',
-    infrastructure: 'Infraestructuras' } as const;
+    infrastructure: 'Infraestructuras', servicios: 'Servicios y cuentas' } as const;
 
   return <div className="space-y-3">
     <div role="group" aria-label="Ficha territorial" className="flex flex-wrap gap-2 border-b border-mandate-border pb-2">
-      {(Object.keys(tabs) as (keyof typeof tabs)[]).filter(id => (id !== 'physical' || physical) && (id !== 'infrastructure' || infrastructure))
+      {(Object.keys(tabs) as (keyof typeof tabs)[]).filter(id => (id !== 'physical' || physical) && (id !== 'infrastructure' || infrastructure) && (id !== 'servicios' || services))
         .map(id => <button key={id} type="button" aria-pressed={tab === id}
         className="map-control px-3 py-1.5" onClick={() => setTab(id)}>{tabs[id]}</button>)}
     </div>
+    {tab === 'general' && <RegionOverview economy={economy} regionId={regionId} />}
     {tab === 'general' && <MetricGrid values={[
       ...geography, { label: 'Población', value: persons(figures.population) },
       { label: 'Variación de población desde el inicio', value: percentage(populationChange) },
-      ...productionMetrics(figures), { label: 'Tasa de desempleo', value: percentage(unemploymentRate(figures)) },
+      ...productionMetrics(figures),
       { label: 'Desarrollo territorial', value: numeric(figures.development) + '/100' },
     ]} />}
     {tab === 'general' && market}
@@ -272,6 +282,7 @@ export function RegionEconomyPanel({ economy, regionId, geography, physical, inf
     {tab === 'evolucion' && <EconomyHistory economy={economy} regionId={regionId} />}
     {tab === 'physical' && physical}
     {tab === 'infrastructure' && infrastructure}
+    {tab === 'servicios' && services}
   </div>;
 }
 

@@ -13,7 +13,7 @@ import { Agreements, SectorTrade, TradeDetail, agreementLabel, descending, rank,
 
 const persons=(n:number)=>quantity(n,0);
 const regionName=(state:GameState)=>(id:string)=>state.territorialEconomy!.regions[id].name;
-const visitorCount=(p:Period)=>p.domestic+p.international;
+const visitorCount=(p:Pick<Period, 'domestic' | 'international'>)=>p.domestic+p.international;
 const totalInvestment=(p:Period)=>p.public+p.private+p.foreign;
 const balance=(p:Period)=>p.goodsOut+p.servicesOut-p.goodsIn-p.servicesIn;
 const previous=(data:Period[],value:(p:Period)=>number,format:(v:number)=>string)=>{
@@ -149,19 +149,21 @@ export function MinistryMarket({ministry,...view}:View & {ministry:MinistryId}) 
 
 export function AreaMarket({state,id}:{state:GameState;id:string}) {
   const e=state.exchange, v=e?.tourism?.regions[id], d=e?.domestic[id];
-  if(!e||!v||!d||!state.territorialEconomy) return null;
+  if (!e || !state.territorialEconomy) return null;
+  const last = e.history.monthly.at(-1);
+  if (!last || !v || !d) return <p className="civic-muted">El primer balance mensual mostrará el comercio con otras regiones, las visitas y la inversión recibida.</p>;
   const firms=Object.values(state.enterprises?.companies??{}).filter(c=>c.shares[id]&&c.status!=='cerrada');
   const foreign=firms.filter(c=>c.establishment).length;
   const region=latestEconomy(state.territorialEconomy).regions[id];
   const lead=ECONOMIC_SECTORS.slice().sort((a,b)=>region.sectors[b].realValueAdded-region.sectors[a].realValueAdded)[0];
-  return <section className="civic-panel"><h3>Economía regional · último mes</h3>
-    <p className="civic-muted">Principal sector por VAB · {SECTOR_LABELS[lead]}</p>
-    <Cards items={[[ 'Envíos / recepciones',usd(d.sent)+' / '+usd(d.received)],['Accesibilidad de mercancías',percent(d.freight)],
-      ['Turismo interior / exterior',persons(v.domestic)+' / '+persons(v.international)],
+  return <section className="civic-panel"><h3>Comercio, turismo e inversión · {monthLabel(last.date)}</h3>
+    <p className="civic-muted">{SECTOR_LABELS[lead]} es el sector con más valor añadido a precios de inicio de campaña.</p>
+    <Cards items={[[ 'Ventas a otras regiones',usd(d.sent)],['Compras a otras regiones',usd(d.received)],['Acceso de mercancías a la red',percent(d.freight)],
+      ['Visitantes nacionales',persons(v.domestic)],['Visitantes internacionales',persons(v.international)],
       ['Gasto de visitantes',usd(v.foreignSpend+v.domesticSpend)],['Atractivo turístico',quantity(v.appeal)+'/100','Saturación '+quantity(v.saturation)+'/100'],
       ['Plazas y ocupación',persons(v.beds)+' · '+percent(v.occupancy)],['Inversión ejecutada',usd(e.investment?.regions[id]??0)],
       ['Empresas identificadas',firms.length-foreign+' nacionales · '+foreign+' extranjeras']]}/>
-    <p className="civic-muted">Pernoctaciones · {persons(v.nights)} · Estancia media {quantity(v.nights/Math.max(1,v.domestic+v.international))} noches · Factor estacional {quantity(v.season,2)} ×</p>
+    {visitorCount(v) > 0 && <p className="civic-muted">Los visitantes pasaron {persons(v.nights)} noches en la región, con una estancia media de {quantity(v.nights / visitorCount(v))} noches.</p>}
     <details><summary>Destinos de los envíos interiores</summary><Bars title="Ventas por región de destino" rows={rank(d.destinations??{},regionName(state))}/></details>
     {e.events.filter(x=>x.target===id).slice(0,4).map(x=><small key={x.date}>{x.date} · {x.title}</small>)}
   </section>;

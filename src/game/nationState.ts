@@ -1,3 +1,4 @@
+import { addMonths } from './calendar';
 import { ECONOMIC_SECTORS, GRADES, QUALIFICATIONS, type EconomicSector, type EconomyFigures, type EconomySnapshot, type TerritorialEconomy } from './economy/types';
 import { hiringNeedsBySector } from './economy/queries';
 import { latestEconomy } from './economy/accounts';
@@ -64,7 +65,7 @@ export const NATION_STATE_SUBJECTS: readonly NationStateSubjectDefinition[] = [
     id: 'general',
     label: 'Visión general',
     tabLabel: 'Visión general',
-    summary: 'Representación panorámica de la situación nacional.',
+    summary: 'Las cifras principales del país y los cambios que puede seguir en cada materia.',
     icon: 'overview',
     available: () => true,
     relatedMinistries: [],
@@ -131,6 +132,19 @@ export const NATION_STATE_SUBJECTS: readonly NationStateSubjectDefinition[] = [
     relatedThematicLayers: ['criminalidad', 'cobertura-policial', 'eficacia-judicial', 'ocupacion-penitenciaria'],
   },
 ] as const;
+
+export const NATION_DATA_GUIDE = {
+  nominalGdp: 'Valor de lo producido en el país a los precios del periodo, expresado a ritmo anual.',
+  realGdp: 'Valor de lo producido, medido a los precios del inicio para comparar cuánto se produce sin confundirlo con una subida de precios.',
+  unemployment: 'Proporción de la población activa que no tiene empleo. Se obtiene restando las personas ocupadas del total de activos y dividiendo el resultado entre ese mismo total.',
+  activePopulation: 'Personas que trabajan y personas sin empleo que están disponibles en el mercado laboral.',
+} as const;
+
+export function comparableEconomyMonths(history: TerritorialEconomy['history']) {
+  const latest = history.monthly.at(-1);
+  const previous = history.monthly.at(-2);
+  if (latest && previous && latest.date === addMonths(previous.date, 1)) return { latest, previous };
+}
 
 /**
  * Future domain registry kept separate from active tabs so new portfolios can register
@@ -487,9 +501,9 @@ export function buildAgeGroups(economy: TerritorialEconomy): { total: number; gr
   return {
     total,
     groups: [
-      { id: 'children', label: 'Menores', count: children, share: pct(children), color: '#b6a486' },
-      { id: 'adults', label: 'Edad laboral', count: adults, share: pct(adults), color: '#7497a8' },
-      { id: 'seniors', label: 'Mayores', count: seniors, share: pct(seniors), color: '#a28bb0' },
+      { id: 'children', label: 'Menores de 16 años', count: children, share: pct(children), color: '#b6a486' },
+      { id: 'adults', label: 'De 16 a 64 años', count: adults, share: pct(adults), color: '#7497a8' },
+      { id: 'seniors', label: '65 años o más', count: seniors, share: pct(seniors), color: '#a28bb0' },
     ],
   };
 }

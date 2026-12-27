@@ -10,6 +10,7 @@ import {
   buildMinistrySpendingSlices,
   buildQualificationComparison,
   buildSectorSlices,
+  comparableEconomyMonths,
   fiscalCoveragePer100,
   formatPeopleAbbrev,
   formatUsdAbbrev,
@@ -152,7 +153,7 @@ test('proyecciones de sectores, finanzas, empleo, población y flujos concilian 
 
   // Age groups sum to 100%
   const ages = buildAgeGroups(economy);
-  assert.equal(ages.groups.length, 3);
+  assert.deepEqual(ages.groups.map(group => group.label), ['Menores de 16 años', 'De 16 a 64 años', '65 años o más']);
   assert.ok(Math.abs(ages.groups.reduce((s, g) => s + g.share, 0) - 100) < 0.01);
 
   // Inherited finance distribution sums to 100%
@@ -165,12 +166,18 @@ test('proyecciones de sectores, finanzas, empleo, población y flujos concilian 
   // Opening demographic flows detect absence of first monthly closing
   const openingFlows = buildDemographicFlows(economy);
   assert.equal(openingFlows.hasClosing, false);
+  assert.equal(comparableEconomyMonths(economy.history), undefined);
 
   // Advance 65 days (2 monthly closings) and verify real dynamic updates
   for (let day = 0; day < 65; day++) {
     state = simulateSingleDayStep(state).nextState;
   }
   const advancedFlows = buildDemographicFlows(state.territorialEconomy!);
+  const history = state.territorialEconomy!.history;
+  const [previous, latest] = history.monthly.slice(-2);
+  assert.deepEqual(comparableEconomyMonths(history), { latest, previous });
+  assert.equal(comparableEconomyMonths({ ...history, monthly: [latest] }), undefined);
+  assert.equal(comparableEconomyMonths({ ...history, monthly: [{ ...previous, date: history.initial.date }, latest] }), undefined);
   assert.equal(advancedFlows.hasClosing, true);
   assert.ok(advancedFlows.months >= 2);
   assert.equal(

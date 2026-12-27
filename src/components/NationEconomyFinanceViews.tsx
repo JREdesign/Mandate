@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
-import { ChevronRight, HardHat, Landmark } from 'lucide-react';
-import { latestEconomy, perCapita } from '../game/economy/accounts';
+import { useId, useMemo, useState } from 'react';
+import { CalendarDays, ChevronRight, HardHat, Landmark } from 'lucide-react';
+import { latestEconomy, perCapita, unemploymentRate } from '../game/economy/accounts';
 import { productionByActivity } from '../game/economy/queries';
+import { isOpenProject } from '../game/constructionWork';
 import { financeHistory, fiscalMonthLabel, inheritedFinanceYear, isInheritedFinance } from '../game/finance/history';
-import { reports } from '../game/finance/reports';
+import { fiscalBalanceReport, reports } from '../game/finance/reports';
 import { interiorCut } from '../game/interior/model';
 import { justiceCut, prisonOccupancy } from '../game/justice/model';
 import type { MinistryId } from '../game/ministries';
@@ -12,6 +13,7 @@ import {
   buildLaborComposition,
   buildMinistrySpendingSlices,
   buildSectorSlices,
+  comparableEconomyMonths,
   fiscalCoveragePer100,
   formatInteger,
   formatPct,
@@ -20,16 +22,23 @@ import {
   formatScore,
   formatUsdAbbrev,
   formatUsdExact,
+  NATION_DATA_GUIDE,
   type EconomySubViewId,
   type NationStateSubjectId,
 } from '../game/nationState';
-import { formatCalendarDateShort } from '../game/calendar';
-import type { CivicIssue, GameState } from '../game/types';
+import { addMonths, formatCalendarDateShort } from '../game/calendar';
+import { formatSpanishMonthLong } from '../game/concepts';
+import { yearAtClose } from '../game/statisticalHistory';
+import type { CivicIssue, GameState, NewsReference } from '../game/types';
 import type { FinanceReportPeriod } from '../game/finance/types';
 import { Explain } from './Explain';
 import { MarketPanel } from './ExchangePanels';
 import { BusinessOverview, type BusinessNavigation } from './EnterprisePanels';
 import { CompactPublicOpinionSummary } from './PublicOpinionSummary';
+import { TreasuryForecast } from './TreasuryAccounts';
+import { incomeName } from './treasuryFigures';
+import './treasuryExecutive.css';
+import './treasury.css';
 import {
   BudgetBalanceBars,
   CompositionBar,
@@ -46,7 +55,7 @@ export interface NationSubjectProps {
   state: GameState;
   onSelectSubject: (subject: NationStateSubjectId, subView?: string) => void;
   onOpenRegion?: (regionId: string) => void;
-  onOpenMinistry?: (ministryId: MinistryId) => void;
+  onReference?: (reference: NewsReference) => void;
   onOpenPublicWorks?: () => void;
   onOpenPublicOpinion?: (issueId?: CivicIssue) => void;
   businessNavigation?: BusinessNavigation;
@@ -62,6 +71,7 @@ export function NationOverviewSubject({
   onOpenPublicWorks,
   onOpenPublicOpinion,
 }: NationSubjectProps) {
+  const panoramaId = useId();
   const nation = state.nations[state.playerNationId];
   const economy = state.territorialEconomy;
   const snapshot = economy ? latestEconomy(economy) : undefined;
@@ -93,9 +103,11 @@ export function NationOverviewSubject({
     return { period: report.ytd, label: `Ejercicio ${state.currentDate.slice(0, 4)} en curso`, inherited: false };
   }, [state]);
 
-  const financeRatio = financePeriod && financePeriod.period.nominal > 0
-    ? (financePeriod.period.balance / financePeriod.period.nominal) * 100
-    : undefined;
+  const fiscalBalance = state.finance && fiscalBalanceReport(state.finance);
+  const financeRatio = fiscalBalance?.ratio;
+  const cash = state.finance?.current.cash;
+  const debt = state.finance?.current.debt;
+  const nominal = state.finance?.current.nominal;
 
   const labor = useMemo(
     () => (national ? buildLaborComposition(national) : undefined),
@@ -110,11 +122,37 @@ export function NationOverviewSubject({
   const justice = justiceCut(state);
   const occupancy = justice ? prisonOccupancy(justice) : undefined;
 
-  const projects = state.construction?.projects ?? [];
-  const activeWorks = projects.filter(p => p.status !== 'finalizado' && p.status !== 'cancelado').length;
+  const projects = (state.construction?.projects ?? []).filter(project => !project.sponsorCompanyId);
+  const activeWorks = projects.filter(isOpenProject).length;
+  const comparison = economy && comparableEconomyMonths(economy.history);
+  let reading = 'Puede consultar las cifras de partida. Dos balances mensuales consecutivos permitirán ver cómo evolucionan la producción y el empleo.';
+  if (comparison) {
+    const { latest, previous } = comparison;
+    const month = formatSpanishMonthLong(addMonths(latest.date, -1));
+    const priorMonth = formatSpanishMonthLong(addMonths(previous.date, -1));
+    const realChange = previous.national.realGdp > 0 ? (latest.national.realGdp / previous.national.realGdp - 1) * 100 : undefined;
+    const currentRate = unemploymentRate(latest.national);
+    const priorRate = unemploymentRate(previous.national);
+    const production = realChange === undefined ? '' : Math.abs(realChange) < .005
+      ? `En ${month}, el PIB real apenas cambió frente al mes anterior. `
+      : `En ${month}, el PIB real ${realChange > 0 ? 'creció' : 'cayó'} un ${formatPct(Math.abs(realChange), 2)} frente a ${priorMonth}. `;
+    reading = `${production}El desempleo pasó del ${formatPct(priorRate, 1)} al ${formatPct(currentRate, 1)} entre ambos meses.`;
+    if (!production) reading = `En ${month}, la tasa de desempleo fue del ${formatPct(currentRate, 1)}, frente al ${formatPct(priorRate, 1)} de ${priorMonth}.`;
+  } else if (snapshot && economy?.history.monthly.length) {
+    reading = 'Ya puede consultar el último balance mensual. Cuando haya dos meses consecutivos, podrá comparar la producción y el empleo.';
+  } else if (!economy) {
+    reading = 'Para este país se dispone de las cifras generales. El detalle de la producción y el empleo por territorio todavía no está disponible.';
+  }
 
   return (
     <div data-testid="nation-view-general">
+      <section className="ns-national-brief" aria-labelledby={panoramaId}>
+        <div>
+          <h2 id={panoramaId}>Panorama nacional</h2>
+          <p>Las cuentas del Estado, el trabajo y las condiciones de vida dan perspectivas distintas sobre el país. Desde aquí puede seguir cada una de ellas.</p>
+        </div>
+        <p data-testid="national-reading">{reading}</p>
+      </section>
       {/* Row 1: Asymmetric 1.15fr 1fr — Economy + Public Finance */}
       <div className="ns-section ns-overview-top">
         <section>
@@ -131,22 +169,22 @@ export function NationOverviewSubject({
               title="PIB nominal"
               content={
                 national
-                  ? `PIB nominal: ${formatUsdExact(national.nominalGdp)}. PIB real (precios iniciales): ${formatUsdExact(national.realGdp)}.`
-                  : `PIB nominal: ${formatUsdExact(nation.gdp)}.`
+                  ? `${NATION_DATA_GUIDE.nominalGdp} A ${formatCalendarDateShort(snapshot!.date)}, asciende a ${formatUsdExact(national.nominalGdp)}. A los precios iniciales, la misma producción vale ${formatUsdExact(national.realGdp)}.`
+                  : `La estimación nacional asciende a ${formatUsdExact(nation.gdp)} a precios corrientes.`
               }
             >
               {formatUsdAbbrev(national?.nominalGdp ?? nation.gdp)}
             </Explain>
           </div>
           <div className="ns-label">
-            PIB nominal · USD · Crecimiento {formatPct(nation.gdpGrowth, 1, true)} · Inflación {formatPct(nation.inflation, 1)}
+            PIB nominal en USD · Crecimiento real {formatPct(nation.gdpGrowth, 1, true)} a ritmo anual
           </div>
 
           {topSector && (
             <div className="ns-metric-row">
               <div>
                 <div className="ns-hero-small">{formatPct(topSector.vabShare, 1)}</div>
-                <div className="ns-label">Peso de {topSector.label.toLowerCase()}</div>
+                <div className="ns-label">Peso de {topSector.label.toLowerCase()} en el valor añadido</div>
               </div>
               {national && (
                 <div>
@@ -189,7 +227,9 @@ export function NationOverviewSubject({
               <div className={`ns-hero ${(financeRatio ?? 0) < 0 ? 'ns-negative' : (financeRatio ?? 0) > 0 ? 'ns-positive' : ''}`}>
                 <Explain
                   title="Saldo presupuestario sobre PIB"
-                  content={`${financePeriod.label}. Saldo: ${formatUsdExact(financePeriod.period.balance, true)}.`}
+                  content={fiscalBalance
+                    ? `${financePeriod.label}. Los ingresos menos los gastos dejan un saldo de ${formatUsdExact(fiscalBalance.balance, true)}. Se expresa como proporción del PIB nominal anual de referencia.`
+                    : 'El saldo es la diferencia entre ingresos y gastos. La comparación con el PIB estará disponible al contar con un primer balance mensual.'}
                 >
                   {financeRatio === undefined ? '—' : formatPct(financeRatio, 1, true)}
                 </Explain>
@@ -206,16 +246,16 @@ export function NationOverviewSubject({
               <div className="ns-metric-row">
                 <div>
                   <div className="ns-hero-small">
-                    <Explain title="Tesorería actual" content={formatUsdExact(nation.treasury)}>
-                      {formatUsdAbbrev(nation.treasury)}
+                    <Explain title="Tesorería actual" content={`Dinero disponible hoy, después de sumar los cobros y restar los pagos a la caja inicial del mes. Quedan ${formatUsdExact(cash ?? 0)}.`}>
+                      {cash === undefined ? '—' : formatUsdAbbrev(cash)}
                     </Explain>
                   </div>
                   <div className="ns-label">Tesorería · USD</div>
                 </div>
                 <div>
                   <div className="ns-hero-small">
-                    <Explain title="Deuda pública actual" content={`${formatUsdExact(state.finance!.current.debt)} (${formatPct(nation.debtRatio, 1)} del PIB nominal).`}>
-                      {formatPct(nation.debtRatio, 1)}
+                    <Explain title="Deuda pública actual" content={`Principal pendiente de devolver hoy (${formatUsdExact(debt ?? 0)}) como proporción del PIB nominal anualizado vigente.`}>
+                      {debt !== undefined && nominal && nominal > 0 ? formatPct(debt / nominal * 100, 1) : '—'}
                     </Explain>
                   </div>
                   <div className="ns-label">Deuda sobre PIB</div>
@@ -223,7 +263,7 @@ export function NationOverviewSubject({
               </div>
             </>
           ) : (
-            <p className="ns-note">Sin libro de Hacienda activo para este país.</p>
+            <p className="ns-note">Aún no se dispone de cuentas públicas detalladas para este país.</p>
           )}
         </section>
       </div>
@@ -245,7 +285,7 @@ export function NationOverviewSubject({
               <div className="ns-hero">
                 <Explain
                   title="Tasa de desempleo"
-                  content={`${formatPeopleExact(labor.unemployed, 'desempleados')} sobre ${formatPeopleExact(labor.active, 'activos')}.`}
+                  content={`${NATION_DATA_GUIDE.unemployment} Según el último balance disponible, hay ${formatPeopleExact(labor.unemployed, 'personas sin empleo')} entre ${formatPeopleExact(labor.active, 'personas activas')}.`}
                 >
                   {formatPct(labor.unemploymentRate, 1)}
                 </Explain>
@@ -276,7 +316,7 @@ export function NationOverviewSubject({
               />
             </>
           ) : (
-            <p className="ns-note">Desglose laboral territorial no disponible.</p>
+            <p className="ns-note">Por ahora, este país carece de un desglose de empleo por región.</p>
           )}
         </section>
 
@@ -291,7 +331,7 @@ export function NationOverviewSubject({
           <div className="ns-hero">
             <Explain
               title="Población total"
-              content={ageData ? formatPeopleExact(ageData.total, 'habitantes') : `${nation.population.toFixed(2)} millones de habitantes`}
+              content={`Personas que residen en el país según el último recuento disponible. ${formatPeopleExact(ageData?.total ?? Math.round(nation.population * 1_000_000), 'habitantes')}.`}
             >
               {formatPeopleAbbrev(ageData ? ageData.total : nation.population * 1_000_000)}
             </Explain>
@@ -399,13 +439,13 @@ export function NationOverviewSubject({
                     color: '#b6a486',
                     formatValue: formatPct(occupancy, 1),
                     allowOverflow: true,
-                    tooltip: `${formatInteger(justice!.prisoners)} internos sobre ${formatInteger(justice!.places)} plazas físicas disponibles.`,
+                    tooltip: `Hay ${formatInteger(justice!.prisoners)} personas recluidas para ${formatInteger(justice!.places)} plazas físicas. La cifra incluye las plazas que los centros no pueden utilizar con los medios actuales.`,
                   }}
                 />
               )}
             </>
           ) : (
-            <p className="ns-note">Sin indicadores policiales o judiciales activos.</p>
+            <p className="ns-note">Todavía no hay balances de seguridad ni de justicia que consultar para este país.</p>
           )}
         </section>
       </div>
@@ -421,8 +461,8 @@ export function NationOverviewSubject({
             </button>
             <span className="ns-works-summary">
               {projects.length === 0
-                ? 'Sin obras registradas en el plan nacional'
-                : `${activeWorks} ${activeWorks === 1 ? 'obra activa o en trámite' : 'obras activas o en trámite'} · ${projects.length} en el registro nacional`}
+                ? 'El registro todavía no recoge ninguna obra.'
+                : `${activeWorks} ${activeWorks === 1 ? 'obra pendiente de terminar' : 'obras pendientes de terminar'} de ${projects.length} registradas.`}
             </span>
           </div>
         </div>
@@ -449,7 +489,6 @@ export function NationEconomySubject({
   initialSubView,
   focusItemId,
   onOpenRegion,
-  onOpenMinistry,
   businessNavigation,
 }: NationSubjectProps & { initialSubView?: string; focusItemId?: string }) {
   const validSub = ECONOMY_SUBVIEWS.some(s => s.id === initialSubView)
@@ -461,6 +500,8 @@ export function NationEconomySubject({
   const economy = state.territorialEconomy;
   const snapshot = economy ? latestEconomy(economy) : undefined;
   const national = snapshot?.national;
+  const campaignEconomy = Boolean(economy?.history.monthly.length);
+  const economyPeriod = campaignEconomy && snapshot ? `Datos a ${formatCalendarDateShort(snapshot.date)}` : 'Referencia de partida';
 
   const sectorSlices = useMemo(
     () => (national ? buildSectorSlices(national) : []),
@@ -497,6 +538,7 @@ export function NationEconomySubject({
     return snaps.map(snap => ({
       date: snap.date,
       label: formatCalendarDateShort(snap.date),
+      origin: snap === economy.history.initial ? 'Referencia inicial' : undefined,
       values: {
         nominal: snap.national.nominalGdp,
         real: snap.national.realGdp,
@@ -506,9 +548,9 @@ export function NationEconomySubject({
 
   const annualGdpPoints: HistoryPoint[] = useMemo(() => {
     if (!economy || economy.history.annual.length < 1) return [];
-    return [economy.history.initial, ...economy.history.annual].map(snap => ({
+    return economy.history.annual.map(snap => ({
       date: snap.date,
-      label: snap.date.slice(0, 4),
+      label: String(yearAtClose(snap)),
       values: {
         nominal: snap.national.nominalGdp,
         real: snap.national.realGdp,
@@ -522,19 +564,28 @@ export function NationEconomySubject({
     return [economy.history.initial, ...economy.history.monthly].map(snap => ({
       date: snap.date,
       label: formatCalendarDateShort(snap.date),
+      origin: snap === economy.history.initial ? 'Referencia inicial' : undefined,
       values: Object.fromEntries(topIds.map(id => [id, snap.national.sectors[id].realValueAdded])),
     }));
   }, [economy, sectorSlices]);
 
   return (
     <div data-testid="nation-view-economia">
+      <div className="ns-subnav ns-economy-navigation" role="group" aria-label="Consultas económicas">
+        {ECONOMY_SUBVIEWS.map(item => (
+          <button key={item.id} type="button" aria-pressed={subView === item.id} onClick={() => setSubView(item.id)}>
+            {item.label}
+          </button>
+        ))}
+      </div>
+      {subView === 'resumen' && <>
       {/* Hero section */}
       <div className="ns-section">
         <div className="ns-eyebrow">Producción nacional</div>
         <div className="ns-hero">
           <Explain
             title="PIB nominal"
-            content={national ? formatUsdExact(national.nominalGdp) : formatUsdExact(nation.gdp)}
+            content={`${economyPeriod}. ${NATION_DATA_GUIDE.nominalGdp} El total asciende a ${formatUsdExact(national?.nominalGdp ?? nation.gdp)}.`}
           >
             {formatUsdAbbrev(national?.nominalGdp ?? nation.gdp, { currency: true })}
           </Explain>
@@ -545,7 +596,7 @@ export function NationEconomySubject({
           {national && (
             <div>
               <div className="ns-hero-small">
-                <Explain title="PIB real (a precios de inicio de campaña)" content={formatUsdExact(national.realGdp)}>
+                <Explain title="PIB real" content={`${economyPeriod}. ${NATION_DATA_GUIDE.realGdp} El importe a esos precios es de ${formatUsdExact(national.realGdp)} a ritmo anual.`}>
                   {formatUsdAbbrev(national.realGdp, { currency: true })}
                 </Explain>
               </div>
@@ -553,18 +604,26 @@ export function NationEconomySubject({
             </div>
           )}
           <div>
-            <div className={`ns-hero-small ${nation.gdpGrowth > 0 ? 'ns-positive' : nation.gdpGrowth < 0 ? 'ns-negative' : ''}`}>
-              {formatPct(nation.gdpGrowth, 1, true)}
+            <div className={`ns-hero-small ${campaignEconomy && nation.gdpGrowth !== 0 ? nation.gdpGrowth > 0 ? 'ns-positive' : 'ns-negative' : ''}`}>
+              <Explain title="Crecimiento real a ritmo anual" content={campaignEconomy
+                ? 'Compara el PIB real con el de hace un año o con la referencia inicial si ha pasado menos tiempo. En ese caso, expresa el cambio a ritmo anual.'
+                : 'Tasa con la que comienza la campaña. Los próximos balances permitirán calcular el crecimiento observado.'}>
+                {formatPct(nation.gdpGrowth, 1, true)}
+              </Explain>
             </div>
-            <div className="ns-label">Crecimiento anualizado</div>
+            <div className="ns-label">{campaignEconomy ? 'Crecimiento real anualizado' : 'Crecimiento de partida'}</div>
           </div>
           <div>
-            <div className="ns-hero-small">{formatPct(nation.inflation, 1)}</div>
-            <div className="ns-label">Inflación interanual</div>
+            <div className="ns-hero-small"><Explain title="Ritmo anual de la inflación" content={
+              `Tasa vigente a ${formatCalendarDateShort(state.currentDate)}. Indica a qué ritmo anual evolucionan los precios en la simulación. Durante la campaña la tasa puede variar con los impuestos, la escasez y los cambios de precios del comercio.`
+            }>{formatPct(nation.inflation, 1)}</Explain></div>
+            <div className="ns-label">Ritmo anual de la inflación</div>
           </div>
           {national && (
             <div>
-              <div className="ns-hero-small">{formatInteger(perCapita(national.nominalGdp, national.population))} USD</div>
+              <div className="ns-hero-small"><Explain title="PIB por habitante" content={
+                `${economyPeriod}. Se divide el PIB nominal anualizado entre el número de residentes. La cifra mide producción por persona, con independencia de lo que cobre cada hogar.`
+              }>{formatInteger(perCapita(national.nominalGdp, national.population))} USD</Explain></div>
               <div className="ns-label">PIB por habitante</div>
             </div>
           )}
@@ -576,7 +635,7 @@ export function NationEconomySubject({
         <div className="ns-section">
           <h2>Estructura productiva</h2>
           <p className="ns-note" style={{ marginTop: 4 }}>
-            Participación de cada sector en el valor añadido bruto (VAB) real nacional
+            El tamaño de cada sector refleja cuánto aporta al valor añadido del país. Se descuenta lo que cada actividad emplea para producir y se compara a los precios del inicio.
           </p>
           <SectorTreemap slices={sectorSlices} />
         </div>
@@ -587,7 +646,7 @@ export function NationEconomySubject({
         <section>
           <h2>Distribución territorial del PIB</h2>
           <p className="ns-note" style={{ marginTop: 4, marginBottom: 12 }}>
-            Principales economías regionales por peso en el PIB nominal
+            Compare cuánto aporta cada región al PIB nominal del país. Puede abrir su ficha desde el gráfico.
           </p>
           {regionalRanking.length > 0 ? (
             <>
@@ -611,30 +670,15 @@ export function NationEconomySubject({
               )}
             </>
           ) : (
-            <p className="ns-note">Desglose territorial no disponible.</p>
+            <p className="ns-note">Para este país solo se dispone de la producción nacional, sin un reparto por regiones.</p>
           )}
         </section>
 
         <section>
-          <h2>Consultas económicas</h2>
+          <h2>El recorrido de la economía</h2>
           <p className="ns-note" style={{ marginTop: 4 }}>
-            Profundiza en los distintos componentes de la economía nacional sin saturar la vista principal.
+            Comparar las dos series ayuda a distinguir los cambios en la producción de los cambios en los precios.
           </p>
-
-          <div className="ns-subnav" role="group" aria-label="Consultas económicas complementarias">
-            {ECONOMY_SUBVIEWS.map(item => (
-              <button
-                key={item.id}
-                type="button"
-                aria-pressed={subView === item.id}
-                onClick={() => setSubView(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-
-          {subView === 'resumen' && (
             <div className="ns-embedded-subview">
               <HistoryChart
                 title="Evolución de la producción (mil M USD)"
@@ -644,7 +688,7 @@ export function NationEconomySubject({
                   { id: 'nominal', label: 'PIB nominal', color: '#f3dfb8', format: v => formatUsdAbbrev(v, { currency: true }) },
                   { id: 'real', label: 'PIB real', color: '#7497a8', format: v => formatUsdAbbrev(v, { currency: true }) },
                 ]}
-                emptyMessage="Todavía no existen cierres históricos suficientes para mostrar la evolución del PIB."
+                emptyMessage="El primer balance del mes permitirá comparar la producción con la referencia inicial."
               />
               {monthlySectorPoints.length >= 2 && (
                 <HistoryChart
@@ -659,27 +703,13 @@ export function NationEconomySubject({
                 />
               )}
             </div>
-          )}
-
-          {onOpenMinistry && (
-            <div className="ns-subnav" style={{ marginTop: 14 }}>
-              <button type="button" onClick={() => onOpenMinistry('economia')}>
-                <Landmark size={13} aria-hidden="true" /> Ministerio de Economía
-              </button>
-              <button type="button" onClick={() => onOpenMinistry('industria')}>
-                <Landmark size={13} aria-hidden="true" /> Industria
-              </button>
-              <button type="button" onClick={() => onOpenMinistry('ciencia')}>
-                <Landmark size={13} aria-hidden="true" /> Ciencia
-              </button>
-            </div>
-          )}
         </section>
       </div>
+      </>}
 
       {/* Active complementary economic subview (full width for readability) */}
       {subView !== 'resumen' && (
-        <div className="ns-section" data-testid={`nation-economy-subview-${subView}`}>
+        <div className="ns-section" data-testid={`nation-economy-subview-${subView}`} data-nation-subfocus={subView}>
           {(subView === 'comercio' || subView === 'turismo' || subView === 'inversion') && businessNavigation && (
             <MarketPanel key={subView} id={subView} state={state} navigation={businessNavigation}
               focusItemId={subView === initialSubView ? focusItemId : undefined} />
@@ -727,7 +757,7 @@ export function NationEconomySubject({
       )}
 
       {/* Level 3: Expandable detailed sector & activity tables */}
-      {sectorSlices.length > 0 && (
+      {subView === 'resumen' && sectorSlices.length > 0 && (
         <DetailDisclosure summary="Información sectorial y actividades detalladas">
           <div className="ns-table-wrap">
             <table className="ns-table">
@@ -791,10 +821,9 @@ type FinancePeriodKey = 'recent' | 'latest' | 'ytd' | 'previous';
 
 export function NationFinanceSubject({
   state,
-  onOpenMinistry,
+  onReference,
 }: NationSubjectProps) {
   const finance = state.finance;
-  const nation = state.nations[state.playerNationId];
 
   const report = useMemo(() => (finance ? reports(state) : undefined), [state, finance]);
   const history = useMemo(
@@ -816,7 +845,7 @@ export function NationFinanceSubject({
       label: 'Último mes',
       period: report.latest ?? history.monthly.at(-1),
       detail: report.latest
-        ? `Cierre mensual de campaña · ${fiscalMonthLabel(report.latest.date)}`
+    ? `Balance de ${fiscalMonthLabel(report.latest.date).toLocaleLowerCase('es')}`
         : history.monthly.at(-1)
           ? `Referencia mensual heredada · ${fiscalMonthLabel(history.monthly.at(-1)!.date)}`
           : 'Sin cierre mensual',
@@ -839,7 +868,7 @@ export function NationFinanceSubject({
       label: 'Últimos doce meses',
       period: report.recent ?? inheritedYear ?? report.ytd,
       detail: report.recent
-        ? `Acumulado de ${report.recent.months} ${report.recent.months === 1 ? 'mes cerrado' : 'meses cerrados'} de campaña`
+        ? `Cuentas de ${report.recent.months} ${report.recent.months === 1 ? 'mes contabilizado' : 'meses contabilizados'} hasta ${formatSpanishMonthLong(report.recent.date)}`
         : inheritedYear
           ? `Ejercicio ${inheritedYear.date.slice(0, 4)} · referencia heredada`
           : 'En espera del primer cierre mensual',
@@ -849,15 +878,16 @@ export function NationFinanceSubject({
   const activeEntry = periods[periodKey].period ? periods[periodKey] : periods.previous.period ? periods.previous : periods.ytd;
   const period = activeEntry.period!;
   const isInherited = isInheritedFinance(period);
-  const balanceRatio = period.nominal > 0 ? (period.balance / period.nominal) * 100 : 0;
-  const taxPressure = period.nominal > 0 ? (period.taxes / period.nominal) * 100 : 0;
+  const nominal = periodKey === 'recent' && !isInherited && report.recent ? finance.current.nominal : period.nominal;
+  const balanceRatio = nominal > 0 ? (period.balance / nominal) * 100 : undefined;
+  const taxPressure = period.nominal > 0 ? (period.taxes / period.nominal) * 100 : undefined;
   const coveragePer100 = fiscalCoveragePer100(period.income, period.expense);
 
   const ministrySlices = useMemo(
     () => buildMinistrySpendingSlices(period.ministries),
     [period.ministries],
   );
-  const activeMinistry = ministrySlices.find(m => m.id === selectedMinistry) ?? ministrySlices[0];
+  const activeMinistry = ministrySlices.find(m => m.id === selectedMinistry);
 
   // Historical charts — distinguish campaign history vs inherited history clearly
   const campaignMonthlyPoints: HistoryPoint[] = useMemo(
@@ -867,23 +897,22 @@ export function NationFinanceSubject({
       values: {
         balance: p.balance,
         debt: p.debt,
-        cash: p.cash ?? nation.treasury,
       },
     })),
-    [finance.monthly, nation.treasury],
+    [finance.monthly],
   );
 
   const annualPoints: HistoryPoint[] = useMemo(
     () => history.annual.map(p => ({
       date: p.date,
       label: p.date.slice(0, 4),
+      origin: isInheritedFinance(p) ? 'Referencia heredada del escenario' : 'Cuentas de campaña',
       values: {
         balance: p.balance,
         debt: p.debt,
-        cash: p.cash ?? nation.treasury,
       },
     })),
-    [history.annual, nation.treasury],
+    [history.annual],
   );
 
   const incomeSources = Object.entries(period.sources)
@@ -905,6 +934,7 @@ export function NationFinanceSubject({
                 key={key}
                 type="button"
                 aria-pressed={periodKey === key}
+                disabled={!periods[key].period}
                 onClick={() => setPeriodKey(key)}
               >
                 {periods[key].label}
@@ -916,7 +946,9 @@ export function NationFinanceSubject({
         <div className="ns-columns">
           <div>
             <div className={`ns-hero ${period.balance < 0 ? 'ns-negative' : period.balance > 0 ? 'ns-positive' : ''}`}>
-              <Explain title="Saldo presupuestario del periodo" content={formatUsdExact(period.balance, true)}>
+              <Explain title="Saldo presupuestario del periodo" content={
+                `${activeEntry.detail}. La diferencia entre ${formatUsdExact(period.income)} de ingresos y ${formatUsdExact(period.expense)} de gastos es de ${formatUsdExact(period.balance, true)}. Si los gastos superan a los ingresos, el resultado es un déficit.`
+              }>
                 {formatUsdAbbrev(period.balance, { signed: true })}
               </Explain>
             </div>
@@ -925,10 +957,12 @@ export function NationFinanceSubject({
             </div>
           </div>
           <div>
-            <div className={`ns-hero ${balanceRatio < 0 ? 'ns-negative' : balanceRatio > 0 ? 'ns-positive' : ''}`}>
-              {formatPct(balanceRatio, 1, true)}
+            <div className={`ns-hero ${period.balance < 0 ? 'ns-negative' : period.balance > 0 ? 'ns-positive' : ''}`}>
+              <Explain title="Saldo como proporción del PIB" content={
+                `Se compara el saldo del periodo con el PIB nominal anual de referencia (${formatUsdExact(nominal)}). En la vista de los últimos doce meses, la referencia es el PIB nominal anual vigente, igual que en Hacienda.`
+              }>{balanceRatio === undefined ? '—' : formatPct(balanceRatio, 1, true)}</Explain>
             </div>
-            <div className="ns-label">Sobre el PIB nominal del periodo</div>
+            <div className="ns-label">Sobre el PIB nominal anual de referencia</div>
           </div>
         </div>
 
@@ -938,40 +972,52 @@ export function NationFinanceSubject({
 
         {coveragePer100 !== undefined && (
           <p className="ns-note">
-            Por cada 100 USD de gasto público, el Estado ingresa aproximadamente <strong>{coveragePer100} USD</strong> en ingresos ordinarios.
-            La financiación mediante deuda no se computa como ingreso ordinario.
+            Por cada 100 USD de gasto del periodo, los ingresos cubren aproximadamente <strong>{coveragePer100} USD</strong>.
+            El dinero recibido en préstamo entra en caja y se registra como financiación.
           </p>
         )}
 
         <div className="ns-metric-row">
           <div>
             <div className="ns-hero-small">
-              <Explain title="Tesorería disponible hoy" content={formatUsdExact(nation.treasury)}>
-                {formatUsdAbbrev(nation.treasury)}
+              <Explain title="Tesorería disponible hoy" content={`Dinero en caja a ${formatCalendarDateShort(state.currentDate)}. Se suman ${formatUsdExact(finance.current.receipts)} de cobros del mes a los ${formatUsdExact(finance.current.opening)} que había al empezar y se restan ${formatUsdExact(finance.current.payments)} en pagos.`}>
+                {formatUsdAbbrev(finance.current.cash)}
               </Explain>
             </div>
-            <div className="ns-label">Tesorería · USD</div>
+            <div className="ns-label">Tesorería de hoy · USD</div>
           </div>
           <div>
             <div className="ns-hero-small">
-              <Explain title="Deuda pública viva" content={`${formatUsdExact(finance.current.debt)} sobre PIB nominal actual.`}>
-                {formatPct(nation.debtRatio, 1)}
+              <Explain title="Deuda pública pendiente" content={`Principal que el Estado aún debe devolver, ${formatUsdExact(finance.current.debt)}, como proporción del PIB nominal anualizado vigente. Los intereses se contabilizan aparte.`}>
+                {finance.current.nominal > 0 ? formatPct(finance.current.debt * 100 / finance.current.nominal, 1) : '—'}
               </Explain>
             </div>
             <div className="ns-label">Deuda sobre PIB</div>
           </div>
           <div>
             <div className="ns-hero-small">
-              <Explain title="Intereses de la deuda del periodo" content={formatUsdExact(period.interest)}>
+              <Explain title="Intereses de la deuda del periodo" content={`${activeEntry.detail}. Coste de los intereses reconocidos como gasto, incluidos los que todavía queden por pagar.`}>
                 {formatUsdAbbrev(period.interest)}
               </Explain>
             </div>
             <div className="ns-label">Intereses del periodo · USD</div>
           </div>
           <div>
-            <div className="ns-hero-small">{formatPct(taxPressure, 1)}</div>
+            <div className="ns-hero-small"><Explain title="Recaudación sobre PIB" content={
+              `Compara los ${formatUsdExact(period.taxes)} ingresados en impuestos y cotizaciones durante el periodo con su PIB nominal anual de referencia.`
+            }>{taxPressure === undefined ? '—' : formatPct(taxPressure, 1)}</Explain></div>
             <div className="ns-label">Presión fiscal sobre PIB</div>
           </div>
+        </div>
+        {onReference && <button type="button" className="ns-link ns-finance-calendar"
+          onClick={() => onReference({ kind: 'treasury-section', id: 'debt-calendar' })}>
+          <CalendarDays size={15} aria-hidden="true" /> Consultar próximos pagos de deuda
+        </button>}
+      </div>
+
+      <div className="ns-section">
+        <div className="treasury-surface ns-fiscal-forecast">
+          <TreasuryForecast forecast={report.forecast} />
         </div>
       </div>
 
@@ -980,7 +1026,7 @@ export function NationFinanceSubject({
         <section>
           <h2>Distribución del gasto público</h2>
           <p className="ns-note" style={{ marginTop: 4 }}>
-            Participación real por ministerio en el periodo seleccionado
+            {isInherited ? 'Distribución aproximada del gasto en la referencia anterior a la campaña.' : 'Las porciones muestran cómo se reparte el gasto del periodo entre los ministerios.'}
           </p>
 
           {ministrySlices.length > 0 ? (
@@ -1000,48 +1046,45 @@ export function NationFinanceSubject({
                 selectedId={selectedMinistry}
                 onSelect={id => setSelectedMinistry(prev => (prev === id ? undefined : (id as MinistryId)))}
               />
-              {activeMinistry && onOpenMinistry && (
+              {activeMinistry && onReference && (
                 <div className="ns-subnav" style={{ marginTop: 12 }}>
-                  <button type="button" onClick={() => onOpenMinistry(activeMinistry.id)}>
-                    <Landmark size={13} aria-hidden="true" /> Abrir {activeMinistry.name}
-                  </button>
-                  <button type="button" onClick={() => onOpenMinistry('hacienda')}>
-                    <Landmark size={13} aria-hidden="true" /> Ministerio de Hacienda
+                  <button type="button" onClick={() => onReference({ kind: 'treasury-spending', id: activeMinistry.id })}>
+                    <Landmark size={13} aria-hidden="true" /> Consultar el desglose de {activeMinistry.name} en Hacienda
                   </button>
                 </div>
               )}
             </>
           ) : (
-            <p className="ns-note">Aún no se ha liquidado gasto ministerial en este periodo.</p>
+            <p className="ns-note">Las cuentas de este periodo todavía no registran gasto de los ministerios.</p>
           )}
         </section>
 
         <section>
           <h2>Evolución financiera</h2>
           <p className="ns-note" style={{ marginTop: 4 }}>
-            {campaignMonthlyPoints.length >= 2
-              ? 'Cierres mensuales de campaña y serie anual histórica (referencia heredada + campaña).'
-              : 'Serie anual de referencia heredada; los cierres mensuales de campaña se añadirán al avanzar.'}
+            {history.annual.some(isInheritedFinance)
+              ? 'Los ejercicios anteriores a la campaña son estimaciones de referencia. Los balances de su partida aparecen a medida que se contabilizan.'
+              : 'Compare los meses y ejercicios que ya se han contabilizado en esta campaña.'}
           </p>
 
           <HistoryChart
             title="Saldo presupuestario"
-            monthly={campaignMonthlyPoints.length >= 2 ? campaignMonthlyPoints : annualPoints}
-            annual={campaignMonthlyPoints.length >= 2 ? annualPoints : undefined}
+            monthly={campaignMonthlyPoints}
+            annual={annualPoints}
             series={[
               { id: 'balance', label: 'Saldo fiscal', color: '#d49a88', format: v => formatUsdAbbrev(v, { signed: true, currency: true }) },
             ]}
-            emptyMessage="Los históricos de campaña estarán disponibles conforme se produzcan cierres mensuales."
+            emptyMessage="Podrá comparar el saldo cuando haya dos balances del mismo tipo."
           />
 
           <HistoryChart
             title="Deuda pública"
-            monthly={campaignMonthlyPoints.length >= 2 ? campaignMonthlyPoints : annualPoints}
-            annual={campaignMonthlyPoints.length >= 2 ? annualPoints : undefined}
+            monthly={campaignMonthlyPoints}
+            annual={annualPoints}
             series={[
               { id: 'debt', label: 'Deuda total', color: '#b6a486', format: v => formatUsdAbbrev(v, { currency: true }) },
             ]}
-            emptyMessage="Sin cierres suficientes para mostrar la evolución de la deuda."
+            emptyMessage="El principal pendiente de hoy figura arriba. Podrá seguir su evolución cuando haya dos balances comparables."
           />
 
           <div className="ns-detail" style={{ marginTop: 12 }}>
@@ -1060,7 +1103,8 @@ export function NationFinanceSubject({
       <DetailDisclosure summary="Informe financiero detallado">
         <div className="ns-columns" style={{ marginTop: 10 }}>
           <div className="ns-table-wrap">
-            <h3>Resumen de cuentas ({periods[periodKey].label})</h3>
+            <h3>Resumen de cuentas</h3>
+            <p className="ns-note">{activeEntry.detail}</p>
             <table className="ns-table">
               <thead>
                 <tr>
@@ -1069,13 +1113,11 @@ export function NationFinanceSubject({
                 </tr>
               </thead>
               <tbody>
-                <tr><td>Ingresos ordinarios</td><td>{formatInteger(period.income * 1000)}</td></tr>
+                <tr><td>Ingresos públicos</td><td>{formatInteger(period.income * 1000)}</td></tr>
                 <tr><td>Ingresos tributarios</td><td>{formatInteger(period.taxes * 1000)}</td></tr>
                 <tr><td>Gastos totales</td><td>{formatInteger(period.expense * 1000)}</td></tr>
-                <tr><td>Saldo presupuestario</td><td className={period.balance < 0 ? 'ns-negative' : 'ns-positive'}>{formatInteger(period.balance * 1000, true)}</td></tr>
+                <tr><td>Saldo presupuestario</td><td className={period.balance < 0 ? 'ns-negative' : period.balance > 0 ? 'ns-positive' : undefined}>{formatInteger(period.balance * 1000, true)}</td></tr>
                 <tr><td>Intereses de deuda</td><td>{formatInteger(period.interest * 1000)}</td></tr>
-                <tr><td>Deuda viva actual</td><td>{formatInteger(finance.current.debt * 1000)}</td></tr>
-                <tr><td>Tesorería actual</td><td>{formatInteger(nation.treasury * 1000)}</td></tr>
               </tbody>
             </table>
           </div>
@@ -1093,14 +1135,14 @@ export function NationFinanceSubject({
                 <tbody>
                   {incomeSources.map(([name, amount]) => (
                     <tr key={name}>
-                      <td>{name}</td>
+                      <td>{incomeName(name)}</td>
                       <td>{formatInteger(amount * 1000)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             ) : (
-              <p className="ns-note">Sin ingresos contabilizados en el periodo.</p>
+              <p className="ns-note">Todavía no constan ingresos en las cuentas de este periodo.</p>
             )}
           </div>
         </div>

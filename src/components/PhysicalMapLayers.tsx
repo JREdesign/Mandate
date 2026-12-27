@@ -36,8 +36,7 @@ import type { GameState } from '../game/types';
 import { CityLayerSymbol } from './CityMarkers';
 import { facilityIcon, PHYSICAL_LAYER_ICONS } from './facilityIcon';
 import { TransportLayerSymbol } from './TransportMapLayers';
-import { formatCalendarDateShort } from '../game/calendar';
-import { NO_THEME_DATA, thematicDefinitionById, type ThematicLayerId, type ThematicMapView } from '../game/thematicLayers';
+import { NO_THEME_DATA, thematicDefinitionById, thematicExplanation, thematicPeriodLabel, type ThematicLayerId, type ThematicMapView } from '../game/thematicLayers';
 import { Explain } from './Explain';
 import { useDraggableWindow } from './useDraggableWindow';
 import './physicalMapLayers.css';
@@ -440,28 +439,27 @@ export function MapLayerSelector({ state, layers, hasPhysicalLayers, expanded, o
 const themeNumber = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
 
 export function MapThemeLegend({ theme, nation }: { theme: ThematicMapView; nation: string }) {
-  const { definition, date, nationalValue } = theme;
-  const period = theme.live && date
-    ? 'Actual · ' + formatCalendarDateShort(date)
-    : theme.opening ? 'Apertura' : date ? 'Cierre · ' + formatCalendarDateShort(date) : 'Sin cierre';
+  const { definition, nationalValue } = theme;
+  const period = thematicPeriodLabel(theme);
   return <aside className="map-theme-legend" aria-label="Leyenda del mapa temático" data-map-ui="true">
     <h2>{definition.title}</h2>
     <div className="map-theme-summary">
       <span>{nation} · {period}</span>
       {nationalValue !== undefined && <Explain title={'Valor nacional · ' + definition.title} content={<span className="tooltip-copy">
-        {definition.explanation} {theme.live ? 'Valor nacional vigente en la simulación.' : 'Dato nacional del mismo periodo que el mapa.'}
+        {thematicExplanation(theme)} La cifra de la leyenda corresponde al conjunto del país.
       </span>}><strong className="font-mono-num">{themeNumber.format(nationalValue)}</strong></Explain>}
     </div>
     <p>{definition.unit}</p>
     <ul>
       {definition.bands.map(({ until, color }, index, bands) => {
         const from = bands[index - 1]?.until;
-        const label = from === undefined ? `< ${themeNumber.format(until)}` : Number.isFinite(until)
-          ? `${themeNumber.format(from)} a < ${themeNumber.format(until)}` : `≥ ${themeNumber.format(from)}`;
+        const label = from === undefined ? `Menos de ${themeNumber.format(until)}` : Number.isFinite(until)
+          ? `${themeNumber.format(from)} a menos de ${themeNumber.format(until)}` : `${themeNumber.format(from)} o más`;
         return <li key={until}><i style={{ backgroundColor: color }} aria-hidden="true" />{label}</li>;
       })}
       <li><i style={{ backgroundColor: NO_THEME_DATA }} aria-hidden="true" />Sin datos</li>
     </ul>
+    {definition.scope === 'regional' && <p>La escala se aplica a las regiones que controla por completo el país. El resto conserva los colores políticos.</p>}
   </aside>;
 }
 

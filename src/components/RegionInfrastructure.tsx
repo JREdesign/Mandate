@@ -72,7 +72,7 @@ export function RegionInfrastructure({ state, regionId, navigation, onPhysical, 
     {localInterior && <InventoryGroup title="Instalaciones de Interior">
       {interiorInventoryIds.map(id => <li key={id} className="flex items-center justify-between gap-2 py-1">
         <span>{INTERIOR_INFRASTRUCTURES[id].name}</span>
-        <Explain title="Inventario regional" content={<span className="tooltip-copy">Unidades de apertura más obras entregadas. Su capacidad depende de la dotación, el equipamiento y la financiación.</span>}>
+        <Explain title="Inventario regional" content={<span className="tooltip-copy">Instalaciones que ya existían al comenzar la campaña más las entregadas desde entonces. La capacidad de prestar servicio depende también del personal, el equipamiento y la financiación.</span>}>
           {quantity(localInterior[id] ?? 0)}
         </Explain>
       </li>)}

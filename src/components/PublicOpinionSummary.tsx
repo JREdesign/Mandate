@@ -91,7 +91,7 @@ export function CompactPublicOpinionSummary({
   columns = 1,
   standaloneSection = false,
   title = 'Principales inquietudes ciudadanas',
-  actionLabel = 'Consultar opinión pública completa',
+  actionLabel = 'Abrir Opinión pública',
   onOpenPublicOpinion,
 }: CompactPublicOpinionSummaryProps) {
   const items = useMemo(() => topConcernIssues(state, limit), [state, limit]);
@@ -149,7 +149,7 @@ export function CompactPublicOpinionSummary({
       {onOpenPublicOpinion && (
         <div className="po-compact-footer">
           <span className="po-scale-note" style={{ margin: 0 }}>
-            Índices independientes de 0 a 100
+            Cada barra se lee por separado, de 0 a 100.
           </span>
           <button
             type="button"

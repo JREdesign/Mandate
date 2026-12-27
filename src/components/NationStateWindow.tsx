@@ -11,7 +11,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { formatCalendarDateLong } from '../game/calendar';
-import type { MinistryId } from '../game/ministries';
 import {
   availableNationSubjects,
   parseNationStateFocus,
@@ -50,9 +49,7 @@ interface NationStateWindowProps {
   state: GameState;
   focusId?: string;
   onClose: () => void;
-  onMeet: (contactId: string) => void;
-  onOpenRegion?: (regionId: string) => void;
-  onOpenMinistry?: (ministryId: MinistryId) => void;
+  onOpenRegion?: (regionId: string, section?: 'empleo' | 'servicios') => void;
   onReference?: (reference: NewsReference) => void;
   onOpenPublicWorks?: () => void;
   onOpenPublicOpinion?: (issueId?: CivicIssue) => void;
@@ -64,9 +61,7 @@ export function NationStateWindow({
   state,
   focusId,
   onClose,
-  onMeet,
   onOpenRegion,
-  onOpenMinistry,
   onReference,
   onOpenPublicWorks,
   onOpenPublicOpinion,
@@ -175,7 +170,6 @@ export function NationStateWindow({
             state={state}
             onSelectSubject={handleSelectSubject}
             onOpenRegion={onOpenRegion}
-            onOpenMinistry={onOpenMinistry}
             onOpenPublicWorks={onOpenPublicWorks}
             onOpenPublicOpinion={onOpenPublicOpinion}
             businessNavigation={businessNavigation}
@@ -189,7 +183,7 @@ export function NationStateWindow({
             focusItemId={parsedFocus.subject === 'economia' && parsedFocus.subView === subViewHint ? parsedFocus.itemId : undefined}
             onSelectSubject={handleSelectSubject}
             onOpenRegion={onOpenRegion}
-            onOpenMinistry={onOpenMinistry}
+            onReference={onReference}
             onOpenPublicWorks={onOpenPublicWorks}
             businessNavigation={businessNavigation}
           />
@@ -199,7 +193,7 @@ export function NationStateWindow({
             state={state}
             onSelectSubject={handleSelectSubject}
             onOpenRegion={onOpenRegion}
-            onOpenMinistry={onOpenMinistry}
+            onReference={onReference}
             onOpenPublicWorks={onOpenPublicWorks}
             businessNavigation={businessNavigation}
           />
@@ -207,21 +201,16 @@ export function NationStateWindow({
         {activeSubject === 'empleo' && (
           <NationEmploymentSubject
             state={state}
-            onMeet={onMeet}
             onOpenRegion={onOpenRegion}
-            onOpenMinistry={onOpenMinistry}
-            onOpenThematicLayer={onOpenThematicLayer}
+            onReference={onReference}
           />
         )}
         {activeSubject === 'poblacion' && (
           <NationPopulationSubject
             state={state}
             subFocus={subViewHint}
-            onMeet={onMeet}
             onOpenRegion={onOpenRegion}
-            onOpenMinistry={onOpenMinistry}
             onReference={onReference}
-            onOpenThematicLayer={onOpenThematicLayer}
           />
         )}
         {activeSubject === 'sociedad' && (
@@ -229,9 +218,6 @@ export function NationStateWindow({
             state={state}
             subFocus={subViewHint}
             focusItemId={parsedFocus.subject === 'sociedad' ? parsedFocus.itemId : undefined}
-            onMeet={onMeet}
-            onOpenRegion={onOpenRegion}
-            onOpenMinistry={onOpenMinistry}
             onOpenPublicOpinion={onOpenPublicOpinion}
             onOpenThematicLayer={onOpenThematicLayer}
           />
@@ -240,9 +226,7 @@ export function NationStateWindow({
           <NationSecurityJusticeSubject
             state={state}
             subFocus={subViewHint}
-            onMeet={onMeet}
             onOpenRegion={onOpenRegion}
-            onOpenMinistry={onOpenMinistry}
             onReference={onReference}
             onOpenThematicLayer={onOpenThematicLayer}
           />

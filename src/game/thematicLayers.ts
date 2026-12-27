@@ -1,4 +1,4 @@
-import { INTERIOR_CONCEPTS } from './concepts';
+import { formatDataPeriod, INTERIOR_CONCEPTS, JUSTICE_EFFICACY_EXPLANATION } from './concepts';
 import { interiorCut } from './interior/model';
 import { interiorRegions, recordedRate } from './interior/security';
 import { justiceCut, prisonOccupancy } from './justice/model';
@@ -22,6 +22,7 @@ export interface ThematicDefinition {
   live?: boolean;
   unit: string;
   explanation: string;
+  openingExplanation?: string;
   bands: readonly ThemeBand[];
   available?(state: GameState): boolean;
   date(state: GameState): string | undefined;
@@ -63,7 +64,7 @@ export const thematicLayerGroups = [{ id: 'sociedad', title: 'Sociedad', layers:
     scope: 'world',
     live: true,
     unit: 'puntos sobre 100',
-    explanation: 'Estabilidad nacional vigente en la simulación (0–100). Muestra datos nacionales por país; preparada para desglose regional real cuando exista.',
+    explanation: 'Cada color corresponde a la estabilidad del país, medida de 0 a 100. Las regiones se muestran con el valor nacional.',
     bands: [
       { until: 50, color: '#a45156' }, { until: 65, color: '#c7804f' },
       { until: 80, color: '#a69d58' }, { until: Infinity, color: '#3e817c' },
@@ -102,7 +103,7 @@ export const thematicLayerGroups = [{ id: 'sociedad', title: 'Sociedad', layers:
     id: 'cobertura-policial', title: INTERIOR_CONCEPTS.policeCoverage.label, categoryId: 'interior', ministryId: 'interior',
     source: 'interior.security', scope: 'regional', territorialService: 'interior/publica',
     unit: 'puntos sobre 100',
-    explanation: 'Presencia policial y vigilancia disponibles en cada región en relación con su población, agentes en servicio, equipamiento, cámaras y comisarías.',
+    explanation: `${INTERIOR_CONCEPTS.policeCoverage.definition} ${INTERIOR_CONCEPTS.policeCoverage.factors.join(' ')}`,
     bands: [
       { until: 45, color: '#a45156' }, { until: 65, color: '#c7804f' },
       { until: 80, color: '#a69d58' }, { until: Infinity, color: '#3e817c' },
@@ -117,7 +118,8 @@ export const thematicLayerGroups = [{ id: 'sociedad', title: 'Sociedad', layers:
   { id: 'eficacia-judicial', title: 'Eficacia judicial', categoryId: 'justicia', ministryId: 'justicia',
     source: 'justice', scope: 'regional', territorialService: 'justicia/tribunales',
     unit: 'puntos sobre 100',
-    explanation: 'Índice de resolución, acceso y garantías. El tiempo de espera reduce el resultado cuando se acumula carga.',
+    explanation: JUSTICE_EFFICACY_EXPLANATION.monthly,
+    openingExplanation: JUSTICE_EFFICACY_EXPLANATION.opening,
     bands: [{ until: 50, color: '#a45156' }, { until: 65, color: '#c7804f' }, { until: 80, color: '#a69d58' }, { until: Infinity, color: '#3e817c' }],
     available: (s: GameState) => Boolean(s.justice),
     date: (s: GameState) => justiceCut(s)?.date, opening: (s: GameState) => s.justice?.monthly.length === 0,
@@ -125,7 +127,7 @@ export const thematicLayerGroups = [{ id: 'sociedad', title: 'Sociedad', layers:
   { id: 'ocupacion-penitenciaria', title: 'Ocupación penitenciaria', categoryId: 'justicia', ministryId: 'justicia',
     source: 'justice', scope: 'regional', territorialService: 'justicia/prisiones',
     unit: '% de las plazas físicas',
-    explanation: 'Población reclusa dividida por las plazas físicas del mismo territorio. Desde el 100 % el mapa señala saturación de plazas.',
+    explanation: 'Porcentaje que representan las personas recluidas sobre todas las plazas físicas de la región, incluidas las que no pueden utilizarse. Por encima del 100 % hay más personas que plazas físicas.',
     bands: [{ until: 80, color: '#3e817c' }, { until: 100, color: '#a69d58' }, { until: 120, color: '#c7804f' }, { until: Infinity, color: '#a45156' }],
     available: (s: GameState) => Boolean(s.justice),
     date: (s: GameState) => justiceCut(s)?.date, opening: (s: GameState) => s.justice?.monthly.length === 0,
@@ -144,6 +146,14 @@ export interface ThematicMapView {
   nationalValue?: number;
   regions: Record<string, { value?: number; color: string }>;
   nations?: Record<string, { value?: number; color: string }>;
+}
+
+export function thematicPeriodLabel(theme: ThematicMapView) {
+  return theme.date ? formatDataPeriod(theme.date, theme.opening) : 'Sin fecha disponible';
+}
+
+export function thematicExplanation(theme: ThematicMapView) {
+  return theme.opening && theme.definition.openingExplanation || theme.definition.explanation;
 }
 
 export function thematicDefinitionById(id?: string): ThematicDefinition | undefined {

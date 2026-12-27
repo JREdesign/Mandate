@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Landmark, Map as MapIcon } from 'lucide-react';
-import { formatCalendarDateShort } from '../game/calendar';
-import { ASYLUM_ADMIN_WEIGHTS_NOTE, INTERIOR_CONCEPTS, formatDataPeriod } from '../game/concepts';
+import { addMonths, formatCalendarDateShort } from '../game/calendar';
+import { ASYLUM_ADMIN_WEIGHTS_NOTE, COMMUNICATION_CONCEPTS, INTERIOR_CONCEPTS, formatDataPeriod, formatSpanishMonthLong } from '../game/concepts';
 import { latestEconomy, unemploymentRate } from '../game/economy/accounts';
 import { count as sumCounts } from '../game/economy/labor';
 import { corruptionFactors, corruptionIndex } from '../game/integrity';
@@ -10,7 +10,6 @@ import { interiorCut } from '../game/interior/model';
 import { crimeCategories, CRIME_CATEGORIES } from '../game/interior/profile';
 import { estimatedRate, interiorRegions, recordedRate, solvedShare } from '../game/interior/security';
 import { justiceCut, prisonOccupancy } from '../game/justice/model';
-import type { MinistryId } from '../game/ministries';
 import {
   buildAgeGroups,
   buildDemographicFlows,
@@ -22,12 +21,14 @@ import {
   formatPeopleAbbrev,
   formatPeopleExact,
   formatScore,
-  PLANNED_SOCIAL_INDICATORS,
+  NATION_DATA_GUIDE,
 } from '../game/nationState';
 import { explainTotal, popularityExplanation } from '../game/opinions';
 import type { ThematicLayerId } from '../game/thematicLayers';
 import type { CivicIssue, GameState, NewsReference } from '../game/types';
 import { Explain, ModifierRows } from './Explain';
+import { yearAtClose } from '../game/statisticalHistory';
+import { judicialDigits } from './JusticeIndicators';
 import { CompactPublicOpinionSummary } from './PublicOpinionSummary';
 import {
   CompositionBar,
@@ -44,9 +45,7 @@ export interface PeopleSocietyProps {
   state: GameState;
   focusItemId?: string;
   subFocus?: string;
-  onMeet: (contactId: string) => void;
-  onOpenRegion?: (regionId: string) => void;
-  onOpenMinistry?: (ministryId: MinistryId) => void;
+  onOpenRegion?: (regionId: string, section?: 'empleo' | 'servicios') => void;
   onReference?: (reference: NewsReference) => void;
   onOpenPublicOpinion?: (issueId?: CivicIssue) => void;
   onOpenThematicLayer?: (layerId: ThematicLayerId) => void;
@@ -59,12 +58,13 @@ export interface PeopleSocietyProps {
 export function NationEmploymentSubject({
   state,
   onOpenRegion,
-  onOpenMinistry,
+  onReference,
 }: PeopleSocietyProps) {
   const economy = state.territorialEconomy;
-  if (!economy) return <p className="ns-note">Sin datos territoriales del mercado laboral.</p>;
+  if (!economy) return <p className="ns-note">La información de empleo de este país todavía no se desglosa por territorios.</p>;
 
   const snapshot = latestEconomy(economy);
+  const period = formatDataPeriod(snapshot.date, snapshot === economy.history.initial);
   const national = snapshot.national;
   const labor = useMemo(() => buildLaborComposition(national), [national]);
   const sectors = useMemo(
@@ -95,6 +95,7 @@ export function NationEmploymentSubject({
     return [economy.history.initial, ...economy.history.monthly].map(snap => ({
       date: snap.date,
       label: formatCalendarDateShort(snap.date),
+      origin: snap === economy.history.initial ? 'Referencia inicial' : undefined,
       values: {
         unemployment: unemploymentRate(snap.national),
         employedM: sumCounts(snap.national.employed) / 1_000_000,
@@ -104,9 +105,9 @@ export function NationEmploymentSubject({
 
   const annualLaborHistory: HistoryPoint[] = useMemo(() => {
     if (economy.history.annual.length < 1) return [];
-    return [economy.history.initial, ...economy.history.annual].map(snap => ({
+    return economy.history.annual.map(snap => ({
       date: snap.date,
-      label: snap.date.slice(0, 4),
+      label: String(yearAtClose(snap)),
       values: {
         unemployment: unemploymentRate(snap.national),
         employedM: sumCounts(snap.national.employed) / 1_000_000,
@@ -123,7 +124,7 @@ export function NationEmploymentSubject({
           <div className="ns-hero">
             <Explain
               title="Tasa de desempleo"
-              content={`${formatPeopleExact(labor.unemployed, 'desempleados')} sobre ${formatPeopleExact(labor.active, 'activos')}.`}
+              content={`${period}. ${NATION_DATA_GUIDE.unemployment} Hay ${formatPeopleExact(labor.unemployed, 'personas sin empleo')} entre ${formatPeopleExact(labor.active, 'personas activas')}.`}
             >
               {formatPct(labor.unemploymentRate, 1)}
             </Explain>
@@ -132,7 +133,7 @@ export function NationEmploymentSubject({
 
           <div className="ns-bar-label">
             <span>Composición de la población activa</span>
-            <strong>{formatPeopleAbbrev(labor.active)}</strong>
+            <Explain title="Población activa" content={`${period}. ${NATION_DATA_GUIDE.activePopulation}`}><strong>{formatPeopleAbbrev(labor.active)}</strong></Explain>
           </div>
           <CompositionBar
             segments={[
@@ -155,26 +156,32 @@ export function NationEmploymentSubject({
         </section>
 
         <section>
-          <h2>Población en edad laboral</h2>
+          <h2>Población de 16 años o más</h2>
           <div className="ns-metric-row" style={{ marginTop: 8 }}>
             <div>
-              <div className="ns-hero-small">{formatPeopleAbbrev(labor.employed)}</div>
+              <div className="ns-hero-small"><Explain title="Personas ocupadas" content={`${period}. Se cuentan los puestos cubiertos en las actividades productivas del país.`}>
+                {formatPeopleAbbrev(labor.employed)}
+              </Explain></div>
               <div className="ns-label">Ocupados ({formatPct(labor.employmentOverActive, 1)} de activos)</div>
             </div>
             <div>
-              <div className="ns-hero-small">{formatInteger(labor.vacancies)}</div>
+              <div className="ns-hero-small"><Explain title="Vacantes abiertas" content={`${period}. Puestos que las actividades del país quieren cubrir y para los que aún no han contratado a nadie.`}>
+                {formatInteger(labor.vacancies)}
+              </Explain></div>
               <div className="ns-label">Vacantes abiertas</div>
             </div>
             <div>
               <div className={`ns-hero-small ${qualifications.totalShortage > 0 ? 'ns-negative' : ''}`}>
-                {formatInteger(qualifications.totalShortage)}
+                <Explain title="Vacantes con escasez local" content={`${period}. Vacantes para las que no hay suficientes personas disponibles con la cualificación necesaria en la región. Es una parte del total de vacantes del país.`}>
+                  {formatInteger(qualifications.totalShortage)}
+                </Explain>
               </div>
-              <div className="ns-label">Escasez local efectiva</div>
+              <div className="ns-label">Vacantes con escasez local</div>
             </div>
           </div>
 
           <div className="ns-bar-label" style={{ marginTop: 14 }}>
-            <span>Distribución sobre población en edad laboral</span>
+            <span>Empleo, desempleo e inactividad desde los 16 años</span>
             <strong>{formatPeopleAbbrev(labor.workingAge)}</strong>
           </div>
           <CompositionBar
@@ -210,7 +217,7 @@ export function NationEmploymentSubject({
         <section>
           <h2>Empleo por actividad</h2>
           <p className="ns-note" style={{ marginTop: 4, marginBottom: 12 }}>
-            Trabajadores ocupados por gran sector productivo
+            Puede comparar dónde trabaja la población ocupada y qué sectores reúnen más empleo.
           </p>
           <RankingBars
             items={sectors.map(s => ({
@@ -227,15 +234,14 @@ export function NationEmploymentSubject({
         <section>
           <h2>Disponibilidad y necesidades</h2>
           <p className="ns-note" style={{ marginTop: 4, marginBottom: 12 }}>
-            Escala común en personas: desempleados disponibles frente a vacantes abiertas por cualificación.
-            Puede coexistir paro en un tramo con escasez local en otro.
+            Se comparan personas sin empleo y plazas vacantes del mismo nivel de cualificación. La disponibilidad de trabajadores en el país puede ser distinta de la que encuentra un empleador en su región.
           </p>
 
           {qualifications.rows.map(row => (
             <div key={row.grade} className="ns-qual-group">
               <h4>
                 <span>{row.label}</span>
-                {row.shortage > 0 && <small>Escasez local: {formatInteger(row.shortage)} pers.</small>}
+                {row.shortage > 0 && <small>{formatInteger(row.shortage)} vacantes con escasez local</small>}
               </h4>
               <div className="ns-qual-track">
                 <span>Disponibles</span>
@@ -258,10 +264,10 @@ export function NationEmploymentSubject({
             </div>
           ))}
 
-          {onOpenMinistry && (
+          {onReference && (
             <div className="ns-subnav" style={{ marginTop: 14 }}>
-              <button type="button" onClick={() => onOpenMinistry('trabajo')}>
-                <Landmark size={13} aria-hidden="true" /> Ministerio de Trabajo
+              <button type="button" onClick={() => onReference({ kind: 'law', id: 'cotizacion-patronal' })}>
+                <Landmark size={13} aria-hidden="true" /> Consultar la cotización empresarial
               </button>
             </div>
           )}
@@ -278,23 +284,23 @@ export function NationEmploymentSubject({
             series={[
               { id: 'unemployment', label: 'Desempleo', color: '#d49a88', format: v => formatPct(v, 1) },
             ]}
-            emptyMessage="Todavía no existen cierres mensuales suficientes para mostrar la evolución del paro."
+            emptyMessage="El primer balance mensual permitirá comparar el paro con la cifra de partida."
           />
         </section>
 
         <section>
           <h2>Diferencias territoriales</h2>
           <p className="ns-note" style={{ marginTop: 4, marginBottom: 10 }}>
-            Regiones con mayor tasa de desempleo
+            Estas regiones presentan las tasas más altas en el último balance disponible. El paro nacional es del {formatPct(labor.unemploymentRate, 1)}.
           </p>
           <RankingBars
             items={regionalUnemployment.slice(0, 6).map(r => ({
               id: r.id,
               label: r.name,
               value: r.rate,
-              displayValue: `${formatPct(r.rate, 1)} · ${formatInteger(r.vacancies)} vac.`,
-              tooltip: `${r.name}: ${formatPeopleExact(r.employed, 'ocupados')} de ${formatPeopleExact(r.active, 'activos')}`,
-              onSelect: onOpenRegion ? () => onOpenRegion(r.id) : undefined,
+              displayValue: formatPct(r.rate, 1),
+              tooltip: `${period}. En ${r.name} trabajan ${formatInteger(r.employed)} de las ${formatInteger(r.active)} personas activas. Se registran ${formatInteger(r.vacancies)} vacantes.`,
+              onSelect: onOpenRegion ? () => onOpenRegion(r.id, 'empleo') : undefined,
             }))}
             color="#c78e59"
             max={Math.max(regionalUnemployment[0]?.rate ?? 1, 1)}
@@ -343,7 +349,6 @@ export function NationPopulationSubject({
   state,
   subFocus,
   onOpenRegion,
-  onOpenMinistry,
   onReference,
 }: PeopleSocietyProps) {
   const nation = state.nations[state.playerNationId];
@@ -351,6 +356,8 @@ export function NationPopulationSubject({
   const interior = interiorCut(state);
   const ageData = useMemo(() => (economy ? buildAgeGroups(economy) : undefined), [economy]);
   const flows = useMemo(() => (economy ? buildDemographicFlows(economy) : undefined), [economy]);
+  const migrationOpening = interior === state.interior?.opening;
+  const migrationPeriod = interior && !migrationOpening ? formatSpanishMonthLong(addMonths(interior.date, -1)) : undefined;
 
   const initialPop = economy?.history.initial.national.population;
   const currentPop = ageData ? ageData.total : nation.population * 1_000_000;
@@ -374,6 +381,7 @@ export function NationPopulationSubject({
     return [economy.history.initial, ...economy.history.monthly].map(snap => ({
       date: snap.date,
       label: formatCalendarDateShort(snap.date),
+      origin: snap === economy.history.initial ? 'Referencia inicial' : undefined,
       values: {
         populationM: snap.national.population / 1_000_000,
       },
@@ -382,9 +390,9 @@ export function NationPopulationSubject({
 
   const annualPopHistory: HistoryPoint[] = useMemo(() => {
     if (!economy || economy.history.annual.length < 1) return [];
-    return [economy.history.initial, ...economy.history.annual].map(snap => ({
+    return economy.history.annual.map(snap => ({
       date: snap.date,
-      label: snap.date.slice(0, 4),
+      label: String(yearAtClose(snap)),
       values: {
         populationM: snap.national.population / 1_000_000,
       },
@@ -393,9 +401,9 @@ export function NationPopulationSubject({
 
   const flowPeriodNote = flows?.hasClosing
     ? flows.months === 1
-      ? `Último mes cerrado (${formatCalendarDateShort(flows.date)})`
-      : `Últimos ${flows.months} meses cerrados`
-    : 'Al inicio de la partida todavía no se ha producido el primer cierre demográfico mensual.';
+      ? formatSpanishMonthLong(addMonths(flows.date, -1))
+      : `${flows.months} meses hasta ${formatSpanishMonthLong(addMonths(flows.date, -1))}`
+    : 'Tras el primer mes podrá consultar los nacimientos, fallecimientos y cambios de residencia que han variado la población del país.';
 
   const migration = interior?.migration;
 
@@ -405,33 +413,19 @@ export function NationPopulationSubject({
       <div className="ns-section">
         <div className="ns-eyebrow">Población nacional</div>
         <div className="ns-hero">
-          <Explain title="Población total residente" content={formatPeopleExact(currentPop, 'habitantes')}>
+          <Explain title="Población total residente" content={
+            `Personas que viven en el país, incluidas las que no tienen nacionalidad local. El último recuento disponible suma ${formatPeopleExact(currentPop, 'habitantes')}.`
+          }>
             {formatPeopleAbbrev(currentPop)}
           </Explain>
         </div>
         <div className="ns-label">
           Habitantes
           {Math.abs(growthSinceStart) >= 1 && (
-            <> · Variación acumulada en partida: {formatInteger(growthSinceStart, true)}</>
+            <> · {formatInteger(growthSinceStart, true)} habitantes desde el inicio</>
           )}
         </div>
 
-        {ageData && (
-          <>
-            <div className="ns-bar-label" style={{ marginTop: 14 }}>
-              <span>Distribución por grandes grupos de edad disponibles</span>
-            </div>
-            <CompositionBar
-              segments={ageData.groups.map(group => ({
-                id: group.id,
-                label: group.label,
-                share: group.share,
-                color: group.color,
-                exactLabel: formatPeopleExact(group.count, 'habitantes'),
-              }))}
-            />
-          </>
-        )}
       </div>
 
       {/* Demographic flow diagram + Demographic composition donut */}
@@ -439,7 +433,7 @@ export function NationPopulationSubject({
         <section>
           <h2>Dinámica de la población</h2>
           <p className="ns-note" style={{ marginTop: 4, marginBottom: 12 }}>
-            Entradas, salidas y crecimiento neto
+            El número de habitantes cambia con los nacimientos, las defunciones y los desplazamientos entre países.
           </p>
           {flows ? (
             <DemographicFlowDiagram
@@ -452,12 +446,12 @@ export function NationPopulationSubject({
               periodNote={flowPeriodNote}
             />
           ) : (
-            <p className="ns-note">Flujos demográficos no disponibles para este país.</p>
+            <p className="ns-note">Para este país se dispone del total de habitantes. El recuento de entradas y salidas aún no está disponible.</p>
           )}
         </section>
 
         <section>
-          <h2>Composición demográfica</h2>
+          <h2>Edades de la población</h2>
           {ageData ? (
             <InteractiveDonut
               slices={ageData.groups.map(g => ({
@@ -473,7 +467,7 @@ export function NationPopulationSubject({
               centerLabel="Habitantes"
             />
           ) : (
-            <p className="ns-note">Desglose por edad no disponible.</p>
+            <p className="ns-note">La cifra nacional de este país todavía no se desglosa por edades.</p>
           )}
 
           <div className="ns-detail" style={{ marginTop: 18 }}>
@@ -484,7 +478,7 @@ export function NationPopulationSubject({
               series={[
                 { id: 'populationM', label: 'Habitantes', color: '#7497a8', format: v => `${v.toFixed(2).replace('.', ',')} M` },
               ]}
-              emptyMessage="La curva histórica de población aparecerá tras los primeros cierres mensuales."
+              emptyMessage="El primer recuento mensual permitirá comparar la población con la cifra inicial."
             />
           </div>
         </section>
@@ -504,7 +498,7 @@ export function NationPopulationSubject({
                   <div className="ns-hero-small">
                     <Explain
                       title={INTERIOR_CONCEPTS.foreignResidents.label}
-                      content={`${formatPeopleExact(migration.foreignResidents, 'residentes extranjeros')} (${formatPct(currentPop > 0 ? (migration.foreignResidents / currentPop) * 100 : 0, 1)} de la población). ${INTERIOR_CONCEPTS.foreignResidents.distinction}`}
+                      content={`${formatDataPeriod(interior!.date, migrationOpening)}. ${formatPeopleExact(migration.foreignResidents, 'residentes extranjeros')} (${formatPct(currentPop > 0 ? (migration.foreignResidents / currentPop) * 100 : 0, 1)} de la población). ${INTERIOR_CONCEPTS.foreignResidents.distinction}`}
                     >
                       {formatPeopleAbbrev(migration.foreignResidents)}
                     </Explain>
@@ -537,43 +531,35 @@ export function NationPopulationSubject({
                   <div className="ns-label">{INTERIOR_CONCEPTS.asylumPending.label}</div>
                 </div>
                 <div>
-                  <div className="ns-hero-small">{formatInteger(migration.regularized)}</div>
+                  <div className="ns-hero-small">{migrationOpening ? '—' : formatInteger(migration.regularized)}</div>
                   <div className="ns-label">Regularizaciones (último mes)</div>
                 </div>
                 <div>
-                  <div className="ns-hero-small">{formatInteger(migration.naturalized)}</div>
+                  <div className="ns-hero-small">{migrationOpening ? '—' : formatInteger(migration.naturalized)}</div>
                   <div className="ns-label">Nacionalizaciones (último mes)</div>
                 </div>
               </div>
 
-              <p className="ns-note">
-                {formatDataPeriod(interior!.date, interior === state.interior?.opening)}: {formatInteger(migration.entries)} entradas,{' '}
-                {formatInteger(migration.irregularEntries)} entradas irregulares, {formatInteger(migration.exits)} salidas,{' '}
-                {formatInteger(migration.asylumApplications)} nuevas solicitudes de asilo y {formatInteger(migration.asylumGranted)} concesiones de asilo.
-                Las regularizaciones y nacionalizaciones cambian la situación administrativa, no el total de población residente.
-              </p>
+              {migrationPeriod ? <p className="ns-note">
+                En {migrationPeriod} se registraron {formatInteger(migration.entries)} llegadas del exterior y {formatInteger(migration.exits)} salidas hacia otros países.
+                Se estima que {formatInteger(migration.irregularEntries)} de las llegadas fueron irregulares.
+                Se recibieron {formatInteger(migration.asylumApplications)} solicitudes de asilo y se concedió asilo en {formatInteger(migration.asylumGranted)} casos.
+                Quienes obtienen la residencia regular o la nacionalidad ya cuentan entre los habitantes del país.
+              </p> : <p className="ns-note">Ya puede consultar la población residente y las solicitudes pendientes al inicio. El primer parte mensual recogerá las llegadas, salidas y resoluciones.</p>}
 
-              {(onReference || onOpenMinistry) && (
+              {onReference && (
                 <div className="ns-subnav">
-                  {onReference ? (
-                    <>
-                      <button type="button" onClick={() => onReference({ kind: 'ministry-budget', id: 'interior/migratoria' })}>
-                        <Landmark size={13} aria-hidden="true" /> Financiación de Policía migratoria
-                      </button>
-                      <button type="button" onClick={() => onReference({ kind: 'ministry-tab', id: 'interior/legislacion' })}>
-                        <Landmark size={13} aria-hidden="true" /> Leyes de inmigración y asilo
-                      </button>
-                    </>
-                  ) : onOpenMinistry && (
-                    <button type="button" onClick={() => onOpenMinistry('interior')}>
-                      <Landmark size={13} aria-hidden="true" /> Ministerio del Interior
-                    </button>
-                  )}
+                  <button type="button" onClick={() => onReference({ kind: 'ministry-budget', id: 'interior/migratoria' })}>
+                    <Landmark size={13} aria-hidden="true" /> Consultar financiación de Policía migratoria
+                  </button>
+                  <button type="button" onClick={() => onReference({ kind: 'law', id: 'asilo' })}>
+                    <Landmark size={13} aria-hidden="true" /> Consultar el derecho de asilo
+                  </button>
                 </div>
               )}
             </>
           ) : (
-            <p className="ns-note">Registro migratorio detallado no disponible para este país.</p>
+            <p className="ns-note">Este país todavía no cuenta con un registro detallado de solicitudes de asilo y situación de residencia.</p>
           )}
         </section>
 
@@ -595,7 +581,7 @@ export function NationPopulationSubject({
               color="#7497a8"
             />
           ) : (
-            <p className="ns-note">Sin desglose territorial disponible.</p>
+            <p className="ns-note">Por ahora solo se conoce el número total de habitantes del país.</p>
           )}
         </section>
       </div>
@@ -686,18 +672,18 @@ export function NationSocietySubject({
               title="Popularidad del gobernante"
               content={
                 <>
-                  <span className="tooltip-subtitle">Aportaciones al objetivo, en puntos porcentuales</span>
-                  <ModifierRows modifiers={approval.modifiers} />
+                  <span className="tooltip-subtitle">Valoración pública del gobernante en una escala de 0 a 100.</span>
                   <span className="tooltip-copy">
-                    Objetivo actual: {approval.value} %. La valoración pública evoluciona progresivamente hacia este objetivo.
+                    Con las condiciones actuales, los factores sitúan la valoración de referencia en {formatScore(approval.value, 1)}. La popularidad vigente se acerca a esa cifra de forma gradual.
                   </span>
+                  <ModifierRows modifiers={approval.modifiers} direction="higher-is-better" />
                 </>
               }
             >
               {formatScore(state.leader.popularity, 1)}
             </Explain>
           </div>
-          <div className="ns-label">Valoración del gobernante · Objetivo actual {formatPct(approval.value, 1)}</div>
+          <div className="ns-label">Valoración del gobernante</div>
           <div className="ns-bar" style={{ marginTop: 14 }}>
             <span style={{ width: `${Math.min(100, Math.max(0, state.leader.popularity))}%`, background: '#b6a486' }} />
           </div>
@@ -708,7 +694,7 @@ export function NationSocietySubject({
           <div className="ns-hero">
             <Explain
               title="Estabilidad nacional"
-              content="Nivel de estabilidad nacional vigente en la simulación (0 a 100)."
+              content={`Estabilidad del conjunto del país a ${formatCalendarDateShort(state.currentDate)}, en una escala de 0 a 100. El mapa permite comparar este dato entre países.`}
             >
               {formatScore(nation.stability, 1)}
             </Explain>
@@ -750,17 +736,17 @@ export function NationSocietySubject({
           <div className="ns-hero-small" style={{ marginTop: 6 }}>
             <Explain
               title="Corrupción percibida del Gobierno"
-              content="Índice público basado exclusivamente en hechos conocidos, nombramientos y factores observables. No revela información reservada."
+              content="Grado en que se percibe corrupción en el Gobierno. Influyen los hechos que han salido a la luz, los nombramientos y otros indicios públicos."
             >
               {formatScore(perceivedCorruption, 0)}
             </Explain>
           </div>
-          <div className="ns-label">Percepción ciudadana (solo factores públicos observables)</div>
+          <div className="ns-label">Percepción ciudadana según la información pública</div>
           <div className="ns-bar" style={{ marginTop: 12 }}>
             <span style={{ width: `${Math.min(100, Math.max(0, perceivedCorruption))}%`, background: '#d49a88' }} />
           </div>
           <div style={{ marginTop: 12 }}>
-            <ModifierRows modifiers={perceivedFactors.modifiers} />
+            <ModifierRows modifiers={perceivedFactors.modifiers} direction="lower-is-better" />
           </div>
         </section>
 
@@ -774,12 +760,9 @@ export function NationSocietySubject({
               { id: 'satisfaction', label: 'Satisfacción media', color: '#729b85', format: v => formatScore(v, 1) },
               { id: 'corruption', label: 'Corrupción percibida', color: '#d49a88', format: v => formatScore(v, 0) },
             ]}
-            emptyMessage="Las series históricas de popularidad, satisfacción y corrupción percibida se completarán al producirse cierres mensuales."
+            emptyMessage="Cuando se hayan registrado dos observaciones, podrá comparar la popularidad, la satisfacción media y la corrupción percibida."
           />
-          <p className="ns-note" style={{ marginTop: 12 }}>
-            Indicadores sociales previstos para fases futuras ({PLANNED_SOCIAL_INDICATORS.map(i => i.label).join(', ')}):
-            se incorporarán al registro común cuando dispongan de cálculo propio en la simulación.
-          </p>
+          <p className="ns-note">La satisfacción media reúne las valoraciones de los asuntos ciudadanos. La popularidad mide cómo se valora al gobernante. Puede seguir ambas aunque evolucionen en direcciones distintas.</p>
         </section>
       </div>
     </div>
@@ -794,7 +777,6 @@ export function NationSecurityJusticeSubject({
   state,
   subFocus,
   onOpenRegion,
-  onOpenMinistry,
   onReference,
   onOpenThematicLayer,
 }: PeopleSocietyProps) {
@@ -810,6 +792,10 @@ export function NationSecurityJusticeSubject({
   const estimated = interior ? estimatedRate(interior.security, interior.months) : undefined;
   const clearance = interior ? solvedShare(interior.security) : undefined;
   const occupancy = justice ? prisonOccupancy(justice) : undefined;
+  const securityPeriod = interior && formatDataPeriod(interior.date, interior === state.interior?.opening);
+  const initialJustice = justice === state.justice?.opening;
+  const justicePeriod = justice && formatDataPeriod(justice.date, initialJustice);
+  const judicialMeasures = justice && judicialDigits(justice, initialJustice);
 
   const securityRegions = useMemo(() => {
     if (!interior || !economy) return [];
@@ -833,8 +819,7 @@ export function NationSecurityJusticeSubject({
         name: economy.regions[id]?.name ?? id,
         efficacy: row.efficacy,
         days: row.days,
-        occupancy: prisonOccupancy(row) ?? 0,
-        pending: row.pending,
+        occupancy: prisonOccupancy(row),
       }))
       .sort((a, b) => a.efficacy - b.efficacy);
   }, [state.justice, economy]);
@@ -845,6 +830,7 @@ export function NationSecurityJusticeSubject({
     return [state.interior.opening, ...rows].map(row => ({
       date: row.date,
       label: formatCalendarDateShort(row.date),
+      origin: row === state.interior!.opening ? 'Referencia inicial' : undefined,
       values: {
         safety: row.security.safety,
         trust: row.security.trust,
@@ -858,10 +844,10 @@ export function NationSecurityJusticeSubject({
     return [state.justice.opening, ...rows].map(row => ({
       date: row.date,
       label: formatCalendarDateShort(row.date),
+      origin: row === state.justice!.opening ? 'Referencia inicial' : undefined,
       values: {
         efficacy: row.efficacy,
         trust: row.trust,
-        occupancy: prisonOccupancy(row) ?? 0,
       },
     }));
   }, [state.justice]);
@@ -874,9 +860,11 @@ export function NationSecurityJusticeSubject({
           <div className="ns-eyebrow">Seguridad ciudadana</div>
           {interior ? (
             <>
-              <div className="ns-hero">{formatScore(interior.security.safety, 0)}</div>
+              <div className="ns-hero"><Explain title={INTERIOR_CONCEPTS.perceivedSafety.label} content={
+                `${securityPeriod}. ${INTERIOR_CONCEPTS.perceivedSafety.definition} ${INTERIOR_CONCEPTS.perceivedSafety.distinction}`
+              }>{formatScore(interior.security.safety, 0)}</Explain></div>
               <div className="ns-label">
-                {INTERIOR_CONCEPTS.perceivedSafety.label} · {formatDataPeriod(interior.date, interior === state.interior?.opening)}
+                {INTERIOR_CONCEPTS.perceivedSafety.label} · {securityPeriod}
               </div>
 
               <div style={{ marginTop: 14 }}>
@@ -887,6 +875,7 @@ export function NationSecurityJusticeSubject({
                     value: interior.security.trust,
                     color: '#7497a8',
                     formatValue: formatScore(interior.security.trust, 0),
+                    tooltip: `${securityPeriod}. ${INTERIOR_CONCEPTS.policeTrust.definition} ${INTERIOR_CONCEPTS.policeTrust.factors.join(' ')}`,
                   }}
                 />
                 <IndexMeter
@@ -896,6 +885,7 @@ export function NationSecurityJusticeSubject({
                     value: interior.security.coverage,
                     color: '#729b85',
                     formatValue: formatScore(interior.security.coverage, 0),
+                    tooltip: `${securityPeriod}. ${INTERIOR_CONCEPTS.policeCoverage.definition} ${INTERIOR_CONCEPTS.policeCoverage.factors.join(' ')}`,
                   }}
                 />
                 {clearance !== undefined && (
@@ -906,9 +896,18 @@ export function NationSecurityJusticeSubject({
                       value: clearance,
                       color: '#b6a486',
                       formatValue: formatPct(clearance, 1),
+                      tooltip: `${securityPeriod}. ${INTERIOR_CONCEPTS.crimeClearance.definition} ${INTERIOR_CONCEPTS.crimeClearance.factors.join(' ')}`,
                     }}
                   />
                 )}
+                <IndexMeter item={{
+                  id: 'emergency-response',
+                  label: INTERIOR_CONCEPTS.emergencyResponse.label,
+                  value: interior.security.emergency,
+                  color: '#ae9fc3',
+                  formatValue: formatScore(interior.security.emergency, 0),
+                  tooltip: `${securityPeriod}. ${INTERIOR_CONCEPTS.emergencyResponse.definition} ${INTERIOR_CONCEPTS.emergencyResponse.factors.join(' ')}`,
+                }} />
               </div>
 
               <div className="ns-metric-row">
@@ -916,23 +915,23 @@ export function NationSecurityJusticeSubject({
                   <div className="ns-hero-small">
                     <Explain
                       title={INTERIOR_CONCEPTS.recordedCrimeRate.label}
-                      content={`${INTERIOR_CONCEPTS.recordedCrimeRate.definition} ${INTERIOR_CONCEPTS.recordedCrimeRate.distinction}`}
+                      content={`${securityPeriod}. ${INTERIOR_CONCEPTS.recordedCrimeRate.definition} ${INTERIOR_CONCEPTS.recordedCrimeRate.distinction}`}
                     >
                       {formatInteger(recorded ?? 0)}
                     </Explain>
                   </div>
-                  <div className="ns-label">Delitos registrados / 100.000 hab.</div>
+                  <div className="ns-label">Delitos registrados al año por 100.000 hab.</div>
                 </div>
                 <div>
                   <div className="ns-hero-small">
                     <Explain
                       title={INTERIOR_CONCEPTS.estimatedCrimeRate.label}
-                      content={`${INTERIOR_CONCEPTS.estimatedCrimeRate.definition} ${INTERIOR_CONCEPTS.estimatedCrimeRate.distinction}`}
+                      content={`${securityPeriod}. ${INTERIOR_CONCEPTS.estimatedCrimeRate.definition} ${INTERIOR_CONCEPTS.estimatedCrimeRate.distinction}`}
                     >
                       {formatInteger(estimated ?? 0)}
                     </Explain>
                   </div>
-                  <div className="ns-label">Tasa estimada / 100.000 hab.</div>
+                  <div className="ns-label">Delitos estimados al año por 100.000 hab.</div>
                 </div>
                 <div>
                   <div className="ns-hero-small">
@@ -948,55 +947,65 @@ export function NationSecurityJusticeSubject({
               </div>
             </>
           ) : (
-            <p className="ns-note">Sin datos de seguridad ciudadana.</p>
+            <p className="ns-note">Todavía no hay un balance de seguridad ciudadana para este país.</p>
           )}
         </section>
 
         <section data-nation-subfocus="justicia" className={subFocus === 'justicia' ? 'ns-subfocus-section' : undefined}>
           <div className="ns-eyebrow">Funcionamiento judicial</div>
-          {justice ? (
+          {justice && judicialMeasures ? (
             <>
-              <div className="ns-hero">{formatScore(justice.efficacy, 0)}</div>
-              <div className="ns-label">Eficacia judicial · Corte {formatCalendarDateShort(justice.date)}</div>
+              <div className="ns-hero"><Explain title="Eficacia judicial" content={`${justicePeriod}. ${judicialMeasures[0].explanation}`}>
+                {formatScore(justice.efficacy, 0)}
+              </Explain></div>
+              <div className="ns-label">Eficacia judicial · {justicePeriod}</div>
 
               <div style={{ marginTop: 14 }}>
                 <IndexMeter
                   item={{
                     id: 'justice-trust',
-                    label: 'Confianza en la justicia',
+                    label: judicialMeasures[3].title,
                     value: justice.trust,
                     color: '#b6a486',
                     formatValue: formatScore(justice.trust, 0),
+                    tooltip: `${justicePeriod}. ${judicialMeasures[3].explanation}`,
                   }}
                 />
                 <IndexMeter
                   item={{
                     id: 'rehab',
-                    label: 'Índice de reinserción',
+                    label: 'Capacidad de reinserción',
                     value: justice.rehabilitation,
                     color: '#729b85',
                     formatValue: formatScore(justice.rehabilitation, 0),
+                    tooltip: `${justicePeriod}. Estima la capacidad de los programas penitenciarios. Tiene en cuenta los medios con que cuentan y la presión sobre las plazas disponibles.`,
                   }}
                 />
               </div>
 
               <div className="ns-metric-row">
                 <div>
-                  <div className="ns-hero-small">{formatInteger(justice.days)} días</div>
-                  <div className="ns-label">Plazo medio de resolución</div>
+                  <div className="ns-hero-small"><Explain title={COMMUNICATION_CONCEPTS.judicialDelay[0]} content={`${justicePeriod}. ${judicialMeasures[1].explanation}`}>
+                    {formatInteger(justice.days)} días
+                  </Explain></div>
+                  <div className="ns-label">{COMMUNICATION_CONCEPTS.judicialDelay[0]}</div>
                 </div>
                 <div>
-                  <div className="ns-hero-small">{formatPeopleAbbrev(justice.pending, { compactMillions: true })}</div>
+                  <div className="ns-hero-small"><Explain title="Asuntos pendientes" content={`${justicePeriod}. Siguen pendientes de resolución ${formatInteger(justice.pending)} asuntos en el conjunto de los tribunales.`}>
+                    {formatPeopleAbbrev(justice.pending, { compactMillions: true })}
+                  </Explain></div>
                   <div className="ns-label">Asuntos pendientes</div>
                 </div>
                 <div>
-                  <div className="ns-hero-small">{formatInteger(justice.judges)}</div>
-                  <div className="ns-label">Jueces y magistrados</div>
+                  <div className="ns-hero-small"><Explain title="Jueces en servicio" content={`${justicePeriod}. Plantilla en activo tras sumar los profesionales incorporados y descontar las bajas.`}>
+                    {formatInteger(justice.judges)}
+                  </Explain></div>
+                  <div className="ns-label">Jueces en servicio</div>
                 </div>
               </div>
             </>
           ) : (
-            <p className="ns-note">Sin datos del sistema judicial.</p>
+            <p className="ns-note">Todavía no hay un balance sobre el funcionamiento de los tribunales para este país.</p>
           )}
         </section>
       </div>
@@ -1005,53 +1014,53 @@ export function NationSecurityJusticeSubject({
       <div className="ns-section ns-columns">
         <section>
           <h2>Capacidad penitenciaria</h2>
-          {justice && occupancy !== undefined ? (
+          {justice ? (
             <>
-              <div className={`ns-hero ${occupancy > 100 ? 'ns-negative' : ''}`}>
-                {formatPct(occupancy, 1)}
-              </div>
-              <div className="ns-label">
-                Ocupación sobre plazas físicas disponibles{occupancy > 100 ? ' · Sobrecarga penitenciaria' : ''}
-              </div>
-
-              <div style={{ marginTop: 12 }}>
+              {occupancy === undefined ? <p className="ns-note">En este balance no constan plazas físicas con las que calcular la ocupación.</p> : <div style={{ marginTop: 12 }}>
                 <IndexMeter
                   large
                   item={{
                     id: 'prison-main',
-                    label: 'Internos frente a capacidad física (100 %)',
+                    label: 'Ocupación sobre plazas físicas',
                     value: occupancy,
                     color: '#b6a486',
                     formatValue: formatPct(occupancy, 1),
                     allowOverflow: true,
+                    tooltip: `${justicePeriod}. Divide las personas recluidas entre las plazas físicas de los centros. Si supera el 100 %, hay más personas recluidas que plazas físicas.`,
                   }}
                 />
-              </div>
+              </div>}
 
               <div className="ns-metric-row">
                 <div>
-                  <div className="ns-hero-small">{formatInteger(justice.prisoners)}</div>
+                  <div className="ns-hero-small"><Explain title="Población reclusa" content={`${justicePeriod}. ${judicialMeasures?.[2].explanation ?? ''}`}>
+                    {formatInteger(justice.prisoners)}
+                  </Explain></div>
                   <div className="ns-label">Población reclusa</div>
                 </div>
                 <div>
-                  <div className="ns-hero-small">{formatInteger(justice.places)}</div>
+                  <div className="ns-hero-small"><Explain title="Plazas físicas" content={`${justicePeriod}. Total de plazas que existen en los centros penitenciarios, incluidas las que no pueden utilizarse en este momento.`}>
+                    {formatInteger(justice.places)}
+                  </Explain></div>
                   <div className="ns-label">Plazas físicas</div>
                 </div>
                 <div>
-                  <div className="ns-hero-small">{formatInteger(justice.effectivePlaces)}</div>
-                  <div className="ns-label">Plazas efectivas</div>
+                  <div className="ns-hero-small"><Explain title="Plazas operativas" content={`${justicePeriod}. Plazas que pueden utilizarse con los medios disponibles de funcionamiento, custodia y mantenimiento.`}>
+                    {formatInteger(justice.effectivePlaces)}
+                  </Explain></div>
+                  <div className="ns-label">Plazas operativas</div>
                 </div>
               </div>
             </>
           ) : (
-            <p className="ns-note">Sin datos penitenciarios.</p>
+            <p className="ns-note">Todavía no se dispone de un balance de los centros penitenciarios.</p>
           )}
         </section>
 
         <section>
-          <h2>Situación territorial y accesos</h2>
+          <h2>Seguridad y justicia en el territorio</h2>
           <p className="ns-note" style={{ marginTop: 4 }}>
-            Consulta las diferencias regionales directamente en el mapa temático o abre los ministerios competentes.
+            En el mapa puede consultar las cifras de cada región. Las fichas regionales reúnen los servicios y los recursos que tiene cada territorio.
           </p>
 
           {onOpenThematicLayer && (
@@ -1059,7 +1068,7 @@ export function NationSecurityJusticeSubject({
               {interior && (
                 <>
                   <button type="button" onClick={() => onOpenThematicLayer('criminalidad')}>
-                    <MapIcon size={13} aria-hidden="true" /> Mapa de criminalidad
+                    <MapIcon size={13} aria-hidden="true" /> Mapa de delitos registrados
                   </button>
                   <button type="button" onClick={() => onOpenThematicLayer('cobertura-policial')}>
                     <MapIcon size={13} aria-hidden="true" /> Cobertura policial
@@ -1079,41 +1088,35 @@ export function NationSecurityJusticeSubject({
             </div>
           )}
 
-          {(onReference || onOpenMinistry) && (
+          {onReference && (
             <div className="ns-subnav" style={{ marginTop: 10 }}>
-              {onReference && interior && (
+              {interior && (
                 <>
                   <button type="button" onClick={() => onReference({ kind: 'ministry-budget', id: 'interior/publica' })}>
-                    <Landmark size={13} aria-hidden="true" /> Seguridad pública (Interior)
+                    <Landmark size={13} aria-hidden="true" /> Financiación de Seguridad pública
                   </button>
                   <button type="button" onClick={() => onReference({ kind: 'ministry-budget', id: 'interior/investigacion' })}>
-                    <Landmark size={13} aria-hidden="true" /> Investigación criminal
+                    <Landmark size={13} aria-hidden="true" /> Financiación de Investigación criminal
                   </button>
                 </>
               )}
-              {onOpenMinistry && (
-                <>
-                  <button type="button" onClick={() => onOpenMinistry('interior')}>
-                    <Landmark size={13} aria-hidden="true" /> Ministerio del Interior
-                  </button>
-                  <button type="button" onClick={() => onOpenMinistry('justicia')}>
-                    <Landmark size={13} aria-hidden="true" /> Ministerio de Justicia
-                  </button>
-                </>
-              )}
+              {justice && <button type="button" onClick={() => onReference({ kind: 'ministry-budget', id: 'justicia/tribunales' })}>
+                <Landmark size={13} aria-hidden="true" /> Financiación de tribunales y juzgados
+              </button>}
             </div>
           )}
 
           {securityRegions.length > 0 && (
             <div style={{ marginTop: 16 }}>
-              <h3>Mayor criminalidad registrada por región</h3>
+              <h3>Regiones con más delitos registrados por habitante</h3>
               <RankingBars
                 items={securityRegions.slice(0, 4).map(r => ({
                   id: r.id,
                   label: r.name,
                   value: r.recorded,
-                  displayValue: `${formatInteger(r.recorded)} / 100k`,
-                  onSelect: onOpenRegion ? () => onOpenRegion(r.id) : undefined,
+                  displayValue: `${formatInteger(r.recorded)} / 100.000 hab.`,
+                  tooltip: `${securityPeriod}. ${INTERIOR_CONCEPTS.recordedCrimeRate.definition} ${INTERIOR_CONCEPTS.recordedCrimeRate.distinction}`,
+                  onSelect: onOpenRegion ? () => onOpenRegion(r.id, 'servicios') : undefined,
                 }))}
                 color="#d49a88"
               />
@@ -1132,18 +1135,18 @@ export function NationSecurityJusticeSubject({
               { id: 'safety', label: 'Seguridad percibida', color: '#729b85', format: v => formatScore(v, 0) },
               { id: 'trust', label: 'Confianza policial', color: '#7497a8', format: v => formatScore(v, 0) },
             ]}
-            emptyMessage="La evolución mensual de seguridad ciudadana aparecerá tras el primer cierre."
+            emptyMessage="El primer parte mensual permitirá comparar la seguridad y la confianza policial con sus niveles iniciales."
           />
         </section>
         <section>
-          <h2>Evolución judicial y penitenciaria</h2>
+          <h2>Evolución de la Justicia</h2>
           <HistoryChart
             monthly={justiceHistory}
             series={[
               { id: 'efficacy', label: 'Eficacia judicial', color: '#7497a8', format: v => formatScore(v, 0) },
               { id: 'trust', label: 'Confianza judicial', color: '#b6a486', format: v => formatScore(v, 0) },
             ]}
-            emptyMessage="La evolución mensual judicial aparecerá tras el primer cierre."
+            emptyMessage="El primer balance de Justicia permitirá apreciar cómo cambian su eficacia y la confianza ciudadana."
           />
         </section>
       </div>
@@ -1153,7 +1156,8 @@ export function NationSecurityJusticeSubject({
         <div className="ns-columns" style={{ marginTop: 10 }}>
           {interior && (
             <div className="ns-table-wrap">
-              <h3>Tipología delictiva (corte actual)</h3>
+              <h3>Delitos por categoría</h3>
+              <p className="ns-note">{securityPeriod}. La tabla muestra recuentos en el periodo y los distingue de las tasas anuales.</p>
               <table className="ns-table">
                 <thead>
                   <tr>
@@ -1182,29 +1186,30 @@ export function NationSecurityJusticeSubject({
 
           {justiceRegions.length > 0 && (
             <div className="ns-table-wrap">
-              <h3>Presión judicial y penitenciaria por región</h3>
+              <h3>Tribunales y prisiones por región</h3>
+              <p className="ns-note">{justicePeriod}. La ocupación se calcula sobre las plazas físicas de cada región.</p>
               <table className="ns-table">
                 <thead>
                   <tr>
                     <th>Región</th>
                     <th>Eficacia</th>
-                    <th>Días</th>
+                    <th>Espera estimada</th>
                     <th>Ocupación</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {justiceRegions.slice(0, 10).map(r => (
+                  {justiceRegions.map(r => (
                     <tr key={r.id}>
                       <td>
                         {onOpenRegion ? (
-                          <button type="button" className="ns-ranking-btn" onClick={() => onOpenRegion(r.id)}>
+                          <button type="button" className="ns-ranking-btn" onClick={() => onOpenRegion(r.id, 'servicios')}>
                             {r.name}
                           </button>
                         ) : r.name}
                       </td>
                       <td>{formatScore(r.efficacy, 0)}</td>
-                      <td>{formatInteger(r.days)}</td>
-                      <td className={r.occupancy > 100 ? 'ns-negative' : undefined}>{formatPct(r.occupancy, 1)}</td>
+                      <td>{formatInteger(r.days)} días</td>
+                      <td className={(r.occupancy ?? 0) > 100 ? 'ns-negative' : undefined}>{r.occupancy === undefined ? '—' : formatPct(r.occupancy, 1)}</td>
                     </tr>
                   ))}
                 </tbody>

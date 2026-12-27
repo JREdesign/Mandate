@@ -1,0 +1,54 @@
+.region-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(13rem, 1fr);
+  align-items: center;
+  gap: 1.4rem;
+  padding: .9rem 1.15rem;
+  border: 1px solid #99b3ae;
+  border-radius: 4px;
+  background: linear-gradient(110deg, #e1ece7, #f1eee1);
+  color: #233832;
+}
+
+.region-overview h4 {
+  font-family: var(--font-display);
+  font-weight: 680;
+  font-size: 1.22rem;
+  line-height: 1.2;
+  margin: .14rem 0 .45rem;
+}
+
+.region-overview p {
+  line-height: 1.46;
+}
+
+.region-overview p + p {
+  margin-top: .25rem;
+}
+
+.region-overview .region-overview-date {
+  color: #345b50;
+  font-size: .75rem;
+  font-weight: 620;
+}
+
+.region-overview dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  border-left: 1px solid #aebfb7;
+  padding-left: 1.1rem;
+}
+
+.region-overview dt {
+  font-size: .77rem;
+  color: #345b50;
+}
+
+.region-overview dd {
+  font-weight: 650;
+  font-size: 1.28rem;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}

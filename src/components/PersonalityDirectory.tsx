@@ -1,11 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Church, Compass, Crown, Flag, Gem, Handshake, House, Landmark, Network, Palette, Search, Shield, Trophy, Users, Vote, Wallet } from 'lucide-react';
 import { contactOrganization, contactRole } from '../game/characters';
 import { ACTIVITY_BY_ID } from '../game/economy/activities';
 import { commitmentsForOwner } from '../game/commitments';
 import { formatCalendarDateShort } from '../game/calendar';
+import { formatSpanishInteger } from '../game/concepts';
+import { CIVIC_ISSUES, ISSUES } from '../game/issues';
 import { ORGANIZATION_CATEGORIES as names, organizationById, organizationsFor } from '../game/organizations';
 import { groupExplanation, relationshipExplanation } from '../game/opinions';
+import { formatIndexScore, MOBILIZATION_LABELS } from '../game/publicOpinion';
 import type { OrganizationCategory } from '../game/organizations';
 import { PERSONALITY_CATEGORIES, PERSONALITY_CATEGORY_IDS, personalityCategories, personalityDirectoryContext, type PersonalityCategory } from '../game/personalities';
 import { normalizeSearchText } from '../game/regions';
@@ -13,7 +16,7 @@ import type { GameState, NewsReference } from '../game/types';
 import { ContactCard } from './ContactCard';
 import { AffiliationLogo } from './AffiliationLogo';
 import { RelatedCommitments } from './CommitmentsPanel';
-import { RelationshipValue } from './RelationshipValue';
+import { Explain, ModifierRows } from './Explain';
 import { organizationMemberships } from '../game/affiliations';
 import { canRequestAppointmentWith, isAvailableInterlocutor, isAvailablePerson } from '../game/appointments';
 import { appointmentIncompatibility } from '../game/personnel';
@@ -50,6 +53,7 @@ export function PersonalityDirectory({ state, organizationCategory, organization
   const [category, setCategory] = useState<PersonalityCategory>();
   const [focusedOrganization, setFocusedOrganization] = useState(organizationId);
   const [query, setQuery] = useState('');
+  const organizationSearch = useRef('');
   const [showAll, setShowAll] = useState(false);
   const [sort, setSort] = useState(selection?.target ? 'competencia' : 'influencia');
   const normalizedQuery = normalizeSearchText(query);
@@ -67,6 +71,10 @@ export function PersonalityDirectory({ state, organizationCategory, organization
   const representative = organization && !selecting ? state.civic.contacts.find(person =>
     person.kind === 'social' && person.affiliationId === organization.id && isAvailablePerson(person)) : undefined;
   const sectorUnion = focusedOrganization ? state.civic.sectorUnions?.[focusedOrganization] : undefined;
+  const mobilization = organization ? state.civic.organizations[organization.id]?.mobilization ?? 'calma' : undefined;
+  const opinion = organization && groupExplanation(state, organization.id);
+  const interests = organization ? CIVIC_ISSUES.filter(issue => Math.abs(organization.interests[issue] ?? 0) > 0)
+    .sort((a, b) => Math.abs(organization.interests[b] ?? 0) - Math.abs(organization.interests[a] ?? 0)).slice(0, 3) : [];
   const activeOrganizationType = organizationCategory ?? (category ? ORGANIZATION_TYPES[category] : undefined);
   const browsingOrganizations = !organization && (!!activeOrganizationType || category === 'organizaciones');
   const browsingPeople = !!(showAll || category || organizationCategory || organization || normalizedQuery);
@@ -93,8 +101,8 @@ export function PersonalityDirectory({ state, organizationCategory, organization
   return <section className="directory">
     <div className="directory-filters">{(organization || category || showAll) && <button className="directory-back" onClick={() => {
       if (!organization) setCategory(undefined);
-      setFocusedOrganization(undefined); setShowAll(false); setQuery('');
-    }}><ArrowLeft size={15} /> {organizationCategory ? names[organizationCategory] : 'Categorías'}</button>}
+      setFocusedOrganization(undefined); setShowAll(false); setQuery(organization ? organizationSearch.current : '');
+    }}><ArrowLeft size={15} aria-hidden="true" /> {organizationCategory ? names[organizationCategory] : 'Categorías'}</button>}
       <label className="directory-search"><Search size={14} /><input aria-label="Buscar personaje u organización" placeholder="Nombre, cargo, país u organización" value={query} onChange={e => setQuery(e.target.value)} /></label>
       {selection && !browsingPeople && <button className="civic-link" type="button" onClick={() => setShowAll(true)}>Ver todas las personalidades</button>}
       {browsingPeople && !browsingOrganizations && <select aria-label="Ordenar personajes" className="civic-select" value={sort} onChange={e => setSort(e.target.value)}>
@@ -102,38 +110,69 @@ export function PersonalityDirectory({ state, organizationCategory, organization
         <option value="influencia">Más influyentes</option><option value="relacion">Relación más difícil</option>
       </select>}
     </div>
+    {!selection && !organization && !category && !normalizedQuery && <p className="civic-muted">
+      {organizationCategory ? 'Consulte a quién representa cada colectivo y cómo se sitúa ante la gestión del Gobierno.'
+        : 'Explore quiénes marcan la vida pública del país y consulte su trayectoria, su cargo y su organización.'}
+    </p>}
     {!browsingPeople ? <div className="directory-categories">{PERSONALITY_CATEGORY_IDS.map(id => {
       const Icon = CATEGORY_ICONS[id];
       const count = directory.filter(person => person.categories.includes(id)).length;
       return <button key={id} type="button" className="directory-category" onClick={() => setCategory(id)}><Icon size={25} aria-hidden="true" /><strong>{PERSONALITY_CATEGORIES[id]}</strong><small>{count} {count === 1 ? 'persona' : 'personas'}</small></button>;
     })}</div> : browsingOrganizations ? <>
       <div className="directory-grid">
-        {organizations.map(group => <button key={group.id} type="button" className="organization-directory-entry"
-          onClick={() => { setFocusedOrganization(group.id); setQuery(''); }}>
-          <AffiliationLogo {...group} /><span><strong>{group.name}</strong><small>{group.description}</small>
-            <small>Apoyo político · <RelationshipValue title={`Apoyo de ${group.name}`} opinion={groupExplanation(state, group.id)} focusable={false} /></small></span>
-        </button>)}
+        {organizations.map(group => {
+          const position = groupExplanation(state, group.id);
+          const activity = state.civic.organizations[group.id]?.mobilization ?? 'calma';
+          return <button key={group.id} type="button" className="organization-directory-entry" onClick={() => {
+            organizationSearch.current = query;
+            setFocusedOrganization(group.id);
+            setQuery('');
+          }}>
+            <AffiliationLogo {...group} /><span><strong>{group.name}</strong><small>{group.description}</small>
+              <small><Explain title={`Valoración de ${group.name}`} focusable={false}
+                content={<ModifierRows modifiers={position.modifiers} direction="higher-is-better" />}>
+                Valoración {formatIndexScore(position.value, 1)}/100
+              </Explain>{' · '}{MOBILIZATION_LABELS[activity]}</small></span>
+          </button>;
+        })}
       </div>
       {organizations.length === 0 && <p className="civic-muted">Ninguna organización coincide con la búsqueda.</p>}
     </> : <>
       {organization && <div className="organization-directory-entry">
         <AffiliationLogo {...organization} /><span><strong>{organization.name}</strong><small>{organization.description}</small></span>
-        <RelationshipValue title={`Apoyo de ${organization.name}`} opinion={groupExplanation(state, organization.id)} onReference={onReference} />
+        {opinion && <Explain title={`Valoración de ${organization.name}`} content={<>
+          <span className="tooltip-copy">Valoración institucional sobre 100 en el contexto político y económico actual. Se comparte entre los representantes de la organización.</span>
+          <ModifierRows modifiers={opinion.modifiers} direction="higher-is-better" onReference={onReference} />
+        </>}><strong>{formatIndexScore(opinion.value, 1)}/100</strong></Explain>}
       </div>}
       {organization && !selecting && <>
+        <section className="civic-panel my-2" aria-label="Actividad del colectivo">
+          <h3>Actividad del colectivo</h3>
+          {mobilization && <p className="civic-muted">{mobilization === 'calma'
+            ? 'El colectivo se encuentra en calma.'
+            : mobilization === 'huelga' ? 'El colectivo mantiene una huelga.' : 'El colectivo está movilizado en protesta.'}</p>}
+          {interests.length > 0 && <div className="mt-2">
+            <p className="text-sm">Asuntos que más le interesan</p>
+            <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+              {interests.map(issue => <li key={issue}>{onReference
+                ? <button type="button" className="civic-link" onClick={() => onReference({ kind: 'issue', id: issue })}>{ISSUES[issue]}</button>
+                : ISSUES[issue]}</li>)}
+            </ul>
+          </div>}
+        </section>
         <section className="civic-panel my-2" aria-label="Representante">
           <h3>Representante</h3>
           {representative ? <>
             <ContactCard state={state} contact={representative} onMeet={onMeet} />
             {onSchedule && canRequestAppointmentWith(state, representative) && <button className="civic-action mt-2 inline-flex items-center gap-1" type="button"
               onClick={() => onSchedule(representative.id)}><CalendarDays size={15} aria-hidden="true" />Solicitar reunión</button>}
-          </> : <p className="civic-muted">La organización carece de representante disponible.</p>}
+          </> : <p className="civic-muted">Por ahora, la organización no tiene un representante disponible para una consulta.</p>}
         </section>
         <RelatedCommitments state={state} rows={commitmentsForOwner(state, { kind: 'organization', id: organization.id })} onReference={onReference} showEmpty />
       </>}
       {sectorUnion && <section className="civic-panel my-2"><h3>Actividad representada</h3>
         <button type="button" className="civic-link" onClick={() => onReference?.({ kind: 'economic-activity', id: sectorUnion.activityId })}>{ACTIVITY_BY_ID[sectorUnion.activityId].name}</button>
-        <p className="civic-muted">Afiliación estimada {Math.round(sectorUnion.members * 1_000_000).toLocaleString('es-ES')} · Alcance {Math.round(sectorUnion.reach)}/100</p>
+        <p className="civic-muted">Se estima que el sindicato reúne a {formatSpanishInteger(sectorUnion.members * 1_000_000)} afiliados. Su alcance es de {Math.round(sectorUnion.reach)} sobre 100.</p>
         <details><summary className="cursor-pointer text-sm">Historial sindical</summary><ul className="divide-y divide-mandate-border/60">
           {[...sectorUnion.history].reverse().map((entry, index) => <li key={entry.date + '-' + index} className="py-1 text-sm">
             {formatCalendarDateShort(entry.date)} · {entry.label}</li>)}</ul></details>

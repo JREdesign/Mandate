@@ -100,6 +100,16 @@
   padding: 20px 22px;
 }
 
+.po-reading-note {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  background: #dfe8e5;
+  color: #243932;
+  border-left: 3px solid #78a897;
+  border-radius: 3px;
+  line-height: 1.45;
+}
+
 /* Main two-column layout: Issues directory | Selected issue analysis */
 
 .po-main-grid {

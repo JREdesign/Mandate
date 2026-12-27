@@ -2,13 +2,14 @@ import { RegionalFinance } from './PublicFinance';
 import { AreaMarket } from './ExchangePanels';
 import { RegionalSecurity } from './InteriorIndicators';
 import { RegionalJustice } from './JusticeIndicators';
-import { useId, useMemo, useState } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MapPin, Search, X } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { newsHeadline, newsLead } from '../game/news';
 import { GAME_MENUS, SOCIETY_SECTIONS, type ReferenceWindowTarget } from '../game/navigation';
 import { SPAIN_REGION_PROFILES } from '../game/regionProfiles';
-import { formatRegionArea, getCityControllerId, normalizeSearchText, type LoadedWorldAtlas } from '../game/regions';
+import { formatRegionArea, getCityControllerId, normalizeSearchText, regionControllersFor, type LoadedWorldAtlas } from '../game/regions';
+import { thematicDefinitionById, type ThematicLayerId } from '../game/thematicLayers';
 import type { GameState, MapCity, MapRegionMeta, Nation } from '../game/types';
 import { renderGameSectionIcon } from './MinistryDock';
 import { NationFlag, RegionFlag } from './NationFlag';
@@ -19,7 +20,7 @@ import { RegionEconomyPanel, persons } from './EconomyPanels';
 import { RegionalResourcesPanel, ResourceInventory, type PhysicalNavigation } from './ResourcePanels';
 import { PublicWorksPanel, type InfrastructureNavigation } from './PublicWorksPanel';
 import { RegionInfrastructure } from './RegionInfrastructure';
-import { controlsServiceRegion } from '../game/territory/orders';
+import { controlsServiceRegion, territorialDecisionAvailable } from '../game/territory/orders';
 import { BusinessOverview, CompanyDirectory, type BusinessNavigation } from './EnterprisePanels';
 
 interface ReferenceWindowProps {
@@ -33,11 +34,11 @@ interface ReferenceWindowProps {
   onSchedule?: (contactId: string) => void;
   onShowRegion: (region: MapRegionMeta) => void;
   onShowCity: (city: MapCity) => void;
-  onOpenRegionEconomy?: (id: string) => void;
+  onOpenThematicLayer?: (layer: ThematicLayerId, region: MapRegionMeta) => void;
   physicalNavigation?: PhysicalNavigation;
   infrastructureNavigation?: InfrastructureNavigation;
   businessNavigation?: BusinessNavigation;
-  initialRegionSection?: 'physical' | 'infrastructure' | 'empleo';
+  initialRegionSection?: 'physical' | 'infrastructure' | 'empleo' | 'servicios';
   onTerritorial?: (regionId: string) => void;
   onClose: () => void;
 }
@@ -87,11 +88,12 @@ function ReferenceDirectory({ entries, searchLabel, initialQuery = '' }: { entri
   );
 }
 
-function RegionDirectory({ state, atlas, focusId, onShowRegion, physicalNavigation, infrastructureNavigation, businessNavigation, initialRegionSection, onTerritorial }: {
+function RegionDirectory({ state, atlas, focusId, onShowRegion, onOpenThematicLayer, physicalNavigation, infrastructureNavigation, businessNavigation, initialRegionSection, onTerritorial }: {
   state: GameState;
   atlas: LoadedWorldAtlas;
   focusId?: string;
   onShowRegion: (region: MapRegionMeta) => void;
+  onOpenThematicLayer?: ReferenceWindowProps['onOpenThematicLayer'];
   physicalNavigation?: PhysicalNavigation;
   infrastructureNavigation?: InfrastructureNavigation;
   businessNavigation?: BusinessNavigation;
@@ -101,6 +103,16 @@ function RegionDirectory({ state, atlas, focusId, onShowRegion, physicalNavigati
   const [nationId, setNationId] = useState(state.playerNationId);
   const [query, setQuery] = useState('');
   const [detailId, setDetailId] = useState(focusId);
+  const directoryScroll = useRef<{ container: HTMLElement; regionId: string; top: number }>(undefined);
+  useLayoutEffect(() => {
+    const saved = directoryScroll.current;
+    if (!saved) return;
+    saved.container.scrollTop = detailId ? 0 : saved.top;
+    if (!detailId) {
+      saved.container.querySelector<HTMLButtonElement>(`[data-region-open="${saved.regionId}"]`)?.focus({ preventScroll: true });
+      directoryScroll.current = undefined;
+    }
+  }, [detailId]);
   const economy = state.territorialEconomy;
   const countries = useMemo(() => Object.keys(atlas.regionsByOriginalNation)
     .map(id => state.nations[id])
@@ -121,6 +133,10 @@ function RegionDirectory({ state, atlas, focusId, onShowRegion, physicalNavigati
     if (profile) geography.push({ label: 'Capital o sede', value: profile.seat });
     const provinces = atlas.provincesByRegionId[detail.id] ?? [];
     if (provinces.length) geography.push({ label: 'Provincias', value: persons(provinces.length) });
+    const controllers = regionControllersFor(detail, atlas, state);
+    const regionalLayers = (['criminalidad', 'cobertura-policial', 'eficacia-judicial', 'ocupacion-penitenciaria'] as const)
+      .filter(id => controllers.size === 1 && controllers.has(state.playerNationId) && thematicDefinitionById(id)?.value(state, detail.id) !== undefined);
+    const canManage = territorialDecisionAvailable(state, detail.id, infrastructureNavigation?.geography);
     return <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button type="button" className="civic-link" onClick={() => setDetailId(undefined)}>Volver a regiones</button>
@@ -128,16 +144,29 @@ function RegionDirectory({ state, atlas, focusId, onShowRegion, physicalNavigati
           <MapPin className="size-3.5" aria-hidden="true" /> Ver en el mapa
         </button>
         {onTerritorial && controlsServiceRegion(state, detail.id, { regions: atlas.regionsById }) &&
-          <button type="button" className="civic-link" aria-haspopup="dialog" onClick={() => onTerritorial(detail.id)}>Actuación territorial</button>}
+          <button type="button" className="civic-link" aria-haspopup="dialog" onClick={() => onTerritorial(detail.id)}>
+            {canManage ? 'Actuación territorial' : 'Consultar servicios y dotación'}
+          </button>}
       </div>
       <h3 className="flex items-center gap-2 font-display text-lg"><RegionFlag region={detail} size="md" /> {detail.name}</h3>
-      {state.finance && <RegionalFinance state={state} region={detail.id}/>}
-      <RegionalSecurity state={state} region={detail} atlas={atlas} />
-      <RegionalJustice state={state} region={detail} atlas={atlas} />
       <RegionEconomyPanel key={detail.id} economy={economy} regionId={detail.id} geography={geography}
         market={<AreaMarket state={state} id={detail.id}/>}
+        services={<>
+          {state.finance && <RegionalFinance state={state} region={detail.id} />}
+          <RegionalSecurity state={state} region={detail} atlas={atlas} />
+          <RegionalJustice state={state} region={detail} atlas={atlas} />
+          {onOpenThematicLayer && regionalLayers.length > 0 && <section className="civic-panel">
+            <h3>Comparar en el mapa</h3>
+            <p className="civic-muted">El mapa usa las mismas cifras regionales que esta ficha.</p>
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+              {regionalLayers.map(id => <button key={id} type="button" className="civic-link" onClick={() => onOpenThematicLayer(id, detail)}>
+                <MapPin size={14} aria-hidden="true" /> {thematicDefinitionById(id)?.title}
+              </button>)}
+            </div>
+          </section>}
+        </>}
         businesses={businessNavigation && <BusinessOverview state={state} regionId={detail.id} navigation={businessNavigation} />}
-        initialSection={initialRegionSection} physical={physicalNavigation && economy.resources
+        initialSection={detail.id === focusId ? initialRegionSection : undefined} physical={physicalNavigation && economy.resources
           ? <RegionalResourcesPanel regionId={detail.id} territorial={economy} navigation={physicalNavigation} /> : undefined}
         infrastructure={infrastructureNavigation && <RegionInfrastructure state={state} regionId={detail.id} navigation={infrastructureNavigation}
           onPhysical={physicalNavigation?.open} />} />
@@ -146,6 +175,7 @@ function RegionDirectory({ state, atlas, focusId, onShowRegion, physicalNavigati
 
   return (
     <>
+      <p className="civic-muted mb-3">Las necesidades y los recursos cambian de una región a otra. Puede recorrer el mapa o abrir las fichas que cuentan con datos de economía, empleo y servicios.</p>
       <div className="directory-filters">
         <label className="flex items-center gap-2 text-mandate-muted">
           País
@@ -161,7 +191,7 @@ function RegionDirectory({ state, atlas, focusId, onShowRegion, physicalNavigati
           <input type="search" aria-label="Buscar región o provincia" placeholder="Buscar región o provincia" value={query} onChange={event => setQuery(event.target.value)} />
         </label>
       </div>
-      {!rows.length && <p className="civic-muted">No hay resultados.</p>}
+      {!rows.length && <p className="civic-muted">No se ha encontrado ninguna región o provincia con ese nombre en el país seleccionado.</p>}
       <ul className="divide-y divide-mandate-border/60 border-y border-mandate-border/60">
         {rows.map(({ region, provinces, total }) => (
           <li key={region.id} className="py-2.5">
@@ -172,7 +202,11 @@ function RegionDirectory({ state, atlas, focusId, onShowRegion, physicalNavigati
               </div>
               <div className="flex flex-wrap justify-end gap-x-3 gap-y-1">
                 {economy?.regions[region.id] && <button type="button" className="civic-link"
-                  aria-label={`Consultar economía de ${region.name}`} onClick={() => setDetailId(region.id)}>Economía y empleo</button>}
+                  aria-label={`Consultar economía de ${region.name}`} data-region-open={region.id} onClick={event => {
+                    const container = event.currentTarget.closest<HTMLElement>('.reference-content');
+                    if (container) directoryScroll.current = { container, regionId: region.id, top: container.scrollTop };
+                    setDetailId(region.id);
+                  }}>Abrir ficha regional</button>}
                 <button type="button" className="civic-link shrink-0" aria-label={`Ver ${region.name} en el mapa`} onClick={() => onShowRegion(region)}>
                   <MapPin className="size-3.5" aria-hidden="true" /> Ver en el mapa
                 </button>
@@ -198,9 +232,9 @@ function RegionDirectory({ state, atlas, focusId, onShowRegion, physicalNavigati
   );
 }
 
-function Territory({ id, state, atlas, focusId, onShowRegion, onShowCity, physicalNavigation, infrastructureNavigation, businessNavigation, initialRegionSection, onTerritorial }:
+function Territory({ id, state, atlas, focusId, onShowRegion, onShowCity, onOpenThematicLayer, physicalNavigation, infrastructureNavigation, businessNavigation, initialRegionSection, onTerritorial }:
   Pick<ReferenceWindowProps, 'state' | 'atlas' | 'focusId' | 'onShowRegion' | 'onShowCity' | 'physicalNavigation' |
-    'infrastructureNavigation' | 'businessNavigation' | 'initialRegionSection' | 'onTerritorial'> & {
+    'infrastructureNavigation' | 'businessNavigation' | 'initialRegionSection' | 'onTerritorial' | 'onOpenThematicLayer'> & {
   id: Extract<ReferenceWindowTarget, { menu: 'territorio' }>['id'];
 }) {
   if (id === 'obras-publicas') {
@@ -211,13 +245,14 @@ function Territory({ id, state, atlas, focusId, onShowRegion, onShowCity, physic
   if (id === 'recursos-naturales') {
     const territorial = state.territorialEconomy;
     return territorial?.resources && physicalNavigation ? <ResourceInventory territorial={territorial} navigation={physicalNavigation} focusId={focusId} />
-      : <p className="civic-muted">Este país no dispone de un inventario territorial detallado.</p>;
+      : <p className="civic-muted">No hay un inventario detallado de recursos para este país.</p>;
   }
   if (!atlas) return <p className="civic-muted">El atlas aún no está disponible.</p>;
 
   if (id === 'regiones') {
     return <RegionDirectory state={state} atlas={atlas} focusId={focusId} onShowRegion={onShowRegion}
-      physicalNavigation={physicalNavigation} infrastructureNavigation={infrastructureNavigation} businessNavigation={businessNavigation} initialRegionSection={initialRegionSection} onTerritorial={onTerritorial} />;
+      onOpenThematicLayer={onOpenThematicLayer} physicalNavigation={physicalNavigation} infrastructureNavigation={infrastructureNavigation}
+      businessNavigation={businessNavigation} initialRegionSection={initialRegionSection} onTerritorial={onTerritorial} />;
   }
 
   const entries = atlas.cities.filter(city =>
@@ -228,7 +263,10 @@ function Territory({ id, state, atlas, focusId, onShowRegion, onShowCity, physic
     detail: atlas.regionsById[city.regionId].name,
     onLocate: () => onShowCity(city),
   })).sort((a, b) => a.name.localeCompare(b.name, 'es'));
-  return <ReferenceDirectory entries={entries} searchLabel="Buscar ciudad" initialQuery={entries.find(entry => entry.id === focusId)?.name} />;
+  return <>
+    <p className="civic-muted mb-3">Las ciudades de este directorio están localizadas en el atlas. Abra una en el mapa para situarla en su región.</p>
+    <ReferenceDirectory entries={entries} searchLabel="Buscar ciudad" initialQuery={entries.find(entry => entry.id === focusId)?.name} />
+  </>;
 }
 
 function International({ id, state, focusId, atlas, onMeet, onSchedule, onShowRegion, openNews }:
@@ -296,7 +334,7 @@ function International({ id, state, focusId, atlas, onMeet, onSchedule, onShowRe
 }
 
 export function ReferenceWindow({ target, focusId, state, atlas, selection, onMeet, onProfile, onSchedule, onShowRegion, onShowCity,
-  physicalNavigation, infrastructureNavigation, businessNavigation, initialRegionSection, onTerritorial, onClose }: ReferenceWindowProps) {
+  onOpenThematicLayer, physicalNavigation, infrastructureNavigation, businessNavigation, initialRegionSection, onTerritorial, onClose }: ReferenceWindowProps) {
   const headingId = useId();
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const menu = GAME_MENUS.find(menu => menu.id === target.menu)!;
@@ -331,7 +369,7 @@ export function ReferenceWindow({ target, focusId, state, atlas, selection, onMe
             <X className="size-4" aria-hidden="true" />
           </button>
         </header>
-        <div className="civic atlas-scroll min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+        <div className="reference-content civic atlas-scroll min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
           {target.menu === 'sociedad' && target.id === 'empresas' && businessNavigation && <CompanyDirectory state={state} focusId={focusId} navigation={businessNavigation} />}
           {target.menu === 'sociedad' && target.id !== 'empresas' && <PersonalityDirectory
             state={state}
@@ -343,7 +381,7 @@ export function ReferenceWindow({ target, focusId, state, atlas, selection, onMe
             onReference={businessNavigation?.reference}
             selection={selection}
           />}
-          {target.menu === 'territorio' && <Territory id={target.id} state={state} atlas={atlas} focusId={focusId} onShowRegion={onShowRegion}
+          {target.menu === 'territorio' && <Territory id={target.id} state={state} atlas={atlas} focusId={focusId} onShowRegion={onShowRegion} onOpenThematicLayer={onOpenThematicLayer}
             onShowCity={onShowCity} physicalNavigation={physicalNavigation} infrastructureNavigation={infrastructureNavigation} businessNavigation={businessNavigation} initialRegionSection={initialRegionSection} onTerritorial={onTerritorial} />}
           {target.menu === 'internacional' && <International id={target.id} state={state} focusId={focusId} atlas={atlas} openNews={infrastructureNavigation?.openNews}
             onMeet={onMeet} onSchedule={onSchedule} onShowRegion={onShowRegion} />}

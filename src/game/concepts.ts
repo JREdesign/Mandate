@@ -50,12 +50,22 @@ export function formatSpanishMonth(isoDate: string): string {
   return formatMonthYear(year, month);
 }
 
+export function formatSpanishMonthLong(isoDate: string): string {
+  const { month, year } = parseIsoDate(isoDate);
+  return `${MONTHS_ES[month - 1]} de ${year}`;
+}
+
 /**
  * Formats a snapshot date into natural Spanish without internal engine jargon ("corte", "cierre").
  */
 export function formatDataPeriod(date: string, isOpening = false): string {
   return isOpening ? 'Referencia inicial de campaña' : `Datos a ${formatCalendarDateShort(date)}`;
 }
+
+export const JUSTICE_EFFICACY_EXPLANATION = {
+  opening: 'La estimación inicial de 0 a 100 parte de los tiempos de espera al comienzo de la campaña.',
+  monthly: 'Mide, sobre 100, la capacidad de la Justicia para atender los asuntos que recibe. Tiene en cuenta los casos resueltos, la independencia y las garantías judiciales, la asistencia jurídica y la atención a las víctimas. Una espera prolongada reduce la puntuación.',
+} as const;
 
 // ---------------------------------------------------------------------------
 // Shared conceptual registry & engine-derived factor breakdowns

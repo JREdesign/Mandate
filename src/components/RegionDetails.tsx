@@ -1,5 +1,8 @@
 import { useId, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { addMonths } from '../game/calendar';
+import { formatSpanishMonthLong } from '../game/concepts';
+import { NATION_DATA_GUIDE } from '../game/nationState';
 import { SPAIN_REGION_PROFILES } from '../game/regionProfiles';
 import { formatRegionArea, regionControllersFor, isCityVisibleOnMap, type LoadedWorldAtlas } from '../game/regions';
 import { latestEconomy, unemploymentRate } from '../game/economy/accounts';
@@ -8,10 +11,12 @@ import { NationFlag, RegionFlag } from './NationFlag';
 import { useDraggableWindow } from './useDraggableWindow';
 import { transportNetwork } from '../game/transportInfrastructure';
 import { transportAccess } from '../game/transportNetwork';
+import { territorialDecisionAvailable } from '../game/territory/orders';
 import type { PhysicalTarget } from '../game/resources/types';
 import type { InfrastructureNavigation } from './PublicWorksPanel';
 import { RegionInfrastructure } from './RegionInfrastructure';
 import { RegionalSecurity } from './InteriorIndicators';
+import { Explain } from './Explain';
 
 interface RegionDetailsProps {
   region: MapRegionMeta;
@@ -90,7 +95,10 @@ export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenRegio
   const children = atlas.provincesByRegionId[region.id] ?? [];
   const profile = SPAIN_REGION_PROFILES[region.id];
   const economy = state.territorialEconomy;
-  const figures = economy ? latestEconomy(economy).regions[region.id] : undefined;
+  const snapshot = economy && latestEconomy(economy);
+  const figures = snapshot?.regions[region.id];
+  const period = economy?.history.monthly.length && snapshot
+    ? `Balance de ${formatSpanishMonthLong(addMonths(snapshot.date, -1))}` : 'Datos al inicio de la campaña';
   const cities = atlas.cities.filter(city => city.regionId === region.id && isCityVisibleOnMap(city, atlas, state));
   const controllers = regionControllersFor(region, atlas, state);
   const control = [...controllers].map(([id, count]) => {
@@ -103,6 +111,7 @@ export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenRegio
 
   return (
     <TerritoryWindow title={region.name} kind={kind} country={country} region={region} testId="region-details" onOpenCountry={onOpenCountry} onClose={onClose}>
+        {figures && <p className="mb-2.5 text-mandate-muted">{period}</p>}
         <dl className="grid gap-2.5">
           <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Superficie</dt><dd className="font-mono-num text-right">{formatRegionArea(region.areaKm2)}</dd></div>
           {profile && <>
@@ -111,9 +120,13 @@ export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenRegio
           </>}
           {figures && <>
             <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Población</dt><dd className="font-mono-num">{populationFormat.format(figures.population)}</dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-mandate-muted">PIB regional</dt><dd className="font-mono-num">{figures.nominalGdp.toLocaleString('es-ES', { maximumFractionDigits: 2 })} mil M USD</dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Desempleo</dt><dd className="font-mono-num">{unemploymentRate(figures).toLocaleString('es-ES', { maximumFractionDigits: 1 })} %</dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Acceso a la red estratégica</dt><dd className="font-mono-num">{Math.round(transportAccess(transportNetwork(state.construction?.transport), region.id, economy && latestEconomy(economy).regions, economy?.resources?.current.facilities) * 100)} / 100</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-mandate-muted">PIB nominal</dt><dd className="font-mono-num"><Explain title="PIB nominal de la región" content={`${period}. Valor de lo producido en la región a los precios del periodo, expresado a ritmo anual.`}>
+              {figures.nominalGdp.toLocaleString('es-ES', { maximumFractionDigits: 2 })} mil M USD
+            </Explain></dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Desempleo</dt><dd className="font-mono-num"><Explain title="Tasa de desempleo regional" content={`${period}. ${NATION_DATA_GUIDE.unemployment}`}>
+              {unemploymentRate(figures).toLocaleString('es-ES', { maximumFractionDigits: 2 })} %
+            </Explain></dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Acceso a la red estratégica</dt><dd className="font-mono-num">{Math.round(transportAccess(transportNetwork(state.construction?.transport), region.id, snapshot?.regions, economy?.resources?.current.facilities) * 100)} / 100</dd></div>
           </>}
           {control && <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Control territorial</dt><dd className="text-right">{control}</dd></div>}
         </dl>
@@ -125,7 +138,10 @@ export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenRegio
           <button key={id} type="button" className="entity-link mt-2 block" onClick={() => onOpenCountry(id)}>Ver país controlador · {nations[id]?.name ?? id}</button>
         ))}
         {figures && <button className="entity-link mt-3 block" type="button" onClick={() => onOpenRegion(region.id)}>Ver ficha completa de la región</button>}
-        {onTerritorial && <button className="entity-link mt-2 block" type="button" aria-haspopup="dialog" onClick={onTerritorial}>Actuación territorial</button>}
+        {onTerritorial && <button className="entity-link mt-2 block" type="button" aria-haspopup="dialog" onClick={onTerritorial}>
+          {territorialDecisionAvailable(state, region.parentRegionId ?? region.id, infrastructureNavigation.geography)
+            ? 'Actuación territorial' : 'Consultar servicios y dotación'}
+        </button>}
         <RegionalSecurity state={state} region={region} atlas={atlas} compact />
         <RegionInfrastructure key={region.id} state={state} regionId={region.id} navigation={infrastructureNavigation} onPhysical={onOpenPhysical} compact />
     </TerritoryWindow>

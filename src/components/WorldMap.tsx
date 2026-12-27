@@ -27,7 +27,7 @@ import { TransportMarkers, TransportRouteChoices, TransportRoutes } from './Tran
 import { placeInfrastructureMarkers, routesAtPoint, type MapInfrastructureTarget,
   type ProjectedInfrastructureMarker, type ProjectedRoute } from './transportMapGeometry';
 import { groupPhysicalPoints, physicalMapPoints, type MapLayers } from '../game/resources/mapLayers';
-import type { ThematicMapView } from '../game/thematicLayers';
+import { thematicExplanation, thematicPeriodLabel, type ThematicMapView } from '../game/thematicLayers';
 import type { PhysicalTarget, ResourceProfile } from '../game/resources/types';
 import {
   computeIdealZoomForRegion,
@@ -1230,18 +1230,20 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
             const regionalReading = theme.regions[hoveredItem.meta.id];
             const nationalReading = !regionalReading && hoveredControllerId ? theme.nations?.[hoveredControllerId] : undefined;
             const reading = regionalReading ?? nationalReading;
-            if (!reading) return null;
+            if (reading?.value === undefined) return <p className="mt-1 text-[11px] text-mandate-muted">
+              {hoveredItem.meta.parentRegionId && theme.definition.scope === 'regional'
+                ? 'Este indicador se publica por región. La provincia no tiene una cifra propia.'
+                : 'No se dispone de una cifra de este indicador para el territorio señalado.'}
+            </p>;
             const scopeNote = nationalReading && regionLevel && hoveredController
               ? ` (dato nacional · ${hoveredController.name})`
               : '';
             return (
               <div className="mt-1 text-[11px] text-mandate-text">
                 <strong>
-                  {theme.definition.title}{scopeNote} · {reading.value === undefined
-                    ? 'Sin datos'
-                    : reading.value.toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' ' + theme.definition.unit}
+                  {theme.definition.title}{scopeNote} · {reading.value.toLocaleString('es-ES', { maximumFractionDigits: 1 })} {theme.definition.unit}
                 </strong>
-                <p className="text-mandate-muted">{theme.definition.explanation}</p>
+                <p className="text-mandate-muted">{thematicPeriodLabel(theme)}. {thematicExplanation(theme)}</p>
               </div>
             );
           })()}

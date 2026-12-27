@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { canTakeDirectExecutiveDecision } from '../game/constitution/rules';
 import { getMinistryById, type MinistryId } from '../game/ministries';
 import { total } from '../game/finance/ledger';
+import { fiscalMonthLabel } from '../game/finance/history';
 import { commitments, ministryPlans, setFunding } from '../game/finance/spending';
 import type { GameState } from '../game/types';
 import { BudgetFundingScale } from './BudgetAllocationControl';
@@ -15,10 +16,11 @@ const expenseName=(id:string)=>({ subsidio:'Subvenciones', incentivo:'Incentivos
 
 export function RegionalFinance({state,region}:{state:GameState;region:string}) {
   const last=state.finance!.monthly.at(-1);
-  return <details className="fin-box"><summary>Gasto público territorializado · {last?last.date.slice(0,7):'Sin cierres'}</summary>
-    <Cards items={[['Gasto atribuido',usd(last?.regions[region]??0)],['Del cual, obras',usd(last?.works[region]??0)],
-      ['Compromisos actuales',usd(total(commitments(state,region)))]]}/>
-    <small>Sanidad y enseñanza según demografía. Obras por frente, ayudas por destino. Se excluyen gastos nacionales sin ubicación.</small></details>;
+  return <details className="fin-box"><summary>Gasto público en la región{last && ` · ${fiscalMonthLabel(last.date)}`}</summary>
+    <Cards items={[['Gasto atribuido',last ? usd(last.regions[region] ?? 0) : '—'],['De ese gasto, en obras',last ? usd(last.works[region] ?? 0) : '—'],
+      ['Compromisos pendientes de pago',usd(total(commitments(state,region)))]]}/>
+    <small>{last ? 'Hacienda atribuye sanidad y enseñanza según la población, las obras según dónde se ejecutan y las ayudas según su destino. Los gastos sin ubicación quedan en la cuenta nacional.'
+      : 'El primer balance mensual mostrará el gasto que Hacienda pueda atribuir a la región. Ya puede consultar los compromisos de pago vigentes.'}</small></details>;
 }
 
 export function Funding({state,id,update}:{state:GameState;id:MinistryId;update?:FinanceUpdate}) {

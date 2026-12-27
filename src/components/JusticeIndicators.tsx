@@ -1,5 +1,5 @@
 import { formatCalendarDateShort } from '../game/calendar';
-import { COMMUNICATION_CONCEPTS } from '../game/concepts';
+import { COMMUNICATION_CONCEPTS, JUSTICE_EFFICACY_EXPLANATION } from '../game/concepts';
 import { judgeStaffingOutlook, judgeTarget, qualifiedForJustice } from '../game/justice/budget';
 import { justiceCut, prisonOccupancy } from '../game/justice/model';
 import { justiceProfile } from '../game/justice/profile';
@@ -13,15 +13,14 @@ import { Lines } from './IndicatorCharts';
 import { ministryPlans } from '../game/finance/spending';
 
 const explanations = {
-  efficacy: 'Mide, sobre 100, la capacidad de la Justicia para atender los asuntos que recibe. Tiene en cuenta los casos resueltos, la independencia y las garantías judiciales, la asistencia jurídica y la atención a las víctimas. Una espera prolongada reduce la puntuación.',
-  openingEfficacy: 'Estimación inicial de 0 a 100 basada en los tiempos de espera al comienzo de la campaña. Una vez en marcha, el indicador también tendrá en cuenta los asuntos resueltos, las garantías, la independencia y la atención que reciben quienes acuden a la Justicia.',
   days: COMMUNICATION_CONCEPTS.judicialDelay[2],
   prisoners: 'Personas que permanecen en prisión según el último recuento, que incorpora los ingresos y las salidas.',
   trust: 'La confianza de la población en la Justicia se mide de 0 a 100. Influyen cómo funcionan los tribunales, sus garantías e independencia, la atención a las víctimas, la espera y la ocupación de los centros penitenciarios.',
 };
 
 export const judicialDigits = (row: JusticeFigures, opening: boolean) => [
-  { key: 'efficacy', title: 'Eficacia judicial', label: quantity(row.efficacy) + ' / 100', explanation: opening ? explanations.openingEfficacy : explanations.efficacy },
+  { key: 'efficacy', title: 'Eficacia judicial', label: quantity(row.efficacy) + ' / 100', explanation: opening
+    ? `${JUSTICE_EFFICACY_EXPLANATION.opening} ${JUSTICE_EFFICACY_EXPLANATION.monthly}` : JUSTICE_EFFICACY_EXPLANATION.monthly },
   { key: 'days', title: COMMUNICATION_CONCEPTS.judicialDelay[0], label: quantity(row.days, 0) + ' días', explanation: explanations.days },
   { key: 'prisoners', title: 'Población penitenciaria', label: quantity(row.prisoners, 0), explanation: explanations.prisoners
     + ` De las ${quantity(row.places, 0)} plazas físicas de los centros, ${quantity(row.effectivePlaces, 0)} se pueden utilizar con los medios actuales.` },
