@@ -49,20 +49,21 @@ test('organization and representative share one explanation that survives an ord
   assert.deepEqual(ordinary, groupExplanation(initial, actor.affiliationId));
   assert.deepEqual(relationshipExplanation(initial, { ...actor, trust: 0, modifiers: [{ id: 'private', label: 'Personal', value: -50 }] }), ordinary);
   const delegate = initial.civic.contacts.find(p => p.postId === 'parlamentario-psoe')!;
-  assert.deepEqual(relationshipExplanation(initial, delegate), partyRelationship(initial.politics.parties.find(p => p.id === 'psoe')!, initial.currentDate));
+  assert.deepEqual(relationshipExplanation(initial, delegate), partyRelationship(initial, initial.politics.parties.find(p => p.id === 'psoe')!));
 
   let state = setRelationshipModifier(audience(initial, actor), owner, 'consulta-anterior', { id: 'consulta-anterior', value: 5, label: 'Consulta anterior' });
+  const institutional = groupExplanation(state, actor.affiliationId);
   for (const action of ['cafe', 'adular', 'escuchar'] as const) state = holdMeeting(state, actor.id, action);
   const touched = relationshipModifiers(state, { kind: 'person', id: actor.id }).filter(row => row.id.startsWith('conversacion/'));
   assert.ok(touched.length);
   assert.equal(relationshipModifiers(state, owner).some(row => touched.some(item => item.id === row.id)), false);
-  const before = groupExplanation(state, actor.affiliationId);
   const transition = { ...state, civic: leaveOffice(state.civic, state.politics, actor.id) };
   const replacement = securityRep(transition);
   assert.notEqual(replacement.id, actor.id);
   assert.equal(replacement.modifiers.some(row => touched.some(item => item.id === row.id)), false);
-  assert.deepEqual(relationshipExplanation(transition, replacement), before);
-  assert.deepEqual(groupExplanation(transition, actor.affiliationId), before);
+  assert.deepEqual(relationshipExplanation(transition, replacement), institutional);
+  assert.deepEqual(groupExplanation(transition, actor.affiliationId), institutional);
+  assert.deepEqual(relationshipModifiers(transition, { kind: 'person', id: actor.id }), relationshipModifiers(state, { kind: 'person', id: actor.id }));
   assert.equal(state.leader.popularity, initial.leader.popularity);
 });
 

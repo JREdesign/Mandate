@@ -16,17 +16,17 @@ import { MedicalAppointments } from './PersonalWellbeing';
 import type { FinanceUpdate } from './PublicFinance';
 
 const familyIcons = { Acercamiento: Users, Distendida: Coffee, Política: Landmark, Personal: Heart };
-const directActions = [['entrevista', 'Proponer entrevista', Mic], ['condecorar', 'Conceder condecoración', Medal]] as const;
+const directActions = [['entrevista', Mic], ['condecorar', Medal]] as const;
 const reservedActions = ['investigar', 'chantajear', 'sobornar'] as const;
 
-function ActionButton({ label, icon: Icon, cost, help, unavailable, onClick }: {
-  label: string; icon: LucideIcon; cost: number; help: string; unavailable?: string; onClick: () => void;
+function ActionButton({ label, icon: Icon, cost, help, unavailable, confirmLater, onClick }: {
+  label: string; icon: LucideIcon; cost: number; help: string; unavailable?: string; confirmLater?: boolean; onClick: () => void;
 }) {
   return <Explain title={label} content={unavailable ?? help} focusable={!!unavailable}>
     <button className="meeting-action" type="button" disabled={!!unavailable} onClick={event => {
       if (event.detail <= 1) onClick();
     }}>
-      <Icon aria-hidden="true" size={17} /><span>{label}</span><small>{cost} puntos</small>
+      <Icon aria-hidden="true" size={17} /><span>{label}</span><small>{cost} min{confirmLater && ' al confirmar'}</small>
     </button>
   </Explain>;
 }
@@ -56,8 +56,8 @@ export function MeetingConversation({ state, person, appointment, update, onActi
   const matter = matters.find(row => row.id === subjectId) ?? matters[0];
   const subject = { billId: matter?.id };
   const turns = meetingTurns(appointment).length;
-  function directButton([action, label, icon]: readonly [MeetingAction, string, LucideIcon]) {
-    return <ActionButton key={action} label={label} icon={icon} cost={meetingActionCost(action)} help={MEETING_ACTIONS[action].description}
+  function directButton([action, icon]: readonly [MeetingAction, LucideIcon]) {
+    return <ActionButton key={action} label={MEETING_ACTIONS[action].title} icon={icon} cost={meetingActionCost(action)} help={MEETING_ACTIONS[action].description}
       unavailable={meetingUnavailable(state, person, action)} onClick={() => onAction(action, {})} />;
   }
   const explain = (id: string, kind: 'explicar' | 'explicacion') => update(current =>
@@ -68,7 +68,7 @@ export function MeetingConversation({ state, person, appointment, update, onActi
       <h4>{emergency.title}</h4>
       <button className="civic-action" type="button" disabled={!dialogueAvailable(state, person, emergency, 'explicacion')}
         onClick={() => explain(emergency.id, 'explicacion')}>Solicitar parte de situación</button>
-    </div> : custody ? directButton(['escuchar', CONVERSATION.escuchar.title, MessageSquareText]) : <>
+    </div> : custody ? directButton(['escuchar', MessageSquareText]) : <>
       <nav className="meeting-families" aria-label="Cómo conducir la conversación">{CONVERSATION_FAMILIES.map(name => {
         const Icon = familyIcons[name];
         return <button key={name} type="button" className="civic-action" aria-pressed={name === family} onClick={() => setFamily(name)}>
@@ -77,7 +77,7 @@ export function MeetingConversation({ state, person, appointment, update, onActi
       })}</nav>
       <div className="meeting-actions-grid" aria-label={family}>
         {CONVERSATION_ACTIONS.flatMap(id => id !== 'explicar' && CONVERSATION[id].family === family && meetingActionOffered(state, person, id)
-          ? [directButton([id, CONVERSATION[id].title, familyIcons[family]])] : [])}
+          ? [directButton([id, familyIcons[family]])] : [])}
       </div>
       {family === 'Política' && explanation && <section className="personality-specialty">
         <label className="meeting-subject">Decisión que quieres explicar
@@ -96,7 +96,7 @@ export function MeetingConversation({ state, person, appointment, update, onActi
       {!custody && doctor?.id === person.id && <MedicalAppointments state={state} doctor={doctor} onSchedule={onPersonalActivity} />}
       {!!financing.length && <section className="personality-specialty"><h4><BriefcaseBusiness size={17} aria-hidden="true" /> Operaciones financieras</h4>
         <div className="meeting-actions-grid">{financing.map(id => <ActionButton key={id} label={MEETING_ACTIONS[id].title} icon={negotiationIcons[id]} cost={meetingActionCost(id)}
-          help={MEETING_ACTIONS[id].description + ' Puedes revisar las condiciones antes de confirmar.'} onClick={() => setProfessional(id)} />)}</div>
+          help={MEETING_ACTIONS[id].description + ' Consultar las condiciones no ocupa tiempo de la reunión.'} confirmLater onClick={() => setProfessional(id)} />)}</div>
       </section>}
       {!!availableReserved.length && <section className="meeting-reserved">
         <button type="button" className="civic-action" aria-expanded={reserved} onClick={() => setReserved(!reserved)}>
@@ -116,7 +116,7 @@ export function MeetingConversation({ state, person, appointment, update, onActi
           <div className="meeting-reserved-options">{availableReserved.map(id => {
             const reason = meetingUnavailable(state, person, id, subject);
             return <Explain key={id} title={MEETING_ACTIONS[id].title} content={reason ?? MEETING_ACTIONS[id].description} focusable={!!reason}>
-              <button type="button" className="civic-action" disabled={!!reason} onClick={() => onAction(id, subject)}>{MEETING_ACTIONS[id].title} · {meetingActionCost(id)} puntos</button>
+              <button type="button" className="civic-action" disabled={!!reason} onClick={() => onAction(id, subject)}>{MEETING_ACTIONS[id].title} · {meetingActionCost(id)} min</button>
             </Explain>;
           })}</div>
         </div>}

@@ -9,7 +9,7 @@ import { relationshipExplanation } from './opinions';
 import { isReformMatter, parliamentaryMatters } from './parliament';
 import { clamp, round1 } from './policies';
 import { randomDraw } from './random';
-import { relationshipKey, relationshipOwner, setRelationshipModifier } from './relationships';
+import { relationshipKey, relationshipLeader, relationshipOwner, setRelationshipModifier } from './relationships';
 import { personalRelationship } from './socialInteractions';
 import { playerWellbeing } from './wellbeing/model';
 import { alternativeElements, appointmentElement, availableProposalElements, commitmentElement, counterpartyOf, counterReason,
@@ -118,9 +118,14 @@ function attemptedRecently(context: ProposalContext, key: string) {
 function score(context: ProposalContext, terms: ProposalTerms, source?: Commitment) {
   const argument = terms.offered.some(item => item.kind === 'ideology') ? ideologicalArgument(context)?.score ?? 0 : 0;
   const { state, person } = context;
-  const personal = relationshipOwner(state.civic, person).kind !== 'person'
+  const item = mainElement(terms)!;
+  const owner = relationshipOwner(state.civic, person);
+  const isLeader = (owner.kind === 'organization' || owner.kind === 'party')
+    && relationshipLeader(state.civic, owner.kind, owner.id)?.id === person.id;
+  // The evaluator already sees the leader's bond through the entity, or the candidate's personal opinion for an appointment.
+  const personal = owner.kind !== 'person' && !isLeader && item.kind !== 'appointment'
     ? clamp((personalRelationship(state, person).value - 50) * .10, -5, 5) : 0;
-  return clamp(evaluateElement(context, mainElement(terms)!, source) + argument + personal, 2, 98);
+  return clamp(evaluateElement(context, item, source) + argument + personal, 2, 98);
 }
 
 export function proposalChoices(context: ProposalContext, row: Negotiation, side: ProposalSide, replacing?: ProposalElement) {
@@ -308,6 +313,7 @@ function recordProposalResult(context: ProposalContext, row: Negotiation, action
     ? ` La alternativa que le propongo es ${termsInConversation(context, updated.counter.terms, source)}.` : '';
   const decision = response.status === 'aceptada' ? 'acuerdo' : response.status === 'contraoferta' ? 'contraoferta' : 'rechazo';
   return recordMeetingTurn(state, context.meeting.id, { action, cost: PROPOSAL_COST[action], opening, reply: response.reply + remark + alternative,
+    ...(action === 'send' && row.counter && { actionLabel: 'Enviar contraoferta' }),
     decision, tone: meetingTone(change), reception: relationshipReading(change), personalChange: change, references });
 }
 

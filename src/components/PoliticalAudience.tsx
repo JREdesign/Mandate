@@ -5,7 +5,7 @@ import { formatCalendarDateShort, formatClockTime, MEETING_SLOTS } from '../game
 import type { FinanceConfirmation } from '../game/finance/negotiation';
 import { knownAppointmentControversy } from '../game/justice/cases/memory';
 import { judicialPublicOutcomes } from '../game/justice/cases/types';
-import { meetingDuration, meetingTimeLeft } from '../game/meetingSession';
+import { meetingDuration } from '../game/meetingSession';
 import { appointmentPostTitle } from '../game/personnel';
 import type { MeetingSubject } from '../game/meetings';
 import { activeCommitmentExtension, activeCommitmentOffer } from '../game/interlocution';
@@ -15,6 +15,7 @@ import type { PersonalActivitySubject } from '../game/wellbeing/activityTypes';
 import { CompactCommitments } from './CommitmentsPanel';
 import { Explain } from './Explain';
 import { MeetingConversation } from './MeetingConversation';
+import { MeetingTime } from './MeetingTime';
 import { MeetingSummary, MeetingTranscript } from './MeetingTranscript';
 import { PersonalityFrame, PersonalityTabs } from './PersonalityFrame';
 import { PersonalityIdentity } from './PersonalityIdentity';
@@ -47,7 +48,6 @@ export function PoliticalAudience({ state, contact, appointment, onAction, onFin
   const meetingContext = postTitle ? `Candidatura a ${postTitle}` : appointment.notes;
   const duration = meetingDuration(appointment.meeting);
   const reservedTime = appointment.meeting && formatClockTime(MEETING_SLOTS[appointment.meeting.slot].minute);
-  const points = meetingTimeLeft(appointment);
   const controversy = tab === 'proposals' && knownAppointmentControversy(state, contact.id);
   const warning = controversy && <Explain title="Antecedentes públicos" content={<>
     <span className="tooltip-copy">{judicialPublicOutcomes[controversy.record.outcome]} · {formatCalendarDateShort(controversy.record.date)}</span>
@@ -69,9 +69,7 @@ export function PoliticalAudience({ state, contact, appointment, onAction, onFin
     footer={<><span className="personality-footer-context"><CalendarClock size={15} aria-hidden="true" />
       {extraordinary ? 'Convocatoria extraordinaria' : appointment.meeting?.visibility === 'publica' ? 'Reunión pública' : 'Reunión discreta'} · {formatCalendarDateShort(appointment.date)} · {reservedTime} · {duration} min
     </span>
-      {!completed && <Explain title="Tiempo disponible durante la cita" content={<span className="tooltip-copy">Dispones de {duration} puntos por la duración pactada. Las intervenciones y las propuestas usan ese mismo saldo. Consultar información y preparar borradores es gratis. Al terminar transcurre toda la reserva, incluso si sobran puntos.</span>}>
-        <span className="meeting-interventions" aria-live="polite">Quedan <b>{points}</b> de {duration} puntos</span>
-      </Explain>}
+      {!completed && <MeetingTime appointment={appointment} />}
       <button type="button" className="civic-primary" onClick={() => {
         if (completed) onClose();
         else { chooseTab('conversation'); onFinish(); }

@@ -149,8 +149,27 @@
   border-color: var(--personality-accent);
   color: var(--personality-accent);
 }
-.meeting-interventions { display: inline-block; padding: .3rem .6rem; color: var(--personality-text, var(--color-mandate-text)); font-size: .79rem; }
-.meeting-interventions b { color: var(--personality-accent); font: 650 1.05rem var(--font-mono); }
+.personality-footer:has(.meeting-time) .personality-footer-context { flex: 0 1 auto; }
+.meeting-time { display: grid; gap: .28rem; flex: 1 1 14rem; min-width: 13rem; margin-inline: .65rem; }
+.meeting-time-caption { display: flex; justify-content: space-between; align-items: baseline; gap: .55rem; color: var(--personality-muted); font-size: .74rem; }
+.meeting-time-caption strong { color: var(--personality-bright); font-weight: 650; white-space: nowrap; }
+.meeting-time-track { display: flex; min-width: 0; height: .63rem; background: var(--personality-panel); border-radius: 2px; }
+.meeting-time-segment { flex: 0 1 0; min-width: 0; }
+.meeting-time-segment > .explain, .meeting-time-fill { display: block; width: 100%; height: 100%; border-radius: inherit; }
+.meeting-time-fill { background: var(--meeting-time-color, #8b94a7); }
+.meeting-time-segment + .meeting-time-segment .meeting-time-fill { box-shadow: inset 1px 0 #111b29ad; }
+.meeting-time-segment:first-child { border-start-start-radius: 2px; border-end-start-radius: 2px; }
+.meeting-time-segment:last-child { border-start-end-radius: 2px; border-end-end-radius: 2px; }
+.meeting-time-segment > .explain:is(:hover, :focus-visible) { outline: 1px solid var(--personality-bright); outline-offset: 1px; }
+.meeting-time-segment[data-category='Acercamiento'] { --meeting-time-color: #6f9fd5; }
+.meeting-time-segment[data-category='Distendida'] { --meeting-time-color: #b09bd3; }
+.meeting-time-segment[data-category='Política'] { --meeting-time-color: #c59d62; }
+.meeting-time-segment[data-category='Personal'] { --meeting-time-color: #bf88aa; }
+.meeting-time-segment[data-category='Propuestas y negociación'] { --meeting-time-color: #68aebc; }
+.meeting-time-segment[data-category='Tiempo estimado'] .meeting-time-fill {
+  background: repeating-linear-gradient(130deg, #576375 0 3px, #788397 3px 6px);
+}
+.meeting-time-segment[data-category='Tiempo disponible'] .meeting-time-fill { background: #334154; box-shadow: inset 0 0 0 1px #526179; }
 
 .personality-section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; margin-bottom: .35rem; }
 .personality-section-heading h4 { font: 650 1.05rem var(--font-display); color: var(--personality-bright); }

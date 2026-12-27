@@ -112,7 +112,7 @@ export function DebtNegotiation({ state, person, action, meetingId, confirm, onC
         const failure = confirm(preview);
         if (failure) setMessage(failure);
         else onClose();
-      }}><HandCoins size={17} aria-hidden="true" />Confirmar operación · {meetingActionCost(action)} puntos</button>
+      }}><HandCoins size={17} aria-hidden="true" />Confirmar operación · {meetingActionCost(action)} min</button>
     </>}>
     <div className="negotiation-body">
       <div className="negotiation-person"><PersonalityPortraitButton className="creditor-portrait" person={person} state={state} onOpen={onProfile} />

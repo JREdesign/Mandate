@@ -8,6 +8,7 @@ export type MeetingTone = 'favorable' | 'neutro' | 'desfavorable';
 export interface MeetingTurn {
   id: string;
   action: string;
+  actionLabel?: string;
   cost: number;
   opening: string;
   reply: string;
@@ -49,8 +50,26 @@ export function meetingTimeLeft(event: ScheduledEvent): number {
   return Math.max(0, meetingDuration(event.meeting) - spent);
 }
 
+export function meetingTimeUsage(event: ScheduledEvent) {
+  const duration = meetingDuration(event.meeting);
+  const remaining = meetingTimeLeft(event);
+  const used = duration - remaining;
+  let unshown = used;
+  const allocate = (cost: number) => {
+    const minutes = Math.min(unshown, cost);
+    unshown -= minutes;
+    return minutes;
+  };
+  const inherited = allocate(event.meeting?.session?.inheritedCost ?? 0);
+  const turns = meetingTurns(event).flatMap(turn => {
+    const minutes = allocate(turn.cost);
+    return minutes > 0 ? [{ turn, minutes }] : [];
+  });
+  return { duration, used, remaining, inherited, turns };
+}
+
 export function meetingCostProblem(event: ScheduledEvent, cost: number) {
-  return cost > meetingTimeLeft(event) ? 'Queda poco tiempo para esta intervención.' : undefined;
+  return cost > meetingTimeLeft(event) ? 'No queda tiempo suficiente para esta intervención.' : undefined;
 }
 
 export function replaceAgendaEvent(state: GameState, event: ScheduledEvent): GameState {

@@ -182,15 +182,15 @@ export function ProposalPanel({ state, person, update, showCommitments, appointm
     <div className="proposal-footer">
       {row.counter && <button type="button" className="civic-action" disabled={!!refusalProblem} title={refusalProblem} onClick={() => {
         setPicker(undefined); setConfirmation(undefined); update(current => leaveProposal(current, person.id, true));
-      }}>Rechazar · {PROPOSAL_COST.refuse} puntos</button>}
+      }}>Rechazar · {PROPOSAL_COST.refuse} min</button>}
       {editable && (hasTerms || row.counter) && <button type="button" className="civic-action" disabled={!!refusalProblem} title={refusalProblem} onClick={() => {
         setPicker(undefined); setConfirmation(undefined); update(current => leaveProposal(current, person.id));
-      }}>{row.counter ? `Retirar · ${PROPOSAL_COST.refuse} puntos` : 'Descartar borrador'}</button>}
+      }}>{row.counter ? `Retirar · ${PROPOSAL_COST.refuse} min` : 'Descartar borrador'}</button>}
       {confirmed && <button type="button" className="civic-action" onClick={() => setConfirmation(undefined)}>Cancelar confirmación</button>}
       {(!row.response || row.counter) && <button type="button" className="civic-primary proposal-submit" disabled={!!gate} onClick={answer}>
         {exact ? <Check size={16} aria-hidden="true" /> : <Send size={15} aria-hidden="true" />}
         {confirmed ? exact ? 'Confirmar acuerdo' : 'Confirmar envío' : exact ? incoming ? 'Aceptar oferta' : 'Aceptar contraoferta'
-          : row.counter ? 'Enviar contraoferta' : 'Enviar propuesta'} · {PROPOSAL_COST[primary]} puntos
+          : row.counter ? 'Enviar contraoferta' : 'Enviar propuesta'} · {PROPOSAL_COST[primary]} min
       </button>}
       {row.response && !row.counter && !remainingTalk(row) && <button type="button" className="civic-primary proposal-submit" onClick={() => {
         setPicker(undefined); setConfirmation(undefined); update(current => newProposal(current, person.id));

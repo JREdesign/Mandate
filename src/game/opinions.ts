@@ -8,7 +8,7 @@ import { issueBaseline, issueContextPressure } from './issues';
 import { appliedManagementIssue, managementIssueExplanation, managementIssueGoal, managementPopularity, managementRelationship } from './management/influence';
 import { activeOpinionModifiers, explainTotal, fadingModifierValue, type Explanation } from './opinionModifiers';
 import { clamp, currentValue, lawTitle, policyDirection, policyIntensity, round1, sum } from './policies';
-import { partyRelationship, relationshipModifiers, relationshipOwner } from './relationships';
+import { leadershipRelationshipModifier, partyPoliticalAlignment, partyRelationship, relationshipModifiers, relationshipOwner } from './relationships';
 import type { BillText, CivicIssue, CivicState, GameState, IssueChange, OpinionModifier, PoliticalContact, PoliticalSystemState } from './types';
 import type { SocialGroup } from './organizations';
 
@@ -70,7 +70,7 @@ export function relationshipExplanation(context: PersonalContext, contact: Polit
   if (owner.kind === 'person') return explainTotal([...relationshipDrivers(context, contact), ...managementRelationship(context, contact)]);
   if (owner.kind === 'organization') return groupExplanation(context, owner.id);
   const party = owner.kind === 'party' && context.politics?.parties.find(row => row.id === owner.id);
-  if (party) return partyRelationship(party, context.currentDate);
+  if (party) return partyRelationship(context, party);
   return explainTotal([{ id: 'base', label: 'Posición institucional de partida', value: 50 },
     ...activeOpinionModifiers(relationshipModifiers(context, owner), context.currentDate)]);
 }
@@ -101,6 +101,8 @@ export function groupExplanation(context: PersonalContext, groupId: string): Exp
       value: clamp(sum(recent.map(modifier => modifier.value)), -15, 15),
       detail: recent.slice(-3).map(modifier => [modifier.label, modifier.detail].filter(Boolean).join('. ')).join('. ') });
   }
+  const personal = leadershipRelationshipModifier(context, 'organization', groupId);
+  if (personal) rows.push(personal);
   rows.push(...active.filter(modifier => modifier.relationship));
   return explainTotal(rows);
 }
@@ -346,8 +348,11 @@ export function popularityExplanation(context: CivicContext, includeFading = tru
 export function votePreference(context: CivicContext, contact: PoliticalContact, text: BillText): Explanation {
   const law = LAW_BY_ID[text.lawId];
   const opinion = policyPreference(contact, text, context.civic, currentValue(context.civic, law.id));
+  const owner = relationshipOwner(context.civic, contact);
+  const party = owner.kind === 'party' && context.politics.parties.find(row => row.id === owner.id);
+  const relation = party ? partyPoliticalAlignment(party, context.currentDate) : relationshipExplanation(context, contact, owner);
   return explainTotal([
     { id: 'afinidad-ley', label: 'Postura personal sobre la medida', value: round1(opinion.value * .3) },
-    { id: 'relacion-presidente', label: 'Relación con el Presidente', value: round1((relationshipExplanation(context, contact).value - 50) * .45) },
+    { id: 'relacion-presidente', label: party ? 'Relación política con la Presidencia' : 'Relación con el Presidente', value: round1((relation.value - 50) * .45) },
   ], -100, 100);
 }

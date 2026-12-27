@@ -25,7 +25,7 @@ import { canCallSnapElection, canChangeGovernmentPacts } from '../game/governanc
 import { alternativeLabel, type ArticleId } from '../game/constitution/catalog';
 import { currentGovernment, eligibleElectionParties, institutionalRules, partyRecognized } from '../game/constitution/rules';
 import { PendingReformFile } from './ConstitutionReforms';
-import { partyRelationship } from '../game/relationships';
+import { partyRelationship, relationshipLeader } from '../game/relationships';
 import { RelationshipValue } from './RelationshipValue';
 import { RelatedCommitments } from './CommitmentsPanel';
 import { commitmentsForOwner } from '../game/commitments';
@@ -212,7 +212,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
                       </span>
                     </div>
                     <div className="mt-0.5 text-[10px] text-[#839ab0]">
-                      Apoyo <RelationshipValue opinion={partyRelationship(party, currentDate)} title={`Apoyo de ${party.name}`} /> · {compat.reason}
+                      Valoración <RelationshipValue opinion={partyRelationship(state, party)} title={`Valoración de ${party.name}`} /> · {compat.reason}
                     </div>
                   </div>
 
@@ -462,6 +462,7 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
             const compat = canFormPact(rulingParty, party, currentDate);
             const posPct = getIdeologyPositionPct(party.axis);
             const recognized = partyRecognized(constitution, party.id);
+            const spokesperson = relationshipLeader(state.civic, 'party', party.id);
             return (
               <li
                 key={party.id}
@@ -505,20 +506,16 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
                       {party.seats} esc. · {party.pollingShare.toFixed(1)}%
                     </div>
                     <div className="text-[10px] text-[#8aa2ba]">
-                      {!recognized ? 'Afiliaciones e historial conservados' : isRuling
-                        ? 'En el Gobierno'
-                        : isPartner
-                        ? 'Socio parlamentario'
-                        : <>Apoyo <RelationshipValue opinion={partyRelationship(party, currentDate)} title={`Apoyo de ${party.name}`} /></>}
+                      {!recognized ? 'Afiliaciones e historial conservados' : <>
+                        {isRuling ? 'En el Gobierno · ' : isPartner ? 'Socio parlamentario · ' : ''}
+                        Valoración <RelationshipValue opinion={partyRelationship(state, party)} title={`Valoración de ${party.name}`} />
+                      </>}
                     </div>
                   </div>
 
                   {!isRuling && (
                     <div className="flex items-center gap-1.5">
-                      {party.seats > 0 && <button type="button" onClick={() => {
-                        const person = state.civic.contacts.find(contact => contact.postId === `parlamentario-${party.id}`);
-                        if (person) onMeet(person.id);
-                      }}
+                      {party.seats > 0 && spokesperson && <button type="button" onClick={() => onMeet(spokesperson.id)}
                         className="rounded border border-mandate-border px-2 py-1 text-[11px] text-[#d7e4f0] hover:border-mandate-accent">
                         Audiencia
                       </button>}

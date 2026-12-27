@@ -92,6 +92,8 @@ Las abstenciones no reducen el umbral. La disposición del artículo 34 vigente 
 
 La vía parlamentaria agenda el pleno siete días después de la presentación y comparte agenda, reuniones con diputados y hemiciclo con la legislación ordinaria. En el pleno se usa el reparto de escaños vigente y se registran los votos a favor, en contra y las abstenciones. La previsión muestra el umbral, el reparto por grupo y los motivos del apoyo. Incluye la posición institucional del partido, los ejes económico y social, el impacto sobre sus atribuciones y su ámbito territorial, las relaciones y los compromisos de sus diputados. Una audiencia puede modificar compromisos personales. La disciplina final puede ajustar la previsión con la semilla de la partida. [Posiciones](../src/game/constitution/reformOpinions.ts) · [Plenos](../src/game/parliament.ts)
 
+La amistad con quien dirige un grupo parlamentario puede mejorar la valoración de la relación con su partido y abrir margen para negociar. La previsión y el pleno usan los factores políticos del partido y los compromisos que se hayan registrado para la medida. [D-217](presidencia-y-sociedad.md#una-valoración-por-entidad)
+
 ## Gobierno, jefaturas y calendario
 
 La ficha del país presenta al titular del Gobierno cuando dirige el Ejecutivo o al titular del Estado cuando la Constitución atribuye a ese cargo dirección o plenos poderes. La jefatura institucional se consulta en Personalidades. La agenda admite las audiencias y actuaciones compatibles con el cargo. [Interlocución](fase-8.1.md#interlocutores-ejecutivos)

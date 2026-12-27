@@ -5,7 +5,7 @@ import { corruptionIndex } from './integrity';
 import { closeParliamentaryBusiness } from './legislation';
 import { addNews, nationalNews } from './news';
 import { callSnapElections, getGovernmentMajorityStatus, toggleCoalitionPartner } from './politics';
-import { partyRelationship } from './relationships';
+import { partyPoliticalAlignment } from './relationships';
 import { canTakeDirectExecutiveDecision, eligibleElectionParties, hasExecutiveOffice, institutionalRules, partyRecognized } from './constitution/rules';
 import { endGovernmentTerm } from './constitution/transitions';
 import type { GameState, NewsEditorialDetail, NewsReference, PoliticalSystemState, ScheduledEvent, SimulatedNewsEvent } from './types';
@@ -80,7 +80,7 @@ export function advanceConfidence(state: GameState): { state: GameState; news: S
     if (motion.date > state.currentDate) return unchanged;
     const yes = pol.parties.reduce((sum, p) => {
       if (pol.coalitionPartyIds.includes(p.id)) return sum;
-      const supports = pol.brokenPactIds.includes(p.id) || p.id === motion.sponsorId || partyRelationship(p, state.currentDate).value < 42 ||
+      const supports = pol.brokenPactIds.includes(p.id) || p.id === motion.sponsorId || partyPoliticalAlignment(p, state.currentDate).value < 42 ||
         randomDraw(state.civic.seed, `censura-voto/${motion.date}/${p.id}`) < 68 + corruptionIndex(state.civic) * .25;
       return sum + (supports ? p.seats : 0);
     }, 0);

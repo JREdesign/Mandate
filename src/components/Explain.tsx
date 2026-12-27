@@ -11,9 +11,9 @@ import type { NewsReference, OpinionModifier } from '../game/types';
 import './civic.css';
 
 /** Shared tooltip surface. Charts can anchor it directly to an SVG mark or a legend button. */
-export function ExplanationTooltip({ id, title, content, anchor, surfaceRef, compact, chart, onEnter, onLeave }: {
+export function ExplanationTooltip({ id, title, content, anchor, surfaceRef, compact, chart, preferAbove, onEnter, onLeave }: {
   id: string; title: string; content: ReactNode; anchor: Element | null; surfaceRef?: RefObject<HTMLSpanElement | null>;
-  compact?: boolean; chart?: boolean; onEnter?: () => void; onLeave?: () => void;
+  compact?: boolean; chart?: boolean; preferAbove?: boolean; onEnter?: () => void; onLeave?: () => void;
 }) {
   const ownRef = useRef<HTMLSpanElement>(null);
   const surface = surfaceRef ?? ownRef;
@@ -24,6 +24,13 @@ export function ExplanationTooltip({ id, title, content, anchor, surfaceRef, com
     const place = () => {
       const rect = anchor.getBoundingClientRect();
       const { width, height } = node.getBoundingClientRect();
+      const topAbove = rect.top - height - 8;
+      if (preferAbove && topAbove >= 12) {
+        const centered = rect.left + (rect.width - width) / 2;
+        node.style.left = `${Math.max(12, Math.min(centered, window.innerWidth - width - 12))}px`;
+        node.style.top = `${topAbove}px`;
+        return;
+      }
       const below = rect.bottom + 8;
       const roomRight = rect.right + width + 8 <= window.innerWidth - 12;
       const roomLeft = rect.left - width - 8 >= 12;
@@ -44,7 +51,7 @@ export function ExplanationTooltip({ id, title, content, anchor, surfaceRef, com
       window.removeEventListener('scroll', place, true);
       if (node.hidePopover && node.matches(':popover-open')) node.hidePopover();
     };
-  }, [anchor, surface]);
+  }, [anchor, surface, preferAbove]);
   const className = compact ? 'modifier-tooltip identity-tooltip-card' : 'modifier-tooltip';
   return <span ref={surface} popover="manual" id={id} role="tooltip" className={className}
     style={chart ? { pointerEvents: 'none' } : undefined}
@@ -54,8 +61,8 @@ export function ExplanationTooltip({ id, title, content, anchor, surfaceRef, com
 }
 
 /** Hover, keyboard focus and touch all reveal the same calculation used by the simulation. */
-export function Explain({ title, children, content, focusable = true, compact = false }: {
-  title: string; children: ReactNode; content: ReactNode; focusable?: boolean; compact?: boolean;
+export function Explain({ title, children, content, focusable = true, compact = false, preferAbove }: {
+  title: string; children: ReactNode; content: ReactNode; focusable?: boolean; compact?: boolean; preferAbove?: boolean;
 }) {
   const id = useId();
   const anchor = useRef<HTMLSpanElement>(null);
@@ -101,7 +108,7 @@ export function Explain({ title, children, content, focusable = true, compact = 
       close();
     }}>
     {children}
-    {open && <ExplanationTooltip id={id} title={title} content={content} anchor={anchor.current} surfaceRef={surface} compact={compact}
+    {open && <ExplanationTooltip id={id} title={title} content={content} anchor={anchor.current} surfaceRef={surface} compact={compact} preferAbove={preferAbove}
       onEnter={() => clearTimeout(timer.current)} onLeave={hide} />}
   </span>;
 }

@@ -22,7 +22,7 @@ import { resourceOpinionSignals } from './resources/model';
 import { addParliamentEvent, leadingPartyVotes, parliamentUnavailable, parliamentaryMatters, recordParliamentEvent, recordVote, splitPartyVote } from './parliament';
 import { legislativeWaitMessage, ordinaryLawWait } from './legislativeStability';
 import { applyParliamentaryDefeat, organizationHasDefeatResponse } from './parliamentaryDefeats';
-import { partyRelationship } from './relationships';
+import { partyPoliticalAlignment } from './relationships';
 import { communicateManagement } from './management/communication';
 import { reviewManagement } from './management/model';
 import { countReformVote, reconcileReforms, submitReform, withdrawReform } from './constitution/reforms';
@@ -119,7 +119,7 @@ export function billOutlook(state: Pick<GameState, 'politics' | 'civic'> & Parti
       ...(salary ? [{ id: 'remuneracion', label: 'Variación, proporción salarial y contexto', value: salary.vote }]
         : [{ id: 'ideologia', label: 'Afinidad del partido con la medida', value: round1((24 - Math.abs(partyAxis - billAxis(text, civic)) * .48) * Math.min(1.5, intensity + .3)) }]),
       { id: 'coalicion', label: 'Gobierno, coalición u oposición', value: party.id === politics.rulingPartyId ? 27 : politics.coalitionPartyIds.includes(party.id) ? 10 : -12 },
-      { id: 'relaciones', label: 'Relación del partido con la Presidencia', value: round1((partyRelationship(party, state.currentDate).value - 50) * .45) },
+      { id: 'relaciones', label: 'Relación política del partido con la Presidencia', value: round1((partyPoliticalAlignment(party, state.currentDate).value - 50) * .45) },
       { id: 'criterio', label: 'Criterio personal de sus parlamentarios', value: influence ? round1(personalPosition / influence) : 0, detail: 'Influyen también los valores y las prioridades de sus representantes.' },
       { id: 'grupos', label: 'Presión de organizaciones próximas', value: reach && !salary ? round1(pressure / reach * .34) : 0 },
       { id: 'ministro', label: `Mediación de ${minister?.name ?? 'la cartera'}`, value: round1(ministerSupport), detail: 'Influyen la competencia del ministro y su proximidad al partido.' },

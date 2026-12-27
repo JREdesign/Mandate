@@ -73,7 +73,7 @@ export function socialInteraction(state: GameState, person: PoliticalContact, me
   const room = Math.max(0, 6 + meetingDuration(meeting.meeting) * .24 - gained);
   const points = round1(tone === 'favorable' ? Math.min(room, magnitude / (1 + similar * .42))
     : tone === 'desfavorable' ? -magnitude : reparative && relation < 43 && similar === 0 ? .7 : 0);
-  return { tone, points, owner, ...conversationLines(state, person, action, issue, key, tone, relation, turns, subject) };
+  return { tone, points, owner, ...conversationLines(state, person, action, issue, key, tone, relation, meeting, subject) };
 }
 
 export function recordSocialChange(next: GameState, before: GameState, person: PoliticalContact, meeting: ScheduledEvent, action: ConversationAction,

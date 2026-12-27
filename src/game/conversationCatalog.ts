@@ -1,7 +1,7 @@
 import { ISSUES } from './civicData';
-import type { MeetingTone, MeetingTurn } from './meetingSession';
+import { meetingTurns, type MeetingTone, type MeetingTurn } from './meetingSession';
 import { randomDraw } from './random';
-import type { CivicIssue, GameState, PoliticalContact } from './types';
+import type { CivicIssue, GameState, PoliticalContact, ScheduledEvent } from './types';
 
 export const CONVERSATION_FAMILIES = ['Acercamiento', 'Distendida', 'Política', 'Personal'] as const;
 export type ConversationFamily = typeof CONVERSATION_FAMILIES[number];
@@ -12,7 +12,7 @@ export const CONVERSATION = {
   'puntos-comunes': { family: 'Acercamiento', title: 'Buscar puntos en común', cost: 13, description: 'Explora en qué podéis entenderos.' },
   'limar-asperezas': { family: 'Acercamiento', title: 'Limar asperezas', cost: 14, description: 'Aborda la tensión que percibes entre vosotros.' },
   adular: { family: 'Acercamiento', title: 'Hacer un elogio', cost: 9, description: 'Un elogio puede agradar o parecer interesado, según el trato y el momento.' },
-  cafe: { family: 'Distendida', title: 'Ofrecer un café', cost: 5, description: 'Da pie a un comienzo más relajado.' },
+  cafe: { family: 'Distendida', title: 'Ofrecer un café', cost: 5, description: 'Un gesto de cortesía para hablar con más calma.' },
   charla: { family: 'Distendida', title: 'Charlar un rato', cost: 10, description: 'Deja un rato al margen de los asuntos del cargo.' },
   humor: { family: 'Distendida', title: 'Aligerar la conversación', cost: 9, description: 'Prueba con un comentario amable si el ambiente lo permite.' },
   escuchar: { family: 'Política', title: 'Escuchar sus preocupaciones', cost: 12, description: 'Pregunta por una prioridad real del interlocutor.' },
@@ -84,7 +84,7 @@ const openings: Record<ConversationAction, readonly [string, string]> = {
 
 const responses: Record<ConversationFamily, Record<MeetingTone, readonly string[]>> = {
   Acercamiento: {
-    favorable: ['Me parece un buen comienzo. Podemos tratar nuestras diferencias con franqueza.', 'Agradezco que podamos hablar así. A veces basta con dejar que el otro termine.', 'Por mi parte, podemos seguir hablando en ese tono.'],
+    favorable: ['Me parece bien. Podemos tratar nuestras diferencias con franqueza.', 'Agradezco que podamos hablar así. A veces basta con dejar que el otro termine.', 'Por mi parte, podemos seguir hablando en ese tono.'],
     neutro: ['Le escucho. Prefiero ver cómo seguimos a partir de aquí.', 'Está bien que lo hablemos. Todavía tengo algunas reservas.', 'Lo tendré en cuenta.'],
     desfavorable: ['Ahora mismo me cuesta tomarlo como un gesto sincero.', 'Preferiría que dejáramos ese asunto por hoy.', 'Me siento un poco a la defensiva con este tema.'],
   },
@@ -128,21 +128,40 @@ const specificReplies: Partial<Record<ConversationAction, Record<MeetingTone, re
   },
 };
 
+const laterOpenings: Partial<typeof openings> = {
+  cafe: ['¿Le apetece un café mientras seguimos hablando?', '¿Te apetece un café mientras seguimos hablando?'],
+  respeto: ['Aprecio que podamos hablar de esto con franqueza. Quiero entender mejor su punto de vista.', 'Aprecio que podamos hablar de esto con franqueza. Quiero entender mejor tu punto de vista.'],
+  humor: ['¿Y si hacemos un pequeño paréntesis? A veces un poco de humor ayuda a seguir hablando.', '¿Y si hacemos un pequeño paréntesis? A veces un poco de humor ayuda a seguir hablando.'],
+};
+
+const laterReplies: Partial<Record<ConversationAction, Partial<Record<MeetingTone, readonly string[]>>>> = {
+  cafe: {
+    favorable: ['Sí, gracias. Podemos seguir hablando mientras lo tomamos.', 'Me vendrá bien un café. Así seguimos un poco más a gusto.'],
+    neutro: ['Gracias, por ahora estoy bien. Podemos seguir hablando.', 'Se agradece el ofrecimiento. Quizá más tarde.'],
+    desfavorable: ['Se lo agradezco, pero prefiero que sigamos con lo que estábamos hablando.', 'Gracias, aunque en este momento prefiero que sigamos con el asunto.'],
+  },
+  adular: { neutro: ['Gracias por el cumplido. Volvamos a lo que hablábamos.'] },
+};
+
 function choose<T>(rows: readonly T[], seed: number, key: string, previous?: T): T {
   const alternatives = rows.length > 1 ? rows.filter(row => row !== previous) : rows;
   return alternatives[randomDraw(seed, key, alternatives.length)];
 }
 
 export function conversationLines(state: GameState, person: PoliticalContact, action: ConversationAction, issue: CivicIssue,
-  key: string, tone: MeetingTone, relation: number, turns: readonly MeetingTurn[], subject?: string) {
+  key: string, tone: MeetingTone, relation: number, meeting: ScheduledEvent, subject?: string) {
   const seed = state.civic.seed;
   const family = CONVERSATION[action].family;
   const familiar = familiarVoice(person, relation);
+  const turns = meetingTurns(meeting);
+  const session = meeting.meeting?.session;
+  const underway = turns.length > 0 || !!(session?.inheritedCost || session?.inheritedReplies?.length);
   const repeated = turns.filter(turn => turn.action === action);
   const prior = repeated.at(-1);
   const latest = turns.at(-1);
   const issueName = ISSUES[issue].toLocaleLowerCase('es');
-  let opening = openings[action][familiar ? 1 : 0];
+  const lines = underway ? laterOpenings[action] ?? openings[action] : openings[action];
+  let opening = lines[familiar ? 1 : 0];
   if (action === 'escuchar') opening = prior
     ? 'Quiero seguir con ese asunto. ¿Qué cree que sería lo más urgente?'
     : `Me interesa entender qué le preocupa más en materia de ${issueName}.`;
@@ -156,7 +175,8 @@ export function conversationLines(state: GameState, person: PoliticalContact, ac
         : 'Volvamos a ese punto un momento. Me interesa lo que piensa.';
     opening = prior.opening === continuation ? opening : continuation;
   }
-  let reply = choose(specificReplies[action]?.[tone] ?? responses[family][tone], seed, 'texto/' + key, latest?.reply);
+  const replies = (underway ? laterReplies[action]?.[tone] : undefined) ?? specificReplies[action]?.[tone] ?? responses[family][tone];
+  let reply = choose(replies, seed, 'texto/' + key, latest?.reply);
   if ((action === 'escuchar' || action === 'actualidad') && !prior && tone !== 'desfavorable') {
     const interest = action === 'escuchar' ? 'Es una de mis prioridades.' : `Me preocupa especialmente ${issueName}.`;
     reply = `${interest} ${reply}`;
@@ -166,7 +186,7 @@ export function conversationLines(state: GameState, person: PoliticalContact, ac
   }
   if (familiar) {
     opening = opening.replace(/le preocupa/g, 'te preocupa').replace(/Qué cree/g, 'Qué crees').replace(/lo que piensa/g, 'lo que piensas');
-    reply = reply.replace('Le escucho.', 'Te escucho.').replace('su posición', 'tu posición').replace('aconsejarle', 'aconsejarte')
+    reply = reply.replace('Se lo agradezco', 'Te lo agradezco').replace('Le escucho.', 'Te escucho.').replace('su posición', 'tu posición').replace('aconsejarle', 'aconsejarte')
       .replace('muy suya', 'muy tuya').replace('haya vuelto', 'hayas vuelto').replace('se haya fijado', 'te hayas fijado').replace('quería comentarme', 'querías comentarme');
   } else {
     reply = reply.replace('Te agradezco', 'Le agradezco').replace('te escuchen', 'le escuchen').replace('que me des', 'que me dé').replace('cómo te encuentras', 'cómo se encuentra');

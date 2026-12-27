@@ -5,12 +5,12 @@ import { acceptCounterOffer, acceptMessageInvitation, activeAppointment, appoint
   isMeetingSlotOpen, normalizeMeetingAgenda, requestAppointment } from './appointments';
 import { addDays, daysBetween, MEETING_SLOTS } from './calendar';
 import { createCommitment, presidentialCommitments, settleCommitments } from './commitments';
-import { CONVERSATION_ACTIONS } from './conversationCatalog';
+import { CONVERSATION_ACTIONS, conversationLines } from './conversationCatalog';
 import { simulatedMinute } from './wellbeing/saturation';
 import { acknowledgeCriticalNotice, queueCriticalNotice } from './interruptions';
 import { topicsForContact } from './interlocution';
 import { meetingActionCost, meetingUnavailable, holdMeeting } from './meetings';
-import { MEETING_DURATIONS, meetingDuration, meetingTimeLeft, meetingTurns, type MeetingDuration } from './meetingSession';
+import { MEETING_DURATIONS, meetingDuration, meetingTimeLeft, meetingTimeUsage, meetingTurns, recordMeetingTurn, type MeetingDuration } from './meetingSession';
 import { setInteriorBudget } from './interior/portfolio';
 import { answerProposal, editProposal, negotiationFor, openCommitmentProposal, PROPOSAL_COST, proposalContext } from './proposals';
 import { availableProposalElements } from './proposals/catalog';
@@ -49,10 +49,11 @@ function coverageDraft(state: GameState) {
   return editProposal(state, MINISTER, { offered: [item], requested: [] });
 }
 
-test('30, 60 and 90 points share the meeting clock and the complete reservation is paid once, including after reload', () => {
+test('30, 60 and 90 minutes share the meeting clock and the complete reservation is paid once, including after reload', () => {
   const base = start();
   for (const duration of MEETING_DURATIONS) {
     const active = open(base, MINISTER, duration);
+    assert.deepEqual(meetingTimeUsage(meeting(active)), { duration, used: 0, remaining: duration, inherited: 0, turns: [] });
     const spoke = holdMeeting(active, MINISTER, 'respeto');
     const reloaded = save(spoke);
     assert.deepEqual(meetingTurns(meeting(reloaded)), meetingTurns(meeting(spoke)));
@@ -153,7 +154,7 @@ test('booking keeps the chosen duration and actual alternatives agree between th
   t.diagnostic(`3 duraciones confirmadas, ${shorter} alternativas más cortas y ${longer} más largas en fechas controladas.`);
 });
 
-test('an adversary has more than 90 points of usable options and can spend 90 points on rapprochement alone', t => {
+test('an adversary has more than 90 minutes of usable options and can spend the whole meeting on rapprochement alone', t => {
   const base = start();
   const opponent = { trust: 26, axis: 88, socialAxis: 60 };
   const opening = open(setContact(base, OPPONENT, opponent), OPPONENT, 90);
@@ -181,7 +182,7 @@ test('an adversary has more than 90 points of usable options and can spend 90 po
     adverse += Number(turns.some(turn => turn.tone === 'desfavorable'));
     earnedLate += Number(turns.slice(4).some(turn => turn.tone === 'favorable'));
   }
-  t.diagnostic(`100 semillas. ${costOfChoices} puntos elegibles al inicio. Mejoraron ${improved} citas, ${cordial} en 10 puntos o más. ${earnedLate} tuvieron mejoras en la segunda mitad y ${adverse} algún revés.`);
+  t.diagnostic(`100 semillas. Opciones por ${costOfChoices} min al inicio. Mejoraron ${improved} citas, ${cordial} en 10 puntos o más. ${earnedLate} tuvieron mejoras en la segunda mitad y ${adverse} algún revés.`);
   assert.ok(improved >= 65 && cordial > 0 && adverse > 0 && earnedLate >= 65);
 });
 
@@ -207,6 +208,41 @@ test('free editing, a real offer and exact counterterms share the conversation b
   assert.notEqual(later, short);
   assert.equal(answerProposal(later, MINISTER, 'send'), later);
   assert.equal(meetingTimeLeft(meeting(later)), 6);
+});
+
+test('the time bar uses the chronological paid turns and leaves 10% free at 54 of 60 minutes', () => {
+  let state = open(start(25), MINISTER, 60);
+  for (const action of ['adular', 'cafe', 'escuchar', 'bienestar'] as const) state = holdMeeting(state, MINISTER, action);
+  const viewed = recordMeetingTurn(state, ID, { action: 'explicacion', cost: 0, opening: '¿Puede aclararme el dato?',
+    reply: 'Aquí está el informe.', tone: 'neutro', reception: 'La explicación queda recogida.' });
+  const draft = coverageDraft(viewed);
+  assert.deepEqual(meetingTimeUsage(meeting(draft)), meetingTimeUsage(meeting(state)));
+  const sent = answerProposal(draft, MINISTER, 'send');
+  const usage = meetingTimeUsage(meeting(save(sent)));
+  assert.equal(usage.used, 54);
+  assert.equal(usage.remaining, 6);
+  assert.equal((usage.used / usage.duration) * 100, 90);
+  assert.deepEqual(usage.turns.map(({ turn, minutes }) => [turn.action, minutes]), [
+    ['adular', 9], ['cafe', 5], ['escuchar', 12], ['bienestar', 10], ['send', 18],
+  ]);
+  assert.equal(state.minutesOfDay, sent.minutesOfDay);
+  assert.equal(advanceRealTimeMinutes(finishAppointment(sent, ID), 0).nextState.minutesOfDay, sent.minutesOfDay + 60);
+});
+
+test('coffee refers to the start only on the first turn and keeps the right register later', () => {
+  const state = open(start(), MINISTER, 60);
+  const actor = contact(state, MINISTER);
+  const after = holdMeeting(state, MINISTER, 'respeto');
+  for (const [relation, pronoun] of [[48, 'le'], [80, 'te']] as const) {
+    const first = conversationLines(state, actor, 'cafe', 'empleo', 'prueba-cafe', 'desfavorable', relation, meeting(state));
+    assert.equal(first.opening, `Antes de empezar, ¿${pronoun} apetece un café?`);
+    for (const tone of ['favorable', 'neutro', 'desfavorable'] as const) {
+      const later = conversationLines(after, actor, 'cafe', 'empleo', 'prueba-cafe', tone, relation, meeting(after));
+      assert.equal(later.opening, `¿${pronoun === 'le' ? 'Le' : 'Te'} apetece un café mientras seguimos hablando?`);
+      assert.doesNotMatch(later.reply, /empezar|comenzar/u);
+      if (tone === 'desfavorable') assert.match(later.reply, /sigamos/u);
+    }
+  }
 });
 
 test('signed terms and trust depend on separate facts; payment adds trust once and can coexist with a difficult meeting', t => {
@@ -254,6 +290,10 @@ test('an invitation costs time only when answered in a meeting and legacy active
   const normalized = normalizeMeetingAgenda(older);
   assert.equal(meetingDuration(meeting(normalized).meeting), 60);
   assert.deepEqual(meetingTurns(meeting(normalized)), []);
+  const inherited = meetingTimeUsage(meeting(normalized));
+  assert.ok(inherited.inherited > 0);
+  assert.equal(inherited.used, inherited.inherited);
+  assert.equal(inherited.used + inherited.remaining, 60);
   assert.equal(presidentialCommitments(normalized)[0].id, offer.id);
   assert.equal(normalizeMeetingAgenda(normalized), normalized);
   const closed = finishAppointment(accepted, ID);

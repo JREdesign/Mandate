@@ -12,6 +12,7 @@ import { formatIndexScore, MOBILIZATION_LABELS } from '../game/publicOpinion';
 import type { OrganizationCategory } from '../game/organizations';
 import { PERSONALITY_CATEGORIES, PERSONALITY_CATEGORY_IDS, personalityCategories, personalityDirectoryContext, type PersonalityCategory } from '../game/personalities';
 import { normalizeSearchText } from '../game/regions';
+import { relationshipLeader } from '../game/relationships';
 import type { GameState, NewsReference } from '../game/types';
 import { ContactCard } from './ContactCard';
 import { AffiliationLogo } from './AffiliationLogo';
@@ -68,8 +69,7 @@ export function PersonalityDirectory({ state, organizationCategory, organization
     }));
   }, [state, target, selecting]);
   const organization = focusedOrganization ? organizationById(state.civic, focusedOrganization) : undefined;
-  const representative = organization && !selecting ? state.civic.contacts.find(person =>
-    person.kind === 'social' && person.affiliationId === organization.id && isAvailablePerson(person)) : undefined;
+  const representative = organization && !selecting ? relationshipLeader(state.civic, 'organization', organization.id) : undefined;
   const sectorUnion = focusedOrganization ? state.civic.sectorUnions?.[focusedOrganization] : undefined;
   const mobilization = organization ? state.civic.organizations[organization.id]?.mobilization ?? 'calma' : undefined;
   const opinion = organization && groupExplanation(state, organization.id);
@@ -80,7 +80,7 @@ export function PersonalityDirectory({ state, organizationCategory, organization
   const browsingPeople = !!(showAll || category || organizationCategory || organization || normalizedQuery);
   const organizations = browsingOrganizations ? organizationsFor(state.civic).filter(group => {
     if (activeOrganizationType && activeOrganizationType !== group.category) return false;
-    const chair = directory.find(({ contact }) => contact.kind === 'social' && contact.affiliationId === group.id)?.contact;
+    const chair = relationshipLeader(state.civic, 'organization', group.id);
     return normalizeSearchText(group.name + ' ' + group.description + ' ' + (chair?.name ?? '')).includes(normalizedQuery);
   }).sort((a, b) => b.reach - a.reach) : [];
   const contacts = browsingPeople ? directory.filter(({ contact, categories }) => {

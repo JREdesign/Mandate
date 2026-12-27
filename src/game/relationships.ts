@@ -2,7 +2,7 @@ import { companyIdFromPost } from './enterprises/queries';
 import { SPAIN } from './finance/spain';
 import { activeOpinionModifiers, explainTotal } from './opinionModifiers';
 import { organizationById } from './organizations';
-import { round1 } from './policies';
+import { clamp, round1, sum } from './policies';
 import type { CivicState, GameState, OpinionModifier, PoliticalContact, PoliticalParty } from './types';
 
 export type RelationshipOwner = { kind: 'person' | 'organization' | 'party' | 'company' | 'creditor'; id: string };
@@ -23,9 +23,50 @@ export function relationshipOwner(civic: CivicState, person: PoliticalContact): 
 export const relationshipKey = (owner: RelationshipOwner) => `${owner.kind}/${owner.id}`;
 export const sameRelationship = (a: RelationshipOwner, b: RelationshipOwner) => a.kind === b.kind && a.id === b.id;
 
-export function partyRelationship(party: PoliticalParty, date?: string) {
-  return explainTotal([{ id: 'base', label: 'Afinidad política de partida', value: party.relationWithPlayer },
-    ...activeOpinionModifiers(party.relationshipModifiers ?? [], date)]);
+type LedEntity = 'organization' | 'party';
+type LeadershipContext = Pick<GameState, 'civic'> & Partial<Pick<GameState, 'constitution' | 'currentDate'>>;
+const LEADERSHIP_CAP: Record<LedEntity, number> = { organization: 30, party: 10 };
+const PERSONAL_TRUST_LIMIT = 80;
+
+export function relationshipLeader(civic: CivicState, kind: LedEntity, id: string): PoliticalContact | undefined {
+  const postId = kind === 'party' ? `parlamentario-${id}`
+    : civic.sectorUnions?.[id] ? `representante-${id}` : `social-${id}`;
+  const contactKind = kind === 'party' ? 'parlamentario' : 'social';
+  if (civic.vacantPosts?.[postId]) return undefined;
+  return civic.contacts.find(person => person.postId === postId && person.kind === contactKind && person.affiliationId === id
+    && !person.deceased && !person.retiredOn && !person.custodyCaseId);
+}
+
+export function leadershipRelationshipModifier(context: LeadershipContext, kind: LedEntity, id: string): OpinionModifier | undefined {
+  const playerId = context.constitution?.playerPersonId;
+  if (!playerId) return undefined;
+  const leader = relationshipLeader(context.civic, kind, id);
+  if (!leader || leader.id === playerId) return undefined;
+  // Only exchanges and obligations between these two people. A gesture on accepting an institutional offer already has its own effect.
+  const personal = leader.modifiers.filter(row => row.relationshipPlayerId === playerId
+    && (row.id === `confianza-compartida/${playerId}` || row.id.startsWith('conversacion/') || row.id.startsWith('acuerdo-')));
+  const bond = sum(activeOpinionModifiers(personal, context.currentDate).map(row => row.value));
+  const value = round1(LEADERSHIP_CAP[kind] * clamp(bond / PERSONAL_TRUST_LIMIT, -1, 1) * clamp(leader.influence / 100, 0, 1));
+  if (!value) return undefined;
+  const person = kind === 'party' ? `${leader.name}, al frente de su grupo parlamentario` : `${leader.name}, su representante`;
+  const effect = value > 0 ? 'favorece el entendimiento' : 'dificulta el entendimiento';
+  return { id: 'relacion-personal-lider', label: 'Relación personal con su líder', value,
+    detail: `El trato con ${person}, ${effect} con ${kind === 'party' ? 'el partido' : 'la organización'}. Pesan la confianza que habéis construido, las impresiones recientes y su influencia en el cargo.` };
+}
+
+function partyRelationshipRows(party: PoliticalParty, date?: string): OpinionModifier[] {
+  return [{ id: 'base', label: 'Afinidad política de partida', value: party.relationWithPlayer },
+    ...activeOpinionModifiers(party.relationshipModifiers ?? [], date)];
+}
+
+/** Political alignment for parliamentary votes and the existing rules on pacts. */
+export function partyPoliticalAlignment(party: PoliticalParty, date?: string) {
+  return explainTotal(partyRelationshipRows(party, date));
+}
+
+export function partyRelationship(context: LeadershipContext, party: PoliticalParty) {
+  const personal = leadershipRelationshipModifier(context, 'party', party.id);
+  return explainTotal([...partyRelationshipRows(party, context.currentDate), ...(personal ? [personal] : [])]);
 }
 
 export function relationshipModifiers(state: Pick<GameState, 'civic'> & Partial<Pick<GameState, 'politics'>>, owner: RelationshipOwner): readonly OpinionModifier[] {
@@ -64,7 +105,7 @@ export function consolidatePersonalTrust(state: GameState, personId: string, amo
   const owner = { kind: 'person' as const, id: personId };
   const id = 'confianza-compartida/' + playerId;
   const previous = consolidatedPersonalTrust(state, personId);
-  const room = 1 - previous * Math.sign(amount) / 80;
+  const room = 1 - previous * Math.sign(amount) / PERSONAL_TRUST_LIMIT;
   const change = round1(amount * Math.min(1, Math.max(0, room)));
   if (!change) return { state, change: 0 };
   const value = round1(previous + change);
