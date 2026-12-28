@@ -27,6 +27,7 @@ export function getMinistryById(id: MinistryId) {
 }
 
 export function getMinistryTitle(id: MinistryId): string {
+  if (id === 'exteriores') return 'Ministerio de Asuntos Exteriores';
   return id === 'interior' ? 'Ministerio del Interior' : `Ministerio de ${getMinistryById(id).name}`;
 }
 

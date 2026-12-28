@@ -1,4 +1,5 @@
 import { addMonths } from '../calendar';
+import { changeBilateralRelation } from '../diplomacy/relations';
 import { characterFactory } from '../characters';
 import { formatSpanishInteger, formatSpanishNumber } from '../concepts';
 import { nationalNews, newsOutlet } from '../news';
@@ -215,5 +216,7 @@ export function applyIncident(state:GameState,kind:Incident,target?:string): {st
   const news=nationalNews(state,{id,category:['llegada','festival','hallazgo','premio','congreso','muestra','oportunidad'].includes(kind)?'sociedad':'economia',
     headline,summary,references:refs,editorial,sourceOrganizationId:newsOutlet(state.civic,id,g=>Math.abs(g.interests.empresas??0))});
   if(external) Object.assign(news,{scope:'mundial',nationId:affected,nationName:label});
-  return {state:{...state,exchange:market},news};
+  const changed = { ...state, exchange: market };
+  return { state: external && kind === 'restriccion'
+    ? changeBilateralRelation(changed, affected, -4.5 * intensity, 'Nuevas restricciones exteriores') : changed, news };
 }

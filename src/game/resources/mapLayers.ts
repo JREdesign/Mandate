@@ -8,6 +8,7 @@ export type MapLayerCategoryId =
   | 'general'
   | 'sociedad'
   | 'economia'
+  | 'exteriores'
   | 'interior'
   | 'justicia'
   | 'transporte'

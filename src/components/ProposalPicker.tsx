@@ -2,16 +2,19 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { getMinistryById } from '../game/ministries';
 import { elementTermsKey, type ElementCard } from '../game/proposals/catalog';
+import { internationalSubject } from '../game/proposals/internationalTerms';
+import type { InternationalTerms } from '../game/diplomacy/agreements';
 import type { ProposalElement } from '../game/proposals/model';
 import type { GameState } from '../game/types';
 import { CommitmentTerms } from './CommitmentTerms';
 import { Explain } from './Explain';
+import { InternationalTermsFields } from './InternationalTermsFields';
 
 const categoryOf = (item: ProposalElement) => item.kind === 'commitment'
   ? item.threshold === undefined ? 'laws' : 'budget' : item.kind === 'parliament' ? 'laws' : item.kind;
 const subjectOf = (item: ProposalElement) => item.kind === 'commitment' ? item.topicId
   : item.kind === 'parliament' ? item.matterId : item.kind === 'money' ? 'transferencia'
-    : item.kind === 'public-support' ? item.topicId : elementTermsKey(item);
+    : item.kind === 'public-support' ? item.topicId : item.kind === 'international' ? internationalSubject(item) : elementTermsKey(item);
 const scopeOf = (card: ElementCard) => card.ministryId ?? card.scope;
 const selectValue = <T extends string>(choices: readonly T[], value?: T): T | '' =>
   value && choices.includes(value) ? value : choices.length === 1 ? choices[0] : '';
@@ -29,7 +32,8 @@ export function ProposalPicker({ state, sideLabel, options, replacing, details, 
   }));
   const [amount, setAmount] = useState(replacing?.kind === 'money' ? String(replacing.amountUSD) : '');
   const [due, setDue] = useState(replacing?.kind === 'money' ? replacing.days ?? 0 : 0);
-  const choices = replacing ? [...options, replacing] : options;
+  const [internationalDraft, setInternationalDraft] = useState<InternationalTerms>();
+  const choices = replacing && !options.some(item => elementTermsKey(item) === elementTermsKey(replacing)) ? [...options, replacing] : options;
   const groups = new Map(choices.map(item => [categoryOf(item), categoryOf(item) === 'extension' ? 'Plazos' : details(item).category]));
   const category = selectValue([...groups.keys()], selection.category);
   const inCategory = choices.filter(item => categoryOf(item) === category).map(item => ({ item, card: details(item) }));
@@ -54,7 +58,8 @@ export function ProposalPicker({ state, sideLabel, options, replacing, details, 
   const originalKey = replacing && elementTermsKey(replacing);
   const payable: ProposalElement | undefined = category === 'money' && /^\d+$/.test(amount)
     ? { kind: 'money', amountUSD: Number(amount), ...(due !== 0 && { days: due as 30 | 60 | 90 }) } : undefined;
-  const candidate = category === 'money' ? payable : selected?.item;
+  const candidate = category === 'money' ? payable : selected?.item.kind === 'international' && internationalDraft
+    && internationalSubject(internationalDraft) === subjectOf(selected.item) ? internationalDraft : selected?.item;
   const problem = candidate && issue(candidate);
   const canChoose = candidate && !problem && elementTermsKey(candidate) !== originalKey;
   const heading = replacing ? 'Modificar elemento' : 'Elegir elemento';
@@ -69,6 +74,7 @@ export function ProposalPicker({ state, sideLabel, options, replacing, details, 
         <select className="civic-select" autoFocus value={category} onChange={event => {
           const next = [...groups.keys()].find(id => id === event.currentTarget.value);
           setSelection({ category: next, scope: undefined, subject: undefined, terms: undefined });
+          setInternationalDraft(undefined);
         }}>
           {!category && <option value="">Elige una categoría</option>}
           {[...groups].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
@@ -82,8 +88,10 @@ export function ProposalPicker({ state, sideLabel, options, replacing, details, 
         </select>
       </label>}
       {subjects.size > 0 && category !== 'money' && <label>{selectionLabel}
-        <select className="civic-select" value={subject} onChange={event =>
-          setSelection({ category: category || undefined, scope: scope || undefined, subject: event.currentTarget.value, terms: undefined })}>
+        <select className="civic-select" value={subject} onChange={event => {
+          setSelection({ category: category || undefined, scope: scope || undefined, subject: event.currentTarget.value, terms: undefined });
+          setInternationalDraft(undefined);
+        }}>
           {!subject && <option value="">Elige un elemento</option>}
           {[...subjects].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>
@@ -99,6 +107,9 @@ export function ProposalPicker({ state, sideLabel, options, replacing, details, 
       <Explain title="Dinero personal" content="El dinero sale de la cuenta personal de quien paga. Si aplazáis el pago, quedará pendiente en Compromisos hasta que se efectúe.">
         <span className="proposal-condition">Cómo se hace el pago</span>
       </Explain>
+    </div> : candidate?.kind === 'international' ? <div className="proposal-picker-terms">
+      <InternationalTermsFields state={state} item={candidate} onChange={setInternationalDraft} />
+      {selected?.card.explanation && <p className="proposal-note">{selected.card.explanation}</p>}
     </div> : selected && <div className="proposal-picker-terms">
       {selected.card.condition?.kind === 'allocation' ? <>
         <CommitmentTerms state={state} condition={selected.card.condition} topic={selected.card.detail} expandedHelp />

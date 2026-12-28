@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { formatCalendarDateShort } from '../game/calendar';
 import { canTakeDirectExecutiveDecision } from '../game/constitution/rules';
 import { SECTOR_LABELS } from '../game/economy/activities';
 import { ECONOMIC_SECTORS, type EconomicSector } from '../game/economy/types';
-import { activeAgreement, cancelPolicy, evaluatePolicy, policyLabels, productName, proposePolicy } from '../game/exchange/policy';
+import { activeAgreement, agreementLabels, cancelPolicy, evaluatePolicy, isTradePolicy, policyLabels, productName, proposePolicy } from '../game/exchange/policy';
 import { tradeValue } from '../game/exchange/trade';
 import type { Agreement, PolicyKind, Product } from '../game/exchange/types';
 import type { GameState } from '../game/types';
@@ -14,29 +15,33 @@ export const descending=(a:{value:number},b:{value:number})=>b.value-a.value;
 export const rank=(values:Record<string,number>,label:(id:string)=>string,open?:(id:string)=>void)=>
   Object.entries(values).filter(([,n])=>n>0).map(([id,value])=>({name:label(id),value,open:open?()=>open(id):undefined})).sort(descending);
 export function agreementLabel(state:GameState,a:Agreement) {
-  const phase=a.cancelled?'Cancelado':!a.accepted?'Rechazado':a.end<=state.currentDate?'Expirado':
-    activeAgreement(a,state.currentDate)?'Vigente hasta '+a.end:'Desde '+a.effective;
-  return policyLabels[a.kind]+' · '+productName(a.product)+(a.rate?' '+a.rate+' %':'')+' · '+phase;
+  const phase = a.cancelled ? 'Cancelado' : !a.accepted ? 'Rechazado' : a.end <= state.currentDate ? 'Vencido'
+    : activeAgreement(a, state.currentDate) ? a.inherited ? 'Vigente' : `Vigente hasta el ${formatCalendarDateShort(a.end)}`
+      : `Entra en vigor el ${formatCalendarDateShort(a.effective)}`;
+  const product = a.product === '*' && !isTradePolicy(a.kind) ? '' : ` · ${productName(a.product)}${a.rate ? ` ${a.rate} %` : ''}`;
+  return `${agreementLabels[a.kind]}${product} · ${phase}`;
 }
 
-export function Agreements({state,navigation,fiscal=false}:View & {fiscal?:boolean}) {
+export function Agreements({state,navigation,fiscal=false,focusCountry}:View & {fiscal?:boolean;focusCountry?:string}) {
   const market=state.exchange!;
   const countries=Object.keys(market.abroad).filter(id=>state.nations[id]?.population>0)
     .sort((a,b)=>state.nations[a].name.localeCompare(state.nations[b].name,'es'));
-  const [partner,setPartner]=useState(()=>market.products.find(p=>p.id==='gas')?.partners[0]?.partner??countries[0]);
-  const [kind,setKind]=useState<PolicyKind>(fiscal?'arancel':'comercial');
+  const [partner,setPartner]=useState(()=>focusCountry??market.products.find(p=>p.id==='gas')?.partners[0]?.partner??countries[0]);
+  const [kind,setKind]=useState<PolicyKind>(fiscal?'arancel':state.exterior?'embargo':'comercial');
   const [product,setProduct]=useState('gas');
   const [rate,setRate]=useState(10);
   const items=market.products.filter(p=>kind==='suministro'?p.unit:kind!=='arancel'||!p.service).sort((a,b)=>productName(a.id).localeCompare(productName(b.id),'es'));
   const target=kind==='comercial'?'*':product==='*'&&kind==='embargo'||items.some(p=>p.id===product)?product:items[0]?.id??'*';
   const proposal={kind,product:target,partner,...(kind==='arancel'&&{rate})};
   const evaluation=evaluatePolicy(state,proposal);
-  const history=market.agreements.slice().reverse().filter(a=>!fiscal || a.kind==='arancel');
+  const history=market.agreements.slice().reverse().filter(a=>isTradePolicy(a.kind) && (!fiscal || a.kind==='arancel')
+    && (!focusCountry || a.partner===focusCountry && a.kind==='embargo'));
   return <section className="civic-panel exch-form">
     <h3>{fiscal?'Política arancelaria':'Acuerdos y restricciones'}</h3>
     <div className="exch-grid">
       {!fiscal&&<label>Medida<select className="civic-select" value={kind} onChange={e=>setKind(e.target.value as PolicyKind)}>
-        {Object.entries(policyLabels).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>}
+        {Object.entries(policyLabels).filter(([id])=>!state.exterior||id==='embargo'||!focusCountry&&id==='arancel')
+          .map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>}
       <label>País<select className="civic-select" value={partner} onChange={e=>setPartner(e.target.value)}>
         {countries.map(id=><option key={id} value={id}>{state.nations[id].name}</option>)}</select></label>
       {kind!=='comercial'&&<label>Producto<select className="civic-select" value={target} onChange={e=>setProduct(e.target.value)}>
@@ -45,14 +50,14 @@ export function Agreements({state,navigation,fiscal=false}:View & {fiscal?:boole
       {kind==='arancel'&&<label>Tipo<select className="civic-select" value={rate} onChange={e=>setRate(+e.target.value)}>
         {[5,10,15,20].map(v=><option value={v} key={v}>{v} %</option>)}</select></label>}
     </div>
-    <p className="civic-muted">{evaluation.error??(evaluation.joint?'Requiere decisión europea simulada. Primer efecto posible en el tercer cierre.':
-      'El socio puede rechazar la propuesta. Primer efecto posible en el segundo cierre.')}</p>
+    <p className="civic-muted">{evaluation.error??(evaluation.joint?'La medida requiere respaldo europeo y puede aplicarse a partir del tercer mes.':
+      'El socio puede rechazar la propuesta. Si se aprueba, puede aplicarse a partir del segundo mes.')}</p>
     <button className="map-control px-3 py-1.5" disabled={!!evaluation.error} onClick={()=>navigation.update(g=>proposePolicy(g,proposal))}>Presentar propuesta</button>
     {history.length===0 && <p className="civic-muted">Sin acuerdos tramitados.</p>}
     {history.map(a=><div key={a.id} className="exch-row">
       <button className="civic-link" onClick={()=>navigation.reference({kind:'nation',id:a.partner})}>{state.nations[a.partner].name}</button>
       <span>{agreementLabel(state,a)}<small>{a.announced} · {a.reason}</small></span>
-      {a.accepted&&!a.cancelled&&a.end>state.currentDate&&<button className="civic-link" disabled={!canTakeDirectExecutiveDecision(state)}
+      {a.accepted&&!a.signedBy&&!a.cancelled&&a.end>state.currentDate&&<button className="civic-link" disabled={!canTakeDirectExecutiveDecision(state)}
         onClick={()=>navigation.update(s=>cancelPolicy(s,a.id))}>Cancelar</button>}
     </div>)}
     {market.shocks.filter(s=>market.abroad[s.target]).map(s=><p className="civic-muted" key={s.kind+s.target}>

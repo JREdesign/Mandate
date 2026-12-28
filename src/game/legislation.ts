@@ -2,6 +2,8 @@ import { addDays, daysBetween, formatCalendarDateShort } from './calendar';
 import { formatSpanishDateLong, formatSpanishInteger, formatSpanishNumber } from './concepts';
 import { closeBillDebate, recordBillDebate } from './billRelations';
 import { settleCommitments } from './commitments';
+import { renewInternationalObligations } from './diplomacy/treaties';
+import { foreignInitiatives } from './diplomacy/initiative';
 import { randomDraw } from './characters';
 import { ISSUES, LAW_BY_ID, lawIssueWeights } from './civicData';
 import { organizationById, organizationsFor, type SocialGroup } from './organizations';
@@ -498,7 +500,7 @@ export function organizationReaction(state: GameState, civic: CivicState, group:
 /** Every way of advancing time goes through the same daily pipeline. */
 export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[], geography?: TransportGeography) {
   const previousFading = fadingPopularity(state.civic, addDays(state.currentDate, -1));
-  let next = reconcileOrdinaryBills(reconcileReforms(endEmergency(state, false)));
+  let next = reconcileOrdinaryBills(reconcileReforms(endEmergency(renewInternationalObligations(state), false)));
   const news: SimulatedNewsEvent[] = [];
   const implemented = advancePolicyExecution(next);
   next = implemented.state;
@@ -583,7 +585,7 @@ export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[], 
   }
   const priorConstruction = next.construction;
   const management = communicateManagement(reviewManagement(advanceEconomyAndConstruction(next, geography)));
-  next = management.state;
+  next = foreignInitiatives(management.state);
   if (management.news) news.push(management.news);
   const performance = next.nations[next.playerNationId];
   const economy = next.territorialEconomy;

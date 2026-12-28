@@ -106,3 +106,7 @@ En un ensayo de 240 cierres mensuales con semilla 42, la autovía Zaragoza–Hue
 - `construction.ts`, `constructionWork.ts`, `transportInfrastructure.ts`, `transportGeography.ts` y `transportNetwork.ts` comparten la evaluación, las reglas de ejecución, el catálogo, la validación y la topología.
 - `economy/model.ts`, `resources/model.ts` y `legislation.ts` integran el cierre y sus efectos. `simulation.ts` y `initiatives.ts` revisan los resultados al cambiar de mes.
 - `ConstructionPanel.tsx`, `TransportWorks.tsx`, `TransportConstruction.tsx`, `TransportOperations.tsx`, `routeEditing.ts` y `WorldMap.tsx` componen la planificación y el mapa. `ConstructionAssessment.tsx` presenta la evaluación compartida y `ConstructionProjects.tsx` muestra los expedientes.
+
+## Obras de representación en el extranjero
+
+El motor común utiliza un frente de ejecución exterior por obra. El contratista receptor comparte su capacidad con otras obras en ese país. Hacienda asume la financiación pública y el mantenimiento ordinario de las sedes entregadas. Sus pagos y recursos quedan fuera de los balances de empleo, materiales y VAB de las regiones españolas. [Infraestructura de Exteriores](asuntos-exteriores.md#presupuestos-instalaciones-y-capacidad-operativa)

@@ -4,6 +4,9 @@ import { personalPriority, randomDraw } from './characters';
 import { ISSUES } from './civicData';
 import { meetingFarewell, meetingGreeting } from './conversationCatalog';
 import { canExerciseExecutive } from './constitution/rules';
+import { bilateralRelation } from './diplomacy/relations';
+import { outreachStrength } from './diplomacy/service';
+import { foreignExecutive } from './foreignLeaders';
 import { relationshipExplanation } from './opinions';
 import { clamp } from './policies';
 import { scheduleRepercussion } from './repercussions';
@@ -14,7 +17,7 @@ import { closeNegotiation } from './proposals/model';
 import { activityAtSlot } from './wellbeing/activities';
 import { simulatedMinute } from './wellbeing/saturation';
 import { meetingDuration, meetingTurns, validMeetingDuration, type MeetingDuration } from './meetingSession';
-import type { AppointmentTarget, ExtraordinaryMeeting, GameState, MeetingSlot, MeetingVisibility, PoliticalContact, PrivateMessage, ScheduledEvent } from './types';
+import type { AppointmentTarget, ExtraordinaryMeeting, GameState, MeetingSlot, MeetingVisibility, NewsReference, PoliticalContact, PrivateMessage, ScheduledEvent } from './types';
 
 export { MEETING_SLOTS } from './calendar';
 
@@ -25,6 +28,7 @@ export interface MeetingRequest {
   reason?: string;
   target?: AppointmentTarget;
   duration?: MeetingDuration;
+  foreignOffer?: NonNullable<ScheduledEvent['meeting']>['foreignOffer'];
 }
 
 export interface AppointmentResponse {
@@ -119,6 +123,7 @@ function addAppointment(state: GameState, person: PoliticalContact, request: Mee
     date: request.date, notes: request.reason?.trim().slice(0, 180) || undefined, status, pauseOnReach: true,
     linkedEntityId: person.id, meeting: { personId: person.id, slot: request.slot, visibility: custodyCaseId ? 'discreta' : request.visibility,
       replacesId, target: custodyCaseId ? undefined : request.target, custodyCaseId, owner: relationshipOwner(state.civic, person), extraordinary,
+      ...(request.foreignOffer && { foreignOffer: request.foreignOffer }),
       duration: custodyCaseId || extraordinary ? 30 : meetingDuration(request) },
   };
   const agenda = state.agenda.map(item => status === 'pending' && (item.id === replacesId || item.status === 'proposed' && item.meeting
@@ -131,6 +136,21 @@ export function suggestedMeetingDuration(state: GameState, person: PoliticalCont
   const personal = relationshipExplanation(state, person, { kind: 'person', id: person.id }).value;
   if (importance >= 83 || personal >= 76 && (person.familyRole || person.trait === 'dialogo')) return 90;
   return person.influence >= 76 && importance < 68 && personal < 63 ? 30 : 60;
+}
+
+export function offerInstitutionalAppointment(state: GameState, person: PoliticalContact, offer: {
+  title: string; body: string; references: NewsReference[]; terms?: NonNullable<ScheduledEvent['meeting']>['foreignOffer'];
+}) {
+  if (!isAvailableInterlocutor(state, person) || conflictsWithAppointment(state, person)
+    || state.agenda.some(event => event.meeting?.personId === person.id && event.status === 'proposed' && !counterOfferUnavailable(state, event))) return state;
+  const slot = firstMeetingSlot(state, addDays(state.currentDate, 5), undefined, person, 60);
+  if (!slot) return state;
+  const { event, state: next } = addAppointment(state, person, { ...slot, duration: 60, visibility: 'discreta',
+    reason: offer.title, foreignOffer: offer.terms }, 'proposed');
+  const message: PrivateMessage = { id: 'invitacion-' + event.id, title: offer.title, body: offer.body, topic: 'cita',
+    senderId: person.id, date: state.currentDate, references: offer.references,
+    invitation: { ...slot, visibility: 'discreta', duration: 60, proposalId: event.id } };
+  return { ...next, civic: { ...next.civic, messages: [message, ...next.civic.messages] } };
 }
 
 function offerAlternative(state: GameState, person: PoliticalContact, request: MeetingRequest, original: MeetingRequest,
@@ -158,7 +178,7 @@ export function requestAppointment(state: GameState, personId: string, request: 
   if (!['publica', 'discreta'].includes(request.visibility)) return decline('Elige el carácter de la reunión.');
   if (request.duration !== undefined && !validMeetingDuration(request.duration)) return decline('Elige una duración para la cita.');
   const duration = custody ? 30 : request.duration ?? 60;
-  const planned = { ...request, duration };
+  const planned = { ...request, duration, foreignOffer: undefined };
   if (!isMeetingSlotOpen(state, request.date, request.slot, replacesId, duration)) return decline('El turno ya ha pasado o se solapa con una reserva.');
   const availability = appointmentAvailabilityMessage(state, person, request.date);
   if (availability) return decline(availability);
@@ -175,7 +195,10 @@ export function requestAppointment(state: GameState, personId: string, request: 
   const weekend = [0, 6].includes(getWeekdayIndex(request.date));
   const importance = state.civic.attention[personalPriority(state.civic, person)] ?? 50;
   const liveCommitment = state.civic.interlocution?.commitments.some(row => row.actorId === personId && row.status === 'aceptado');
-  const purpose = (request.target ? 10 : 0) + (liveCommitment ? 5 : 0) + Math.max(0, importance - 65) * .22;
+  const foreign = person.foreignOffice?.offices.find(office => foreignExecutive(state.civic, office.nationId)?.person.id === person.id);
+  const foreignContext = foreign ? ((bilateralRelation(state, foreign.nationId) ?? 50) - 50) * .28
+    + 11 * outreachStrength(state, foreign.nationId, 'preparacion') : 0;
+  const purpose = (request.target ? 10 : 0) + (liveCommitment ? 5 : 0) + Math.max(0, importance - 65) * .22 + foreignContext;
   const busy = Math.max(0, person.influence - 55) * .24 + (person.foreignOffice ? 10 : 0);
   const change = (minutes: MeetingDuration) => (60 - minutes) / 30 * Math.max(2, 13 + busy * .6 - Math.max(personal - 52, 0) * .26 - purpose * .35);
   const probability = (minutes: MeetingDuration) => clamp(74 + (relation - 50) * .68 + (personal - 50) * .15

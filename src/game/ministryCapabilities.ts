@@ -1,4 +1,6 @@
 import { INTERIOR_BY_AREA, type InteriorArea } from './interior/profile';
+import { foreignAreas } from './diplomacy/service';
+import type { ForeignArea } from './diplomacy/types';
 import { JUSTICE_BY_AREA, type JusticeArea } from './justice/profile';
 import { MINISTRIES, type MinistryId } from './ministries';
 import { TRANSPORT_AREAS, type TransportArea } from './transport/catalog';
@@ -7,6 +9,7 @@ import type { GameState } from './types';
 export const MINISTRY_TAB_LABELS = {
   resumen: 'Resumen', legislacion: 'Legislación', presupuestos: 'Presupuestos', construccion: 'Construcción',
   financiacion: 'Financiación', casos: 'Casos judiciales', encarceladas: 'Personalidades encarceladas',
+  diplomacia: 'Diplomacia', acuerdos: 'Acuerdos internacionales', organizaciones: 'Organizaciones internacionales',
 } as const;
 export type MinistryFocusTab = keyof typeof MINISTRY_TAB_LABELS | 'physical';
 
@@ -16,6 +19,7 @@ export const SPECIALIZED_MINISTRY_TABS = {
   interior: serviceTabs,
   justicia: [...serviceTabs, 'casos', 'encarceladas'],
   transporte: serviceTabs,
+  exteriores: [...serviceTabs, 'diplomacia', 'acuerdos', 'organizaciones'],
 } as const satisfies Partial<Record<MinistryId, readonly MinistryFocusTab[]>>;
 type SpecializedMinistry = keyof typeof SPECIALIZED_MINISTRY_TABS;
 
@@ -30,15 +34,18 @@ export function specializedMinistry(state: GameState, ministry: MinistryId): Spe
     case 'interior': return state.interior?.nationId === state.playerNationId ? ministry : undefined;
     case 'justicia': return state.justice?.nationId === state.playerNationId ? ministry : undefined;
     case 'transporte': return state.playerNationId === '724' ? ministry : undefined;
+    case 'exteriores': return state.exterior?.nationId === state.playerNationId ? ministry : undefined;
     default: return undefined;
   }
 }
 
-export function ministryTabReference(state: GameState, id: string): { ministryId: MinistryId; tab: MinistryFocusTab; label: string } | undefined {
-  const [ministryId, requested, extra] = id.split('/');
+export function ministryTabReference(state: GameState, id: string): { ministryId: MinistryId; tab: MinistryFocusTab; label: string; country?: string } | undefined {
+  const [ministryId, requested, country, extra] = id.split('/');
   const ministry = MINISTRIES.find(item => item.id === ministryId);
   if (!ministry || extra !== undefined) return undefined;
   const specialized = specializedMinistry(state, ministry.id);
+  if (country !== undefined && (specialized !== 'exteriores' || !['diplomacia', 'construccion'].includes(requested)
+    || country === state.playerNationId || !state.exchange?.abroad[country] || !state.nations[country]?.population)) return undefined;
   if (requested === 'physical') {
     return state.territorialEconomy?.resources && !specialized && Object.hasOwn(PHYSICAL_SECTION_LABELS, ministry.id)
       ? { ministryId: ministry.id, tab: requested, label: PHYSICAL_SECTION_LABELS[ministry.id as keyof typeof PHYSICAL_SECTION_LABELS] }
@@ -47,7 +54,8 @@ export function ministryTabReference(state: GameState, id: string): { ministryId
   const available: readonly string[] = specialized ? SPECIALIZED_MINISTRY_TABS[specialized] : ['legislacion', 'presupuestos', 'construccion'];
   if (!available.includes(requested)) return undefined;
   const tab = requested as keyof typeof MINISTRY_TAB_LABELS;
-  return { ministryId: ministry.id, tab, label: `${MINISTRY_TAB_LABELS[tab]} de ${ministry.name}` };
+  return { ministryId: ministry.id, tab, country, label: country
+    ? `${MINISTRY_TAB_LABELS[tab]} · ${state.nations[country].name}` : `${MINISTRY_TAB_LABELS[tab]} de ${ministry.name}` };
 }
 
 export function ministryBudgetAreaName(state: GameState, id: string) {
@@ -55,6 +63,8 @@ export function ministryBudgetAreaName(state: GameState, id: string) {
   const ministry = MINISTRIES.find(item => item.id === ministryId);
   if (!ministry || !area || extra !== undefined) return undefined;
   switch (specializedMinistry(state, ministry.id)) {
+    case 'exteriores': return Object.hasOwn(foreignAreas, area)
+      ? { ministryId: 'exteriores' as const, area: area as ForeignArea, name: foreignAreas[area as ForeignArea].item } : undefined;
     case 'interior': return Object.hasOwn(INTERIOR_BY_AREA, area)
       ? { ministryId: 'interior' as const, area: area as InteriorArea, name: INTERIOR_BY_AREA[area as InteriorArea][1] } : undefined;
     case 'justicia': return Object.hasOwn(JUSTICE_BY_AREA, area)

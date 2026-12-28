@@ -646,3 +646,7 @@ La experiencia debe transmitir que el presidente dirige a su colaborador: por ej
 Quedan como propuestas abiertas, no decisiones cerradas: una prioridad principal activa, consolidación gradual de resultados, informes de progreso, acuerdos preliminares sujetos a autorización presidencial, grado de autonomía, compatibilidad con una cartera ministerial y desarrollo por etapas. No se fijan coeficientes ni modificadores concretos ahora. Los futuros ministerios y sistemas deberán conservar puntos de integración coherentes con la arquitectura común, sin implementar anticipadamente infraestructura especulativa para Vicepresidencia.
 
 Principio de experiencia: el poder también se ejerce eligiendo, reuniendo y dirigiendo a las personas adecuadas. Power is earned.
+
+## Interlocutores del servicio exterior
+
+Los enviados especiales comparten fichas, rasgos públicos, agenda, vínculos y trayectoria con el resto de personalidades. Su identidad se conserva cuando dejan su plaza. Los gobernantes extranjeros mantienen una relación personal propia y pueden representar los acuerdos vigentes de su país tras un relevo. [Servicio exterior y reuniones](asuntos-exteriores.md#actuaciones-agenda-y-negociación)

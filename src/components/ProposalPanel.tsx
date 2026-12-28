@@ -20,7 +20,7 @@ import './proposals.css';
 const icons = {
   appointment: BriefcaseBusiness, commitment: ScrollText, parliament: Landmark,
   'public-support': Megaphone, affiliation: Flag, mobilization: Users, extension: CalendarClock, ideology: MessageSquareQuote,
-  money: Banknote, asset: Package, secret: FileKey, initiative: ScrollText,
+  money: Banknote, asset: Package, secret: FileKey, initiative: ScrollText, international: Handshake,
 } as const;
 const statuses = {
   contraoferta: 'Contraoferta', aceptada: 'Acuerdo alcanzado', rechazada: 'Propuesta rechazada',
@@ -35,8 +35,9 @@ interface Picker {
   replace?: string;
 }
 
-export function ProposalPanel({ state, person, update, showCommitments, appointmentWarning }: {
-  state: GameState; person: PoliticalContact; update: FinanceUpdate; showCommitments: (id: string) => void; appointmentWarning?: ReactNode;
+export function ProposalPanel({ state, person, update, showCommitments, showAgreement, appointmentWarning }: {
+  state: GameState; person: PoliticalContact; update: FinanceUpdate; showCommitments: (id: string) => void;
+  showAgreement?: (id: string) => void; appointmentWarning?: ReactNode;
 }) {
   const [picker, setPicker] = useState<Picker>();
   const [confirmation, setConfirmation] = useState<{ action: 'send' | 'accept'; key: string }>();
@@ -71,7 +72,8 @@ export function ProposalPanel({ state, person, update, showCommitments, appointm
     : agreementCommitments.some(record => record.status === 'sin efecto') ? 'Una de las obligaciones quedó sin efecto.'
       : agreementCommitments.length && !pending ? 'Se han cumplido todos los compromisos.' : undefined;
   const exchangeLabel = !row.response || agreement || row.counter ? estateExchangeLabel(row.terms) : undefined;
-  const sideLabel = (side: ProposalSide) => side === 'offered' ? 'Tú ofreces' : person.gender === 'f' ? 'Ella ofrece' : 'Él ofrece';
+  const sideLabel = (side: ProposalSide) => side === 'offered' ? 'Tú ofreces'
+    : person.foreignOffice ? 'La otra parte ofrece' : person.gender === 'f' ? 'Ella ofrece' : 'Él ofrece';
   const mayReadOffer = !row.counter && (!!row.response || !hasTerms);
   const reportId = row.counter?.offenceId;
   const choices = editable ? { offered: proposalChoices(context, row, 'offered'), requested: proposalChoices(context, row, 'requested') }
@@ -112,6 +114,10 @@ export function ProposalPanel({ state, person, update, showCommitments, appointm
         {!!pending && <p className="commitment-note">{pending === 1 ? 'Queda un compromiso pendiente.' : `Quedan ${pending} compromisos pendientes.`}</p>}
         {closure && <p className="commitment-note">{closure}</p>}
         {agreementCommitments.map(record => <AgreementCommitment key={record.id} state={state} row={record} onContinue={() => showCommitments(record.id)} />)}
+        {showAgreement && agreement?.references?.filter(reference => reference.kind === 'trade-agreement').map(reference =>
+          <button key={reference.id} type="button" className="civic-action" onClick={() => showAgreement(reference.id)}>
+            <ScrollText size={14} aria-hidden="true" /> Consultar el acuerdo internacional
+          </button>)}
       </div>
     </div>}
     {offered.length > 0 && !row.sourceCommitmentId && <div className="proposal-incoming">

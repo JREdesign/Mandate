@@ -269,12 +269,13 @@ function Territory({ id, state, atlas, focusId, onShowRegion, onShowCity, onOpen
   </>;
 }
 
-function International({ id, state, focusId, atlas, onMeet, onSchedule, onShowRegion, openNews }:
+function International({ id, state, focusId, atlas, onMeet, onSchedule, onShowRegion, openNews, onReference }:
   Pick<ReferenceWindowProps, 'state' | 'focusId' | 'atlas' | 'onMeet' | 'onSchedule' | 'onShowRegion'> & {
-  id: Extract<ReferenceWindowTarget, { menu: 'internacional' }>['id']; openNews?: (id: string) => void;
+  id: Extract<ReferenceWindowTarget, { menu: 'internacional' }>['id']; openNews?: (id: string) => void; onReference?: BusinessNavigation['reference'];
 }) {
   const nations = useMemo(() => Object.values(state.nations).sort((a, b) => a.name.localeCompare(b.name, 'es')), [state.nations]);
-  const [focusNation, focusAgreement] = focusId?.split('/') ?? [];
+  const [focusNation, ...agreementParts] = focusId?.split('/') ?? [];
+  const focusAgreement = agreementParts.length ? agreementParts.join('/') : undefined;
   const [selectedNationId, setSelectedNationId] = useState<string | undefined>(focusNation);
 
   if (id === 'paises') {
@@ -282,7 +283,7 @@ function International({ id, state, focusId, atlas, onMeet, onSchedule, onShowRe
     if (selected) return <>
       <button className="civic-link mb-3" type="button" onClick={() => setSelectedNationId(undefined)}>Ver todos los países</button>
       <CountryProfile key={selected.id} state={state} nation={selected} atlas={atlas}
-        onMeet={onMeet} onSchedule={onSchedule} onRegion={onShowRegion} focusAgreement={selected.id === focusNation ? focusAgreement : undefined} />
+        onMeet={onMeet} onSchedule={onSchedule} onRegion={onShowRegion} onReference={onReference} focusAgreement={selected.id === focusNation ? focusAgreement : undefined} />
     </>;
     const entries = nations.map(nation => ({
       id: nation.id,
@@ -384,7 +385,7 @@ export function ReferenceWindow({ target, focusId, state, atlas, selection, onMe
           {target.menu === 'territorio' && <Territory id={target.id} state={state} atlas={atlas} focusId={focusId} onShowRegion={onShowRegion} onOpenThematicLayer={onOpenThematicLayer}
             onShowCity={onShowCity} physicalNavigation={physicalNavigation} infrastructureNavigation={infrastructureNavigation} businessNavigation={businessNavigation} initialRegionSection={initialRegionSection} onTerritorial={onTerritorial} />}
           {target.menu === 'internacional' && <International id={target.id} state={state} focusId={focusId} atlas={atlas} openNews={infrastructureNavigation?.openNews}
-            onMeet={onMeet} onSchedule={onSchedule} onShowRegion={onShowRegion} />}
+            onMeet={onMeet} onSchedule={onSchedule} onShowRegion={onShowRegion} onReference={businessNavigation?.reference} />}
         </div>
       </section>
     </div>

@@ -33,6 +33,7 @@ Ejecuta `npm run clean` y `npm run build` para regenerar `dist/`. El comando de 
 - [Empresas, propiedad e intervención económica](docs/empresas.md)
 - [Generación de nombres e identidades](docs/personalidades.md#seccion-generacion-de-identidades)
 - [Comercio y economía mundial](docs/comercio-y-economia-mundial.md), [turismo](docs/comercio-y-economia-mundial.md#seccion-turismo) e [inversión extranjera](docs/comercio-y-economia-mundial.md#seccion-inversion-extranjera)
+- [Asuntos Exteriores, servicio diplomático y acuerdos internacionales](docs/asuntos-exteriores.md)
 - [Acontecimientos](docs/acontecimientos.md) e [indicadores y gráficos](docs/interfaz.md#seccion-indicadores-y-graficos)
 - [Informe de la fase 7 y comprobaciones de campaña](docs/fase-7.md)
 - [Consolidación, pruebas y resultados de la fase 7.1](docs/fase-7.1.md)

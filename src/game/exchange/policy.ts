@@ -2,6 +2,7 @@ import { taxActive } from '../policies';
 import { addMonths } from '../calendar';
 import { formatSpanishDateLong } from '../concepts';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
+import { activeAgreement, bilateralRelation, changeBilateralRelation } from '../diplomacy/relations';
 import { foreignExecutive } from '../foreignLeaders';
 import { ACTIVITY_BY_ID } from '../economy/activities';
 import { addNews, nationalNews, newsOutlet } from '../news';
@@ -10,15 +11,18 @@ import { scheduleRepercussion } from '../repercussions';
 import { RESOURCES, type ResourceId } from '../resources/catalog';
 import type { GameState, NewsReference } from '../types';
 import { union, resourceOrigins, routeProfile } from './profiles';
-import type { Agreement, Proposal } from './types';
+import type { Agreement, AgreementKind, PolicyKind, Proposal } from './types';
 import { shock } from './world';
 
-export const policyLabels = { comercial: 'Acuerdo comercial', suministro: 'Acuerdo de suministro',
+export const policyLabels: Record<PolicyKind, string> = { comercial: 'Acuerdo comercial', suministro: 'Acuerdo de suministro',
   arancel: 'Arancel', embargo: 'Embargo comercial' };
+export const agreementLabels: Record<AgreementKind, string> = { ...policyLabels, alianza: 'Tratado de alianza',
+  cooperacion: 'Acuerdo de cooperación', representacion: 'Autorización de representación', 'promocion-inversion': 'Acuerdo de promoción de inversiones' };
+export const isTradePolicy = (kind: AgreementKind): kind is PolicyKind => Object.hasOwn(policyLabels, kind);
 export const productName = (id: string) => id === '*' ? 'Todos los productos' : id === 'viajes' ? 'Viajes internacionales'
   : id === 'electricidad' ? 'Electricidad' : id.startsWith('act/') ? ACTIVITY_BY_ID[id.slice(4)]?.name
   : RESOURCES[id as ResourceId]?.name;
-export const activeAgreement = (a: Agreement, date: string) => a.accepted && !a.cancelled && a.effective <= date && date < a.end;
+export { activeAgreement };
 export const blocked = (state: GameState, partner: string, product: string) =>
   state.exchange?.agreements.some(a => a.kind === 'embargo' && a.partner === partner &&
     (a.product === '*' || a.product === product) && activeAgreement(a,state.currentDate));
@@ -53,7 +57,7 @@ export function evaluatePolicy(state: GameState, request: Proposal) {
   if (kind === 'suministro' && (!productData?.unit ||
     !(suppliers(state,product)?.includes(partner) ?? productData.partners.some(v => v.partner === partner && v.imports > 0))))
     return fail('No se ha acreditado capacidad física de suministro para ese producto.');
-  const overlaps = state.exchange!.agreements.filter(a => a.partner === partner && (!a.cancelled || a.cancelled===state.currentDate) &&
+  const overlaps = state.exchange!.agreements.filter(a => isTradePolicy(a.kind) && a.partner === partner && (!a.cancelled || a.cancelled===state.currentDate) &&
     (a.product === product || product === '*' || a.product === '*'));
   if (overlaps.some(a => a.cancelled===state.currentDate || a.announced === state.currentDate || a.accepted && a.end > state.currentDate &&
     (a.kind === kind || a.kind === 'embargo' || kind === 'embargo' || (a.kind === 'arancel' || kind === 'arancel'))))
@@ -62,9 +66,10 @@ export function evaluatePolicy(state: GameState, request: Proposal) {
     return fail('Tras un rechazo deben pasar tres meses para volver a negociar.');
   const resolution = joint ? 'Dictamen europeo simulado. ' : '';
   const link=state.exchange!.products.some(x=>x.partners.some(f=>f.partner===partner && f.imports+f.exports>.2));
-  const assessment = foreign.relation+(link?3:0) + territory.stability * .35 + foreign.logistics * .17 -
+  const relation = bilateralRelation(state, partner) ?? 50;
+  const assessment = relation+(link?3:0) + territory.stability * .35 + foreign.logistics * .17 -
     shock(state.exchange!,'interrupcion',partner)*65 - shock(state.exchange!,'restriccion',partner)*60;
-  const accepted = kind === 'embargo' ? !joint || foreign.relation < 40 || territory.stability < 48 ||
+  const accepted = kind === 'embargo' ? !joint || relation < 40 || territory.stability < 48 ||
     shock(state.exchange!,'restriccion',partner) > 0 : kind === 'arancel' ? !joint || rate! <= 15 : assessment >= 65;
   const reason = resolution + (kind === 'embargo' ? accepted ? 'Se suspende el flujo y se deteriora la relación.' : 'Falta consenso para imponer restricciones.'
     : kind === 'arancel' ? accepted ? 'Se encarece la importación y puede caer el acceso al mercado de destino.' : 'El tipo supera el margen común.'
@@ -73,6 +78,7 @@ export function evaluatePolicy(state: GameState, request: Proposal) {
 }
 
 function publish(state: GameState, a: Agreement, cancel: boolean) {
+  if (!isTradePolicy(a.kind)) return state;
   const partner = state.nations[a.partner];
   const title = policyLabels[a.kind] + ' con ' + partner.name + ' · ' + (cancel ? 'cancelación' : a.accepted ? 'aprobación' : 'rechazo');
   const id = a.id + (cancel ? '-fin' : '');
@@ -86,9 +92,7 @@ function publish(state: GameState, a: Agreement, cancel: boolean) {
   const reach=clamp(.25+Math.log1p(exposed)*.48,.25,1.35);
   const effect = (!a.accepted ? -.15 : (cancel ? -.55 : 1) * (restrictive ? -1 : 1))*reach;
   const market = state.exchange!;
-  const old = market.abroad[a.partner];
-  const next = { ...state, exchange: { ...market, abroad: { ...market.abroad,
-    [a.partner]: { ...old, relation: clamp(old.relation + effect * (restrictive ? 9 : 4),0,100) } } } };
+  const next = changeBilateralRelation(state, a.partner, effect * (restrictive ? 9 : 4), title);
   const news = nationalNews(next,{id, headline:title,category:'diplomacia',references:refs,
     summary: productName(a.product) + '. ' + (cancel ? 'El cese se reflejará en el siguiente balance.' : a.reason +
       (a.accepted ? ' En vigor desde ' + a.effective + '.' : '')),
@@ -127,7 +131,8 @@ export function proposePolicy(state: GameState, input: Proposal) {
 export function cancelPolicy(state: GameState, id: string) {
   const market = state.exchange;
   const a = market?.agreements.find(x=>x.id===id);
-  if (!market || !canTakeDirectExecutiveDecision(state) || !a?.accepted || a.cancelled || a.end <= state.currentDate) return state;
+  if (!market || !canTakeDirectExecutiveDecision(state) || !a?.accepted || !isTradePolicy(a.kind) || a.signedBy || a.inherited
+    || a.cancelled || a.end <= state.currentDate) return state;
   const agreements = market.agreements.map(x=>x===a ? {...x,cancelled:state.currentDate} : x);
   return publish({...state,exchange:{...market,agreements}},a,true);
 }

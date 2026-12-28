@@ -11,14 +11,14 @@ import type { GameState, NewsReference, PoliticalContact } from './types';
 export const isNegotiatedEndorsement = (id: string) => id.startsWith('interlocucion-acuerdo/');
 
 export function publishEndorsement(state: GameState, speaker: PoliticalContact, beneficiaryId: string, topic: DialogueTopic,
-  id: string, relevance: number, recentStatements: number, withdrawal?: { previousId: string; breach?: boolean }) {
+  id: string, relevance: number, recentStatements: number, withdrawal?: { previousId: string; breach?: boolean }, foreignReach?: number) {
   const playerId = state.constitution.playerPersonId;
   const beneficiary = state.civic.contacts.find(person => person.id === beneficiaryId);
   if (!beneficiary) return state;
   const owner = relationshipOwner(state.civic, speaker);
   const group = owner.kind === 'organization' && relationshipLeader(state.civic, 'organization', owner.id)?.id === speaker.id
     ? organizationById(state.civic, owner.id) : undefined;
-  const publicReach = clamp((speaker.influence * .70 + (group?.reach ?? speaker.influence) * .30) / 100, 0, 1);
+  const publicReach = clamp((speaker.influence * .70 + (group?.reach ?? speaker.influence) * .30) / 100 * (foreignReach ?? 1), 0, 1);
   const credibility = .60 + .40 * clamp((speaker.integrity + speaker.competence) / 200, 0, 1);
   const importance = .40 + .60 * clamp(topic.priority / 100, 0, 1);
   const dedication = .59 + .41 * clamp(relevance, 0, 1);
@@ -34,7 +34,7 @@ export function publishEndorsement(state: GameState, speaker: PoliticalContact, 
         : 'El respaldo público surge del acuerdo alcanzado en la reunión con la Presidencia.'}`;
   const references: NewsReference[] = [{ kind: 'person', id: speaker.id }, ...topic.references,
     ...(group ? [{ kind: 'organization' as const, id: group.id }] : [])];
-  const story = nationalNews(state, { id, headline, summary, category: 'politica', references,
+  const story = nationalNews(state, { id, headline, summary, category: foreignReach === undefined ? 'politica' : 'diplomacia', references,
     editorial: { headline, lead: summary, protagonistId: speaker.id,
       context: topic.billId ? [{ kind: 'legislative-file', id: topic.billId }]
         : topic.demand?.kind === 'allocation' ? [{ kind: 'ministry-budget', id: `${topic.demand.ministryId}/${topic.demand.area}` }] : undefined } });
@@ -51,7 +51,9 @@ export function publishEndorsement(state: GameState, speaker: PoliticalContact, 
   const replace = withdrawal ? state.civic.president.modifiers.filter(row => row.id === withdrawal.previousId) : [];
   const withdrawn = replace.reduce((sum, row) => sum + fadingModifierValue(row, state.currentDate), 0);
   const points = withdrawal ? -round1(withdrawn + potential * (withdrawal.breach ? .74 : .53)) : potential;
+  const audience = foreignReach !== undefined ? 'el peso del socio comercial y el alcance de quien se pronuncia'
+    : group ? 'el alcance de su organización' : 'el alcance público de quien se pronuncia';
   const detail = withdrawal ? 'La retirada hace perder el apoyo que aún conservaba esta declaración y puede provocar un retroceso adicional.'
-    : `${group ? 'Cuenta el alcance de su organización' : 'Cuenta el alcance público de quien se pronuncia'}, la importancia del asunto y la novedad de la declaración. Su efecto se atenúa a lo largo de ${days} días.`;
+    : `El apoyo depende de ${audience}, de la importancia del asunto y de la novedad de la declaración. Su efecto se atenúa a lo largo de ${days} días.`;
   return applyImmediateRepercussion(state, { story, points, days, replace, detail, reference: { kind: 'person', id: speaker.id } });
 }

@@ -1,4 +1,6 @@
 import { post } from './finance/ledger';
+import { foreignWorkDraft, foreignWorkPermission, type ForeignWork, type ForeignWorkProposal } from './diplomacy/works';
+import { deliverForeignWork } from './diplomacy/service';
 import { closeFinance } from './finance/model';
 import type { Posting } from './finance/types';
 import { projectRegionShares } from './constructionWork';
@@ -57,7 +59,7 @@ interface ProjectBase {
   name: string;
   action: Action;
   regionId: string;
-  location: Location;
+  location?: Location;
   approved: string;
   started?: string;
   due?: string;
@@ -86,7 +88,8 @@ type ConstructionAsset = { ministry: 'industria'; site: Facility }
   | { ministry: 'transporte'; asset: TransportAsset; aggregate?: never }
   | { ministry: 'transporte'; aggregate: AggregateTransportWork; asset?: never }
   | { ministry: 'interior'; aggregate: { id: InteriorInventoryId; allocations: AggregateTransportWork['allocations'] }; asset?: never }
-  | { ministry: 'justicia'; aggregate: { id: JusticeFacilityId; allocations: AggregateTransportWork['allocations'] }; asset?: never };
+  | { ministry: 'justicia'; aggregate: { id: JusticeFacilityId; allocations: AggregateTransportWork['allocations'] }; asset?: never }
+  | { ministry: 'exteriores'; foreignWork: ForeignWork; aggregate?: never; asset?: never };
 export type ConstructionProject = ProjectBase & ConstructionAsset;
 export type AggregateInventoryId = TransportInventoryId | InteriorInventoryId | JusticeFacilityId;
 
@@ -105,9 +108,11 @@ export type ConstructionProposal = { kind: SiteKind; capacity: number; regionId:
   | { action: Exclude<Action, 'construir'>; targetId: string }
   | { transportKind: TransportKind; points: TransportPoint[]; capacity: number }
   | { aggregate: AggregateInventoryId; target: number; regionId?: string }
+  | ForeignWorkProposal
   | { action: Exclude<Action, 'construir'>; transportId: string };
 
 export function constructionProposalMinistry(proposal: ConstructionProposal): ConstructionProject['ministry'] {
+  if ('foreignCountry' in proposal) return 'exteriores';
   if ('aggregate' in proposal) {
     if (Object.hasOwn(INTERIOR_INFRASTRUCTURES, proposal.aggregate)) return 'interior';
     if (Object.hasOwn(JUSTICE_FACILITIES, proposal.aggregate)) return 'justicia';
@@ -331,6 +336,14 @@ function draftIndustryProject(state: GameState, proposal: Extract<ConstructionPr
 }
 
 function prepareConstruction(state: GameState, proposal: ConstructionProposal, geography?: TransportGeography, companyId?: string) {
+  if ('foreignCountry' in proposal) {
+    const result = foreignWorkDraft(state, proposal);
+    if (!result.draft || companyId) return { project: undefined, error: result.error ?? 'La representación exterior es una obra de la Administración.' };
+    const { name, cost, months, country, facility, units, newSites, action } = result.draft;
+    return { project: draftProject<Pick<ProjectBase, 'name' | 'regionId' | 'action'> & Extract<ConstructionAsset, { ministry: 'exteriores' }>>(
+      state, { name, regionId: `exterior/${country}`, action, ministry: 'exteriores',
+      foreignWork: { country, facility, units, newSites } }, cost, months, 36 * units), error: undefined };
+  }
   if ('aggregate' in proposal) return companyId ? { project: undefined, error: 'Esta actuación corresponde a la Administración.' }
     : aggregateConstructionQuote(state, proposal.aggregate, proposal.target, geography, proposal.regionId);
   if ('transportKind' in proposal || 'transportId' in proposal) return draftTransportProject(state, proposal, geography);
@@ -374,6 +387,8 @@ export function evaluateConstruction(state: GameState, proposal: ConstructionPro
 
 function recordCommitment(state: GameState, project: ConstructionProject, kind: 'compromiso' | 'liberación') {
   if (project.sponsorCompanyId) return state;
+  if (project.ministry === 'exteriores') return post(state, [{ kind, ref: project.id, ministry: project.ministry,
+    item: 'Obras en el extranjero', milestone: true, entity: project.foreignWork.country, amount: project.cost - project.spent }]);
   return post(state, projectRegionShares(project).map(({regionId, share}) => ({
     kind, ref: project.id, ministry: project.ministry, region: regionId, item: 'Obras', milestone: true,
     entity: project.beneficiaryCompanyId,
@@ -389,7 +404,7 @@ export function proposeConstruction(state: GameState, proposal: ConstructionProp
   let goal = construction.goals;
   if ('aggregate' in proposal && !error) {
     if (!proposal.regionId) goal = { ...goal, [proposal.aggregate]: proposal.target };
-    else if (project && project.ministry !== 'industria') {
+    else if (project && project.ministry !== 'industria' && project.ministry !== 'exteriores') {
       const position = aggregateConstructionPosition(state, proposal.aggregate, geography);
       const added = project.aggregate?.allocations[0]?.amount ?? 0;
       goal = { ...goal, [proposal.aggregate]: Math.max(position.target, position.existing + position.committed + added) };
@@ -471,9 +486,11 @@ export function setConstructionStatus(state: GameState, id: string, status: 'pla
   const project = construction?.projects.find(item => item.id === id);
   if (!construction || !project || !isOpen(project) || project.status === status || status === 'planificado' && project.status !== 'suspendido') return state;
   const changed = { ...project, status, due: undefined, delays: [], history: [...project.history, { date: state.currentDate, status }] };
+  if (status === 'planificado' && project.ministry === 'exteriores' && foreignWorkPermission(state, project.foreignWork.country)) return state;
   const next = status === 'cancelado' ? recordCommitment(state, project, 'liberación') : state;
   return assessOperation({ ...next, construction: { ...construction, projects: construction.projects.map(item => item.id === id ? changed : item) } },
-    {kind:'project',id},project.name,status,project.ministry==='transporte'?'transporte':project.ministry==='interior'?'seguridad':project.ministry==='justicia'?'justicia':'industria');
+    {kind:'project',id},project.name,status,project.ministry==='transporte'?'transporte':project.ministry==='interior'?'seguridad':project.ministry==='justicia'?'justicia':
+      project.ministry==='exteriores'?'exteriores':'industria');
 }
 
 export function advanceConstructionMonth(state: GameState, plan = planConstructionMonth(state)): GameState {
@@ -490,6 +507,7 @@ export function advanceConstructionMonth(state: GameState, plan = planConstructi
   const transport = { ...construction.transport };
   const companies = { ...state.enterprises?.companies };
   let funds = nation.treasury;
+  let delivered = state;
   const payments: Posting[] = [];
   const projects = construction.projects.map((project): ConstructionProject => {
     if (!isOpen(project) || project.status === 'suspendido' || project.approved >= date) return project;
@@ -499,7 +517,8 @@ export function advanceConstructionMonth(state: GameState, plan = planConstructi
       return { ...project, status: 'suspendido', due: undefined, delays: ['Control territorial'],
         history: [...project.history, { date, status: 'suspendido' }] };
     }
-    const {progress,fronts,delays,remaining}=settleFronts(project,allocation,resources.current.constructionSupply??{});
+    const supply = resources.current.constructionSupply ?? {};
+    const {progress,fronts,delays,remaining}=settleFronts(project,allocation,supply);
     const work=Math.max(0,progress-project.progress);
     const finished=fronts.every(f=>f.progress===1);
     const status = finished ? 'finalizado' : delays.length ? 'ralentizado' : 'en construcción';
@@ -510,10 +529,15 @@ export function advanceConstructionMonth(state: GameState, plan = planConstructi
       funds -= spent;
       for (const front of fronts) {
         const prior = project.fronts?.find(f => f.regionId === front.regionId)?.progress ?? project.progress;
-        payments.push({ kind: 'gasto', ref: project.id, region: front.regionId, ministry: project.ministry,
-          entity: project.beneficiaryCompanyId, item: 'Obras', milestone: true,
+        payments.push({ kind: 'gasto', ref: project.id, region: project.ministry === 'exteriores' ? undefined : front.regionId, ministry: project.ministry,
+          entity: project.ministry === 'exteriores' ? project.foreignWork.country : project.beneficiaryCompanyId,
+          item: project.ministry === 'exteriores' ? 'Obras en el extranjero' : 'Obras', milestone: true,
           amount: spent * front.share * (front.progress - prior) / work });
       }
+    }
+    if (finished && project.ministry === 'exteriores') {
+      const { country, facility, units, newSites } = project.foreignWork;
+      delivered = deliverForeignWork(delivered, country, facility, units, newSites);
     }
     if (finished && project.ministry === 'industria') {
       const { site, action } = project;
@@ -556,7 +580,7 @@ export function advanceConstructionMonth(state: GameState, plan = planConstructi
       access: Object.fromEntries(Object.keys(economy.regions).map(id => [id, accessScore(access[id])])),
     }], date, yearAtClose);
   }
-  return post({ ...state, construction: { ...construction, transport, lastMonth: month, projects, annual },
+  return post({ ...delivered, construction: { ...construction, transport, lastMonth: month, projects, annual },
     enterprises: state.enterprises ? { ...state.enterprises, companies } : undefined,
     territorialEconomy: { ...economy, resources: profile ? reconcileResourceFacilities(next, profile) : next } }, payments);
 }

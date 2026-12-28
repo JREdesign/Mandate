@@ -59,6 +59,7 @@ export function recordNegotiationConduct(context: ProposalContext, law: Proposal
 export function canReportNegotiationConduct(state: GameState, id: string, by = state.constitution.playerPersonId) {
   const fact = state.confidentialFacts?.[id];
   return !!fact && isNegotiationOffence(fact) && by === fact.witnessId && !fact.denunciation && !!state.justice
+    && !state.civic.contacts.find(person => person.id === fact.subjectId)?.foreignOffice
     && state.phase === 'playing' && !state.campaignEnd;
 }
 

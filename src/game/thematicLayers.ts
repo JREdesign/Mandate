@@ -1,4 +1,5 @@
 import { formatDataPeriod, INTERIOR_CONCEPTS, JUSTICE_EFFICACY_EXPLANATION } from './concepts';
+import { ALLIANCE_COLOR, HOME_COUNTRY_COLOR, RELATION_BANDS, relationPresentation } from './diplomacy/relations';
 import { interiorCut } from './interior/model';
 import { interiorRegions, recordedRate } from './interior/security';
 import { justiceCut, prisonOccupancy } from './justice/model';
@@ -8,7 +9,7 @@ import type { MapLayerCategoryId } from './resources/mapLayers';
 import type { TerritorialService } from './territory/orders';
 import type { GameState } from './types';
 
-type ThemeBand = { until: number; color: string };
+type ThemeBand = { until: number; color: string; legend?: string };
 export type ThematicScope = 'regional' | 'world';
 
 export interface ThematicDefinition {
@@ -24,6 +25,7 @@ export interface ThematicDefinition {
   explanation: string;
   openingExplanation?: string;
   bands: readonly ThemeBand[];
+  specialBands?: readonly { color: string; label: string }[];
   available?(state: GameState): boolean;
   date(state: GameState): string | undefined;
   nationalValue(state: GameState): number | undefined;
@@ -32,6 +34,7 @@ export interface ThematicDefinition {
   value(state: GameState, regionId: string): number | undefined;
   /** National value per country when the indicator covers countries across the world map. */
   nationValue?(state: GameState, nationId: string): number | undefined;
+  nationColor?(state: GameState, nationId: string): string | undefined;
 }
 
 export interface PlannedThematicDefinition {
@@ -133,6 +136,17 @@ export const thematicLayerGroups = [{ id: 'sociedad', title: 'Sociedad', layers:
     date: (s: GameState) => justiceCut(s)?.date, opening: (s: GameState) => s.justice?.monthly.length === 0,
     nationalValue: (s: GameState) => { const cut = justiceCut(s); return cut && prisonOccupancy(cut); },
     value: (s: GameState, id: string) => { const local = s.justice?.regions[id]; return local && prisonOccupancy(local); } },
+] }, { id: 'exteriores', title: 'Exteriores', ministryId: 'exteriores', layers: [
+  { id: 'relaciones-diplomaticas', title: 'Relaciones diplomáticas', categoryId: 'exteriores', ministryId: 'exteriores',
+    source: 'exchange.abroad', scope: 'world', live: true, unit: 'puntos sobre 100',
+    explanation: 'La relación mide el trato entre gobiernos. El azul identifica a los países con una alianza vigente aunque su relación sea tensa.',
+    bands: RELATION_BANDS.map(band => ({ ...band, legend: `${band.range} · ${band.label}` })),
+    specialBands: [{ color: ALLIANCE_COLOR, label: 'Alianza vigente' }, { color: HOME_COUNTRY_COLOR, label: 'Tu país' }],
+    available: (s: GameState) => Boolean(s.exchange), date: (s: GameState) => s.currentDate, opening: () => false,
+    nationalValue: () => undefined, value: () => undefined,
+    nationValue: (s: GameState, id: string) => relationPresentation(s, id)?.value,
+    nationColor: (s: GameState, id: string) => id === s.playerNationId ? HOME_COUNTRY_COLOR : relationPresentation(s, id)?.color,
+  },
 ] }] as const satisfies readonly { id: MapLayerCategoryId; title: string; ministryId?: MinistryId; layers: readonly ThematicDefinition[] }[];
 
 export type ThematicLayerId = typeof thematicLayerGroups[number]['layers'][number]['id'];
@@ -188,7 +202,7 @@ export function thematicView(state: GameState, atlas: LoadedWorldAtlas, id: Them
     for (const nationId of Object.keys(state.nations)) {
       const amount = definition.nationValue(state, nationId);
       const value = amount !== undefined && Number.isFinite(amount) ? amount : undefined;
-      nations[nationId] = { value, color: bandColor(value) };
+      nations[nationId] = { value, color: definition.nationColor?.(state, nationId) ?? bandColor(value) };
     }
   }
 

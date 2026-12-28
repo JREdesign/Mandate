@@ -449,3 +449,7 @@ Las partidas antiguas que admiten carga comienzan a registrar las series nuevas 
 ## Finanzas públicas
 
 En Hacienda, los puntos muestran flujos del periodo y distinguen los cierres de campaña de las referencias heredadas. La selección de un mes se refleja en el gráfico, el reparto circular y el selector de periodo. Los huecos en la serie representan cierres ausentes. Los tooltips usan el mismo importe y denominador que la consulta y dan más precisión que las etiquetas de la leyenda. El redondeo por límites acumulados conserva el 100 % y el reparto queda vacío sin movimientos. El selector de ministerio se usa en Financiación y el de ejercicio conserva el acceso a los agregados históricos. [Cuentas públicas](hacienda-publica.md#consulta-del-informe)
+
+## Asuntos Exteriores
+
+La cartera usa las cuatro secciones comunes, con Diplomacia, Acuerdos internacionales y el anuncio de Organizaciones internacionales. Los colores de vínculo se comparten entre mapa, selección del ministerio y fichas nacionales. Desde estas fichas se puede abrir la actuación enfocada en el país, el expediente de un acuerdo o la agenda de su gobernante. El mismo expediente muestra condiciones y liquidaciones desde un enlace de Crónica o una reunión. [Guía de Exteriores](asuntos-exteriores.md)

@@ -27,6 +27,7 @@ Los documentos temáticos conservan el contenido de diseño e implementación. L
 
 - [Economía territorial, demografía y empleo](economia-territorial.md)
 - [Comercio y economía mundial](comercio-y-economia-mundial.md)
+- [Asuntos Exteriores y diplomacia](asuntos-exteriores.md)
 - [Empresas, propiedad e intervención económica](empresas.md)
 - [Recursos, energía y medio ambiente](recursos-energia-medioambiente.md)
 - [Construcción e infraestructuras](construccion-infraestructuras.md)

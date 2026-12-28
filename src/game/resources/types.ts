@@ -76,7 +76,13 @@ export interface ResourceTerritory {
 }
 
 export type Commodity = ResourceId | 'electricidad';
-export interface ExternalMarket { annualImports: number; annualExports: number; price?: number; exportPrice?: number }
+export interface ExternalMarket {
+  annualImports: number;
+  annualExports: number;
+  price?: number;
+  exportPrice?: number;
+  priorityDeliveries?: readonly import('../exchange/deliveries').DeliveryLane[];
+}
 
 export interface ResourceProfile {
   id: string;

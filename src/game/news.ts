@@ -1,6 +1,7 @@
 import { daysBetween, formatClockTime } from './calendar';
 import { formatSpanishNumber, presentEconomicText } from './concepts';
 import { CIVIC_ISSUES, ISSUES, LAW_BY_ID } from './civicData';
+import { internationalAgreementById } from './diplomacy/scenario';
 import { organizationById, SOCIAL_GROUPS, type SocialGroup } from './organizations';
 import { randomDraw } from './characters';
 import { ACTIVITY_BY_ID } from './economy/activities';
@@ -128,9 +129,12 @@ export function newsReferenceLabel(state: GameState, reference: NewsReference): 
       return event && newsHeadline(event);
     }
     case 'trade-agreement': {
-      const agreement = state.exchange?.agreements.find(item => item.id === reference.id);
+      const agreement = internationalAgreementById(state, reference.id);
       const nation = agreement && state.nations[agreement.partner];
-      return nation && `Medida comercial con ${nation.name}`;
+      if (!nation || !agreement) return;
+      const description = agreement.kind === 'alianza' ? 'Tratado de alianza' : agreement.contract ? 'Contrato comercial'
+        : agreement.signedBy ? 'Acuerdo internacional' : 'Medida comercial';
+      return `${description} con ${nation.name}`;
     }
     case 'judicial-case': {
       const row = knownJudicialCase(state, reference.id);

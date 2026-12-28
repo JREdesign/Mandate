@@ -594,7 +594,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
       if (project.ministry === 'transporte' && project.asset && isCorridor(project.asset.kind)) {
         routes.push({ key: 'project/' + project.id, target, name: project.name, mode: 'works', line: projectArc(project.asset.points), inactive });
       } else {
-        addMarker(target, project.name, 'works', project.location, inactive);
+        if (project.location) addMarker(target, project.name, 'works', project.location, inactive);
       }
     }
     return { routes, points };

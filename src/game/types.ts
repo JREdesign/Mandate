@@ -257,6 +257,7 @@ export interface ScheduledEvent {
   linkedEntityId?: string;
   meeting?: { personId: string; slot: MeetingSlot; visibility: MeetingVisibility; replacesId?: string; target?: AppointmentTarget; custodyCaseId?: string;
     owner?: import('./relationships').RelationshipOwner; availableOn?: string; extraordinary?: ExtraordinaryMeeting;
+    foreignOffer?: import('./diplomacy/agreements').InternationalTerms;
     duration?: import('./meetingSession').MeetingDuration; session?: import('./meetingSession').MeetingSession };
   personalActivity?: import('./wellbeing/activityTypes').PersonalActivity;
   judicialCaseId?: string;
@@ -625,6 +626,7 @@ export interface GameState {
   transport?: import('./transport/services').TransportState;
   interior?: import('./interior/types').InteriorState;
   justice?: import('./justice/types').JusticeState;
+  exterior?: import('./diplomacy/types').ForeignService;
   judicialCases?: import('./justice/cases/types').JudicialCase[];
   judicialMemory?: import('./justice/cases/types').JudicialPublicRecord[];
   judicialReviewOn?: string;

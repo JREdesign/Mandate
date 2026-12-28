@@ -1,10 +1,12 @@
 import { levelFactor } from './budgetLevels';
 import { recordPoliticalPressure } from './wellbeing/model';
-import { addDays, daysBetween, formatCalendarDateShort } from './calendar';
+import { addDays, addMonths, daysBetween, formatCalendarDateShort } from './calendar';
 import { formatSpanishDateLong } from './concepts';
 import { LAW_BY_ID } from './civicData';
 import { commitmentActionLabel } from './commitmentActions';
 import { canExerciseExecutive, partyRecognized } from './constitution/rules';
+import { setForeignFunding } from './diplomacy/service';
+import type { ForeignArea } from './diplomacy/types';
 import { canTransferPersonally, executePersonalExchange, personalExchangeProblem } from './estate/transfers';
 import { interiorLevel } from './interior/budget';
 import { setInteriorBudget } from './interior/portfolio';
@@ -23,6 +25,7 @@ import type { GameState, MeetingVisibility, NewsReference, PoliticalContact, Pri
 export type CommitmentCondition =
   | { kind: 'allocation'; ministryId: 'interior'; area: InteriorArea; threshold: number; label: string; baseline?: number }
   | { kind: 'allocation'; ministryId: 'justicia'; area: JusticeArea; threshold: number; label: string; baseline?: number }
+  | { kind: 'allocation'; ministryId: 'exteriores'; area: ForeignArea; threshold: number; label: string; baseline?: number }
   | { kind: 'bill'; billId: string; lawId: string }
   | { kind: 'payment'; amountUSD: number; fromId: string; toId: string };
 
@@ -98,7 +101,30 @@ export function commitmentImportance(state: GameState, row: Pick<Commitment, 'co
   return row.topic.priority >= 85 && direct ? 'estrategico' : 'importante';
 }
 
-export function paidAllocation(state: GameState, condition: Extract<CommitmentCondition, { kind: 'allocation' }>) {
+type AllocationCondition = Extract<CommitmentCondition, { kind: 'allocation' }>;
+
+function allocationLevel(state: GameState, condition: AllocationCondition) {
+  switch (condition.ministryId) {
+    case 'interior': return interiorLevel(state, condition.area);
+    case 'justicia': return justiceLevel(state, condition.area);
+    case 'exteriores': return state.exterior?.levels[condition.area] ?? 25;
+  }
+}
+
+function applyAllocation(state: GameState, condition: AllocationCondition) {
+  switch (condition.ministryId) {
+    case 'interior': return setInteriorBudget(state, condition.area, condition.threshold);
+    case 'justicia': return setJusticeBudget(state, condition.area, condition.threshold);
+    case 'exteriores': return setForeignFunding(state, condition.area, condition.threshold);
+  }
+}
+
+export function paidAllocation(state: GameState, condition: AllocationCondition) {
+  if (condition.ministryId === 'exteriores') {
+    const office = state.exterior;
+    const ratios = office && { servicio: office.paid.service, representacion: office.paid.maintenance, misiones: office.paid.missions, formacion: office.paid.training };
+    return { date: office?.lastClose && addMonths(office.lastClose, -1), level: office?.paidLevels?.[condition.area], ratio: ratios?.[condition.area] };
+  }
   if (condition.ministryId === 'justicia') return { date: state.justice?.monthly.at(-1)?.date,
     level: state.justice?.paidLevels?.[condition.area], ratio: state.justice?.paidAreas?.[condition.area] };
   const month = state.interior?.monthly.at(-1);
@@ -122,7 +148,8 @@ export function canOfferCommitment(state: GameState, owner: RelationshipOwner, c
     && commitmentSubject(row.condition) === commitmentSubject(condition))) return false;
   if (condition.kind === 'bill') return state.civic.bills.some(row => row.id === condition.billId && row.lawId === condition.lawId);
   if (condition.kind === 'payment') return !personalExchangeProblem(state, [{ ...condition, kind: 'money' }]);
-  return (condition.ministryId === 'interior' ? !!state.interior : !!state.justice) && !paidAtThreshold(state, condition);
+  const model = { interior: state.interior, justicia: state.justice, exteriores: state.exterior }[condition.ministryId];
+  return !!model && !paidAtThreshold(state, condition);
 }
 
 export function createCommitment(state: GameState, person: PoliticalContact, topic: DialogueTopic, visibility: MeetingVisibility,
@@ -130,7 +157,7 @@ export function createCommitment(state: GameState, person: PoliticalContact, top
   const owner = relationshipOwner(state.civic, person);
   const proposed = topic.demand!;
   const condition: CommitmentCondition = proposed.kind !== 'allocation' ? proposed : { ...proposed,
-    baseline: proposed.baseline ?? (proposed.ministryId === 'interior' ? interiorLevel(state, proposed.area) : justiceLevel(state, proposed.area)),
+    baseline: proposed.baseline ?? allocationLevel(state, proposed),
   };
   const row: Commitment = {
     id: `${person.id}/${topic.ministryId}/${topic.id}/${state.currentDate}`, actorId: person.id, presidentId: state.constitution.playerPersonId,
@@ -296,10 +323,9 @@ export function settleCommitments(input: GameState, paidId?: string): GameState 
       const current = responsibleOfficeHolder(state, row);
       if (current && row.attemptedBy !== current.id && state.civic.cabinet[condition.ministryId] === current.id) {
         const likelihood = clamp(27 + current.integrity * .57 + (current.competence - 50) * .24, 10, 98);
-        const level = condition.ministryId === 'interior' ? interiorLevel(state, condition.area) : justiceLevel(state, condition.area);
+        const level = allocationLevel(state, condition);
         if (level < condition.threshold && randomDraw(state.civic.seed, `cumplimiento/${row.id}/${current.id}`) < likelihood) {
-          state = condition.ministryId === 'interior' ? setInteriorBudget(state, condition.area, condition.threshold)
-            : setJusticeBudget(state, condition.area, condition.threshold);
+          state = applyAllocation(state, condition);
         }
         row = { ...row, attemptedOn: state.currentDate, attemptedBy: current.id };
       }

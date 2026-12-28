@@ -34,6 +34,7 @@ import { ConstructionProjects } from './ConstructionProjects';
 import { LawDossier } from './LawDossier';
 import { TreasuryWindow } from './TreasuryWindow';
 import { TransportWindow } from './TransportWindow';
+import { ForeignAffairsWindow } from './ForeignAffairsWindow';
 
 const TABS = [
   { id: 'legislacion', label: 'Legislación', Icon: FileText },
@@ -107,6 +108,8 @@ interface MinistryPortfolioProps extends LegislationActions {
   ministryId: MinistryId;
   focusTab?: MinistryFocusTab;
   focusLawId?: string;
+  focusForeignCountry?: string;
+  onThematic?: (id: import('../game/thematicLayers').ThematicLayerId) => void;
   treasurySection?: MinistryNavigationFocus['treasurySection'];
   treasuryCreditor?: MinistryNavigationFocus['treasuryCreditor'];
   treasurySpending?: MinistryNavigationFocus['treasurySpending'];
@@ -129,6 +132,8 @@ export function MinistryPortfolioWindow({ onScheduleMeeting, focusTab, treasuryS
   const area = requestedArea && ministryBudgetAreaName(props.state, `${props.ministryId}/${requestedArea}`);
   const shared = { ...props, focusTab, onScheduleMeeting };
   switch (specializedMinistry(props.state, props.ministryId)) {
+    case 'exteriores': return <ForeignAffairsWindow {...shared} modal={modal}
+      focusBudgetArea={area && area.ministryId === 'exteriores' ? area.area : undefined} />;
     case 'hacienda': return <TreasuryWindow {...shared} treasurySection={treasurySection} treasuryCreditor={treasuryCreditor}
       treasurySpending={treasurySpending} />;
     case 'transporte': return <TransportWindow {...shared} focusBudgetArea={area && area.ministryId === 'transporte' ? area.area : undefined} />;

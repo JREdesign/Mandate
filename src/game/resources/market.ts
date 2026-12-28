@@ -1,4 +1,5 @@
 import { clamp } from '../policies';
+import { realizedDeliveries, type DeliveryLane } from '../exchange/deliveries';
 import { RESOURCES } from './catalog';
 import type { Commodity, ExternalMarket, MaterialBalance } from './types';
 
@@ -30,6 +31,7 @@ export class SupplyPool {
   private readonly referencePrice: number;
   private readonly exportPrice: number;
   private readonly availability: number;
+  private readonly priority: readonly DeliveryLane[];
 
   constructor(id: Commodity, market: ExternalMarket | undefined, availability: number, yearFraction: number) {
     this.availability = clamp(availability, 0, 1);
@@ -37,6 +39,7 @@ export class SupplyPool {
     this.exportPrice = market?.exportPrice ?? this.referencePrice * .91;
     this.importLimit = (market?.annualImports ?? 0) * yearFraction * this.availability;
     this.exportLimit = (market?.annualExports ?? 0) * yearFraction;
+    this.priority = market?.priorityDeliveries ?? [];
   }
 
   get available() {
@@ -68,6 +71,10 @@ export class SupplyPool {
     const price = this.referencePrice * (1 + scarcity * .9 + (1 - this.availability) * .75);
     balance.importCost = balance.imports * price;
     balance.exportRevenue = balance.exports * this.exportPrice;
+    for (const delivery of realizedDeliveries(this.priority, balance.imports, balance.exports)) {
+      if (delivery.direction === 'importacion') balance.importCost += delivery.delivered * (delivery.unitCost - price);
+      else balance.exportRevenue += delivery.delivered * (delivery.unitPrice - this.exportPrice);
+    }
     return balance;
   }
 }

@@ -6,6 +6,7 @@ import { financeActionOffered, financeMeetingActions, isFinanceAction, negotiati
 import { addDays } from './calendar';
 import { activeAppointment } from './appointments';
 import { CONVERSATION, isConversationAction } from './conversationCatalog';
+import { isForeignConversation, meetingPartner } from './diplomacy/conversations';
 import { contactReferences, isForeignContact, partyMembership, recruitmentUnavailable } from './affiliations';
 import { personalPriority, randomDraw } from './characters';
 import { LAW_BY_ID } from './civicData';
@@ -73,6 +74,7 @@ export function meetingActionOffered(state: GameState, contact: PoliticalContact
   if (activeAppointment(state, contact.id)?.meeting?.extraordinary) return false;
   if (contact.custodyCaseId) return action === 'escuchar' && !!knownCustody(state, contact);
   if (contact.retiredOn) return false;
+  if (isForeignConversation(action)) return !!meetingPartner(state, contact);
   if (isFinanceAction(action)) return financeActionOffered(state, contact.id, action);
   if (isForeignContact(state, contact)) return isConversationAction(action) && action !== 'familia';
   if (action === 'afiliar') return !recruitmentUnavailable(state, contact);

@@ -140,7 +140,7 @@ export function configureCredit(s: GameState, automatic: boolean, limit: number)
 }
 
 /** Cash priority is enforced for the entire batch before recording it. */
-export function settleBills(s: GameState, bills: Posting[], onTerritorialPayment?: (bill: Posting, amount: number) => void) {
+export function settleBills(s: GameState, bills: Posting[], onCurrentPayment?: (bill: Posting, amount: number) => void) {
   const date = s.currentDate;
   const f: Finance = {...s.finance!,debts:s.finance!.debts.map(d=>({...d})).sort(byDue),pending:[]};
   const lines: Posting[] = [];
@@ -179,7 +179,7 @@ export function settleBills(s: GameState, bills: Posting[], onTerritorialPayment
     if (recipient && amount > 0) salaryPaidUSD.set(recipient, alreadyPaid + ledgerToUSD(amount));
     const rest = salary ? usdToLedger(ledgerToUSD(line.amount) - ledgerToUSD(amount)) : line.amount - amount;
     if (amount) lines.push({...line,amount,kind:old?'atrasos':'gasto', ...(salary && { milestone: true })});
-    if (!old && line.territorialPurchase) onTerritorialPayment?.(line, amount);
+    if (!old) onCurrentPayment?.(line, amount);
     if (rest > (salary ? 0 : 1e-9)) {
       if (!old) lines.push({...line,amount:rest,kind:'devengo'});
       f.pending.push({...line,amount:rest});
@@ -225,7 +225,7 @@ export function settleBills(s: GameState, bills: Posting[], onTerritorialPayment
   for (const bill of optional) {
     const amount = pay(bill.amount * optionalCoverage);
     if (amount) lines.push({ ...bill, amount });
-    onTerritorialPayment?.(bill, amount);
+    onCurrentPayment?.(bill, amount);
   }
   const grouped = new Map<string,Posting>();
   for (const line of f.pending) {

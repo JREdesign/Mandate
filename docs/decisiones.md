@@ -369,3 +369,9 @@ La Fase 4 consolida el modelo ministerial común. Hacienda, Interior y Justicia 
 | ID | Ámbito | Decisión aprobada | Implementación |
 | --- | --- | --- | --- |
 | D-218 | <a name="d-218"></a>Comunicación económica y comprensión del juego (REV-UI-002 · Fase 6) | Presentar un único PIB monetario a los precios del periodo y expresar en porcentaje el crecimiento de la producción descontando los cambios de precios. El motor conserva las magnitudes internas. Ofrecer información suficiente para jugar sin conocimientos especializados, con detalle adicional al solicitarlo. | Implementada, aprobada y publicada en `87fcb8a`. La Fase 7 comprobó la cifra, el periodo y la ayuda del PIB en la barra superior y el panorama económico. [Conceptos económicos](interfaz.md#panorama-económico-y-conceptos-fundamentales) · [Principio de comprensión](principios-diseno.md#comprensión-de-la-simulación-y-capacidad-de-actuación) |
+
+## Ministerio de Asuntos Exteriores y diplomacia
+
+| ID | Ámbito | Decisión aprobada | Implementación |
+| --- | --- | --- | --- |
+| D-219 | <a name="d-219"></a>Política exterior estratégica, tratados y contratos | Especializar Exteriores con el marco ministerial común. Una relación bilateral de 1 a 100 para todas las vistas. Las alianzas requieren un compromiso en vigor y se distinguen en azul en el mapa. Los países extranjeros se modelan por agregados. El servicio exterior combina plantilla profesional, enviados, directrices, representación y misiones. Los contratos precisos y tratados se pactan en D-185 y se ejecutan mediante los motores ordinarios. | Desarrollo local. El alcance, la calibración y la evidencia se recogen en la [guía de Asuntos Exteriores](asuntos-exteriores.md). La revisión jugable de Jorge y la autorización de publicación están pendientes. La pertenencia institucional y la futura reutilización para Inteligencia quedan previstas. |

@@ -8,6 +8,8 @@ import { canOfferCommitment, commitmentOpen, commitmentOwner, commitmentSubject,
   interlocutionLedger as ledger, recordCommitmentAcceptance, settleCommitments, type Commitment, type CommitmentCondition } from './commitments';
 export { contactCommitments, minimumCommitmentPayment, type Commitment } from './commitments';
 import { canActPublicly, canExerciseExecutive } from './constitution/rules';
+import { foreignAreas } from './diplomacy/service';
+import type { ForeignArea } from './diplomacy/types';
 import { pendingCriticalNotice } from './interruptions';
 import { interiorTopics } from './interior/interlocution';
 import { interiorLevel } from './interior/budget';
@@ -110,6 +112,16 @@ export function negotiableTopics(state: GameState, person: PoliticalContact) {
     topics.push({ id: 'presupuesto/justicia/' + area, title, issue, priority, summary, ministryId: 'justicia', justiceArea: area,
       references: [{ kind: 'ministry', id: 'justicia' }],
       demand: { kind: 'allocation', ministryId: 'justicia', area, baseline, threshold: requestedFundingLevel(baseline, priority),
+        label: 'Mantener la financiación acordada hasta un cierre efectivo.' } });
+  }
+  if (state.exterior) for (const area of Object.keys(foreignAreas) as ForeignArea[]) {
+    const baseline = state.exterior.levels[area];
+    if (baseline >= MAX_LEVEL) continue;
+    const { item: title, description: summary } = foreignAreas[area];
+    const priority = state.civic.attention.exteriores;
+    topics.push({ id: 'presupuesto/exteriores/' + area, title, issue: 'exteriores', priority, summary, ministryId: 'exteriores',
+      references: [{ kind: 'ministry-budget', id: 'exteriores/' + area }],
+      demand: { kind: 'allocation', ministryId: 'exteriores', area, baseline, threshold: requestedFundingLevel(baseline, priority),
         label: 'Mantener la financiación acordada hasta un cierre efectivo.' } });
   }
   return topics.sort((a, b) => b.priority - a.priority);

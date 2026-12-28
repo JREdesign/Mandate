@@ -7,6 +7,7 @@ import { meetingDuration } from '../game/meetingSession';
 import { formatCalendarDateShort } from '../game/calendar';
 import { TRAITS } from '../game/civicData';
 import { contactCommitments, presidentialCommitments } from '../game/commitments';
+import { representedCountries } from '../game/diplomacy/agreements';
 import { realCorruptionIndex } from '../game/integrity';
 import { knownCustody } from '../game/justice/cases/queries';
 import { canDismiss } from '../game/personnel';
@@ -16,6 +17,7 @@ import type { PersonalActivitySubject } from '../game/wellbeing/activityTypes';
 import { personalDoctor } from '../game/wellbeing/model';
 import { CompactCommitments } from './CommitmentsPanel';
 import { Explain } from './Explain';
+import { InternationalAgreement } from './InternationalAgreement';
 import { PersonalAccount, PersonalOverview } from './PersonalAccount';
 import { PersonalPropertyList } from './PersonalPropertyList';
 import { MedicalAppointments, personalPoints, WellbeingReadings } from './PersonalWellbeing';
@@ -53,6 +55,9 @@ export function PersonalityProfile({ state, person, update, meetingVisible, susp
   const own = person.id === state.constitution.playerPersonId;
   const doctor = personalDoctor(state);
   const hasActions = !own && (canRequestAppointmentWith(state, person) || canDismiss(state, person));
+  const countries = tab === 'commitments' ? representedCountries(state, person) : [];
+  const agreements = tab === 'commitments' ? state.exchange?.agreements.filter(deal => deal.signedBy?.foreign === person.id
+    || countries.includes(deal.partner) && deal.accepted && !deal.cancelled && deal.end > state.currentDate) ?? [] : [];
   return <PersonalityFrame title={own ? 'Mi ficha personal' : 'Ficha personal'}
     icon={UserRound} onClose={onClose} section={tab} overMeeting={meetingVisible} suspended={suspended} identity={<PersonalityIdentity state={state} person={person} />}
     tabs={<PersonalityTabs<ProfileTab> label="Secciones de la ficha" tabs={own ? ownTabs : publicTabs} active={tab} onChange={select} />}
@@ -69,8 +74,10 @@ export function PersonalityProfile({ state, person, update, meetingVisible, susp
     </>}
     {tab === 'relationships' && <ProfileRelationships state={state} person={person} onReference={onReference} />}
     {tab === 'career' && <ProfileCareer state={state} person={person} />}
-    {tab === 'commitments' && <CompactCommitments state={state}
-      rows={own ? presidentialCommitments(state) : contactCommitments(state, person.id)} />}
+    {tab === 'commitments' && <>
+      <CompactCommitments state={state} rows={own ? presidentialCommitments(state) : contactCommitments(state, person.id)} />
+      {agreements.map(deal => <InternationalAgreement key={deal.id} state={state} deal={deal} onReference={onReference} onSchedule={() => onSchedule()} />)}
+    </>}
     {tab === 'justice' && <PersonalityJudicialCases state={state} person={person} onOpen={id => onReference({ kind: 'judicial-case', id })} />}
     {tab === 'secrets' && <PersonalitySecrets state={state} personId={person.id} update={update} onReference={onReference} />}
     {tab === 'finance' && own && <PersonalAccount state={state} onReference={onReference} onProperty={onProperty} />}

@@ -1,5 +1,5 @@
 import { partyMembership } from '../affiliations';
-import { MAX_LEVEL } from '../budgetLevels';
+import { MAX_LEVEL, MIN_LEVEL } from '../budgetLevels';
 import { formatCalendarDateShort } from '../calendar';
 import { playerCharacter, personalPriority } from '../characters';
 import { LAW_BY_ID } from '../civicData';
@@ -20,10 +20,11 @@ import { isReformMatter, type ParliamentaryMatter } from '../parliament';
 import { organizationById } from '../organizations';
 import { billValue, clamp, valueLabel } from '../policies';
 import { relationshipKey, relationshipOwner, sameRelationship, type RelationshipOwner } from '../relationships';
-import type { GameState, PoliticalContact, ScheduledEvent } from '../types';
+import type { GameState, NewsReference, PoliticalContact, ScheduledEvent } from '../types';
 import type { ProposalElement, ProposalKind, ProposalSide } from './model';
 import { asset, money } from './estateTerms';
 import { initiative, secret } from './specialTerms';
+import { international } from './internationalTerms';
 
 export interface ProposalContext {
   state: GameState;
@@ -46,7 +47,7 @@ export interface ElementCard {
 }
 
 export type Element<K extends ProposalKind> = Extract<ProposalElement, { kind: K }>;
-type Resolution = { state: GameState; reply?: string; commitmentId?: string };
+type Resolution = { state: GameState; reply?: string; commitmentId?: string; reference?: NewsReference };
 type Executable = Exclude<ProposalElement, Element<'ideology'>>;
 export type OperatingFamily<K extends Executable['kind']> = {
   label: string;
@@ -194,7 +195,9 @@ const commitment: OperatingFamily<'commitment'> = {
     if (topic.demand?.kind === 'allocation') {
       const { ministryId, area, threshold } = topic.demand;
       if (!state.finance || !canTakeDirectExecutiveDecision(state)) return 'La Presidencia carece de competencias sobre la asignación de esta partida.';
-      const valid = ministryId === 'interior' ? budgetChangeAvailable(state, area, threshold, true) : justiceBudgetAvailable(state, area, threshold, true);
+      const valid = ministryId === 'interior' ? budgetChangeAvailable(state, area, threshold, true)
+        : ministryId === 'justicia' ? justiceBudgetAvailable(state, area, threshold, true) : !!state.exterior
+          && Object.hasOwn(state.exterior.levels, area) && Number.isInteger(threshold) && threshold >= MIN_LEVEL && threshold <= MAX_LEVEL;
       if (!valid) return 'El nivel de asignación no está disponible en esta partida.';
     }
     if (source?.topic.id === item.topicId ? !canOfferCommitment(state, owner, topic.demand, source.id) : !dialogueAvailable(state, person, topic, 'compromiso'))
@@ -362,7 +365,7 @@ const extension: OperatingFamily<'extension'> = {
 };
 
 const families: { [K in Executable['kind']]: OperatingFamily<K> } = {
-  appointment, commitment, parliament, 'public-support': publicSupport, affiliation, mobilization, extension, money, asset, secret, initiative,
+  appointment, commitment, parliament, 'public-support': publicSupport, affiliation, mobilization, extension, money, asset, secret, initiative, international,
 };
 const familyFor = <K extends Executable['kind']>(kind: K): OperatingFamily<K> => families[kind];
 export const isSubstantive = (item: ProposalElement): item is Executable => item.kind !== 'ideology';
@@ -410,6 +413,10 @@ export function elementTermsKey(item: ProposalElement): string {
     case 'parliament': return JSON.stringify([item.kind, item.matterId, item.revision, item.mode, relationshipKey(item.actor)]);
     case 'public-support': return JSON.stringify([item.kind, item.topicId, relationshipKey(item.actor), item.withdraw]);
     case 'initiative': return JSON.stringify([item.kind, item.lawId, item.value]);
+    case 'international': return JSON.stringify([item.kind, item.partner, item.act, item.act === 'suministro'
+      ? [item.product, item.delivery.direction, item.delivery.quantity, item.delivery.months, item.delivery.startsIn ?? 1,
+        item.delivery.price.mode, item.delivery.price.mode === 'fijo' ? item.delivery.price.usd : null, item.replaces ?? null]
+      : item.act === 'terminacion' ? item.agreementId : item.act === 'declaracion' ? null : [item.months, item.replaces ?? null]]);
     case 'money': return JSON.stringify([item.kind, item.days ?? 0, item.amountUSD]);
     case 'asset': return JSON.stringify([item.kind, item.propertyId]);
     case 'secret': return JSON.stringify([item.kind, item.factId, item.use]);

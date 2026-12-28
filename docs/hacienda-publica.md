@@ -198,3 +198,7 @@ Los identificadores y contrapartidas del sueldo y las multas servirán para futu
 ### Refuerzos territoriales y previsión
 
 D-164: las compras ordinarias de servicios regionalizables se atribuyen con la misma regla exista o no refuerzo. Las previsiones de Hacienda y las carteras incorporan las compras adicionales que admitiría la capacidad actual durante los cierres pendientes según vigencia, sin duplicar la redistribución ni garantizar caja. Consultar [conciliación territorial](mapa.md#seccion-gestion-territorial-conciliación-de-consultas-y-previsiones-d-164). Los cortes anteriores no se reescriben.
+
+## Financiación del servicio exterior
+
+La nómina, las asignaciones de gestión, el funcionamiento de sedes y las obras en el extranjero se registran en el libro de Hacienda. El servicio usa los pagos del periodo para calcular su capacidad. El comercio de empresas derivado de un contrato internacional liquida sus importes en el mercado. En las cuentas públicas se registran los aranceles y las obligaciones que corresponden al Estado. [Presupuestos de Exteriores](asuntos-exteriores.md#presupuestos-instalaciones-y-capacidad-operativa)

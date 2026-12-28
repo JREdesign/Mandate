@@ -19,9 +19,11 @@ import type { TransportGeography } from '../transportGeography';
 import { captureTerritorialPayment, paidTerritorialServices, type TerritorialPayments } from '../territory/budget';
 import { pruneTerritorialReinforcements } from '../territory/orders';
 import { reportTerritorialBalance } from '../territory/outcomes';
+import { startForeignService } from '../diplomacy/service';
+import { closeForeignService } from '../diplomacy/operations';
 
 export function closeFinance(input: GameState, geography?: TransportGeography) {
-  const initialized = startJustice(startInterior(startFinance(input)));
+  const initialized = startForeignService(startJustice(startInterior(startFinance(input))));
   const date = initialized.currentDate;
   if (!initialized.territorialEconomy || !date.endsWith('-01') || date<=initialized.finance!.current.date) return initialized;
   const s = startPersonalFinances(initialized);
@@ -29,7 +31,11 @@ export function closeFinance(input: GameState, geography?: TransportGeography) {
   const { lines, planned, plans, territorialLines, distribution } = spendingSchedule(s, geography);
   const accounts = householdAccounts(s);
   const regionalPayments: TerritorialPayments = new Map();
-  const settled = settleBills(post(s,ordinaryReceipts(s,accounts)), lines, (bill, amount) => captureTerritorialPayment(regionalPayments, bill, amount));
+  const foreignPayments: Record<string, number> = {};
+  const settled = settleBills(post(s,ordinaryReceipts(s,accounts)), lines, (bill, amount) => {
+    captureTerritorialPayment(regionalPayments, bill, amount);
+    if (bill.ministry === 'exteriores') foreignPayments[bill.item] = (foreignPayments[bill.item] ?? 0) + amount;
+  });
   const paid = collectJudicialFines(creditPresidentialSalary(settled, settled.finance!.entries.slice(s.finance!.entries.length)));
   const { extraByLine, deviations } = paidTerritorialServices(territorialLines, distribution, regionalPayments);
   const householdConsumption = s.exchange?.products.some(product => product.goods)
@@ -57,6 +63,7 @@ export function closeFinance(input: GameState, geography?: TransportGeography) {
     next = closeInterior(next, plans.interior.interior, paidOrdinary, oldCameraArrears, geography, deviations);
   }
   if (plans.justicia?.justice) next = closeJustice(next, plans.justicia.justice, paidOrdinary, geography, true, deviations);
+  if (plans.exteriores?.exterior) next = closeForeignService(next, plans.exteriores.exterior, foreignPayments);
   const assessment = assessCredit(next);
   if (assessment) {
     f.confidence = assessment.value;

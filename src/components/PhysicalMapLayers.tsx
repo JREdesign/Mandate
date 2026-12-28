@@ -5,6 +5,7 @@ import {
   Factory,
   Globe2,
   Grid2X2,
+  Handshake,
   House,
   Layers3,
   Scale,
@@ -45,6 +46,7 @@ const CATEGORY_ICONS: Record<MapLayerCategoryId, LucideIcon> = {
   general: Globe2,
   sociedad: Users,
   economia: TrendingUp,
+  exteriores: Handshake,
   interior: Shield,
   justicia: Scale,
   transporte: Truck,
@@ -451,12 +453,13 @@ export function MapThemeLegend({ theme, nation }: { theme: ThematicMapView; nati
     </div>
     <p>{definition.unit}</p>
     <ul>
-      {definition.bands.map(({ until, color }, index, bands) => {
+      {definition.bands.map(({ until, color, legend }, index, bands) => {
         const from = bands[index - 1]?.until;
         const label = from === undefined ? `Menos de ${themeNumber.format(until)}` : Number.isFinite(until)
           ? `${themeNumber.format(from)} a menos de ${themeNumber.format(until)}` : `${themeNumber.format(from)} o más`;
-        return <li key={until}><i style={{ backgroundColor: color }} aria-hidden="true" />{label}</li>;
+        return <li key={until}><i style={{ backgroundColor: color }} aria-hidden="true" />{legend ?? label}</li>;
       })}
+      {definition.specialBands?.map(band => <li key={band.label}><i style={{ backgroundColor: band.color }} aria-hidden="true" />{band.label}</li>)}
       <li><i style={{ backgroundColor: NO_THEME_DATA }} aria-hidden="true" />Sin datos</li>
     </ul>
     {definition.scope === 'regional' && <p>La escala se aplica a las regiones que controla por completo el país. El resto conserva los colores políticos.</p>}

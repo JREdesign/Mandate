@@ -2,7 +2,7 @@ import type { ProposalElement, ProposalSide, ProposalTerms } from './model';
 
 const assets = (item: ProposalElement) => item.kind === 'money' || item.kind === 'asset';
 const official = (item: ProposalElement) => item.kind === 'appointment' || item.kind === 'parliament' || item.kind === 'initiative'
-  || item.kind === 'commitment' || item.kind === 'public-support' || item.kind === 'mobilization';
+  || item.kind === 'commitment' || item.kind === 'public-support' || item.kind === 'mobilization' || item.kind === 'international';
 const pressure = (item: ProposalElement): item is Extract<ProposalElement, { kind: 'secret' }> => item.kind === 'secret' && item.use === 'pressure';
 const actionable = (item: ProposalElement) => item.kind !== 'ideology' && !pressure(item);
 

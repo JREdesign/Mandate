@@ -1,4 +1,5 @@
 import { addMonths, daysBetween } from './calendar';
+import { foreignContractor, foreignWorkPermission } from './diplomacy/works';
 import type { ConstructionProject } from './construction';
 import { ACTIVITY_BY_ID } from './economy/activities';
 import { employment } from './economy/labor';
@@ -17,7 +18,7 @@ const GRADES = [0, 1, 2] as const;
 import { clamp } from './policies';
 import type { EconomicContext } from './exchange/types';
 export const isOpenProject = ({ status }: ConstructionProject) => status !== 'finalizado' && status !== 'cancelado';
-export const projectTerritory = (project: ConstructionProject) => project.ministry === 'interior' || project.ministry === 'justicia'
+export const projectTerritory = (project: ConstructionProject) => project.ministry === 'exteriores' ? [] : project.ministry === 'interior' || project.ministry === 'justicia'
   ? project.aggregate.allocations.map(({ regionId }) => ({ regionId }))
   : project.ministry === 'transporte'
   ? project.aggregate?.allocations.map(({ regionId }) => ({ regionId })) ?? project.asset!.territory ?? project.asset!.points
@@ -31,6 +32,7 @@ export function projectProblem(project: ConstructionProject, date: string) {
 }
 
 export function projectRegionShares(project: ConstructionProject) {
+  if (project.ministry === 'exteriores') return [];
   if (project.ministry !== 'industria' && project.aggregate) {
     const allocations = project.aggregate.allocations;
     const total = allocations.reduce((sum, part) => sum + part.amount, 0);
@@ -49,6 +51,7 @@ export const constructionControl = (state: GameState, point: { regionId: string;
     ?? state.nations[state.playerNationId]?.controllerId ?? state.playerNationId) === state.playerNationId;
 
 export function projectInputs(project: ConstructionProject, progress = 1) {
+  if (project.ministry === 'exteriores') return workInputs(0);
   const money = project.cost * progress; // Billion USD at reference prices. The ratios are scenario calibration.
   const civil = project.ministry === 'transporte' && (project.aggregate
     ? !['recarga', 'terminal-logistica'].includes(project.aggregate.id) : isCorridor(project.asset!.kind));
@@ -90,6 +93,7 @@ export interface WorkAllocation {
   workersAvailable: Counts;
   staffing: { regionId: string; workers: Counts }[];
   territorialBlock: boolean;
+  foreignSupply?: number;
 }
 
 export function constructionCapacity(state:GameState,id:string) {
@@ -138,10 +142,30 @@ export function planConstructionMonth(state: GameState, additional?: Constructio
   const allocations: WorkAllocation[] = [];
   const orders: Demand[] = [];
   const capacities=new Map<string,ReturnType<typeof constructionCapacity>>();
+  const foreignCrews = new Map<string, number>();
   const projects = (state.construction?.projects ?? []).filter(project => isOpenProject(project)
     && project.status !== 'suspendido' && (additional || project.approved < state.currentDate));
   if (additional) projects.push(additional);
   for (const project of projects) {
+    if (project.ministry === 'exteriores') {
+      const country = project.foreignWork.country;
+      const host = foreignContractor(state, country);
+      const free = foreignCrews.get(country) ?? host.workers;
+      const staff = project.workers.reduce((sum, workers) => sum + workers, 0);
+      const labor = Math.min(1, free / Math.max(1, staff));
+      const blocked = !!foreignWorkPermission(state, country);
+      const administration = ministryManagement(state.civic, 'exteriores').effectiveness / 100;
+      const requested = blocked ? 0 : Math.min(1 - project.progress, labor * administration * host.supply / project.months);
+      const funding = requested ? clamp(funds / (project.cost * requested), 0, 1) : 1;
+      const work = requested * funding;
+      const workers = project.workers.map(workers => workers * labor * funding * Number(!blocked)) as Counts;
+      funds = Math.max(0, funds - project.cost * work);
+      foreignCrews.set(country, Math.max(0, free - workers.reduce((sum, amount) => sum + amount, 0)));
+      const front = { regionId: project.regionId, share: 1, progress: project.progress, blocked, labor, rate: work, workers, orderId: project.id };
+      allocations.push({ id: project.id, work, labor, funding, administration, territorialBlock: false, foreignSupply: host.supply,
+        workersAvailable: workers, fronts: [front], staffing: [{ regionId: project.regionId, workers }] });
+      continue;
+    }
     const company = project.sponsorCompanyId ? state.enterprises?.companies[project.sponsorCompanyId] : undefined;
     const privateFunds = project.sponsorCompanyId ? sponsors.get(project.sponsorCompanyId) ??
       (company && company.status !== 'cerrada' && (underPublicControl(company) || privateFramework(state, company.activityId).lawful) ? company.balance.cash : 0) : undefined;
@@ -220,8 +244,8 @@ export function estimateConstructionWork(state: GameState, project: Construction
       return flow ? coverage(requirement.inputs[id], flow.unused, flow.exports, flow.imports, flow.demand, flow.served) : 1;
     })),
   };
-  const materialSupply = supply ? Math.min(supply.electricity, supply.materials) : 0;
-  const potential = Math.min(...allocation.fronts.map(f=>f.rate))*materialSupply;
+  const materialSupply = allocation.foreignSupply ?? (supply ? Math.min(supply.electricity, supply.materials) : 0);
+  const potential = Math.min(...allocation.fronts.map(f=>f.rate)) * (allocation.foreignSupply === undefined ? materialSupply : 1);
   const committed = (state.construction?.projects ?? []).filter(item => isOpenProject(item) && item.status !== 'suspendido')
     .reduce((sum, item) => sum + item.cost - item.spent, 0);
   const fundingCoverage = Math.max(0, Math.min(1, (state.nations[state.playerNationId]?.treasury ?? 0) / (committed + project.cost)));
@@ -232,13 +256,14 @@ export function estimateConstructionWork(state: GameState, project: Construction
 export function settleFronts(project:ConstructionProject,allocation:WorkAllocation,supply:Record<string,number>) {
   const volume=project.workVolume??project.workers.reduce((a,b)=>a+b,0)*project.months;
   const fronts:WorkFront[]=allocation.fronts.map(f=>{
-    const delivered=f.rate>0?supply[f.orderId]??0:1;
-    const work=f.rate*delivered;
+    const delivered=f.rate>0?allocation.foreignSupply??supply[f.orderId]??0:1;
+    const work=f.rate*(allocation.foreignSupply === undefined ? delivered : 1);
     const progress=f.progress+work>=1-1e-10?1:f.progress+work;
     const old=project.fronts?.find(p=>p.regionId===f.regionId);
     const rate=work>0 && old?.rate ? old.rate*.55+work*.45 : work;
-    const delay=progress===1?undefined:f.blocked?'Control territorial':allocation.funding<.95?'Financiación':
-      f.labor<.95?'Personal cualificado':delivered<.95?'Abastecimiento':allocation.administration<.65?'Capacidad de gestión':undefined;
+    const delay=progress===1?undefined:f.blocked?project.ministry === 'exteriores' ? 'Autorización y relación con el país receptor' : 'Control territorial':allocation.funding<.95?'Financiación':
+      f.labor<.95?'Personal cualificado':delivered<.95 ? project.ministry === 'exteriores' ? 'Ritmo del contratista local' : 'Abastecimiento'
+        : allocation.administration<.65?'Capacidad de gestión':undefined;
     return {regionId:f.regionId,share:f.share,progress,rate,spent:progress*f.share*project.cost,
       required:volume*f.share,labor:f.labor,supply:delivered,delay};
   });

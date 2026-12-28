@@ -18,7 +18,24 @@ export interface EconomyAbroad {
 
 export type PolicyKind = 'comercial' | 'suministro' | 'arancel' | 'embargo';
 export interface Proposal { kind: PolicyKind; partner: string; product: string; rate?: number }
-export interface Agreement extends Proposal {
+export type AgreementKind = PolicyKind | 'alianza' | 'cooperacion' | 'representacion' | 'promocion-inversion';
+export type ContractPrice = { mode: 'mercado' } | { mode: 'fijo'; usd: number };
+export interface DeliveryTerms {
+  direction: 'importacion' | 'exportacion';
+  quantity: number;
+  price: ContractPrice;
+  months: number;
+  startsIn?: 1 | 2 | 3;
+}
+export interface DeliveryReceipt {
+  period: string;
+  quantity: number;
+  valueUSD: number;
+  referenceUSD?: number;
+  reason?: 'restriccion' | 'oferta' | 'demanda' | 'acceso';
+}
+export interface Agreement extends Omit<Proposal, 'kind'> {
+  kind: AgreementKind;
   id: string;
   announced: string;
   effective: string;
@@ -27,6 +44,13 @@ export interface Agreement extends Proposal {
   reason: string;
   joint: boolean;
   cancelled?: string;
+  signedBy?: { domestic: string; foreign: string; negotiation: string };
+  inherited?: 'tratado-atlantico';
+  replaces?: string;
+  termination?: 'unilateral' | 'mutua' | 'renovacion';
+  contract?: DeliveryTerms;
+  deliveries?: DeliveryReceipt[];
+  partialMonths?: number;
 }
 
 export type ShockKind = 'interrupcion' | 'crisis' | 'avance' | 'energia' | 'demanda' | 'recursos' | 'inversion' |
@@ -153,6 +177,8 @@ export interface Exchange {
   basket?: Record<string,number>;
   abroad: Record<string, EconomyAbroad>;
   agreements: Agreement[];
+  diplomaticSince?: string;
+  relationChanges?: Record<string, import('../diplomacy/types').RelationChange[]>;
   shocks: Shock[];
   last: Record<string, string>;
   landmarks: Record<string, number>;

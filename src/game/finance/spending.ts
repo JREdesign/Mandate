@@ -1,4 +1,6 @@
 import { addMonths } from '../calendar';
+import { foreignBudgetPlan, type ForeignBudgetPlan } from '../diplomacy/budget';
+import type { ForeignArea } from '../diplomacy/types';
 import { latestResources } from '../resources/history';
 import { LAW_BY_ID } from '../civicData';
 import { projectRegionShares } from '../constructionWork';
@@ -65,10 +67,11 @@ interface MinistryPlan {
   transport?: TransportBudgetPlan;
   interior?: InteriorBudgetPlan;
   justice?: JusticeBudgetPlan;
+  exterior?: ForeignBudgetPlan;
 }
 
 export function ministryPlans(s: GameState, transportDraft?: TransportLevels, closesOn?: string, interiorDraft?: InteriorLevels,
-  justiceDraft?: JusticeLevels): Record<string, MinistryPlan> {
+  justiceDraft?: JusticeLevels, foreignDraft?: Partial<Record<ForeignArea, number>>): Record<string, MinistryPlan> {
   const e = s.territorialEconomy!;
   const n = latestEconomy(e).national;
   const prices = e.priceIndex;
@@ -115,6 +118,14 @@ export function ministryPlans(s: GameState, transportDraft?: TransportLevels, cl
     const service = Math.max(0,services*.38 + (adjustment[id] ?? 0)) + discretionary*funding/100;
     const effectiveness = ministryManagement(s.civic,id).effectiveness / 100;
     const ceiling = services*.73 * (effectiveness+.32) * workforce * supply + Math.max(0,adjustment[id] ?? 0);
+    if (id === 'exteriores' && s.exterior) {
+      const exterior = foreignBudgetPlan(s, services * .55, prices, index * value('salario-publico') / 100, foreignDraft);
+      const adjustable = exterior.lines.reduce((total, line) => total + line.planned, 0);
+      const executed = exterior.lines.reduce((total, line) => total + line.executable, 0);
+      return [id, { fixed: { Personal: exterior.payroll }, funding, discretionary, service: adjustable, executed,
+        monthly: exterior.monthly, reference: exterior.lines.reduce((total, line) => total + line.baseline, 0), effectiveness,
+        serviceLines: exterior.lines, exterior }];
+    }
     if (id === 'transporte' && s.playerNationId === '724') {
       const transport = transportBudgetPlan(s, services, Math.max(0, services * .38 + (adjustment[id] ?? 0)), ceiling, prices, people, transportDraft, closesOn);
       delete fixed.Mantenimiento;
@@ -227,7 +238,7 @@ export function spendingSchedule(s: GameState, geography?: TransportGeography) {
 export function setFunding(s: GameState,id: MinistryId,value: number) {
   const f = s.finance;
   if (!f || !canTakeDirectExecutiveDecision(s) || id === 'transporte' && s.playerNationId === '724'
-    || id === 'interior' && interiorProfile(s.playerNationId) || id === 'justicia' && justiceProfile(s.playerNationId)
+    || id === 'interior' && interiorProfile(s.playerNationId) || id === 'justicia' && justiceProfile(s.playerNationId) || id === 'exteriores' && s.exterior
     || !MINISTRIES.some(m=>m.id===id) || !Number.isInteger(value)
     || value<60 || value>150 || value===(f.funding[id]??100)) return s;
   const plan = ministryPlans(s)[id];

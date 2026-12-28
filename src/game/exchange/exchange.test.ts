@@ -94,7 +94,7 @@ test('interrupción, sustitución gradual, límites y precios sin compras imposi
 test('propuestas, autoridad, espera europea, rechazo, arancel e ingreso fiscal único',()=>{
   const g=close(start()), partner='012';
   const request={kind:'arancel',product:'gas',rate:10,partner} as const;
-  const proposal=proposePolicy(g,request),a=proposal.exchange!.agreements[0];
+  const proposal=proposePolicy(g,request),a=proposal.exchange!.agreements.find(deal=>deal.kind==='arancel'&&deal.partner===partner)!;
   assert.ok(a.joint && a.accepted && !activeAgreement(a,g.currentDate));
   assert.equal(proposePolicy(proposal,request),proposal);
   assert.ok(proposal.newsFeed.some(n=>n.references?.some(r=>r.kind==='nation'&&r.id===partner)));
@@ -118,16 +118,16 @@ test('propuestas, autoridad, espera europea, rechazo, arancel e ingreso fiscal �
   const zero=structuredClone(current);
   zero.civic.enacted.arancel={lawId:'arancel',amended:false,value:0,taxAction:'modificar'};
   const withoutDuty=close(zero);
-  assert.ok(activeAgreement(withoutDuty.exchange!.agreements[0],withoutDuty.currentDate));
+  assert.ok(activeAgreement(withoutDuty.exchange!.agreements.find(deal=>deal.id===a.id)!,withoutDuty.currentDate));
   assert.ok(withoutDuty.exchange!.products.every(p=>p.tariff===0));
   assert.equal(evaluatePolicy(zero,{...request,partner:'840'}).error,'El arancel está suprimido.');
   assert.ok(evaluatePolicy(g,{...request,partner:'250'}).error);
   const denied=structuredClone(g);
   denied.constitution.provisions['poder-legislativo']='ejecutivo';
   assert.ok(evaluatePolicy(denied,request).error);
-  assert.ok(proposePolicy(g,{kind:'comercial',product:'*',partner:'840'}).exchange!.agreements[0].accepted);
+  assert.ok(proposePolicy(g,{kind:'comercial',product:'*',partner:'840'}).exchange!.agreements.find(deal=>deal.kind==='comercial'&&deal.partner==='840')?.accepted);
   const outage=applyIncident(g,'interrupcion',partner)!.state;
-  assert.equal(proposePolicy(outage,{kind:'suministro',product:'gas',partner}).exchange!.agreements[0].accepted,false);
+  assert.equal(proposePolicy(outage,{kind:'suministro',product:'gas',partner}).exchange!.agreements.find(deal=>deal.kind==='suministro'&&deal.partner===partner)?.accepted,false);
   const hostile=structuredClone(g);
   hostile.exchange!.abroad[partner].relation=20;
   const embargo=close(proposePolicy(hostile,{kind:'embargo',product:'gas',partner}),3);
@@ -137,7 +137,7 @@ test('propuestas, autoridad, espera europea, rechazo, arancel e ingreso fiscal �
 test('el arancel genera una sola reacción diferida y opiniones distintas tras la recarga',()=>{
   const before=close(start());
   const proposal=proposePolicy(before,{kind:'arancel',product:'gas',rate:10,partner:'012'});
-  const {id,partner}=proposal.exchange!.agreements[0];
+  const {id,partner}=proposal.exchange!.agreements.find(deal=>deal.kind==='arancel'&&deal.partner==='012')!;
   assert.equal(proposal.leader.popularity,before.leader.popularity);
   assert.ok(proposal.exchange!.abroad[partner].relation<before.exchange!.abroad[partner].relation);
   const due=proposal.civic.pendingRepercussions.find(r=>r.id===id)!;
@@ -282,5 +282,6 @@ test('el reloj diario, el acelerado y la recarga conservan los mismos flujos',()
   assert.deepEqual(fast.exchange,JSON.parse(JSON.stringify(normal.exchange)));
   assert.deepEqual(fast.enterprises,JSON.parse(JSON.stringify(normal.enterprises)));
   assert.deepEqual(fast.finance,JSON.parse(JSON.stringify(normal.finance)));
+  assert.deepEqual(fast.exterior,JSON.parse(JSON.stringify(normal.exterior)));
   assert.equal(fast.nations[fast.playerNationId].treasury,normal.nations[normal.playerNationId].treasury);
 });

@@ -24,8 +24,9 @@ function DialogueLine({ speaker, value, player, full }: { speaker: string; value
   </blockquote>;
 }
 
-export function MeetingTranscript({ state, person, appointment, onCommitment }: {
+export function MeetingTranscript({ state, person, appointment, onCommitment, onAgreement }: {
   state: GameState; person: PoliticalContact; appointment: ScheduledEvent; onCommitment: (id: string) => void;
+  onAgreement?: (id: string) => void;
 }) {
   const turns = meetingTurns(appointment);
   const meeting = appointment.meeting;
@@ -74,6 +75,10 @@ export function MeetingTranscript({ state, person, appointment, onCommitment }: 
         {commitments.map(id => <button key={id} type="button" className="civic-action" onClick={() => onCommitment(id)}>
           <ScrollText size={14} aria-hidden="true" />Ver compromiso
         </button>)}
+        {onAgreement && turn.references?.filter(ref => ref.kind === 'trade-agreement' && state.exchange?.agreements.some(deal => deal.id === ref.id))
+          .map(ref => <button key={ref.id} type="button" className="civic-action" onClick={() => onAgreement(ref.id)}>
+            <ScrollText size={14} aria-hidden="true" />Ver acuerdo internacional
+          </button>)}
       </div>}
     </li>;
   };

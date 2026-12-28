@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { ArrowUpRight, BookOpen, CalendarDays, ClipboardList, HardHat, LockKeyhole, MessageCircle, ScrollText, Wallet, X, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, BookOpen, CalendarDays, ClipboardList, Globe2, Handshake, HardHat, LockKeyhole, MessageCircle, ScrollText, UsersRound, Wallet, X, type LucideIcon } from 'lucide-react';
 import { isAvailableInterlocutor, isMeetingSlotOpen } from '../game/appointments';
 import { getMinistryTitle, type MinistryId } from '../game/ministries';
 import { MINISTRY_TAB_LABELS, SPECIALIZED_MINISTRY_TABS } from '../game/ministryCapabilities';
@@ -17,6 +17,7 @@ import './treasuryCharts.css';
 const tabIcons = {
   resumen: BookOpen, legislacion: ScrollText, presupuestos: Wallet, construccion: HardHat,
   financiacion: Wallet, casos: ClipboardList, encarceladas: LockKeyhole,
+  diplomacia: Globe2, acuerdos: Handshake, organizaciones: UsersRound,
 };
 
 export function ministerialTabs<Id extends keyof typeof SPECIALIZED_MINISTRY_TABS>(id: Id) {

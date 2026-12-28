@@ -89,8 +89,12 @@ export function considerEntry(state:GameState) {
     const originId = rankedMarkets(state,sector).filter(id=>{
       const nation=state.nations[id], f=market.abroad[id];
       return nation.technology>=ACTIVITY_BY_ID[activityId].minTechnology && f.capacity[sector]>=32 &&
-        f.capital>=budget && f.relation>=40 && nation.stability>=45 && !blocked(state,id,'act/'+activityId) && !shock(market,'crisis',id);
-    }).sort((a,b)=>draw(a)-draw(b))[0];
+        f.capital>=budget && (bilateralRelation(state, id) ?? 0)>=40 && nation.stability>=45 && !blocked(state,id,'act/'+activityId) && !shock(market,'crisis',id);
+    }).sort((a,b)=> {
+      const advantage = (id: string) => outreachStrength(state, id, 'inversion') * .25
+        + (market.agreements.some(deal => deal.partner === id && deal.kind === 'promocion-inversion' && activeAgreement(deal, state.currentDate)) ? .14 : 0);
+      return draw(a) - advantage(a) - (draw(b) - advantage(b));
+    })[0];
     if(!originId) continue;
     const id = 'implantacion-'+originId+'-'+state.currentDate;
     const headquarters = businessSeat(home.id,regionId)!;
@@ -242,3 +246,5 @@ export function commission(state:GameState) {
   }
   return state;
 }
+import { outreachStrength } from '../diplomacy/service';
+import { bilateralRelation, activeAgreement } from '../diplomacy/relations';

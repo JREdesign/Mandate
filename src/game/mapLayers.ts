@@ -29,6 +29,7 @@ export const MAP_LAYER_CATEGORIES = [
   { id: 'general', title: 'General' },
   { id: 'sociedad', title: 'Sociedad' },
   { id: 'economia', title: 'Economía', ministryId: 'economia' },
+  { id: 'exteriores', title: 'Exteriores', ministryId: 'exteriores' },
   { id: 'interior', title: 'Interior', ministryId: 'interior' },
   { id: 'justicia', title: 'Justicia', ministryId: 'justicia' },
   { id: 'transporte', title: 'Transporte', ministryId: 'transporte' },

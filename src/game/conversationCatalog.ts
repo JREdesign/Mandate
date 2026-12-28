@@ -1,4 +1,5 @@
 import { ISSUES } from './civicData';
+import { foreignConversationContext, foreignConversations, isForeignConversation } from './diplomacy/conversations';
 import { meetingTurns, type MeetingTone, type MeetingTurn } from './meetingSession';
 import { randomDraw } from './random';
 import type { CivicIssue, GameState, PoliticalContact, ScheduledEvent } from './types';
@@ -19,6 +20,7 @@ export const CONVERSATION = {
   debatir: { family: 'Política', title: 'Debatir sus prioridades', cost: 16, description: 'Intercambia argumentos sobre un asunto que le importa.' },
   actualidad: { family: 'Política', title: 'Hablar de actualidad', cost: 11, description: 'Invítale a compartir su lectura de la situación del país.' },
   explicar: { family: 'Política', title: 'Explicar la decisión', cost: 15, description: 'Habla sobre el expediente consultado y escucha su posición.' },
+  ...foreignConversations,
   bienestar: { family: 'Personal', title: 'Interesarte por su bienestar', cost: 10, description: 'Pregunta cómo lleva su situación sin dar por supuesta la intimidad.' },
   preocupaciones: { family: 'Personal', title: 'Compartir una preocupación', cost: 14, description: 'Abre una conversación sobre las exigencias del cargo.' },
   consejo: { family: 'Personal', title: 'Pedir consejo personal', cost: 15, description: 'Pide su punto de vista sobre cómo estás llevando tu responsabilidad.' },
@@ -62,7 +64,7 @@ export function meetingFarewell(person: PoliticalContact, relation: number, chan
     reply: familiar ? 'Gracias. Nos vemos.' : 'Gracias por recibirme. Hasta la próxima.' };
 }
 
-const openings: Record<ConversationAction, readonly [string, string]> = {
+const openings: Record<Exclude<ConversationAction, keyof typeof foreignConversations>, readonly [string, string]> = {
   respeto: ['Aprecio que haya aceptado venir. Me interesa entender su punto de vista.', 'Me alegro de que hayas venido. Quiero entender tu punto de vista.'],
   trayectoria: ['Me interesa lo que ha aprendido en su trayectoria. ¿Qué diría que le ha servido más?', 'Me interesa lo que has aprendido en estos años. ¿Qué dirías que te ha servido más?'],
   'puntos-comunes': ['¿Por dónde cree que podríamos empezar a entendernos?', '¿Por dónde crees que podríamos empezar a entendernos?'],
@@ -160,6 +162,12 @@ export function conversationLines(state: GameState, person: PoliticalContact, ac
   const prior = repeated.at(-1);
   const latest = turns.at(-1);
   const issueName = ISSUES[issue].toLocaleLowerCase('es');
+  if (isForeignConversation(action)) {
+    const topic = foreignConversationContext(state, person, action);
+    return { opening: topic?.opening ?? '¿Qué aspecto de nuestras relaciones le preocupa?',
+      reply: topic ? tone === 'favorable' ? `${topic.context} ${topic.agreeable}` : tone === 'neutro' ? topic.context
+        : 'Entiendo que quiera plantearlo. Por ahora mi Gobierno tiene poco margen para entrar en ese asunto.' : 'Por ahora prefiero reservarme mi posición.' };
+  }
   const lines = underway ? laterOpenings[action] ?? openings[action] : openings[action];
   let opening = lines[familiar ? 1 : 0];
   if (action === 'escuchar') opening = prior

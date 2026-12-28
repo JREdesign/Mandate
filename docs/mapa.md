@@ -157,3 +157,7 @@ Las compras ordinarias de los servicios regionalizables se atribuyen según la m
 En Transporte, la condición ordinaria es la referencia de las regiones sin ajuste. La consulta nacional y el corte histórico derivan la condición ponderada por kilómetros mediante `nationalTransportCondition`. Los efectos locales mantienen su propia referencia y no reciben el beneficio de otras regiones.
 
 Las pruebas de regresión verifican las tres correcciones. Se ejecutaron junto a la suite de Justicia individual. El ensayo de conservación suma todas las atribuciones regionales de una partida para reproducir su pago nacional. En navegador, a 1366 × 768 y 1920 × 1080, se verificaron los accesos del mapa, la ficha regional y los ministerios, además de la autorización de un refuerzo, la obra regional y la recarga. Los resultados del escenario territorial prolongado de la sección anterior corresponden a D-163. Las campañas de casos verifican D-164 y la conciliación de Justicia en funcionamiento ordinario. [Ensayos](justicia.md#seccion-justicia-casos)
+
+## Relaciones diplomáticas
+
+En **Capas → Mapas temáticos → Exteriores**, la capa **Relaciones diplomáticas** representa la relación de cada país con el del jugador. La leyenda muestra los intervalos 1–20, 21–40, 41–60, 61–80 y 81–100. El azul identifica alianzas vigentes. La ficha nacional y el mapa conservan el valor bilateral consultado por el comercio y los acuerdos. [Relaciones, mapa y alianzas](asuntos-exteriores.md#relación-bilateral-mapa-y-alianzas)

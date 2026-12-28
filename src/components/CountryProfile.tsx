@@ -9,7 +9,7 @@ import { ACTIVITY_BY_ID, SECTOR_LABELS } from '../game/economy/activities';
 import { realValueAdded } from '../game/economy/production';
 import { foreignExecutive } from '../game/foreignLeaders';
 import { countryRegions, type LoadedWorldAtlas } from '../game/regions';
-import type { GameState, MapRegionMeta, Nation } from '../game/types';
+import type { GameState, MapRegionMeta, Nation, NewsReference } from '../game/types';
 import { ContactCard } from './ContactCard';
 import { scenarioGovernmentForm } from '../game/worldData';
 import { CountryMarket } from './ExchangePanels';
@@ -17,6 +17,8 @@ import { Bars, Cards, quantity } from './IndicatorCharts';
 import { NationFlag, RegionFlag } from './NationFlag';
 import { TransportInventory } from './TransportInventory';
 import { Explain } from './Explain';
+import { DiplomaticRelation } from './DiplomaticRelation';
+import { CountryDiplomacy } from './CountryDiplomacy';
 
 const PREVIEW_REGIONS = 9;
 const people = (value: number | undefined, millions = false) => Number.isFinite(value)
@@ -53,9 +55,10 @@ function CountryRegions({ state, nationId, atlas, onRegion }: {
   </section>;
 }
 
-export function CountryProfile({ state, nation, atlas, onRegion, onMeet, onSchedule, focusAgreement }: {
+export function CountryProfile({ state, nation, atlas, onRegion, onMeet, onSchedule, onReference, focusAgreement }: {
   state: GameState; nation: Nation; atlas: LoadedWorldAtlas | null; onRegion: (region: MapRegionMeta) => void;
   onMeet: (personId: string) => void; onSchedule?: (personId: string) => void; focusAgreement?: string;
+  onReference?: (reference: NewsReference) => void;
 }) {
   const domestic = nation.id === state.playerNationId;
   const framework = domestic ? governmentFormLabel(state.constitution.provisions) : scenarioGovernmentForm(nation);
@@ -85,6 +88,7 @@ export function CountryProfile({ state, nation, atlas, onRegion, onMeet, onSched
       <div className="min-w-0 flex-1">
         <h3 className="font-display text-xl">{nation.name}</h3>
         {nation.territoryName && nation.territoryName !== nation.name && <p>{nation.territoryName}</p>}
+        {!domestic && <DiplomaticRelation state={state} nationId={nation.id} />}
         <dl className="mt-2 grid gap-x-5 gap-y-1.5 sm:grid-cols-2">
           <div><dt className="civic-muted">Capital</dt><dd>{nation.capital || 'Sin datos'}</dd></div>
           <div><dt className="civic-muted">Ubicación</dt><dd>{nation.region}</dd></div>
@@ -93,6 +97,7 @@ export function CountryProfile({ state, nation, atlas, onRegion, onMeet, onSched
         </dl>
       </div>
     </section>
+    {!domestic && <CountryDiplomacy state={state} nationId={nation.id} focusAgreement={focusAgreement} onSchedule={onSchedule} onReference={onReference} />}
     <CountryRegions key={nation.id} nationId={nation.id} state={state} atlas={atlas} onRegion={onRegion} />
     {domestic && economy && nation.id === '724' && <details className="civic-panel transport-inventory-disclosure">
       <summary>Infraestructuras de transporte</summary>
@@ -133,7 +138,7 @@ export function CountryProfile({ state, nation, atlas, onRegion, onMeet, onSched
         <Bars title="Actividades con mayor VAB real" rows={[...activities].sort((a,b) => b[1] - a[1]).map(([id,value]) =>
           ({ name: ACTIVITY_BY_ID[id].name, value }))} format={value => quantity(value) + ' mil M USD constantes'} />
       </div>}
-      {!domestic && <CountryMarket state={state} id={nation.id} focusAgreement={focusAgreement} />}
+      {!domestic && <CountryMarket state={state} id={nation.id} />}
     </section>
   </div>;
 }

@@ -20,8 +20,9 @@ import { effectiveNetwork, transportAccessChanges, transportServices } from '../
 import { transportReceipts } from '../transport/fiscal';
 import type { GameState } from '../types';
 import { operatingCosts, quotation, rankedMarkets } from './pricing';
+import { allocateDeliveryLanes, deliveredRoutes, realizedDeliveries, residualRoutes, saveDeliveryReceipts, type DeliveryLane } from './deliveries';
 import { periodDays, tourismPlan, travelProduct } from './tourism';
-import type { Domestic, EconomicContext, Product } from './types';
+import type { DeliveryReceipt, Domestic, EconomicContext, PartnerFlow, Product } from './types';
 import { shock } from './world';
 
 import { usdPerEuro } from './profiles';
@@ -82,8 +83,13 @@ export function planExchange(state: GameState) {
       const ramp=Math.max(base.annualImports*.015,flow*.08);
       annualImports=Math.min(annualImports,flow*(1-q.lost/previousVolume)+ramp);
     }
-    context.markets[key] = {annualImports,
-      annualExports:base.annualExports*Math.min(1,q.demand),price:q.landed,exportPrice:q.sale};
+    const annualExports = base.annualExports * Math.min(1, q.demand);
+    const fraction = periodDays(addMonths(state.currentDate, -1)) / DAYS_PER_YEAR;
+    const priorityDeliveries = allocateDeliveryLanes(state, key, q.routes, {
+      imports: annualImports * fraction * clamp(physical?.conditions.imports[key] ?? 1, 0, 1), exports: annualExports * fraction,
+    }, { imports: q.price, exports: q.sale, fixed: usd => usd / usdPerEuro });
+    context.markets[key] = {annualImports, annualExports, price:q.landed,exportPrice:q.sale,
+      ...(priorityDeliveries.length && { priorityDeliveries }) };
     const imports = prior ? tradeValue(prior,'imports') : 0;
     inflation += imports*(q.landed/Math.max(.0001,prior?.landed ?? q.landed)-1);
     bill += imports;
@@ -149,7 +155,31 @@ export function planExchange(state: GameState) {
 }
 
 type Plan = ReturnType<typeof planExchange>;
-function settleGoods(state: GameState, plan: Plan) {
+
+function addCommittedRoutes(product: Product, routeFlows: Map<string, PartnerFlow>, tariff: number) {
+  for (const flow of product.partners) {
+    const existing = routeFlows.get(flow.partner);
+    routeFlows.set(flow.partner, existing ? { ...flow,
+      imports: flow.imports + existing.imports, exports: flow.exports + existing.exports,
+      ...(product.unit && { bought: (flow.bought ?? 0) + (existing.bought ?? 0), sold: (flow.sold ?? 0) + (existing.sold ?? 0) }),
+    } : flow);
+  }
+  const partners = [...routeFlows.values()];
+  const total = partners.reduce((sum, row) => sum + row.imports, 0);
+  return { ...product, partners, tariff: product.tariff + tariff,
+    concentration: total ? Math.max(...partners.map(row => row.imports / total)) : 0 };
+}
+
+function registerReceipts(state: GameState, receipts: Map<string, DeliveryReceipt>, actual: ReturnType<typeof realizedDeliveries>,
+  amountScale: number, valueScale: number) {
+  const period = addMonths(state.currentDate.slice(0, 7) + '-01', -1);
+  for (const lane of actual) receipts.set(lane.id, { period, quantity: lane.delivered * amountScale,
+    valueUSD: lane.delivered * lane.unitPrice * valueScale,
+    ...(lane.delivered && lane.unitPrice !== lane.marketPrice && { referenceUSD: lane.delivered * lane.marketPrice * valueScale }),
+    ...(lane.reason && { reason: lane.reason }) });
+}
+
+function settleGoods(state: GameState, plan: Plan, receipts: Map<string, DeliveryReceipt>) {
   const e = state.territorialEconomy!, figures = latestEconomy(e);
   const areas = Object.values(e.regions);
   const regions={...e.regions};
@@ -239,10 +269,22 @@ function settleGoods(state: GameState, plan: Plan) {
         regions[item.id].activities[id]={...row,unsoldShare:item.offer/Math.max(.000001,item.sales+(plan.allocation[item.id][id]??0)/prices)};
       }
     }
-    const imported=Math.min(needed,importLimit*q.available*clamp(100/q.landed,.45,1.22));
+    const inboundCapacity = importLimit * q.available * clamp(100 / q.landed, .45, 1.22);
+    const imported=Math.min(needed,inboundCapacity);
     const domestic=Math.max(0,saleable-sold-unsold);
-    const product=q.distribute(imported*prices*q.landed/100,sold*prices*q.sale/100,
-      imported/Math.max(.000001,domestic+imported),(needed-imported)/Math.max(.000001,domesticDemand));
+    const lanes = allocateDeliveryLanes(state, key, q.routes, { imports: inboundCapacity, exports: addressable },
+      { imports: prices * q.price / 100, exports: prices * q.sale / 100, fixed: usd => usd }, .001);
+    const delivered = realizedDeliveries(lanes, imported, sold);
+    const trade = deliveredRoutes(delivered, 1, false);
+    registerReceipts(state, receipts, delivered, 1_000, 1e9);
+    const residual = lanes.length ? residualRoutes(q.routes, delivered, inboundCapacity, addressable) : undefined;
+    const ordinary = q.distribute((imported-trade.bought)*prices*q.landed/100,(sold-trade.sold)*prices*q.sale/100,
+      imported/Math.max(.000001,domestic+imported),(needed-imported)/Math.max(.000001,domesticDemand), undefined, undefined, residual);
+    const product = lanes.length ? addCommittedRoutes(ordinary, trade.routes, trade.tariff) : ordinary;
+    if (lanes.length && imported) {
+      product.landed = tradeValue(product, 'imports') / (imported * prices) * 100;
+      product.priceChange = last ? product.landed / Math.max(.00001, last.landed) - 1 : 0;
+    }
     product.goods={consumption,intermediate,output:saleable,domestic,imported,exported:sold,unsold,orientation,marketLimit};
     product.competitiveness = edge;
     result.push(product);
@@ -266,14 +308,37 @@ export function settleExchange(state: GameState, plan: Plan): GameState {
     visit.domesticSpend*=ratio;
     visit.foreignSpend*=ratio;
   }
-  const {products,regions} = settleGoods(state,plan);
+  const receipts = new Map<string, DeliveryReceipt>();
+  const {products,regions} = settleGoods(state,plan,receipts);
   if(record) for (const [id,q] of plan.quotes) {
     const balance = id==='electricidad' ? record.power : record.materials[id];
     if(!balance) continue;
     const unit = id==='electricidad' ? 'MWh' : RESOURCES[id].unit;
-    products.push(q.distribute(balance.importCost*usdPerEuro/1e9,balance.exportRevenue*usdPerEuro/1e9,
-      balance.imports/Math.max(1e-8,balance.served),balance.deficit/Math.max(1e-8,balance.demand),unit,[balance.imports,balance.exports]));
+    const market = plan.context.markets[id];
+    const lanes: readonly DeliveryLane[] = market?.priorityDeliveries ?? [];
+    const delivered = realizedDeliveries(lanes, balance.imports, balance.exports);
+    const trade = deliveredRoutes(delivered, usdPerEuro / 1e9, true);
+    registerReceipts(state, receipts, delivered, 1, usdPerEuro);
+    const imports = balance.importCost * usdPerEuro / 1e9;
+    const exports = balance.exportRevenue * usdPerEuro / 1e9;
+    const fraction = periodDays(addMonths(state.currentDate, -1)) / DAYS_PER_YEAR;
+    const limit = clamp(e.resources?.conditions.imports[id] ?? 1, 0, 1);
+    const residual = lanes.length && market ? residualRoutes(q.routes, delivered,
+      market.annualImports * fraction * limit, market.annualExports * fraction) : undefined;
+    const ordinary = q.distribute(Math.max(0, imports-trade.imports),Math.max(0, exports-trade.exports),
+      balance.imports/Math.max(1e-8,balance.served),balance.deficit/Math.max(1e-8,balance.demand),unit,
+      [Math.max(0, balance.imports-trade.bought),Math.max(0, balance.exports-trade.sold)], residual);
+    if (lanes.length) {
+      const combined = addCommittedRoutes(ordinary, trade.routes, trade.tariff);
+      combined.landed = balance.imports ? balance.importCost / balance.imports : q.landed;
+      combined.sale = balance.exports ? balance.exportRevenue / balance.exports : q.sale;
+      const last = plan.last.get(id);
+      combined.priceChange = last ? combined.landed / Math.max(.00001, last.landed) - 1 : 0;
+      products.push(combined);
+    } else products.push(ordinary);
   }
   products.push(travelProduct(plan.tourism));
-  return post({...state,territorialEconomy:{...e,regions},exchange:{...state.exchange!,investment:emptyCapital(),products,domestic:plan.domestic,tourism:plan.tourism}}, products.map(p => ({ kind: 'ingreso', item: 'arancel', ref: p.id, amount: p.tariff })));
+  const settled = saveDeliveryReceipts({ ...state, territorialEconomy:{...e,regions},
+    exchange:{...state.exchange!,investment:emptyCapital(),products,domestic:plan.domestic,tourism:plan.tourism} }, receipts);
+  return post(settled, products.map(p => ({ kind: 'ingreso', item: 'arancel', ref: p.id, amount: p.tariff })));
 }

@@ -173,3 +173,7 @@ Las infraestructuras de pasajeros, el estado del entorno y las medidas dirigidas
 **Indicadores → Turismo** permite comparar viajes, gasto, procedencia, ocupación y saturación de forma independiente. La ficha de la región muestra también estacionalidad, noches y estancia. Se conserva el último detalle por territorio y los flujos nacionales mensuales y anuales. [Gráficos](interfaz.md#seccion-indicadores-y-graficos) · [Pruebas y campañas](fase-7.1.md)
 
 En la liquidación comercial se apartan las ventas cubiertas por el gasto turístico antes de ofrecer el resto de la producción. El seguimiento de la presión territorial puede actualizar el consejo de Economía aunque no se envíe otro mensaje. La propuesta original queda en el [expediente](iniciativa-y-demandas.md#actualización-de-las-recomendaciones).
+
+## Contratos de comercio exterior
+
+Los contratos precisos se negocian en la reunión con el gobernante y se registran en el mismo libro que las medidas comerciales. La reserva por ruta se concilia con compras y ventas físicas o monetarias al cierre. El mercado ordinario cubre el volumen restante. El valor liquidado por las empresas se registra como comercio y los aranceles aplicables se contabilizan en Hacienda. El expediente identifica el origen de una entrega incompleta. [Contratos, ejecución y seguimiento](asuntos-exteriores.md#contratos-ejecución-y-seguimiento)

@@ -2,6 +2,8 @@ import { addDays } from './calendar';
 import { personalPriority } from './characters';
 import { commitmentsForOwner } from './commitments';
 import { CONVERSATION, conversationLines, type ConversationAction } from './conversationCatalog';
+import { foreignConversationContext, isForeignConversation } from './diplomacy/conversations';
+import { changeBilateralRelation } from './diplomacy/relations';
 import { meetingCostProblem, meetingDuration, meetingTone, meetingTurns, recordMeetingTurn, relationshipReading, type MeetingTone } from './meetingSession';
 import { organizationById } from './organizations';
 import { relationshipExplanation } from './opinions';
@@ -14,6 +16,8 @@ import type { CivicIssue, GameState, NewsReference, PoliticalContact, ScheduledE
 const effectRange: Record<ConversationAction, readonly [gain: number, loss: number]> = {
   respeto: [3, 1], trayectoria: [4, 2], 'puntos-comunes': [5, 2], 'limar-asperezas': [5, 2], adular: [5, 5],
   cafe: [3, 1], charla: [4, 2], humor: [5, 4], escuchar: [5, 2], debatir: [6, 5], actualidad: [4, 3], explicar: [6, 5],
+  'vinculo-bilateral': [5, 2], 'cooperacion-economica': [5, 3], 'asuntos-exteriores': [4, 3],
+  'diferencias-exteriores': [5, 4], 'preparar-acuerdos': [5, 2],
   bienestar: [4, 2], preocupaciones: [5, 4], consejo: [5, 3], amistad: [6, 4], familia: [5, 3],
 };
 
@@ -27,6 +31,7 @@ export function conversationProblem(state: GameState, person: PoliticalContact, 
   const turns = meetingTurns(meeting);
   const repetitions = turns.filter(turn => turn.action === action).length;
   const previous = person.interactions.some(row => row.meetingId === meeting.id && row.action === action);
+  if (isForeignConversation(action) && repetitions) return 'Ya habéis tratado este asunto diplomático durante la cita.';
   const relation = personalRelationship(state, person).value;
   if (action === 'cafe' && (repetitions || previous)) return 'Ya le has ofrecido un café en esta cita.';
   if (action === 'adular' && repetitions >= 2) return 'Ya has hecho varios elogios en esta cita.';
@@ -63,7 +68,8 @@ export function socialInteraction(state: GameState, person: PoliticalContact, me
     + (family === 'Política' ? (civic.satisfaction[issue] - 50) * salience * .26 - distance * .20 : 0)
     + (family === 'Personal' && person.familyRole ? 14 : 0)
     + (action === 'limar-asperezas' && last?.tone === 'desfavorable' ? 14 : 0);
-  const reception = clamp(44 + (relation - 50) * .40 + (civic.president.charisma - 50) * .22 + taste + context
+  const foreign = isForeignConversation(action) ? foreignConversationContext(state, person, action) : undefined;
+  const reception = clamp(44 + (relation - 50) * .40 + (civic.president.charisma - 50) * .22 + taste + context + (foreign?.preference ?? 0)
     - (playerWellbeing(state)?.stress ?? 24) * .10 + clamp(followThrough, -12, 9) + preference * .4 - similar * 5, 10, 87);
   const key = `conversacion/${meeting.id}/${turns.length + 1}/${person.id}/${action}`;
   const draw = randomDraw(civic.seed, key);
@@ -73,7 +79,7 @@ export function socialInteraction(state: GameState, person: PoliticalContact, me
   const room = Math.max(0, 6 + meetingDuration(meeting.meeting) * .24 - gained);
   const points = round1(tone === 'favorable' ? Math.min(room, magnitude / (1 + similar * .42))
     : tone === 'desfavorable' ? -magnitude : reparative && relation < 43 && similar === 0 ? .7 : 0);
-  return { tone, points, owner, ...conversationLines(state, person, action, issue, key, tone, relation, meeting, subject) };
+  return { tone, points, owner, country: foreign?.country, ...conversationLines(state, person, action, issue, key, tone, relation, meeting, subject) };
 }
 
 export function recordSocialChange(next: GameState, before: GameState, person: PoliticalContact, meeting: ScheduledEvent, action: ConversationAction,
@@ -88,13 +94,16 @@ export function recordSocialChange(next: GameState, before: GameState, person: P
     id, label, value: impression, fadesFrom: next.currentDate, expiresOn: addDays(next.currentDate, 90),
     ...(personal && { relationshipPlayerId: before.constitution.playerPersonId }),
   }) : trusted.state;
-  const updated = state.civic.contacts.find(row => row.id === person.id) ?? person;
+  const diplomatic = result.country && !meetingTurns(meeting).some(turn => isForeignConversation(turn.action))
+    ? changeBilateralRelation(state, result.country, result.tone === 'favorable' ? .85 : result.tone === 'desfavorable' ? -.3 : 0,
+      'Conversación entre ambos gobiernos') : state;
+  const updated = diplomatic.civic.contacts.find(row => row.id === person.id) ?? person;
   const change = round1(relationshipExplanation(state, updated, result.owner).value - relationshipExplanation(before, person, result.owner).value);
   const reading = personal ? relationshipReading(change)
     : change >= .2 ? 'Mejora la disposición de la entidad.' : change <= -.2 ? 'Se resiente la relación con la entidad.' : 'La posición de la entidad apenas cambia.';
   const reaction = result.tone === 'favorable' ? 'Ha acogido bien tu intervención.' : result.tone === 'desfavorable'
     ? 'Tu intervención no ha sido bien recibida.' : 'Ha respondido con cautela.';
-  return recordMeetingTurn(state, meeting.id, { action, cost: CONVERSATION[action].cost, opening: result.opening, reply: result.reply,
+  return recordMeetingTurn(diplomatic, meeting.id, { action, cost: CONVERSATION[action].cost, opening: result.opening, reply: result.reply,
     tone: meetingTone(change), responseTone: result.tone, reception: reaction + ' ' + reading, socialChange: result.points,
     ...(personal && { personalChange: change }), ...(references?.length && { references }) });
 }

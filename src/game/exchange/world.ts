@@ -4,6 +4,7 @@ import type { GameState, Nation } from '../types';
 import { clamp } from '../policies';
 import { randomDraw } from '../random';
 import { ECONOMIC_SECTORS } from '../economy/types';
+import { withInheritedAlliances } from '../diplomacy/scenario';
 import { specialists, routeProfile } from './profiles';
 import type { EconomyAbroad, Exchange, Sectors, ShockKind } from './types';
 
@@ -30,11 +31,16 @@ function profile(n: Nation, seed: number): EconomyAbroad {
 
 export function startExchange(state: GameState): GameState {
   const basket=state.exchange?.basket ?? (state.territorialEconomy && initialBasket(state.territorialEconomy));
-  if (state.exchange) return state.exchange.basket || !basket ? state : {...state,exchange:{...state.exchange,basket}};
+  if (state.exchange) {
+    const market = state.exchange.basket || !basket ? state.exchange : { ...state.exchange, basket };
+    const exchange = withInheritedAlliances(state, market, false);
+    return exchange === state.exchange ? state : { ...state, exchange };
+  }
   const abroad = Object.fromEntries(Object.values(state.nations).filter(n => n.id !== state.playerNationId)
     .map(n => [n.id, profile(n, state.civic.seed)]));
-  return { ...state, exchange: { abroad, basket, products: [], domestic: {}, agreements: [], last: {}, shocks: [], events: [],
-    landmarks: {}, history: { monthly: [], annual: [] } } };
+  const exchange = withInheritedAlliances(state, { abroad, basket, products: [], domestic: {}, agreements: [], last: {}, shocks: [], events: [],
+    landmarks: {}, history: { monthly: [], annual: [] } }, true);
+  return { ...state, exchange };
 }
 
 export function worldGrowth(state: GameState) {

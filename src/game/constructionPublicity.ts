@@ -30,6 +30,7 @@ const TRANSPORT_TOPICS: Record<TransportKind, Topic> = {
 const LOW_EMISSION_GENERATION = new Set(['eolica', 'fotovoltaica', 'termosolar', 'geotermica']);
 
 function projectTopic(project: ConstructionProject): Topic {
+  if (project.ministry === 'exteriores') return { issue: 'exteriores', environmental: 0 };
   if (project.ministry === 'interior') return { issue: 'seguridad', environmental: 0 };
   if (project.ministry === 'justicia') return { issue: 'justicia', environmental: 0 };
   if (project.ministry === 'transporte') {
@@ -78,6 +79,7 @@ export function assessOperation(state:GameState, ref:NewsReference, name:string,
 
 function serviceSignal(state: GameState, project: ConstructionProject) {
   if (project.action === 'desmantelar') return -.55;
+  if (project.ministry === 'exteriores') return Math.min(.38, .12 * project.foreignWork.units);
   if (project.ministry === 'justicia') {
     const need = project.aggregate.allocations.reduce((total, { regionId, amount }) => {
       const local = state.justice?.regions[regionId];
@@ -203,6 +205,7 @@ function prepareBulletin(state: GameState, project: ConstructionProject, phase: 
     { kind: 'project', id: project.id },
     { kind: 'ministry', id: project.ministry },
     { kind: 'issue', id: topic.issue },
+    ...(project.ministry === 'exteriores' ? [{ kind: 'nation' as const, id: project.foreignWork.country }] : []),
     ...regions.map(({ id }) => ({ kind: 'region' as const, id })),
   ];
   const companyId = project.beneficiaryCompanyId;

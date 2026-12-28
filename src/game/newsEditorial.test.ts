@@ -460,7 +460,7 @@ test('los sucesos exteriores y el expediente de comercio conservan sus hechos e 
     assert.ok(!articleReferences(result.state, result.news).some(ref => ref.kind === 'region'), 'sin detalle territorial inventado');
   }
   const policy = proposePolicy(state, { kind: 'comercial', product: '*', partner: '840' });
-  const agreement = policy.exchange!.agreements[0];
+  const agreement = policy.exchange!.agreements.find(deal => deal.kind === 'comercial' && deal.partner === '840')!;
   const story = policy.newsFeed.find(event => event.id === agreement.id)!;
   assert.ok(story);
   const ref = story.editorial?.context?.find(item => item.kind === 'trade-agreement')!;

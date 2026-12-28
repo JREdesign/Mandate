@@ -168,7 +168,7 @@ type ConsultationSource = {
 };
 
 function isKnowledgeWindow(target: GameWindowTarget | null) {
-  return target?.menu === 'indicadores' || target?.menu === 'sociedad' || target?.menu === 'territorio';
+  return target?.menu === 'indicadores' || target?.menu === 'sociedad' || target?.menu === 'territorio' || target?.menu === 'internacional';
 }
 
 const SPEED_CONFIG: Record<Exclude<SimulationSpeed, 0>, { intervalMs: number; deltaMinutes: number }> = {
@@ -198,7 +198,7 @@ export default function App() {
   const [mapLayers, setMapLayers] = useState(DEFAULT_MAP_LAYERS);
   const [thematicId, setThematicId] = useState<ThematicLayerId>();
   const thematic = useMemo(() => atlas && thematicId && gameState.phase === 'playing' ? thematicView(gameState, atlas, thematicId) : undefined,
-    [atlas, thematicId, gameState.phase, gameState.currentDate, gameState.playerNationId, gameState.regionControllers, gameState.nations, gameState.interior, gameState.justice]);
+    [atlas, thematicId, gameState.phase, gameState.currentDate, gameState.playerNationId, gameState.regionControllers, gameState.nations, gameState.interior, gameState.justice, gameState.exchange]);
   const showRegionBorders = mapLayers.borders;
   const resourceState = gameState.territorialEconomy?.resources;
   const resourceProfile = resourceState && resolveResourceProfile(resourceState);
@@ -386,7 +386,7 @@ export default function App() {
       setSaveResult(result);
       if (result === 'saved') setSavedCampaign(campaign);
     }
-  }, [persistSignature, gameState.leader, gameState.politics, gameState.civic, gameState.constitution, gameState.agenda, gameState.agendaNotes, gameState.dueEventsToday, gameState.territorialEconomy, gameState.territorialManagement, gameState.interior, gameState.justice, gameState.transport, gameState.construction, gameState.initiatives, gameState.enterprises, gameState.exchange, gameState.finance, gameState.personalFinances, gameState.judicialCases, gameState.campaignEnd]);
+  }, [persistSignature, gameState.leader, gameState.politics, gameState.civic, gameState.constitution, gameState.agenda, gameState.agendaNotes, gameState.dueEventsToday, gameState.territorialEconomy, gameState.territorialManagement, gameState.interior, gameState.justice, gameState.transport, gameState.construction, gameState.initiatives, gameState.enterprises, gameState.exchange, gameState.exterior, gameState.finance, gameState.personalFinances, gameState.judicialCases, gameState.campaignEnd]);
 
   // Continuous Real-Time Clock & Animated Fast-Forward Loop
   const inPlenary = plenaryOpen(gameState);
@@ -824,7 +824,7 @@ export default function App() {
   const followConsultationReference = (reference: NewsReference) => {
     const destination = newsReferenceDestination(gameState, reference);
     if (destination && ('construction' in destination || ('window' in destination && destination.window.menu !== 'estado'))) {
-      rememberConsultation();
+      rememberConsultation('window' in destination && isKnowledgeWindow(destination.window));
     }
     handleNewsReference(reference);
   };
@@ -1669,6 +1669,8 @@ export default function App() {
               treasurySpending={contextual?.treasurySpending}
               focusEmergency={contextual?.emergency}
               focusBudgetArea={contextual?.budgetArea}
+              focusForeignCountry={contextual?.foreignCountry}
+              onThematic={showConsultationLayer}
               focusLawId={contextual?.lawId ?? focus}
               constructionFocus={construction}
               onClose={closeConsultation}

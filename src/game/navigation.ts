@@ -1,5 +1,6 @@
 import { MINISTRIES, STATE_SECTIONS, STATE_TITLE, getMinistryTitle, type MinistryId } from './ministries';
 import { LAW_BY_ID } from './civicData';
+import { internationalAgreementById } from './diplomacy/scenario';
 import { legislativeReferenceRecord, newsReferenceLabel, type TreasuryReferenceSection } from './news';
 import { ministryBudgetAreaName, ministryTabReference, specializedMinistry, type MinistryFocusTab } from './ministryCapabilities';
 import { canExerciseExecutive, canTakeDirectExecutiveDecision } from './constitution/rules';
@@ -72,6 +73,7 @@ export interface MinistryNavigationFocus {
   tab?: MinistryFocusTab;
   budgetArea?: string;
   lawId?: string;
+  foreignCountry?: string;
   treasurySection?: TreasuryReferenceSection;
   treasuryCreditor?: Creditor;
   treasurySpending?: MinistryId;
@@ -115,7 +117,7 @@ export function newsReferenceDestination(
     };
     case 'news-article': return { articleId: id };
     case 'trade-agreement': {
-      const agreement = state.exchange?.agreements.find(item => item.id === id);
+      const agreement = internationalAgreementById(state, id);
       return agreement && { window: { menu: 'internacional', id: 'paises' }, focusId: `${agreement.partner}/${id}` };
     }
     case 'judicial-case': return { judicialCaseId: id };
@@ -149,7 +151,7 @@ export function newsReferenceDestination(
       if (!target) return;
       return {
         window: { menu: 'ministerios', id: target.ministryId },
-        ministryFocus: { ministryId: target.ministryId, tab: target.tab },
+        ministryFocus: { ministryId: target.ministryId, tab: target.tab, ...(target.country && { foreignCountry: target.country }) },
       };
     }
     case 'nation-subject': return { window: { menu: 'indicadores', id: 'estado-nacion' }, focusId: id };
@@ -186,7 +188,7 @@ export function newsReferenceDestination(
 
 export type ReferenceActionKind = 'actionable' | 'informative';
 
-const ACTIONABLE_MINISTRY_TABS = new Set<string>(['presupuestos', 'legislacion', 'construccion']);
+const ACTIONABLE_MINISTRY_TABS = new Set<string>(['presupuestos', 'legislacion', 'construccion', 'diplomacia']);
 
 /** Distinguishes references that lead directly to an executive/legislative/budget tool from informative views. */
 export function referenceActionKind(reference: NewsReference): ReferenceActionKind {

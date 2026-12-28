@@ -341,3 +341,9 @@ La auditoría de mantenimiento posterior a los rediseños retiró de forma verif
 
 
 
+
+## Servicio exterior y acuerdos internacionales
+
+`game/diplomacy/` dirige el servicio exterior y consulta la relación bilateral de `exchange.abroad`. `professionalService.ts` comparte promociones y ciclo de vida de encargos. Hacienda entrega el detalle pagado del mes al servicio, el planificador de obras asigna los frentes extranjeros fuera de la contabilidad regional nacional y el calendario comprueba vencimientos e invitaciones.
+
+`exchange.agreements` conserva los acuerdos negociados, las referencias a D-185 y las entregas. Los compromisos de alianza iniciales se consultan desde la configuración del Tratado del Atlántico Norte mediante un selector común. La simulación asimétrica mantiene los demás Estados y su infraestructura económica en agregados. [Guía de Exteriores](asuntos-exteriores.md)

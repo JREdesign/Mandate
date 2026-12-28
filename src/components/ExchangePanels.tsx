@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { latestEconomy } from '../game/economy/accounts';
 import { ACTIVITY_BY_ID, SECTOR_LABELS } from '../game/economy/activities';
 import { ECONOMIC_SECTORS } from '../game/economy/types';
@@ -169,25 +169,16 @@ export function AreaMarket({state,id}:{state:GameState;id:string}) {
   </section>;
 }
 
-export function CountryMarket({state,id,focusAgreement}:{state:GameState;id:string;focusAgreement?:string}) {
-  const selected = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    selected.current?.scrollIntoView({ block: 'center' });
-    selected.current?.focus({ preventScroll: true });
-  }, [focusAgreement]);
+export function CountryMarket({state,id}:{state:GameState;id:string}) {
   const market=state.exchange, f=market?.abroad[id];
   if(!market||!f) return null;
   const rows=market.products.flatMap(p=>p.partners.filter(x=>x.partner===id).map(x=>({...x,name:productName(p.id),value:x.imports+x.exports})));
   const hasClosing = market.history.monthly.length > 0;
   return <div className="mt-3 space-y-3">
-    <Cards items={[[ 'Relación económica con ' + state.nations[state.playerNationId].name,quantity(f.relation)+'/100'],
-      ['Compras a este país',hasClosing ? usd(rows.reduce((s,x)=>s+x.imports,0)) : 'Sin cierres'],
+    <Cards items={[[ 'Compras a este país',hasClosing ? usd(rows.reduce((s,x)=>s+x.imports,0)) : 'Sin cierres'],
       ['Ventas a este país',hasClosing ? usd(rows.reduce((s,x)=>s+x.exports,0)) : 'Sin cierres']]}/>
     <div className="exch-grid"><Bars title="Capacidad sectorial estimada" rows={ECONOMIC_SECTORS.map(s=>({name:SECTOR_LABELS[s],value:f.capacity[s]})).sort(descending)} format={v=>quantity(v)+'/100'}/>
       {hasClosing && <Bars title="Intercambio mensual por producto" rows={rows.sort(descending)}/>}</div>
     {market.events.filter(x=>x.target===id).slice(0,3).map(x=><p key={x.date} className="civic-muted">{x.date} · {x.title}</p>)}
-    {market.agreements.filter(a=>a.partner===id).map(a => a.id === focusAgreement
-      ? <p key={a.id} ref={selected} tabIndex={-1} data-trade-agreement={a.id} className="rounded border border-mandate-accent/70 px-2 py-1">{agreementLabel(state,a)}</p>
-      : <p key={a.id}>{agreementLabel(state,a)}</p>)}
   </div>;
 }

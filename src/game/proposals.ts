@@ -3,6 +3,7 @@ import { addDays, daysBetween } from './calendar';
 import { commitmentImportance, commitmentSubject, contactCommitments, type Commitment } from './commitments';
 import { isNegotiationOffence } from './confidentialFacts';
 import { executePersonalExchange, personalExchangeProblem } from './estate/transfers';
+import { productName } from './exchange/policy';
 import { familiarVoice } from './conversationCatalog';
 import { pendingCriticalNotice } from './interruptions';
 import { activeCommitmentOffer, dialogueTopicInterest, negotiableTopics, rejectCommitmentOffer } from './interlocution';
@@ -58,10 +59,16 @@ function initialNegotiation(context: ProposalContext): Negotiation {
   const target = meeting.meeting!.target;
   const postId = target?.postId ?? (target?.portfolioId ? `ministro-${target.portfolioId}` : undefined);
   const offered = postId ? appointmentElement(context, postId) : undefined;
-  const terms = offered && !proposalElementUnavailable(context, offered) ? { offered: [offered], requested: [] } : EMPTY_TERMS;
+  const incoming = meeting.meeting!.foreignOffer;
+  const side = incoming?.act === 'suministro' && incoming.delivery.direction === 'exportacion' ? 'offered' : 'requested';
+  const available = incoming && !proposalElementUnavailable(context, incoming, undefined, side);
+  const terms = available ? { ...EMPTY_TERMS, [side]: [incoming] }
+    : offered && !proposalElementUnavailable(context, offered) ? { offered: [offered], requested: [] } : EMPTY_TERMS;
   const roundLimit = disposition < 42 ? 3 : disposition < 65 ? 5 : disposition < 83 ? 7 : 9;
   return { meetingId: meeting.id, playerId: state.constitution.playerPersonId, personId: person.id, date: state.currentDate,
-    visibility: meeting.meeting!.visibility, terms, openingDisposition: disposition, disposition, roundLimit, round: 0, timeCharged: false, attempts: [], agreements: [] };
+    visibility: meeting.meeting!.visibility, terms, openingDisposition: disposition, disposition, roundLimit, round: 0, timeCharged: false, attempts: [], agreements: [],
+    ...(available && { institutionalOffer: true as const, counter: { terms, previous: terms },
+      response: { status: 'contraoferta' as const, reply: 'Le propongo estas condiciones. Si quiere, podemos revisarlas antes de firmar.' } }) };
 }
 
 export function negotiationFor(context: ProposalContext): Negotiation {
@@ -90,7 +97,8 @@ const effectiveTerms = (terms: ProposalTerms) => ({ offered: terms.offered.filte
 type Term = ReturnType<typeof workingTerms>[number];
 
 export const hasExactCounter = (row: Negotiation) => !!row.counter && termsKey(row.terms) === termsKey(row.counter.terms);
-export const isOriginalIncomingOffer = (row: Negotiation) => !!row.sourceCommitmentId && !!row.counter && termsKey(row.counter.terms) === termsKey(row.counter.previous);
+export const isOriginalIncomingOffer = (row: Negotiation) => !!(row.sourceCommitmentId || row.institutionalOffer)
+  && !!row.counter && termsKey(row.counter.terms) === termsKey(row.counter.previous);
 export const proposalConfirmationKey = (row: Negotiation) => JSON.stringify([row.meetingId, row.round, termsKey(row.terms)]);
 
 export function proposalMinutes(context: ProposalContext, row: Negotiation) {
@@ -303,6 +311,7 @@ function finalize(context: ProposalContext, row: Negotiation, terms: ProposalTer
     if (state === context.state) return failure();
   }
   const commitmentIds: string[] = [];
+  const references: NewsReference[] = [];
   const replies: string[] = [];
   // Sign and act in the current capacity before a negotiated appointment changes the interlocutor's office.
   const other = real.filter(term => !immediate(term) && !(term.item.kind === 'secret' && term.item.use === 'pressure'))
@@ -316,6 +325,7 @@ function finalize(context: ProposalContext, row: Negotiation, terms: ProposalTer
     if (result.state === state) return failure();
     state = result.state;
     if (result.commitmentId) commitmentIds.push(result.commitmentId);
+    if (result.reference) references.push(result.reference);
     if (result.reply) replies.push(result.reply);
   }
   if (source && !commitmentIds.includes(source.id)) state = rejectCommitmentOffer(state, context.person, source.id);
@@ -328,13 +338,15 @@ function finalize(context: ProposalContext, row: Negotiation, terms: ProposalTer
     }
     state = { ...state, confidentialFacts: facts };
   }
-  const solo = real.length === 1 ? real[0] : undefined;
+  const solo = real.length === 1 && real[0].item.kind !== 'international' ? real[0] : undefined;
   const player = { kind: 'person' as const, id: row.playerId };
   const singleCounterparty = solo && counterpartyOf(context, solo.item);
   const agreement: ProposalAgreement = { id, date: context.state.currentDate, terms,
     ...(solo && { responsible: solo.side === 'offered' ? player : singleCounterparty, beneficiary: solo.side === 'offered' ? singleCounterparty : player }),
-    ...(commitmentIds.length && { commitmentId: commitmentIds[0], commitmentIds }), ...(offenceIds.length && { offenceIds }) };
-  const reply = real.length === 1 && replies.length ? replies[0] : commitmentIds.length
+    ...(commitmentIds.length && { commitmentId: commitmentIds[0], commitmentIds }), ...(offenceIds.length && { offenceIds }),
+    ...(references.length && { references }) };
+  const reply = real.length === 1 && replies.length ? replies[0] : references.length
+    ? 'El acuerdo queda firmado. Podremos comprobar en el expediente cuándo entra en vigor y cómo se cumple.' : commitmentIds.length
     ? 'De acuerdo. Dejemos por escrito quién hará cada cosa y en qué plazo.' : 'Tenemos un acuerdo. Podemos dar por hecho lo que acabamos de pactar.';
   return storeNegotiation(state, { ...row, terms, agreements: [...row.agreements, agreement], counter: undefined, sourceCommitmentId: undefined,
     response: { status: 'aceptada', reply } });
@@ -345,7 +357,7 @@ function proposeAlternative(context: ProposalContext, row: Negotiation, draw: nu
   const { state, person } = context;
   const hasPrivateExchange = items(terms).some(item => item.kind === 'money' || item.kind === 'asset');
   const publicDuty = (side: ProposalSide) => terms[side].some(item => item.kind === 'parliament' || item.kind === 'public-support'
-    || item.kind === 'appointment' || item.kind === 'commitment' || item.kind === 'initiative' || item.kind === 'mobilization');
+    || item.kind === 'appointment' || item.kind === 'commitment' || item.kind === 'initiative' || item.kind === 'mobilization' || item.kind === 'international');
   const opportunist = person.integrity < 52 && (person.trait === 'pragmatismo' || person.ambition > 66);
   const candidates: { terms: ProposalTerms; change: Term; removed?: boolean; replaces?: boolean; next: number }[] = [];
   const screened = new Set([termsKey(terms)]);
@@ -418,6 +430,13 @@ function termsInConversation(context: ProposalContext, terms: ProposalTerms, sou
     if (item.kind === 'parliament') return `respaldar «${card.title}»`;
     if (item.kind === 'public-support') return `${item.withdraw ? 'retirar el apoyo a' : 'pronunciarse a favor de'} «${card.title}»`;
     if (item.kind === 'initiative') return `presentar «${card.title}»`;
+    if (item.kind === 'international') {
+      if (item.act === 'suministro') return item.replaces ? 'renegociar el contrato en las condiciones indicadas'
+        : `realizar las entregas de ${productName(item.product)?.toLocaleLowerCase('es')} en las condiciones indicadas`;
+      if (item.act === 'declaracion') return 'pronunciarse públicamente a favor de la cooperación';
+      if (item.act === 'terminacion') return 'dar por terminado el acuerdo';
+      return `firmar ${item.act === 'alianza' ? 'el tratado de alianza' : 'el acuerdo propuesto'}`;
+    }
     return `acordar una actuación sobre «${card.title}»`;
   };
   const real = workingTerms(terms);
@@ -461,7 +480,7 @@ function recordProposalResult(context: ProposalContext, row: Negotiation, action
   const familiar = familiarVoice(current, personal);
   const opening = action === 'accept' ? 'Acepto las condiciones que acabamos de revisar.'
     : `${terms.offered ? `Puedo ${terms.offered}. ` : ''}${terms.requested ? `${familiar ? 'Por tu parte, ¿podrías' : 'Por su parte, ¿podría'} ${terms.requested}?` : ''}${argument}`.trim();
-  const references: NewsReference[] = (agreement?.commitmentIds ?? []).map(id => ({ kind: 'commitment', id }));
+  const references: NewsReference[] = [...(agreement?.commitmentIds ?? []).map(id => ({ kind: 'commitment' as const, id })), ...agreement?.references ?? []];
   for (const { item } of workingTerms(row.terms)) {
     if (item.kind === 'extension' && !references.length) references.push({ kind: 'commitment', id: item.commitmentId });
     if (item.kind === 'parliament') {

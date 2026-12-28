@@ -1,4 +1,4 @@
-import { CalendarClock, CircleCheck, CircleX, Gauge, Pause, Play, Trash2, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { CalendarClock, CircleCheck, CircleX, Gauge, Landmark, Pause, Play, Trash2, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { setConstructionStatus, type ConstructionProject } from '../game/construction';
 import { canExerciseExecutive } from '../game/constitution/rules';
@@ -54,7 +54,7 @@ function ProjectDetails({ project, state, focused }: { project: ConstructionProj
       {project.fronts.map(front => {
         const progress = <>{quantity(front.progress * 100)} %</>;
         return <div key={front.regionId} className="exch-row">
-          <div><strong>{state.territorialEconomy?.regions[front.regionId]?.name ?? front.regionId}</strong> · {transport
+          <div><strong>{project.ministry === 'exteriores' ? state.nations[project.foreignWork.country]?.name : state.territorialEconomy?.regions[front.regionId]?.name}</strong> · {transport
             ? <Explain title="Progreso del frente" content={<span className="tooltip-copy">Porcentaje de obra terminado en esta región según el último informe. El detalle indica el trabajo realizado y cuánto gasto se le ha atribuido.</span>}>{progress}</Explain>
             : progress}
             <small>{quantity(front.required * front.progress)} de {quantity(front.required)} personas-mes equivalentes · {money(front.spent)}</small>
@@ -67,7 +67,7 @@ function ProjectDetails({ project, state, focused }: { project: ConstructionProj
         </div>;
       })}
     </details>}
-    {project.settlement && <details className={transport ? 'construction-disclosure' : undefined} open={focused || undefined}>
+    {project.settlement && project.ministry !== 'exteriores' && <details className={transport ? 'construction-disclosure' : undefined} open={focused || undefined}>
       <summary>Abastecimiento de la obra</summary>
       <p>Suministros solicitados en el último mes: {materials(project.settlement.reserved)}.</p>
       <p>Suministros entregados y consumidos: {materials(project.settlement.used)}.</p>
@@ -99,7 +99,7 @@ function ProjectActions({ project, state, update }: { project: ConstructionProje
 function PublicProject({ project, state, update, focused }: {
   project: Exclude<ConstructionProject, { ministry: 'industria' }>; state: GameState; update: Props['update']; focused: boolean;
 }) {
-  const Icon = project.ministry === 'interior' ? interiorWorkIcons[project.aggregate.id]
+  const Icon = project.ministry === 'exteriores' ? Landmark : project.ministry === 'interior' ? interiorWorkIcons[project.aggregate.id]
     : project.ministry === 'justicia' ? justiceWorkIcons[project.aggregate.id]
     : project.aggregate ? ordinaryIcons[project.aggregate.id] : strategicIcons[project.asset.kind];
   const status = states[project.status];

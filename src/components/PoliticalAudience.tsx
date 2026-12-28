@@ -14,6 +14,8 @@ import type { GameState, MeetingAction, PoliticalContact, ScheduledEvent } from 
 import type { PersonalActivitySubject } from '../game/wellbeing/activityTypes';
 import { CompactCommitments } from './CommitmentsPanel';
 import { Explain } from './Explain';
+import { InternationalAgreement } from './InternationalAgreement';
+import { representedCountries } from '../game/diplomacy/agreements';
 import { MeetingConversation } from './MeetingConversation';
 import { MeetingTime } from './MeetingTime';
 import { MeetingSummary, MeetingTranscript } from './MeetingTranscript';
@@ -34,7 +36,7 @@ export function PoliticalAudience({ state, contact, appointment, onAction, onFin
   onClose: () => void; onFinish: () => void; onProfile: (id: string) => void;
   onPersonalActivity: (subject: PersonalActivitySubject) => void; update: FinanceUpdate; profileOpen?: boolean; suspended?: boolean;
 }) {
-  const [selected, select] = useState<MeetingTab>(() => appointment.meeting?.target
+  const [selected, select] = useState<MeetingTab>(() => appointment.meeting?.target || appointment.meeting?.foreignOffer
     || state.civic.interlocution?.negotiations?.some(row => row.meetingId === appointment.id && !row.closedOn) ? 'proposals' : 'conversation');
   const [detail, setDetail] = useState<string>();
   const extraordinary = appointment.meeting?.extraordinary;
@@ -58,6 +60,10 @@ export function PoliticalAudience({ state, contact, appointment, onAction, onFin
   const canLoad = context && negotiation && !negotiation.counter
     && (!!negotiation.response || !negotiation.terms.offered.length && !negotiation.terms.requested.length);
   const commitments = detail ? state.civic.interlocution?.commitments.filter(row => row.id === detail) ?? [] : contactCommitments(state, contact.id);
+  const partners = representedCountries(state, contact);
+  const international = state.exchange?.agreements.filter(deal => detail ? deal.id === detail : deal.signedBy?.foreign === contact.id
+    || partners.includes(deal.partner) && deal.accepted && !deal.cancelled && deal.end > state.currentDate) ?? [];
+  const showFile = (id: string) => { setDetail(id); select('commitments'); };
   function chooseTab(next: MeetingTab) {
     setDetail(undefined);
     select(next);
@@ -83,10 +89,10 @@ export function PoliticalAudience({ state, contact, appointment, onAction, onFin
             onPersonalActivity={onPersonalActivity} onProfile={onProfile} profileOpen={profileOpen} update={update} />
         </div>}
         {!completed && tab === 'proposals' && <ProposalPanel state={state} person={contact} update={update} appointmentWarning={warning}
-          showCommitments={id => { setDetail(id); select('commitments'); }} />}
+          showCommitments={showFile} showAgreement={showFile} />}
         {tab === 'commitments' && <>
           {detail && <button type="button" className="civic-action meeting-all-commitments" onClick={() => setDetail(undefined)}>Todos los compromisos</button>}
-          <CompactCommitments state={state} rows={commitments} actions={completed ? undefined : row => {
+          {(!international.length || commitments.length > 0) && <CompactCommitments state={state} rows={commitments} actions={completed ? undefined : row => {
             const offer = row.status === 'ofrecido' && !!activeCommitmentOffer(state, contact, row.id);
             const extension = row.status === 'aceptado' && !!activeCommitmentExtension(state, contact, row.id);
             if (!offer && !extension) return null;
@@ -95,10 +101,11 @@ export function PoliticalAudience({ state, contact, appointment, onAction, onFin
                 update(current => offer ? openCommitmentProposal(current, contact.id, row.id) : openCommitmentExtension(current, contact.id, row.id));
                 chooseTab('proposals');
               }}><ScrollText size={15} aria-hidden="true" />{offer ? 'Ver propuesta' : 'Preparar solicitud de más plazo'}</button>;
-          }} />
+          }} />}
+          {international.map(deal => <InternationalAgreement key={deal.id} state={state} deal={deal} focused={detail === deal.id} />)}
         </>}
       </div>
-      <MeetingTranscript state={state} person={contact} appointment={appointment} onCommitment={id => { setDetail(id); select('commitments'); }} />
+      <MeetingTranscript state={state} person={contact} appointment={appointment} onCommitment={showFile} onAgreement={showFile} />
     </div>
   </PersonalityFrame>;
 }

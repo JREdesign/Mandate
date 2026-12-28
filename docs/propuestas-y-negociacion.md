@@ -92,3 +92,7 @@ Los tiempos se midieron mientras se ejecutaban otros ensayos y compilaciones. El
 ## Ampliación D-185
 
 Las comprobaciones y la calibración de esta entrega figuran en el [handoff de D-185](handoff.md#entrega-de-d-185--el-arte-de-negociar). La diplomacia futura añadirá al mismo catálogo las operaciones de las que dispongan los gobernantes extranjeros cuando sus motores estén disponibles.
+
+## Acuerdos con gobernantes extranjeros (D-219)
+
+Las dos columnas del editor común permiten proponer contratos precisos en cualquiera de los sentidos, tratados y otras actuaciones diplomáticas admisibles. Las condiciones se revalidan en D-185 a partir de la autoridad del interlocutor, los intereses del otro Estado y el contexto económico. Los acuerdos aceptados vinculan el acta de la reunión con el expediente internacional y sus entregas. [Actuaciones y contratos](asuntos-exteriores.md#actuaciones-agenda-y-negociación)

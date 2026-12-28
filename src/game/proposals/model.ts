@@ -1,6 +1,6 @@
 import { addDays } from '../calendar';
 import type { RelationshipOwner } from '../relationships';
-import type { GameState, MeetingVisibility, ScheduledEvent } from '../types';
+import type { GameState, MeetingVisibility, NewsReference, ScheduledEvent } from '../types';
 
 export type ProposalElement =
   | { kind: 'appointment'; postId: string; incumbentId: string | null }
@@ -14,6 +14,7 @@ export type ProposalElement =
   | { kind: 'affiliation'; partyId: string }
   | { kind: 'mobilization'; organizationId: string; since?: string }
   | { kind: 'extension'; commitmentId: string; deadline: string }
+  | import('../diplomacy/agreements').InternationalTerms
   | { kind: 'ideology' };
 
 export type ProposalKind = ProposalElement['kind'];
@@ -41,6 +42,7 @@ export interface ProposalAgreement {
   beneficiary?: RelationshipOwner;
   commitmentId?: string;
   commitmentIds?: string[];
+  references?: NewsReference[];
   offenceIds?: string[];
 }
 
@@ -66,6 +68,7 @@ export interface Negotiation {
   reservationKey?: string;
   playerOffenceId?: string;
   sourceCommitmentId?: string;
+  institutionalOffer?: true;
   counter?: { terms: ProposalTerms; previous: ProposalTerms; offenceId?: string };
   response?: ProposalResponse;
   closedOn?: string;
@@ -83,7 +86,7 @@ export function storeNegotiation(state: GameState, record: Negotiation): GameSta
 }
 
 function closeRecord(row: Negotiation, date: string): Negotiation {
-  return { ...row, closedOn: date, counter: undefined, sourceCommitmentId: undefined, terms: EMPTY_TERMS,
+  return { ...row, closedOn: date, counter: undefined, sourceCommitmentId: undefined, institutionalOffer: undefined, terms: EMPTY_TERMS,
     response: { status: 'cerrada', reply: 'La reunión ha concluido.' } };
 }
 

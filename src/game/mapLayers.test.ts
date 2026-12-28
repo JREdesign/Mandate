@@ -44,7 +44,7 @@ test('el registro común organiza capas por pestaña y categoría sin vacíos ni
 
   assert.deepEqual(
     thematicCategories.map(category => category.id),
-    ['general', 'sociedad', 'interior', 'justicia']
+    ['general', 'sociedad', 'exteriores', 'interior', 'justicia']
   );
   assert.deepEqual(
     elementCategories.map(category => category.id),
@@ -80,7 +80,7 @@ test('el registro común organiza capas por pestaña y categoría sin vacíos ni
   };
   assert.deepEqual(
     getAvailableCategories('thematic', reducedContext).map(c => c.id),
-    ['general', 'sociedad']
+    ['general', 'sociedad', 'exteriores']
   );
   assert.deepEqual(
     getAvailableCategories('elements', reducedContext).map(c => c.id),
