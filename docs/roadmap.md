@@ -164,7 +164,7 @@ Implementados el apoyo único por entidad, la disponibilidad de citas, las conve
 
 ### Patrimonio y negociación por etapas (D-183 a D-188)
 
-La primera etapa incorpora patrimonio, sueldo, cinco niveles, mercado y mapa. Las obligaciones recíprocas, las transferencias, la evaluación jurídica y los nuevos índices de corrupción mantienen sus etapas D-185 a D-188. El manual del jugador pertenece a una fase posterior. [Patrimonio y negociación](patrimonio-y-negociacion.md)
+La primera etapa incorpora patrimonio, sueldo, cinco niveles, mercado y mapa. D-185 amplía la negociación recíproca y patrimonial con secretos y adelanta el núcleo jurídico necesario; D-186 a D-188 conservan las obligaciones restantes según el diseño vigente. El manual del jugador pertenece a una fase posterior. [Patrimonio y negociación](patrimonio-y-negociacion.md)
 
 ### Etapa 2 — Propuestas y negociación universal (D-184 y D-196)
 
@@ -230,3 +230,8 @@ Se implementa el rediseño de **Capas del mapa** (dos pestañas, buscador por pe
 ### Evolución de encuentros, conversaciones y relaciones personales (D-217)
 
 **Primera entrega publicada en `aad80a0`. Ajustes finales pendientes de revisión de Jorge.** D-217 integra citas de 30, 60 o 90 minutos, contrapropuestas, duración íntegra en el reloj y cuatro familias de conversación. Los ajustes muestran el tiempo en una barra proporcional e incorporan al desglose institucional el vínculo con el titular vigente, con hasta ±30 puntos en organizaciones y ±10 en partidos. Los votos se resuelven según los factores políticos y los apoyos acordados. D-185 sigue tras la revisión de estos ajustes. [Diseño y calibración](personalidades.md#d-217--evolución-de-encuentros-conversaciones-y-relaciones-personales) · [Ajustes finales](handoff.md#ajustes-finales-de-d-217).
+
+
+### D-185 — El arte de negociar
+
+**Siguiente encargo; diseño ampliado aprobado, pendiente de implementación.** Motor común de negociación legal e ilegal, contrapropuestas, compromisos recíprocos, dinero y bienes, liquidez NPC, capital inicial máximo 100.000 USD, secretos conocidos y Debug. Adelantar evaluación jurídica y consecuencias necesarias; concretar integración de corrupción antes de implementar. Investigación avanzada y diplomacia quedan para después, reutilizando los mismos fundamentos. [Alcance vigente](patrimonio-y-negociacion.md#d-185--el-arte-de-negociar).

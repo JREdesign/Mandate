@@ -125,3 +125,5 @@ Al modificar la lógica, añade o actualiza las pruebas pertinentes. Comprueba l
 ## Registro de revisiones
 
 Consultar [docs/revisiones/README.md](docs/revisiones/README.md) para observaciones de pruebas y equilibrio. Una revisión pendiente no autoriza cambios ni altera el encargo activo. Registrar hallazgos por tema y revisar por lotes con autorización de Jorge; separar evidencia, hipótesis y decisiones.
+
+- D-185: todo elemento realizable y negociable, legal o ilegal, se integra en el motor común de reuniones, propuestas, contrapropuestas y compromisos. Advertir y simular consecuencias de lo ilegal; distinguir imposibilidad material. Diplomacia futura reutiliza el mismo motor con capacidades específicas. Secretos solo según conocimiento real; investigación avanzada aplazada. Consultar [alcance vigente](docs/patrimonio-y-negociacion.md#d-185--el-arte-de-negociar) antes de implementar.

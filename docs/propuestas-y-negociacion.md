@@ -48,7 +48,7 @@ Cada sesión identifica al personaje del jugador y al interlocutor, con independ
 
 El guardado conserva el borrador, el margen consumido, los términos de la contraoferta y los acuerdos. La limpieza común cierra negociaciones de citas que ya no están vigentes. Retiene intentos recientes durante 30 días y acuerdos inmediatos durante 90 días con revisión mensual. Las referencias a compromisos duran lo que dure el registro común. El juego valora propuestas bajo demanda.
 
-La validación de los términos completos y la ejecución por familia son los puntos de extensión para D-185 a D-188. La etapa 3 abarca obligaciones recíprocas, liquidez NPC, patrimonio entre personajes e intercambios indivisibles. Las etapas 4 y 5 abarcan la evaluación jurídica integral, el hecho verificable y sus posibles revelaciones. Gobernanza, favores, información reservada, inteligencia y oposición jugable conservan sus propios diseños. Las futuras propuestas de gobernanza representan apoyo y preservan la titularidad de los escaños y la investidura constitucional. [Diseño por etapas](patrimonio-y-negociacion.md) · [Oposición](partido-oposicion-y-final.md) · [Liquidez NPC](revisiones/README.md#seccion-patrimonio-rev-pat-003--liquidez-npc)
+La validación de los términos completos y la ejecución por familia son los puntos de extensión para D-185 a D-188. La etapa 3 ampliada abarca obligaciones recíprocas, contrapropuestas, liquidez NPC, patrimonio entre personajes, intercambios indivisibles, secretos conocidos y núcleo jurídico necesario. Las etapas 4 y 5 abarcan la evaluación jurídica integral, el hecho verificable y sus posibles revelaciones. Gobernanza, favores, información reservada, inteligencia y oposición jugable conservan sus propios diseños. Las futuras propuestas de gobernanza representan apoyo y preservan la titularidad de los escaños y la investidura constitucional. [Diseño por etapas](patrimonio-y-negociacion.md) · [Oposición](partido-oposicion-y-final.md) · [Liquidez NPC](revisiones/README.md#seccion-patrimonio-rev-pat-003--liquidez-npc)
 
 Las jefaturas de Gobierno extranjeras mantienen las incompatibilidades del Ejecutivo nacional. Los futuros acuerdos diplomáticos, comerciales, económicos y militares utilizarán este catálogo, con sus competencias y condiciones internacionales. El interés de cada parte se valorará al negociar.
 
@@ -82,3 +82,8 @@ Se compararon partidas sin negociación con la versión `07932ef` y se ejercitar
 | Propuestas, semilla 731 | 12 / 1 / 9 | 2 / 0 / 0 | 2.934.119 B | 14,11 ms |
 
 Los tiempos se midieron mientras se ejecutaban otros ensayos y compilaciones. El tamaño total incluye los cambios que la gestión de partidas provoca en la simulación. La cobertura de liquidez patrimonial permanece registrada en REV-PAT-003 para la siguiente etapa.
+
+
+## Ampliación D-185
+
+El editor y el motor comunes incorporarán elementos legales e ilegales realizables, con advertencias y consecuencias, y contrapropuestas activas de la otra parte. La diplomacia futura reutilizará las reuniones y negociaciones con capacidades específicas de gobernantes extranjeros (tratados, paz, guerra, apoyos, logística, territorios y construcción conjunta). No se implementa diplomacia en D-185. [Alcance aprobado](patrimonio-y-negociacion.md#d-185--el-arte-de-negociar).

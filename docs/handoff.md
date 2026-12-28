@@ -385,3 +385,8 @@ Las capturas locales `tmp/d217-ajustes-barra-54-1366.png`, `tmp/d217-ajustes-inf
 Los archivos nuevos son `src/components/MeetingTime.tsx` y `src/game/leadershipInfluence.test.ts`. El tiempo y el diálogo se ajustan en `meetingSession.ts`, `conversationCatalog.ts`, `socialInteractions.ts` y las vistas de reunión y negociación. La influencia se integra en `relationships.ts` y `opinions.ts`, sus consumidores políticos y el directorio de entidades. Se actualizan [Interfaz](interfaz.md#ficha-de-personalidad-y-reunión), [Presidencia y sociedad](presidencia-y-sociedad.md#una-valoración-por-entidad), [Constitución](constitucion.md#tramitación-mayorías-y-negociación), [Propuestas](propuestas-y-negociacion.md#reunión-e-interfaz), [Arquitectura](arquitectura.md#relaciones-compromisos-y-pausas-de-presidencia), [Decisiones](decisiones.md#d-217) y la [hoja de ruta](roadmap.md#evolución-de-encuentros-conversaciones-y-relaciones-personales-d-217).
 
 Los ajustes quedan a revisión de Jorge. D-185 conserva su encargo separado.
+
+
+## Replanteamiento de D-185
+
+Sobre `21474dc`, Jorge amplía D-185 a «El arte de negociar»: motor universal de ofertas y contrapropuestas, compromisos recíprocos, transferencias, liquidez NPC, secretos conocidos con presentación documental y generación de prueba en Debug, legalidad y consecuencias. Nuevas partidas con máximo 100.000 USD. Investigación avanzada aplazada; diplomacia futura comparte reuniones y negociaciones con capacidades propias. [Diseño aprobado](patrimonio-y-negociacion.md#d-185--el-arte-de-negociar). Solo documentación; no se ha implementado ni calibrado nada. El siguiente encargo debe concretar la integración jurídica y de corrupción, costes y liquidez antes de modificar el código.
