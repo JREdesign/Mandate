@@ -620,3 +620,29 @@ Al relevarse a un titular cuentan los registros personales del sucesor. El salie
 ## Secretos personales (D-185, pendiente)
 
 La ficha universal incorporará la pestaña «Secretos»: «Estos son los secretos conocidos por ti de este personaje». Expedientes o documentos reservados, únicamente hechos conocidos por el jugador, sin revelar información desconocida. Los secretos podrán formar parte de negociaciones; Debug permitirá generar hechos de prueba y controlar su conocimiento. La investigación avanzada queda aplazada hasta Inteligencia. [Diseño vigente](patrimonio-y-negociacion.md#d-185--el-arte-de-negociar).
+
+
+## Vicepresidencia del Gobierno y delegación estratégica (futuro)
+
+Dirección de diseño aprobada por Jorge el 28/12/2026 para conservar en la planificación. **Desarrollo aplazado hasta que estén terminados todos los ministerios.** No constituye un encargo de implementación actual ni modifica el alcance de D-185.
+
+El vicepresidente será una personalidad elegible por el jugador, nombrable y cesable conforme a la estructura institucional del país. Su papel transversal será multiplicar la capacidad de actuación del presidente mediante la delegación de prioridades, sin sustituir la gestión ordinaria de los ministros ni la asistencia propia de Jefatura de Gabinete.
+
+Reutilizar la ficha universal, reuniones, conversación, negociación, compromisos, agenda y motores existentes. El cargo aportará actuaciones específicas, no un sistema paralelo. No añadir atributos de personalidad exclusivos ni cuatro nuevas estadísticas generales: utilizar eficiencia, codicia, integridad y demás características existentes que resulten pertinentes. Seguirá siendo un NPC con identidad, relaciones, intereses, salud, ambición, posibles errores, corrupción, responsabilidad y repercusión pública.
+
+Posibles encargos, conforme existan los motores correspondientes:
+- Concentrar esfuerzos en una cartera ministerial para mejorar resultados y coordinación.
+- Reforzar la popularidad del Gobierno, representada por la popularidad existente del personaje del jugador, sin otro indicador.
+- Acercar posiciones con personalidades, sindicatos, asociaciones, partidos y gobernantes extranjeros.
+- Acelerar obras públicas y mejorar su coordinación.
+- Reforzar el arraigo nacional en una región.
+- Negociar apoyos para leyes y reformas en nombre del presidente.
+- Representar al Gobierno en visitas, actos y encuentros, cuando se desarrolle ese sistema.
+
+Los beneficios deberán ser perceptibles y significativos para el jugador, no meramente testimoniales. Actuar sobre capacidades y procesos reales, respetando recursos, competencias y restricciones; no crear financiación, trabajadores o votos de la nada. La eficacia dependerá de la persona y las circunstancias. Las relaciones personales del vicepresidente le pertenecen; su actividad puede beneficiar al Gobierno sin transferir automáticamente amistades al jugador. Sus actuaciones podrán producir noticias, críticas, éxitos, escándalos y consecuencias políticas reales.
+
+La experiencia debe transmitir que el presidente dirige a su colaborador: por ejemplo, «Buenos días, presidente. ¿En qué quiere que centre ahora mis esfuerzos?». Mantener lenguaje humano, inmersión, sencillez y sensación de poder. Evitar convertir la delegación en una segunda agenda que exija microgestión.
+
+Quedan como propuestas abiertas, no decisiones cerradas: una prioridad principal activa, consolidación gradual de resultados, informes de progreso, acuerdos preliminares sujetos a autorización presidencial, grado de autonomía, compatibilidad con una cartera ministerial y desarrollo por etapas. No se fijan coeficientes ni modificadores concretos ahora. Los futuros ministerios y sistemas deberán conservar puntos de integración coherentes con la arquitectura común, sin implementar anticipadamente infraestructura especulativa para Vicepresidencia.
+
+Principio de experiencia: el poder también se ejerce eligiendo, reuniendo y dirigiendo a las personas adecuadas. Power is earned.

@@ -390,3 +390,8 @@ Los ajustes quedan a revisión de Jorge. D-185 conserva su encargo separado.
 ## Replanteamiento de D-185
 
 Sobre `21474dc`, Jorge amplía D-185 a «El arte de negociar»: motor universal de ofertas y contrapropuestas, compromisos recíprocos, transferencias, liquidez NPC, secretos conocidos con presentación documental y generación de prueba en Debug, legalidad y consecuencias. Nuevas partidas con máximo 100.000 USD. Investigación avanzada aplazada; diplomacia futura comparte reuniones y negociaciones con capacidades propias. [Diseño aprobado](patrimonio-y-negociacion.md#d-185--el-arte-de-negociar). Solo documentación; no se ha implementado ni calibrado nada. El siguiente encargo debe concretar la integración jurídica y de corrupción, costes y liquidez antes de modificar el código.
+
+
+## Reserva de diseño: Vicepresidencia del Gobierno
+
+Jorge solicita conservar la futura figura del vicepresidente como instrumento de delegación estratégica, con encargos y resultados perceptibles, usando las características personales existentes. Se desarrollará después de completar todos los ministerios; no altera el encargo actual. [Diseño reservado](personalidades.md#vicepresidencia-del-gobierno-y-delegación-estratégica-futuro).

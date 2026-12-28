@@ -235,3 +235,8 @@ Se implementa el rediseño de **Capas del mapa** (dos pestañas, buscador por pe
 ### D-185 — El arte de negociar
 
 **Siguiente encargo; diseño ampliado aprobado, pendiente de implementación.** Motor común de negociación legal e ilegal, contrapropuestas, compromisos recíprocos, dinero y bienes, liquidez NPC, capital inicial máximo 100.000 USD, secretos conocidos y Debug. Adelantar evaluación jurídica y consecuencias necesarias; concretar integración de corrupción antes de implementar. Investigación avanzada y diplomacia quedan para después, reutilizando los mismos fundamentos. [Alcance vigente](patrimonio-y-negociacion.md#d-185--el-arte-de-negociar).
+
+
+### Vicepresidencia del Gobierno — delegación estratégica (futuro)
+
+Desarrollo después de completar todos los ministerios. Cargo elegible por el jugador, prioridades transversales con beneficios perceptibles, representación y negociación delegadas, reutilizando atributos personales y motores comunes. No incorporar nuevas estadísticas ni adelantar su implementación. [Diseño y cuestiones abiertas](personalidades.md#vicepresidencia-del-gobierno-y-delegación-estratégica-futuro).
