@@ -28,6 +28,7 @@ import { PendingReformFile } from './ConstitutionReforms';
 import { partyRelationship, relationshipLeader } from '../game/relationships';
 import { RelationshipValue } from './RelationshipValue';
 import { RelatedCommitments } from './CommitmentsPanel';
+import { Explain } from './Explain';
 import { commitmentsForOwner } from '../game/commitments';
 
 interface PoliticsWorkspaceProps {
@@ -503,7 +504,13 @@ export const PoliticsWorkspace: React.FC<PoliticsWorkspaceProps> = ({
                 <div className="flex shrink-0 items-center gap-3">
                   <div className="text-right">
                     <div className="font-mono-num text-xs font-semibold text-mandate-text">
-                      {party.seats} esc. · {party.pollingShare.toFixed(1)}%
+                      {party.seats} esc. · <Explain title={`Intención de voto de ${party.acronym}`} content={<span className="tooltip-copy">
+                        Estimación del porcentaje de votos si se celebraran elecciones hoy. Influyen la economía, las preferencias ideológicas y la opinión pública.
+                        {politics.opinionSwing?.partyId === party.id && (Math.abs(politics.opinionSwing.value) >= .01) && <>
+                          {' '}La posición de las organizaciones, la satisfacción con la gestión, los respaldos públicos recientes y la corrupción percibida
+                          {' '}{politics.opinionSwing.value > 0 ? 'suman' : 'restan'} en conjunto {Math.abs(politics.opinionSwing.value).toLocaleString('es-ES', { maximumFractionDigits: 2 })} puntos a la estimación de este partido.
+                        </>}
+                      </span>}>{party.pollingShare.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</Explain>
                     </div>
                     <div className="text-[10px] text-[#8aa2ba]">
                       {!recognized ? 'Afiliaciones e historial conservados' : <>

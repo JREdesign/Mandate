@@ -197,6 +197,29 @@
 .personality-wellbeing dt { color: var(--personality-muted); }
 .personality-empty { display: flex; align-items: center; gap: .6rem; padding: 1rem .2rem; color: var(--personality-muted); font-size: .85rem; }
 .personality-empty svg { color: var(--personality-accent); }
+.personality-integrity { margin-block: .6rem; color: var(--personality-muted); font-size: .82rem; }
+.personality-integrity b { margin-inline-start: .4rem; color: var(--personality-bright); }
+.personality-secrets { display: grid; gap: .85rem; }
+.personality-secrets > p { font-size: .9rem; color: var(--personality-muted); }
+.secret-documents { display: grid; gap: .7rem; }
+.secret-document {
+  position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border: 1px solid #6f5c46;
+  border-top: 3px solid #b08a54;
+  padding: .8rem 1rem .9rem;
+  background: linear-gradient(120deg, #342e28, #222b30 86%);
+  color: #eee2ce;
+}
+.secret-document > header { display: flex; align-items: center; gap: .6rem; margin-block-end: .65rem; }
+.secret-document-symbol { color: #e7bf7f; }
+.secret-document h3 { font: 650 1.08rem var(--font-display); color: #fff0d6; }
+.secret-document :is(header small, footer) { color: #d3b998; font-size: .76rem; }
+.secret-document p { font-size: .84rem; line-height: 1.55; }
+.secret-document > footer { display: flex; gap: .25rem .6rem; flex-wrap: wrap; margin-block-start: .7rem; }
+.secret-document-actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-block-start: .65rem; }
+.secret-confirm { margin-block-start: .65rem; color: #f3d9b2; }
 .personality-link, .personality-case, .personality-agreement, .personality-career li {
   display: flex;
   align-items: center;

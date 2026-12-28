@@ -6,7 +6,7 @@ import type { GameState, PoliticalContact } from '../types';
 
 export const ECONOMIC_POSITIONS = ['Muy baja', 'Baja', 'Media', 'Alta', 'Muy alta'] as const;
 export const ECONOMIC_POSITION_THRESHOLDS = [25_000, 100_000, 500_000, 2_000_000] as const;
-export const PLAYER_OPENING_USD = 800_000;
+export const PLAYER_OPENING_USD = 100_000;
 
 const SPAIN = {
   positions: ECONOMIC_POSITION_THRESHOLDS,
@@ -75,6 +75,14 @@ export function openingPersonalBalanceUSD(state: GameState, person: PoliticalCon
   const variation = exception < .08 ? .2 + exception * 5 : exception > .93 ? 1 + (exception - .93) * 11 : 1;
   const youth = person.age < 18 ? .12 + person.age / 150 : 1;
   return Math.round(cohort * variation * youth * scale);
+}
+
+/** Part of the existing aggregate represents unitemized assets, not spending money. */
+export function openingIlliquidUSD(person: PoliticalContact, balance: number) {
+  const liquidShare: Record<Profile, number> = {
+    trabajo: .38, profesional: .34, institucional: .31, responsabilidad: .28, empresario: .20, granEmpresario: .14,
+  };
+  return Math.round(balance * (1 - liquidShare[economicProfile(person)]));
 }
 
 export function annualEconomicContext(state: GameState) {

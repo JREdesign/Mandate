@@ -53,10 +53,11 @@ interface ImmediateRepercussion {
   reference: NewsReference;
   replace?: readonly OpinionModifier[];
   clearPenalty?: boolean;
+  detail?: string;
 }
 
 /** Record an observed change and keep only its current contribution in the ordinary modifier list. */
-export function applyImmediateRepercussion(state: GameState, { story, points, days, reference, replace = [], clearPenalty }: ImmediateRepercussion) {
+export function applyImmediateRepercussion(state: GameState, { story, points, days, reference, replace = [], clearPenalty, detail }: ImmediateRepercussion) {
   const { id, headline: title, date, time } = story;
   const { civic, leader } = state;
   if (state.newsFeed.some(item => item.id === id) || civic.recentRepercussions.some(item => item.id === id)
@@ -67,7 +68,7 @@ export function applyImmediateRepercussion(state: GameState, { story, points, da
   const remaining = replace.reduce((sum, item) => sum + round1(fadingModifierValue(item, date)), 0);
   const value = round1(clearPenalty ? Math.max(0, remaining + delta) : remaining + delta);
   const modifiers = civic.president.modifiers.filter(item => !replace.includes(item));
-  if (value) modifiers.push({ id, label: title, value, reference, fadesFrom: date, expiresOn: addDays(date, days) });
+  if (value) modifiers.push({ id, label: title, value, reference, detail, fadesFrom: date, expiresOn: addDays(date, days) });
   const recent = { id, title, date, time, delta, newsId: id, limited: limited || undefined };
   const next = { ...state, leader: { ...leader, popularity }, civic: { ...civic,
     president: { ...civic.president, modifiers }, recentRepercussions: [recent, ...civic.recentRepercussions] } };

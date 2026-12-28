@@ -2,7 +2,7 @@ import { forPlayerNation } from './shared';
 import { configureCredit, executeDebt, quoteDebt, type Request } from '../../game/finance/debt';
 import { creditorIds, creditors, isAid, type Creditor } from '../../game/finance/credit';
 import { post } from '../../game/finance/ledger';
-import { startPersonalFinances } from '../../game/personalFinances';
+import { illiquidPersonalAssetsUSD, personalBalanceUSD, startPersonalFinances } from '../../game/personalFinances';
 import { advanceDebugCalendar, calendarBlock, nextClosure } from '../calendar';
 import { done, number, option, select, unavailable, type DebugAction, type DebugContext } from '../types';
 
@@ -26,12 +26,16 @@ export const financeActions: DebugAction[] = [
     run: ({ state }, { person, amount, operation }) => {
       const prepared = startPersonalFinances(state);
       const finance = prepared.personalFinances!;
-      const old = finance.balancesUSD[person];
+      const old = personalBalanceUSD(prepared, person) ?? 0;
       const value = Number(amount);
       const balance = operation === 'fijar' ? value : operation === 'sumar' ? old + value : old - value;
       if (!Number.isSafeInteger(balance) || balance < 0 || balance > scenarioBalanceLimitUSD)
         return unavailable('El saldo debe ser positivo o cero y dejar margen para las liquidaciones posteriores.');
-      return done({ ...prepared, personalFinances: { ...finance, balancesUSD: { ...finance.balancesUSD, [person]: balance } } },
+      const fixed = illiquidPersonalAssetsUSD(prepared, person);
+      const aggregate = balance + fixed;
+      if (!Number.isSafeInteger(aggregate)) return unavailable('El importe excede la precisión de la cuenta personal.');
+      return done({ ...prepared, personalFinances: { ...finance, balancesUSD: { ...finance.balancesUSD, [person]: aggregate },
+        ...(person !== prepared.constitution.playerPersonId && { illiquidUSD: { ...finance.illiquidUSD, [person]: fixed } }) } },
         `Saldo preparado: ${usd.format(balance)} USD.`);
     },
   },

@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { acknowledgeJudicialNotice, judicialNoticePending } from './justice/cases/queries';
 import test from 'node:test';
 import { MINUTES_PER_DAY, addDays, daysBetween, formatClockTime } from './calendar.ts';
 import { CIVIC_ISSUES, ISSUES, LAW_BY_ID, lawIssueWeights } from './civicData.ts';
@@ -11,7 +10,7 @@ import { applyIssueChanges, electoratePolicySignal, satisfactionExplanation } fr
 import { appointMinister } from './personnel.ts';
 import { PERSONALITY_CATEGORIES, PERSONALITY_CATEGORY_IDS, personalityCategories, personalityDirectoryContext } from './personalities.ts';
 import { round1 } from './policies.ts';
-import { resolveRepercussions, scheduleRepercussion } from './repercussions.ts';
+import { announcePublicRepercussion, resolveRepercussions, scheduleRepercussion } from './repercussions.ts';
 import { advanceFastForwardTick, advanceRealTimeMinutes, computeFastForwardTarget, simulateSingleDayStep } from './simulation.ts';
 import type { CivicIssue, GameState, PendingRepercussion, RepercussionKind } from './types.ts';
 import { createInitialGameState } from './worldData.ts';
@@ -233,10 +232,11 @@ test('private meetings are neutral and a public complaint precedes its linked po
 
   const proposed = proposeBill(state, 'iva', 22);
   const id = 'parlamentario-pp';
-  const attempt = Array.from({ length: 20 }, (_, seed) =>
-    holdMeeting({ ...proposed, civic: { ...proposed.civic, seed } }, id, 'sobornar'))
-    .find(candidate => candidate.civic.pendingRepercussions.some(item => item.scandal))!;
-  assert.ok(attempt);
+  const title = 'Se conoce una denuncia por un intento de soborno';
+  const attempt = announcePublicRepercussion(proposed, { id: 'publicacion-prueba', kind: 'escandalo', title,
+    references: [{ kind: 'person', id }], scandal: { label: title, severity: 25 },
+    changes: [{ issue: 'justicia', attention: 5, satisfaction: -4 }],
+    coverage: { headline: title, summary: 'Las alegaciones siguen pendientes de comprobación.', category: 'politica' } });
   assert.equal(attempt.leader.popularity, proposed.leader.popularity);
   const pending = attempt.civic.pendingRepercussions.find(item => item.scandal)!;
   const published = attempt.newsFeed.find(item => item.id === pending.relatedNewsId)!;
@@ -244,9 +244,7 @@ test('private meetings are neutral and a public complaint precedes its linked po
   assert.equal(published.date, attempt.currentDate);
   assert.equal(published.reaction, undefined);
   assert.deepEqual(attempt.newsFeed.filter(item => item.id !== published.id), proposed.newsFeed);
-  assert.ok(judicialNoticePending(attempt));
-  const acknowledged = attempt.dueEventsToday.reduce((current, notice) => acknowledgeJudicialNotice(current, notice.id), attempt);
-  const after = advanceRealTimeMinutes(acknowledged, minutesUntil(acknowledged, pending)).nextState;
+  const after = advanceRealTimeMinutes(attempt, minutesUntil(attempt, pending)).nextState;
   assert.equal(after.civic.corruption.incidents.filter(incident => incident.id === pending.id).length, 1);
   const complaint = after.newsFeed.find(item => item.id === after.civic.recentRepercussions[0].newsId)!;
   assert.ok(complaint.headline.includes('intento de soborno'));

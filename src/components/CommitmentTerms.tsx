@@ -17,6 +17,7 @@ export function CommitmentLink({ state, condition, confirmation }: {
   const open = useContext(CommitmentNavigation);
   if (!open) return null;
   const target = commitmentDestination(state, condition);
+  if (condition.kind === 'payment') return null;
   if (!target) return <small className="commitment-note">{condition.kind === 'bill'
     ? 'El expediente original ya no está disponible.' : 'La partida no está disponible para su ajuste.'}</small>;
   const label = target.kind === 'bill' ? 'Abrir expediente' : confirmation ? 'Ir a Presupuestos' : 'Ir a partida';
@@ -29,6 +30,16 @@ export function CommitmentTerms({ state, condition, agreed = false, topic, expan
   state: GameState; condition: CommitmentCondition; agreed?: boolean; topic?: string; expandedHelp?: boolean;
 }) {
   const quote = useMemo(() => condition.kind === 'allocation' ? quoteCommitmentBudget(state, condition) : undefined, [state, condition]);
+  if (condition.kind === 'payment') {
+    const payer = state.civic.contacts.find(person => person.id === condition.fromId)?.name ?? 'La persona que se comprometió';
+    const recipient = state.civic.contacts.find(person => person.id === condition.toId)?.name ?? 'la otra parte';
+    const amount = `${condition.amountUSD.toLocaleString('es-ES')} USD`;
+    return <div className="commitment-term"><span>{`${payer} ${agreed ? 'se comprometió a pagar' : 'pagaría'} ${amount} a ${recipient}.`}</span>
+      <Explain title="Cómo se acredita el pago" content="El dinero se descuenta de una cuenta personal y se abona en la otra. Se necesita dinero disponible en el momento del pago.">
+        <CircleHelp size={15} aria-label="Cómo se acredita el pago" />
+      </Explain>
+    </div>;
+  }
   if (condition.kind === 'bill') return <div className="commitment-term">
     <span>{agreed ? 'Se acordó aprobar este expediente' : 'Se propone aprobar este expediente'}</span>
     <Explain title="Cómo cumplir este compromiso" content={<span className="tooltip-copy">

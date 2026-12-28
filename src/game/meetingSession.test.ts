@@ -192,13 +192,13 @@ test('free editing, a real offer and exact counterterms share the conversation b
   assert.equal(meetingTimeLeft(meeting(draft)), 60);
   assert.deepEqual(meetingTurns(meeting(draft)), []);
   const offered = answerProposal(draft, MINISTER, 'send');
-  assert.equal(meetingTimeLeft(meeting(offered)), 60 - PROPOSAL_COST.send);
+  assert.equal(meetingTimeLeft(meeting(offered)), 60 - PROPOSAL_COST);
   assert.equal(meetingTurns(meeting(offered)).length, 1);
   const response = negotiationFor(proposalContext(offered, MINISTER)!);
   if (response.counter) {
     assert.equal(meetingTurns(meeting(offered))[0].decision, 'contraoferta');
     const accepted = answerProposal(save(offered), MINISTER, 'accept');
-    assert.equal(meetingTimeLeft(meeting(accepted)), 60 - PROPOSAL_COST.send - PROPOSAL_COST.accept);
+    assert.equal(meetingTimeLeft(meeting(accepted)), 60 - PROPOSAL_COST);
     assert.equal(meetingTurns(meeting(accepted)).at(-1)?.references?.[0].id, presidentialCommitments(accepted)[0].id);
     assert.equal(answerProposal(accepted, MINISTER, 'accept'), accepted);
   }
@@ -285,7 +285,7 @@ test('an invitation costs time only when answered in a meeting and legacy active
   const viewed = openCommitmentProposal(state, MINISTER, offer.id);
   assert.equal(meetingTimeLeft(meeting(viewed)), 60);
   const accepted = answerProposal(viewed, MINISTER, 'accept');
-  assert.equal(meetingTimeLeft(meeting(accepted)), 60 - PROPOSAL_COST.accept);
+  assert.equal(meetingTimeLeft(meeting(accepted)), 60 - PROPOSAL_COST);
   const older = { ...accepted, agenda: [{ ...meeting(accepted), meeting: { ...meeting(accepted).meeting!, session: undefined, duration: undefined } }] };
   const normalized = normalizeMeetingAgenda(older);
   assert.equal(meetingDuration(meeting(normalized).meeting), 60);

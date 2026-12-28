@@ -36,7 +36,8 @@ import {
 import { acknowledgeVote, castPlenaryVote, holdMeeting, plenaryOpen, proposeBill, proposeConstitutionalReform, withdrawParliamentaryMatter } from './game/legislation';
 import { confirmFinanceMeeting } from './game/meetings';
 import { commitmentDestination, type CommitmentDestination } from './game/commitmentActions';
-import { CommitmentNavigation } from './components/commitmentNavigation';
+import { CommitmentNavigation, CommitmentPayment } from './components/commitmentNavigation';
+import { payNegotiatedCommitment } from './game/commitments';
 import { LegislativeDrafts, type LegislativeDraftCache } from './components/legislativeDrafts';
 import { parliamentaryMatters } from './game/parliament';
 import type { ReformDraft } from './game/constitution/model';
@@ -1411,6 +1412,7 @@ export default function App() {
   return (
     <LegislativeDrafts.Provider value={legislativeDrafts}>
     <CommitmentNavigation.Provider value={openCommitmentTarget}>
+    <CommitmentPayment.Provider value={id => setGameState(state => payNegotiatedCommitment(state, id))}>
     <div className="relative h-screen w-screen overflow-hidden bg-mandate-canvas text-mandate-text">
       <main className="relative h-full w-full overflow-hidden">
         <WorldMap
@@ -1824,7 +1826,7 @@ export default function App() {
             setMeetingPersonId(undefined);
           }} /></Suspense>}
         {gameState.phase === 'playing' && profile && <Suspense fallback={null}><PersonalityProfile key={profile.id}
-          state={gameState} person={profile} meetingVisible={meetingPersonId === profile.id} suspended={profileSuspended}
+          state={gameState} person={profile} update={setGameState} meetingVisible={meetingPersonId === profile.id} suspended={profileSuspended}
           onClose={() => {
             if (agendaProfileReview) setAgendaProfileReview(false);
             else setProfileId(undefined);
@@ -1925,6 +1927,7 @@ export default function App() {
         />
       )}
     </div>
+    </CommitmentPayment.Provider>
     </CommitmentNavigation.Provider>
     </LegislativeDrafts.Provider>
   );

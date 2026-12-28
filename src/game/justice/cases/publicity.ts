@@ -4,6 +4,7 @@ import { addNews, nationalNews, newsOutlet } from '../../news';
 import { queueCriticalNotice } from '../../interruptions';
 import { canActPublicly } from '../../constitution/rules';
 import { organizationById } from '../../organizations';
+import { makeNegotiationConductPublic } from '../../proposals/conduct';
 import { applyImmediateRepercussion, scheduleRepercussion } from '../../repercussions';
 import type { GameState, NewsReference, PoliticalContact, SimulatedNewsEvent } from '../../types';
 import { knownAppointmentControversy } from './memory';
@@ -81,7 +82,9 @@ function publishJudicialStage(state: GameState, subject: CaseSubject, stage: str
 export function reportJudicialStage(state: GameState, row: JudicialCase, stage: string, headline: string, summary: string,
   options: JudicialCoverage = {}) {
   if (!row.publicOn) return state;
-  return publishJudicialStage(state, caseSubject(row), stage, headline, summary, { ...options, outlet: options.outlet ?? row.pressSourceId }, row);
+  const conduct = row.lead.conduct;
+  const next = conduct?.kind === 'negociacion' ? makeNegotiationConductPublic(state, conduct.factId) : state;
+  return publishJudicialStage(next, caseSubject(row), stage, headline, summary, { ...options, outlet: options.outlet ?? row.pressSourceId }, row);
 }
 
 export function pressDiscoversCase(state: GameState, row: JudicialCase) {

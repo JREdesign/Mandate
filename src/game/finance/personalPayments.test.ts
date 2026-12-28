@@ -4,7 +4,7 @@ import { loadCampaign, saveCampaign } from '../../utils/storage';
 import { startGovernmentTerm } from '../constitution/transitions';
 import { advanceEconomyAndConstruction } from '../construction';
 import { knownJudicialCase, pendingFine, writeJudicialCase } from '../justice/cases/queries';
-import { personalBalanceUSD } from '../personalFinances';
+import { illiquidPersonalAssetsUSD, personalBalanceUSD } from '../personalFinances';
 import { advanceFastForwardTick, simulateSingleDayStep } from '../simulation';
 import type { GameState } from '../types';
 import { createInitialGameState } from '../worldData';
@@ -39,8 +39,10 @@ function reload(state: GameState) {
 }
 
 function withBalance(state: GameState, personId: string, amountUSD: number): GameState {
+  const fixed = illiquidPersonalAssetsUSD(state, personId);
   return { ...state, personalFinances: { ...state.personalFinances!,
-    balancesUSD: { ...state.personalFinances!.balancesUSD, [personId]: amountUSD } } };
+    balancesUSD: { ...state.personalFinances!.balancesUSD, [personId]: amountUSD + fixed },
+    ...(personId !== player(state) && { illiquidUSD: { ...state.personalFinances!.illiquidUSD, [personId]: fixed } }) } };
 }
 
 function withFine(state: GameState, personId: string, id: string, amountUSD: number): GameState {

@@ -5,6 +5,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { beginAppointment, finishAppointment, requestAppointment } from '../game/appointments';
 import { addDays, daysBetween } from '../game/calendar';
+import { knownConfidentialFacts } from '../game/confidentialFacts';
 import { formatSpanishDateLong } from '../game/concepts';
 import { advanceConstructionMonth, proposeConstruction } from '../game/construction';
 import { buyProperty } from '../game/estate/market';
@@ -15,9 +16,9 @@ import { activeEmergency, extendEmergency } from '../game/interior/emergency';
 import { acknowledgeCriticalNotice, pendingCriticalNotice } from '../game/interruptions';
 import { acknowledgeJudicialNotice, currentCustody, judicialNoticePending } from '../game/justice/cases/queries';
 import { billOutlook, castPlenaryVote, proposeBill, withdrawBill } from '../game/legislation';
-import { holdMeeting } from '../game/meetings';
 import { economicPosition, personalBalanceUSD } from '../game/personalFinances';
-import { answerProposal, negotiationFor, proposalContext } from '../game/proposals';
+import { answerProposal, editProposal, negotiationFor, proposalConfirmationKey, proposalContext } from '../game/proposals';
+import { parliamentElement } from '../game/proposals/catalog';
 import { fadingModifierValue } from '../game/opinions';
 import { resolveResourceProfile } from '../game/resources/model';
 import { advanceFastForwardTick, advanceRealTimeMinutes } from '../game/simulation';
@@ -111,9 +112,10 @@ test('patrimony tools select existing offers and apply the ordinary purchase and
   const player = state.constitution.playerPersonId;
   const quote = await apply(state, 'patrimony.offer', { offer: offer.id });
   assert.equal(quote, state);
-  const normal = buyProperty(state, player, offer.id);
+  const funded = await apply(state, 'patrimony.balance', { person: player, operation: 'fijar', amount: String(offer.priceUSD) });
+  const normal = buyProperty(funded, player, offer.id);
   assert.ok(normal.ok);
-  const bought = await apply(state, 'patrimony.offer', { offer: offer.id, operation: 'compra' });
+  const bought = await apply(funded, 'patrimony.offer', { offer: offer.id, operation: 'compra' });
   assert.deepEqual(bought, normal.state);
   assert.equal((await execute(bought, 'patrimony.offer', { offer: offer.id, operation: 'compra' })).status, 'unavailable');
   const person = bought.civic.contacts.find(row => row.id === bought.civic.cabinet.hacienda)!;
@@ -252,18 +254,26 @@ test('a private case produces no public impact before its disclosure and reports
 });
 
 test('a prison sentence for a documented player action ends the campaign on effective admission', async () => {
-  const prepared = proposeBill(campaign(), 'iva', 22);
-  const subject = { billId: prepared.civic.bills[0].id };
   const person = 'parlamentario-pp';
+  const base = campaign();
+  const prepared = proposeBill({ ...base, civic: { ...base.civic, contacts: base.civic.contacts.map(contact => contact.id === person
+    ? { ...contact, integrity: 100, trait: 'conviccion' } : contact) } }, 'iva', 22);
+  const subject = { billId: prepared.civic.bills[0].id };
   let filed: GameState | undefined;
   for (let offset = 1; offset <= 28 && !filed; offset++) {
     const date = addDays(prepared.currentDate, offset);
     const booking = requestAppointment(prepared, person, { date, slot: 'manana', visibility: 'discreta' });
     if (booking.status !== 'accepted' || !booking.event) continue;
     const meeting = beginAppointment({ ...booking.state, currentDate: date, minutesOfDay: 700 }, booking.event.id);
-    const acted = holdMeeting(meeting, person, 'sobornar', subject);
-    if (acted.judicialCases?.some(row => row.lead.conduct)) {
-      filed = withdrawBill(finishAppointment(acted, booking.event.id), subject.billId);
+    const context = proposalContext(meeting, person);
+    if (!context?.matters.length) continue;
+    const draft = editProposal(meeting, person, { offered: [{ kind: 'money', amountUSD: 5_000 }],
+      requested: [parliamentElement(context, context.matters[0], 'support')] });
+    const action = negotiationFor(proposalContext(draft, person)!);
+    for (let seed = 0; seed < 32 && !filed; seed++) {
+      const variant = { ...draft, civic: { ...draft.civic, seed } };
+      const acted = answerProposal(variant, person, 'send', undefined, proposalConfirmationKey(action));
+      if (acted.judicialCases?.some(row => row.lead.conduct)) filed = withdrawBill(finishAppointment(acted, booking.event.id), subject.billId);
     }
   }
   assert.ok(filed);
@@ -277,6 +287,19 @@ test('a prison sentence for a documented player action ends the campaign on effe
   assert.equal(admitted.campaignEnd?.caseId, row.id);
   assert.equal(currentCustody(caseFor(admitted, player))?.kind, 'prision');
   assert.equal((await execute(admitted, 'calendar.advance', { period: 'ano' })).status, 'unavailable');
+});
+
+test('secret scenarios grant knowledge and publish the same record used by a campaign', async () => {
+  const original = campaign();
+  const person = original.civic.cabinet.hacienda;
+  const hidden = await apply(original, 'society.secret-create', { person, knowledge: 'hidden' });
+  const [id] = Object.keys(hidden.confidentialFacts!);
+  assert.equal(knownConfidentialFacts(hidden, person).length, 0);
+  const known = await apply(hidden, 'society.secret-review', { fact: id, action: 'learn' });
+  assert.equal(knownConfidentialFacts(known, person)[0].id, id);
+  const publicState = await apply(known, 'society.secret-review', { fact: id, action: 'publish' });
+  assert.equal(publicState.confidentialFacts![id].publicOn, original.currentDate);
+  assert.ok(publicState.newsFeed.some(article => article.headline.includes('información reservada')));
 });
 
 test('Treasury preparation and new issuance reconcile treasury, flows, principal and obligations', async () => {

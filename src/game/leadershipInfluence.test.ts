@@ -254,7 +254,7 @@ test('la amistad política abre margen para negociar y deja que el partido vote 
   const decline = withDraw(draw => draw > chance && draw < chance + 5);
   const request = (state: GameState) => answerProposal(editProposal(state, partyPost, { offered: [], requested: [requested] }), partyPost, 'send');
   const declined = request(decline);
-  assert.equal(meetingTurns(declined.agenda.find(row => row.id === meetingId)).at(-1)?.decision, 'rechazo');
+  assert.ok(['rechazo', 'contraoferta'].includes(meetingTurns(declined.agenda.find(row => row.id === meetingId)).at(-1)?.decision ?? ''));
   assert.deepEqual(declined.constitution.pending[0].pledges, reform.pledges);
   assert.equal(personalRelationship(declined, contact(declined, partyPost)).value, personalRelationship(active, contact(active, partyPost)).value);
   assert.deepEqual(reformOutlook(declined, reform, true).result, reformOutlook(decline, reform, true).result);
@@ -262,5 +262,5 @@ test('la amistad política abre margen para negociar y deja que el partido vote 
   const agreed = request(withDraw(draw => draw < chance));
   assert.equal(meetingTurns(agreed.agenda.find(row => row.id === meetingId)).at(-1)?.decision, 'acuerdo');
   assert.ok(agreed.constitution.pending[0].pledges.includes(partyPost));
-  t.diagnostic(`Valoración del partido ${partyOpinion(neutral).value} → ${partyOpinion(friend).value}. La reforma tuvo la misma previsión antes de negociar; en dos casos controlados quedaron registrados un rechazo y un acuerdo real.`);
+  t.diagnostic(`Valoración del partido ${partyOpinion(neutral).value} → ${partyOpinion(friend).value}. Ante una oferta insuficiente no se registró ningún respaldo. En el caso favorable sí hubo acuerdo.`);
 });

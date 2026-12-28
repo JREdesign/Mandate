@@ -6,7 +6,6 @@ import { financeActionIds, type FinanceConfirmation, type FinanceMeetingAction }
 import { dialogueAvailable, speakAbout, topicsForContact } from '../game/interlocution';
 import { meetingCostProblem, meetingTurns } from '../game/meetingSession';
 import { MEETING_ACTIONS, meetingActionCost, meetingActionOffered, meetingUnavailable, type MeetingSubject } from '../game/meetings';
-import { matterTitle, parliamentaryMatters } from '../game/parliament';
 import type { GameState, MeetingAction, PoliticalContact, ScheduledEvent } from '../game/types';
 import { personalDoctor } from '../game/wellbeing/model';
 import type { PersonalActivitySubject } from '../game/wellbeing/activityTypes';
@@ -17,7 +16,7 @@ import type { FinanceUpdate } from './PublicFinance';
 
 const familyIcons = { Acercamiento: Users, Distendida: Coffee, Política: Landmark, Personal: Heart };
 const directActions = [['entrevista', Mic], ['condecorar', Medal]] as const;
-const reservedActions = ['investigar', 'chantajear', 'sobornar'] as const;
+const reservedActions = ['investigar'] as const;
 
 function ActionButton({ label, icon: Icon, cost, help, unavailable, confirmLater, onClick }: {
   label: string; icon: LucideIcon; cost: number; help: string; unavailable?: string; confirmLater?: boolean; onClick: () => void;
@@ -39,7 +38,6 @@ export function MeetingConversation({ state, person, appointment, update, onActi
   const [professional, setProfessional] = useState<FinanceMeetingAction>();
   const [family, setFamily] = useState<ConversationFamily>('Acercamiento');
   const [reserved, setReserved] = useState(false);
-  const [subjectId, setSubjectId] = useState('');
   const [explainId, setExplainId] = useState<string>();
   const extraordinary = appointment.meeting?.extraordinary;
   const custody = appointment.meeting?.custodyCaseId;
@@ -52,9 +50,6 @@ export function MeetingConversation({ state, person, appointment, update, onActi
   const availableReserved = reservedActions.filter(id => meetingActionOffered(state, person, id));
   const doctor = personalDoctor(state);
   const dossier = state.civic.dossiers[person.id];
-  const matters = reserved && availableReserved.some(id => id !== 'investigar') ? parliamentaryMatters(state) : [];
-  const matter = matters.find(row => row.id === subjectId) ?? matters[0];
-  const subject = { billId: matter?.id };
   const turns = meetingTurns(appointment).length;
   function directButton([action, icon]: readonly [MeetingAction, LucideIcon]) {
     return <ActionButton key={action} label={MEETING_ACTIONS[action].title} icon={icon} cost={meetingActionCost(action)} help={MEETING_ACTIONS[action].description}
@@ -103,20 +98,15 @@ export function MeetingConversation({ state, person, appointment, update, onActi
           <Shield size={15} aria-hidden="true" /> Actuaciones reservadas
         </button>
         {reserved && <div className="meeting-reserved-body">
-          {dossier && <small>{dossier.status === 'pendiente' ? `Informe previsto · ${formatCalendarDateShort(dossier.dueDate)}` : <>
-            {dossier.finding}{' '}<Explain title="Fuerza del expediente" content="Indicios recogidos por la investigación reservada completada.">
-              Pruebas · {dossier.leverage}/100
+          {dossier && <small>{dossier.status === 'pendiente' ? `Informe previsto para el ${formatCalendarDateShort(dossier.dueDate)}` : <>
+            {dossier.finding}{' '}<Explain title="Alcance del informe" content="El informe recoge indicios que pueden orientar diligencias. La Fiscalía y el tribunal valoran las pruebas.">
+              Cómo se utiliza el informe
             </Explain>
           </>}</small>}
-          {!!matters.length && <label className="meeting-subject">Expediente legislativo
-            <select className="civic-select" value={subject.billId} onChange={event => setSubjectId(event.target.value)}>
-              {matters.map(row => <option key={row.id} value={row.id}>{matterTitle(row)}</option>)}
-            </select>
-          </label>}
           <div className="meeting-reserved-options">{availableReserved.map(id => {
-            const reason = meetingUnavailable(state, person, id, subject);
+            const reason = meetingUnavailable(state, person, id);
             return <Explain key={id} title={MEETING_ACTIONS[id].title} content={reason ?? MEETING_ACTIONS[id].description} focusable={!!reason}>
-              <button type="button" className="civic-action" disabled={!!reason} onClick={() => onAction(id, subject)}>{MEETING_ACTIONS[id].title} · {meetingActionCost(id)} min</button>
+              <button type="button" className="civic-action" disabled={!!reason} onClick={() => onAction(id, {})}>{MEETING_ACTIONS[id].title} · {meetingActionCost(id)} min</button>
             </Explain>;
           })}</div>
         </div>}

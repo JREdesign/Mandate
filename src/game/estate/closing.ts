@@ -31,7 +31,10 @@ export function closePersonalEstateYear(state: GameState): GameState {
   const next = startPersonalFinances(state);
   const finances = next.personalFinances!;
   const balancesUSD = { ...finances.balancesUSD };
+  const illiquidUSD = { ...finances.illiquidUSD };
   const annual = annualEconomicContext(next);
+  const listedAssets = new Map<string, number>();
+  for (const property of finances.properties) listedAssets.set(property.ownerId, (listedAssets.get(property.ownerId) ?? 0) + property.valueUSD);
   const yearStart = addMonths(date, -12);
   const incumbent = currentGovernment(next);
   const expiry = governmentTermEnd(next);
@@ -41,11 +44,12 @@ export function closePersonalEstateYear(state: GameState): GameState {
   for (const person of next.civic.contacts) {
     if (person.id === next.constitution.playerPersonId || presidency.has(person.id)) continue;
     const balance = balancesUSD[person.id];
-    const change = annualPersonalSavingUSD(next, person, balance, annual.realGrowth);
+    const change = annualPersonalSavingUSD(next, person, balance + (listedAssets.get(person.id) ?? 0), annual.realGrowth);
     balancesUSD[person.id] = clamp(balance + change, 0, Number.MAX_SAFE_INTEGER);
+    if (Object.hasOwn(illiquidUSD, person.id)) illiquidUSD[person.id] = Math.min(illiquidUSD[person.id], balancesUSD[person.id]);
   }
   const properties = finances.properties.map(property => revalue(property, date, annual));
-  return { ...next, personalFinances: { ...finances, properties, balancesUSD, lastAnnualClose: date } };
+  return { ...next, personalFinances: { ...finances, properties, balancesUSD, ...(finances.illiquidUSD && { illiquidUSD }), lastAnnualClose: date } };
 }
 
 export function closePersonalEstatePeriod(state: GameState): GameState {

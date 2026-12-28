@@ -22,7 +22,7 @@ export function registerJudicialLead(state: GameState, lead: JudicialLead, geogr
   const id = `caso-${lead.id}`;
   const player = lead.personId === state.constitution.playerPersonId;
   const conduct = lead.conduct;
-  const verified = player && lead.occurred && verifiedPlayerConduct(state, lead);
+  const verified = lead.occurred && verifiedPlayerConduct(state, lead);
   if ((conduct || (player && lead.occurred)) && !verified) return state;
   if (!person || !availableForJudicialLead(state, person, verified) || state.judicialCases?.some(row => row.id === id
     || (conduct && row.lead.conduct && judicialConductId(row.lead.conduct) === judicialConductId(conduct)))) return state;
@@ -32,7 +32,8 @@ export function registerJudicialLead(state: GameState, lead: JudicialLead, geogr
     personName: person.name, roleAtOpening: player && government ? state.leader.title : contactRole(state.civic, person),
     accountableGovernment, openedOn: state.currentDate, phase: 'instruccion', phaseSince: state.currentDate,
     work: 0, evidence: 0, custody: [],
-    informedOn: player || lead.source === 'dossier' || accountableGovernment && lead.severity >= .75 ? state.currentDate : undefined };
+    informedOn: player || lead.source === 'dossier' || conduct?.kind === 'negociacion' && verified
+      || accountableGovernment && lead.severity >= .75 ? state.currentDate : undefined };
   const next = writeJudicialCase(state, record);
   return record.informedOn ? notifyJudicial(next, record, 'apertura', `Se abre una instrucción sobre ${person.name}`, lead.reason, player) : next;
 }

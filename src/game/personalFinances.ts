@@ -1,5 +1,5 @@
 import { addMonths } from './calendar';
-import { economicPositionFor, openingPersonalBalanceUSD, PLAYER_OPENING_USD } from './estate/economics';
+import { economicPositionFor, openingIlliquidUSD, openingPersonalBalanceUSD, PLAYER_OPENING_USD } from './estate/economics';
 import { revisePropertyMarket } from './estate/offers';
 import type { PersonalProperty, PropertyMarket } from './estate/types';
 import { MONTHLY_HISTORY_LIMIT } from './statisticalHistory';
@@ -10,13 +10,15 @@ export interface PersonalMovement {
   ref: string;
   personId: string;
   date: string;
-  kind: 'sueldo' | 'multa' | 'audiencia' | 'compra-propiedad' | 'venta-propiedad';
+  kind: 'sueldo' | 'multa' | 'audiencia' | 'compra-propiedad' | 'venta-propiedad' | 'transferencia' | 'cesion-propiedad';
   amountUSD: number;
   description?: string;
 }
 
 export interface PersonalFinances {
   balancesUSD: Record<string, number>;
+  /** Frozen at the first personal movement. Included in the aggregate balance. */
+  illiquidUSD?: Record<string, number>;
   playerMovements: PersonalMovement[];
   properties: PersonalProperty[];
   market: PropertyMarket;
@@ -66,7 +68,16 @@ export function startPersonalFinances(state: GameState): GameState {
 }
 
 export function personalBalanceUSD(state: GameState, personId: string) {
-  return state.personalFinances?.balancesUSD[personId];
+  const aggregate = state.personalFinances?.balancesUSD[personId];
+  return aggregate === undefined ? undefined : aggregate - illiquidPersonalAssetsUSD(state, personId, aggregate);
+}
+
+export function illiquidPersonalAssetsUSD(state: GameState, personId: string, aggregate = state.personalFinances?.balancesUSD[personId] ?? 0) {
+  if (personId === state.constitution.playerPersonId) return 0;
+  const fixed = state.personalFinances?.illiquidUSD?.[personId];
+  if (fixed !== undefined) return Math.min(aggregate, fixed);
+  const person = state.civic.contacts.find(row => row.id === personId);
+  return person ? openingIlliquidUSD(person, aggregate) : 0;
 }
 
 export function personallyOwedFines(state: GameState, personId: string) {
@@ -80,7 +91,7 @@ export function estateTotals(state: GameState, personId: string) {
   const propertyUSD = properties.reduce((sum, property) => sum + property.valueUSD, 0);
   const obligationsUSD = personallyOwedFines(state, personId).reduce((sum, row) =>
     sum + (row.verdict?.kind === 'multa' ? row.verdict.outstandingUSD : 0), 0);
-  const grossUSD = cashUSD + propertyUSD;
+  const grossUSD = cashUSD + illiquidPersonalAssetsUSD(state, personId) + propertyUSD;
   return { cashUSD, propertyUSD, grossUSD, obligationsUSD, netUSD: grossUSD - obligationsUSD, propertyCount: properties.length };
 }
 
@@ -95,14 +106,19 @@ export function applyPersonalMovements(state: GameState, movements: PersonalMove
   if (!movements.length) return state;
   const finances = state.personalFinances!;
   const balancesUSD = { ...finances.balancesUSD };
+  const illiquidUSD = { ...finances.illiquidUSD };
   const playerMovements = [...finances.playerMovements];
   for (const movement of movements) {
-    const balance = balancesUSD[movement.personId] + movement.amountUSD;
-    if (!Number.isSafeInteger(movement.amountUSD) || !Number.isSafeInteger(balance) || balance < 0) {
+    const previous = balancesUSD[movement.personId];
+    const balance = previous + movement.amountUSD;
+    const fixed = illiquidUSD[movement.personId] ?? illiquidPersonalAssetsUSD(state, movement.personId, previous);
+    if (!Number.isSafeInteger(movement.amountUSD) || !Number.isSafeInteger(balance) || balance < fixed) {
       throw new Error('Movimiento personal sin saldo válido · ' + movement.ref);
     }
     balancesUSD[movement.personId] = balance;
+    if (movement.personId !== state.constitution.playerPersonId) illiquidUSD[movement.personId] = fixed;
     if (movement.personId === state.constitution.playerPersonId) playerMovements.push(movement);
   }
-  return { ...state, personalFinances: { ...finances, balancesUSD, playerMovements: retainedPersonalMovements(playerMovements, state.currentDate) } };
+  return { ...state, personalFinances: { ...finances, balancesUSD, ...(Object.keys(illiquidUSD).length && { illiquidUSD }),
+    playerMovements: retainedPersonalMovements(playerMovements, state.currentDate) } };
 }

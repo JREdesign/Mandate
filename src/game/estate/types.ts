@@ -45,6 +45,7 @@ export interface PersonalProperty extends PropertyDescription {
   acquisitionPriceUSD: number;
   acquisitionRef: string;
   valueUSD: number;
+  ownership?: { date: string; fromId: string; agreementId: string };
   lastValuation?: PropertyValuation;
 }
 

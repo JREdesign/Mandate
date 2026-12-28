@@ -373,6 +373,8 @@ export interface ElectionRecord {
 }
 
 export interface PoliticalSystemState {
+  /** The share contribution currently carried into the polls by public opinion. */
+  opinionSwing?: { partyId: string; value: number };
   chamberName: string;
   totalSeats: number;
   absoluteMajority: number;
@@ -568,7 +570,7 @@ export interface CivicState {
   seed: number;
   nationId?: string;
   nextPersonNumber: number;
-  corruption: { base: number; incidents: OpinionModifier[] };
+  corruption: { base: number; incidents: OpinionModifier[]; realByPerson?: Record<string, number> };
   plenary: { queue: string[]; result: BillRecord | import('./constitution/model').ReformRecord | null };
   president: {
     axis: number;
@@ -619,6 +621,7 @@ export interface CivicState {
 export interface GameState {
   finance?: import('./finance/types').Finance;
   personalFinances?: import('./personalFinances').PersonalFinances;
+  confidentialFacts?: Record<string, import('./confidentialFacts').ConfidentialFact>;
   transport?: import('./transport/services').TransportState;
   interior?: import('./interior/types').InteriorState;
   justice?: import('./justice/types').JusticeState;

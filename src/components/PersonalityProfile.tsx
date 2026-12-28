@@ -7,6 +7,7 @@ import { meetingDuration } from '../game/meetingSession';
 import { formatCalendarDateShort } from '../game/calendar';
 import { TRAITS } from '../game/civicData';
 import { contactCommitments, presidentialCommitments } from '../game/commitments';
+import { realCorruptionIndex } from '../game/integrity';
 import { knownCustody } from '../game/justice/cases/queries';
 import { canDismiss } from '../game/personnel';
 import { knownPersonalityStats, personalityCareer, personalityLinks } from '../game/personality';
@@ -21,10 +22,12 @@ import { MedicalAppointments, personalPoints, WellbeingReadings } from './Person
 import { PersonalityFrame, PersonalityTabs } from './PersonalityFrame';
 import { PersonalityIdentity } from './PersonalityIdentity';
 import { PersonalityJudicialCases } from './PersonalityJudicialCases';
+import { PersonalitySecrets } from './PersonalitySecrets';
+import type { FinanceUpdate } from './PublicFinance';
 
 const publicTabs = [
   ['summary', 'Resumen', UserRound], ['relationships', 'Relaciones', Users], ['career', 'Trayectoria', BriefcaseBusiness],
-  ['commitments', 'Compromisos', Handshake], ['justice', 'Casos judiciales', Scale],
+  ['commitments', 'Compromisos', Handshake], ['justice', 'Casos judiciales', Scale], ['secrets', 'Secretos', LockKeyhole],
 ] as const;
 const ownTabs = [publicTabs[0], ['finance', 'Mi dinero', Wallet], ['properties', 'Propiedades', Landmark], ...publicTabs.slice(1)] as const;
 const statDefinitions = [
@@ -38,9 +41,9 @@ const statDefinitions = [
 type ProfileTab = typeof ownTabs[number][0];
 const hiddenHelp = 'La información que tiene sobre esta persona aún no permite conocer este rasgo.';
 
-export function PersonalityProfile({ state, person, meetingVisible, suspended, onClose, onReference, onProperty, onPersonalActivity, onSchedule,
+export function PersonalityProfile({ state, person, update, meetingVisible, suspended, onClose, onReference, onProperty, onPersonalActivity, onSchedule,
   onMeeting, onAccept, onCancelMeeting, onDismiss }: {
-  state: GameState; person: PoliticalContact; meetingVisible: boolean; suspended?: boolean; onClose: () => void; onReference: (reference: NewsReference) => void;
+  state: GameState; person: PoliticalContact; update: FinanceUpdate; meetingVisible: boolean; suspended?: boolean; onClose: () => void; onReference: (reference: NewsReference) => void;
   onProperty: (id: string) => void; onPersonalActivity: (subject: PersonalActivitySubject) => void;
   onSchedule: (appointment?: ScheduledEvent) => void; onMeeting: (event: ScheduledEvent, begin?: boolean) => void;
   onAccept: (id: string) => void; onCancelMeeting: (id: string) => void; onDismiss: () => void;
@@ -58,6 +61,9 @@ export function PersonalityProfile({ state, person, meetingVisible, suspended, o
     {tab === 'summary' && <>
       {own && <PersonalOverview state={state} person={person} />}
       {own && <dl className="personality-wellbeing" aria-label="Bienestar personal"><WellbeingReadings state={state} /></dl>}
+      {own && <p className="personality-integrity"><Explain title="Corrupción real" content="Puntos sobre 100 por los actos de corrupción cometidos por tu personaje. El índice baja con el tiempo si dejas de cometerlos. La opinión pública responde a las sospechas y a los hechos conocidos.">
+        Corrupción real <b>{realCorruptionIndex(state.civic, person.id).toLocaleString('es-ES')}/100</b>
+      </Explain></p>}
       <ProfileStats state={state} person={person} />
       {doctor?.id === person.id && <MedicalAppointments state={state} doctor={doctor} onSchedule={onPersonalActivity} />}
     </>}
@@ -66,6 +72,7 @@ export function PersonalityProfile({ state, person, meetingVisible, suspended, o
     {tab === 'commitments' && <CompactCommitments state={state}
       rows={own ? presidentialCommitments(state) : contactCommitments(state, person.id)} />}
     {tab === 'justice' && <PersonalityJudicialCases state={state} person={person} onOpen={id => onReference({ kind: 'judicial-case', id })} />}
+    {tab === 'secrets' && <PersonalitySecrets state={state} personId={person.id} update={update} onReference={onReference} />}
     {tab === 'finance' && own && <PersonalAccount state={state} onReference={onReference} onProperty={onProperty} />}
     {tab === 'properties' && own && <PersonalPropertyList state={state} onOpen={onProperty} />}
   </PersonalityFrame>;

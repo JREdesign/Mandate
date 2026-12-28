@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CalendarClock, CircleCheck, CircleMinus, CircleX, FileText, Handshake } from 'lucide-react';
 import { daysBetween, formatCalendarDateShort } from '../game/calendar';
-import { COMMITMENT_IMPACTS, commitmentImportance, commitmentOwner, presidentialCommitments,
+import { COMMITMENT_IMPACTS, commitmentImportance, commitmentOwner, commitmentPaymentProblem, presidentialCommitments,
   type Commitment, type CommitmentStatus } from '../game/commitments';
 import { newsReferenceLabel } from '../game/news';
 import type { GameState, NewsReference } from '../game/types';
 import { CommitmentHeading, CommitmentLink, CommitmentTerms } from './CommitmentTerms';
 import { Explain } from './Explain';
+import { CommitmentPayment } from './commitmentNavigation';
 
 const importanceLabels = { menor: 'Menor', importante: 'Importante', estrategico: 'Estratégico' } as const;
 const statusLabels: Record<CommitmentStatus, string> = {
@@ -44,15 +45,41 @@ function Terms({ state, row }: { state: GameState; row: Commitment }) {
   return <CommitmentTerms state={state} condition={row.condition} agreed={!!row.acceptedOn} topic={row.topic.summary} />;
 }
 
+function CommitmentAction({ state, row, confirmation }: { state: GameState; row: Commitment; confirmation?: boolean }) {
+  const pay = useContext(CommitmentPayment);
+  const [confirm, setConfirm] = useState(false);
+  if (row.condition.kind !== 'payment') return <CommitmentLink state={state} condition={row.condition} confirmation={confirmation} />;
+  if (row.status !== 'aceptado' || !pay || row.condition.fromId !== state.constitution.playerPersonId) return null;
+  const problem = commitmentPaymentProblem(state, row);
+  return <div className="commitment-payment">
+    {confirm && <small>{`Se descontarán ${row.condition.amountUSD.toLocaleString('es-ES')} USD de tu cuenta personal.`}</small>}
+    {problem && <small>{problem}</small>}
+    {confirm && <button type="button" className="civic-action" onClick={() => setConfirm(false)}>Cancelar</button>}
+    <button type="button" className="civic-action" disabled={!!problem} onClick={() => {
+      if (confirm) { pay(row.id); setConfirm(false); } else setConfirm(true);
+    }}>{confirm ? 'Confirmar pago' : 'Pagar ahora'}</button>
+  </div>;
+}
+
+function responsibility(state: GameState, row: Commitment) {
+  if (row.officePostId) {
+    const holder = state.civic.contacts.find(person => person.postId === row.officePostId && !person.deceased && !person.retiredOn);
+    return holder ? `A cargo de ${holder.name} por su puesto en el Gobierno` : 'El cargo responsable está vacante';
+  }
+  if (!row.responsible || row.condition.kind === 'payment') return;
+  return row.responsible.id === state.constitution.playerPersonId ? 'Te corresponde cumplirlo' : undefined;
+}
+
 export function AgreementCommitment({ state, row, onContinue }: { state: GameState; row: Commitment; onContinue: () => void }) {
   return <div className="proposal-agreement">
     <span className="commitment-note">{counterpart(state, row).label}</span>
+    {responsibility(state, row) && <small className="commitment-note">{responsibility(state, row)}</small>}
     <CommitmentHeading state={state} condition={row.condition} fallback={row.topic.title} />
     <Terms state={state} row={row} />
     <small className="commitment-note">{deadlineText(row)}</small>
     <div className="proposal-agreement-actions">
       <button type="button" className="civic-action" onClick={onContinue}>Ver compromiso</button>
-      <CommitmentLink state={state} condition={row.condition} confirmation />
+      <CommitmentAction state={state} row={row} confirmation />
     </div>
   </div>;
 }
@@ -71,6 +98,7 @@ export function CompactCommitments({ state, rows, actions }: {
         <div className="flex items-start justify-between gap-2">
           <div><CommitmentHeading state={state} condition={row.condition} fallback={row.topic.title} />
             <small>{counterpart(state, row).label}</small>
+            {responsibility(state, row) && <small className="block">{responsibility(state, row)}</small>}
           </div>
           <Explain title={statusLabels[row.status]} content={<>
             {row.result && <span className="tooltip-copy">{row.result}</span>}
@@ -83,7 +111,7 @@ export function CompactCommitments({ state, rows, actions }: {
         <small>{row.resolvedOn ? `Resuelto el ${formatCalendarDateShort(row.resolvedOn)}` : deadlineText(row)}</small>
         <div className="personality-agreement-actions">
           {actions?.(row)}
-          <CommitmentLink state={state} condition={row.condition} />
+          <CommitmentAction state={state} row={row} />
         </div>
       </div>
     </li>;
@@ -122,7 +150,8 @@ export function CommitmentDetails({ state, row, onReference }: {
       {row.resolvedOn && ` · Resuelto el ${formatCalendarDateShort(row.resolvedOn)}`}
     </p>
     {row.result && <p className="mt-1 text-xs text-mandate-light">{row.result}</p>}
-    <div className="mt-1 flex justify-end"><CommitmentLink state={state} condition={row.condition} /></div>
+    {responsibility(state, row) && <p className="mt-1 text-xs text-mandate-light">{responsibility(state, row)}</p>}
+    <div className="mt-1 flex justify-end"><CommitmentAction state={state} row={row} /></div>
   </>;
 }
 

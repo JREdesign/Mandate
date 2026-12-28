@@ -49,6 +49,9 @@ export function expireTemporaryRecords(state: GameState): GameState {
   const unexpired = (modifier: OpinionModifier) => !modifier.expiresOn || modifier.expiresOn > currentDate;
   const contactById = new Map(civic.contacts.map(person => [person.id, person]));
   const judicialHistory = retainJudicialHistory(state);
+  const survivingConduct = new Set(judicialHistory.judicialCases?.flatMap(row => row.lead.conduct?.kind === 'negociacion' ? [row.lead.conduct.factId] : []));
+  const facts = currentDate.endsWith('-01') && state.confidentialFacts ? Object.fromEntries(Object.entries(state.confidentialFacts)
+    .filter(([id, fact]) => !fact.publicOn || fact.publicOn >= addMonths(currentDate, -60) || survivingConduct.has(id))) : state.confidentialFacts;
   const news = state.newsFeed.filter(event => event.historical || event.date >= cutoff);
   const newsIds = new Set(news.map(event => event.id));
   const historyReferences = new Set<string>();
@@ -60,9 +63,18 @@ export function expireTemporaryRecords(state: GameState): GameState {
   for (const term of state.constitution.governmentTerms) historyReferences.add(term.personId);
   for (const record of state.constitution.history) historyReferences.add(record.authorId);
   for (const row of civic.interlocution?.commitments ?? []) historyReferences.add(row.actorId);
+  for (const fact of Object.values(facts ?? {})) {
+    historyReferences.add(fact.subjectId);
+    for (const [id, knowledge] of Object.entries(fact.knownBy)) {
+      historyReferences.add(id);
+      if (knowledge.sourceId) historyReferences.add(knowledge.sourceId);
+    }
+  }
+  for (const property of state.personalFinances?.properties ?? []) historyReferences.add(property.ownerId);
   const retainedConducts = new Set(state.judicialCases?.flatMap(row => {
     const conduct = row.lead.conduct;
-    return !row.verdict && conduct ? [conduct.kind === 'actuacion' ? conduct.eventId : conduct.meetingId] : [];
+    if (row.verdict || !conduct || conduct.kind === 'negociacion') return [];
+    return [conduct.kind === 'actuacion' ? conduct.eventId : conduct.meetingId];
   }));
   const savedAgenda = new Map(state.agenda.map(event => [event.id, event]));
   const agenda: ScheduledEvent[] = [];
@@ -123,6 +135,7 @@ export function expireTemporaryRecords(state: GameState): GameState {
   const finances = state.personalFinances;
   const next = {
     ...state, ...judicialHistory, agenda, dueEventsToday, stoppedEarlyForEvent: state.stoppedEarlyForEvent && dueEventsToday.length > 0,
+    ...(facts && { confidentialFacts: facts }),
     ...(finances && (currentDate.endsWith('-01') || finances.playerMovements.length > MAX_PERSONAL_MOVEMENTS)
       && { personalFinances: { ...finances, playerMovements: retainedPersonalMovements(finances.playerMovements, currentDate) } }),
     unreadNewsCount: Math.min(state.unreadNewsCount, news.length),

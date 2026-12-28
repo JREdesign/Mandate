@@ -83,7 +83,7 @@ export function PoliticalAudience({ state, contact, appointment, onAction, onFin
             onPersonalActivity={onPersonalActivity} onProfile={onProfile} profileOpen={profileOpen} update={update} />
         </div>}
         {!completed && tab === 'proposals' && <ProposalPanel state={state} person={contact} update={update} appointmentWarning={warning}
-          showCommitments={() => chooseTab('commitments')} />}
+          showCommitments={id => { setDetail(id); select('commitments'); }} />}
         {tab === 'commitments' && <>
           {detail && <button type="button" className="civic-action meeting-all-commitments" onClick={() => setDetail(undefined)}>Todos los compromisos</button>}
           <CompactCommitments state={state} rows={commitments} actions={completed ? undefined : row => {

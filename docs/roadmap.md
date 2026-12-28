@@ -229,12 +229,12 @@ Se implementa el rediseño de **Capas del mapa** (dos pestañas, buscador por pe
 
 ### Evolución de encuentros, conversaciones y relaciones personales (D-217)
 
-**Primera entrega publicada en `aad80a0`. Ajustes finales pendientes de revisión de Jorge.** D-217 integra citas de 30, 60 o 90 minutos, contrapropuestas, duración íntegra en el reloj y cuatro familias de conversación. Los ajustes muestran el tiempo en una barra proporcional e incorporan al desglose institucional el vínculo con el titular vigente, con hasta ±30 puntos en organizaciones y ±10 en partidos. Los votos se resuelven según los factores políticos y los apoyos acordados. D-185 sigue tras la revisión de estos ajustes. [Diseño y calibración](personalidades.md#d-217--evolución-de-encuentros-conversaciones-y-relaciones-personales) · [Ajustes finales](handoff.md#ajustes-finales-de-d-217).
+**Primera entrega publicada en `aad80a0`. Ajustes finales aprobados y publicados en `21474dc`.** D-217 integra citas de 30, 60 o 90 minutos, duración íntegra en el reloj, barra proporcional y cuatro familias de conversación. El vínculo con el titular vigente aporta hasta ±30 puntos en organizaciones y ±10 en partidos. Los votos siguen los factores políticos y los apoyos acordados. [Diseño y calibración](personalidades.md#d-217--evolución-de-encuentros-conversaciones-y-relaciones-personales)
 
 
 ### D-185 — El arte de negociar
 
-**Siguiente encargo; diseño ampliado aprobado, pendiente de implementación.** Motor común de negociación legal e ilegal, contrapropuestas, compromisos recíprocos, dinero y bienes, liquidez NPC, capital inicial máximo 100.000 USD, secretos conocidos y Debug. Adelantar evaluación jurídica y consecuencias necesarias; concretar integración de corrupción antes de implementar. Investigación avanzada y diplomacia quedan para después, reutilizando los mismos fundamentos. [Alcance vigente](patrimonio-y-negociacion.md#d-185--el-arte-de-negociar).
+**Implementación validada; publicación autorizada por Jorge el 28/12/2026.** Motor bilateral con tiempo único, disposición, contrapropuestas, compromisos recíprocos, dinero y bienes, liquidez de NPC, capital inicial de 100.000 USD, secretos conocidos y Debug. Conexión con Justicia, percepción de corrupción, prensa, apoyos y elecciones. La investigación avanzada, las convocatorias negociadoras autónomas y la diplomacia tienen sus propias etapas. [Alcance vigente](patrimonio-y-negociacion.md#d-185--el-arte-de-negociar) · [Entrega](handoff.md#entrega-de-d-185--el-arte-de-negociar)
 
 
 ### Vicepresidencia del Gobierno — delegación estratégica (futuro)

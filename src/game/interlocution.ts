@@ -4,7 +4,7 @@ import { addDays, daysBetween } from './calendar';
 import { contactRole } from './characters';
 import { LAW_BY_ID } from './civicData';
 import { commitmentActionLabel } from './commitmentActions';
-import { canOfferCommitment, commitmentOpen, commitmentSubject, contactCommitments, createCommitment,
+import { canOfferCommitment, commitmentOpen, commitmentOwner, commitmentSubject, contactCommitments, createCommitment,
   interlocutionLedger as ledger, recordCommitmentAcceptance, settleCommitments, type Commitment, type CommitmentCondition } from './commitments';
 export { contactCommitments, minimumCommitmentPayment, type Commitment } from './commitments';
 import { canActPublicly, canExerciseExecutive } from './constitution/rules';
@@ -26,6 +26,8 @@ import { relationshipOwner } from './relationships';
 import { conversationProblem, recordSocialChange, socialInteraction } from './socialInteractions';
 import { recordMeetingTurn } from './meetingSession';
 import type { CivicIssue, GameState, NewsReference, PoliticalContact, PrivateMessage } from './types';
+import { publishEndorsement } from './endorsements';
+import { relationshipLeader } from './relationships';
 export interface DialogueTopic {
   id: string;
   ministryId: MinistryId;
@@ -41,13 +43,13 @@ export interface DialogueTopic {
 export type DialogueAction = 'explicacion' | 'explicar' | 'apoyo' | 'compromiso';
 export type InitiativeChannel = 'declaracion' | 'reunion' | 'mensaje';
 type ContactEvent = { date: string; topic: string; action: DialogueAction | 'iniciativa'; reply?: string;
-  subject?: string; channel?: InitiativeChannel; meetingId?: string; socialChange?: number };
+  subject?: string; channel?: InitiativeChannel; meetingId?: string; socialChange?: number;
+  position?: { voice: string; beneficiaryId: string; kind: 'respaldo' | 'retirada'; publicationId: string; agreementId: string; title: string } };
 export interface InterlocutionState {
   commitments: Commitment[];
   contacts: Record<string, ContactEvent[]>;
   negotiations?: import('./proposals/model').Negotiation[];
 }
-const open = commitmentOpen;
 const validActor = (s: GameState, p: PoliticalContact) => isAvailableInterlocutor(s, p) && !p.foreignOffice && canExerciseExecutive(s);
 const organization = (s: GameState, p: PoliticalContact) => p.kind === 'social' ? organizationById(s.civic, p.affiliationId) : undefined;
 function portfolioTopics(s: GameState): DialogueTopic[] {
@@ -118,8 +120,10 @@ export const dialogueLog = (s: GameState, id: string) => ledger(s).contacts[id] 
 function record(s: GameState, actorId: string, event?: ContactEvent, commitments = ledger(s).commitments): GameState {
   const previous = ledger(s);
   const older = previous.contacts[actorId] ?? [];
-  const contacts = event ? { ...previous.contacts, [actorId]: [...older.filter(row => row.action === 'iniciativa'),
-    ...older.filter(row => row.action !== 'iniciativa').slice(-11), event] } : previous.contacts;
+  const positions = older.filter(row => row.position && (!event?.position || row.subject !== event.subject
+    || row.position.beneficiaryId !== event.position.beneficiaryId || row.position.voice !== event.position.voice));
+  const contacts = event ? { ...previous.contacts, [actorId]: [...older.filter(row => row.action === 'iniciativa'), ...positions,
+    ...older.filter(row => row.action !== 'iniciativa' && !row.position).slice(-11), event] } : previous.contacts;
   return { ...s, civic: { ...s.civic, interlocution: { ...previous, contacts, commitments } } };
 }
 
@@ -135,6 +139,81 @@ function chance(s: GameState, p: PoliticalContact, t: DialogueTopic) {
 }
 
 export const dialogueProposalScore = (state: GameState, person: PoliticalContact, topic: DialogueTopic) => chance(state, person, topic).willingness;
+
+export const dialogueTopicInterest = (state: GameState, person: PoliticalContact, topic: DialogueTopic) => stake(state, person, topic);
+
+function publicVoice(state: GameState, speaker: PoliticalContact) {
+  const owner = relationshipOwner(state.civic, speaker);
+  return owner.kind === 'organization' && relationshipLeader(state.civic, 'organization', owner.id)?.id === speaker.id
+    ? `organizacion/${owner.id}` : `persona/${speaker.id}`;
+}
+
+function positionsFor(state: GameState, voice: string) {
+  return Object.values(ledger(state).contacts).flat().filter(row => row.position?.voice === voice);
+}
+
+export function negotiatedStatementProblem(state: GameState, speaker: PoliticalContact, topic: DialogueTopic, beneficiaryId: string, withdraw = false,
+  subject = initiativeSubject(topic)) {
+  if (state.constitution.provisions.expresion === 'controlada' || speaker.deceased || speaker.retiredOn || speaker.custodyCaseId
+    || speaker.foreignOffice || speaker.id === beneficiaryId) return 'Esta persona no puede hacer la declaración en las circunstancias actuales.';
+  const group = organization(state, speaker);
+  if (group && !canActPublicly(state.constitution.provisions, group.category)) return 'La organización no puede pronunciarse públicamente con las reglas vigentes.';
+  if (group && !withdraw && stake(state, speaker, topic) < .20) return 'El asunto queda fuera de las prioridades que defiende su organización.';
+  const latest = positionsFor(state, publicVoice(state, speaker)).filter(row => row.subject === subject && row.position?.beneficiaryId === beneficiaryId)
+    .sort((a, b) => b.date.localeCompare(a.date) || Number(b.position?.kind === 'retirada') - Number(a.position?.kind === 'retirada'))[0];
+  if (withdraw) return latest?.position?.kind === 'respaldo' && daysBetween(latest.date, state.currentDate) < 180
+    ? undefined : 'No hay un respaldo reciente que pueda retirarse sobre este asunto.';
+  if (latest && daysBetween(latest.date, state.currentDate) < 120) return 'Su posición sobre este asunto ya es pública. Repetirla ahora no aportaría un respaldo nuevo.';
+  if (dialogueLog(state, speaker.id).some(row => row.action === 'iniciativa' && row.channel === 'declaracion'
+    && (row.topic === topic.id || row.subject === subject) && daysBetween(row.date, state.currentDate) < 45))
+    return 'Ya ha hablado públicamente de este mismo asunto en las últimas semanas.';
+}
+
+export function confirmNegotiatedStatement(state: GameState, speaker: PoliticalContact, topic: DialogueTopic, beneficiaryId: string,
+  agreementId: string, withdraw = false, breach = false, subject = initiativeSubject(topic)) {
+  if (negotiatedStatementProblem(state, speaker, topic, beneficiaryId, withdraw, subject)) return { state };
+  const voice = publicVoice(state, speaker);
+  const positions = positionsFor(state, voice);
+  const previous = positions.filter(row => row.subject === subject && row.position?.beneficiaryId === beneficiaryId)
+    .sort((a, b) => b.date.localeCompare(a.date))[0]?.position;
+  const recent = positions.filter(row => row.subject !== subject && daysBetween(row.date, state.currentDate) < 60).length;
+  const count = Object.values(ledger(state).contacts).flat().filter(row => row.position?.agreementId === agreementId).length;
+  const publicationId = `interlocucion-${agreementId}${count ? `/${count + 1}` : ''}`;
+  const relevance = Math.max(stake(state, speaker, topic), speaker.publicProfile?.interests.includes(topic.issue) ? .75 : 0,
+    speaker.id === state.constitution.playerPersonId ? .85 : .22);
+  const next = publishEndorsement(state, speaker, beneficiaryId, topic, publicationId, relevance, recent,
+    withdraw && previous ? { previousId: previous.publicationId, breach } : undefined);
+  if (next === state) return { state };
+  const reply = withdraw ? 'Haré pública mi retirada de apoyo sobre este asunto.' : 'Haré público mi respaldo sobre este asunto.';
+  return { state: record(next, speaker.id, { date: state.currentDate, topic: topic.id, subject, action: 'apoyo', reply,
+    position: { voice, beneficiaryId, kind: withdraw ? 'retirada' : 'respaldo', agreementId, publicationId, title: topic.title } }), reply };
+}
+
+export function withdrawEndorsementForBreach(state: GameState, row: Commitment) {
+  const id = row.proposalId;
+  if (!id || row.visibility !== 'publica' || row.condition.kind === 'payment' || row.officePostId) return state;
+  const owner = commitmentOwner(row);
+  const previous = Object.entries(ledger(state).contacts).flatMap(([personId, entries]) => entries.flatMap(entry => {
+    const position = entry.position;
+    return position?.agreementId === id && position.kind === 'respaldo' && position.beneficiaryId === row.presidentId ? [{ personId, entry, position }] : [];
+  }));
+  let next = state;
+  for (const { personId, entry, position } of previous) {
+    const speaker = (owner.kind === 'organization' && relationshipLeader(next.civic, 'organization', owner.id))
+      || next.civic.contacts.find(person => person.id === personId);
+    if (!speaker) continue;
+    const demand = entry.subject === initiativeSubject(row.topic) ? row.condition : undefined;
+    const topic = negotiableTopics(next, speaker).find(choice => choice.id === entry.topic) ?? {
+      ...row.topic, id: entry.topic, demand, title: position.title, billId: demand?.kind === 'bill' ? demand.billId : undefined,
+    };
+    const subject = entry.subject;
+    const current = positionsFor(next, position.voice).filter(reading => reading.subject === subject && reading.position?.beneficiaryId === row.presidentId)
+      .sort((a, b) => b.date.localeCompare(a.date))[0];
+    if (current?.position?.publicationId !== position.publicationId) continue;
+    next = confirmNegotiatedStatement(next, speaker, topic, row.presidentId, `acuerdo/${row.id}/retirada`, true, true, subject).state;
+  }
+  return next;
+}
 
 function statement(s: GameState, p: PoliticalContact, t: DialogueTopic, positive: boolean, sourceId: string, proposal = false) {
   if (!visibleVoice(s, p)) return s;
@@ -221,6 +300,8 @@ function recordDialogueDecision(s: GameState, p: PoliticalContact, topic: Dialog
       commitments.splice(commitments.indexOf(original), 1);
     }
     commitment.proposalId = proposalId;
+    commitment.responsible = { kind: 'person', id: s.constitution.playerPersonId };
+    commitment.beneficiary = commitmentOwner(commitment);
     acquired = commitment;
     commitments.unshift(commitment);
   }
@@ -293,7 +374,7 @@ export function ordinaryInitiativeUnavailable(state: GameState, person: Politica
   if (personal.some(row => daysBetween(row.date, due) < ordinaryRules.samePerson)) return 'La personalidad se ha pronunciado hace poco.';
   if (Object.entries(log).some(([id, entries]) => id !== person.id && entries.some(row => row.action === 'iniciativa'
     && matches(row) && daysBetween(row.date, due) < ordinaryRules.sharedSubject))) return 'Ya hubo una iniciativa sobre la misma reivindicación.';
-  if (contactCommitments(state, person.id).some(row => open(row) && commitmentSubject(row.condition) === subject)) return 'Existe un compromiso abierto sobre este asunto.';
+  if (contactCommitments(state, person.id).some(row => commitmentOpen(row) && commitmentSubject(row.condition) === subject)) return 'Existe un compromiso abierto sobre este asunto.';
 }
 
 export function retainInterlocutionHistory(state: GameState): InterlocutionState | undefined {

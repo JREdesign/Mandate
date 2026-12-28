@@ -66,9 +66,11 @@ export function PersonalOverview({ state, person }: { state: GameState; person: 
 }
 
 const movementNames = { sueldo: 'Sueldo de la Presidencia', multa: 'Multa judicial', audiencia: 'Gasto durante una reunión',
-  'compra-propiedad': 'Compra de propiedad', 'venta-propiedad': 'Venta de propiedad' };
+  'compra-propiedad': 'Compra de propiedad', 'venta-propiedad': 'Venta de propiedad', transferencia: 'Transferencia personal',
+  'cesion-propiedad': 'Cambio de titularidad' };
 const movementSources = { sueldo: 'Ingreso al abonarse la nómina de la Presidencia', multa: 'Pago que figura en la resolución judicial', audiencia: 'Gasto de la reunión registrado en tu cuenta personal',
-  'compra-propiedad': 'Pago al comprar una propiedad', 'venta-propiedad': 'Ingreso al vender una propiedad' };
+  'compra-propiedad': 'Pago al comprar una propiedad', 'venta-propiedad': 'Ingreso al vender una propiedad',
+  transferencia: 'Dinero pagado o recibido con cargo a cuentas personales.', 'cesion-propiedad': 'El bien cambia de titular. Los pagos vinculados se muestran por separado.' };
 
 export function PersonalAccount({ state, onReference, onProperty }: {
   state: GameState; onReference: (reference: NewsReference) => void; onProperty: (id: string) => void;
@@ -125,7 +127,7 @@ export function PersonalAccount({ state, onReference, onProperty }: {
           <span className="personal-movement-description"><strong>{movementNames[movement.kind]}</strong>
             {movement.kind === 'multa' && knownJudicialCase(state, movement.ref)
               ? <button type="button" className="civic-link" onClick={() => onReference({ kind: 'judicial-case', id: movement.ref })}>Resolución judicial</button>
-              : movement.kind === 'compra-propiedad' && personalFinances.properties.some(row => row.id === movement.ref && row.ownerId === playerId)
+              : (movement.kind === 'compra-propiedad' || movement.kind === 'cesion-propiedad') && personalFinances.properties.some(row => row.id === movement.ref && row.ownerId === playerId)
                 ? <button type="button" className="civic-link" onClick={() => onProperty(movement.ref)}>{movement.description}</button>
                 : <small>{movement.description ?? movementSources[movement.kind]}</small>}
           </span>

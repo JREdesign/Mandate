@@ -18,10 +18,10 @@ Jorge puede probar cualquier sistema mientras Codex trabaja en otro. Registrar h
 | REV-INT-002 | [Presupuesto, agentes y comisarías](#seccion-interior-rev-int-002--eficacia-y-complementariedad) | Pendiente | Normal |
 | REV-PAT-001 | [Diversidad económica NPC a largo plazo](#seccion-patrimonio) | Pendiente | Normal |
 | REV-PAT-002 | [Mercado y progresión patrimonial](#seccion-patrimonio) | Pendiente | Normal |
-| REV-PAT-003 | [Liquidez NPC antes de transferencias](#seccion-patrimonio) | Pendiente | Alta antes de transferencias |
+| REV-PAT-003 | [Liquidez NPC antes de transferencias](#seccion-patrimonio-rev-pat-003--liquidez-npc) | Atendida en D-185 | Validada en transferencias y vencimientos |
 | REV-UI-001 | [Continuidad de borradores legislativos](#seccion-interfaz-rev-ui-001--continuidad-de-borradores-legislativos) | Pendiente (flujos originales IVA 18 % validados) | Normal (antes de negociación legislativa) |
 | REV-UI-002 | [Revisión integral de comunicación y experiencia jugable](#rev-ui-002) | Fases 1 a 6 aprobadas y publicadas; Fase 7 validada, ciclo cerrado | Alta de usabilidad y comprensión |
-| REV-SOC-001 | [Recorrido y recuperación de popularidad](#rev-soc-001) | Pendiente | Normal |
+| REV-SOC-001 | [Recorrido y recuperación de popularidad](#rev-soc-001) | Comprobada dentro de D-185 | Calibración general abierta |
 | REV-SOC-002 | [Acumulación de reacciones y memoria](#rev-soc-002) | Pendiente | Normal |
 | REV-SOC-003 | [Valoración contextual y repercusión de las decisiones](#rev-soc-003) | Pendiente de investigación | Normal |
 | REV-TEC-001 | [Hallazgos arquitectónicos y deuda técnica no crítica (auditoría `7ad635a`)](#rev-tec-001) | Pendiente | Baja / mantenimiento |
@@ -290,14 +290,14 @@ Pendiente. Observar variedad, precios, renovación, atractivo, apreciación inmo
 <a name="seccion-patrimonio-rev-pat-003--liquidez-npc"></a>
 ## REV-PAT-003 — Liquidez NPC
 
-Pendiente antes de transferencias negociadas. Auditar diferencia entre patrimonio agregado y liquidez disponible; no permitir gastar toda riqueza como efectivo. Resolver al diseñar transferencias, sin adelantar implementación ni fijar porcentajes ahora.
+Atendida en D-185. El efectivo de otras personalidades se estima por perfil económico y se separa de la parte ilíquida al realizar su primer movimiento negociado. Esto conserva el patrimonio agregado. Las pruebas verifican saldos insuficientes, transferencias recíprocas, multas, vencimientos y guardados anteriores. La distribución patrimonial de largo plazo sigue su revisión propia. [Modelo y validación](../patrimonio-y-negociacion.md) · [REV-PAT-001](#seccion-patrimonio-rev-pat-001--diversidad-económica-npc)
 
 # Revisiones — Dinámica política y social
 
 <a name="rev-soc-001"></a>
 ## REV-SOC-001 — Recorrido y recuperación de popularidad
 
-Fecha: 24/12/2026. Pendiente. Prioridad orientativa: normal. Jorge plantea que incluso una gestión excelente podría no alcanzar popularidades muy altas; no ha realizado pruebas exhaustivas. Lectura de código en `opinions.ts`: base ponderada 40 % economía/estabilidad, 35 % organizaciones, 25 % inquietudes; penalización por corrupción percibida y modificadores adicionales. `management/catalog.ts` presenta coeficientes de pérdida superiores a los de ganancia en las siete áreas actuales; `management/influence.ts` atenúa contribuciones coincidentes. Son indicios, no demostración de desequilibrio. No se dispone de campañas, semillas ni máximos observados para esta revisión. Medir máximos, mínimos, recuperación, duración de picos y contribuciones en escenarios reales y varias semillas; distinguir posibilidad matemática de accesibilidad jugable. Verificar relación electoral sin equiparar popularidad a voto. No asignar directamente el índice como prueba de alcanzabilidad. [D-208](../decisiones.md#d-208).
+Observación del 24/12/2026. Jorge planteó que incluso una gestión excelente podría quedarse lejos de las cifras más altas. D-185 conservó la base de 40 % de economía y estabilidad, 35 % de organizaciones y 25 % de inquietudes. Se comprobó un máximo de 100 % tras seis respaldos públicos en condiciones excepcionales, un mínimo de 15,5 % en una crisis controlada y la recuperación posterior a un 53,6 %. El motor calculó las cifras. Las campañas ordinarias y sus variantes con redes de acuerdos muestran rangos más estrechos. La frecuencia de los extremos en juego abierto y el equilibrio general de las áreas de gestión quedan por revisar. [D-208](../decisiones.md#d-208) · [Comparativa y escenarios de D-185](../handoff.md#entrega-de-d-185--el-arte-de-negociar)
 
 <a name="rev-soc-002"></a>
 ## REV-SOC-002 — Acumulación de reacciones y memoria

@@ -1,25 +1,29 @@
 import { activeAppointment, isAvailableInterlocutor } from './appointments';
 import { addDays, daysBetween } from './calendar';
-import { commitmentImportance, contactCommitments, type Commitment } from './commitments';
+import { commitmentImportance, commitmentSubject, contactCommitments, type Commitment } from './commitments';
+import { isNegotiationOffence } from './confidentialFacts';
+import { executePersonalExchange, personalExchangeProblem } from './estate/transfers';
 import { familiarVoice } from './conversationCatalog';
 import { pendingCriticalNotice } from './interruptions';
-import { activeCommitmentOffer, negotiableTopics, rejectCommitmentOffer } from './interlocution';
-import { meetingCostProblem, meetingTone, recordMeetingTurn, relationshipReading } from './meetingSession';
+import { activeCommitmentOffer, dialogueTopicInterest, negotiableTopics, rejectCommitmentOffer } from './interlocution';
+import { meetingCostProblem, meetingTone, meetingTurns, recordMeetingTurn, relationshipReading } from './meetingSession';
 import { relationshipExplanation } from './opinions';
 import { isReformMatter, parliamentaryMatters } from './parliament';
 import { clamp, round1 } from './policies';
 import { randomDraw } from './random';
 import { relationshipKey, relationshipLeader, relationshipOwner, setRelationshipModifier } from './relationships';
 import { personalRelationship } from './socialInteractions';
-import { playerWellbeing } from './wellbeing/model';
+import { personalGreed, playerWellbeing } from './wellbeing/model';
 import { alternativeElements, appointmentElement, availableProposalElements, commitmentElement, counterpartyOf, counterReason,
   elementGoal, elementTermsKey, evaluateElement, executeElement, ideologicalArgument, isSubstantive, proposalElementUnavailable,
-  proposalCard, proposalFamily, recordProposalRefusal, type ProposalContext } from './proposals/catalog';
+  personalTransferFor, proposalCard, proposalFamily, recordProposalRefusal, subjectTopic, type ProposalContext } from './proposals/catalog';
+import { recordNegotiationConduct, reportNegotiationConduct, shouldReportOffer } from './proposals/conduct';
+import { evaluateProposalLaw, lawForParticipant, pressureWithoutDemand } from './proposals/law';
 import { EMPTY_TERMS, NEGOTIATION_RECOVERY_DAYS, storeNegotiation, type Negotiation, type ProposalAgreement,
   type ProposalElement, type ProposalSide, type ProposalTerms } from './proposals/model';
 import type { GameState, NewsReference } from './types';
 
-export const PROPOSAL_COST = { send: 18, accept: 8, refuse: 5 } as const;
+export const PROPOSAL_COST = 18;
 
 export const negotiationRules = {
   base: 61, relation: .32, credibility: 3, stress: .12,
@@ -57,7 +61,7 @@ function initialNegotiation(context: ProposalContext): Negotiation {
   const terms = offered && !proposalElementUnavailable(context, offered) ? { offered: [offered], requested: [] } : EMPTY_TERMS;
   const roundLimit = disposition < 42 ? 3 : disposition < 65 ? 5 : disposition < 83 ? 7 : 9;
   return { meetingId: meeting.id, playerId: state.constitution.playerPersonId, personId: person.id, date: state.currentDate,
-    visibility: meeting.meeting!.visibility, terms, openingDisposition: disposition, disposition, roundLimit, round: 0, attempts: [], agreements: [] };
+    visibility: meeting.meeting!.visibility, terms, openingDisposition: disposition, disposition, roundLimit, round: 0, timeCharged: false, attempts: [], agreements: [] };
 }
 
 export function negotiationFor(context: ProposalContext): Negotiation {
@@ -81,33 +85,62 @@ export function proposalSource(context: ProposalContext, row: Negotiation): Comm
 const sides: ProposalSide[] = ['offered', 'requested'];
 const items = (terms: ProposalTerms) => [...terms.offered, ...terms.requested];
 const termsKey = (terms: ProposalTerms) => JSON.stringify(sides.map(side => terms[side].map(elementTermsKey).sort()));
+const workingTerms = (terms: ProposalTerms) => sides.flatMap(side => terms[side].filter(isSubstantive).map(item => ({ item, side })));
+const effectiveTerms = (terms: ProposalTerms) => ({ offered: terms.offered.filter(isSubstantive), requested: terms.requested.filter(isSubstantive) });
+type Term = ReturnType<typeof workingTerms>[number];
+
 export const hasExactCounter = (row: Negotiation) => !!row.counter && termsKey(row.terms) === termsKey(row.counter.terms);
 export const isOriginalIncomingOffer = (row: Negotiation) => !!row.sourceCommitmentId && !!row.counter && termsKey(row.counter.terms) === termsKey(row.counter.previous);
+export const proposalConfirmationKey = (row: Negotiation) => JSON.stringify([row.meetingId, row.round, termsKey(row.terms)]);
 
-function validateTerms(context: ProposalContext, terms: ProposalTerms, source?: Commitment, draft = false): string | undefined {
-  const all = items(terms);
-  const substantive = all.filter(isSubstantive);
-  if (substantive.length > 1) return 'Esta etapa admite una actuación verificable por propuesta.';
-  if (all.filter(item => item.kind === 'ideology').length > 1) return 'Solo puedes añadir una vez los motivos ideológicos.';
-  if (!draft && !substantive.length) return 'Añade una actuación que se pueda ejecutar o verificar.';
-  if (sides.some(side => terms[side].some(item => proposalFamily(item.kind)?.side !== side))) return 'La actuación está en el lado incorrecto.';
-  if (source && substantive.some(item => item.kind !== 'commitment' || item.topicId !== source.topic.id)) return 'Solo puedes ajustar la condición de la oferta recibida.';
-  for (const item of all) {
-    const reason = proposalElementUnavailable(context, item, source);
-    if (reason) return reason;
+export function proposalMinutes(context: ProposalContext, row: Negotiation) {
+  // An old counteroffer was already charged under D-217. Do not retroactively alter prior turns.
+  const charged = row.timeCharged ?? (row.round > 0 && meetingTurns(context.meeting).some(turn => turn.action === 'send'));
+  return charged ? 0 : PROPOSAL_COST;
+}
+
+function termSubject(context: ProposalContext, item: Term['item'], side: ProposalSide, source?: Commitment) {
+  if (item.kind === 'commitment') {
+    const condition = proposalCard(context, item, source, side).condition;
+    if (condition) return commitmentSubject(condition);
   }
+  return elementGoal(item);
+}
+
+function validateTerms(context: ProposalContext, terms: ProposalTerms, source?: Commitment, draft = false, privateReview = !draft): string | undefined {
+  const real = workingTerms(terms);
+  if (items(terms).filter(item => item.kind === 'ideology').length > 1) return 'Solo puedes añadir una vez los motivos ideológicos.';
+  if (!draft && !real.length) return 'Añade una actuación que se pueda ejecutar o verificar.';
+  if (!draft && pressureWithoutDemand(terms)) return 'La presión solo puede plantearse si se solicita una actuación concreta a cambio.';
+  for (const side of sides) {
+    for (const item of terms[side]) {
+      const reason = proposalElementUnavailable(context, item, source, side);
+      if (reason) return reason;
+    }
+  }
+  const keys = real.map(({ side, item }) => `${item.kind === 'money' || item.kind === 'public-support' ? side : ''}/${termSubject(context, item, side, source)}`);
+  if (new Set(keys).size !== keys.length) return 'Ya hay una condición sobre esa misma actuación. Modifica la que figura en la propuesta.';
+  if (real.filter(({ item }) => item.kind === 'secret' && item.use === 'pressure').length > 1)
+    return 'Plantea una sola amenaza por propuesta.';
+  const transfers = real.flatMap(({ item, side }) => !privateReview && side === 'requested' && item.kind === 'money'
+    ? [] : personalTransferFor(context, item, side) ?? []);
+  return personalExchangeProblem(context.state, transfers);
 }
 
 function mainElement(terms: ProposalTerms) {
-  return items(terms).find(isSubstantive);
+  const real = workingTerms(terms);
+  return real.find(({ item }) => item.kind !== 'money' && item.kind !== 'asset' && item.kind !== 'secret') ?? real[0];
 }
 
-function negotiationKey(context: ProposalContext, item: NonNullable<ReturnType<typeof mainElement>>) {
+function negotiationKey(context: ProposalContext, item: Term['item']) {
   return `${context.state.constitution.playerPersonId}/${relationshipKey(counterpartyOf(context, item))}/${elementGoal(item)}`;
 }
 
-function attemptKey(context: ProposalContext, item: NonNullable<ReturnType<typeof mainElement>>) {
-  return `${negotiationKey(context, item)}/${elementTermsKey(item)}`;
+function attemptKey(context: ProposalContext, terms: ProposalTerms) {
+  const real = workingTerms(terms);
+  const item = real[0].item;
+  if (real.length === 1 && proposalFamily(item.kind).side === real[0].side) return `${negotiationKey(context, item)}/${elementTermsKey(item)}`;
+  return `${context.state.constitution.playerPersonId}/${context.person.id}/${termsKey(effectiveTerms(terms))}`;
 }
 
 function attemptedRecently(context: ProposalContext, key: string) {
@@ -118,24 +151,43 @@ function attemptedRecently(context: ProposalContext, key: string) {
 function score(context: ProposalContext, terms: ProposalTerms, source?: Commitment) {
   const argument = terms.offered.some(item => item.kind === 'ideology') ? ideologicalArgument(context)?.score ?? 0 : 0;
   const { state, person } = context;
-  const item = mainElement(terms)!;
+  const { item } = mainElement(terms)!;
   const owner = relationshipOwner(state.civic, person);
   const isLeader = (owner.kind === 'organization' || owner.kind === 'party')
     && relationshipLeader(state.civic, owner.kind, owner.id)?.id === person.id;
   // The evaluator already sees the leader's bond through the entity, or the candidate's personal opinion for an appointment.
   const personal = owner.kind !== 'person' && !isLeader && item.kind !== 'appointment'
     ? clamp((personalRelationship(state, person).value - 50) * .10, -5, 5) : 0;
-  return clamp(evaluateElement(context, item, source) + argument + personal, 2, 98);
+  const real = workingTerms(terms);
+  const start = real.length === 1 ? evaluateElement(context, item, source, real[0].side) : 52;
+  const consideration = real.length === 1 ? 0 : real.reduce((sum, term) => {
+    const assessment = evaluateElement(context, term.item, source, term.side);
+    if (term.item.kind === 'secret' && term.item.use === 'pressure') return sum + (term.side === 'offered' ? 8 + (assessment - 50) * .55 : 0);
+    const neutral = term.side === 'requested' ? 73 : term.item.kind === 'money' || term.item.kind === 'asset' ? 63 : 46;
+    return sum + (assessment - neutral) * (term.side === 'requested' ? .61 : .71);
+  }, 0);
+  const law = evaluateProposalLaw(terms);
+  // The participant weighs the benefit and the risk together; friendship cannot remove an integrity objection.
+  const penalty = law ? 8 + (person.integrity / 100) ** 2 * 51 + (law.severity === 'grave' ? 9 : 0)
+    + (person.trait === 'conviccion' ? 5 : 0) : 0;
+  const evaluation = start + clamp(consideration, -68, 61) + argument + personal - penalty;
+  return clamp(evaluation, law ? 0 : 2, law ? Math.max(2, 97 - person.integrity * .82) : 98);
 }
 
 export function proposalChoices(context: ProposalContext, row: Negotiation, side: ProposalSide, replacing?: ProposalElement) {
   const source = proposalSource(context, row);
   if (row.sourceCommitmentId && !source) return [];
   return availableProposalElements(context, side, source).filter(item => {
+    // A counterparty can volunteer a reserved document. A picker must not disclose what they know.
+    if (item.kind === 'secret' && side === 'requested') return false;
     if (replacing && (item.kind !== replacing.kind || elementTermsKey(item) === elementTermsKey(replacing))) return false;
     const incoming = row.terms[side].filter(current => current !== replacing);
     return !validateTerms(context, { ...row.terms, [side]: [...incoming, item] }, source, true);
   });
+}
+
+export function proposalChoiceIssue(context: ProposalContext, row: Negotiation, side: ProposalSide, item: ProposalElement, replacing?: ProposalElement) {
+  return validateTerms(context, { ...row.terms, [side]: [...row.terms[side].filter(previous => previous !== replacing), item] }, proposalSource(context, row), true);
 }
 
 export function editProposal(state: GameState, personId: string, terms: ProposalTerms): GameState {
@@ -195,22 +247,27 @@ export function newProposal(state: GameState, personId: string): GameState {
   if (!context) return state;
   const row = negotiationFor(context);
   if (remainingTalk(row) || !row.response || row.counter) return state;
-  return storeNegotiation(state, { ...row, terms: EMPTY_TERMS, response: undefined, sourceCommitmentId: undefined });
+  const newDiscussion = row.response.status !== 'rechazada';
+  return storeNegotiation(state, { ...row, terms: EMPTY_TERMS, response: undefined, sourceCommitmentId: undefined,
+    ...(newDiscussion && { timeCharged: false, reservationKey: undefined, playerOffenceId: undefined }) });
 }
 
-export function leaveProposal(state: GameState, personId: string, reject = false): GameState {
+export function leaveProposal(state: GameState, personId: string, reject = false, reportId?: string): GameState {
   const context = proposalContext(state, personId);
   if (!context) return state;
   const row = negotiationFor(context);
   if (row.response && !row.counter || !items(row.terms).length && !row.counter) return state;
-  if (row.counter && meetingCostProblem(context.meeting, PROPOSAL_COST.refuse)) return state;
   const source = proposalSource(context, row);
-  const next = reject && source ? rejectCommitmentOffer(state, context.person, source.id) : state;
-  const reply = row.counter ? 'Entendido. Dejemos aquí la propuesta.' : 'Has descartado el borrador.';
-  const saved = storeNegotiation(next, { ...row, terms: EMPTY_TERMS, counter: undefined, sourceCommitmentId: undefined,
+  let next = reject && source ? rejectCommitmentOffer(state, context.person, source.id) : state;
+  const reported = reportId && row.counter?.offenceId === reportId ? reportNegotiationConduct(next, reportId) : next;
+  const reply = row.counter ? reported !== next ? 'Has rechazado la oferta y remitido lo ocurrido a la Fiscalía.'
+    : reportId ? 'Has rechazado la oferta. La denuncia se puede volver a intentar desde la ficha de esta persona.'
+      : 'Dejamos aquí la propuesta.' : 'Has descartado el borrador.';
+  const saved = storeNegotiation(reported, { ...row, terms: EMPTY_TERMS, counter: undefined, sourceCommitmentId: undefined,
+    timeCharged: false, reservationKey: undefined, playerOffenceId: undefined,
     response: { status: reject ? 'rechazada' : 'abandonada', reply } });
-  return row.counter ? recordMeetingTurn(saved, context.meeting.id, { action: 'refuse', cost: PROPOSAL_COST.refuse,
-    opening: `Agradezco la oferta, pero prefiero dejar aquí la conversación sobre ${termsInConversation(context, row.counter.terms, source)}.`,
+  return row.counter ? recordMeetingTurn(saved, context.meeting.id, { action: 'refuse', cost: 0,
+    opening: 'Prefiero dejar aquí la negociación.',
     reply, decision: reject ? 'rechazo' : 'retirada', tone: 'neutro', reception: 'La propuesta queda cerrada. La relación apenas cambia.' }) : saved;
 }
 
@@ -218,67 +275,172 @@ export function proposalActionUnavailable(context: ProposalContext, row: Negotia
   if (action === 'accept' && !hasExactCounter(row)) return 'Solo se pueden aceptar los términos exactos de la contrapropuesta.';
   if (action === 'send' && hasExactCounter(row)) return 'Puedes aceptar esta oferta o cambiar sus condiciones.';
   if (row.response && row.response.status !== 'contraoferta') return 'Esta propuesta ya tiene una resolución.';
-  const remaining = remainingTalk(row) ?? meetingCostProblem(context.meeting, PROPOSAL_COST[action]);
+  const remaining = remainingTalk(row) ?? meetingCostProblem(context.meeting, proposalMinutes(context, row));
   if (remaining) return remaining;
   const source = proposalSource(context, row);
   if (row.sourceCommitmentId && !source) return 'La oferta original ha vencido o ya no está disponible.';
-  const issue = validateTerms(context, row.terms, source);
+  const issue = validateTerms(context, row.terms, source, false, action === 'accept');
   if (issue) return issue;
-  if (action === 'send' && attemptedRecently(context, attemptKey(context, mainElement(row.terms)!))) return 'Estas condiciones ya se han tratado recientemente.';
+  if (action === 'send' && attemptedRecently(context, attemptKey(context, row.terms))) return 'Estas condiciones ya se han tratado recientemente.';
 }
 
 export function replacementFor(row: Negotiation) {
-  const item = mainElement(row.terms);
+  const item = row.terms.offered.find(element => element.kind === 'appointment');
   return item?.kind === 'appointment' ? item.incumbentId : null;
 }
 
 function finalize(context: ProposalContext, row: Negotiation, terms: ProposalTerms, source?: Commitment): GameState {
-  const item = mainElement(terms)!;
   const id = `acuerdo/${row.meetingId}/${row.agreements.length + 1}`;
-  const result = executeElement(context, item, id, source);
-  if (result.state === context.state) return storeNegotiation(context.state, { ...row, terms, counter: undefined, sourceCommitmentId: undefined,
-    response: { status: 'cerrada', reply: 'Han cambiado las circunstancias. El acuerdo no se ha formalizado.' } });
+  const failure = () => storeNegotiation(context.state, { ...row, terms, counter: undefined, sourceCommitmentId: undefined,
+    response: { status: 'cerrada', reply: 'Una de las condiciones ya no se puede cumplir. El acuerdo no se ha formalizado.' } });
+  if (validateTerms(context, terms, source)) return failure();
+  const real = workingTerms(terms);
+  const immediate = (term: Term) => term.item.kind === 'asset' || term.item.kind === 'money' && !term.item.days;
+  const transfers = real.filter(immediate).flatMap(({ item, side }) => personalTransferFor(context, item, side) ?? []);
+  let state = context.state;
+  if (transfers.length) {
+    state = executePersonalExchange(state, transfers, id);
+    if (state === context.state) return failure();
+  }
+  const commitmentIds: string[] = [];
+  const replies: string[] = [];
+  // Sign and act in the current capacity before a negotiated appointment changes the interlocutor's office.
+  const other = real.filter(term => !immediate(term) && !(term.item.kind === 'secret' && term.item.use === 'pressure'))
+    .sort((a, b) => Number(a.item.kind === 'appointment') - Number(b.item.kind === 'appointment'));
+  for (const { item, side } of other) {
+    const current = proposalContext(state, context.person.id);
+    if (!current) return failure();
+    // Transfer capacity was checked before the package. Deferred payments may leave the donor with less cash today.
+    if (item.kind !== 'money' && proposalElementUnavailable(current, item, source, side)) return failure();
+    const result = executeElement(current, item, id, source, side);
+    if (result.state === state) return failure();
+    state = result.state;
+    if (result.commitmentId) commitmentIds.push(result.commitmentId);
+    if (result.reply) replies.push(result.reply);
+  }
+  if (source && !commitmentIds.includes(source.id)) state = rejectCommitmentOffer(state, context.person, source.id);
+  const offenceIds = [row.playerOffenceId, row.counter?.offenceId].filter((value): value is string => !!value);
+  if (offenceIds.length && state.confidentialFacts) {
+    const facts = { ...state.confidentialFacts };
+    for (const offenceId of offenceIds) {
+      const fact = facts[offenceId];
+      if (fact && isNegotiationOffence(fact)) facts[offenceId] = { ...fact, agreementId: id };
+    }
+    state = { ...state, confidentialFacts: facts };
+  }
+  const solo = real.length === 1 ? real[0] : undefined;
   const player = { kind: 'person' as const, id: row.playerId };
-  const counterparty = counterpartyOf(context, item);
-  const offered = proposalFamily(item.kind).side === 'offered';
-  const agreement: ProposalAgreement = { id, date: context.state.currentDate, terms, responsible: offered ? player : counterparty,
-    beneficiary: offered ? counterparty : player, ...(result.commitmentId && { commitmentId: result.commitmentId }) };
-  return storeNegotiation(result.state, { ...row, terms, agreements: [...row.agreements, agreement], counter: undefined, sourceCommitmentId: undefined,
-    response: { status: 'aceptada', reply: result.reply ?? 'Hemos alcanzado un acuerdo.' } });
+  const singleCounterparty = solo && counterpartyOf(context, solo.item);
+  const agreement: ProposalAgreement = { id, date: context.state.currentDate, terms,
+    ...(solo && { responsible: solo.side === 'offered' ? player : singleCounterparty, beneficiary: solo.side === 'offered' ? singleCounterparty : player }),
+    ...(commitmentIds.length && { commitmentId: commitmentIds[0], commitmentIds }), ...(offenceIds.length && { offenceIds }) };
+  const reply = real.length === 1 && replies.length ? replies[0] : commitmentIds.length
+    ? 'De acuerdo. Dejemos por escrito quién hará cada cosa y en qué plazo.' : 'Tenemos un acuerdo. Podemos dar por hecho lo que acabamos de pactar.';
+  return storeNegotiation(state, { ...row, terms, agreements: [...row.agreements, agreement], counter: undefined, sourceCommitmentId: undefined,
+    response: { status: 'aceptada', reply } });
 }
 
 function proposeAlternative(context: ProposalContext, row: Negotiation, draw: number, value: number, source?: Commitment) {
-  const current = mainElement(row.terms)!;
-  const side = proposalFamily(current.kind).side;
-  const candidates = alternativeElements(context, current, source).flatMap(item => {
-    const terms = { ...row.terms, [side]: row.terms[side].map(previous => previous === current ? item : previous) };
-    if (validateTerms(context, terms, source) || attemptedRecently(context, attemptKey(context, item))) return [];
-    const next = score(context, terms, source);
-    return next >= value + negotiationRules.minimumImprovement && next >= draw - negotiationRules.counterMargin ? [{ item, terms, next }] : [];
-  });
-  return candidates.sort((a, b) => a.next - b.next)[0];
+  const { terms } = row;
+  const { state, person } = context;
+  const hasPrivateExchange = items(terms).some(item => item.kind === 'money' || item.kind === 'asset');
+  const publicDuty = (side: ProposalSide) => terms[side].some(item => item.kind === 'parliament' || item.kind === 'public-support'
+    || item.kind === 'appointment' || item.kind === 'commitment' || item.kind === 'initiative' || item.kind === 'mobilization');
+  const opportunist = person.integrity < 52 && (person.trait === 'pragmatismo' || person.ambition > 66);
+  const candidates: { terms: ProposalTerms; change: Term; removed?: boolean; replaces?: boolean; next: number }[] = [];
+  const screened = new Set([termsKey(terms)]);
+  const consider = (updated: ProposalTerms, change: Term, removed = false, replaces = false) => {
+    const key = termsKey(updated);
+    if (screened.has(key)) return;
+    screened.add(key);
+    if (validateTerms(context, updated, source) || attemptedRecently(context, attemptKey(context, updated))) return;
+    const next = score(context, updated, source);
+    // A counteroffer is a concrete offer that the other party will honor if no circumstances change.
+    if (next >= value + negotiationRules.minimumImprovement && next >= draw - negotiationRules.counterMargin)
+      candidates.push({ terms: updated, change, next, removed, replaces });
+  };
+
+  for (const side of sides) {
+    const present = workingTerms(terms).filter(term => term.side === side);
+    for (const { item } of present.slice(0, 5)) {
+      for (const next of alternativeElements(context, item, source, side).slice(0, 3))
+        consider({ ...terms, [side]: terms[side].map(previous => previous === item ? next : previous) }, { item: next, side }, false, true);
+      const reduced = terms[side].filter(previous => previous !== item);
+      if (terms[side === 'offered' ? 'requested' : 'offered'].some(isSubstantive) || reduced.some(isSubstantive))
+        consider({ ...terms, [side]: reduced }, { item, side }, true);
+    }
+    const seen = new Set<string>();
+    const ranked = availableProposalElements(context, side, source).filter(isSubstantive)
+      .filter(item => item.kind !== 'secret' || side === 'requested')
+      .filter(item => {
+        if (item.kind === 'money' || item.kind === 'asset') return hasPrivateExchange || opportunist && publicDuty(side === 'offered' ? 'requested' : 'offered');
+        if (item.kind !== 'commitment' && item.kind !== 'public-support') return true;
+        const topic = subjectTopic(context, item.topicId, source);
+        return !!topic && (dialogueTopicInterest(context.state, context.person, topic) >= .27 || context.person.publicProfile?.interests.includes(topic.issue));
+      })
+      .map(item => ({ item, assessment: evaluateElement(context, item, source, side) }))
+      .sort((a, b) => b.assessment - a.assessment)
+      .filter(({ item }) => {
+        const key = item.kind === 'commitment' ? `${item.kind}/${item.threshold === undefined ? 'ley' : 'presupuesto'}` : item.kind;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      }).slice(0, 5);
+    for (const { item } of ranked) {
+      consider({ ...terms, [side]: [...terms[side], item] }, { item, side });
+      for (const previous of present.slice(0, 2)) {
+        consider({ ...terms, [side]: terms[side].map(term => term === previous.item ? item : term) }, { item, side }, false, true);
+      }
+    }
+  }
+  const original = mainElement(terms);
+  const narrowChange = (candidate: typeof candidates[number]) => !!candidate.replaces && !!original && candidate.change.side === original.side
+    && elementGoal(candidate.change.item) === elementGoal(original.item);
+  const ranked = candidates.sort((a, b) => Number(!!evaluateProposalLaw(a.terms)) - Number(!!evaluateProposalLaw(b.terms))
+    || Number(narrowChange(b)) - Number(narrowChange(a)) || Math.abs(a.next - draw) - Math.abs(b.next - draw))[0];
+  if (!opportunist || hasPrivateExchange || !publicDuty('requested')) return ranked;
+  const discretion = row.visibility === 'discreta' ? 1 : .35;
+  const appetite = (52 - person.integrity) * (.12 + personalGreed(state, person) * .004) * discretion;
+  const willingToAsk = randomDraw(state.civic.seed, `contrapartida/${row.meetingId}/${person.id}`) < appetite;
+  if (!willingToAsk) return ranked;
+  return candidates.find(({ terms, change, removed }) => !removed && change.side === 'offered'
+    && (change.item.kind === 'money' || change.item.kind === 'asset') && evaluateProposalLaw(terms)?.bribe) ?? ranked;
 }
 
 function termsInConversation(context: ProposalContext, terms: ProposalTerms, source?: Commitment) {
-  const item = mainElement(terms);
-  if (!item) return 'estas condiciones';
-  const card = proposalCard(context, item, source);
-  if (card.condition?.kind === 'allocation') return `la asignación de ${card.title} al nivel ${card.condition.threshold}`;
-  return `«${card.title}»${card.amount ? ` (${card.amount})` : ''}`;
+  const describe = ({ item, side }: Term) => {
+    const card = proposalCard(context, item, source, side);
+    if (card.condition?.kind === 'allocation') return `llevar ${card.title} al nivel ${card.condition.threshold}`;
+    if (item.kind === 'money') return `pagar ${card.amount}${item.days ? ` en un plazo de ${item.days} días` : ''}`;
+    if (item.kind === 'asset') return `entregar ${card.title}`;
+    if (item.kind === 'secret') return item.use === 'share' ? 'compartir un documento reservado' : 'usar información reservada como presión';
+    if (item.kind === 'appointment') return `formalizar el nombramiento para ${card.title}`;
+    if (item.kind === 'parliament') return `respaldar «${card.title}»`;
+    if (item.kind === 'public-support') return `${item.withdraw ? 'retirar el apoyo a' : 'pronunciarse a favor de'} «${card.title}»`;
+    if (item.kind === 'initiative') return `presentar «${card.title}»`;
+    return `acordar una actuación sobre «${card.title}»`;
+  };
+  const real = workingTerms(terms);
+  const list = (side: ProposalSide) => {
+    const selected = real.filter(term => term.side === side);
+    return new Intl.ListFormat('es').format([...selected.slice(0, 3).map(describe), ...(selected.length > 3 ? ['atender el resto de las condiciones escritas'] : [])]);
+  };
+  return { offered: list('offered'), requested: list('requested'), describe };
 }
 
 function recordProposalResult(context: ProposalContext, row: Negotiation, action: 'send' | 'accept', next: GameState, source?: Commitment) {
   const updated = negotiationFor({ ...context, state: next });
   const response = updated.response!;
-  const item = mainElement(row.terms)!;
-  const commitmentId = response.status === 'aceptada' ? updated.agreements.at(-1)?.commitmentId : undefined;
+  const agreement = response.status === 'aceptada' ? updated.agreements.at(-1) : undefined;
   const current = context.person;
   const personal = personalRelationship(context.state, current).value;
-  const representative = relationshipOwner(context.state.civic, current);
+  const real = workingTerms(row.terms);
+  const commitmentId = agreement?.commitmentIds?.[0];
   const commitment = commitmentId && next.civic.interlocution?.commitments.find(entry => entry.id === commitmentId);
   let state = next;
   let remark = '';
-  if (commitment && item.kind === 'commitment' && action === 'send' && !source && representative.kind !== 'person') {
+  if (commitment && action === 'send' && !source && real.length === 1 && real[0].side === 'offered' && real[0].item.kind === 'commitment'
+    && relationshipOwner(context.state.civic, current).kind !== 'person') {
     const important = commitmentImportance(state, commitment);
     const draw = randomDraw(state.civic.seed, `gesto/${row.meetingId}/${commitment.id}`);
     const trust = clamp(28 + personal * .42 + (important === 'estrategico' ? 18 : important === 'importante' ? 8 : 0)
@@ -297,28 +459,25 @@ function recordProposalResult(context: ProposalContext, row: Negotiation, action
   const terms = termsInConversation(context, row.terms, source);
   const argument = row.terms.offered.some(element => element.kind === 'ideology') ? ' Creo que nuestras prioridades políticas tienen algo en común.' : '';
   const familiar = familiarVoice(current, personal);
-  const opening = action === 'accept' ? `Acepto estas condiciones sobre ${terms}.`
-    : item.kind === 'commitment' && !source ? `Puedo comprometerme con ${terms}. No pido nada a cambio.${argument}`
-      : item.kind === 'commitment' ? `Le propongo cambiar las condiciones sobre ${terms}.${argument}`
-        : proposalFamily(item.kind).side === 'offered' ? `${familiar ? 'Quiero ofrecerte' : 'Quiero ofrecerle'} un acuerdo sobre ${terms}.${argument}`
-          : `${familiar ? 'Quería pedirte' : 'Quería pedirle'} que lleguemos a un acuerdo sobre ${terms}.${argument}`;
-  const references: NewsReference[] = [];
-  if (commitmentId) references.push({ kind: 'commitment', id: commitmentId });
-  else if (item.kind === 'extension') references.push({ kind: 'commitment', id: item.commitmentId });
-  if (item.kind === 'parliament') {
-    const matter = context.matters.find(entry => entry.id === item.matterId);
-    if (matter) references.push({ kind: isReformMatter(matter) ? 'constitutional-reform' : 'legislative-file', id: matter.id });
+  const opening = action === 'accept' ? 'Acepto las condiciones que acabamos de revisar.'
+    : `${terms.offered ? `Puedo ${terms.offered}. ` : ''}${terms.requested ? `${familiar ? 'Por tu parte, ¿podrías' : 'Por su parte, ¿podría'} ${terms.requested}?` : ''}${argument}`.trim();
+  const references: NewsReference[] = (agreement?.commitmentIds ?? []).map(id => ({ kind: 'commitment', id }));
+  for (const { item } of workingTerms(row.terms)) {
+    if (item.kind === 'extension' && !references.length) references.push({ kind: 'commitment', id: item.commitmentId });
+    if (item.kind === 'parliament') {
+      const matter = context.matters.find(entry => entry.id === item.matterId);
+      if (matter) references.push({ kind: isReformMatter(matter) ? 'constitutional-reform' : 'legislative-file', id: matter.id });
+    }
   }
-  const alternative = response.status === 'contraoferta' && updated.counter
-    ? ` La alternativa que le propongo es ${termsInConversation(context, updated.counter.terms, source)}.` : '';
   const decision = response.status === 'aceptada' ? 'acuerdo' : response.status === 'contraoferta' ? 'contraoferta' : 'rechazo';
-  return recordMeetingTurn(state, context.meeting.id, { action, cost: PROPOSAL_COST[action], opening, reply: response.reply + remark + alternative,
-    ...(action === 'send' && row.counter && { actionLabel: 'Enviar contraoferta' }),
+  const cost = proposalMinutes(context, row);
+  return recordMeetingTurn(state, context.meeting.id, { action, cost, opening, reply: response.reply + remark,
+    actionLabel: cost ? 'Negociación' : action === 'accept' ? 'Aceptar acuerdo' : row.counter ? 'Enviar contraoferta' : 'Presentar condiciones',
     decision, tone: meetingTone(change), reception: relationshipReading(change), personalChange: change, references });
 }
 
 /** Use one stable reservation draw per actor and subject. A better offer changes the terms, not the draw. */
-export function answerProposal(state: GameState, personId: string, action: 'send' | 'accept', confirmedIncumbent?: string): GameState {
+export function answerProposal(state: GameState, personId: string, action: 'send' | 'accept', confirmedIncumbent?: string, confirmedLegal?: string): GameState {
   const context = proposalContext(state, personId);
   if (!context) return state;
   const row = negotiationFor(context);
@@ -326,26 +485,73 @@ export function answerProposal(state: GameState, personId: string, action: 'send
   const incumbent = replacementFor(row);
   if (incumbent && incumbent !== confirmedIncumbent) return state;
   const source = proposalSource(context, row);
-  if (action === 'accept') {
-    const key = attemptKey(context, mainElement(row.terms)!);
-    const accepted = { ...row, attempts: [...row.attempts, { key, date: state.currentDate }] };
-    return recordProposalResult(context, row, action, finalize(context, accepted, row.counter!.terms, source), source);
+  const law = evaluateProposalLaw(row.terms);
+  const playerLaw = lawForParticipant(law, 'offered');
+  if (law && confirmedLegal !== proposalConfirmationKey(row)) return state;
+  const real = workingTerms(row.terms);
+  const { item } = mainElement(row.terms)!;
+  const defaultKey = item.kind === 'extension' ? 'renegociar/' + item.commitmentId : `propuestas/${negotiationKey(context, item)}`;
+  const key = row.reservationKey ?? defaultKey;
+  const attempt = { key: attemptKey(context, row.terms), date: state.currentDate };
+  const playerId = state.constitution.playerPersonId;
+  const offenceId = `hecho/${row.meetingId}/${row.round + 1}/${playerId}`;
+  const unavailable = validateTerms(context, row.terms, source);
+  if (unavailable) {
+    const disposition = Math.max(0, row.disposition - negotiationRules.cost.mixed);
+    const round = row.round + 1;
+    const refused = storeNegotiation(state, { ...row, timeCharged: true, reservationKey: key, round, disposition, attempts: [...row.attempts, attempt],
+      counter: undefined, sourceCommitmentId: undefined, response: { status: disposition && round < row.roundLimit ? 'rechazada' : 'agotada', reply: unavailable } });
+    return recordProposalResult(context, row, action, refused, source);
   }
-  const item = mainElement(row.terms)!;
-  const draw = randomDraw(state.civic.seed, item.kind === 'extension' ? 'renegociar/' + item.commitmentId : `propuestas/${negotiationKey(context, item)}`);
+  const conductText = (terms: ProposalTerms) => {
+    const { offered, requested } = termsInConversation(context, terms, source);
+    const playerName = context.state.civic.contacts.find(person => person.id === playerId)?.name ?? 'La Presidencia';
+    return `${offered ? `Las condiciones preveían que ${playerName} debía ${offered}. ` : ''}${requested ? `${context.person.name} debía ${requested}.` : ''}`.trim();
+  };
+  const recorded = playerLaw && (action === 'send' || !row.playerOffenceId) ? recordNegotiationConduct(context, playerLaw, offenceId, playerId,
+    action === 'send' ? 'oferta' : 'aceptacion', `${action === 'send' ? 'La propuesta se comunicó durante la reunión.' : 'El jugador confirmó estas condiciones durante la reunión.'} ${conductText(row.terms)}`) : state;
+  const actualOffenceId = recorded.confidentialFacts?.[offenceId] ? offenceId : row.playerOffenceId;
+  const updatedContext = { ...context, state: recorded };
+  const ongoing: Negotiation = { ...row, timeCharged: true, reservationKey: key, playerOffenceId: actualOffenceId,
+    attempts: [...row.attempts, attempt] };
+  if (action === 'accept') {
+    return recordProposalResult(context, row, action, finalize(updatedContext, ongoing, row.counter!.terms, source), source);
+  }
+  const draw = randomDraw(state.civic.seed, key);
   const value = score(context, row.terms, source);
   const margin = value - draw;
   const { cost } = negotiationRules;
   const spent = margin >= 0 ? cost.good : margin >= -12 ? cost.mixed : margin >= -negotiationRules.counterReach ? cost.poor : cost.overreach;
-  const next: Negotiation = { ...row, disposition: Math.max(0, row.disposition - spent), round: row.round + 1,
-    attempts: [...row.attempts, { key: attemptKey(context, item), date: state.currentDate }] };
-  if (margin >= 0) return recordProposalResult(context, row, action, finalize(context, next, row.terms, source), source);
+  const next: Negotiation = { ...ongoing, disposition: Math.max(0, row.disposition - spent), round: row.round + 1 };
+  if (margin >= 0) return recordProposalResult(context, row, action, finalize(updatedContext, next, row.terms, source), source);
   const exhausted = next.disposition <= 0 || next.round >= next.roundLimit;
-  const alternative = !exhausted && margin >= -negotiationRules.counterReach ? proposeAlternative(context, row, draw, value, source) : undefined;
-  if (alternative) return recordProposalResult(context, row, action,
-    storeNegotiation(state, { ...next, terms: alternative.terms, counter: { terms: alternative.terms, previous: row.terms },
-      response: { status: 'contraoferta', reply: counterReason(context, alternative.item, source) } }), source);
-  const rejected = source ? state : recordProposalRefusal(context, item);
+  const canDenounce = recorded.confidentialFacts?.[offenceId] && shouldReportOffer(recorded, context.person, offenceId, relationshipExplanation(state, context.person).value);
+  const afterReport = canDenounce ? reportNegotiationConduct(recorded, offenceId, personId) : recorded;
+  const denounced = afterReport !== recorded;
+  const alternative = !exhausted && !denounced && margin >= -negotiationRules.counterReach ? proposeAlternative(updatedContext, row, draw, value, source) : undefined;
+  if (alternative) {
+    const counterLaw = lawForParticipant(evaluateProposalLaw(alternative.terms), 'requested');
+    const counterId = `hecho/${row.meetingId}/${next.round}/${personId}`;
+    const change = alternative.change;
+    const phrase = termsInConversation(context, alternative.terms, source).describe(change);
+    const reply = alternative.removed ? 'Podríamos entendernos si quitamos una de las condiciones. La he señalado en la propuesta.'
+      : alternative.replaces && change.item.kind === item.kind && real.length === 1
+        ? counterReason(context, change.item, source) : change.side === 'offered' ? `Podríamos llegar a un acuerdo si puede ${phrase}.`
+          : `Por mi parte, puedo ${phrase}.`;
+    const withCounter = counterLaw ? recordNegotiationConduct(updatedContext, counterLaw, counterId, personId, 'oferta',
+      `La contraparte presentó estas condiciones durante la reunión. ${conductText(alternative.terms)}`) : recorded;
+    return recordProposalResult(context, row, action, storeNegotiation(withCounter, { ...next, terms: alternative.terms,
+      counter: { terms: alternative.terms, previous: row.terms, ...(withCounter.confidentialFacts?.[counterId] && { offenceId: counterId }) },
+      response: { status: 'contraoferta', reply } }), source);
+  }
+  const rejected = source || law || real.length !== 1 ? afterReport : recordProposalRefusal({ ...context, state: afterReport }, item);
+  const status = exhausted || denounced ? 'agotada' : 'rechazada';
+  const { requested } = termsInConversation(context, row.terms, source);
+  const reply = denounced ? 'No voy a aceptar esa propuesta. Voy a poner lo ocurrido en conocimiento de la Fiscalía.'
+    : exhausted ? 'Ya le he explicado mi posición. Por hoy prefiero dejar aquí la negociación.'
+      : law ? 'No voy a aceptar una propuesta en esos términos.'
+        : requested && real.length === 1 ? `No estoy en disposición de ${requested} en estas condiciones.`
+          : 'Entiendo lo que me propone, pero estas condiciones no me permiten aceptar el acuerdo.';
   return recordProposalResult(context, row, action, storeNegotiation(rejected, { ...next, counter: undefined, sourceCommitmentId: undefined,
-    response: { status: exhausted ? 'agotada' : 'rechazada', reply: exhausted ? 'Por hoy prefiero dejar aquí la negociación.' : 'No puedo aceptar esas condiciones.' } }), source);
+    ...(denounced && { disposition: 0 }), response: { status, reply } }), source);
 }

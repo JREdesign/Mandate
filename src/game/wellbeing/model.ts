@@ -30,6 +30,10 @@ export function playerWellbeing(state: GameState) {
   return playerCharacter(state)?.wellbeing;
 }
 
+export function personalGreed(state: GameState, person: PoliticalContact) {
+  return normalizePoints(person.wellbeing?.greed ?? 18 + randomDraw(state.civic.seed, `${person.id}/codicia`, 73), 50);
+}
+
 export function personalDoctor(state: GameState) {
   return state.civic.contacts.find(person => person.postId === 'asesor-medico'
     && !person.retiredOn && !person.deceased && !person.custodyCaseId);
@@ -56,7 +60,7 @@ export function startPersonalWellbeing(state: GameState, homeComfort: number): G
   const crisis = saved?.crisis;
   const wellbeing: PersonalWellbeing = {
     ...saved, health: normalizePoints(saved?.health ?? health ?? 86, 86), stress: normalizePoints(saved?.stress ?? stress ?? 24, 24),
-    greed: normalizePoints(saved?.greed ?? 18 + randomDraw(state.civic.seed, `${person.id}/codicia`, 73), 50),
+    greed: personalGreed(state, person),
     openingIntegrity: normalizePoints(saved?.openingIntegrity ?? person.integrity, 50), saturations, homeComfort,
     crisis: crisis && isValidIsoDate(crisis.date) && Number.isSafeInteger(crisis.number) && crisis.number > 0
       && (crisis.outcome === 'superada' || crisis.outcome === 'fatal') ? crisis : undefined,

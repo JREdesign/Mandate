@@ -321,19 +321,33 @@ export function fadingPopularity(civic: CivicState, date: string) {
   return round1(sum(civic.president.modifiers.filter(row => row.fadesFrom).map(row => round1(fadingModifierValue(row, date)))));
 }
 
-export function popularityExplanation(context: CivicContext, includeFading = true): Explanation {
-  const { performance, president } = context.civic;
-  const citizen = clamp(51 + (performance.stability - 70) * .4 + (performance.gdpGrowth - 2) * 2.4 + (3.5 - performance.inflation) * 2.2);
+export function organizationAudienceSupport(context: CivicContext) {
   let total = 0;
   let weights = 0;
+  let voterTotal = 0;
+  let voterWeights = 0;
   for (const g of organizationsWithVoice(context.civic, context.constitution?.provisions)) {
-    const weight = g.reach * (.6 + Math.sqrt(g.members) * .2);
-    total += groupExplanation(context, g.id).value * weight;
+    const membership = Math.sqrt(g.members);
+    const weight = g.reach * (.6 + membership * .2);
+    const opinion = groupExplanation(context, g.id).value;
+    total += opinion * weight;
     weights += weight;
+    if (g.category !== 'medio') {
+      const voterWeight = membership * (.5 + g.reach / 100);
+      voterTotal += opinion * voterWeight;
+      voterWeights += voterWeight;
+    }
   }
+  return { public: weights ? total / weights : 50, electoral: voterWeights ? voterTotal / voterWeights : 50 };
+}
+
+export function popularityExplanation(context: CivicContext, includeFading = true, organizedSupport = organizationAudienceSupport(context).public): Explanation {
+  const { performance, president } = context.civic;
+  const citizen = clamp(51 + (performance.stability - 70) * .4 + (performance.gdpGrowth - 2) * 2.4 + (3.5 - performance.inflation) * 2.2);
   const base = explainTotal([
     { id: 'ciudadanos', label: 'Situación económica y estabilidad · 40 %', value: round1(citizen * .4), detail: 'Responde a los precios, el crecimiento y la estabilidad.' },
-    { id: 'organizaciones', label: 'Organizaciones · 35 %', value: round1((weights ? total / weights : 50) * .35), detail: 'Cada organización pesa según su audiencia, implantación e influencia.' },
+    { id: 'organizaciones', label: 'Organizaciones · 35 %', value: round1(organizedSupport * .35),
+      detail: 'Cada organización pesa según su alcance, implantación e influencia. Cuentan sus intereses, la relación con su dirección y cómo hayas atendido los acuerdos.' },
     { id: 'inquietudes', label: 'Gestión de las inquietudes sociales · 25 %', value: round1(issueManagementScore(context.civic) * .25), detail: 'La satisfacción en los asuntos de mayor preocupación pesa más. La gestión sostenida tiene su propio desglose.' },
     { id: 'corrupcion', label: 'Corrupción percibida del Gobierno', value: -round1(Math.max(0, corruptionIndex(context.civic) - 25) * .32) },
     ...managementPopularity(context),

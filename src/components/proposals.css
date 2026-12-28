@@ -95,3 +95,17 @@
 .proposal-submit { display: inline-flex; align-items: center; gap: .4rem; }
 
 @media (prefers-reduced-motion: reduce) { .proposal-meter > span { transition: none; } }
+.proposal-legal {
+  display: flex;
+  gap: .75rem;
+  padding: .8rem 1rem;
+  border: 1px solid #ac776c;
+  border-inline-start-width: 3px;
+  background: #422a2e;
+  color: #ffded0;
+  font-size: .83rem;
+  line-height: 1.5;
+}
+.proposal-legal > svg { flex: 0 0 auto; color: #efb49d; }
+.proposal-legal p { margin-block-start: .25rem; }
+.commitment-payment { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }

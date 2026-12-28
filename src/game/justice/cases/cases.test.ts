@@ -154,7 +154,7 @@ test('an unfounded public accusation can affect opinion before exoneration witho
   assert.equal(archivedJudicialCase(archive, first(closed).id)?.outcome, 'exoneracion');
 });
 
-test('a documented player action can be investigated alongside an unfounded case and cannot be replayed as another act', () => {
+test('a saved audience conduct remains investigable alongside an unfounded case without opening a duplicate', () => {
   const initial = start();
   const player = initial.constitution.playerPersonId;
   const interlocutor = 'parlamentario-pp';
@@ -164,13 +164,18 @@ test('a documented player action can be investigated alongside an unfounded case
   const withDossier = { ...proposed, civic: { ...proposed.civic, dossiers: { [interlocutor]: {
     status: 'completo' as const, dueDate: proposed.currentDate, leverage: 47,
   } } } };
-  const active = audienceFor(withDossier, interlocutor, 'chantajear', subject, false);
+  const active = audienceFor(withDossier, interlocutor, 'cafe', {}, true);
   const meeting = active.agenda.find(event => event.status === 'active')!;
   const fixture = { id: 'presiones-inventadas', personId: player, category: 'integridad-publica' as const,
     conduct: { kind: 'audiencia' as const, meetingId: meeting.id, contactId: interlocutor, date: active.currentDate,
       matterId: subject.billId, action: 'chantajear' as const } };
   assert.equal(lead(active, fixture), active, 'Tener una cita confirmada no acredita haber actuado');
-  const next = holdMeeting(active, interlocutor, 'chantajear', subject);
+  assert.equal(holdMeeting(active, interlocutor, 'chantajear', subject), active);
+  const historical = { ...active, civic: { ...active.civic, contacts: active.civic.contacts.map(row => row.id !== interlocutor ? row : {
+    ...row, interactions: [...row.interactions, { date: active.currentDate, action: 'chantajear' as const, success: false,
+      reply: 'Haré públicas estas presiones.', meetingId: meeting.id, billId: subject.billId }],
+  }) } };
+  const next = lead(deserializeCampaign(serializeCampaign(historical)), { ...fixture, severity: .46, trace: .83 });
   const verified = next.judicialCases?.find(row => row.lead.occurred)!;
   assert.ok(verified);
   assert.equal(next.judicialCases?.length, 2);

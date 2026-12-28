@@ -21,7 +21,7 @@ export type PlayerJudicialConduct = {
   matterId: string;
   date: string;
   action: 'chantajear' | 'sobornar';
-} | { kind: 'actuacion'; eventId: string; date: string };
+} | { kind: 'actuacion'; eventId: string; date: string } | { kind: 'negociacion'; factId: string; date: string };
 
 /** An allegation can have an identifiable source without the underlying conduct having occurred. */
 export interface JudicialLead {

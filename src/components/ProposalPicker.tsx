@@ -10,14 +10,16 @@ import { Explain } from './Explain';
 const categoryOf = (item: ProposalElement) => item.kind === 'commitment'
   ? item.threshold === undefined ? 'laws' : 'budget' : item.kind === 'parliament' ? 'laws' : item.kind;
 const subjectOf = (item: ProposalElement) => item.kind === 'commitment' ? item.topicId
-  : item.kind === 'parliament' ? item.matterId : elementTermsKey(item);
+  : item.kind === 'parliament' ? item.matterId : item.kind === 'money' ? 'transferencia'
+    : item.kind === 'public-support' ? item.topicId : elementTermsKey(item);
 const scopeOf = (card: ElementCard) => card.ministryId ?? card.scope;
 const selectValue = <T extends string>(choices: readonly T[], value?: T): T | '' =>
   value && choices.includes(value) ? value : choices.length === 1 ? choices[0] : '';
 
-export function ProposalPicker({ state, sideLabel, options, replacing, details, onCancel, onChoose }: {
+export function ProposalPicker({ state, sideLabel, options, replacing, details, issue, onCancel, onChoose }: {
   state: GameState; sideLabel: string; options: ProposalElement[]; replacing?: ProposalElement;
-  details: (item: ProposalElement) => ElementCard; onCancel: () => void; onChoose: (item: ProposalElement) => void;
+  details: (item: ProposalElement) => ElementCard; issue: (item: ProposalElement) => string | undefined;
+  onCancel: () => void; onChoose: (item: ProposalElement) => void;
 }) {
   const [selection, setSelection] = useState(() => ({
     category: replacing && categoryOf(replacing),
@@ -25,6 +27,8 @@ export function ProposalPicker({ state, sideLabel, options, replacing, details, 
     subject: replacing && subjectOf(replacing),
     terms: replacing && elementTermsKey(replacing),
   }));
+  const [amount, setAmount] = useState(replacing?.kind === 'money' ? String(replacing.amountUSD) : '');
+  const [due, setDue] = useState(replacing?.kind === 'money' ? replacing.days ?? 0 : 0);
   const choices = replacing ? [...options, replacing] : options;
   const groups = new Map(choices.map(item => [categoryOf(item), categoryOf(item) === 'extension' ? 'Plazos' : details(item).category]));
   const category = selectValue([...groups.keys()], selection.category);
@@ -36,7 +40,7 @@ export function ProposalPicker({ state, sideLabel, options, replacing, details, 
   const hasScope = (category === 'budget' || category === 'laws') && scopes.size > 0;
   const scope = selectValue([...scopes.keys()], selection.scope);
   const inScope = inCategory.filter(({ card }) => !hasScope || scopeOf(card) === scope);
-  const subjects = new Map(inScope.map(({ item, card }) => [subjectOf(item), card.title]));
+  const subjects = new Map(inScope.map(({ item, card }) => [subjectOf(item), item.kind === 'money' ? 'Transferencia personal' : card.title]));
   const subject = selectValue([...subjects.keys()], selection.subject);
   const panel = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -48,7 +52,11 @@ export function ProposalPicker({ state, sideLabel, options, replacing, details, 
   const index = Math.max(0, selectedIndex);
   const selected = terms[index];
   const originalKey = replacing && elementTermsKey(replacing);
-  const canChoose = selected && elementTermsKey(selected.item) !== originalKey;
+  const payable: ProposalElement | undefined = category === 'money' && /^\d+$/.test(amount)
+    ? { kind: 'money', amountUSD: Number(amount), ...(due !== 0 && { days: due as 30 | 60 | 90 }) } : undefined;
+  const candidate = category === 'money' ? payable : selected?.item;
+  const problem = candidate && issue(candidate);
+  const canChoose = candidate && !problem && elementTermsKey(candidate) !== originalKey;
   const heading = replacing ? 'Modificar elemento' : 'Elegir elemento';
   const setTerms = (key: string) => setSelection({ category: category || undefined, scope: scope || undefined, subject: subject || undefined, terms: key });
   const chooseIndex = (offset: number) => setTerms(elementTermsKey(terms[index + offset].item));
@@ -73,7 +81,7 @@ export function ProposalPicker({ state, sideLabel, options, replacing, details, 
           {[...scopes].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>
       </label>}
-      {subjects.size > 0 && <label>{selectionLabel}
+      {subjects.size > 0 && category !== 'money' && <label>{selectionLabel}
         <select className="civic-select" value={subject} onChange={event =>
           setSelection({ category: category || undefined, scope: scope || undefined, subject: event.currentTarget.value, terms: undefined })}>
           {!subject && <option value="">Elige un elemento</option>}
@@ -81,7 +89,17 @@ export function ProposalPicker({ state, sideLabel, options, replacing, details, 
         </select>
       </label>}
     </div>
-    {selected && <div className="proposal-picker-terms">
+    {category === 'money' ? <div className="proposal-picker-fields">
+      <label>Importe en USD<input className="civic-select" type="number" min="1" max={Number.MAX_SAFE_INTEGER} step="1" inputMode="numeric"
+        value={amount} placeholder="Introduce un importe" onChange={event => setAmount(event.currentTarget.value)} /></label>
+      <label>Cuándo se paga<select className="civic-select" value={due} onChange={event => setDue(Number(event.currentTarget.value))}>
+        <option value="0">Al cerrar el acuerdo</option><option value="30">En un plazo de 30 días</option>
+        <option value="60">En un plazo de 60 días</option><option value="90">En un plazo de 90 días</option>
+      </select></label>
+      <Explain title="Dinero personal" content="El dinero sale de la cuenta personal de quien paga. Si aplazáis el pago, quedará pendiente en Compromisos hasta que se efectúe.">
+        <span className="proposal-condition">Cómo se hace el pago</span>
+      </Explain>
+    </div> : selected && <div className="proposal-picker-terms">
       {selected.card.condition?.kind === 'allocation' ? <>
         <CommitmentTerms state={state} condition={selected.card.condition} topic={selected.card.detail} expandedHelp />
         <div className="proposal-quantity">
@@ -100,15 +118,16 @@ export function ProposalPicker({ state, sideLabel, options, replacing, details, 
         </label> : selected.card.detail && <span>{selected.card.detail}</span>}
         {selected.card.amount && <span className="proposal-amount">{selected.card.amount}</span>}
         {selected.item.kind === 'commitment' && selected.card.condition?.kind === 'bill'
-          ? <Explain title="Cómo cumplir este compromiso" content={<span className="tooltip-copy">El expediente propuesto debe aprobarse antes del vencimiento. Si se rechaza o se retira, el compromiso se considera incumplido.</span>}>
+          ? <Explain title="Cómo cumplir este compromiso" content={<span className="tooltip-copy">Quien se compromete debe impulsar el expediente. Su aprobación antes del vencimiento acredita el resultado acordado. La decisión corresponde al órgano competente.</span>}>
             Cómo cumplir este compromiso
           </Explain>
           : selected.card.explanation && <Explain title={selected.card.title} content={<span className="tooltip-copy">{selected.card.explanation}</span>}>Detalles</Explain>}
       </>}
     </div>}
+    {problem && <p className="proposal-note" role="status">{problem}</p>}
     <footer className="proposal-footer">
       <button type="button" className="civic-action" onClick={onCancel}>Cancelar</button>
-      <button type="button" className="civic-primary" disabled={!canChoose} onClick={() => selected && onChoose(selected.item)}>
+      <button type="button" className="civic-primary" disabled={!canChoose} onClick={() => candidate && onChoose(candidate)}>
         {replacing ? 'Aplicar cambios' : 'Añadir elemento'}
       </button>
     </footer>

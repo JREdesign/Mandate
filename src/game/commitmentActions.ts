@@ -26,6 +26,7 @@ export const actionCategory = (category: string, ministryId?: MinistryId) =>
   ministryId ? `${getMinistryById(ministryId).name} · ${category}` : category;
 
 export function commitmentAction(state: GameState, condition: CommitmentCondition) {
+  if (condition.kind === 'payment') return { title: 'Pago acordado', category: 'Patrimonio', ministryId: undefined };
   if (condition.kind === 'bill') {
     const law = LAW_BY_ID[condition.lawId];
     return { title: law?.title, ministryId: law?.ministry, category: 'Leyes' };
@@ -35,12 +36,14 @@ export function commitmentAction(state: GameState, condition: CommitmentConditio
 
 export function commitmentActionLabel(state: GameState, topic: DialogueTopic, condition = topic.demand) {
   if (!condition) return topic.title;
+  if (condition.kind === 'payment') return `Pago de ${condition.amountUSD.toLocaleString('es-ES')} USD`;
   const action = commitmentAction(state, condition);
   return `${actionCategory(action.category, action.ministryId ?? topic.ministryId)} · ${action.title ?? topic.title}`;
 }
 
 /** Resolve the exact line or legislative record without executing it. */
 export function commitmentDestination(state: GameState, condition: CommitmentCondition): CommitmentDestination | undefined {
+  if (condition.kind === 'payment') return;
   if (condition.kind === 'allocation') {
     const { ministryId, area } = condition;
     const model = ministryId === 'interior' ? state.interior : state.justice;

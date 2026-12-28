@@ -5,11 +5,13 @@ import { settleCommitments } from './commitments';
 import { randomDraw } from './characters';
 import { ISSUES, LAW_BY_ID, lawIssueWeights } from './civicData';
 import { organizationById, organizationsFor, type SocialGroup } from './organizations';
-import { applyIssueChanges, electoratePolicySignal, evolvePublicOpinion, explainTotal, fadingPopularity, organizationOpinions, policyPreference, popularityExplanation, positionExplanation } from './opinions';
+import { applyIssueChanges, electoratePolicySignal, evolvePublicOpinion, explainTotal, fadingModifierValue, fadingPopularity,
+  organizationAudienceSupport, organizationOpinions, policyPreference, popularityExplanation, positionExplanation } from './opinions';
 import { billAxis, billValue, changedProvisions, clamp, currentProvisions, currentValue, lawTitle, policyChange, policyIntensity, round1, round3, taxActive, taxProposal, validProvisions, validValue, valueLabel } from './policies';
-import { getGovernmentMajorityStatus, normalizePartyShares } from './politics';
+import { getGovernmentMajorityStatus, normalizePartyShares, withOpinionSwing } from './politics';
 import { advancePersonnel } from './personnel';
 import { ageCorruption, corruptionIndex } from './integrity';
+import { isNegotiatedEndorsement } from './endorsements';
 import { addNews, nationalNews, opinionNews } from './news';
 import { scheduleRepercussion } from './repercussions';
 import { advancePolicyExecution, queuePolicyExecution } from './policyExecution';
@@ -97,10 +99,15 @@ export function billOutlook(state: Pick<GameState, 'politics' | 'civic'> & Parti
     let personalPosition = 0;
     let influence = 0;
     let agreement = 0;
+    let individualVotes = 0;
     for (const delegate of delegates) {
+      if (delegate.deceased || delegate.retiredOn || delegate.custodyCaseId) continue;
       const reach = delegate.influence * (delegate.postId?.startsWith('parlamentario-') ? 5 : 1);
       personalPosition += round1(policyPreference(delegate, text, civic, currentValue(civic, text.lawId)).value * .3) * reach;
-      if (pledges.includes(delegate.id)) agreement += reach;
+      if (pledges.includes(delegate.id)) {
+        if (delegate.postId?.startsWith('diputado-')) individualVotes++;
+        else agreement += reach;
+      }
       influence += reach;
     }
     let pressure = 0;
@@ -131,9 +138,13 @@ export function billOutlook(state: Pick<GameState, 'politics' | 'civic'> & Parti
     const pledgeGain = influence ? (100 - preliminary) * agreement / influence * .8 : 0;
     rows.push({ id: 'compromisos', label: 'Votos comprometidos en audiencia', value: round1(pledgeGain), detail: 'La dirección del grupo pesa cinco veces más que un diputado.' });
     const support = explainTotal(rows, 2, 98);
-    const { yes, no, abstain } = splitPartyVote(party.seats, support.value);
+    const pledgedSeats = Math.min(individualVotes, party.seats);
+    const uncommitted = splitPartyVote(party.seats - pledgedSeats, support.value);
+    const { no, abstain } = uncommitted;
+    const yes = uncommitted.yes + pledgedSeats;
     result.byParty[party.id] = { yes, no, abstain };
-    explanations[party.id] = support.modifiers;
+    explanations[party.id] = pledgedSeats ? [...support.modifiers, { id: 'votos-propios', label: 'Diputados que comprometen su voto', value: 0,
+      detail: `${pledgedSeats} ${pledgedSeats === 1 ? 'diputado aporta su voto propio. El resto del grupo mantiene su criterio.' : 'diputados aportan su voto propio. El resto del grupo mantiene su criterio.'}` }] : support.modifiers;
     result.yes += yes;
     result.no += no;
     result.abstain += abstain;
@@ -431,15 +442,30 @@ export function acknowledgeVote(state: GameState, billId: string): GameState {
 export function governmentOpinionStep(state: GameState, corruption = corruptionIndex(state.civic),
   previousFading = fadingPopularity(state.civic, state.currentDate)) {
   const fading = fadingPopularity(state.civic, state.currentDate);
-  const target = popularityExplanation(state, false).value;
+  const organizedSupport = organizationAudienceSupport(state);
+  const explanation = popularityExplanation(state, false, organizedSupport.public);
+  const target = explanation.value;
   const popularity = previousFading ? clamp(round1(state.leader.popularity - previousFading)) : state.leader.popularity;
-  const change = (target - popularity) * .08;
-  const pollShift = change * .09 - Math.max(0, corruption - 30) * .0018;
-  const { parties, rulingPartyId } = state.politics;
-  const updatedParties = normalizePartyShares(parties.map(party => ({
-    ...party, pollingShare: Math.max(.1, party.pollingShare + (party.id === rulingPartyId ? pollShift : -pollShift / (parties.length - 1))),
-  })));
-  return { target: round1(clamp(target + fading)), popularity: round1(clamp(popularity + change + fading)), parties: updatedParties };
+  const gap = target - popularity;
+  // The stored precision is a tenth of a point. Reach the true target even when interpolation would round to zero.
+  const change = Math.sign(gap) * Math.min(Math.abs(gap), Math.max(.1, Math.abs(gap) * .08));
+
+  const org = organizedSupport.electoral - 50;
+  const issues = (explanation.modifiers.find(row => row.id === 'inquietudes')?.value ?? 12.5) / .25 - 50;
+  const endorsements = state.civic.president.modifiers.filter(row => isNegotiatedEndorsement(row.id))
+    .reduce((sum, row) => sum + fadingModifierValue(row, state.currentDate), 0);
+  const { parties, rulingPartyId, opinionSwing } = state.politics;
+  const actor = state.politics.playerRole === 'gobierno' ? rulingPartyId : opinionSwing?.partyId ?? rulingPartyId;
+  const electoralTarget = state.politics.playerRole === 'gobierno'
+    ? clamp(org * .26 + issues * .06 + endorsements * .09 - Math.max(0, corruption - 25) * .065, -12, 12) : 0;
+  const old = opinionSwing?.partyId === actor ? opinionSwing.value : 0;
+  const difference = electoralTarget - old;
+  const raw = old + Math.sign(difference) * Math.min(Math.abs(difference), Math.max(.01, Math.abs(difference) * .038));
+  const value = Number(raw.toFixed(2));
+  const base = opinionSwing ? withOpinionSwing(parties, opinionSwing, -1) : parties;
+  const swing = { partyId: actor, value };
+  const adjusted = withOpinionSwing(base, swing);
+  return { target: round1(clamp(target + fading)), popularity: round1(clamp(popularity + change + fading)), parties: adjusted, opinionSwing: swing };
 }
 
 export function organizationReaction(state: GameState, civic: CivicState, group: SocialGroup, opinion: number) {
@@ -572,8 +598,8 @@ export function advanceCivicDay(state: GameState, _triggered: ScheduledEvent[], 
   next = { ...next, civic: { ...opinion.civic, opinionWeek: weekly ? snapshot : civic.opinionWeek } };
   const trend = opinionNews(next, weekly ? civic.opinionWeek : civic, weekly);
   if (trend) news.push(trend);
-  const { popularity, parties } = governmentOpinionStep(next, corruptionIndex(civic), previousFading);
-  next = { ...next, leader: { ...next.leader, popularity }, politics: { ...next.politics, parties } };
+  const { popularity, parties, opinionSwing } = governmentOpinionStep(next, corruptionIndex(civic), previousFading);
+  next = { ...next, leader: { ...next.leader, popularity }, politics: { ...next.politics, parties, opinionSwing } };
   const works = reportConstructionMilestones(next, priorConstruction, geography);
   return { state: works.state, news: [...news, ...works.news] };
 }

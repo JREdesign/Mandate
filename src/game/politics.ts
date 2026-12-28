@@ -525,6 +525,17 @@ export function normalizePartyShares(parties: PoliticalParty[]): PoliticalParty[
   return parties.map(p => ({ ...p, pollingShare: shares[p.id] }));
 }
 
+/** Transfer the opinion contribution to or from the other parties proportionally. */
+export function withOpinionSwing(parties: PoliticalParty[], swing: NonNullable<PoliticalSystemState['opinionSwing']>, direction: 1 | -1 = 1) {
+  if (!swing.value) return parties;
+  const party = parties.find(row => row.id === swing.partyId);
+  if (!party) return parties;
+  const remaining = parties.reduce((sum, row) => sum + (row === party ? 0 : row.pollingShare), 0);
+  if (remaining <= 0) return parties;
+  const delta = Math.max(.1 - party.pollingShare, Math.min(remaining - .1, swing.value * direction));
+  return parties.map(row => ({ ...row, pollingShare: row === party ? row.pollingShare + delta : row.pollingShare * (1 - delta / remaining) }));
+}
+
 /**
  * Simulates a full Spanish General Election across all 19 constituencies
  * using the 3% threshold and D’Hondt. Seats stay vacant where there are no candidates.
@@ -1054,7 +1065,8 @@ export function evolvePollingOverDays(
   const economic = ideology ? ideologyMean(ideology.economic) : 0;
   const social = ideology ? ideologyMean(ideology.social) : 0;
   const baseline = ideology?.history[0];
-  for (const p of politics.parties) {
+  const baseParties = politics.opinionSwing ? withOpinionSwing(politics.parties, politics.opinionSwing, -1) : politics.parties;
+  for (const p of baseParties) {
     const partyJitter = (((hashSeed(`poll-${newDate}-${p.id}`) % 200) - 100) / 100) * 0.38;
     const isGov = p.id === politics.rulingPartyId;
     const isPartner = !isGov && politics.coalitionPartyIds.includes(p.id);
@@ -1071,12 +1083,13 @@ export function evolvePollingOverDays(
   }
 
   const normalized = normalizeShares(rawShares);
-  const updatedParties = politics.parties.map((p) => ({
+  const updatedParties = baseParties.map((p) => ({
     ...p,
     pollingShare: normalized[p.id] ?? p.pollingShare,
   }));
 
-  return { ...politics, parties: updatedParties };
+  const swing = politics.opinionSwing;
+  return { ...politics, parties: swing ? withOpinionSwing(updatedParties, swing) : updatedParties };
 }
 
 export interface HemicycleSeatPoint {

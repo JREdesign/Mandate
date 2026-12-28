@@ -1,4 +1,4 @@
-// node --import tsx scripts/check-proposals.mjs 25 30 propuestas [directorio-de-referencia]
+// node --import tsx scripts/check-proposals.mjs 25 4 red [directorio-de-referencia]
 import assert from 'node:assert/strict';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -8,21 +8,30 @@ const years = Number(process.argv[3] ?? 30);
 const mode = process.argv[4] ?? 'propuestas';
 const source = resolve(process.argv[5] ?? '.');
 assert.ok(Number.isInteger(seed) && Number.isInteger(years) && years > 0);
-assert.ok(mode === 'control' || mode === 'propuestas');
+assert.ok(['control', 'propuestas', 'red'].includes(mode));
 
 const from = name => import(pathToFileURL(join(source, 'src', name + '.ts')).href);
 const [world, clock, calendar, appointments, interruptions, legislation, storage, interior, rules] = await Promise.all([
   from('game/worldData'), from('game/simulation'), from('game/calendar'), from('game/appointments'), from('game/interruptions'),
   from('game/legislation'), from('utils/storage'), from('game/interior/portfolio'), from('game/constitution/rules'),
 ]);
-const proposals = mode === 'propuestas' ? await from('game/proposals') : undefined;
+const proposals = mode !== 'control' ? await from('game/proposals') : undefined;
+const network = mode === 'red' ? await Promise.all([
+  from('game/interlocution'), from('game/meetings'), from('game/relationships'), from('game/proposals/law'),
+]) : undefined;
 let state = world.createInitialGameState('playing', seed);
 const start = state.currentDate;
-const target = calendar.addMonths(start, years * 12);
-const cuts = new Set([0, 5, 10, 30, years].map(year => calendar.addMonths(start, year * 12)));
-const totals = { appointments: 0, submitted: 0, counteroffers: 0, agreements: 0 };
+const horizon = calendar.addMonths(start, years * 12);
+const electionDate = state.politics.nextScheduledElectionDate;
+const target = years >= 4 && electionDate && horizon < electionDate ? electionDate : horizon;
+const cuts = new Set([...new Set([0, 5, 10, 30, years].map(year => calendar.addMonths(start, year * 12))), target]);
+const totals = { appointments: 0, submitted: 0, counteroffers: 0, agreements: 0, endorsements: 0, budgetChanges: 0 };
 const elapsed = [];
 let nextOffice = 0;
+let groupIndex = 0;
+const groups = ['trabajo', 'pymes', 'pensionistas', 'empresas', 'sindicato-libre', 'consumidores', 'derechos', 'funcionarios'];
+let popularityMin = state.leader.popularity;
+let popularityMax = state.leader.popularity;
 
 function resolveInterruptions(input, exercise = false) {
   let current = input;
@@ -37,28 +46,42 @@ function resolveInterruptions(input, exercise = false) {
   current = event.status === 'active' ? current : appointments.beginAppointment(current, event.id);
   const context = exercise && proposals?.proposalContext(current, event.meeting.personId);
   if (context && !current.civic.interlocution?.negotiations?.some(row => row.meetingId === event.id)) {
-    const row = proposals.negotiationFor(context);
-    const choices = proposals.proposalChoices(context, row, 'offered');
+    if (network) for (const action of ['cafe', 'escuchar', 'respeto']) current = network[1].holdMeeting(current, context.person.id, action);
+    const refreshed = proposals.proposalContext(current, context.person.id);
+    const row = proposals.negotiationFor(refreshed);
+    const choices = proposals.proposalChoices(refreshed, row, 'offered');
+    const endorsements = network ? proposals.proposalChoices(refreshed, row, 'requested').filter(item => item.kind === 'public-support' && !item.withdraw)
+      .map(item => ({ item, topic: refreshed.topics.find(topic => topic.id === item.topicId) }))
+      .filter(({ topic }) => topic && network[0].dialogueTopicInterest(current, context.person, topic) >= .27)
+      .sort((a, b) => b.topic.priority - a.topic.priority) : [];
+    const sought = endorsements[0];
     const option = choices.find(item => item.kind === 'commitment' && item.topicId === 'cobertura')
       ?? choices.find(item => item.kind === 'commitment' && context.topics.some(topic => topic.id === item.topicId
         && topic.demand?.kind === 'allocation' && topic.demand.ministryId === 'interior'));
-    if (option) {
-      current = proposals.editProposal(current, context.person.id, { offered: [option], requested: [] });
+    const matched = network ? sought && choices.find(item => item.kind === 'commitment' && item.topicId === sought.item.topicId) : option;
+    if (matched || sought) {
+      const before = current;
+      current = proposals.editProposal(current, context.person.id, { offered: matched ? [matched] : [], requested: sought ? [sought.item] : [] });
       current = proposals.answerProposal(current, context.person.id, 'send');
-      totals.submitted++;
+      totals.submitted += Number(current !== before);
       const after = proposals.negotiationFor(proposals.proposalContext(current, context.person.id));
       if (after.counter) {
         totals.counteroffers++;
         const restored = storage.deserializeCampaign(storage.serializeCampaign(current));
         assert.equal(JSON.stringify(restored.civic.interlocution.negotiations), JSON.stringify(current.civic.interlocution.negotiations));
-        current = proposals.answerProposal(restored, context.person.id, 'accept');
+        if (!network?.[3].evaluateProposalLaw(after.counter.terms)) current = proposals.answerProposal(restored, context.person.id, 'accept');
       }
       const negotiation = proposals.negotiationFor(proposals.proposalContext(current, context.person.id));
       if (negotiation.agreements.length) {
         totals.agreements++;
+        totals.endorsements += negotiation.agreements.flatMap(agreement => agreement.terms.requested).filter(item => item.kind === 'public-support' && !item.withdraw).length;
         const id = negotiation.agreements[0].commitmentId;
         const condition = current.civic.interlocution.commitments.find(row => row.id === id)?.condition;
-        if (condition?.kind === 'allocation' && condition.ministryId === 'interior') current = interior.setInteriorBudget(current, condition.area, condition.threshold);
+        if (condition?.kind === 'allocation' && condition.ministryId === 'interior') {
+          const previous = current;
+          current = interior.setInteriorBudget(current, condition.area, condition.threshold);
+          totals.budgetChanges += Number(current !== previous);
+        }
       }
     }
   }
@@ -77,6 +100,10 @@ function snapshot(current) {
     judicialCases: current.judicialCases?.length ?? 0,
     archivedJudicialCases: current.judicialMemory?.length ?? 0,
     fulfilled: current.civic.interlocution?.commitments.filter(row => row.status === 'cumplido').length ?? 0,
+    playerPolling: current.politics.parties.find(row => row.id === current.politics.playerPartyId)?.pollingShare,
+    swing: current.politics.opinionSwing?.value,
+    lastElection: current.politics.lastElection && { date: current.politics.lastElection.date,
+      seats: current.politics.lastElection.seatsByParty[current.politics.playerPartyId] },
   };
 }
 
@@ -103,17 +130,18 @@ while (true) {
     assert.deepEqual(snapshot(reloaded), snapshot(state));
     if (!state.campaignEnd) verifyClock(reloaded);
     const ordered = [...elapsed].sort((a, b) => a - b);
-    console.log(JSON.stringify({ seed, mode, ...snapshot(state), bytes: Buffer.byteLength(raw), totals,
+    console.log(JSON.stringify({ seed, mode, ...snapshot(state), bytes: Buffer.byteLength(raw), totals, popularityMin, popularityMax,
       medianDayMs: +(ordered[Math.floor(ordered.length / 2)] ?? 0).toFixed(2), end: state.campaignEnd?.cause }));
     state = reloaded;
   }
   if (state.campaignEnd || state.currentDate >= target) break;
   if (proposals && state.dayCount >= nextOffice && rules.canExerciseExecutive(state)) {
-    nextOffice = state.dayCount + 150;
-    const person = state.civic.contacts.find(row => row.id === state.civic.cabinet.interior);
-    const slot = person && appointments.firstMeetingSlot(state, state.currentDate, undefined, person);
+    nextOffice = state.dayCount + (network ? 18 : 150);
+    const person = network ? network[2].relationshipLeader(state.civic, 'organization', groups[groupIndex++ % groups.length])
+      : state.civic.contacts.find(row => row.id === state.civic.cabinet.interior);
+    const slot = person && appointments.firstMeetingSlot(state, state.currentDate, undefined, person, 60);
     if (slot) {
-      const result = appointments.requestAppointment(state, person.id, { ...slot, visibility: 'discreta' });
+      const result = appointments.requestAppointment(state, person.id, { ...slot, visibility: network ? 'publica' : 'discreta', duration: 60 });
       if (result.event) {
         state = result.status === 'counter' ? appointments.acceptCounterOffer(result.state, result.event.id) : result.state;
         totals.appointments++;
@@ -122,6 +150,8 @@ while (true) {
   }
   const before = performance.now();
   const next = resolveInterruptions(clock.advanceRealTimeMinutes(state, calendar.MINUTES_PER_DAY).nextState, true);
+  popularityMin = Math.min(popularityMin, next.leader.popularity);
+  popularityMax = Math.max(popularityMax, next.leader.popularity);
   elapsed.push(performance.now() - before);
   stalled = next.currentDate === state.currentDate ? stalled + 1 : 0;
   assert.ok(stalled < 30, 'El calendario no puede avanzar.');

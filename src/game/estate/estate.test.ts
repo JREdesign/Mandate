@@ -55,7 +55,7 @@ function funded(state: GameState, balance: number): GameState {
 
 function buyFirst(state: GameState, category: keyof typeof PROPERTY_CATEGORIES) {
   const [offer] = finance(state).market.offers.filter(row => offerCategory(row) === category).sort((a, b) => a.priceUSD - b.priceUSD);
-  const transaction = buyProperty(state, owner(state), offer.id);
+  const transaction = buyProperty(funded(state, Math.max(personalBalanceUSD(state, owner(state)) ?? 0, offer.priceUSD)), owner(state), offer.id);
   assert.ok(transaction.ok);
   return { state: transaction.state, offer };
 }
@@ -83,8 +83,8 @@ test('el mercado inicial es determinista, contiene los 15 tipos y reutiliza luga
       assert.deepEqual([offer.location.lon, offer.location.lat], [terminal.points[0].lon, terminal.points[0].lat]);
     }
   }
-  assert.deepEqual(estateTotals(source, owner(source)), { cashUSD: 800_000, propertyUSD: 0, grossUSD: 800_000,
-    obligationsUSD: 0, netUSD: 800_000, propertyCount: 0 });
+  assert.deepEqual(estateTotals(source, owner(source)), { cashUSD: 100_000, propertyUSD: 0, grossUSD: 100_000,
+    obligationsUSD: 0, netUSD: 100_000, propertyCount: 0 });
   assert.deepEqual(personalPropertyMarkers(source), []);
 });
 
@@ -110,7 +110,7 @@ test('el mercado no cambia al cargar ni en un día ordinario; el cierre renueva 
 });
 
 test('comprar y vender concilia efectivo, inventario, mapa y registro sin duplicar movimientos', () => {
-  const opening = start();
+  const opening = funded(start(), 800_000);
   const { state, offer } = buyFirst(opening, 'inmuebles');
   const playerId = owner(state);
   const [asset] = finance(state).properties;

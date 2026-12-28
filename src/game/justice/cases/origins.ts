@@ -1,6 +1,7 @@
 import { isAvailablePerson } from '../../appointments';
 import { isForeignContact } from '../../affiliations';
 import { addMonths } from '../../calendar';
+import { isNegotiationOffence } from '../../confidentialFacts';
 import { currentGovernment } from '../../constitution/rules';
 import { companyIdFromPost } from '../../enterprises/queries';
 import { interiorRegions } from '../../interior/security';
@@ -31,12 +32,18 @@ export function availableForJudicialLead(state: GameState, person: PoliticalCont
       && (!verifiedConduct || row.lead.occurred || row.verdict || row.detention));
 }
 
-export const judicialConductId = (conduct: NonNullable<JudicialLead['conduct']>) => conduct.kind === 'actuacion'
-  ? conduct.eventId : `${conduct.meetingId}/${conduct.action}/${conduct.matterId}`;
+export const judicialConductId = (conduct: NonNullable<JudicialLead['conduct']>) => conduct.kind === 'actuacion' ? conduct.eventId
+  : conduct.kind === 'negociacion' ? conduct.factId : `${conduct.meetingId}/${conduct.action}/${conduct.matterId}`;
 
 export function verifiedPlayerConduct(state: GameState, lead: JudicialLead) {
   const conduct = lead.conduct;
-  if (!conduct || conduct.date > state.currentDate || lead.personId !== state.constitution.playerPersonId) return false;
+  if (!conduct || conduct.date > state.currentDate) return false;
+  if (conduct.kind === 'negociacion') {
+    const fact = state.confidentialFacts?.[conduct.factId];
+    return !!fact && isNegotiationOffence(fact) && lead.category === 'integridad-publica' && lead.source === 'denuncia'
+      && fact.subjectId === lead.personId && fact.date === conduct.date && fact.denunciation?.by === fact.witnessId;
+  }
+  if (lead.personId !== state.constitution.playerPersonId) return false;
   if (conduct.kind === 'actuacion') {
     const recorded = state.agenda.find(event => event.id === conduct.eventId && event.kind === 'evento'
       && event.status === 'completed' && event.date === conduct.date)?.recordedConduct;

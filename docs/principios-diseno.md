@@ -130,6 +130,8 @@ La jerarquía, los iconos, las magnitudes y los estados hacen visible lo que imp
 
 **Los personajes pueden utilizar su poder y sus relaciones en beneficio propio, independientemente de las intenciones del jugador.**
 
+**Power is earned.** La gestión, las relaciones y los compromisos cumplidos construyen poder que la partida debe reconocer. Todo aquello sobre lo que alguien tenga capacidad real de actuación, disposición o influencia puede incorporarse al mismo motor de negociación. La ley determina las responsabilidades y consecuencias. Las restricciones materiales determinan qué puede ejecutarse.
+
 Distinguir la conducta, sus efectos materiales, la información de cada actor y las pruebas hechas públicas. Una acusación puede provocar incertidumbre sin acreditar un hecho. El diseño futuro de [poder, corrupción y patrimonio](poder-corrupcion-y-patrimonio.md) desarrolla estas reglas.
 
 ## Profundidad en la simulación y sencillez en la gestión

@@ -1,6 +1,6 @@
 import { addMonths } from '../../game/calendar';
 import { PROPERTY_CATEGORIES, PROPERTY_CATEGORY_IDS } from '../../game/estate/catalog';
-import { ECONOMIC_POSITIONS, economicPositionExampleUSD } from '../../game/estate/economics';
+import { ECONOMIC_POSITIONS, economicPositionExampleUSD, openingIlliquidUSD } from '../../game/estate/economics';
 import { buyProperty, offerCategory } from '../../game/estate/market';
 import { marketQuarter } from '../../game/estate/offers';
 import { estateTotals, startPersonalFinances } from '../../game/personalFinances';
@@ -55,10 +55,11 @@ export const estateActions: DebugAction[] = [
       const next = startPersonalFinances(state);
       const { propertyUSD, obligationsUSD } = estateTotals(next, person);
       const target = economicPositionExampleUSD(existing.nationId ?? next.playerNationId, Number(level));
-      const cash = target + obligationsUSD - propertyUSD;
-      if (!Number.isSafeInteger(cash) || cash < 0) return unavailable('Los bienes y obligaciones actuales impiden alcanzar ese nivel con el saldo.');
+      const aggregate = target + obligationsUSD - propertyUSD;
+      if (!Number.isSafeInteger(aggregate) || aggregate < 0) return unavailable('Los bienes y obligaciones actuales impiden alcanzar ese nivel con el saldo.');
       const finances = next.personalFinances!;
-      return done({ ...next, personalFinances: { ...finances, balancesUSD: { ...finances.balancesUSD, [person]: cash } } },
+      return done({ ...next, personalFinances: { ...finances, balancesUSD: { ...finances.balancesUSD, [person]: aggregate },
+        illiquidUSD: { ...finances.illiquidUSD, [person]: openingIlliquidUSD(existing, aggregate) } } },
         `${existing.name} · posición preparada: ${ECONOMIC_POSITIONS[Number(level)]}.`);
     },
   },

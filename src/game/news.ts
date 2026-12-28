@@ -98,7 +98,7 @@ export function newsReferenceLabel(state: GameState, reference: NewsReference): 
       if (!row) return;
       const { condition } = row;
       const subject = condition.kind === 'bill' ? LAW_BY_ID[condition.lawId]?.title
-        : ministryBudgetAreaName(state, `${condition.ministryId}/${condition.area}`)?.name;
+        : condition.kind === 'allocation' ? ministryBudgetAreaName(state, `${condition.ministryId}/${condition.area}`)?.name : undefined;
       return 'Compromiso · ' + (subject ?? row.topic.title);
     }
     case 'agenda-event': return state.agenda.find(event => event.id === reference.id)?.title;

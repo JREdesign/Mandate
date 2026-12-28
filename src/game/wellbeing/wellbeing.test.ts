@@ -42,7 +42,11 @@ function restore(state: GameState) {
 function buy(state: GameState, category: ReturnType<typeof offerCategory>) {
   const offer = state.personalFinances!.market.offers.filter(row => offerCategory(row) === category)
     .sort((a, b) => a.priceUSD - b.priceUSD)[0];
-  const purchased = buyProperty(state, state.constitution.playerPersonId, offer.id);
+  const id = state.constitution.playerPersonId;
+  const finances = state.personalFinances!;
+  const prepared = { ...state, personalFinances: { ...finances, balancesUSD: { ...finances.balancesUSD,
+    [id]: Math.max(finances.balancesUSD[id], offer.priceUSD) } } };
+  const purchased = buyProperty(prepared, id, offer.id);
   assert.ok(purchased.ok);
   return { state: purchased.state, offer, subject: { kind: 'propiedad', propertyId: offer.id } as const };
 }

@@ -201,7 +201,8 @@ test('funding commitments use the actual close, keep their counterpart through s
     const accepted = acceptOffer(meeting, actor, offer);
     const agreement = presidentialCommitments(accepted)[0];
     assert.equal(agreement.importance, importance);
-    assert.equal(relationshipModifiers(accepted, owner).find(row => row.id === 'aceptacion-' + offer.id)?.value, 1);
+    assert.equal(relationshipModifiers(accepted, owner).find(row => row.id === 'aceptacion-' + offer.id)?.value,
+      { menor: 2, importante: 6, estrategico: 11 }[importance]);
     assert.equal(canOfferCommitment(accepted, owner, offer.condition), false);
     const extension = openCommitmentExtension(accepted, actor.id, offer.id);
     const renewed = answerProposal(extension, actor.id, 'send');

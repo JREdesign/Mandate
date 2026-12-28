@@ -307,10 +307,10 @@ test('the doctor keeps an identity and medical skills when appointed, and the pr
   assert.equal(appointed.newsFeed.filter(item => item.headline.includes(`nombra a ${doctor.name}`)).length, 1);
 });
 
-test('a chief of staff rejection changes no post, while acceptance keeps both personalities and the official inbox', () => {
+test('a chief of staff counteroffer changes no post, while acceptance keeps both personalities and the official inbox', () => {
   const unfavorable = appointment(meeting(start(22), DOCTOR), CHIEF_OF_STAFF_POST);
   const declined = answerProposal(unfavorable, DOCTOR, 'send', CHIEF_OF_STAFF_POST);
-  assert.equal(row(declined, DOCTOR).response?.status, 'rechazada');
+  assert.equal(row(declined, DOCTOR).response?.status, 'contraoferta');
   assert.equal(postHolder(declined, CHIEF_OF_STAFF_POST)?.id, CHIEF_OF_STAFF_POST);
   assert.equal(personalDoctor(declined)?.id, DOCTOR);
 
@@ -357,9 +357,9 @@ test('a unilateral public support request publishes the ordinary declaration onc
   const accepted = answerProposal(draft, person.id, 'send');
   const agreement = row(accepted, person.id).agreements[0];
   const newsId = 'interlocucion-' + agreement.id;
-  assert.equal(agreement.responsible.id, 'psoe');
+  assert.equal(agreement.responsible?.id, 'psoe');
   assert.equal(accepted.newsFeed.filter(article => article.id === newsId).length, 1);
-  assert.equal(accepted.civic.pendingRepercussions.filter(reaction => reaction.id === newsId).length, 1);
+  assert.equal(accepted.civic.recentRepercussions.filter(reaction => reaction.id === newsId).length, 1);
   assert.deepEqual(accepted.civic.bills[0].pledges, []);
   assert.equal(answerProposal(accepted, person.id, 'send'), accepted);
 });
