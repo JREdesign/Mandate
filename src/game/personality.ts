@@ -6,6 +6,7 @@ import { companyIdFromPost } from './enterprises/queries';
 import { creditors, representedCreditor } from './finance/credit';
 import { formatCalendarDateShort } from './calendar';
 import { organizationById } from './organizations';
+import { professionalAssessmentDate } from './professionalService';
 import { personalDoctor } from './wellbeing/model';
 import type { GameState, NewsReference, PoliticalContact } from './types';
 
@@ -16,7 +17,8 @@ export function knownPersonalityStats(state: GameState, person: PoliticalContact
   return {
     charisma: own ? state.civic.president.charisma : person.charisma,
     influence: person.influence,
-    competence: own || cabinet || person.postId === 'asesor-medico' && personalDoctor(state)?.id === person.id ? person.competence : null,
+    competence: own || cabinet || professionalAssessmentDate(state, person.id)
+      || person.postId === 'asesor-medico' && personalDoctor(state)?.id === person.id ? person.competence : null,
     integrity: own || cabinet || dossier ? person.integrity : null,
     ambition: own || dossier ? person.ambition : null,
     greed: own ? person.wellbeing?.greed ?? null : null,

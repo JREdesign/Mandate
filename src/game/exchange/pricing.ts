@@ -1,6 +1,6 @@
 import { clamp } from '../policies';
 import { bilateralRelation } from '../diplomacy/relations';
-import { outreachStrength } from '../diplomacy/service';
+import { tradeOutreachBonus } from '../diplomacy/service';
 import { closingContracts } from './deliveries';
 import { currentValue, taxActive } from '../policies';
 import type { GameState } from '../types';
@@ -52,10 +52,10 @@ export function quotation(state: GameState, id: string, sector: EconomicSector, 
     const share = id==='gas' && i===0 ? .35 : id==='gas' ? [.26,.14,.10,.08,.07][i-1] ?? .02 : 1/Math.pow(i+1,.78);
     const weight = share * (preferred ? 1 : Math.pow(n.gdp/1000,.19));
     const exportable = resource * clamp(n.stability/65,.25,1.05) * (1-blocked) * (1-crisis*.65);
-    const offer = weight * access * exportable * (supply ? 1.28 : 1) * (1 + (preferred ? .14 * outreachStrength(state, partner, 'suministro') : 0))
+    const offer = weight * access * exportable * (supply ? 1.28 : 1) * (1 + (preferred ? tradeOutreachBonus(state, partner, 'suministro') : 0))
       / (1 + duty + friction);
     const want = weight * access * clamp(1 + n.gdpGrowth*.04 + shock(market,'demanda',partner)*.45 - crisis*.8,.05,1.8)
-      * (1 - duty*.6) * Math.min(1.2,Math.sqrt(n.gdp/170)) * (1 + .19 * outreachStrength(state, partner, 'exportacion')) / (1+friction);
+      * (1 - duty*.6) * Math.min(1.2,Math.sqrt(n.gdp/170)) * (1 + tradeOutreachBonus(state, partner, 'exportacion')) / (1+friction);
     const pressure = n.inflation/120 + (sector==='energia' ? shock(market,'energia',partner)*.75 : 0);
     const capacity = f.capacity[sector]/100;
     const canProduce = n.technology >= (annual?.technology??0) && (!preferred || preferred.includes(partner));

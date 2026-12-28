@@ -3,13 +3,13 @@ import { Globe2, Handshake, Landmark, UsersRound } from 'lucide-react';
 import { addMonths, formatCalendarDateShort } from '../game/calendar';
 import { LAW_BY_ID } from '../game/civicData';
 import { canTakeDirectExecutiveDecision } from '../game/constitution/rules';
-import { evaluateConstruction, proposeConstruction } from '../game/construction';
 import { FOREIGN_LAWS } from '../game/diplomacy/laws';
 import { foreignAdvice } from '../game/diplomacy/operations';
 import { activeAgreement, bilateralRelation } from '../game/diplomacy/relations';
 import { internationalAgreements } from '../game/diplomacy/scenario';
+import { foreignSelectionExpenses } from '../game/diplomacy/selection';
 import { activeForeignEnvoys, foreignAreas, foreignDirectives, setForeignFunding } from '../game/diplomacy/service';
-import type { ForeignArea, ForeignFacility } from '../game/diplomacy/types';
+import type { ForeignArea } from '../game/diplomacy/types';
 import { ministryPlans } from '../game/finance/spending';
 import { foreignExecutive } from '../game/foreignLeaders';
 import type { MinistryFocusTab } from '../game/navigation';
@@ -20,10 +20,11 @@ import type { LegislationActions } from './CivicWorkspace';
 import { ConstructionMetric } from './ConstructionAssessment';
 import { constructionMonth, money, quantity } from './ConstructionEstimate';
 import type { ConstructionControls, ConstructionFocus } from './ConstructionPanel';
-import { ConstructionProjects } from './ConstructionProjects';
 import { DiplomaticRelation } from './DiplomaticRelation';
 import type { BusinessNavigation } from './EnterprisePanels';
-import { CountryChoice, ForeignServicePanel } from './ForeignServicePanel';
+import { CountryChoice } from './CountryChoice';
+import { ForeignServicePanel } from './ForeignServicePanel';
+import { ForeignWorks } from './ForeignWorks';
 import { InternationalAgreement, agreementName, agreementStatus } from './InternationalAgreement';
 import { LawCatalogue } from './LawCatalogue';
 import { LawHistoryWindow } from './LawHistoryWindow';
@@ -48,15 +49,18 @@ function ForeignBudget({ state, update, focused }: { state: GameState; update?: 
   const selected = plan.lines.find(line => line.id === dialog);
   const editable = !!update && canTakeDirectExecutiveDecision(state);
   const last = state.finance?.monthly.at(-1);
+  const extraSelection = Object.values(foreignSelectionExpenses).reduce((sum, item) => sum + (state.finance?.current.paidLines?.[`exteriores/${item}`] ?? 0), 0);
   return <section className="transport-section foreign-section">
     <h3>Asignaciones del servicio exterior</h3>
     <dl className="construction-objective-totals">
       <ConstructionMetric label="Gasto ordinario previsto" explanation="Suma doce asignaciones mensuales y doce nóminas con la plantilla y los precios actuales. Las obras se aprueban y contabilizan por separado.">{money(plan.monthly * 12)} al año</ConstructionMetric>
-      <ConstructionMetric label="Nómina estimada" explanation="Incluye el salario del personal en servicio y el complemento de los enviados especiales. Los enviados ya cuentan en la plantilla total.">{money(plan.payroll)} al mes</ConstructionMetric>
+      <ConstructionMetric label="Nómina estimada" explanation="Incluye los salarios de la plantilla y el complemento de los diplomáticos del Servicio Exterior. Cada persona cuenta una sola vez.">{money(plan.payroll)} al mes</ConstructionMetric>
       {last && <ConstructionMetric label="Último mes contabilizado" explanation="Gasto que ha registrado Hacienda en esta cartera. Incluye la nómina, las asignaciones ejecutadas y las obras realizadas durante el periodo.">
         {money(last.ministries.exteriores ?? 0)} · {constructionMonth(last.date)}
       </ConstructionMetric>}
     </dl>
+    <p className="civic-muted">Las entrevistas y las búsquedas que ordenes se pagan al realizarlas, aparte de la formación ordinaria.{extraSelection > 0
+      && ` Este mes Hacienda ha abonado ${money(extraSelection)} por estos procesos.`}</p>
     <BudgetAllocations lines={plan.lines} focusedArea={focused} canEdit={() => editable} onOpen={open}
       describe={line => ({ name: line.item, scope: foreignAreas[line.id].description })} />
     {dialog && selected && <BudgetAssignmentDialog name={selected.item} ministry="Asuntos Exteriores" scope={foreignAreas[dialog].description}
@@ -68,58 +72,6 @@ function ForeignBudget({ state, update, focused }: { state: GameState; update?: 
       onConfirm={level => update?.(current => setForeignFunding(current, dialog, level))}
       context={<p>La asignación se aplica en los siguientes cierres mensuales. Hacienda realiza los pagos con los fondos disponibles.</p>} />}
   </section>;
-}
-
-function ForeignWorks({ state, countries, country, setCountry, controls, focus, onSchedule }: {
-  state: GameState; countries: Nation[]; country: string; setCountry: (id: string) => void; controls?: ConstructionControls;
-  focus?: ConstructionFocus; onSchedule: (id: string) => void;
-}) {
-  const post = state.exterior?.posts[country];
-  const [facility, setFacility] = useState<ForeignFacility>('embajada');
-  const [action, setAction] = useState<'construir' | 'ampliar'>(post?.embassy ? 'ampliar' : 'construir');
-  const [units, setUnits] = useState(1);
-  const proposal = { foreignCountry: country, facility, action, units };
-  const assessment = evaluateConstruction(state, proposal);
-  const { project, work } = assessment;
-  const leader = foreignExecutive(state.civic, country)?.person;
-  const changeCountry = (id: string) => {
-    setCountry(id);
-    setAction(facility === 'embajada' && state.exterior?.posts[id]?.embassy ? 'ampliar' : 'construir');
-  };
-  return <>
-    <section className="transport-section foreign-section">
-      <h3>Representación en el extranjero</h3>
-      <div className="foreign-fields">
-        <CountryChoice countries={countries} value={country} onChange={changeCountry} />
-        <label className="foreign-field">Instalación<select value={facility} onChange={event => {
-          const next = event.currentTarget.value as ForeignFacility;
-          setFacility(next);
-          setAction(next === 'embajada' && post?.embassy ? 'ampliar' : 'construir');
-        }}><option value="embajada">Embajada</option><option value="consulado">Consulado</option></select></label>
-        <label className="foreign-field">Actuación<select value={action} onChange={event => setAction(event.currentTarget.value as typeof action)}>
-          <option value="construir">Construir</option><option value="ampliar">Ampliar</option>
-        </select></label>
-        <label className="foreign-field">{facility === 'consulado' && action === 'construir' ? 'Nuevos consulados' : 'Capacidad que se añade'}<select value={units}
-          onChange={event => setUnits(Number(event.currentTarget.value))}>
-          {[1, 2, 3].map(n => <option key={n} value={n}>{n} {facility === 'consulado' && action === 'construir' ? n === 1 ? 'sede' : 'sedes' : n === 1 ? 'unidad' : 'unidades'}</option>)}
-        </select></label>
-      </div>
-      <p className="civic-muted">El personal y el mantenimiento determinan cuánto podrá funcionar la instalación cuando se entregue. La ejecución se contrata en el país receptor.</p>
-      {assessment.error && <p role="status">{assessment.error}</p>}
-      {assessment.error?.includes('autorización') && leader && <button type="button" className="civic-link" onClick={() => onSchedule(leader.id)}>Solicitar reunión para negociar la autorización</button>}
-      {project?.ministry === 'exteriores' && work && <dl className="construction-objective-totals">
-        <ConstructionMetric label="Coste comprometido" explanation="Importe que Hacienda reserva para pagar la obra según se realice. La estimación usa los precios del país receptor y la dimensión de la actuación.">{money(project.cost)}</ConstructionMetric>
-        <ConstructionMetric label="Entrega estimada" explanation="Se calcula con los recursos del contratista local, la capacidad de gestión del ministerio y la tesorería actual. Se actualiza a medida que avanza la obra.">{project.due ? constructionMonth(project.due) : 'Sin fecha fiable'}</ConstructionMetric>
-        <ConstructionMetric label="Capacidad adicional" explanation="Capacidad instalada que se incorporará cuando se complete la actuación. Ampliar una embajada conserva una sola sede.">{units} {units === 1 ? 'unidad' : 'unidades'}</ConstructionMetric>
-        <ConstructionMetric label="Mantenimiento ordinario" explanation="Gasto anual de referencia que se añadirá a la partida de embajadas y consulados, antes de aplicar su asignación y según los precios actuales.">
-          {money(units * (facility === 'embajada' ? .00029 : .00013) * (state.territorialEconomy?.priceIndex ?? 1) * 12)} al año
-        </ConstructionMetric>
-      </dl>}
-      <button type="button" className="treasury-action treasury-primary" disabled={!project || !controls} onClick={() =>
-        controls?.update(current => proposeConstruction(current, proposal))}>Aprobar y comprometer fondos</button>
-    </section>
-    {controls && <ConstructionProjects state={state} ministry="exteriores" update={controls.update} focusedId={focus?.projectId} />}
-  </>;
 }
 
 type Props = LegislationActions & {
@@ -141,7 +93,13 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
     ?? countries.find(nation => foreignExecutive(state.civic, nation.id) && office.posts[nation.id])?.id ?? countries[0]?.id ?? '';
   const initialTab = focusBudgetArea ? 'presupuestos' : constructionFocus ? 'construccion'
     : focusLawId ? 'legislacion' : tabs.find(([id]) => id === focusTab)?.[0] ?? 'resumen';
-  const [tab, setTab] = useState<Tab>(initialTab);
+  const [tab, chooseTab] = useState<Tab>(initialTab);
+  const [visited, setVisited] = useState({ diplomacy: initialTab === 'diplomacia', works: initialTab === 'construccion' });
+  const setTab = (next: Tab) => {
+    chooseTab(next);
+    if (next === 'diplomacia' && !visited.diplomacy) setVisited({ ...visited, diplomacy: true });
+    if (next === 'construccion' && !visited.works) setVisited({ ...visited, works: true });
+  };
   const [country, setCountry] = useState(defaultCountry);
   const [agreementCountry, setAgreementCountry] = useState('');
   const [agreementFilter, setAgreementFilter] = useState('vigentes');
@@ -183,7 +141,7 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
               <Landmark size={20} /><span><b>{embassies} embajadas y {consulates} consulados</b><small>Incluye las sedes retiradas o en consultas</small></span>
             </button>
             <button type="button" className="foreign-overview-item" onClick={() => setTab('diplomacia')}>
-              <UsersRound size={20} /><span><b>{quantity(office.workforce.trained, 0)} profesionales en el servicio exterior</b><small>{envoys.filter(person => !busy.has(person.id) && !person.custodyCaseId).length} enviados disponibles · {missions.length} misiones en curso</small></span>
+              <UsersRound size={20} /><span><b>{quantity(office.workforce.trained, 0)} profesionales en el servicio exterior</b><small>{envoys.filter(person => !busy.has(person.id) && !person.custodyCaseId).length} diplomáticos disponibles · {missions.length} misiones en curso</small></span>
             </button>
           </div>
           <div className="foreign-links">
@@ -210,23 +168,25 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
       </>}
       {tab === 'legislacion' && <LawCatalogue {...actions} groups={groups} focusLawId={focusLawId} ministry="exteriores" onHistory={setHistoryId} />}
       {tab === 'presupuestos' && <ForeignBudget state={state} update={onFinanceAction} focused={focusBudgetArea} />}
-      {tab === 'construccion' && <ForeignWorks state={state} countries={countries} country={country} setCountry={setCountry}
-        controls={constructionControls} focus={constructionFocus} onSchedule={onScheduleMeeting} />}
-      {tab === 'diplomacia' && <ForeignServicePanel state={state} countries={countries} country={country} setCountry={setCountry}
-        onMeet={onMeet} onSchedule={onScheduleMeeting} update={onFinanceAction} onReference={references}
-        onWorks={() => setTab('construccion')} onAgreements={() => { setAgreementCountry(country); setAgreementFilter('todos'); setTab('acuerdos'); }}
-        onRestrictions={businessNavigation && (() => { setRestriction(country); setTab('acuerdos'); })} />}
+      {visited.works && <div hidden={tab !== 'construccion'} className="foreign-work-sections">
+        <ForeignWorks state={state} countries={countries} country={country} setCountry={setCountry}
+          controls={constructionControls} focus={constructionFocus} onSchedule={onScheduleMeeting} />
+      </div>}
+      {visited.diplomacy && <div hidden={tab !== 'diplomacia'} className="foreign-diplomacy-sections">
+        <ForeignServicePanel state={state} countries={countries} country={country} setCountry={setCountry}
+          onMeet={onMeet} onSchedule={onScheduleMeeting} update={onFinanceAction} onReference={references} visible={tab === 'diplomacia'}
+          onWorks={() => setTab('construccion')} onAgreements={() => { setAgreementCountry(country); setAgreementFilter('todos'); setTab('acuerdos'); }}
+          onRestrictions={businessNavigation && (() => { setRestriction(country); setTab('acuerdos'); })} />
+      </div>}
       {tab === 'acuerdos' && <section className="transport-section foreign-section">
         <h3>Acuerdos internacionales</h3>
         {businessNavigation && <details open={!!restriction} className="foreign-action-picker">
           <summary>Tramitar o revisar una restricción comercial</summary>
-          <Agreements key={restriction ?? 'restricciones'} state={state} navigation={businessNavigation} focusCountry={restriction} />
+          <Agreements key={restriction ?? 'restricciones'} state={state} navigation={businessNavigation} focusCountry={restriction} searchCountries />
         </details>}
         <div className="foreign-fields">
-          <label className="foreign-field">País asociado<select value={agreementCountry} onChange={event => setAgreementCountry(event.currentTarget.value)}>
-            <option value="">Todos los países</option>{countries.filter(nation => deals.some(deal => deal.partner === nation.id))
-              .map(nation => <option key={nation.id} value={nation.id}>{nation.name}</option>)}
-          </select></label>
+          <CountryChoice label="País asociado" value={agreementCountry} onChange={setAgreementCountry}
+            countries={countries.filter(nation => deals.some(deal => deal.partner === nation.id))} extra={[{ id: '', label: 'Todos los países' }]} />
           <label className="foreign-field">Situación<select value={agreementFilter} onChange={event => setAgreementFilter(event.currentTarget.value)}>
             <option value="vigentes">Vigentes</option><option value="pendientes">Pendientes de entrada en vigor</option>
             <option value="incidencias">Con entregas incompletas</option><option value="todos">Todos, incluido el historial</option>

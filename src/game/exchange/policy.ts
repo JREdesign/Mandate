@@ -92,7 +92,7 @@ function publish(state: GameState, a: Agreement, cancel: boolean) {
   const reach=clamp(.25+Math.log1p(exposed)*.48,.25,1.35);
   const effect = (!a.accepted ? -.15 : (cancel ? -.55 : 1) * (restrictive ? -1 : 1))*reach;
   const market = state.exchange!;
-  const next = changeBilateralRelation(state, a.partner, effect * (restrictive ? 9 : 4), title);
+  const next = changeBilateralRelation(state, a.partner, effect * (restrictive ? 9 : 4), title, restrictive ? 'actuacion' : 'acuerdo');
   const news = nationalNews(next,{id, headline:title,category:'diplomacia',references:refs,
     summary: productName(a.product) + '. ' + (cancel ? 'El cese se reflejará en el siguiente balance.' : a.reason +
       (a.accepted ? ' En vigor desde ' + a.effective + '.' : '')),

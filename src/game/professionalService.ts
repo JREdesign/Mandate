@@ -1,3 +1,5 @@
+import type { GameState } from './types';
+
 export interface TrainingCohort { people: number; remaining: number }
 export interface ProfessionalWorkforce { trained: number; training: TrainingCohort[]; departures: number }
 export interface ProfessionalAssignment<Kind extends string, Target> {
@@ -33,4 +35,17 @@ export function advanceProfessionalWorkforce(workforce: ProfessionalWorkforce, p
 export function closeProfessionalAssignment<A extends ProfessionalAssignment<string, unknown>>(mission: A, date: string,
   reason: NonNullable<A['closed']>['reason']): A {
   return mission.closed ? mission : { ...mission, closed: { date, reason } };
+}
+
+export function professionalAssessmentDate(state: GameState, personId: string) {
+  return state.civic.professionalAssessments?.[state.constitution.playerPersonId]?.[personId];
+}
+
+export function recordProfessionalAssessment(state: GameState, personId: string): GameState {
+  if (professionalAssessmentDate(state, personId)) return state;
+  const viewer = state.constitution.playerPersonId;
+  const assessments = state.civic.professionalAssessments;
+  return { ...state, civic: { ...state.civic, professionalAssessments: {
+    ...assessments, [viewer]: { ...assessments?.[viewer], [personId]: state.currentDate },
+  } } };
 }

@@ -132,7 +132,7 @@ export function constructionDemand(state:GameState,context:EconomicContext,reque
 }
 
 /** Reserve the maximum executable work once, in approval order. Scarce inputs settle afterwards. */
-export function planConstructionMonth(state: GameState, additional?: ConstructionProject, geography?: TransportGeography) {
+export function planConstructionMonth(state: GameState, additional?: ConstructionProject, geography?: TransportGeography, assumeForeignPermission = false) {
   const previous = state.finance?.monthly.at(-1);
   const buffer = previous ? previous.arrears + previous.overdue + Math.max(0, -previous.balance) : 0;
   let funds = Math.max(0, (state.nations[state.playerNationId]?.treasury ?? 0) - buffer);
@@ -153,7 +153,7 @@ export function planConstructionMonth(state: GameState, additional?: Constructio
       const free = foreignCrews.get(country) ?? host.workers;
       const staff = project.workers.reduce((sum, workers) => sum + workers, 0);
       const labor = Math.min(1, free / Math.max(1, staff));
-      const blocked = !!foreignWorkPermission(state, country);
+      const blocked = !(assumeForeignPermission && project === additional) && !!foreignWorkPermission(state, country);
       const administration = ministryManagement(state.civic, 'exteriores').effectiveness / 100;
       const requested = blocked ? 0 : Math.min(1 - project.progress, labor * administration * host.supply / project.months);
       const funding = requested ? clamp(funds / (project.cost * requested), 0, 1) : 1;
@@ -223,8 +223,8 @@ export function planConstructionMonth(state: GameState, additional?: Constructio
   return { allocations, orders, pools, requests };
 }
 
-export function estimateConstructionWork(state: GameState, project: ConstructionProject, geography?: TransportGeography) {
-  const allocation = planConstructionMonth(state, project, geography).allocations.at(-1)!;
+export function estimateConstructionWork(state: GameState, project: ConstructionProject, geography?: TransportGeography, assumeForeignPermission = false) {
+  const allocation = planConstructionMonth(state, project, geography, assumeForeignPermission).allocations.at(-1)!;
   const resources = state.territorialEconomy?.resources;
   const record = resources && latestResources(resources);
   const requirement = projectInputs(project, allocation.work);

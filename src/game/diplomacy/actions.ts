@@ -3,8 +3,9 @@ import { canTakeDirectExecutiveDecision } from '../constitution/rules';
 import { foreignExecutive } from '../foreignLeaders';
 import { announcePublicRepercussion } from '../repercussions';
 import type { GameState, NewsReference } from '../types';
-import { activeAgreement, bilateralRelation, changeBilateralRelation } from './relations';
-import { changeForeignPostStatus } from './operations';
+import { activeAgreement, bilateralImpact, bilateralRelation, changeBilateralRelation } from './relations';
+import { changeForeignPostStatus, foreignPostStatusImpact } from './operations';
+import { representationStatusShare } from './service';
 
 export const foreignActions = {
   felicitar: 'Enviar felicitaciones', apoyar: 'Declarar apoyo a la cooperación', condenar: 'Condenar una restricción',
@@ -12,7 +13,29 @@ export const foreignActions = {
   consultas: 'Llamar a consultas a nuestra representación', retirar: 'Retirar nuestra representación', restablecer: 'Restablecer nuestra representación',
 } as const;
 export type ForeignAction = keyof typeof foreignActions;
+export const foreignActionGroups = [
+  { title: 'Acercamiento y cooperación', actions: ['felicitar', 'apoyar'] },
+  { title: 'Comunicación y protesta', actions: ['explicaciones', 'convocar', 'protestar', 'condenar'] },
+  { title: 'Nuestra representación', actions: ['consultas', 'retirar', 'restablecer'] },
+] as const;
+export const foreignActionPurpose: Record<ForeignAction, string> = {
+  felicitar: 'Traslada en privado las felicitaciones oficiales tras un relevo reciente de Gobierno.',
+  apoyar: 'Respalda públicamente una cooperación, alianza o promoción de inversiones acordada hace poco.',
+  explicaciones: 'Solicita en privado aclaraciones sobre una restricción o una incidencia en los intercambios.',
+  convocar: 'Cita por vía diplomática a la representación extranjera para tratar una interrupción o una incidencia reciente.',
+  protestar: 'Hace público el desacuerdo por una interrupción, restricción o incidencia en un acuerdo.',
+  condenar: 'Manifiesta el rechazo oficial a una restricción exterior que siga vigente.',
+  consultas: 'Llama a consultas a nuestra representación para responder a una dificultad reciente.',
+  retirar: 'Suspende la actividad de nuestra representación ante una situación que afecta a los intercambios.',
+  restablecer: 'Reanuda la actividad de nuestra representación cuando la relación alcanza al menos 30 puntos.',
+};
+const postStatusActions = { consultas: 'consultas', retirar: 'retirada', restablecer: undefined } as const;
 const recurrence = (action: ForeignAction, country: string) => `diplomacia/${action}/${country}`;
+const isPostAction = (action: ForeignAction): action is keyof typeof postStatusActions => Object.hasOwn(postStatusActions, action);
+const isPositiveAction = (action: ForeignAction) => action === 'felicitar' || action === 'apoyar';
+const isQuietAction = (action: ForeignAction) => action === 'explicaciones' || action === 'convocar' || action === 'felicitar';
+const actionPoints = (action: ForeignAction) => isPostAction(action) ? foreignPostStatusImpact(postStatusActions[action])
+  : isPositiveAction(action) ? .8 : isQuietAction(action) ? -.3 : -1.65;
 
 function circumstances(state: GameState, country: string) {
   const leader = foreignExecutive(state.civic, country);
@@ -20,7 +43,8 @@ function circumstances(state: GameState, country: string) {
   return { leader, newLeader: leader && daysBetween(leader.asOf, state.currentDate) <= 45,
     newCooperation: agreements.find(deal => ['cooperacion', 'alianza', 'promocion-inversion'].includes(deal.kind)
       && daysBetween(deal.announced, state.currentDate) <= 75),
-    shock: state.exchange?.shocks.find(event => event.target === country && ['restriccion', 'interrupcion'].includes(event.kind)),
+    shock: state.exchange?.shocks.find(event => event.target === country && ['restriccion', 'interrupcion'].includes(event.kind)
+      && event.start <= state.currentDate && state.currentDate < event.end),
     issue: agreements.find(deal => deal.deliveries?.at(-1)?.reason) };
 }
 
@@ -49,20 +73,19 @@ export function foreignActionProblem(state: GameState, nation: string, action: F
 
 export function performForeignAction(state: GameState, country: string, action: ForeignAction): GameState {
   if (foreignActionProblem(state, country, action)) return state;
-  if (action === 'consultas' || action === 'retirar' || action === 'restablecer')
-    return changeForeignPostStatus(state, country, action === 'consultas' ? 'consultas' : action === 'retirar' ? 'retirada' : undefined);
+  if (isPostAction(action)) return changeForeignPostStatus(state, country, postStatusActions[action]);
   const { currentDate: date } = state;
   const key = recurrence(action, country);
   const exchange = { ...state.exchange!, last: { ...state.exchange!.last, [key]: date } };
   const nation = state.nations[country].name;
   const id = `${key}/${date}`;
   const matter = circumstances(state, country);
-  const refs: NewsReference[] = [{ kind: 'nation', id: country }, { kind: 'ministry-tab', id: 'exteriores/diplomacia' },
+  const refs: NewsReference[] = [{ kind: 'nation', id: country }, { kind: 'ministry-tab', id: `exteriores/diplomacia/${country}` },
     ...(matter.issue ? [{ kind: 'trade-agreement' as const, id: matter.issue.id }] : [])];
-  const positive = action === 'felicitar' || action === 'apoyar';
-  const quiet = action === 'explicaciones' || action === 'convocar' || action === 'felicitar';
+  const positive = isPositiveAction(action);
+  const quiet = isQuietAction(action);
   const title = `${foreignActions[action]} · ${nation}`;
-  const updated = changeBilateralRelation({ ...state, exchange }, country, positive ? .8 : quiet ? -.3 : -1.65, foreignActions[action]);
+  const updated = changeBilateralRelation({ ...state, exchange }, country, actionPoints(action), foreignActions[action], 'actuacion');
   const motive = positive ? action === 'felicitar' ? 'Exteriores transmitió las felicitaciones oficiales tras el relevo de Gobierno.'
     : 'La declaración expresa el respaldo del Gobierno al acuerdo reciente de cooperación.'
     : matter.shock?.kind === 'restriccion' ? 'Exteriores ha trasladado su preocupación por la restricción comercial que afecta a los intercambios.'
@@ -76,5 +99,11 @@ export function performForeignAction(state: GameState, country: string, action: 
     : action === 'protestar' ? `El Gobierno traslada una protesta a ${nation}` : `El Gobierno condena las restricciones de ${nation}`;
   return announcePublicRepercussion(updated, { id, title: headline, kind: 'declaracion', references: refs,
     coverage: { headline, summary: motive, category: 'diplomacia' }, changes: [{ issue: 'exteriores', attention: .65, satisfaction: positive ? .2 : -.3 }] });
+}
+
+export function foreignActionForecast(state: GameState, country: string, action: ForeignAction) {
+  const representation = isPostAction(action) ? representationStatusShare(postStatusActions[action]) : undefined;
+  return { problem: foreignActionProblem(state, country, action), points: bilateralImpact(state, country, actionPoints(action)),
+    public: !isQuietAction(action), representation };
 }
 

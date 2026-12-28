@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CalendarDays } from 'lucide-react';
+import { ArrowUpRight, CalendarDays } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { ECONOMY_CONCEPTS, economyBalancePeriod } from '../game/concepts';
 import { executiveOfficeId, governmentFormLabel } from '../game/constitution/rules';
@@ -19,6 +19,7 @@ import { TransportInventory } from './TransportInventory';
 import { Explain } from './Explain';
 import { DiplomaticRelation } from './DiplomaticRelation';
 import { CountryDiplomacy } from './CountryDiplomacy';
+import { bilateralRelation } from '../game/diplomacy/relations';
 
 const PREVIEW_REGIONS = 9;
 const people = (value: number | undefined, millions = false) => Number.isFinite(value)
@@ -83,12 +84,11 @@ export function CountryProfile({ state, nation, atlas, onRegion, onMeet, onSched
   const economicPeriod = domestic ? economyBalancePeriod(economy?.history.monthly.at(-1)?.date)
     : `Estimación del escenario a ${formatCalendarDateShort(state.currentDate)}`;
   return <div className="space-y-3" data-testid="country-profile">
-    <section className="civic-panel flex flex-wrap items-center gap-x-5 gap-y-3">
+    <section className="civic-panel foreign-country-header">
       <NationFlag nation={nation} size="xl" showInfo={false} />
       <div className="min-w-0 flex-1">
         <h3 className="font-display text-xl">{nation.name}</h3>
         {nation.territoryName && nation.territoryName !== nation.name && <p>{nation.territoryName}</p>}
-        {!domestic && <DiplomaticRelation state={state} nationId={nation.id} />}
         <dl className="mt-2 grid gap-x-5 gap-y-1.5 sm:grid-cols-2">
           <div><dt className="civic-muted">Capital</dt><dd>{nation.capital || 'Sin datos'}</dd></div>
           <div><dt className="civic-muted">Ubicación</dt><dd>{nation.region}</dd></div>
@@ -96,6 +96,14 @@ export function CountryProfile({ state, nation, atlas, onRegion, onMeet, onSched
           <div><dt className="civic-muted">Bloque</dt><dd>{nation.bloc}</dd></div>
         </dl>
       </div>
+      {!domestic && <div className="foreign-country-headline">
+        <DiplomaticRelation state={state} nationId={nation.id} prominent />
+        {onReference && state.exterior && bilateralRelation(state, nation.id) !== undefined &&
+          <button type="button" className="foreign-country-entry civic-link"
+            onClick={() => onReference({ kind: 'ministry-tab', id: `exteriores/diplomacia/${nation.id}` })}>
+            Diplomacia con {nation.name} <ArrowUpRight size={16} aria-hidden="true" />
+          </button>}
+      </div>}
     </section>
     {!domestic && <CountryDiplomacy state={state} nationId={nation.id} focusAgreement={focusAgreement} onSchedule={onSchedule} onReference={onReference} />}
     <CountryRegions key={nation.id} nationId={nation.id} state={state} atlas={atlas} onRegion={onRegion} />

@@ -12,9 +12,9 @@ import { RelationshipValue, relationshipPercent } from './RelationshipValue';
 import { institutionalOfficeTitle } from '../game/constitution/transitions';
 import { ORGANIZATION_STATUS_LABELS, organizationStatus } from '../game/constitution/rules';
 
-export function ContactCard({ state, contact, note, onMeet, onProfile, organizationFirst, selecting, roleLabel }: {
+export function ContactCard({ state, contact, note, onMeet, onProfile, organizationFirst, selecting, selected, roleLabel }: {
   state: GameState; contact: PoliticalContact; note?: ReactNode; onMeet: (id: string) => void; onProfile?: (id: string) => void;
-  organizationFirst?: boolean; selecting?: boolean; roleLabel?: string;
+  organizationFirst?: boolean; selecting?: boolean; selected?: boolean; roleLabel?: string;
 }) {
   const isPlayer = contact.id === state.constitution.playerPersonId;
   const opinion = isPlayer ? undefined : relationshipExplanation(state, contact);
@@ -38,7 +38,7 @@ export function ContactCard({ state, contact, note, onMeet, onProfile, organizat
     <div className="contact-card-access">
       {selecting && onProfile && <PersonalityPortraitButton className="contact-thumb" state={state} person={contact} onOpen={onProfile} />}
       <Explain title={contact.name} content={info} focusable={false}>
-        <button type="button" className="contact-open" onClick={() => onMeet(contact.id)} title={selecting ? undefined : consultPersonality}
+        <button type="button" className="contact-open" aria-pressed={selected} onClick={() => onMeet(contact.id)} title={selecting ? undefined : consultPersonality}
           aria-label={`${selecting ? 'Seleccionar a' : 'Abrir ficha de'} ${organizationFirst && organization ? organization.name : contact.name}`}>
           {(!selecting || !onProfile) && <span className="contact-thumb"><ContactPortrait person={contact} state={state} /></span>}
           <span className="contact-identity"><strong>{organizationFirst && organization ? organization.name : contact.name}</strong>

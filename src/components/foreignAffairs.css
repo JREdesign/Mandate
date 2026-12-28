@@ -1,6 +1,73 @@
-.foreign-section {
+.foreign-section, .foreign-work-sections:not([hidden]), .foreign-diplomacy-sections:not([hidden]) {
   display: grid;
   gap: .75rem;
+}
+
+.foreign-country-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .85rem 1.25rem;
+}
+
+.foreign-country-headline {
+  display: grid;
+  align-content: center;
+  gap: .5rem;
+  min-width: min(100%, 12rem);
+}
+
+.foreign-country-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  text-align: left;
+  justify-self: start;
+}
+
+.foreign-score {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .2rem .55rem;
+}
+
+.foreign-score-caption, .foreign-score-number small {
+  color: var(--color-mandate-muted, #aeb8c7);
+}
+
+.foreign-score-number {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.foreign-score-number small {
+  margin-left: .14em;
+}
+
+.foreign-score-ally {
+  display: inline-flex;
+  align-items: center;
+  gap: .26rem;
+  color: #a9c8ef;
+}
+
+.foreign-score-prominent {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  justify-content: start;
+  align-items: baseline;
+}
+
+.foreign-score-prominent .foreign-score-caption,
+.foreign-score-prominent .foreign-score-ally {
+  grid-column: 1 / -1;
+}
+
+.foreign-score-prominent .foreign-score-number strong {
+  font-family: var(--font-display, serif);
+  font-size: clamp(2.35rem, 3vw, 3.2rem);
+  line-height: 1.04;
 }
 
 .foreign-overview, .foreign-standings, .foreign-envoys {
@@ -138,4 +205,125 @@ button.foreign-country-title:hover, .foreign-overview-item:hover {
 
 .foreign-recent li {
   margin: .4rem 0;
+}
+
+.foreign-local-nav, .foreign-paid, .foreign-mission-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem 1rem;
+  align-items: baseline;
+}
+
+.foreign-local-nav {
+  padding: .5rem .65rem;
+  border-bottom: 1px solid var(--border, #48535f);
+}
+
+.foreign-scroll-target {
+  scroll-margin-block-start: 4.25rem;
+}
+
+.foreign-relation-report {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: start;
+  gap: .8rem 1.15rem;
+  padding: .7rem .75rem;
+  background: #98afd410;
+}
+
+.foreign-relation-report h4, .foreign-workforce h4, .foreign-action-list h4, .foreign-candidates h4 {
+  margin-bottom: .35rem;
+}
+
+.foreign-relation-sources {
+  margin: .28rem 0;
+  font-size: .85rem;
+}
+
+.foreign-relation-sources li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem .8rem;
+  align-items: baseline;
+}
+
+.foreign-positive {
+  color: #a7c993;
+}
+
+.foreign-action-list, .foreign-action-group, .foreign-candidates, .foreign-selection,
+.foreign-interview, .foreign-mission-reading, .foreign-mission-outlook, .foreign-work-quote,
+.foreign-diplomat-detail, .foreign-workforce, .ministry-responsibility {
+  display: grid;
+  gap: .4rem;
+}
+
+.foreign-action-list, .foreign-workforce, .foreign-selection, .foreign-diplomat-detail {
+  padding-top: .65rem;
+  border-top: 1px solid var(--border, #48535f);
+}
+
+.foreign-action-group {
+  margin-top: .5rem;
+}
+
+.foreign-action-group h5 {
+  color: #a7bfd8;
+}
+
+.foreign-action-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: .45rem .8rem;
+  align-items: start;
+  padding: .45rem .2rem;
+  border-bottom: 1px solid #98afd422;
+}
+
+.foreign-action-row h6 {
+  font-weight: 650;
+}
+
+.foreign-action-row .foreign-confirmation {
+  grid-column: 1 / -1;
+}
+
+.foreign-effort ol {
+  max-width: 39rem;
+  margin-block: .45rem;
+}
+
+.foreign-effort li {
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) max-content minmax(4rem, 10rem);
+  gap: .5rem;
+  align-items: center;
+  min-width: 0;
+  padding: .25rem 0;
+}
+
+.foreign-effort li button {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: .4rem;
+  text-align: left;
+}
+
+.foreign-effort meter {
+  width: 100%;
+}
+
+.foreign-envoys article[data-selected="true"] {
+  background: #98afd41f;
+  border-color: #9bab89;
+}
+
+.foreign-inventory div {
+  min-width: 8rem;
+}
+
+.foreign-work-underway li {
+  padding: .25rem 0;
 }

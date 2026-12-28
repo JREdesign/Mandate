@@ -10,9 +10,9 @@ function law(id: string, title: string, summary: string, control: MeasureControl
 }
 
 export const FOREIGN_LAWS = [
-  law('plantilla-exterior', 'Plantilla autorizada del servicio exterior', 'Fija el máximo de puestos remunerados del servicio exterior, incluidos los enviados especiales. Las nuevas incorporaciones dependen de la financiación y la formación.',
+  law('plantilla-exterior', 'Plantilla autorizada del servicio exterior', 'Fija el máximo de puestos remunerados, incluidas las plazas de diplomáticos del Servicio Exterior. Las incorporaciones dependen de la financiación y la formación.',
     { baseline: 5_200, proposal: 6_000, min: 1_600, max: 14_000, step: 100, effectUnit: 1_000, unit: 'puestos' }),
-  law('enviados-exterior', 'Plazas de enviados especiales', 'Fija cuántos profesionales del servicio exterior pueden dirigir encargos diplomáticos individualizados.',
+  law('enviados-exterior', 'Plazas de diplomáticos del Servicio Exterior', 'Fija cuántos profesionales de la plantilla pueden recibir encargos diplomáticos individuales.',
     { baseline: 5, proposal: 7, min: 1, max: 12, step: 1, effectUnit: 2, unit: 'plazas' }),
   law('formacion-exterior', 'Formación del servicio exterior', 'Determina la duración de la preparación y la cantidad de aspirantes que pueden formarse a la vez con los recursos de la cartera.',
     variants(['Preparación abreviada', 'Curso ordinario', 'Formación intensiva'], 1, 2)),

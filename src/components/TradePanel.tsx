@@ -8,6 +8,7 @@ import { tradeValue } from '../game/exchange/trade';
 import type { Agreement, PolicyKind, Product } from '../game/exchange/types';
 import type { GameState } from '../game/types';
 import type { BusinessNavigation } from './EnterprisePanels';
+import { CountryChoice } from './CountryChoice';
 import { Bars, Cards, percent, quantity, usd } from './IndicatorCharts';
 
 export interface View {state:GameState;navigation:BusinessNavigation}
@@ -22,7 +23,7 @@ export function agreementLabel(state:GameState,a:Agreement) {
   return `${agreementLabels[a.kind]}${product} · ${phase}`;
 }
 
-export function Agreements({state,navigation,fiscal=false,focusCountry}:View & {fiscal?:boolean;focusCountry?:string}) {
+export function Agreements({state,navigation,fiscal=false,focusCountry,searchCountries=false}:View & {fiscal?:boolean;focusCountry?:string;searchCountries?:boolean}) {
   const market=state.exchange!;
   const countries=Object.keys(market.abroad).filter(id=>state.nations[id]?.population>0)
     .sort((a,b)=>state.nations[a].name.localeCompare(state.nations[b].name,'es'));
@@ -42,8 +43,10 @@ export function Agreements({state,navigation,fiscal=false,focusCountry}:View & {
       {!fiscal&&<label>Medida<select className="civic-select" value={kind} onChange={e=>setKind(e.target.value as PolicyKind)}>
         {Object.entries(policyLabels).filter(([id])=>!state.exterior||id==='embargo'||!focusCountry&&id==='arancel')
           .map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>}
-      <label>País<select className="civic-select" value={partner} onChange={e=>setPartner(e.target.value)}>
-        {countries.map(id=><option key={id} value={id}>{state.nations[id].name}</option>)}</select></label>
+      {searchCountries
+        ? <CountryChoice label="País de la medida" value={partner} onChange={setPartner} countries={countries.map(id=>state.nations[id])} />
+        : <label>País<select className="civic-select" value={partner} onChange={e=>setPartner(e.target.value)}>
+          {countries.map(id=><option key={id} value={id}>{state.nations[id].name}</option>)}</select></label>}
       {kind!=='comercial'&&<label>Producto<select className="civic-select" value={target} onChange={e=>setProduct(e.target.value)}>
         {kind==='embargo'&&<option value="*">Todos los productos</option>}
         {items.map(p=><option key={p.id} value={p.id}>{productName(p.id)}</option>)}</select></label>}

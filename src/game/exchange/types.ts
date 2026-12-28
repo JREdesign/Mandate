@@ -179,6 +179,7 @@ export interface Exchange {
   agreements: Agreement[];
   diplomaticSince?: string;
   relationChanges?: Record<string, import('../diplomacy/types').RelationChange[]>;
+  recentRelations?: { since: string; months: import('../diplomacy/types').RelationMonth[] };
   shocks: Shock[];
   last: Record<string, string>;
   landmarks: Record<string, number>;

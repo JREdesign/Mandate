@@ -1,11 +1,12 @@
-import { relationPresentation } from '../game/diplomacy/relations';
+import { Handshake } from 'lucide-react';
+import { ALLIANCE_COLOR, relationPresentation } from '../game/diplomacy/relations';
 import { formatCalendarDateShort } from '../game/calendar';
 import type { GameState } from '../game/types';
 import { Explain } from './Explain';
 
 const signedPoints = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2, signDisplay: 'always' });
 
-export function DiplomaticRelation({ state, nationId }: { state: GameState; nationId: string }) {
+export function DiplomaticRelation({ state, nationId, prominent = false }: { state: GameState; nationId: string; prominent?: boolean }) {
   const reading = relationPresentation(state, nationId);
   if (!reading) return <p className="civic-muted">Relación diplomática sin datos</p>;
   const recent = state.exchange?.relationChanges?.[nationId]?.slice(-3).reverse();
@@ -16,10 +17,13 @@ export function DiplomaticRelation({ state, nationId }: { state: GameState; nati
       {change.since ? `${formatCalendarDateShort(change.since)} a ` : ''}{formatCalendarDateShort(change.date)} · {change.reason} ({signedPoints.format(change.points)} puntos)
     </li>)}</ul>}
   </>}>
-    <span data-testid="diplomatic-relation" className="inline-flex flex-wrap items-baseline gap-x-2 border-l-4 bg-white/5 px-2.5 py-1.5"
-      style={{ borderColor: reading.color }}>
-      <span className="civic-muted">Relación diplomática</span><strong>{reading.value}/100</strong>
-      <span>{reading.label}{reading.alliance ? ' · Aliado' : ''}</span>
+    <span data-testid="diplomatic-relation" className={prominent ? 'foreign-score foreign-score-prominent' : 'foreign-score'}>
+      <span className="foreign-score-caption">Relación diplomática</span>
+      <span className="foreign-score-number" style={{ color: reading.color }}><strong>{reading.value}</strong><small>/100</small></span>
+      <span className="foreign-score-status">{reading.label}</span>
+      {reading.alliance && <span className="foreign-score-ally"><Handshake size={15} aria-hidden="true" />
+        <span style={{ borderColor: ALLIANCE_COLOR }}>País aliado</span>
+      </span>}
     </span>
   </Explain>;
 }

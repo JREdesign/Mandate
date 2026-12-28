@@ -2,9 +2,10 @@ import { levelFactor } from '../budgetLevels';
 import { clamp } from '../policies';
 import type { GameState } from '../types';
 import { activeForeignEnvoys, authorizedForeignStaff, foreignAreas, foreignMinisterEfficiency } from './service';
-import type { ForeignArea } from './types';
+import type { ForeignArea, ForeignFacility } from './types';
 
 export const foreignAreaIds = Object.keys(foreignAreas) as ForeignArea[];
+export const foreignMaintenancePerUnit = (facility: ForeignFacility) => facility === 'embajada' ? .00029 : .00013;
 
 export function foreignBudgetPlan(state: GameState, serviceReference: number, prices: number, indexedPay: number,
   draft?: Partial<Record<ForeignArea, number>>) {
@@ -13,7 +14,8 @@ export function foreignBudgetPlan(state: GameState, serviceReference: number, pr
   const envoys = activeForeignEnvoys(state).length;
   const payroll = (staff * 5_800 + envoys * 2_500) * indexedPay / 1e9;
   const representation = Object.values(office.posts).reduce((sum, post) => sum
-    + (post.embassy * .00029 + post.consularCapacity * .00013) * (post.recall === 'retirada' ? .35 : 1), 0) * prices;
+    + (post.embassy * foreignMaintenancePerUnit('embajada') + post.consularCapacity * foreignMaintenancePerUnit('consulado'))
+      * (post.recall === 'retirada' ? .35 : 1), 0) * prices;
   const trainees = office.workforce.training.reduce((sum, cohort) => sum + cohort.people, 0);
   const training = (Math.min(560, trainees + Math.max(0, authorizedForeignStaff(state) - staff) * .12) * 2_750) / 1e9 * prices;
   const missions = office.missions.filter(mission => !mission.closed).length;

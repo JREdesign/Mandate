@@ -567,6 +567,7 @@ export interface BillRecord extends BillText {
 }
 
 export interface CivicState {
+  professionalAssessments?: Record<string, Record<string, string>>;
   version: 5;
   seed: number;
   nationId?: string;

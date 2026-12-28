@@ -342,7 +342,7 @@ function prepareConstruction(state: GameState, proposal: ConstructionProposal, g
     const { name, cost, months, country, facility, units, newSites, action } = result.draft;
     return { project: draftProject<Pick<ProjectBase, 'name' | 'regionId' | 'action'> & Extract<ConstructionAsset, { ministry: 'exteriores' }>>(
       state, { name, regionId: `exterior/${country}`, action, ministry: 'exteriores',
-      foreignWork: { country, facility, units, newSites } }, cost, months, 36 * units), error: undefined };
+      foreignWork: { country, facility, units, newSites } }, cost, months, 36 * units), error: result.error };
   }
   if ('aggregate' in proposal) return companyId ? { project: undefined, error: 'Esta actuación corresponde a la Administración.' }
     : aggregateConstructionQuote(state, proposal.aggregate, proposal.target, geography, proposal.regionId);
@@ -362,8 +362,10 @@ export function evaluateConstruction(state: GameState, proposal: ConstructionPro
   const draft = prepareConstruction(state, proposal, geography, companyId);
   if (!draft.project) return { error: draft.error, project: undefined };
   const project = draft.project;
-  const work = estimateConstructionWork(state, project, geography);
+  const informational = project.ministry === 'exteriores' && !!draft.error;
+  const work = estimateConstructionWork(state, project, geography, informational);
   project.due = workDue(state.currentDate, 1, work.rate);
+  if (informational) return { project: undefined, estimate: project, work, error: draft.error };
   const figures = state.territorialEconomy && latestEconomy(state.territorialEconomy).regions;
   const industrial = state.territorialEconomy?.resources?.current.facilities;
   const network = transportNetwork(state.construction?.transport);
@@ -400,6 +402,7 @@ export function proposeConstruction(state: GameState, proposal: ConstructionProp
   if (!canExerciseExecutive(state)) return state;
   if ('aggregate' in proposal && proposal.regionId && !territorialDecisionAvailable(state, proposal.regionId, geography)) return state;
   const { project, error } = prepareConstruction(state, proposal, geography, companyId);
+  if ('foreignCountry' in proposal && error) return state;
   const construction = state.construction ?? { sequence: 0, projects: [] };
   let goal = construction.goals;
   if ('aggregate' in proposal && !error) {

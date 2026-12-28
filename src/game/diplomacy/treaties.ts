@@ -27,7 +27,7 @@ export function terminateInternational(state: GameState, id: string, mode: 'unil
   const exchange = state.exchange!;
   const agreements = exchange.agreements.map(deal => deal === agreement ? { ...deal, cancelled: state.currentDate, termination: mode } : deal);
   const next = changeBilateralRelation({ ...state, exchange: { ...exchange, agreements } }, agreement.partner,
-    mode === 'mutua' ? -.6 : agreement.kind === 'alianza' ? -6 : -2.6, mode === 'mutua' ? 'Terminación de mutuo acuerdo' : 'Retirada unilateral del acuerdo');
+    mode === 'mutua' ? -.6 : agreement.kind === 'alianza' ? -6 : -2.6, mode === 'mutua' ? 'Terminación de mutuo acuerdo' : 'Retirada unilateral del acuerdo', 'acuerdo');
   const nation = state.nations[agreement.partner].name;
   const title = `${mode === 'mutua' ? 'Termina de mutuo acuerdo el' : 'El Gobierno pone fin al'} ${agreementLabels[agreement.kind].toLocaleLowerCase('es')} con ${nation}`;
   return announcePublicRepercussion(next, { id: `${id}/terminacion`, title, kind: 'declaracion', references: referencesFor(agreement.partner, id),
@@ -48,7 +48,7 @@ export function signInternational(state: GameState, person: PoliticalContact, te
   if (act === 'declaracion') {
     const key = `declaracion-exterior/${partner}`;
     const id = `interlocucion-acuerdo/${negotiation}/${key}`;
-    const next = changeBilateralRelation({ ...state, exchange: { ...exchange, last: { ...exchange.last, [key]: date } } }, partner, 1.25, 'Declaración pública de cooperación');
+    const next = changeBilateralRelation({ ...state, exchange: { ...exchange, last: { ...exchange.last, [key]: date } } }, partner, 1.25, 'Declaración pública de cooperación', 'acuerdo');
     const recent = Object.entries(exchange.last).filter(([subject, since]) => subject.startsWith('declaracion-exterior/') && addMonths(since, 4) > date).length;
     const weight = tradeLink(state, partner);
     return { state: publishEndorsement(next, person, state.constitution.playerPersonId, {
@@ -73,7 +73,7 @@ export function signInternational(state: GameState, person: PoliticalContact, te
   const current = replaces && effective === date ? exchange.agreements.map(deal => deal.id === replaces
     ? { ...deal, cancelled: date, termination: 'renovacion' as const } : deal) : exchange.agreements;
   const next = changeBilateralRelation({ ...state, exchange: { ...exchange, agreements: [...current, agreement] } }, partner,
-    replaces ? .35 : act === 'alianza' ? 3.2 : act === 'suministro' ? .35 : 1.4, replaces ? 'Revisión de las condiciones de un acuerdo' : agreementLabels[act]);
+    replaces ? .35 : act === 'alianza' ? 3.2 : act === 'suministro' ? .35 : 1.4, replaces ? 'Revisión de las condiciones de un acuerdo' : agreementLabels[act], 'acuerdo');
   const title = replaces ? `El Gobierno revisa las condiciones de un acuerdo con ${nation}`
     : act === 'suministro' ? `Se firma un contrato de ${productName(product)?.toLocaleLowerCase('es')} con ${nation}`
     : act === 'representacion' ? `${nation} autoriza las obras de representación diplomática`

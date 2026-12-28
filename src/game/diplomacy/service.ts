@@ -1,11 +1,10 @@
 import { MIN_LEVEL, MAX_LEVEL, OPENING_LEVEL, levelFactor } from '../budgetLevels';
-import { addMonths } from '../calendar';
 import { characterFactory } from '../characters';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
 import { routeProfile, union } from '../exchange/profiles';
+import { foreignDirectorPosts, ministryResponsibility } from '../ministryResponsibilities';
 import { ministryManagement } from '../policyExecution';
 import { clamp, currentValue } from '../policies';
-import { startPersonalFinances } from '../personalFinances';
 import { closeProfessionalAssignment } from '../professionalService';
 import type { GameState, PoliticalContact } from '../types';
 import { ATLANTIC_TREATY_MEMBERS } from './scenario';
@@ -22,10 +21,10 @@ export const foreignDirectives: Record<ForeignDirective, { label: string; detail
 };
 
 export const foreignMissions: Record<ForeignMissionKind, { label: string; detail: string }> = {
-  acercamiento: { label: 'Mejorar las relaciones', detail: 'El enviado mantiene contactos de trabajo y trata los puntos de cooperación de los dos gobiernos.' },
+  acercamiento: { label: 'Mejorar las relaciones', detail: 'Mantiene contactos de trabajo con el otro Gobierno. El acercamiento aporta menos cuando la relación ya es muy estrecha.' },
   distension: { label: 'Reducir tensiones', detail: 'Busca resolver diferencias allí donde la relación esté deteriorada y todavía exista margen de diálogo.' },
   exportacion: { label: 'Promover exportaciones', detail: 'Mejora el acceso de las empresas nacionales al mercado de destino cuando hay demanda y una ruta viable.' },
-  suministro: { label: 'Facilitar los suministros', detail: 'Ayuda a utilizar las rutas existentes de proveedores estratégicos sujetos a sus recursos y restricciones.' },
+  suministro: { label: 'Facilitar los suministros', detail: 'Refuerza las rutas de proveedores estratégicos y ayuda a detectar oportunidades de suministro. Las entregas dependen de la oferta y de las restricciones vigentes.' },
   inversion: { label: 'Atraer inversiones', detail: 'Mejora las condiciones para que el motor de inversión identifique proyectos viables con empresas de ese país.' },
   preparacion: { label: 'Preparar reuniones y acuerdos', detail: 'Mejora la receptividad de la contraparte cuando se solicita una cita o se presenta una oferta.' },
   seguimiento: { label: 'Supervisar acuerdos', detail: 'Ayuda a mantener el diálogo cuando hay dificultades y a preparar una renegociación fundada.' },
@@ -35,7 +34,7 @@ export const foreignMissions: Record<ForeignMissionKind, { label: string; detail
 export const foreignAreas: Record<ForeignArea, { item: string; description: string }> = {
   servicio: { item: 'Servicio exterior', description: 'Sostiene el trabajo ordinario, la coordinación y la disponibilidad operativa del personal.' },
   representacion: { item: 'Embajadas y consulados', description: 'Financia el funcionamiento y mantenimiento de las instalaciones que ya existen.' },
-  formacion: { item: 'Contratación y formación diplomática', description: 'Sostiene las nuevas promociones y la formación antes de su incorporación efectiva.' },
+  formacion: { item: 'Contratación y formación diplomática', description: 'Sostiene la formación ordinaria de las nuevas promociones. Las entrevistas y las búsquedas que ordenes se pagan por separado.' },
   misiones: { item: 'Misiones y promoción exterior', description: 'Cubre los recursos de los encargos especiales, incluida la promoción comercial y de inversiones.' },
 };
 
@@ -43,22 +42,33 @@ export const foreignAreas: Record<ForeignArea, { item: string; description: stri
 const OPENING_EMBASSIES = new Set([...ATLANTIC_TREATY_MEMBERS, ...union, ...(`012 024 032 036 050 068 076 152 156 170 188 192 214 218 222 231 320 340 356 360 368 376 392 400 404 410 414 422 434 458 484 504 508 516 558 566 586 591 600 604 608 634 643 682 686 702 710 756 764 788 804 818 784 858 860 704`).split(' ')]);
 const OPENING_CONSULATES = new Set('032 036 076 124 156 170 192 250 276 356 380 392 484 504 528 604 620 756 792 826 840 860'.split(' '));
 
-function makeEnvoys(state: GameState, count: number, start: number, active: boolean) {
+export const foreignDiplomatTitle = (person: PoliticalContact) => person.gender === 'f'
+  ? 'Diplomática del Servicio Exterior' : 'Diplomático del Servicio Exterior';
+export const FOREIGN_SHORTLIST_SIZE = 3;
+export const foreignDiplomatPrefix = (state: GameState) => `enviado-exterior-${state.playerNationId}-`;
+
+export function createForeignDiplomats(state: GameState, count: number, start: number) {
   const create = characterFactory(state.civic.seed, new Set(state.civic.contacts.map(row => row.name)), state.playerNationId);
   return Array.from({ length: count }, (_, index): PoliticalContact => {
-    const id = `enviado-exterior-${state.playerNationId}-${start + index}`;
-    const person = create(id, 'personalidad', 'exteriores', active ? 'Enviado especial' : 'Diplomático del servicio exterior', 0, 0, '#7799bd');
-    return { ...person, role: active ? person.gender === 'f' ? 'Enviada especial' : 'Enviado especial'
-      : person.gender === 'f' ? 'Diplomática del servicio exterior' : 'Diplomático del servicio exterior',
+    const id = `${foreignDiplomatPrefix(state)}${start + index}`;
+    const person = create(id, 'personalidad', 'exteriores', 'Diplomático del Servicio Exterior', 0, 0, '#7799bd');
+    return { ...person, role: foreignDiplomatTitle(person),
       profession: person.gender === 'f' ? 'Diplomática' : 'Diplomático', nationId: state.playerNationId,
       publicProfile: { categories: person.publicProfile?.categories ?? [], interests: ['exteriores', 'empresas'] } };
   });
 }
 
 export function startForeignService(state: GameState): GameState {
-  if (state.exterior || !state.finance || state.playerNationId !== '724') return state;
-  const initial = makeEnvoys(state, 3, 1, true);
-  const candidates = makeEnvoys({ ...state, civic: { ...state.civic, contacts: [...state.civic.contacts, ...initial] } }, 3, 4, false);
+  if (state.exterior) {
+    const obsolete = /^(Enviad[oa] especial|Diplomátic[oa] del servicio exterior|Profesional del servicio exterior)$/;
+    const needsUpdate = state.civic.contacts.some(row => row.id.startsWith(foreignDiplomatPrefix(state)) && obsolete.test(row.role));
+    if (!needsUpdate) return state;
+    return { ...state, civic: { ...state.civic, contacts: state.civic.contacts.map(row =>
+      row.id.startsWith(foreignDiplomatPrefix(state)) && obsolete.test(row.role) ? { ...row, role: foreignDiplomatTitle(row) } : row) } };
+  }
+  if (!state.finance || state.playerNationId !== '724') return state;
+  const initial = createForeignDiplomats(state, 3, 1);
+  const candidates = createForeignDiplomats({ ...state, civic: { ...state.civic, contacts: [...state.civic.contacts, ...initial] } }, 3, 4);
   const funding = state.finance.funding.exteriores ?? 100;
   const level = Math.round(clamp(OPENING_LEVEL + (funding - 100) / 2, MIN_LEVEL, MAX_LEVEL));
   const posts = Object.fromEntries([...OPENING_EMBASSIES].filter(id => id !== state.playerNationId && state.nations[id]?.population > 0).map(id => {
@@ -76,15 +86,22 @@ export const authorizedForeignStaff = (state: GameState) => currentValue(state.c
 export const authorizedEnvoys = (state: GameState) => currentValue(state.civic, 'enviados-exterior');
 export const foreignMinisterEfficiency = (state: GameState) => ministryManagement(state.civic, 'exteriores').effectiveness / 100;
 
-export function operationalPosts(state: GameState, id: string) {
+export function foreignRepresentationContext(state: GameState) {
+  const office = state.exterior;
+  const staffingNeed = 1_500 + Object.values(office?.posts ?? {}).reduce((sum, row) => sum + row.embassy * 19 + row.consularCapacity * 13, 0);
+  return { staffingNeed, staffing: Math.min(1, (office?.workforce.trained ?? 0) / staffingNeed),
+    maintenance: office?.paid.maintenance ?? 0, consularCoordination: ministryResponsibility(state, foreignDirectorPosts.consulates)?.factor ?? 1 };
+}
+
+export function operationalPosts(state: GameState, id: string, context = foreignRepresentationContext(state)) {
   const office = state.exterior;
   const post = office?.posts[id];
   if (!office || !post || post.recall === 'retirada') return 0;
-  const staffing = Math.min(1, office.workforce.trained / (1_500 + Object.values(office.posts).reduce((sum, row) =>
-    sum + row.embassy * 19 + row.consularCapacity * 13, 0)));
-  const capacity = 1 - Math.exp(-(.82 * post.embassy + .24 * post.consularCapacity));
-  return capacity * staffing * (.4 + .6 * office.paid.maintenance) * post.condition * (post.recall === 'consultas' ? .4 : 1);
+  const capacity = 1 - Math.exp(-(.82 * post.embassy + .24 * post.consularCapacity * context.consularCoordination));
+  return capacity * context.staffing * (.4 + .6 * context.maintenance) * post.condition * representationStatusShare(post.recall);
 }
+
+export const representationStatusShare = (recall: ForeignPost['recall']) => recall === 'retirada' ? 0 : recall === 'consultas' ? .4 : 1;
 
 export function deliverForeignWork(state: GameState, country: string, facility: 'embajada' | 'consulado', units: number, newSites: number) {
   const office = state.exterior;
@@ -113,42 +130,45 @@ export function activeForeignEnvoys(state: GameState) {
   return state.civic.contacts.filter(person => envoys.has(person.id) && !person.retiredOn && !person.deceased);
 }
 
+export function selectableForeignCandidate(person: PoliticalContact) {
+  return !person.deceased && !person.retiredOn && !person.custodyCaseId && (!person.postId || person.postId === person.id);
+}
+
+export function foreignCandidateRoster(state: GameState) {
+  const office = state.exterior;
+  return (office?.candidates ?? []).flatMap(id => {
+    const person = state.civic.contacts.find(row => row.id === id);
+    return person && selectableForeignCandidate(person) && !office?.envoys.includes(id) ? [person] : [];
+  });
+}
+
 export function foreignRecruitmentProblem(state: GameState) {
   const office = state.exterior;
   if (!office || !canTakeDirectExecutiveDecision(state)) return 'La incorporación requiere autoridad ejecutiva.';
   const active = activeForeignEnvoys(state).length;
-  if (active >= authorizedEnvoys(state)) return 'Todas las plazas autorizadas de enviado especial están ocupadas.';
+  if (active >= authorizedEnvoys(state)) return 'Todas las plazas autorizadas de diplomáticos del Servicio Exterior están ocupadas.';
   if (active >= office.workforce.trained) return 'El servicio exterior necesita más personal cualificado.';
   if (office.paid.payroll < .85 || levelFactor(office.levels.servicio) < .72)
-    return 'Hace falta aumentar la financiación del servicio exterior y atender los pagos de nómina antes de incorporar a otro enviado.';
+    return 'Para incorporar a otra persona, hace falta financiar el servicio exterior y atender los pagos de nómina.';
 }
 
 export function recruitForeignEnvoy(state: GameState, id: string) {
   const office = state.exterior;
-  if (!office?.candidates.includes(id) || foreignRecruitmentProblem(state)
-    || !state.civic.contacts.some(row => row.id === id && !row.deceased && !row.retiredOn && !row.custodyCaseId)) return state;
+  if (!office || foreignRecruitmentProblem(state) || !foreignCandidateRoster(state).some(row => row.id === id)) return state;
   return { ...state, exterior: { ...office, candidates: office.candidates.filter(personId => personId !== id), envoys: [...office.envoys, id] },
     civic: { ...state.civic, contacts: state.civic.contacts.map(person => person.id === id ? { ...person,
-      role: person.gender === 'f' ? 'Enviada especial' : 'Enviado especial' } : person) } };
+      role: foreignDiplomatTitle(person) } : person) } };
 }
 
 export function releaseForeignEnvoy(state: GameState, id: string) {
   const office = state.exterior;
   if (!office?.envoys.includes(id) || !canTakeDirectExecutiveDecision(state)) return state;
-  return { ...state, exterior: { ...office, envoys: office.envoys.filter(personId => personId !== id), candidates: [...office.candidates, id],
+  const person = state.civic.contacts.find(row => row.id === id);
+  const eligible = person && selectableForeignCandidate(person);
+  const candidates = [...new Set([...(eligible ? [id] : []), ...foreignCandidateRoster(state).map(row => row.id)])].slice(0, FOREIGN_SHORTLIST_SIZE);
+  return { ...state, exterior: { ...office, envoys: office.envoys.filter(personId => personId !== id), candidates,
     missions: office.missions.map(mission => mission.personId === id ? closeProfessionalAssignment(mission, state.currentDate, 'interrumpida') : mission) },
-    civic: { ...state.civic, contacts: state.civic.contacts.map(person => person.id === id ? { ...person, role: 'Profesional del servicio exterior' } : person) } };
-}
-
-export function updateEnvoyCandidates(state: GameState): GameState {
-  const office = state.exterior;
-  if (!office) return state;
-  const candidates = office.candidates.filter(id => state.civic.contacts.some(person => person.id === id && !person.retiredOn && !person.deceased));
-  if (candidates.length >= 2 || activeForeignEnvoys(state).length >= authorizedEnvoys(state)
-    || addMonths(office.lastIntake, 12) > state.currentDate) return state;
-  const group = makeEnvoys(state, 3 - candidates.length, office.candidateSequence, false);
-  return startPersonalFinances({ ...state, exterior: { ...office, candidateSequence: office.candidateSequence + group.length, lastIntake: state.currentDate,
-    candidates: [...candidates, ...group.map(row => row.id)] }, civic: { ...state.civic, contacts: [...state.civic.contacts, ...group] } });
+  };
 }
 
 export function missionCountries(state: GameState, target: ForeignMissionTarget) {
@@ -157,12 +177,20 @@ export function missionCountries(state: GameState, target: ForeignMissionTarget)
   return candidates.filter(id => bilateralRelation(state, id) !== undefined);
 }
 
+export function foreignMissionProblem(state: GameState, personId: string, kind: ForeignMissionKind, target: ForeignMissionTarget, months: number) {
+  if (!state.exterior || !canTakeDirectExecutiveDecision(state)) return 'Solo el Gobierno puede asignar encargos al Servicio Exterior.';
+  if (!activeForeignEnvoys(state).some(row => row.id === personId && selectableForeignCandidate(row))) return 'Esta persona no está disponible para un encargo.';
+  if (!Object.hasOwn(foreignMissions, kind) || ![3, 6, 12].includes(months) || !missionCountries(state, target).length)
+    return 'Elige un objetivo, un destino válido y un plazo para el encargo.';
+  const current = state.exterior.missions.find(mission => !mission.closed && mission.personId === personId);
+  if (current?.kind === kind && current.months === months && JSON.stringify(current.target) === JSON.stringify(target))
+    return 'La misión en curso ya tiene esas condiciones.';
+}
+
 export function assignForeignMission(state: GameState, personId: string, kind: ForeignMissionKind, target: ForeignMissionTarget, months: number) {
-  const office = state.exterior;
-  if (!office || !canTakeDirectExecutiveDecision(state) || !Object.hasOwn(foreignMissions, kind) || ![3, 6, 12].includes(months)
-    || !activeForeignEnvoys(state).some(row => row.id === personId && !row.custodyCaseId) || !missionCountries(state, target).length) return state;
+  if (foreignMissionProblem(state, personId, kind, target, months)) return state;
+  const office = state.exterior!;
   const current = office.missions.find(mission => !mission.closed && mission.personId === personId);
-  if (current?.kind === kind && current.months === months && JSON.stringify(current.target) === JSON.stringify(target)) return state;
   const missions = office.missions.map(mission => mission === current ? closeProfessionalAssignment(mission, state.currentDate, 'interrumpida') : mission);
   return { ...state, exterior: { ...office, nextMission: office.nextMission + 1, missions: [...missions, {
     id: `mision-exterior-${office.nextMission}`, personId, kind, target, assignedOn: state.currentDate, months, progress: 0, impact: 0, effortMonths: 0,
@@ -178,4 +206,8 @@ export function cancelForeignMission(state: GameState, id: string) {
 export function outreachStrength(state: GameState, nation: string, kind: ForeignMissionKind) {
   const effect = state.exterior?.outreach[nation]?.[kind];
   return effect && state.currentDate < effect.until ? effect.strength : 0;
+}
+
+export function tradeOutreachBonus(state: GameState, nation: string, kind: 'exportacion' | 'suministro') {
+  return outreachStrength(state, nation, kind) * (kind === 'exportacion' ? .19 : .14);
 }
