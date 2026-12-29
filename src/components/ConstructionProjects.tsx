@@ -4,11 +4,13 @@ import { setConstructionStatus, type ConstructionProject } from '../game/constru
 import { canExerciseExecutive } from '../game/constitution/rules';
 import type { MinistryId } from '../game/ministries';
 import { isOpenProject, projectInputs } from '../game/constructionWork';
-import type { GameState } from '../game/types';
+import type { GameState, NewsReference } from '../game/types';
 import { ConstructionMetric } from './ConstructionAssessment';
 import { constructionButton, constructionMonth, materials, money, projectDeadline, quantity } from './ConstructionEstimate';
 import type { ConstructionControls } from './ConstructionPanel';
+import { EntityLinkedText } from './EntityLinkedText';
 import { Explain } from './Explain';
+import { NationReference } from './NationReference';
 import { interiorWorkIcons, justiceWorkIcons, ordinaryIcons, strategicIcons } from './transportWorksIcons';
 
 type Props = {
@@ -16,6 +18,7 @@ type Props = {
   update: ConstructionControls['update'];
   ministry: MinistryId;
   focusedId?: string;
+  onReference?: (reference: NewsReference) => void;
 };
 
 const states: Record<ConstructionProject['status'], { label: string; tone: string; Icon: LucideIcon; detail: string }> = {
@@ -26,6 +29,8 @@ const states: Record<ConstructionProject['status'], { label: string; tone: strin
   finalizado: { label: 'Finalizada', tone: 'completed', Icon: CircleCheck, detail: 'Se han terminado los trabajos en todas las zonas y la infraestructura se ha entregado.' },
   cancelado: { label: 'Cancelada', tone: 'cancelled', Icon: CircleX, detail: 'La obra se ha cancelado. El expediente conserva cuánto se había construido y pagado hasta entonces.' },
 };
+
+export const constructionStatusLabel = (status: ConstructionProject['status']) => states[status].label;
 
 const actions: Record<ConstructionProject['action'], string> = {
   construir: 'Nueva infraestructura', ampliar: 'Ampliación', modernizar: 'Modernización',
@@ -39,8 +44,11 @@ const delayAdvice: Record<string, string> = {
   'Control territorial': 'Revise qué zonas de obra están bajo el control efectivo del Gobierno.',
 };
 
-function ProjectDetails({ project, state, focused }: { project: ConstructionProject; state: GameState; focused: boolean }) {
+function ProjectDetails({ project, state, focused, onReference }: {
+  project: ConstructionProject; state: GameState; focused: boolean; onReference?: Props['onReference'];
+}) {
   const transport = project.ministry !== 'industria';
+  const country = project.ministry === 'exteriores' ? state.nations[project.foreignWork.country] : undefined;
   return <>
     {!!project.delays.length && (transport
       ? <p className="construction-project-delays"><TriangleAlert size={14} aria-hidden="true" />
@@ -54,7 +62,7 @@ function ProjectDetails({ project, state, focused }: { project: ConstructionProj
       {project.fronts.map(front => {
         const progress = <>{quantity(front.progress * 100)} %</>;
         return <div key={front.regionId} className="exch-row">
-          <div><strong>{project.ministry === 'exteriores' ? state.nations[project.foreignWork.country]?.name : state.territorialEconomy?.regions[front.regionId]?.name}</strong> · {transport
+          <div><strong>{country ? <NationReference nation={country} onReference={onReference} /> : state.territorialEconomy?.regions[front.regionId]?.name}</strong> · {transport
             ? <Explain title="Progreso del frente" content={<span className="tooltip-copy">Porcentaje de obra terminado en esta región según el último informe. El detalle indica el trabajo realizado y cuánto gasto se le ha atribuido.</span>}>{progress}</Explain>
             : progress}
             <small>{quantity(front.required * front.progress)} de {quantity(front.required)} personas-mes equivalentes · {money(front.spent)}</small>
@@ -96,8 +104,9 @@ function ProjectActions({ project, state, update }: { project: ConstructionProje
   return styled ? <div className="construction-project-actions">{buttons}</div> : buttons;
 }
 
-function PublicProject({ project, state, update, focused }: {
+function PublicProject({ project, state, update, focused, onReference }: {
   project: Exclude<ConstructionProject, { ministry: 'industria' }>; state: GameState; update: Props['update']; focused: boolean;
+  onReference?: Props['onReference'];
 }) {
   const Icon = project.ministry === 'exteriores' ? Landmark : project.ministry === 'interior' ? interiorWorkIcons[project.aggregate.id]
     : project.ministry === 'justicia' ? justiceWorkIcons[project.aggregate.id]
@@ -114,7 +123,8 @@ function PublicProject({ project, state, update, focused }: {
     <header className="construction-project-heading">
       <Icon aria-hidden="true" size={20} />
       <div>
-        <h4>{project.name}</h4>
+        <h4>{project.ministry === 'exteriores' && onReference ? <EntityLinkedText state={state} value={project.name}
+          references={[{ kind: 'nation', id: project.foreignWork.country }]} onReference={onReference} /> : project.name}</h4>
         <p>{project.aggregate ? 'Ampliación de la red de instalaciones' : actions[project.action]}</p>
       </div>
       <span className="construction-project-state">
@@ -141,12 +151,12 @@ function PublicProject({ project, state, update, focused }: {
       </ConstructionMetric>
       <ConstructionMetric label={deadlineLabel} explanation={deadlineDetail}>{deadline}</ConstructionMetric>
     </dl>
-    <ProjectDetails project={project} state={state} focused={focused} />
+    <ProjectDetails project={project} state={state} focused={focused} onReference={onReference} />
     <ProjectActions project={project} state={state} update={update} />
   </li>;
 }
 
-export function ConstructionProjects({ state, update, ministry, focusedId }: Props) {
+export function ConstructionProjects({ state, update, ministry, focusedId, onReference }: Props) {
   const projects = (state.construction?.projects ?? []).filter(project => project.ministry === ministry);
   if (!projects.length) return ministry !== 'industria'
     ? <p className="construction-note">Por el momento, el Ministerio no tiene obras aprobadas.</p> : null;
@@ -154,7 +164,7 @@ export function ConstructionProjects({ state, update, ministry, focusedId }: Pro
     {projects.map(project => {
       const focused = focusedId === project.id;
       return project.ministry !== 'industria'
-        ? <PublicProject key={project.id} project={project} state={state} update={update} focused={focused} />
+        ? <PublicProject key={project.id} project={project} state={state} update={update} focused={focused} onReference={onReference} />
         : <li key={project.id} data-project-id={project.id} className={focused ? 'outline outline-mandate-accent' : undefined}>
           <h4>{project.name} · {project.action}</h4>
           <p>{project.status} · {quantity(project.progress * 100)} % · {money(project.spent)} de {money(project.cost)}</p>

@@ -43,7 +43,9 @@ import { parliamentaryMatters } from './game/parliament';
 import type { ReformDraft } from './game/constitution/model';
 import { appointInterimStateHolder, confirmInterimGovernment } from './game/constitution/transitions';
 import { changeGovernmentPact, dissolveParliament } from './game/governance';
-import { acceptCounterOffer, acceptMessageInvitation, activeAppointment, appointmentAvailableOn, beginAppointment, cancelAppointment, canRequestAppointmentWith, finishAppointment, firstMeetingSlot, nextAppointment, requestAppointment } from './game/appointments';
+import { acceptCounterOffer, acceptMessageInvitation, activeAppointment, appointmentAvailableOn, beginAppointment, cancelAppointment, canRequestAppointmentWith, counterOfferUnavailable, finishAppointment, firstMeetingSlot, nextAppointment, requestAppointment } from './game/appointments';
+import type { TradeIntent } from './game/exchange/types';
+import { foreignExecutive } from './game/foreignLeaders';
 import { meetingDuration, meetingTurns } from './game/meetingSession';
 import { archivedJudicialCase } from './game/justice/cases/memory';
 import { knownJudicialCase } from './game/justice/cases/queries';
@@ -164,6 +166,7 @@ type ConsultationSource = {
   physical?: PhysicalTarget;
   transport?: string;
   personalityId?: string;
+  meetingId?: string;
   control?: HTMLElement;
 };
 
@@ -645,15 +648,15 @@ export default function App() {
     }
   }, []);
 
-  function rememberConsultation(toKnowledgeWindow = false, personalityId?: string) {
+  function rememberConsultation(toKnowledgeWindow = false, personalityId?: string, meetingId?: string) {
     const fromMinistry = toKnowledgeWindow && openWindow?.menu === 'ministerios';
     const fromMap = !openWindow && (consultationSources.length > 0 || !!selectedPhysical || !!selectedTransportId);
-    if (!isKnowledgeWindow(openWindow) && !fromMinistry && !fromMap && !personalityId) return;
+    if (!isKnowledgeWindow(openWindow) && !fromMinistry && !fromMap && !personalityId && !meetingId) return;
     const control = document.activeElement;
     setConsultationSources(sources => [...sources, {
       target: openWindow, focus: windowFocusId, region: initialRegionSection,
       ministry: ministryFocus, construction: constructionFocus, physical: selectedPhysical, transport: selectedTransportId,
-      personalityId,
+      personalityId, meetingId,
       control: control instanceof HTMLElement && control !== document.body ? control : undefined,
     }]);
   }
@@ -662,6 +665,12 @@ export default function App() {
     rememberConsultation(isKnowledgeWindow(target));
     handleSelectWindow(target, focus, newsPausedForContext, inboxPausedForContext);
     setInitialRegionSection(section);
+  };
+
+  const openProductionTrade = (product?: string, partner?: string, meetingId?: string, direction?: TradeIntent['direction']) => {
+    rememberConsultation(true, undefined, meetingId);
+    const focus = ['economia', 'produccion-comercio', product, partner, direction].filter(Boolean).join(':');
+    handleSelectWindow({ menu: 'indicadores', id: 'estado-nacion' }, focus, newsPausedForContext, inboxPausedForContext);
   };
 
   const handleProposeBill = (lawId: string, value?: number, repeal?: boolean, provisions?: Record<string, number>) => {
@@ -712,7 +721,7 @@ export default function App() {
     target?: AppointmentTarget,
     slot?: AgendaSlot,
     visibility?: MeetingVisibility,
-    preserveInbox = inboxPausedForContext,
+    options?: { preserveInbox?: boolean; diplomaticPartner?: string; tradeIntent?: TradeIntent },
   ) => {
     const person = gameState.civic.contacts.find(item => item.id === personId);
     if (!canRequestAppointmentWith(gameState, person)) return;
@@ -721,19 +730,22 @@ export default function App() {
     const availableOn = appointmentAvailableOn(gameState, person);
     const preferred = slot ?? (existing && appointment ? { date: existing.date, slot: appointment.slot } : undefined);
     const duration = person.custodyCaseId ? 30 : meetingDuration(appointment);
+    const preserveInbox = options?.preserveInbox ?? inboxPausedForContext;
     setAgendaFocusDate(undefined);
     setAgendaFocusEvent(undefined);
     setPersonalDraft(undefined);
     setAgendaDraft({
       personId,
       target: target ?? appointment?.target,
+      diplomaticPartner: appointment?.diplomaticPartner ?? options?.diplomaticPartner,
+      tradeIntent: appointment?.tradeIntent ?? options?.tradeIntent,
       replacesId: existing?.id,
-      visibility: person.custodyCaseId ? 'discreta' : visibility ?? appointment?.visibility,
+      visibility: person.custodyCaseId ? 'discreta' : appointment?.visibility ?? visibility ?? 'publica',
       duration,
       preferredSlot: (preferred?.date ?? gameState.currentDate) < availableOn ? firstMeetingSlot(gameState, availableOn, existing?.id, person, duration) : preferred,
     });
     setPersonSelection(undefined);
-    preserveProfileForAgenda();
+    preserveProfileForAgenda(!!options?.tradeIntent && !!meetingPersonId);
     setNewsOpen(false);
     setNewsPausedForContext(false);
     setInboxOpen(preserveInbox);
@@ -1334,6 +1346,15 @@ export default function App() {
   };
   const businessNavigation: BusinessNavigation = {
     reference: followConsultationReference,
+    openProductionTrade: (product, partner) => openProductionTrade(product, partner),
+    negotiateTrade: (partner, tradeIntent) => {
+      const leader = foreignExecutive(gameState.civic, partner)?.person;
+      if (!canRequestAppointmentWith(gameState, leader)) return;
+      const existing = gameState.agenda.find(event => event.meeting?.personId === leader.id
+        && (event.status === 'active' || event.status === 'pending' || event.status === 'proposed' && !counterOfferUnavailable(gameState, event)));
+      if (existing) handleMeet(leader.id);
+      else openAppointmentAgenda(leader.id, undefined, undefined, undefined, undefined, { diplomaticPartner: partner, tradeIntent });
+    },
     openNews: id => handleOpenNews(id, true),
     meet: handleMeet,
     candidate: handlePickCandidate,
@@ -1373,7 +1394,8 @@ export default function App() {
   const legislativeActions = { state: gameState, onPropose: handleProposeBill, onArticle: handleOpenConstitution,
     onWithdraw: handleWithdrawBill, onMeet: handleMeet, onAdvance: handleAdvanceToVote };
   const ministryActions = { ...legislativeActions, onFinanceAction: setGameState, judicialNavigation, physicalNavigation, businessNavigation,
-    onPickCandidate: handlePickCandidate, onScheduleMeeting: (id: string) => openAppointmentAgenda(id), onOpenRegionEconomy: handleOpenRegionEconomy,
+    onPickCandidate: handlePickCandidate, onScheduleMeeting: (id: string, diplomaticPartner?: string) =>
+      openAppointmentAgenda(id, undefined, undefined, undefined, undefined, { diplomaticPartner }), onOpenRegionEconomy: handleOpenRegionEconomy,
     constructionControls: { update: setGameState, selectPoint: selectConstructionPoint, selectingPoint: !!constructionPoint, showDraft: setConstructionDraft,
       editRoute: setRouteEditor, geography: transportGeography, openTransport: handleOpenTransport, openTerritorial } };
   const closeCommitmentTarget = () => setCommitmentTarget(undefined);
@@ -1513,6 +1535,7 @@ export default function App() {
             newsFeed={gameState.newsFeed}
             hideNewsTicker={inPlenary || Boolean(criticalNotice || gameState.campaignEnd)}
             dueEventsToday={inPlenary || criticalNotice || gameState.campaignEnd ? [] : hudEvents}
+            meetingState={gameState}
             stoppedEarlyForEvent={gameState.stoppedEarlyForEvent}
             onBackToTitle={handleBackToTitle}
             onToggleRegionBorders={() => setMapLayers(previous => ({ ...previous, borders: !previous.borders }))}
@@ -1592,7 +1615,7 @@ export default function App() {
           onInitiativeAction={handleInitiativeAction}
           onConsiderInitiative={id => setGameState(previous => updateInitiative(previous, id, 'en consideración'))}
           onRejectInitiative={id => setGameState(previous => updateInitiative(previous, id, 'rechazada'))}
-          onRequestMeeting={id => openAppointmentAgenda(id, undefined, undefined, undefined, undefined, true)}
+          onRequestMeeting={id => openAppointmentAgenda(id, undefined, undefined, undefined, undefined, { preserveInbox: true })}
           onAccept={id => setGameState(prev => acceptMessageInvitation(prev, id))}
           onDeclineAlternative={handleRemoveEvent}
         />}
@@ -1673,6 +1696,7 @@ export default function App() {
               onThematic={showConsultationLayer}
               focusLawId={contextual?.lawId ?? focus}
               constructionFocus={construction}
+              suspended={hidden}
               onClose={closeConsultation}
             /></div>;
           })}
@@ -1793,7 +1817,9 @@ export default function App() {
 
         {gameState.phase === 'playing' && meetingPerson && meetingAppointment && <Suspense fallback={null}>
           <PoliticalAudience key={meetingAppointment.id} state={gameState} contact={meetingPerson} appointment={meetingAppointment}
-          update={setGameState} onProfile={handleMeet} profileOpen={!!profileId} suspended={profileSuspended || calendarOpen && !!personalDraft}
+          update={setGameState} onProfile={handleMeet} profileOpen={!!profileId}
+          suspended={profileSuspended || calendarOpen && !!personalDraft || consultationSources.some(source => source.meetingId === meetingAppointment.id)}
+          onProduct={(product, partner, direction) => openProductionTrade(product, partner, meetingAppointment.id, direction)}
           onPersonalActivity={openPersonalAgenda}
           onAction={(action, subject) => {
             const count = meetingTurns(meetingAppointment).length;

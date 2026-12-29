@@ -23,6 +23,7 @@ import {
 import {
   MapCity,
   MapRegionMeta,
+  GameState,
   Nation,
   ScheduledEvent,
   SimulatedNewsEvent,
@@ -53,8 +54,10 @@ import {
   selectNewsTickerItems,
 } from '../game/newsEditorial';
 import { newsHeadline } from '../game/news';
+import { meetingGuestOffice } from '../game/personality';
 import { NationFlag } from './NationFlag';
 import { Explain } from './Explain';
+import { ContactPortrait } from './ContactPortrait';
 
 interface TopHudBarProps {
   finance?: import('../game/finance/types').Finance;
@@ -80,6 +83,7 @@ interface TopHudBarProps {
   newsFeed: SimulatedNewsEvent[];
   hideNewsTicker?: boolean;
   dueEventsToday: ScheduledEvent[];
+  meetingState: GameState;
   stoppedEarlyForEvent: boolean;
   onBackToTitle: () => void;
   onToggleRegionBorders: () => void;
@@ -107,6 +111,7 @@ function DueAgendaNotice({
   currentDate,
   dateLabel,
   meeting,
+  meetingState,
   stoppedEarlyForEvent,
   onDismiss,
   onOpenCalendar,
@@ -119,6 +124,7 @@ function DueAgendaNotice({
   currentDate: string;
   dateLabel: string;
   meeting?: ScheduledEvent;
+  meetingState: GameState;
   stoppedEarlyForEvent: boolean;
   onDismiss: () => void;
   onOpenCalendar: () => void;
@@ -132,6 +138,8 @@ function DueAgendaNotice({
   const [postponeDate, setPostponeDate] = useState(() => addDays(currentDate, 1));
   const orderedEvents = meeting ? [meeting, ...events.filter(event => event.id !== meeting.id)] : events;
   const meetingTime = meeting?.meeting && formatClockTime(MEETING_SLOTS[meeting.meeting.slot].minute);
+  const person = meeting?.meeting && meetingState.civic.contacts.find(row => row.id === meeting.meeting!.personId);
+  const office = person && meetingGuestOffice(meetingState, person);
   const date = meeting ? formatCalendarDateLong(meeting.date) : dateLabel;
 
   return (
@@ -152,19 +160,28 @@ function DueAgendaNotice({
           ? 'flex items-center justify-center gap-2 text-base font-semibold text-mandate-accent'
           : 'text-[11px] font-medium text-mandate-accent'}>
           {meeting && <Pause className="size-5" aria-hidden="true" />}
-          {meeting ? 'Partida pausada' : stoppedEarlyForEvent ? 'Simulación detenida por cita en agenda' : 'Agenda del día'}
+          {meeting ? 'Reunión programada' : stoppedEarlyForEvent ? 'Simulación detenida por cita en agenda' : 'Agenda del día'}
         </h2>
-        <p className={meeting ? 'mt-2 font-mono-num text-sm text-mandate-muted' : 'mt-0.5 font-mono-num text-xs font-semibold text-mandate-text'}>
-            {date}{meetingTime && ` · ${meetingTime} · ${meetingDuration(meeting?.meeting)} min`}
-        </p>
+        {!meeting && <p className="mt-0.5 font-mono-num text-xs font-semibold text-mandate-text">{date}</p>}
       </header>
 
       <ul className={meeting ? 'mt-5 space-y-4 border-t border-mandate-border pt-5' : 'mt-2.5 space-y-2 border-t border-mandate-border pt-2.5'}>
         {orderedEvents.map(event => (
           <li key={event.id} className="text-xs">
-            {event.id === meeting?.id ? (
-              <p className="text-3xl leading-tight font-semibold wrap-break-word text-mandate-text sm:text-4xl">{event.title}</p>
-            ) : (
+            {event.id === meeting?.id ? <>
+              {person && <div className="mx-auto mb-2 h-24 w-20 border border-mandate-border bg-mandate-canvas/70" aria-hidden="true">
+                <ContactPortrait person={person} state={meetingState} />
+              </div>}
+              <p className="text-2xl leading-tight font-semibold wrap-break-word text-mandate-text sm:text-3xl">{person?.name ?? event.title}</p>
+              {office && <p className="mt-1 text-base font-semibold text-mandate-light">{office.role}</p>}
+              {office?.affiliation && <p className="mt-0.5 text-sm text-mandate-muted">{office.affiliation}</p>}
+              <p className="mt-3 text-sm text-mandate-muted">
+                {date}{meetingTime && ` · ${meetingTime} · ${meetingDuration(event.meeting)} min`}
+              </p>
+              {event.meeting && <p className="mt-0.5 text-sm text-mandate-light">
+                {event.meeting.custodyCaseId ? 'Visita penitenciaria discreta' : event.meeting.visibility === 'publica' ? 'Reunión pública' : 'Reunión discreta'}
+              </p>}
+            </> : (
               <div className="flex items-start justify-between gap-2">
                 <span className={event.agendaNoteId ? 'font-semibold wrap-break-word text-mandate-text' : 'truncate font-semibold text-mandate-text'}>{event.title}</span>
                 <span className="shrink-0 text-[11px] text-mandate-muted">{agendaKindLabel(event)}</span>
@@ -246,7 +263,7 @@ function DueAgendaNotice({
             )}
             {event.meeting && <button type="button"
               className="mt-5 min-h-11 cursor-pointer bg-mandate-light px-5 py-2 text-base font-semibold text-mandate-canvas hover:bg-mandate-accent"
-              onClick={() => onBeginAppointment(event.id)}>{event.status === 'active' ? 'Continuar reunión' : 'Iniciar reunión'}</button>}
+              onClick={() => onBeginAppointment(event.id)}>{event.status === 'active' ? 'Continuar reunión' : 'Acudir a la reunión'}</button>}
           </li>
         ))}
       </ul>
@@ -285,6 +302,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
   newsFeed,
   hideNewsTicker = false,
   dueEventsToday,
+  meetingState,
   stoppedEarlyForEvent,
   onBackToTitle,
   onToggleRegionBorders,
@@ -778,7 +796,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
 
       {showAgendaNotice && <DueAgendaNotice key={dueMeeting?.id ?? 'agenda'} events={dueEventsToday}
         currentDate={currentDate}
-        dateLabel={fullDate} meeting={dueMeeting} stoppedEarlyForEvent={stoppedEarlyForEvent}
+        dateLabel={fullDate} meeting={dueMeeting} meetingState={meetingState} stoppedEarlyForEvent={stoppedEarlyForEvent}
         onDismiss={onDismissDueEvents} onBeginAppointment={onBeginAppointment}
         onOpenAgendaNote={onOpenAgendaNote}
         onCompleteAgendaNote={onCompleteAgendaNote}

@@ -9,10 +9,10 @@ function describeTurn(turn: MeetingTurn, custody: boolean) {
   const { action } = turn;
   const proposal = action === 'send' ? 'Enviar propuesta' : action === 'accept' ? 'Aceptar oferta'
     : action === 'refuse' ? turn.decision === 'retirada' ? 'Retirar propuesta' : 'Rechazar oferta' : undefined;
-  if (proposal) return { title: turn.actionLabel ?? proposal, category: 'Propuestas y negociación' };
+  if (proposal) return { title: turn.actionLabel ?? proposal, category: 'Negociaciones' };
   if (!custody && isConversationAction(action)) return { title: CONVERSATION[action].title, category: CONVERSATION[action].family };
   const title = Object.hasOwn(MEETING_ACTIONS, action) ? MEETING_ACTIONS[action as MeetingAction].title : 'Intervención de la reunión';
-  return { title, category: isFinanceAction(action) ? 'Propuestas y negociación' : 'Actuaciones directas o reservadas' };
+  return { title, category: isFinanceAction(action) ? 'Operaciones financieras' : 'Actuaciones directas o reservadas' };
 }
 
 function TimeSegment({ title, category, minutes, detail }: {

@@ -4,6 +4,7 @@ import { assignMinisterialPost, characterFactory, randomDraw } from './character
 import { organizationById } from './organizations';
 import { companyDirector, companyDirectorTitle, companyIdFromPost, underPublicControl } from './enterprises/queries';
 import { getMinistryTitle, MINISTRIES } from './ministries';
+import { retiredMinistryPost } from './ministrySections';
 import { corruptionIndex } from './integrity';
 import { relationshipExplanation } from './opinions';
 import { clamp, round1 } from './policies';
@@ -35,6 +36,7 @@ export function canDismiss(state: GameState, person: PoliticalContact): boolean 
 }
 
 export function appointmentPost(state: GameState, postId: string): ContactPost | undefined {
+  if (retiredMinistryPost(postId)) return;
   const companyId = companyIdFromPost(postId);
   if (!companyId) return state.civic.vacantPosts[postId];
   const company = state.enterprises?.companies[companyId];
@@ -43,6 +45,8 @@ export function appointmentPost(state: GameState, postId: string): ContactPost |
 }
 
 export function appointmentPostTitle(state: GameState, postId: string) {
+  const retired = retiredMinistryPost(postId);
+  if (retired) return retired;
   const ministry = MINISTRIES.find(item => `ministro-${item.id}` === postId);
   if (ministry) return getMinistryTitle(ministry.id);
   const companyId = companyIdFromPost(postId);
@@ -56,6 +60,7 @@ export function appointmentIncompatibility(state: GameState, person: PoliticalCo
   if (person.id === state.constitution.headOfState?.personId || person.id === currentGovernment(state)?.personId) return 'Su jefatura institucional es incompatible con el nombramiento.';
   if (person.deceased || person.retiredOn || person.custodyCaseId || isForeignContact(state, person) || hasIndependentOffice(person)) return 'Su situación es incompatible con un cargo del Ejecutivo.';
   if (postId) {
+    if (retiredMinistryPost(postId)) return 'Este cargo ministerial se ha suprimido.';
     const holder = postId === CHIEF_OF_STAFF_POST ? postHolder(state, postId) : undefined;
     if (holder?.id === person.id) return 'Ya ocupa este puesto.';
     if (holder && !canDismiss(state, holder)) return 'El titular no puede ser relevado en este momento.';
@@ -85,7 +90,7 @@ function successor(civic: CivicState, politics: PoliticalSystemState, post: Poli
 
 function fillVacancy(civic: CivicState, politics: PoliticalSystemState, post: PoliticalContact): CivicState {
   // Private companies fill their own vacancies at the enterprise close. A public vacancy awaits an authorized appointment.
-  if (!post.postId || post.kind === 'familia' || post.kind === 'reserva' || companyIdFromPost(post.postId)) return civic;
+  if (!post.postId || post.kind === 'familia' || post.kind === 'reserva' || companyIdFromPost(post.postId) || retiredMinistryPost(post.postId)) return civic;
   const person = successor(civic, politics, post);
   return { ...civic, nextPersonNumber: civic.nextPersonNumber + 1, contacts: [...civic.contacts, person],
     cabinet: person.portfolioId ? { ...civic.cabinet, [person.portfolioId]: person.id } : civic.cabinet };
@@ -127,6 +132,7 @@ export function appointMinister(civic: CivicState, politics: PoliticalSystemStat
 }
 
 export function appointStaff(civic: CivicState, politics: PoliticalSystemState, personId: string, postId: string): CivicState {
+  if (retiredMinistryPost(postId)) return civic;
   const vacancy = civic.vacantPosts[postId];
   const person = civic.contacts.find(item => item.id === personId);
   if (!vacancy || !person || person.deceased || person.retiredOn || person.custodyCaseId || vacancy.kind === 'ministro') return civic;
@@ -173,7 +179,7 @@ export function dismissContact(state: GameState, personId: string): GameState {
         : 'Me decepciona la decisión, pero respetaré el cese.';
   const reaction = person.trait === 'orgullo' ? -22 : relation < 40 ? -17 : person.trait === 'dialogo' ? -7 : -12;
   const prior = person.previousPost;
-  const canReturn = prior && prior.postId !== post.postId && prior.kind !== 'ministro' && !companyIdFromPost(prior.postId)
+  const canReturn = prior && prior.postId !== post.postId && prior.kind !== 'ministro' && !companyIdFromPost(prior.postId) && !retiredMinistryPost(prior.postId)
     && (!state.civic.vacantPosts[prior.postId] || ['director', 'asesor'].includes(prior.kind))
     && !state.civic.contacts.some(item => item.postId === prior.postId && item.id !== person.id && !item.deceased);
   const leavingParty = reaction <= -17 && Math.abs(state.civic.president.axis - person.axis) > 42

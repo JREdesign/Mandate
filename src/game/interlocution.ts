@@ -74,7 +74,7 @@ function visibleVoice(s: GameState, p: PoliticalContact) {
 
 function stake(s: GameState, p: PoliticalContact, topic: DialogueTopic) {
   if (topic.ministryId === 'justicia' && isJusticePost(p.postId)) return justiceCompetence(p.postId, topic);
-  if (s.civic.cabinet[topic.ministryId] === p.id || p.kind === 'director' && p.affiliationId === topic.ministryId) return .85;
+  if (s.civic.cabinet[topic.ministryId] === p.id) return .85;
   if (topic.billId && p.kind === 'parlamentario' && visibleVoice(s, p)) return .7;
   const group = organization(s, p);
   if (!group || !canActPublicly(s.constitution.provisions, group.category)) return 0;

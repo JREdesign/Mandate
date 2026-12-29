@@ -7,9 +7,10 @@ import { terminateInternational } from '../game/diplomacy/treaties';
 import { agreementLabels, productName } from '../game/exchange/policy';
 import type { Agreement, DeliveryReceipt } from '../game/exchange/types';
 import { foreignExecutive } from '../game/foreignLeaders';
-import type { GameState, NewsReference } from '../game/types';
+import type { GameState, Nation, NewsReference } from '../game/types';
 import { Explain } from './Explain';
 import { NationFlag } from './NationFlag';
+import { NationReference } from './NationReference';
 import type { FinanceUpdate } from './PublicFinance';
 import { quantity } from './IndicatorCharts';
 
@@ -34,9 +35,9 @@ export function agreementStatus(state: GameState, deal: Agreement) {
   return 'Vigente';
 }
 
-export function InternationalAgreement({ state, deal, focused, onSchedule, onReference, update }: {
+export function InternationalAgreement({ state, deal, focused, onSchedule, onReference, update, countryLinks }: {
   state: GameState; deal: Agreement; focused?: boolean; onSchedule?: (id: string) => void; update?: FinanceUpdate;
-  onReference?: (reference: NewsReference) => void;
+  onReference?: (reference: NewsReference) => void; countryLinks?: boolean;
 }) {
   const detail = useRef<HTMLDetailsElement>(null);
   const [confirm, setConfirm] = useState(false);
@@ -62,10 +63,13 @@ export function InternationalAgreement({ state, deal, focused, onSchedule, onRef
   const signers = deal.signedBy && [personName(deal.signedBy.domestic), personName(deal.signedBy.foreign)].filter(Boolean);
   const reference = (id: string, label: string) => onReference && <button type="button" className="civic-link" onClick={() =>
     onReference({ kind: 'trade-agreement', id })}>{label}</button>;
-  return <details ref={detail} className="foreign-agreement" data-trade-agreement={deal.id}>
+  const linkedPartner = countryLinks && onReference ? partner : undefined;
+  const contractParty = (nation: Nation | undefined) => nation && (linkedPartner
+    ? <NationReference nation={nation} flag={false} onReference={onReference} /> : nation.name);
+  const agreement = <details ref={detail} className="foreign-agreement" data-trade-agreement={deal.id}>
     <summary className="foreign-agreement-heading">
-      {partner ? <NationFlag nation={partner} showInfo={false} /> : <Handshake size={18} />}
-      <span><strong>{agreementName(deal)}</strong><small>{partner?.name ?? 'País asociado'} · {status}</small></span>
+      {!linkedPartner && (partner ? <NationFlag nation={partner} showInfo={false} /> : <Handshake size={18} aria-hidden="true" />)}
+      <span><strong>{agreementName(deal)}</strong>{!linkedPartner && <small>{partner?.name ?? 'País asociado'} · {status}</small>}</span>
       {status === 'Vigente' && last?.reason && <span className="foreign-incidence">Entrega incompleta</span>}
     </summary>
     <div className="foreign-agreement-content">
@@ -78,8 +82,8 @@ export function InternationalAgreement({ state, deal, focused, onSchedule, onRef
         {!!signers?.length && <div><dt>Firmantes</dt><dd>{signers.join(' y ')}</dd></div>}
       </dl>
       {contract && <>
-        <p><strong>{contract.direction === 'importacion' ? partner?.name : home.name}</strong> se compromete a entregar a <strong>
-          {contract.direction === 'importacion' ? home.name : partner?.name}</strong> {quantity(contract.quantity, 3)} {amountUnit} cada mes durante {contract.months} meses.</p>
+        <p><strong>{contractParty(contract.direction === 'importacion' ? partner : home)}</strong> se compromete a entregar a <strong>
+          {contractParty(contract.direction === 'importacion' ? home : partner)}</strong> {quantity(contract.quantity, 3)} {amountUnit} cada mes durante {contract.months} meses.</p>
         <dl className="foreign-facts">
           <div><dt>Precio pactado</dt><dd>{contract.price.mode === 'mercado' ? 'Precio de mercado del mes'
             : unit ? `${usd.format(contract.price.usd)} USD por ${unit}` : `${usd.format(contract.price.usd)} USD por dólar a precios de referencia`}</dd></div>
@@ -128,4 +132,8 @@ export function InternationalAgreement({ state, deal, focused, onSchedule, onRef
       </div>}
     </div>
   </details>;
+  return linkedPartner ? <article className="foreign-agreement foreign-agreement-linked">
+    <header className="foreign-agreement-partner"><NationReference nation={linkedPartner} onReference={onReference} /><small>{status}</small></header>
+    {agreement}
+  </article> : agreement;
 }

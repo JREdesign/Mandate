@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { formatCalendarDateShort } from '../game/calendar';
 import {
   formatModifierValue,
@@ -8,6 +8,7 @@ import {
   type SemanticDirection,
 } from '../game/publicOpinion';
 import type { NewsReference, OpinionModifier } from '../game/types';
+import { useAnchoredPopover } from './useAnchoredPopover';
 import './civic.css';
 
 /** Shared tooltip surface. Charts can anchor it directly to an SVG mark or a legend button. */
@@ -17,41 +18,25 @@ export function ExplanationTooltip({ id, title, content, anchor, surfaceRef, com
 }) {
   const ownRef = useRef<HTMLSpanElement>(null);
   const surface = surfaceRef ?? ownRef;
-  useLayoutEffect(() => {
-    const node = surface.current;
-    if (!node || !anchor) return;
-    node.showPopover?.();
-    const place = () => {
-      const rect = anchor.getBoundingClientRect();
-      const { width, height } = node.getBoundingClientRect();
-      const topAbove = rect.top - height - 8;
-      if (preferAbove && topAbove >= 12) {
-        const centered = rect.left + (rect.width - width) / 2;
-        node.style.left = `${Math.max(12, Math.min(centered, window.innerWidth - width - 12))}px`;
-        node.style.top = `${topAbove}px`;
-        return;
-      }
-      const below = rect.bottom + 8;
-      const roomRight = rect.right + width + 8 <= window.innerWidth - 12;
-      const roomLeft = rect.left - width - 8 >= 12;
-      const left = roomRight ? rect.right + 8 : roomLeft ? rect.left - width - 8 : Math.min(rect.left, window.innerWidth - width - 12);
-      const above = below + height > window.innerHeight - 12;
-      const top = Math.min(roomRight || roomLeft ? rect.top : above ? rect.top - height - 8 : below, window.innerHeight - height - 12);
-      node.style.left = `${Math.max(12, left)}px`;
-      node.style.top = `${Math.max(12, top)}px`;
-    };
-    const resize = new ResizeObserver(place);
-    resize.observe(node);
-    place();
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
-    return () => {
-      resize.disconnect();
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
-      if (node.hidePopover && node.matches(':popover-open')) node.hidePopover();
-    };
-  }, [anchor, surface, preferAbove]);
+  const place = useCallback((node: HTMLElement, rect: DOMRect) => {
+    const { width, height } = node.getBoundingClientRect();
+    const topAbove = rect.top - height - 8;
+    if (preferAbove && topAbove >= 12) {
+      const centered = rect.left + (rect.width - width) / 2;
+      node.style.left = `${Math.max(12, Math.min(centered, window.innerWidth - width - 12))}px`;
+      node.style.top = `${topAbove}px`;
+      return;
+    }
+    const below = rect.bottom + 8;
+    const roomRight = rect.right + width + 8 <= window.innerWidth - 12;
+    const roomLeft = rect.left - width - 8 >= 12;
+    const left = roomRight ? rect.right + 8 : roomLeft ? rect.left - width - 8 : Math.min(rect.left, window.innerWidth - width - 12);
+    const above = below + height > window.innerHeight - 12;
+    const top = Math.min(roomRight || roomLeft ? rect.top : above ? rect.top - height - 8 : below, window.innerHeight - height - 12);
+    node.style.left = `${Math.max(12, left)}px`;
+    node.style.top = `${Math.max(12, top)}px`;
+  }, [preferAbove]);
+  useAnchoredPopover(surface, anchor, place);
   const className = compact ? 'modifier-tooltip identity-tooltip-card' : 'modifier-tooltip';
   return <span ref={surface} popover="manual" id={id} role="tooltip" className={className}
     style={chart ? { pointerEvents: 'none' } : undefined}

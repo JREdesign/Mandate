@@ -452,4 +452,28 @@ El detalle de bienes de otras personalidades crece a partir de bienes existentes
 
 ## Ministerio de Asuntos Exteriores y diplomacia (D-219)
 
-Trabajo en la copia local sobre `2603382`. La revisión jugable de D-185 por Jorge sigue pendiente. D-219 reutiliza sus Propuestas para acuerdos y contratos y D-217 para conversaciones y agenda. La guía reúne el alcance efectivo, la calibración frente al commit publicado y los recorridos verificados. Las capturas locales se conservaron en `tmp/exteriores-*.png`. La decisión de publicar en `main` corresponde a Jorge. [Guía de Exteriores](asuntos-exteriores.md)
+La primera entrega de D-219 se publicó en `61d4164` sobre `2603382`. Reutiliza D-185 para acuerdos y contratos y D-217 para conversaciones y agenda. La guía documenta la calibración original y los recorridos verificados. Las capturas se conservaron en `tmp/exteriores-*.png`. La revisión jugable de D-185 por Jorge sigue pendiente. [Guía de Exteriores](asuntos-exteriores.md)
+
+## Simplificación ministerial y de diplomacia (D-220)
+
+Jorge solicitó revisar la experiencia de la versión `7f05b6d`. Esta entrega retira las direcciones administrativas de las 17 carteras y sus ajustes en Exteriores. Los ministros, los cargos con función propia y las identidades históricas se conservan. Los nombramientos para puestos suprimidos dejan de estar disponibles y los acuerdos ya formalizados conservan su registro.
+
+Las actuaciones diplomáticas, el buscador flotante, los encargos, las candidaturas y las obras se comprobaron en 1366 × 768 y 1920 × 1080. La simulación conservó misiones y selección de personal al recargar. Se probó la modalidad pública para citas nuevas y la discreta en una reprogramación, junto con el aviso y la pausa al llegar una reunión. El registro de acuerdos mantuvo la alianza bilateral firmada y la autorización de Francia. Los aliados atlánticos conservaron su condición. Las capturas `tmp/d220-*.jpg` corresponden a partidas de prueba en un origen local aparte. [Decisión](decisiones.md#d-220) · [Guía de Exteriores](asuntos-exteriores.md)
+
+Pasaron 54 pruebas dirigidas, las 493 de la regresión general, TypeScript y las compilaciones interna y pública. Debug se comprobó únicamente en la distribución interna. Vite mantiene sus avisos sobre el cargador de configuración y el tamaño de algunos paquetes. La entrega queda en la copia local, a revisión visual y jugable de Jorge.
+
+## Presentación y navegación de Exteriores (D-221)
+
+La revisión se apoya en la simplificación local de D-220. Reúne la lectura bilateral, enlaza las fichas nacionales desde el ministerio y muestra la plantilla, los pagos y los resultados ordinarios como indicadores del Servicio Exterior. La negociación arranca en Acuerdos internacionales y utiliza las citas y propuestas comunes. Los elogios públicos usan la relación bilateral y la Crónica, con un intervalo de tres meses por país y una recuperación gradual compartida. [Decisión](decisiones.md#d-221) · [Guía de Exteriores](asuntos-exteriores.md)
+
+En Chromium se verificaron las vistas a 1366 × 768 y 1920 × 1080. La ficha de Estados Unidos mostró la misma relación que el ministerio. La ampliación de Francia conservó las 2 unidades elegidas al volver de la ficha, y el borrador de una misión en Argelia conservó el plazo de 12 meses. El elogio a Estados Unidos subió la relación de 68 a 69, apareció en prensa y quedó bloqueado para ese país. Francia mostró una previsión de +0,67 puntos. Desde **Negociar un acuerdo** se reservó la reunión con el gobernante de Argelia y se firmó en **Propuestas** una autorización de representación de 24 meses. El expediente identificó a ambos firmantes.
+
+Pasaron TypeScript, las compilaciones pública e interna y las 496 pruebas de regresión. Las capturas locales `tmp/d221-bilateral-1366.jpg`, `tmp/d221-medios-1920.jpg` y `tmp/d221-acuerdo-firmado-1920.jpg` recogen la revisión. Los cambios quedan en local, a revisión de Jorge.
+
+## Negociaciones y conocimiento económico (D-222)
+
+**Producción y comercio** consulta el balance mensual y los datos de partida de los recursos. Su catálogo enlaza fichas con producción, demanda, precios disponibles, proveedores y compradores. Las fichas se comparten entre Estado de la nación, Exteriores y Negociaciones. **Diplomacia** y **Acuerdo comercial** preparan las condiciones del editor común. La ayuda de las alianzas usa la relación y los requisitos vigentes. **El ministro aconseja** muestra hasta tres recomendaciones con accesos a su destino concreto. [Decisión](decisiones.md#d-222) · [Datos de comercio](comercio-y-economia-mundial.md#producción-y-comercio)
+
+En Chromium, a 1366 × 768 y 1920 × 1080, se consultó la dependencia del gas, se abrió la ficha de Argelia y se volvió al producto y a la búsqueda anterior. Desde el proveedor se solicitó y celebró una cita. El formulario conservó 1,5 TWh al mes, un precio inicial de 58 USD/MWh y 24 meses al volver de la ficha. La contraparte propuso 68,44 USD/MWh. Se aceptó y se comprobó el expediente pendiente de entrada en vigor. Desde una propuesta de exportación de vidrio, la ficha abrió en Compradores y la vuelta conservó el producto y el sentido del intercambio. Ratón y teclado revelaron el requisito de 72/100 para la alianza con Argelia, cuya relación era 68/100. El consejo de petróleo abrió la ficha del producto con Estados Unidos señalado como proveedor.
+
+Pasaron TypeScript, las compilaciones pública e interna y las 500 pruebas de regresión. La serie de capturas `tmp/d222-*.jpg` incluye el centro, la ficha de gas, el editor de contratos, la ayuda de alianza y el consejo. El detalle de comercio observado requiere el primer cierre. Las actividades agregadas usan valores monetarios y suponen límites distintos de los recursos físicos. El futuro Ministerio de Economía podrá reutilizar la consulta. La entrega queda en local a revisión de Jorge.

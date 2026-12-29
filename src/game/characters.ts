@@ -6,7 +6,6 @@ import { organizationById } from './organizations';
 import { issueBaseline, issueContextPressure } from './issues';
 import { PERSONALITY_POSTS } from './personalities';
 import { getMinistryTitle, MINISTRIES } from './ministries';
-import { directorPostId, MINISTRY_PROFILES } from './ministrySections';
 import { initialIdeology } from './ideology';
 import { randomDraw } from './random';
 import { generatePersonName, leaderSurname } from './naming/people';
@@ -164,30 +163,6 @@ export function withJusticeContacts(civic: CivicState, nationId: string): CivicS
   return { ...civic, contacts: [...civic.contacts, ...contacts] };
 }
 
-export function withSectionDirectors(civic: CivicState, politics: PoliticalSystemState): CivicState {
-  const posts = new Set(civic.contacts.map(contact => contact.postId));
-  const ids = new Set(civic.contacts.map(contact => contact.id));
-  const make = characterFactory(civic.seed, new Set(civic.contacts.map(contact => contact.name)));
-  const party = politics.parties.find(party => party.id === politics.rulingPartyId);
-  const axis = party?.axis ?? 0;
-  let nextPersonNumber = civic.nextPersonNumber;
-  const directors: PoliticalContact[] = [];
-
-  for (const { id: ministryId } of MINISTRIES) {
-    for (const section of MINISTRY_PROFILES[ministryId].sections) {
-      const postId = directorPostId(ministryId, section.id);
-      if (posts.has(postId) || civic.vacantPosts?.[postId]) continue;
-      let id = postId;
-      while (ids.has(id)) id = `relevo-${nextPersonNumber++}`;
-      ids.add(id);
-      const person = make(id, 'director', ministryId, `Dirección · ${section.name}`, axis, axis, '#86a7a5');
-      directors.push({ ...person, postId });
-    }
-  }
-
-  return { ...civic, version: 5, contacts: [...civic.contacts, ...directors], nextPersonNumber };
-}
-
 export function createCivicState(
   politics: PoliticalSystemState,
   nation: Nation,
@@ -240,7 +215,7 @@ export function createCivicState(
     president: { axis: player.axis, socialAxis: player.axis * 1.1, charisma: 65, modifiers: [] },
   };
   const staffed = withPublicPersonalities(civic);
-  const complete = withJusticeContacts(withInteriorRepresentatives(portfolios === MINISTRIES ? withSectionDirectors(staffed, politics) : staffed, nation.id), nation.id);
+  const complete = withJusticeContacts(withInteriorRepresentatives(staffed, nation.id), nation.id);
   return { ...complete, contacts: complete.contacts.map(person => ({ ...person, nationId: person.nationId ?? nation.id })) };
 }
 

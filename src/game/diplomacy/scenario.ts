@@ -18,7 +18,11 @@ export function inheritedAlliance(state: GameState, partner: string): Agreement 
 export function internationalAgreements(state: GameState) {
   if (!state.exchange) return [];
   const inherited = [...ATLANTIC_TREATY_MEMBERS].flatMap(partner => inheritedAlliance(state, partner) ?? []);
-  return [...inherited, ...state.exchange.agreements.filter(deal => !deal.inherited)];
+  return [...inherited, ...particularInternationalAgreements(state)];
+}
+
+export function particularInternationalAgreements(state: GameState) {
+  return state.exchange?.agreements.filter(deal => !deal.inherited) ?? [];
 }
 
 export function internationalAgreementById(state: GameState, id: string) {

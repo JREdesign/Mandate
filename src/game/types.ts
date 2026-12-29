@@ -258,6 +258,8 @@ export interface ScheduledEvent {
   meeting?: { personId: string; slot: MeetingSlot; visibility: MeetingVisibility; replacesId?: string; target?: AppointmentTarget; custodyCaseId?: string;
     owner?: import('./relationships').RelationshipOwner; availableOn?: string; extraordinary?: ExtraordinaryMeeting;
     foreignOffer?: import('./diplomacy/agreements').InternationalTerms;
+    diplomaticPartner?: string;
+    tradeIntent?: import('./exchange/types').TradeIntent;
     duration?: import('./meetingSession').MeetingDuration; session?: import('./meetingSession').MeetingSession };
   personalActivity?: import('./wellbeing/activityTypes').PersonalActivity;
   judicialCaseId?: string;

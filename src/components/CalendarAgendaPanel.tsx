@@ -49,6 +49,7 @@ import {
 import { contactRole } from '../game/characters';
 import { institutionalGender } from '../game/constitution/profiles';
 import { institutionalOfficeTitle } from '../game/constitution/transitions';
+import { diplomaticMeetingPurpose } from '../game/diplomacy/agreements';
 import { MEETING_DURATIONS, MEETING_DURATION_NAMES, meetingDuration, type MeetingDuration } from '../game/meetingSession';
 import { MINISTRIES } from '../game/ministries';
 import { appointmentPost as availablePost } from '../game/personnel';
@@ -84,6 +85,8 @@ export type AgendaSlot = Pick<MeetingRequest, 'date' | 'slot'>;
 export interface AgendaDraft {
   personId: string;
   target?: AppointmentTarget;
+  diplomaticPartner?: string;
+  tradeIntent?: NonNullable<ScheduledEvent['meeting']>['tradeIntent'];
   replacesId?: string;
   preferredSlot?: AgendaSlot;
   visibility?: MeetingVisibility;
@@ -143,7 +146,7 @@ function VisibilitySelector({
   value,
   onChange,
 }: {
-  value?: MeetingVisibility;
+  value: MeetingVisibility;
   onChange: (next: MeetingVisibility) => void;
 }) {
   return (
@@ -222,7 +225,7 @@ export function CalendarAgendaPanel({
   const [chosenSlot, setChosenSlot] = useState<AgendaSlot>();
   const [duration, setDuration] = useState(0);
   const [selectedDuration, setSelectedDuration] = useState<MeetingDuration>(draft?.duration ?? 60);
-  const [visibility, setVisibility] = useState<MeetingVisibility | undefined>(draft?.visibility);
+  const [visibility, setVisibility] = useState<MeetingVisibility>(draft?.visibility ?? 'publica');
   const [reply, setReply] = useState<{ text: string; proposalId?: string }>();
   const [drawer, setDrawer] = useState<DrawerMode | undefined>();
 
@@ -253,6 +256,7 @@ export function CalendarAgendaPanel({
     draft?.target &&
     (MINISTRIES.find(item => item.id === draft.target?.portfolioId)?.name ??
       availablePost(state, draft.target.postId ?? '')?.role);
+  const diplomaticPurpose = draft?.diplomaticPartner && diplomaticMeetingPurpose(state, draft.diplomaticPartner, draft.tradeIntent);
   const proposal = agenda.find(event => event.id === reply?.proposalId && event.status === 'proposed');
   const plan = personalDraft && activityDefinition(state, personalDraft);
   const problem =
@@ -288,7 +292,7 @@ export function CalendarAgendaPanel({
   useEffect(() => {
     if (!draft) return;
     setChosenSlot(draft.preferredSlot);
-    setVisibility(draft.visibility);
+    setVisibility(draft.visibility ?? 'publica');
     setSelectedDuration(draft.duration ?? 60);
     setReply(undefined);
     setDrawer(undefined);
@@ -356,7 +360,7 @@ export function CalendarAgendaPanel({
       return;
     }
     setChosenSlot(slot);
-    setVisibility(undefined);
+    setVisibility('publica');
     setReply(undefined);
     setDrawer({ kind: 'slot-meeting', slot });
   };
@@ -670,9 +674,11 @@ export function CalendarAgendaPanel({
               className="agenda-book-navbtn"
               aria-pressed={drawer?.kind === 'slot-meeting'}
               onClick={() => {
+                if (draft) onFinishDraft();
                 setReply(undefined);
-                setVisibility(undefined);
-                setDrawer({ kind: 'slot-meeting', slot: chosenSlot });
+                setVisibility('publica');
+                setChosenSlot(undefined);
+                setDrawer({ kind: 'slot-meeting' });
               }}
             >
               <UserPlus size={13} aria-hidden="true" />
@@ -1077,13 +1083,15 @@ export function CalendarAgendaPanel({
                     className="flex flex-col gap-3"
                     onSubmit={event => {
                       event.preventDefault();
-                      if (!chosenSlot || !slotValid || !effectiveVisibility) return;
+                      if (!chosenSlot || !slotValid) return;
                       const result = onRequest(
                         draft.personId,
                         {
                           ...chosenSlot,
                           visibility: effectiveVisibility,
                           target: draft.target,
+                          diplomaticPartner: draft.diplomaticPartner,
+                          tradeIntent: draft.tradeIntent,
                           duration: reservedDuration,
                         },
                         draft.replacesId
@@ -1124,9 +1132,9 @@ export function CalendarAgendaPanel({
                             ? 'Visita penitenciaria discreta'
                             : appointmentPost
                               ? `Nombramiento · ${appointmentPost}`
-                              : draft.replacesId
+                              : diplomaticPurpose || (draft.replacesId
                                 ? 'Reprogramar cita'
-                                : 'Nueva cita'}
+                                : 'Nueva cita')}
                         </small>
                       </div>
                     </div>
@@ -1157,12 +1165,6 @@ export function CalendarAgendaPanel({
                       </p>
                     )}
 
-                    {!prisonVisit && !visibility && (
-                      <p className="agenda-drawer-hint">
-                        Selecciona si la reunión será discreta o pública antes de enviar la solicitud.
-                      </p>
-                    )}
-
                     {!chosenSlot && (
                       <p className="agenda-drawer-hint">
                         Pulsa cualquier turno libre en la agenda para asignar día y franja.
@@ -1175,7 +1177,7 @@ export function CalendarAgendaPanel({
                         type="submit"
                         className="agenda-btn-primary"
                         data-testid="submit-meeting-request-btn"
-                        disabled={!slotValid || !effectiveVisibility}
+                        disabled={!slotValid}
                       >
                         {prisonVisit ? 'Solicitar visita' : 'Solicitar cita'}
                       </button>
@@ -1214,18 +1216,11 @@ export function CalendarAgendaPanel({
 
                     <VisibilitySelector value={visibility} onChange={setVisibility} />
 
-                    {!visibility && (
-                      <p className="agenda-drawer-hint">
-                        Elige primero si la reunión será discreta o pública; después selecciona la personalidad.
-                      </p>
-                    )}
-
                     <div className="agenda-drawer-actions">
                       <button
                         type="button"
                         className="agenda-btn-primary"
                         data-testid="choose-person-btn"
-                        disabled={!visibility}
                         onClick={() => onPick(chosenSlot, undefined, visibility)}
                       >
                         <UserPlus size={14} aria-hidden="true" />

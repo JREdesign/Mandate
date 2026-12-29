@@ -27,6 +27,10 @@ export interface DeliveryTerms {
   months: number;
   startsIn?: 1 | 2 | 3;
 }
+export interface TradeIntent {
+  product: string;
+  direction: DeliveryTerms['direction'];
+}
 export interface DeliveryReceipt {
   period: string;
   quantity: number;

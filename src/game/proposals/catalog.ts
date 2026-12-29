@@ -16,6 +16,7 @@ import { meetingAssessment, meetingUnavailable, resolveMeetingProposal, type Agr
 import type { PersonalTransfer } from '../estate/transfers';
 import { MINISTRIES, type MinistryId } from '../ministries';
 import { appointmentPost, appointmentPostTitle, CHIEF_OF_STAFF_POST, postHolder } from '../personnel';
+import { retiredMinistryPost } from '../ministrySections';
 import { isReformMatter, type ParliamentaryMatter } from '../parliament';
 import { organizationById } from '../organizations';
 import { billValue, clamp, valueLabel } from '../policies';
@@ -80,7 +81,7 @@ function appointmentOptions(context: ProposalContext) {
   });
   const posts = new Set([CHIEF_OF_STAFF_POST, ...MINISTRIES.map(row => `ministro-${row.id}`),
     ...Object.values(state.civic.vacantPosts).filter(post => post.kind !== 'ministro').map(post => post.postId), ...publicVacancies, ...(target ? [target] : [])]);
-  return [...posts].map(postId => appointmentElement(context, postId));
+  return [...posts].filter(postId => !retiredMinistryPost(postId)).map(postId => appointmentElement(context, postId));
 }
 
 function appointmentFit(context: ProposalContext, item: Element<'appointment'>) {
@@ -112,7 +113,7 @@ const appointment: OperatingFamily<'appointment'> = {
     const company = companyId && state.enterprises?.companies[companyId];
     return { title: appointmentPostTitle(state, item.postId) ?? 'Cargo de personal', category: 'Nombramientos', ministryId,
       scope: item.postId === CHIEF_OF_STAFF_POST ? 'Presidencia' : companyIdFromPost(item.postId) ? 'Empresa pública' : undefined,
-      detail: former ? `Relevo de ${former.name}` : 'Puesto vacante',
+      detail: retiredMinistryPost(item.postId) ? 'Cargo suprimido' : former ? `Relevo de ${former.name}` : 'Puesto vacante',
       replacement: former ? former.name : undefined,
       explanation: company ? `Si acepta, deja la dirección de ${company.name} y conserva su identidad y trayectoria. ` +
         (underPublicControl(company) ? 'La dirección pública queda vacante.' : 'La empresa cubre su dirección en el siguiente cierre mensual.')
@@ -120,6 +121,7 @@ const appointment: OperatingFamily<'appointment'> = {
           : 'El nombramiento se formaliza si acepta y conserva su identidad y trayectoria.' };
   },
   unavailable: (context, item) => {
+    if (retiredMinistryPost(item.postId)) return 'Este cargo ministerial se ha suprimido.';
     if ((postHolder(context.state, item.postId)?.id ?? null) !== item.incumbentId) return 'Ha cambiado el titular. Revisa el nombramiento.';
     return meetingUnavailable(context.state, context.person, 'nombrar', appointmentSubject(item.postId));
   },

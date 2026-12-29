@@ -1,12 +1,12 @@
-import { useMemo, useState } from 'react';
-import { Globe2, Handshake, Landmark, UsersRound } from 'lucide-react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArrowUpRight, Globe2, Handshake, Landmark, UsersRound } from 'lucide-react';
 import { addMonths, formatCalendarDateShort } from '../game/calendar';
 import { LAW_BY_ID } from '../game/civicData';
 import { canTakeDirectExecutiveDecision } from '../game/constitution/rules';
 import { FOREIGN_LAWS } from '../game/diplomacy/laws';
-import { foreignAdvice } from '../game/diplomacy/operations';
+import { foreignRecommendations, type ForeignAdvice } from '../game/diplomacy/advice';
 import { activeAgreement, bilateralRelation } from '../game/diplomacy/relations';
-import { internationalAgreements } from '../game/diplomacy/scenario';
+import { internationalAgreements, particularInternationalAgreements } from '../game/diplomacy/scenario';
 import { foreignSelectionExpenses } from '../game/diplomacy/selection';
 import { activeForeignEnvoys, foreignAreas, foreignDirectives, setForeignFunding } from '../game/diplomacy/service';
 import type { ForeignArea } from '../game/diplomacy/types';
@@ -22,15 +22,17 @@ import { constructionMonth, money, quantity } from './ConstructionEstimate';
 import type { ConstructionControls, ConstructionFocus } from './ConstructionPanel';
 import { DiplomaticRelation } from './DiplomaticRelation';
 import type { BusinessNavigation } from './EnterprisePanels';
+import { ForeignMinisterAdvice } from './ForeignMinisterAdvice';
 import { CountryChoice } from './CountryChoice';
+import { ForeignNegotiationDialog } from './ForeignNegotiationDialog';
+import { foreignRepresentationLabel } from './ForeignRepresentation';
 import { ForeignServicePanel } from './ForeignServicePanel';
 import { ForeignWorks } from './ForeignWorks';
 import { InternationalAgreement, agreementName, agreementStatus } from './InternationalAgreement';
 import { LawCatalogue } from './LawCatalogue';
 import { LawHistoryWindow } from './LawHistoryWindow';
-import { MinisterAdviceWindow } from './MinisterAdviceWindow';
 import { MinisterialWindow, ministerialTabs, ministerIdentity } from './MinisterialWindow';
-import { NationFlag } from './NationFlag';
+import { NationReference } from './NationReference';
 import type { FinanceUpdate } from './PublicFinance';
 import { Agreements } from './TradePanel';
 import './transportPortfolio.css';
@@ -76,13 +78,14 @@ function ForeignBudget({ state, update, focused }: { state: GameState; update?: 
 
 type Props = LegislationActions & {
   focusLawId?: string; focusBudgetArea?: ForeignArea; focusTab?: MinistryFocusTab; focusForeignCountry?: string;
-  onFinanceAction?: FinanceUpdate; onScheduleMeeting: (id: string) => void; onPickCandidate: (target: AppointmentTarget) => void;
+  onFinanceAction?: FinanceUpdate; onScheduleMeeting: (id: string, diplomaticPartner?: string) => void; onPickCandidate: (target: AppointmentTarget) => void;
   onClose: () => void; constructionControls?: ConstructionControls; constructionFocus?: ConstructionFocus; modal?: boolean;
+  suspended?: boolean;
   businessNavigation?: BusinessNavigation; onThematic?: (id: ThematicLayerId) => void;
 };
 
 export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, focusForeignCountry, onFinanceAction, onScheduleMeeting,
-  onPickCandidate, onClose, constructionControls, constructionFocus, businessNavigation, modal, onThematic, ...actions }: Props) {
+  onPickCandidate, onClose, constructionControls, constructionFocus, businessNavigation, modal, suspended, onThematic, ...actions }: Props) {
   const { state, onMeet } = actions;
   const office = state.exterior!;
   const countries = useMemo(() => Object.values(state.nations).filter(nation => bilateralRelation(state, nation.id) !== undefined)
@@ -102,16 +105,22 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
   };
   const [country, setCountry] = useState(defaultCountry);
   const [agreementCountry, setAgreementCountry] = useState('');
+  const [negotiationPartner, setNegotiationPartner] = useState<string>();
   const [agreementFilter, setAgreementFilter] = useState('vigentes');
   const [restriction, setRestriction] = useState<string>();
   const [historyId, setHistoryId] = useState<string>();
-  const [adviceOpen, setAdviceOpen] = useState(false);
-  const { minister, office: officeTitle } = ministerIdentity(state, 'exteriores');
-  const assessment = foreignAdvice(state);
+  const adviceSection = useRef<HTMLDivElement>(null);
+  const [adviceFocus, setAdviceFocus] = useState(0);
+  useLayoutEffect(() => {
+    if (adviceFocus) adviceSection.current?.scrollIntoView({ block: 'center' });
+  }, [adviceFocus]);
+  const { minister } = ministerIdentity(state, 'exteriores');
   const references = businessNavigation?.reference;
-  const deals = internationalAgreements(state);
+  const directive = foreignDirectives[office.directive];
+  const assessment = `La directriz vigente es «${directive.label.toLocaleLowerCase('es')}». ${directive.detail}`;
+  const deals = particularInternationalAgreements(state);
   const current = deals.filter(deal => activeAgreement(deal, state.currentDate));
-  const allies = current.filter(deal => deal.kind === 'alianza');
+  const allies = new Set(internationalAgreements(state).filter(deal => deal.kind === 'alianza' && activeAgreement(deal, state.currentDate)).map(deal => deal.partner));
   const envoys = activeForeignEnvoys(state);
   const missions = office.missions.filter(mission => !mission.closed);
   const busy = new Set(missions.map(mission => mission.personId));
@@ -125,20 +134,26 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
     || agreementFilter === 'vigentes' && activeAgreement(deal, state.currentDate)
     || agreementFilter === 'pendientes' && agreementStatus(state, deal) === 'Pendiente de entrada en vigor'
     || agreementFilter === 'incidencias' && activeAgreement(deal, state.currentDate) && !!deal.deliveries?.at(-1)?.reason));
+
+  function followAdvice({ action, country }: ForeignAdvice) {
+    if (action.kind === 'product') businessNavigation?.openProductionTrade?.(action.id, country);
+    if (action.kind === 'agreement') references?.({ kind: 'trade-agreement', id: action.id });
+    if (action.kind === 'maintenance') references?.({ kind: 'ministry-budget', id: 'exteriores/representacion' });
+    if (action.kind === 'relations') { setCountry(action.id); setTab('diplomacia'); }
+  }
   return <>
     <MinisterialWindow state={state} ministry="exteriores" icon={<Globe2 size={23} />} modal={modal} tabs={tabs} active={tab} onTab={setTab}
       brief={{ assessment }} onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting}
-      onAdvice={() => setAdviceOpen(true)}>
+      adviceOpensDialog={false} onAdvice={() => { setTab('resumen'); setAdviceFocus(value => value + 1); }}>
       {tab === 'resumen' && <>
         <section className="transport-section foreign-section">
           <h3>Relaciones con el mundo</h3>
-          <p>La directriz vigente es «{foreignDirectives[office.directive].label.toLocaleLowerCase('es')}». {foreignDirectives[office.directive].detail}</p>
           <div className="foreign-overview">
             <button type="button" className="foreign-overview-item" onClick={() => { setAgreementCountry(''); setTab('acuerdos'); }}>
-              <Handshake size={20} /><span><b>{allies.length} tratados de alianza vigentes</b><small>{current.length} acuerdos y medidas vigentes en total</small></span>
+              <Handshake size={20} /><span><b>{allies.size} países aliados</b><small>{current.length} acuerdos y medidas particulares en vigor</small></span>
             </button>
             <button type="button" className="foreign-overview-item" onClick={() => setTab('construccion')}>
-              <Landmark size={20} /><span><b>{embassies} embajadas y {consulates} consulados</b><small>Incluye las sedes retiradas o en consultas</small></span>
+              <Landmark size={20} /><span><b>{foreignRepresentationLabel(embassies, consulates)}</b><small>Incluye las sedes retiradas o en consultas</small></span>
             </button>
             <button type="button" className="foreign-overview-item" onClick={() => setTab('diplomacia')}>
               <UsersRound size={20} /><span><b>{quantity(office.workforce.trained, 0)} profesionales en el servicio exterior</b><small>{envoys.filter(person => !busy.has(person.id) && !person.custodyCaseId).length} diplomáticos disponibles · {missions.length} misiones en curso</small></span>
@@ -147,21 +162,29 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
           <div className="foreign-links">
             {onThematic && <button type="button" className="treasury-action" onClick={() => onThematic('relaciones-diplomaticas')}>Ver mapa diplomático</button>}
             <button type="button" className="treasury-action" onClick={() => setTab('presupuestos')}>Consultar financiación</button>
+            {businessNavigation?.openProductionTrade && <button type="button" className="treasury-action"
+              onClick={() => businessNavigation.openProductionTrade?.()}>Producción y comercio</button>}
           </div>
         </section>
+        {minister && <div ref={adviceSection} className="transport-section"><ForeignMinisterAdvice state={state} minister={minister}
+          advice={foreignRecommendations(state)} onProfile={onMeet} onReference={references} onAction={followAdvice} /></div>}
         {standings.length > 0 && <section className="transport-section foreign-section"><h3>Relaciones destacadas</h3>
           <div className="foreign-standings">
             {[...standings.filter(row => row.relation > 60).slice(-3).reverse(), ...standings.filter(row => row.relation < 45).slice(0, 3)]
-              .map(({ nation }) => <button type="button" key={nation.id} className="foreign-country-title" onClick={() => { setCountry(nation.id); setTab('diplomacia'); }}>
-                <NationFlag nation={nation} showInfo={false} /><span>{nation.name}</span><DiplomaticRelation state={state} nationId={nation.id} />
-              </button>)}
+              .map(({ nation }) => <div key={nation.id} className="foreign-country-title foreign-standing">
+                <NationReference nation={nation} onReference={references} />
+                <button type="button" className="civic-link" aria-label={`Ver diplomacia con ${nation.name}`}
+                  onClick={() => { setCountry(nation.id); setTab('diplomacia'); }}><ArrowUpRight size={16} aria-hidden="true" /></button>
+                <DiplomaticRelation state={state} nationId={nation.id} />
+              </div>)}
             {!standings.some(row => row.relation > 60 || row.relation < 45) && <p className="civic-muted">Las relaciones se mantienen cerca de la neutralidad.</p>}
           </div>
         </section>}
         <section className="transport-section foreign-section"><h3>Acuerdos que requieren atención</h3>
           {notable.length ? <ul>{notable.slice(0, 4).map(deal => <li key={deal.id}>
-            <button type="button" className="civic-link" onClick={() => references ? references({ kind: 'trade-agreement', id: deal.id })
-              : (setAgreementCountry(deal.partner), setTab('acuerdos'))}>{agreementName(deal)} · {state.nations[deal.partner].name}</button>
+            <div className="foreign-links"><button type="button" className="civic-link" onClick={() => references ? references({ kind: 'trade-agreement', id: deal.id })
+              : (setAgreementCountry(deal.partner), setTab('acuerdos'))}>{agreementName(deal)}</button>
+              <NationReference nation={state.nations[deal.partner]} onReference={references} /></div>
             <p>{deal.deliveries?.at(-1)?.reason ? 'La última entrega fue incompleta.' : `Vence el ${formatCalendarDateShort(deal.end)}.`}</p>
           </li>)}</ul> : <p className="civic-muted">No hay vencimientos durante los próximos seis meses ni entregas incompletas en el último cierre.</p>}
         </section>
@@ -170,16 +193,22 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
       {tab === 'presupuestos' && <ForeignBudget state={state} update={onFinanceAction} focused={focusBudgetArea} />}
       {visited.works && <div hidden={tab !== 'construccion'} className="foreign-work-sections">
         <ForeignWorks state={state} countries={countries} country={country} setCountry={setCountry}
-          controls={constructionControls} focus={constructionFocus} onSchedule={onScheduleMeeting} />
+          controls={constructionControls} focus={constructionFocus} onSchedule={onScheduleMeeting} onReference={references} visible={!suspended && tab === 'construccion'} />
       </div>}
       {visited.diplomacy && <div hidden={tab !== 'diplomacia'} className="foreign-diplomacy-sections">
         <ForeignServicePanel state={state} countries={countries} country={country} setCountry={setCountry}
-          onMeet={onMeet} onSchedule={onScheduleMeeting} update={onFinanceAction} onReference={references} visible={tab === 'diplomacia'}
+          onMeet={onMeet} onSchedule={onScheduleMeeting} update={onFinanceAction} onReference={references} visible={!suspended && tab === 'diplomacia'}
           onWorks={() => setTab('construccion')} onAgreements={() => { setAgreementCountry(country); setAgreementFilter('todos'); setTab('acuerdos'); }}
           onRestrictions={businessNavigation && (() => { setRestriction(country); setTab('acuerdos'); })} />
       </div>}
       {tab === 'acuerdos' && <section className="transport-section foreign-section">
-        <h3>Acuerdos internacionales</h3>
+        <div className="foreign-agreements-heading">
+          <h3>Acuerdos internacionales</h3>
+          <button type="button" className="treasury-action treasury-primary" aria-haspopup="dialog" disabled={!countries.length}
+            onClick={() => setNegotiationPartner(agreementCountry || country)}><Handshake size={17} aria-hidden="true" /> Negociar un acuerdo</button>
+        </div>
+        {businessNavigation?.openProductionTrade && <button type="button" className="civic-link justify-self-start"
+          onClick={() => businessNavigation.openProductionTrade?.()}>Consultar Producción y comercio <ArrowUpRight size={14} aria-hidden="true" /></button>}
         {businessNavigation && <details open={!!restriction} className="foreign-action-picker">
           <summary>Tramitar o revisar una restricción comercial</summary>
           <Agreements key={restriction ?? 'restricciones'} state={state} navigation={businessNavigation} focusCountry={restriction} searchCountries />
@@ -193,16 +222,16 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
           </select></label>
         </div>
         {filtered.length ? filtered.slice().reverse().map(deal => <InternationalAgreement key={deal.id} state={state} deal={deal} update={onFinanceAction}
-          onReference={references} onSchedule={onScheduleMeeting} />) : <p className="civic-muted">No hay acuerdos que coincidan con la consulta.</p>}
+          onReference={references} onSchedule={onScheduleMeeting} countryLinks />) : <p className="civic-muted">No hay acuerdos que coincidan con la consulta.</p>}
       </section>}
       {tab === 'organizaciones' && <section className="transport-section foreign-section">
         <h3>Organizaciones internacionales</h3>
-        <p>La gestión de la pertenencia a organizaciones internacionales se incorporará en una fase futura. Los compromisos de alianza existentes se pueden consultar en Acuerdos internacionales.</p>
-        <button type="button" className="civic-link" onClick={() => setTab('acuerdos')}>Consultar los compromisos vigentes</button>
+        <p>La consulta de organizaciones y la gestión de la pertenencia se incorporarán en una fase futura.</p>
       </section>}
     </MinisterialWindow>
-    {adviceOpen && <MinisterAdviceWindow state={state} minister={minister} office={officeTitle} returnLabel="Volver a Exteriores"
-      title="Consejo de Asuntos Exteriores" assessment={assessment} advice={[]} onAction={() => undefined} onProfile={onMeet} onClose={() => setAdviceOpen(false)} />}
+    {negotiationPartner !== undefined && <ForeignNegotiationDialog state={state} countries={countries} partner={negotiationPartner}
+      choosePartner={setNegotiationPartner} onClose={() => setNegotiationPartner(undefined)} onMeet={onMeet} suspended={suspended || tab !== 'acuerdos'}
+      onSchedule={(personId, partner) => { setCountry(partner); onScheduleMeeting(personId, partner); }} />}
     {historyId && <LawHistoryWindow state={state} lawId={historyId} onClose={() => setHistoryId(undefined)} />}
   </>;
 }

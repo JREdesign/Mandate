@@ -33,6 +33,7 @@ import type { CivicIssue, GameState, NewsReference } from '../game/types';
 import type { FinanceReportPeriod } from '../game/finance/types';
 import { Explain } from './Explain';
 import { MarketPanel } from './ExchangePanels';
+import { ProductionTrade } from './ProductionTrade';
 import { BusinessOverview, type BusinessNavigation } from './EnterprisePanels';
 import { CompactPublicOpinionSummary } from './PublicOpinionSummary';
 import { TreasuryForecast } from './TreasuryAccounts';
@@ -155,6 +156,9 @@ export function NationOverviewSubject({
               Ver detalle <ChevronRight size={14} aria-hidden="true" />
             </button>
           </div>
+          {state.exchange && <button type="button" className="ns-link" onClick={() => onSelectSubject('economia', 'produccion-comercio')}>
+            Producción y comercio <ChevronRight size={14} aria-hidden="true" />
+          </button>}
 
           <div className="ns-eyebrow">Producción nacional</div>
           <div className="ns-hero">
@@ -471,6 +475,7 @@ export function NationOverviewSubject({
 
 const ECONOMY_SUBVIEWS: readonly { id: EconomySubViewId; label: string }[] = [
   { id: 'resumen', label: 'Evolución general' },
+  { id: 'produccion-comercio', label: 'Producción y comercio' },
   { id: 'comercio', label: 'Comercio exterior' },
   { id: 'turismo', label: 'Turismo' },
   { id: 'inversion', label: 'Inversión' },
@@ -730,6 +735,8 @@ export function NationEconomySubject({
       {/* Active complementary economic subview (full width for readability) */}
       {subView !== 'resumen' && (
         <div className="ns-section" data-testid={`nation-economy-subview-${subView}`} data-nation-subfocus={subView}>
+          {subView === 'produccion-comercio' && <ProductionTrade state={state} focus={subView === initialSubView ? focusItemId : undefined}
+            onReference={businessNavigation?.reference} onNegotiate={businessNavigation?.negotiateTrade} onMarkets={() => setSubView('comercio')} />}
           {(subView === 'comercio' || subView === 'turismo' || subView === 'inversion') && businessNavigation && (
             <MarketPanel key={subView} id={subView} state={state} navigation={businessNavigation}
               focusItemId={subView === initialSubView ? focusItemId : undefined} />

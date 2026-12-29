@@ -11,7 +11,6 @@ import { representedCountries } from '../game/diplomacy/agreements';
 import { foreignCandidateRoster } from '../game/diplomacy/service';
 import { realCorruptionIndex } from '../game/integrity';
 import { knownCustody } from '../game/justice/cases/queries';
-import { ministryResponsibility } from '../game/ministryResponsibilities';
 import { canDismiss } from '../game/personnel';
 import { knownPersonalityStats, personalityCareer, personalityLinks } from '../game/personality';
 import type { GameState, NewsReference, PoliticalContact, ScheduledEvent } from '../game/types';
@@ -21,7 +20,6 @@ import { CompactCommitments } from './CommitmentsPanel';
 import { Explain } from './Explain';
 import { ForeignCandidateInterview } from './ForeignCandidates';
 import { InternationalAgreement } from './InternationalAgreement';
-import { MinistryResponsibilityReading } from './MinistryResponsibilityReading';
 import { PersonalAccount, PersonalOverview } from './PersonalAccount';
 import { PersonalPropertyList } from './PersonalPropertyList';
 import { MedicalAppointments, personalPoints, WellbeingReadings } from './PersonalWellbeing';
@@ -59,7 +57,6 @@ export function PersonalityProfile({ state, person, update, meetingVisible, susp
   const own = person.id === state.constitution.playerPersonId;
   const doctor = personalDoctor(state);
   const candidate = state.exterior?.candidates.includes(person.id) && foreignCandidateRoster(state).some(row => row.id === person.id);
-  const responsibility = ministryResponsibility(state, person.postId);
   const hasActions = !own && (canRequestAppointmentWith(state, person) || canDismiss(state, person));
   const countries = tab === 'commitments' ? representedCountries(state, person) : [];
   const agreements = tab === 'commitments' ? state.exchange?.agreements.filter(deal => deal.signedBy?.foreign === person.id
@@ -79,11 +76,6 @@ export function PersonalityProfile({ state, person, update, meetingVisible, susp
       {candidate && <section className="personality-records">
         <h4>Selección del Servicio Exterior</h4>
         <ForeignCandidateInterview state={state} person={person} update={update} showResult={false} />
-      </section>}
-      {responsibility?.person?.id === person.id && <section className="personality-records">
-        <h4>Responsabilidad en Asuntos Exteriores</h4>
-        {responsibility.status === 'no-disponible' && <p>No puede ejercer el cargo en la situación actual.</p>}
-        <MinistryResponsibilityReading state={state} postId={person.postId!} />
       </section>}
       {state.civic.cabinet.exteriores === person.id && <section className="personality-records">
         <h4>Dirección del Ministerio</h4>

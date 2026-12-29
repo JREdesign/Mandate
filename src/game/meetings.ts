@@ -98,7 +98,7 @@ function compromiseValue(state: GameState, billId: string): number {
 }
 
 export function meetingUnavailable(state: GameState, contact: PoliticalContact, action: MeetingAction, subject: MeetingSubject = {}): string | undefined {
-  if (action === 'chantajear' || action === 'sobornar') return 'Estas condiciones se plantean en Propuestas, donde puedes revisar la advertencia legal antes de enviarlas.';
+  if (action === 'chantajear' || action === 'sobornar') return 'Estas condiciones se plantean en Negociaciones, donde puedes revisar la advertencia legal antes de enviarlas.';
   const org = contact.kind === 'social' ? organizationById(state.civic, contact.affiliationId) : undefined;
   if (contact.deceased) return 'Ficha histórica de una persona fallecida.';
   if (contact.retiredOn) return 'La persona se ha retirado.';

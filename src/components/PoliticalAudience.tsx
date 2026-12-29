@@ -3,6 +3,7 @@ import { CalendarClock, Handshake, MessageSquareText, ScrollText } from 'lucide-
 import { contactCommitments } from '../game/commitments';
 import { formatCalendarDateShort, formatClockTime, MEETING_SLOTS } from '../game/calendar';
 import type { FinanceConfirmation } from '../game/finance/negotiation';
+import type { TradeIntent } from '../game/exchange/types';
 import { knownAppointmentControversy } from '../game/justice/cases/memory';
 import { judicialPublicOutcomes } from '../game/justice/cases/types';
 import { meetingDuration } from '../game/meetingSession';
@@ -15,7 +16,7 @@ import type { PersonalActivitySubject } from '../game/wellbeing/activityTypes';
 import { CompactCommitments } from './CommitmentsPanel';
 import { Explain } from './Explain';
 import { InternationalAgreement } from './InternationalAgreement';
-import { representedCountries } from '../game/diplomacy/agreements';
+import { diplomaticMeetingPurpose, representedCountries } from '../game/diplomacy/agreements';
 import { MeetingConversation } from './MeetingConversation';
 import { MeetingTime } from './MeetingTime';
 import { MeetingSummary, MeetingTranscript } from './MeetingTranscript';
@@ -25,18 +26,22 @@ import { ProposalPanel } from './ProposalPanel';
 import type { FinanceUpdate } from './PublicFinance';
 
 const meetingTabs = [
-  ['conversation', 'Conversación', MessageSquareText], ['proposals', 'Propuestas', Handshake], ['commitments', 'Compromisos', ScrollText],
+  ['conversation', 'Conversación', MessageSquareText], ['proposals', 'Negociaciones', Handshake], ['commitments', 'Compromisos', ScrollText],
 ] as const;
 type MeetingTab = typeof meetingTabs[number][0];
 const completedTabs = [['conversation', 'Valoración', MessageSquareText], ['commitments', 'Compromisos', ScrollText]] as const;
 
-export function PoliticalAudience({ state, contact, appointment, onAction, onFinanceConfirm, onClose, onFinish, onProfile, onPersonalActivity, update, profileOpen, suspended }: {
+export function PoliticalAudience({ state, contact, appointment, onAction, onFinanceConfirm, onClose, onFinish, onProfile, onPersonalActivity, update, profileOpen, suspended, onProduct }: {
   state: GameState; contact: PoliticalContact; appointment: ScheduledEvent;
   onAction: (action: MeetingAction, subject: MeetingSubject) => void; onFinanceConfirm: (confirmation: FinanceConfirmation) => string | undefined;
   onClose: () => void; onFinish: () => void; onProfile: (id: string) => void;
   onPersonalActivity: (subject: PersonalActivitySubject) => void; update: FinanceUpdate; profileOpen?: boolean; suspended?: boolean;
+  onProduct?: (id: string, partner: string, direction: TradeIntent['direction']) => void;
 }) {
-  const [selected, select] = useState<MeetingTab>(() => appointment.meeting?.target || appointment.meeting?.foreignOffer
+  const partners = representedCountries(state, contact);
+  const diplomaticPartner = appointment.meeting?.diplomaticPartner;
+  const diplomaticNation = diplomaticPartner && partners.includes(diplomaticPartner) ? state.nations[diplomaticPartner] : undefined;
+  const [selected, select] = useState<MeetingTab>(() => appointment.meeting?.target || appointment.meeting?.foreignOffer || diplomaticNation
     || state.civic.interlocution?.negotiations?.some(row => row.meetingId === appointment.id && !row.closedOn) ? 'proposals' : 'conversation');
   const [detail, setDetail] = useState<string>();
   const extraordinary = appointment.meeting?.extraordinary;
@@ -47,7 +52,9 @@ export function PoliticalAudience({ state, contact, appointment, onAction, onFin
   const target = appointment.meeting?.target;
   const postId = target?.postId ?? (target?.portfolioId ? `ministro-${target.portfolioId}` : undefined);
   const postTitle = postId && appointmentPostTitle(state, postId);
-  const meetingContext = postTitle ? `Candidatura a ${postTitle}` : appointment.notes;
+  const intent = diplomaticNation ? appointment.meeting?.tradeIntent : undefined;
+  const meetingContext = postTitle ? `Candidatura a ${postTitle}`
+    : diplomaticNation ? diplomaticMeetingPurpose(state, diplomaticNation.id, intent) : appointment.notes;
   const duration = meetingDuration(appointment.meeting);
   const reservedTime = appointment.meeting && formatClockTime(MEETING_SLOTS[appointment.meeting.slot].minute);
   const controversy = tab === 'proposals' && knownAppointmentControversy(state, contact.id);
@@ -60,7 +67,6 @@ export function PoliticalAudience({ state, contact, appointment, onAction, onFin
   const canLoad = context && negotiation && !negotiation.counter
     && (!!negotiation.response || !negotiation.terms.offered.length && !negotiation.terms.requested.length);
   const commitments = detail ? state.civic.interlocution?.commitments.filter(row => row.id === detail) ?? [] : contactCommitments(state, contact.id);
-  const partners = representedCountries(state, contact);
   const international = state.exchange?.agreements.filter(deal => detail ? deal.id === detail : deal.signedBy?.foreign === contact.id
     || partners.includes(deal.partner) && deal.accepted && !deal.cancelled && deal.end > state.currentDate) ?? [];
   const showFile = (id: string) => { setDetail(id); select('commitments'); };
@@ -88,7 +94,8 @@ export function PoliticalAudience({ state, contact, appointment, onAction, onFin
           <MeetingConversation state={state} person={contact} appointment={appointment} onAction={onAction} onFinanceConfirm={onFinanceConfirm}
             onPersonalActivity={onPersonalActivity} onProfile={onProfile} profileOpen={profileOpen} update={update} />
         </div>}
-        {!completed && tab === 'proposals' && <ProposalPanel state={state} person={contact} update={update} appointmentWarning={warning}
+        {!completed && tab === 'proposals' && <ProposalPanel state={state} person={contact} update={update} appointmentWarning={warning} tradeIntent={intent}
+          suspended={suspended} openProduct={onProduct}
           showCommitments={showFile} showAgreement={showFile} />}
         {tab === 'commitments' && <>
           {detail && <button type="button" className="civic-action meeting-all-commitments" onClick={() => setDetail(undefined)}>Todos los compromisos</button>}

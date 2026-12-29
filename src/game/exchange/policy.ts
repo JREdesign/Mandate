@@ -17,7 +17,7 @@ import { shock } from './world';
 export const policyLabels: Record<PolicyKind, string> = { comercial: 'Acuerdo comercial', suministro: 'Acuerdo de suministro',
   arancel: 'Arancel', embargo: 'Embargo comercial' };
 export const agreementLabels: Record<AgreementKind, string> = { ...policyLabels, alianza: 'Tratado de alianza',
-  cooperacion: 'Acuerdo de cooperación', representacion: 'Autorización de representación', 'promocion-inversion': 'Acuerdo de promoción de inversiones' };
+  cooperacion: 'Acuerdo de cooperación', representacion: 'Apertura y ampliación de embajadas y consulados', 'promocion-inversion': 'Acuerdo de promoción de inversiones' };
 export const isTradePolicy = (kind: AgreementKind): kind is PolicyKind => Object.hasOwn(policyLabels, kind);
 export const productName = (id: string) => id === '*' ? 'Todos los productos' : id === 'viajes' ? 'Viajes internacionales'
   : id === 'electricidad' ? 'Electricidad' : id.startsWith('act/') ? ACTIVITY_BY_ID[id.slice(4)]?.name

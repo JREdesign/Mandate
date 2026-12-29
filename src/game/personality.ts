@@ -30,6 +30,20 @@ export function personalityOffice(state: GameState, person: PoliticalContact) {
   return title && (title !== 'Anterior titular' || !person.postId) ? title : contactRole(state.civic, person);
 }
 
+/** Use the guest's current office, even when the booking predates a change of office. */
+export function meetingGuestOffice(state: GameState, person: PoliticalContact) {
+  const foreign = person.postId && person.foreignOffice && !person.retiredOn && !person.deceased
+    ? person.foreignOffice.offices.find(office => office.nationId === person.nationId) ?? person.foreignOffice.offices[0] : undefined;
+  const foreignRole = foreign && [...new Set([foreign.headOfState, foreign.headOfGovernment].filter(Boolean))].join(' · ');
+  const role = foreignRole || personalityOffice(state, person);
+  const companyId = companyIdFromPost(person.postId);
+  const affiliation = foreign ? state.nations[foreign.nationId]?.name
+    : person.kind === 'social' ? organizationById(state.civic, person.affiliationId)?.name
+      : person.kind === 'parlamentario' ? state.politics.parties.find(party => party.id === person.affiliationId)?.name
+        : companyId ? state.enterprises?.companies[companyId]?.name : undefined;
+  return { role, affiliation: affiliation && !role.toLocaleLowerCase('es').includes(affiliation.toLocaleLowerCase('es')) ? affiliation : undefined };
+}
+
 type LinkKind = 'party' | 'organization' | 'company' | 'institution' | 'personal';
 interface PersonalityLink {
   id: string;

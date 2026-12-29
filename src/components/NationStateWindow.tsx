@@ -96,7 +96,7 @@ export function NationStateWindow({
   }, [activeSubject, subjectIdsKey]);
 
   useEffect(() => {
-    if (!subViewHint || !contentRef.current) return;
+    if (!subViewHint || subViewHint === 'produccion-comercio' || !contentRef.current) return;
     const container = contentRef.current;
     const frame = window.requestAnimationFrame(() => {
       const target = container.querySelector<HTMLElement>(`[data-nation-subfocus="${subViewHint}"]`);

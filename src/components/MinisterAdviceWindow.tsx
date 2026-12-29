@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ArrowDownRight, ArrowRight, ArrowUpRight, CircleAlert, Lightbulb, MessageCircle, TriangleAlert } from 'lucide-react';
 import { formatCalendarDateLong } from '../game/calendar';
 import type { MinisterAdvice } from '../game/finance/treasuryAdvice';
@@ -13,11 +14,12 @@ export function AdviceIcon({ item }: { item: Pick<MinisterAdvice<unknown>, 'dire
   return <Icon size={22} aria-hidden="true" />;
 }
 
-export function MinisterAdviceWindow<Target>({ state, title, minister, office, assessment, advice, returnLabel, onAction, onClose, onProfile }: {
-  state: GameState; title: string; minister?: PoliticalContact; office: string; assessment: string; advice: MinisterAdvice<Target>[];
+export function MinisterAdviceWindow<Target>({ state, title, minister, office, assessment, advice, returnLabel, onAction, onClose, onProfile, suspended }: {
+  state: GameState; title: string; minister?: PoliticalContact; office: string; assessment: ReactNode; advice: MinisterAdvice<Target>[];
   returnLabel: string; onAction: (target: Target) => void; onClose: () => void; onProfile: (id: string) => void;
+  suspended?: boolean;
 }) {
-  return <TreasuryDialog title={title} icon={MessageCircle} closeLabel="Cerrar consejo" onClose={onClose} footer={<>
+  return <TreasuryDialog title={title} icon={MessageCircle} closeLabel="Cerrar consejo" onClose={onClose} suspended={suspended} footer={<>
     <button type="button" className="treasury-action" onClick={onClose}>{returnLabel}</button>
     <time dateTime={state.currentDate}>{formatCalendarDateLong(state.currentDate)}</time>
   </>}>

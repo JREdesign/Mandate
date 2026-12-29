@@ -10,6 +10,7 @@ import type { GameState } from '../game/types';
 import type { BusinessNavigation } from './EnterprisePanels';
 import { CountryChoice } from './CountryChoice';
 import { Bars, Cards, percent, quantity, usd } from './IndicatorCharts';
+import { NationReference } from './NationReference';
 
 export interface View {state:GameState;navigation:BusinessNavigation}
 export const descending=(a:{value:number},b:{value:number})=>b.value-a.value;
@@ -58,13 +59,20 @@ export function Agreements({state,navigation,fiscal=false,focusCountry,searchCou
     <button className="map-control px-3 py-1.5" disabled={!!evaluation.error} onClick={()=>navigation.update(g=>proposePolicy(g,proposal))}>Presentar propuesta</button>
     {history.length===0 && <p className="civic-muted">Sin acuerdos tramitados.</p>}
     {history.map(a=><div key={a.id} className="exch-row">
-      <button className="civic-link" onClick={()=>navigation.reference({kind:'nation',id:a.partner})}>{state.nations[a.partner].name}</button>
+      {searchCountries ? <NationReference nation={state.nations[a.partner]} onReference={navigation.reference} />
+        : <button className="civic-link" onClick={()=>navigation.reference({kind:'nation',id:a.partner})}>{state.nations[a.partner].name}</button>}
       <span>{agreementLabel(state,a)}<small>{a.announced} · {a.reason}</small></span>
       {a.accepted&&!a.signedBy&&!a.cancelled&&a.end>state.currentDate&&<button className="civic-link" disabled={!canTakeDirectExecutiveDecision(state)}
         onClick={()=>navigation.update(s=>cancelPolicy(s,a.id))}>Cancelar</button>}
     </div>)}
-    {market.shocks.filter(s=>market.abroad[s.target]).map(s=><p className="civic-muted" key={s.kind+s.target}>
-      {state.nations[s.target].name} · {market.events.find(e=>e.date===s.start)?.title} · hasta {s.end}</p>)}
+    {market.shocks.filter(s=>market.abroad[s.target]).map(s=>{
+      const nation=state.nations[s.target];
+      const title=market.events.find(e=>e.date===s.start)?.title;
+      const description=searchCountries && title?.startsWith(`${nation.name} · `) ? title.slice(nation.name.length + 3) : title;
+      return <p className="civic-muted" key={s.kind+s.target}>
+        {searchCountries ? <NationReference nation={nation} onReference={navigation.reference} /> : nation.name}
+        {description && ` · ${description}`} · hasta {searchCountries ? formatCalendarDateShort(s.end) : s.end}</p>;
+    })}
   </section>;
 }
 

@@ -236,7 +236,7 @@ test('discontent can start a strike, change the economy and end on the recorded 
 test('the existing reserved report takes three days and does not create an immediate threat or a proven fact', () => {
   const s = proposeBill(campaign(), 'iva', 20);
   const id = 'parlamentario-pp';
-  assert.match(meetingUnavailable(s, contact(s, id), 'chantajear')!, /Propuestas/);
+  assert.match(meetingUnavailable(s, contact(s, id), 'chantajear')!, /Negociaciones/);
   const investigated = holdMeeting(s, id, 'investigar');
   assert.equal(investigated.civic.dossiers[id].status, 'pendiente');
   assert.equal(investigated.nations['724'].treasury, s.nations['724'].treasury - .002);

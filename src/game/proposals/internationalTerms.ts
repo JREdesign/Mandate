@@ -1,10 +1,12 @@
 import { agreementsWith, contractBenchmark, internationalLabel, internationalProblem, internationalScore, productUnit,
-  referenceContractVolume, representedCountries, type DiplomaticAgreementKind, type InternationalTerms } from '../diplomacy/agreements';
+  representedCountries, suggestedSupplyTerm, type DiplomaticAgreementKind, type InternationalTerms } from '../diplomacy/agreements';
 import { signInternational } from '../diplomacy/treaties';
 import { agreementLabels, productName } from '../exchange/policy';
 import { relationshipOwner } from '../relationships';
 import { resolveResourceProfile } from '../resources/model';
+import type { GameState } from '../types';
 import type { OperatingFamily } from './catalog';
+import type { ProposalSide } from './model';
 
 const treatyKinds: DiplomaticAgreementKind[] = ['alianza', 'cooperacion', 'comercial', 'representacion', 'promocion-inversion'];
 const number = (value: number) => value.toLocaleString('es-ES', { maximumFractionDigits: 2 });
@@ -15,36 +17,42 @@ export function internationalSubject(item: InternationalTerms) {
       : `${item.partner}/${item.act}${'replaces' in item && item.replaces ? `/revision/${item.replaces}` : ''}`;
 }
 
+export function internationalCategory(state: GameState, item: InternationalTerms): 'diplomacy' | 'trade' {
+  const act = item.act === 'terminacion' ? state.exchange?.agreements.find(deal => deal.id === item.agreementId)?.kind : item.act;
+  return act === 'suministro' || act === 'comercial' || act === 'promocion-inversion' ? 'trade' : 'diplomacy';
+}
+
+function existingTreaties(state: GameState, partner: string) {
+  return agreementsWith(state, partner).filter(deal => deal.signedBy && !deal.cancelled && deal.end > state.currentDate);
+}
+
+export function diplomaticTerms(state: GameState, partner: string, side: ProposalSide = 'requested'): InternationalTerms[] {
+  const terms: InternationalTerms[] = treatyKinds.map(act => ({ kind: 'international', partner, act, months: act === 'alianza' ? 60 : 36 }));
+  if (side !== 'requested') return terms;
+  terms.push({ kind: 'international', partner, act: 'declaracion' });
+  for (const deal of existingTreaties(state, partner)) {
+    terms.push({ kind: 'international', partner, act: 'terminacion', agreementId: deal.id });
+    const act = treatyKinds.find(kind => kind === deal.kind);
+    if (act) terms.push({ kind: 'international', partner, act, months: act === 'alianza' ? 60 : 36, replaces: deal.id });
+  }
+  return terms;
+}
+
 export const international: OperatingFamily<'international'> = {
   label: 'Acuerdo internacional', side: 'requested', bilateral: true,
   options: ({ state, person }, _source, side = 'requested') => representedCountries(state, person).flatMap(partner => {
     const direction = side === 'offered' ? 'exportacion' : 'importacion';
     const resource = state.territorialEconomy?.resources;
     const physical = resource ? Object.keys(resolveResourceProfile(resource)?.market ?? {}) : [];
-    const goods = (state.exchange?.products ?? []).filter(product => product.goods && product.partners.some(row => row.partner === partner))
-      .sort((a, b) => (b.goods!.exported + b.goods!.imported) - (a.goods!.exported + a.goods!.imported)).slice(0, 12).map(row => row.id);
-    const supplies = [...physical, ...goods].flatMap<InternationalTerms>(product => {
-      const available = referenceContractVolume(state, partner, product, direction);
-      if (available <= 0) return [];
-      const quantity = Math.min(available, Math.max(.001, Math.round(available * 25) / 100));
-      return [{ kind: 'international', partner, act: 'suministro', product,
-        delivery: { direction, quantity, price: { mode: 'mercado' }, months: 12 } }];
-    });
-    const existing = agreementsWith(state, partner).filter(deal => deal.signedBy && !deal.cancelled && deal.end > state.currentDate);
-    const action: InternationalTerms[] = treatyKinds.map(act => ({ kind: 'international', partner, act, months: act === 'alianza' ? 60 : 36 }));
-    if (side === 'requested') action.push({ kind: 'international', partner, act: 'declaracion' }, ...existing.map<InternationalTerms>(deal =>
-      ({ kind: 'international', partner, act: 'terminacion', agreementId: deal.id })));
-    const renewals = existing.flatMap<InternationalTerms>(deal => deal.contract?.direction === direction
+    const goods = (state.exchange?.products ?? []).filter(product => product.goods).map(product => product.id);
+    const supplies = [...physical, ...goods].flatMap(product => suggestedSupplyTerm(state, partner, product, direction) ?? []);
+    const renewals = existingTreaties(state, partner).flatMap<InternationalTerms>(deal => deal.contract?.direction === direction
       ? [{ kind: 'international', partner, act: 'suministro', product: deal.product, delivery: { ...deal.contract }, replaces: deal.id }] : []);
-    if (side === 'requested') for (const deal of existing) {
-      const act = treatyKinds.find(kind => kind === deal.kind);
-      if (act) renewals.push({ kind: 'international', partner, act, months: act === 'alianza' ? 60 : 36, replaces: deal.id });
-    }
-    return [...action, ...supplies, ...renewals];
+    return [...diplomaticTerms(state, partner, side), ...supplies, ...renewals];
   }),
   card: ({ state }, item) => {
     const country = state.nations[item.partner]?.name;
-    const core = { category: 'Diplomacia', ministryId: 'exteriores' as const };
+    const core = { category: internationalCategory(state, item) === 'trade' ? 'Acuerdo comercial' : 'Diplomacia', ministryId: 'exteriores' as const };
     if (item.act === 'suministro') {
       const { quantity, months, price, direction } = item.delivery;
       const unit = productUnit(item.product);
@@ -55,7 +63,8 @@ export const international: OperatingFamily<'international'> = {
     }
     if (item.act === 'terminacion') {
       const deal = state.exchange?.agreements.find(row => row.id === item.agreementId);
-      return { ...core, title: `Terminar ${deal ? agreementLabels[deal.kind].toLocaleLowerCase('es') : 'el acuerdo'}`, detail: country,
+      const contract = deal?.contract && productName(deal.product)?.toLocaleLowerCase('es');
+      return { ...core, title: contract ? `Terminar el contrato de ${contract}` : `Terminar ${deal ? agreementLabels[deal.kind].toLocaleLowerCase('es') : 'el acuerdo'}`, detail: country,
         explanation: 'La terminación requiere el consentimiento de ambos gobiernos y solo afecta al expediente seleccionado.' };
     }
     return { ...core, title: 'replaces' in item && item.replaces ? `Revisar «${internationalLabel(item.act)}»` : internationalLabel(item.act),

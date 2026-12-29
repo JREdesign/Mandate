@@ -1,6 +1,5 @@
 import { blocked, suppliers } from '../exchange/policy';
 import { nearby, shock } from '../exchange/world';
-import { foreignDirectorPosts, ministryResponsibility } from '../ministryResponsibilities';
 import { clamp, currentValue } from '../policies';
 import type { GameState } from '../types';
 import { activeCooperation } from './agreements';
@@ -31,7 +30,6 @@ export function ordinaryDiplomacyPlan(state: GameState, directive = state.exteri
     if (product.unit) supplies[route.partner] = (supplies[route.partner] ?? 0) + route.imports * product.dependence;
   }
   const representation = foreignRepresentationContext(state);
-  const cooperationManagement = ministryResponsibility(state, foreignDirectorPosts.cooperation)?.factor ?? 1;
   const countries = Object.keys(market.abroad).flatMap(id => {
     const relation = bilateralRelation(state, id);
     if (relation === undefined) return [];
@@ -43,15 +41,14 @@ export function ordinaryDiplomacyPlan(state: GameState, directive = state.exteri
     const cooperation = activeCooperation(state, id);
     if (!presence && !link && !ally && !cooperation && proximity < .9) return [];
     const priority = directiveWeight(directive, relation, proximity, link, supplier, presence);
-    const weight = priority * (.10 + presence + link + proximity * .24 + (ally ? .62 : 0) + (cooperation ? .45 * cooperationManagement : 0));
+    const weight = priority * (.10 + presence + link + proximity * .24 + (ally ? .62 : 0) + (cooperation ? .45 : 0));
     const receptivity = clamp((state.nations[id].stability / 75) * (1 - shock(market, 'restriccion', id) * .7)
       * (1 - shock(market, 'interrupcion', id) * .65), .05, 1.2);
     return [{ id, relation, weight, presence, cooperation, ally, receptivity, link, supplier, proximity }];
   });
   const weighted = Math.max(1, countries.reduce((sum, row) => sum + row.weight, 0));
-  const direction = ministryResponsibility(state, foreignDirectorPosts.diplomacy)?.factor ?? 1;
   const capacity = Math.min(7.5, 4.6 * Math.sqrt(office.workforce.trained / 4_100)) * Math.min(1.25, office.paid.service)
-    * Math.min(1, office.paid.payroll) * foreignMinisterEfficiency(state) * direction;
+    * Math.min(1, office.paid.payroll) * foreignMinisterEfficiency(state);
   return { directive, countries: countries.map(row => {
     const ceiling = 73 + 12 * row.presence + (row.ally ? 5 : 0) + (row.cooperation ? 5 : 0);
     const share = row.weight / weighted;

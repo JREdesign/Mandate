@@ -1,9 +1,9 @@
 import { addMonths } from '../calendar';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
 import { ACTIVITY_BY_ID } from '../economy/activities';
-import { agreementLabels, blocked, evaluatePolicy, suppliers } from '../exchange/policy';
+import { agreementLabels, blocked, evaluatePolicy, productName, suppliers } from '../exchange/policy';
 import { routeProfile, usdPerEuro } from '../exchange/profiles';
-import type { DeliveryTerms } from '../exchange/types';
+import type { DeliveryTerms, TradeIntent } from '../exchange/types';
 import { foreignExecutive } from '../foreignLeaders';
 import { clamp, currentValue } from '../policies';
 import { marketPrice } from '../resources/market';
@@ -22,6 +22,17 @@ export type InternationalTerms =
   | { kind: 'international'; partner: string; act: DiplomaticAgreementKind; months: number; replaces?: string }
   | { kind: 'international'; partner: string; act: 'terminacion'; agreementId: string }
   | { kind: 'international'; partner: string; act: 'declaracion' };
+
+export type SupplyTerm = Extract<InternationalTerms, { act: 'suministro' }>;
+export const ALLIANCE_MIN_RELATION = 72;
+
+export function diplomaticMeetingPurpose(state: GameState, partner: string, intent?: TradeIntent) {
+  const country = state.nations[partner]?.name;
+  if (!country) return;
+  const product = intent && productName(intent.product)?.toLocaleLowerCase('es');
+  return product ? `Negociar la ${intent.direction === 'importacion' ? 'importación' : 'exportación'} de ${product} con ${country}`
+    : `Negociar un acuerdo con ${country}`;
+}
 
 export const internationalLabel = (act: InternationalTerms['act']) => act === 'terminacion' ? 'Terminación de un acuerdo'
   : act === 'declaracion' ? 'Declaración de cooperación' : agreementLabels[act];
@@ -63,6 +74,14 @@ export function referenceContractVolume(state: GameState, partner: string, id: s
   const last = input ? route?.bought : route?.sold;
   return last || (input ? base.annualImports : base.annualExports) / 12
     * clamp((foreign.logistics / 100) * (input ? foreign.resources / 100 : .6) / Math.max(2, origins?.length ?? 4), 0, .35);
+}
+
+export function suggestedSupplyTerm(state: GameState, partner: string, product: string, direction: DeliveryTerms['direction']): SupplyTerm | undefined {
+  const reference = referenceContractVolume(state, partner, product, direction);
+  if (reference <= 0) return;
+  const quantity = Math.min(reference, Math.max(.001, Math.round(reference * 25) / 100));
+  return { kind: 'international', partner, act: 'suministro', product,
+    delivery: { direction, quantity, price: { mode: 'mercado' }, months: 12 } };
 }
 
 export function agreementsWith(state: GameState, nationId: string) {
@@ -113,7 +132,7 @@ export function internationalProblem(state: GameState, person: PoliticalContact,
   const prior = term.replaces && existing.find(deal => deal.id === term.replaces && deal.signedBy && deal.kind === term.act);
   if (term.replaces && (!prior || existing.some(deal => deal.replaces === term.replaces))) return 'El acuerdo de origen ya no admite esta revisión.';
   if (existing.some(deal => deal.kind === term.act && deal !== prior)) return 'Ya hay otro compromiso de este tipo con el mismo país.';
-  const minimum = term.act === 'alianza' ? 72 : term.act === 'representacion' ? 47 : 40;
+  const minimum = term.act === 'alianza' ? ALLIANCE_MIN_RELATION : term.act === 'representacion' ? 47 : 40;
   if (relation < minimum) return `La relación debe alcanzar al menos ${minimum} puntos para negociar este acuerdo.`;
   if (term.act === 'comercial') {
     const policy = evaluatePolicy(prior ? { ...state, exchange: { ...state.exchange, agreements: state.exchange.agreements.filter(deal => deal !== prior) } }

@@ -17,7 +17,7 @@ import { createInitialGameState } from '../worldData';
 import { contractBenchmark, internationalProblem, referenceContractVolume, type InternationalTerms } from './agreements';
 import { foreignInitiatives } from './initiative';
 import { ALLIANCE_COLOR, activeAgreement, alliedTreaty, bilateralRelation, changeBilateralRelation, relationPresentation } from './relations';
-import { internationalAgreements } from './scenario';
+import { internationalAgreements, particularInternationalAgreements } from './scenario';
 import { activeForeignEnvoys, assignForeignMission, authorizedEnvoys, missionCountries, operationalPosts, recruitForeignEnvoy, setForeignDirective, setForeignFunding } from './service';
 import { renewInternationalObligations, signInternational, terminateInternational } from './treaties';
 
@@ -64,6 +64,19 @@ test('la escala y el azul proceden de una relación bilateral y de un tratado vi
   });
   assert.ok(newsReferenceDestination(initial, { kind: 'trade-agreement', id: inherited[0].id }));
   assert.deepEqual(relationPresentation(reload(cordial), france), relationPresentation(cordial, france));
+});
+
+test('el registro de acuerdos particulares separa la pertenencia atlántica de los acuerdos firmados', () => {
+  const initial = opening();
+  assert.equal(particularInternationalAgreements(initial).length, 0);
+  const bilateral = sign(changeBilateralRelation(initial, algeria, 31, 'Acercamiento previo'),
+    { kind: 'international', partner: algeria, act: 'alianza', months: 36 }, 'alianza-bilateral');
+  const permit = sign(bilateral.state, { kind: 'international', partner: france, act: 'representacion', months: 36 }, 'permiso-bilateral');
+  const state = reload(close(permit.state));
+  assert.deepEqual(particularInternationalAgreements(state).map(deal => deal.id), [bilateral.agreement.id, permit.agreement.id]);
+  assert.equal(alliedTreaty(state, algeria)?.id, bilateral.agreement.id);
+  assert.equal(relationPresentation(state, france)?.color, ALLIANCE_COLOR);
+  assert.equal(internationalAgreements(state).filter(deal => deal.inherited).length, 31);
 });
 
 test('un tratado firmado conserva su país y firmantes al cambiar el titular y su denuncia respeta el resto de acuerdos', () => {

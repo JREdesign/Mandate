@@ -150,52 +150,18 @@
 .portfolio-all:hover,
 .portfolio-all[aria-pressed="true"] { border-color: #6a9c9b; background: #233e48; color: var(--portfolio-active); }
 
-.portfolio-roster { display: flex; justify-content: center; gap: .7rem; }
-.portfolio-roster > li { display: flex; flex: 1 1 0; flex-direction: column; align-items: stretch; min-width: 0; max-width: 9.5rem; }
-
-.portfolio-section-filter {
-  display: grid;
-  flex: 1;
-  grid-template-rows: 3.35rem 1fr;
-  place-items: start center;
-  align-content: start;
-  gap: .28rem;
-  padding-inline: .2rem;
-  color: #deebf2;
-  font-size: .81rem;
-  font-weight: 650;
-  line-height: 1.15;
-  text-align: center;
-}
-
-.portfolio-section-filter > span:last-child,
+.portfolio-roster { display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem; }
 .portfolio-section-name {
-  margin-block: auto;
-  padding-bottom: .13rem;
-  border-bottom: 1px solid transparent;
+  padding: .42rem .7rem;
+  border: 1px solid var(--portfolio-line);
+  color: #deebf2;
+  font-size: .84rem;
+  line-height: 1.2;
 }
-
-.portfolio-director-portrait { width: 3.15rem; height: 3.35rem; }
-
-.portfolio-section-filter:is(:hover, :focus-visible, [aria-pressed="true"]) .portfolio-portrait {
-  border-color: #90bdbf;
-  box-shadow: 0 0 .65rem #9ad7d44f;
-}
-
-.portfolio-section-filter[aria-pressed="true"] { color: var(--portfolio-active); }
-.portfolio-section-filter[aria-pressed="true"] > span:last-child { border-bottom-color: var(--portfolio-active); }
-.portfolio-section-name[aria-pressed="true"] { color: var(--portfolio-active); border-bottom-color: var(--portfolio-active); }
-
-.portfolio-director-name {
-  display: block;
-  max-width: 100%;
-  padding: .1rem;
-  color: var(--portfolio-muted);
-  font-size: .71rem;
-  text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.portfolio-section-name:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  border-color: var(--portfolio-active);
+  background: #233e48;
+  color: var(--portfolio-active);
 }
 
 .portfolio-tabs {

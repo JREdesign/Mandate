@@ -1,5 +1,7 @@
 # REV-UI-002 · Fase 4
 
+Este informe describe la Fase 4 original. La simplificación posterior de las direcciones ministeriales se recoge en [D-220](../decisiones.md#d-220).
+
 ## Entrega
 
 Hacienda, Interior y Justicia comparten un marco de gestión, rutas y controles financieros que aceptan catálogos diferentes. Hacienda explica caja y resultado del ejercicio a partir del libro y abre el préstamo exacto desde un movimiento. Justicia relaciona presión, dotación, plazas y actuaciones disponibles. Interior mantiene la lectura causal ya revisada. Transporte conserva su catálogo estratégico y sus obras ordinarias. Las otras trece carteras conservan sus direcciones, controles y accesos existentes.

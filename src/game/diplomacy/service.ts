@@ -2,7 +2,6 @@ import { MIN_LEVEL, MAX_LEVEL, OPENING_LEVEL, levelFactor } from '../budgetLevel
 import { characterFactory } from '../characters';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
 import { routeProfile, union } from '../exchange/profiles';
-import { foreignDirectorPosts, ministryResponsibility } from '../ministryResponsibilities';
 import { ministryManagement } from '../policyExecution';
 import { clamp, currentValue } from '../policies';
 import { closeProfessionalAssignment } from '../professionalService';
@@ -90,14 +89,14 @@ export function foreignRepresentationContext(state: GameState) {
   const office = state.exterior;
   const staffingNeed = 1_500 + Object.values(office?.posts ?? {}).reduce((sum, row) => sum + row.embassy * 19 + row.consularCapacity * 13, 0);
   return { staffingNeed, staffing: Math.min(1, (office?.workforce.trained ?? 0) / staffingNeed),
-    maintenance: office?.paid.maintenance ?? 0, consularCoordination: ministryResponsibility(state, foreignDirectorPosts.consulates)?.factor ?? 1 };
+    maintenance: office?.paid.maintenance ?? 0 };
 }
 
 export function operationalPosts(state: GameState, id: string, context = foreignRepresentationContext(state)) {
   const office = state.exterior;
   const post = office?.posts[id];
   if (!office || !post || post.recall === 'retirada') return 0;
-  const capacity = 1 - Math.exp(-(.82 * post.embassy + .24 * post.consularCapacity * context.consularCoordination));
+  const capacity = 1 - Math.exp(-(.82 * post.embassy + .24 * post.consularCapacity));
   return capacity * context.staffing * (.4 + .6 * context.maintenance) * post.condition * representationStatusShare(post.recall);
 }
 

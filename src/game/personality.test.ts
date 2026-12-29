@@ -9,8 +9,9 @@ import { archivedJudicialCasesFor } from './justice/cases/memory';
 import { knownJudicialCasesFor } from './justice/cases/queries';
 import { holdMeeting } from './meetings';
 import { newsReferenceDestination } from './navigation';
-import { knownPersonalityStats, personalityCareer, personalityLinks } from './personality';
-import { formalizeAppointment } from './personnel';
+import { knownPersonalityStats, meetingGuestOffice, personalityCareer, personalityLinks } from './personality';
+import { dismissContact, formalizeAppointment } from './personnel';
+import { foreignExecutive } from './foreignLeaders';
 import { answerProposal, editProposal, negotiationFor, proposalChoices, proposalContext } from './proposals';
 import { relationshipOwner } from './relationships';
 import type { GameState } from './types';
@@ -53,6 +54,19 @@ test('la ficha selecciona solo rasgos conocidos y conserva la misma persona en l
   assert.equal(knownPersonalityStats(complete, representative).ambition, representative.ambition);
   assert.equal(knownPersonalityStats(complete, representative).competence, null);
   assert.equal(serializeCampaign(state), source);
+});
+
+test('el aviso consulta el cargo vigente sin reutilizar el texto de una reserva anterior', () => {
+  const state = start();
+  const minister = person(state, state.civic.cabinet.exteriores);
+  const booked = meeting(state, minister.id);
+  assert.match(meetingGuestOffice(booked, minister).role, /Ministr[oa] de Asuntos Exteriores/);
+  const changed = dismissContact(booked, minister.id);
+  assert.equal(changed.agenda, booked.agenda);
+  assert.equal(meetingGuestOffice(changed, person(changed, minister.id)).role, 'Sin cargo');
+  const algeria = foreignExecutive(booked.civic, '012')!.person;
+  assert.equal(meetingGuestOffice(booked, algeria).affiliation, 'Argelia');
+  assert.ok(meetingGuestOffice(booked, algeria).role);
 });
 
 test('las fichas conservan los mandatos y cargos reales sin inventar fechas ni registros al cargar', () => {

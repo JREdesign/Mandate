@@ -1,6 +1,7 @@
-import { assignMinisterialPost, characterFactory, createCivicState, createMinister, initialSocialOpinion, withInteriorRepresentatives, withPublicPersonalities, withSectionDirectors } from './characters';
+import { assignMinisterialPost, characterFactory, createCivicState, createMinister, initialSocialOpinion, withInteriorRepresentatives, withPublicPersonalities } from './characters';
 import { LAW_BY_ID } from './civicData';
 import { MINISTRIES, type MinistryId } from './ministries';
+import { retiredMinistryPost } from './ministrySections';
 import { hashSeed } from './politics';
 import { initialIdeology } from './ideology';
 import { organizationMemberships } from './affiliations';
@@ -82,9 +83,8 @@ function upgradeCabinet(civic: CivicState, politics: PoliticalSystemState): Civi
 
 function migrateOfficesAndLaws(state: GameState): CivicState {
   const old = (state.civic ?? {}) as OlderCivic;
-  if (old.version === 5) return state.civic;
-  if (old.version === 4) return withSectionDirectors(state.civic, state.politics);
-  if (old.version === 3) return withSectionDirectors(upgradeCabinet(state.civic, state.politics), state.politics);
+  if (old.version === 4 || old.version === 5) return state.civic;
+  if (old.version === 3) return upgradeCabinet(state.civic, state.politics);
   const seed = Number.isFinite(old.seed) ? old.seed! : hashSeed(`${state.scenarioId}/${state.politics.legislatureStartDate}/${state.playerNationId}`);
   const fresh = createCivicState(state.politics, state.nations[state.playerNationId], seed, LEGACY_PORTFOLIOS);
   const contacts = fresh.contacts.map(c => {
@@ -100,15 +100,30 @@ function migrateOfficesAndLaws(state: GameState): CivicState {
     bills: (old.bills ?? (old.pending ? [old.pending] : [])).filter(b => Object.hasOwn(LAW_BY_ID, b.lawId)),
     history: (old.history ?? []).filter(b => Object.hasOwn(LAW_BY_ID, b.lawId)),
   }, state.politics);
-  if (old.version !== 2) return withSectionDirectors(migrated, state.politics);
+  if (old.version !== 2) return migrated;
   const cabinet = { ...migrated.cabinet };
   for (const { id } of MINISTRIES) {
     const savedId = savedMinisterId(old.cabinet ?? {}, id);
     if (savedId && migrated.contacts.some(contact => contact.id === savedId)) cabinet[id] = savedId;
   }
-  const staffed = migrateOffices({ ...migrated, president: old.president ?? fresh.president, performance: old.performance ?? fresh.performance,
+  return migrateOffices({ ...migrated, president: old.president ?? fresh.president, performance: old.performance ?? fresh.performance,
     organizations: old.organizations ?? fresh.organizations, cabinet, dossiers: old.dossiers ?? {} }, state.politics);
-  return withSectionDirectors(staffed, state.politics);
+}
+
+function retireMinistryPosts(civic: CivicState): CivicState {
+  const vacancies = Object.entries(civic.vacantPosts);
+  if (civic.version === 5 && !vacancies.some(([id]) => retiredMinistryPost(id))
+    && !civic.contacts.some(person => retiredMinistryPost(person.postId))) return civic;
+  return { ...civic, version: 5,
+    vacantPosts: Object.fromEntries(vacancies.filter(([id]) => !retiredMinistryPost(id))),
+    contacts: civic.contacts.map(person => {
+      const { postId, role, kind, affiliationId, familyRole } = person;
+      if (!postId || !retiredMinistryPost(postId)) return person;
+      return { ...person, postId: null, kind: familyRole ? 'familia' : 'reserva', affiliationId: '',
+        role: familyRole ?? 'Sin cargo', portfolioId: undefined,
+        previousPost: person.previousPost ?? { postId, role, kind, affiliationId } };
+    }),
+  };
 }
 
 export function migrateCivicState(state: GameState): CivicState {
@@ -120,13 +135,14 @@ export function migrateCivicState(state: GameState): CivicState {
     const { proposals: _prototype, ...interlocution } = ledger;
     previous = { ...saved, interlocution };
   }
-  const civic = previous.ideology && previous.messages && previous.nextAppointmentNumber && previous.vacantPosts
+  const ready = previous.ideology && previous.messages && previous.nextAppointmentNumber && previous.vacantPosts
     && previous.policyExecution && previous.ideologyModifiers ? previous : {
     ...previous, messages: previous.messages ?? [], nextAppointmentNumber: previous.nextAppointmentNumber ?? 1,
     vacantPosts: previous.vacantPosts ?? {}, policyExecution: previous.policyExecution ?? {}, ideologyModifiers: previous.ideologyModifiers ?? [],
     ideology: previous.ideology ?? initialIdeology(state.politics, state.currentDate),
     contacts: previous.contacts.map(person => ({ ...person, organizationIds: organizationMemberships(person), nationId: person.nationId ?? state.playerNationId })),
   };
+  const civic = retireMinistryPosts(ready);
   if (civic.attentionTrend && civic.satisfaction && civic.opinionWeek && civic.pendingRepercussions && civic.recentRepercussions) {
     return withInteriorRepresentatives(withPublicPersonalities(civic), state.playerNationId);
   }

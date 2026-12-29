@@ -1,7 +1,6 @@
 import { addMonths } from '../calendar';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
-import { foreignExecutive } from '../foreignLeaders';
-import { blocked, productName } from '../exchange/policy';
+import { productName } from '../exchange/policy';
 import { shock } from '../exchange/world';
 import { addNews, nationalNews } from '../news';
 import { clamp } from '../policies';
@@ -172,17 +171,4 @@ export function changeForeignPostStatus(state: GameState, nation: string, recall
   return addNews(next, [nationalNews(next, { id: `${key}/${date}`, headline: title, summary: recall
     ? 'El cambio reduce la actividad de la representación. Los acuerdos vigentes conservan sus condiciones.'
     : 'La representación vuelve a funcionar con las instalaciones y los recursos de que dispone.', category: 'diplomacia', references: diplomacyRefs(nation) })]);
-}
-
-export function foreignAdvice(state: GameState) {
-  const office = state.exterior;
-  if (!office || !state.exchange) return 'El servicio exterior aún no dispone de datos para valorar la situación.';
-  const failed = state.exchange.agreements.find(deal => deal.contract && activeAgreement(deal, state.currentDate) && deal.deliveries?.at(-1)?.reason);
-  if (failed) return `El último cierre mensual dejó entregas pendientes con ${state.nations[failed.partner].name}. Te sugiero revisar el acuerdo y valorar si conviene renegociar sus condiciones.`;
-  if (office.paid.maintenance < .76) return 'La financiación que han recibido nuestras representaciones no cubre su funcionamiento ordinario. Podemos revisar esa partida antes de ampliar la red.';
-  const exposure = state.exchange.products.flatMap(product => product.unit && product.dependence > .4 ? product.partners
-    .filter(route => route.imports > 0 && !blocked(state, route.partner, product.id) && foreignExecutive(state.civic, route.partner))
-    .map(route => ({ country: route.partner, product: product.id, value: route.imports * product.dependence })) : []).sort((a, b) => b.value - a.value)[0];
-  return exposure ? `Dependemos del suministro de ${productName(exposure.product)?.toLocaleLowerCase('es')} procedente de ${state.nations[exposure.country].name}. Una reunión nos permitiría explorar entregas a plazo con ese proveedor.`
-    : 'La red exterior funciona con los medios actuales. Puedes concentrar el trabajo en un objetivo concreto si quieres avanzar con mayor rapidez.';
 }

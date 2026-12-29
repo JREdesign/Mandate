@@ -1,18 +1,22 @@
 # Asuntos Exteriores y diplomacia
 
-[D-219](decisiones.md#d-219) · [Hoja de ruta](roadmap.md#ministerio-de-asuntos-exteriores-y-diplomacia-d-219)
+[D-219](decisiones.md#d-219) · [Simplificación D-220](decisiones.md#d-220) · [Presentación y navegación D-221](decisiones.md#d-221) · [Consulta económica y negociación D-222](decisiones.md#d-222) · [Hoja de ruta](roadmap.md#ministerio-de-asuntos-exteriores-y-diplomacia-d-219)
 
 ## Dirección de la política exterior
 
 El Ministerio de Asuntos Exteriores usa el marco ministerial común. En **Resumen** se consulta al titular, la directriz, las relaciones destacadas, la red de representaciones, la plantilla y los acuerdos que requieren atención. Desde ahí se puede abrir el mapa diplomático, revisar la financiación o concertar una reunión.
 
-**Diplomacia** permite distribuir el trabajo ordinario entre los países vecinos, los socios comerciales, los proveedores estratégicos, las relaciones deterioradas o los destinos donde interesa ampliar la presencia. También se puede mantener un reparto equilibrado. La directriz se conserva mes a mes. Los enviados especiales reciben encargos individuales y la firma de acuerdos exige intervenir mediante la reunión y negociación comunes.
+**El ministro aconseja** muestra hasta tres recomendaciones. Puede señalar entregas incompletas, suministros con dependencia elevada que se pueden negociar, socios importantes con una relación deteriorada, alianzas que ya reúnen los requisitos o necesidades de mantenimiento acreditadas. Cada recomendación abre la ficha del producto, la relación bilateral, el expediente o la asignación vigente. [Producción y comercio](comercio-y-economia-mundial.md#producción-y-comercio)
+
+**Diplomacia** permite distribuir el trabajo ordinario entre los países vecinos, los socios comerciales, los proveedores estratégicos, las relaciones deterioradas o los destinos donde interesa ampliar la presencia. También se puede mantener un reparto equilibrado. La directriz se conserva mes a mes. Los diplomáticos del Servicio Exterior reciben encargos individuales y la firma de acuerdos se tramita mediante la reunión y la negociación comunes.
+
+D-220 retira las direcciones administrativas de sección y sus ajustes de competencia. La gestión del titular sigue influyendo en el trabajo ordinario. La cooperación cuenta según los acuerdos activos y el aporte consular depende de la capacidad instalada y de los medios con que funciona. Los ámbitos de trabajo y sus asignaciones siguen sirviendo para orientar el ministerio.
 
 **Organizaciones internacionales** identifica un desarrollo futuro. El escenario conserva sus referencias de pertenencia. El juego distingue ese vínculo de los tratados bilaterales y de los compromisos de alianza heredados. La adhesión, la retirada, la financiación institucional y las decisiones multilaterales requieren un desarrollo propio.
 
 ## Relación bilateral, mapa y alianzas
 
-`exchange.abroad[país].relation` es la relación que comparte el comercio con Exteriores, las fichas y la negociación. Su rango es 1–100 y se muestra redondeada al punto más cercano. El historial conserva hasta seis apuntes por país. Los cambios ordinarios del trimestre se agrupan con sus fechas y la suma de sus contribuciones. Las actuaciones concretas se identifican individualmente mientras se conservan.
+`exchange.abroad[país].relation` es la relación que comparte el comercio con Exteriores, las fichas y la negociación. Su rango es 1–100 y se muestra redondeada al punto más cercano. El historial conserva hasta seis apuntes por país, con el trabajo ordinario agrupado por trimestre. Un registro compacto de hasta dos meses permite explicar los puntos efectivos del último mes completo por origen, cuando la partida dispone de ese registro.
 
 | Relación | Lectura |
 | --- | --- |
@@ -24,9 +28,13 @@ El Ministerio de Asuntos Exteriores usa el marco ministerial común. En **Resume
 
 El azul del [mapa de relaciones diplomáticas](mapa.md#relaciones-diplomáticas) identifica un tratado de alianza vigente y prevalece sobre la puntuación. El país propio y los destinos sin datos tienen colores diferenciados. La ficha de cada país muestra la cifra y su contexto, la representación instalada y operativa, las misiones, los acuerdos y el acceso al gobernante y a la actuación disponible. Se puede volver a la ficha tras consultar su destino en el Ministerio.
 
+En **Diplomacia**, el bloque bilateral reúne la identidad del país, la alianza si está vigente, la relación sobre 100, las sedes, la previsión mensual del trabajo ordinario, la orden rápida y las consultas del destino. El historial se abre desde el mismo bloque. En Exteriores, el nombre o la bandera abren la ficha nacional. Al cerrarla se retoma la consulta anterior y se conservan las selecciones y los borradores. Los resultados del buscador seleccionan países.
+
 España parte con 31 aliados por el Tratado del Atlántico Norte. Son Albania, Alemania, Bélgica, Bulgaria, Canadá, Chequia, Croacia, Dinamarca, Eslovaquia, Eslovenia, Estonia, Estados Unidos, Finlandia, Francia, Grecia, Hungría, Islandia, Italia, Letonia, Lituania, Luxemburgo, Macedonia del Norte, Montenegro, Noruega, Países Bajos, Polonia, Portugal, Reino Unido, Rumanía, Suecia y Turquía. Los compromisos se derivan de la pertenencia registrada en el escenario con identificadores de tratado estables. El principio también conserva las relaciones de partidas anteriores al incorporar el mapa. [Países miembros de la OTAN](https://www.nato.int/en/about-us/organization/nato-member-countries)
 
 Las relaciones de apertura son 68 con los aliados y 50 con los demás países. Para firmar una alianza nueva hacen falta 72 puntos, un mandato legal vigente y la aceptación del gobernante extranjero. Los tratados bilaterales duran de uno a diez años y liberalizan la cooperación política ordinaria. Pueden vencer, terminarse de mutuo acuerdo o denunciarse unilateralmente. La denuncia pública deteriora la relación y conserva los contratos separados. El país y las obligaciones sobreviven a los cambios de titular. Los compromisos atlánticos reservan cualquier cambio de pertenencia para el desarrollo institucional futuro.
+
+**Acuerdos internacionales** lista los acuerdos particulares, incluidos los firmados con países de la OTAN. La pertenencia inicial al Tratado del Atlántico Norte se consulta para calcular los efectos y distinguir a los aliados en el mapa y en sus fichas. Sus entradas heredadas quedan fuera del listado de tratados particulares.
 
 ## Servicio exterior y misiones
 
@@ -35,18 +43,20 @@ El cuerpo profesional comparte plantillas, promociones y cierre de encargos medi
 | Legislación | Apertura | Consecuencia |
 | --- | --- | --- |
 | Plantilla autorizada del servicio exterior | 5.200 puestos | Limita las nuevas promociones. Las reducciones se absorben mediante vacantes y bajas ordinarias. |
-| Plazas de enviados especiales | 5 | Limita la incorporación de nuevos especialistas entre 1 y 12 plazas. |
+| Plazas de diplomáticos del Servicio Exterior | 5 | Limita la incorporación de nuevos especialistas entre 1 y 12 plazas. |
 | Formación del servicio exterior | Curso ordinario | Los planes abreviado, ordinario e intensivo requieren 3, 5 y 7 meses financiados. Admiten hasta 25, 38 y 53 aspirantes por mes antes de ajustar por gestión y pagos. |
 | Facultades para firmar acuerdos | Mandato para acuerdos y alianzas | Permite firmar nuevas alianzas con consentimiento extranjero. |
 | Arancel | Valor vigente en Hacienda | La consulta reutiliza la misma ley y las competencias comerciales que aplica Hacienda. |
 
-La plantilla pierde en promedio un 0,24 % mensual por salidas ordinarias. La capacidad de contratación se ajusta por la efectividad del ministerio y por el menor de los pagos relativos de nómina y formación. Las plazas disponibles y los candidatos pueden consultarse desde Diplomacia.
+La plantilla pierde en promedio un 0,24 % mensual por salidas ordinarias. La capacidad de contratación se ajusta por la efectividad del ministerio y por el menor de los pagos relativos de nómina y formación. **Consultar candidatos** abre una ventana propia y muestra las plazas libres. La entrevista revela la competencia en la ficha común y cuesta 18.000 USD de referencia. La búsqueda extraordinaria cuesta 135.000 USD de referencia y tarda al menos dos meses, hasta el primer cierre aplicable. Hacienda paga ambas actuaciones al encargarlas, con los precios vigentes. Se conserva un intervalo de doce meses entre búsquedas extraordinarias.
 
-Cada enviado conduce una misión a la vez. Puede acercar posiciones, reducir tensiones, promover exportaciones, facilitar suministros, atraer inversiones, preparar reuniones, supervisar acuerdos o ejercer presión cuando existe un motivo. Los plazos de referencia son 3, 6 o 12 meses. Un encargo en varios países reparte sus medios entre todos los destinos previstos. El expediente distingue avance, aportación a la relación, resultado y cierre. Se puede sustituir o cancelar el encargo y solicitar una cita con su responsable.
+Cada diplomático conduce una misión a la vez. Puede acercar posiciones, reducir tensiones, promover exportaciones, facilitar suministros, atraer inversiones, preparar reuniones, supervisar acuerdos o ejercer presión cuando existe un motivo. Los plazos de referencia son 3, 6 o 12 meses. Un encargo en varios países reparte sus medios entre todos los destinos previstos. La ficha de la rejilla muestra el retrato, la relación personal y la disponibilidad o el destino y el objetivo de la misión. **Gestionar** abre la ventana de esa persona para consultar el avance y el historial, asignar, sustituir o cancelar una misión y pedirle una cita.
 
 ### Cómo se reparte el trabajo
 
 El trabajo ordinario parte de `4,6 × √(plantilla cualificada / 4.100)`, con techo de 7,5 antes de aplicar financiación pagada y efectividad de gestión. Se distribuye por pesos relativos entre socios con un vínculo verificable. Los pesos consideran proximidad, comercio, representación, alianzas, cooperación y la directriz vigente. La receptividad depende de la estabilidad y las restricciones o interrupciones. La ganancia disminuye a medida que se consolida la relación. La referencia de consolidación empieza en 73 y aumenta con la presencia operativa, la alianza y la cooperación. Mantener un vínculo muy alto puede exigir atención sostenida.
+
+**Medios del Servicio Exterior** muestra los profesionales en servicio frente a las plazas autorizadas, los que siguen en formación y si la plantilla cubre la dotación de referencia de las sedes. Los cuatro porcentajes recogen los pagos efectivos de nóminas, actividad ordinaria, formación y sedes. El balance indica cuántas relaciones mejoraron o empeoraron por el trabajo ordinario del último mes disponible. Los indicadores explican su procedencia y los enlaces llevan a las partidas correspondientes.
 
 El trabajo útil de una misión depende de los pagos de misiones y nómina, la plantilla, la efectividad ministerial y la competencia del enviado. Su contribución individual se calcula mediante `0,44 + 0,56 × competencia / 100`. A partir de tres misiones simultáneas, los recursos de apoyo pierden rendimiento. Una misión especial añade trabajo donde existe un asunto sobre el que actuar. Las misiones comerciales mejoran el acceso a rutas existentes. La promoción de inversiones interviene en la selección de oportunidades con financiación y proyectos viables. Preparar una cita o supervisar un contrato puede mejorar la receptividad de la contraparte. Los efectos sobre rutas, inversión y preparación caducan.
 
@@ -62,7 +72,9 @@ El trabajo útil de una misión depende de los pagos de misiones y nómina, la p
 
 Las cuatro asignaciones se ajustan mediante los controles comunes. Hacienda contabiliza obligaciones, pagos y atrasos. La capacidad efectiva toma los pagos del periodo y distingue asignación vigente de ejecución. Los compromisos de financiación de D-185 se pueden verificar en el cierre de la partida correspondiente. El mapa de servicios y la gestión territorial de D-163 corresponden a servicios nacionales regionalizables. Las obras y dotaciones de esta cartera se imputan a destinos extranjeros.
 
-La red inicial española cuenta con 91 embajadas y 28 consulados. Es una estimación jugable, basada en socios atlánticos, europeos y países relevantes para la economía y las relaciones exteriores del escenario. Cada destino puede tener una embajada y un número agregado de consulados. Una ampliación de embajada añade capacidad a su sede existente. En un consulado se distingue el alta de sedes de la ampliación de capacidad.
+La red inicial española cuenta con 91 embajadas y 28 consulados. Es una estimación jugable, basada en socios atlánticos, europeos y países relevantes para la economía y las relaciones exteriores del escenario. Cada destino puede tener 1 embajada y un número agregado de consulados. Los recuentos se muestran como cifras, por ejemplo, «1 embajada · 3 consulados». Una ampliación aumenta la capacidad de las sedes existentes. Abrir un consulado aumenta su número.
+
+En **Construcción**, la selección del país muestra las sedes, su situación, su capacidad instalada y las obras en curso. Los botones de cada tipo de sede abren la estimación y la aprobación. Se puede estudiar una obra antes de obtener la autorización y solicitar la reunión correspondiente desde esa misma vista. Los expedientes de obras aprobadas reúnen el seguimiento y sus actuaciones en un apartado desplegable.
 
 Se requiere una autorización de representación bilateral vigente y una relación de al menos 48 puntos durante la ejecución. El precio orientativo por unidad parte de 36 M USD para embajada y 12 M USD para representación consular, ajustados por el tamaño, el coste local y los precios de campaña. Una ampliación parte del 64 % del coste de obra nueva. Las referencias de plazo son 9 y 6 meses respectivamente, más dos meses por unidad adicional. La previsión usa el contratista receptor, el ritmo administrativo y la financiación disponible.
 
@@ -72,11 +84,15 @@ El rendimiento de la representación empieza en `1 − exp(−0,82 × unidades d
 
 ## Actuaciones, agenda y negociación
 
-Las felicitaciones requieren un relevo reciente y las declaraciones de apoyo parten de un acuerdo reciente. Las protestas, convocatorias, solicitudes de explicaciones y cambios de representación tienen condiciones vinculadas a la relación, los acuerdos o las perturbaciones. La interfaz explica el requisito vigente y aplica el periodo de recuperación. Las comunicaciones discretas se entregan por mensajes privados. Los embargos y aranceles conservan sus trámites comerciales.
+El selector **Actuación diplomática rápida** aparece junto a la relación bilateral. Muestra la consecuencia de la orden elegida o explica el motivo por el que está bloqueada. Las decisiones públicas y la convocatoria diplomática piden confirmación. Las felicitaciones requieren un relevo reciente y las declaraciones de apoyo parten de un acuerdo reciente. Las protestas, convocatorias, solicitudes de explicaciones y cambios de representación se rigen por sus condiciones y plazos de repetición. Las comunicaciones discretas se entregan por mensajes privados. Los embargos y aranceles conservan sus trámites comerciales.
+
+**Alabanzas en la prensa** permite al Ejecutivo expresar públicamente su estima por otro país sin concertar una cita ni esperar un acontecimiento. Se comprueba el marco vigente para declaraciones públicas, se anticipa el cambio efectivo y, al confirmar, la Crónica publica el gesto. Parte de 1 punto antes del límite de 100. Cada elogio resta un tercio de ese máximo al emitirse y su peso disminuye linealmente a lo largo de los tres meses siguientes. La suma cuenta los elogios a todos los países. Si no hay elogios recientes, los tres primeros de un mismo día rinden 1, 0,67 y 0,33 puntos y agotan el efecto disponible ese día. Para elogiar de nuevo al mismo país deben pasar tres meses. Las fechas se guardan en el registro ordinario de actuaciones.
 
 Las reuniones con gobernantes extranjeros pasan por la solicitud, disponibilidad, aceptación y reserva de D-217. Las conversaciones políticas incorporan relaciones bilaterales, cooperación económica, asuntos internacionales, diferencias y preparación de un acuerdo. El vínculo personal pertenece a la persona. Las relaciones y acuerdos entre Estados se consultan por país.
 
-En **Propuestas**, el editor de D-185 puede combinar declaraciones, acercamiento mediante cooperación, promoción de inversiones, autorización de representación, acuerdos comerciales, alianzas, contratos, terminaciones y actuaciones personales admisibles. Se reserva una sola vez el tramo de 18 minutos para negociar y se conserva la disposición entre rondas. La contraparte responde según sus intereses, la relación bilateral, el trato personal y las condiciones concretas. Puede retirar una condición, modificar cantidad, precio o plazo, o proponer una actuación disponible. La validez se revisa antes de firmar.
+**Negociar un acuerdo**, al inicio de **Acuerdos internacionales**, permite elegir un país y solicitar una cita con su gobernante. El país se conserva en las citas iniciadas por este acceso, incluidas las alternativas de turno. Al acudir, la reunión abre **Negociaciones**. Si la cita se solicitó desde una ficha de producto, también conserva el sentido del intercambio y abre el contrato cuando sigue siendo viable.
+
+En **Negociaciones**, el editor de D-185 presenta **Diplomacia** y **Acuerdo comercial**. Sus actuaciones pueden combinarse entre sí y con las condiciones personales admisibles. Se reserva una sola vez el tramo de 18 minutos para negociar y se conserva la disposición entre rondas. La contraparte responde según sus intereses, la relación bilateral, el trato personal y las condiciones concretas. Puede retirar una condición, modificar cantidad, precio o plazo, o proponer una actuación disponible. La validez se revisa antes de firmar.
 
 El comercio preferente y las restricciones respetan las competencias constitucionales y el marco comercial europeo existente. Los contratos precisos son posibles cuando hay una ruta y actividad efectiva. Las contraprestaciones personales vinculadas a decisiones públicas usan las reglas y advertencias de D-185 a D-188. Los hechos reservados conservan su circuito de conocimiento y las denuncias respetan la jurisdicción que contempla el juego.
 
@@ -124,5 +140,7 @@ Pasaron 482 pruebas automatizadas y la comprobación de TypeScript. Las compilac
 | Continuidad de campaña | Recarga con misiones, obra, autorización, alianza y contrato. Se conservaron los encargos, las obras y los expedientes en el guardado. |
 
 Las campañas de prueba se prepararon con el motor ordinario para situar algunas citas y escenarios en la fecha adecuada. Los cierres de larga duración en el navegador se ejercitaron con las herramientas internas, que llaman al calendario común. Los diagnósticos y capturas locales de esta ejecución se guardaron bajo `tmp/exteriores-*`.
+
+La simplificación D-220 se comprobó en Chromium a 1366 × 768 y 1920 × 1080. Se recorrieron las 17 carteras, se midió el anclaje del selector al buscar y seleccionar destinos y se verificaron los encargos, las entrevistas, la incorporación, la recarga, los acuerdos particulares y los permisos de obra. Las capturas de esta revisión se guardaron bajo `tmp/d220-*.jpg`. [Continuidad de la entrega](handoff.md#simplificación-ministerial-y-de-diplomacia-d-220)
 
 El detalle económico extranjero permanece agregado. La cobertura de elección usa los mecanismos vigentes de opinión y repercusión, con resultados que pueden variar entre campañas. La calibración de este documento corresponde a escenarios controlados. La revisión creativa y jugable de Jorge sigue pendiente, incluida su revisión de D-185.

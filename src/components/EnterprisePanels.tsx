@@ -29,6 +29,8 @@ export interface BusinessNavigation {
   update: (change: (state: GameState) => GameState) => void;
   works: (assetId?: string, activityId?: string, regionId?: string, companyId?: string) => void;
   openNews: (id: string) => void;
+  openProductionTrade?: (product?: string, partner?: string) => void;
+  negotiateTrade?: (partner: string, intent: import('../game/exchange/types').TradeIntent) => void;
 }
 
 const STATUS = { activa: 'Activa', 'en dificultades': 'En dificultades', agregada: 'Actividad agregada', cerrada: 'Cerrada' } as const;

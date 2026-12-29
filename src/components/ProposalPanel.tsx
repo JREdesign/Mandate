@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { ArrowDownUp, Banknote, BriefcaseBusiness, CalendarClock, Check, CircleHelp, FileKey, Flag, Handshake, Landmark, Megaphone, MessageSquareQuote,
   Package, Pencil, Plus, Scale, ScrollText, Send, ShieldAlert, Users, X } from 'lucide-react';
 import { commitmentActionLabel } from '../game/commitmentActions';
+import { representedCountries, type InternationalTerms, type SupplyTerm } from '../game/diplomacy/agreements';
+import type { TradeIntent } from '../game/exchange/types';
 import { AgreementCommitment } from './CommitmentsPanel';
 import { CommitmentLink, CommitmentTerms } from './CommitmentTerms';
 import { answerProposal, changeProposalElement, hasExactCounter, isOriginalIncomingOffer, leaveProposal, negotiationFor, newProposal, openCommitmentProposal,
@@ -10,9 +12,11 @@ import { answerProposal, changeProposalElement, hasExactCounter, isOriginalIncom
 import { elementGoal, elementTermsKey, isSubstantive, proposalCard, proposalCardContext } from '../game/proposals/catalog';
 import { canReportNegotiationConduct } from '../game/proposals/conduct';
 import { evaluateProposalLaw, lawForParticipant } from '../game/proposals/law';
+import { internationalCategory } from '../game/proposals/internationalTerms';
 import { estateExchangeLabel, type ProposalElement, type ProposalSide } from '../game/proposals/model';
 import type { GameState, PoliticalContact } from '../game/types';
 import { Explain } from './Explain';
+import { InternationalCategories, InternationalDealEditor, type InternationalCategory } from './InternationalDealEditor';
 import { ProposalPicker } from './ProposalPicker';
 import type { FinanceUpdate } from './PublicFinance';
 import './proposals.css';
@@ -35,14 +39,17 @@ interface Picker {
   replace?: string;
 }
 
-export function ProposalPanel({ state, person, update, showCommitments, showAgreement, appointmentWarning }: {
+export function ProposalPanel({ state, person, update, showCommitments, showAgreement, appointmentWarning, tradeIntent, suspended, openProduct }: {
   state: GameState; person: PoliticalContact; update: FinanceUpdate; showCommitments: (id: string) => void;
   showAgreement?: (id: string) => void; appointmentWarning?: ReactNode;
+  tradeIntent?: TradeIntent; suspended?: boolean; openProduct?: (id: string, partner: string, direction: TradeIntent['direction']) => void;
 }) {
   const [picker, setPicker] = useState<Picker>();
+  const [internationalPicker, setInternationalPicker] = useState<{ category: InternationalCategory; editing?: Picker; intent?: TradeIntent } | undefined>(
+    () => tradeIntent ? { category: 'trade', intent: tradeIntent } : undefined);
   const [confirmation, setConfirmation] = useState<{ action: 'send' | 'accept'; key: string }>();
   const context = proposalContext(state, person.id);
-  if (!context) return <p className="proposal-empty">Esta reunión no admite propuestas en este momento.</p>;
+  if (!context) return <p className="proposal-empty">Esta reunión no permite negociar en este momento.</p>;
   const row = negotiationFor(context);
   const source = proposalSource(context, row);
   const offered = receivedCommitmentOffers(context);
@@ -59,7 +66,7 @@ export function ProposalPanel({ state, person, update, showCommitments, showAgre
   const incumbentName = incumbent && state.civic.contacts.find(contact => contact.id === incumbent)?.name;
   const confirmed = confirmation?.action === primary && confirmation.key === key;
   const replace = picker?.replace && row.terms[picker.side].find(item => elementTermsKey(item) === picker.replace);
-  const options = picker && editable ? proposalChoices(context, row, picker.side, replace || undefined) : [];
+  const options = picker && editable ? proposalChoices(context, row, picker.side, replace || undefined).filter(item => item.kind !== 'international') : [];
   const label = row.disposition <= 0 || row.round >= row.roundLimit ? 'Agotada'
     : row.roundLimit - row.round === 1 ? 'Última oportunidad' : row.disposition < 34 ? 'Baja' : row.disposition < 66 ? 'Moderada' : 'Alta';
   const shownMargin = { Agotada: 0, 'Última oportunidad': 15, Baja: 30, Moderada: 60, Alta: 90 }[label];
@@ -78,9 +85,15 @@ export function ProposalPanel({ state, person, update, showCommitments, showAgre
   const reportId = row.counter?.offenceId;
   const choices = editable ? { offered: proposalChoices(context, row, 'offered'), requested: proposalChoices(context, row, 'requested') }
     : { offered: [], requested: [] };
+  const partners = representedCountries(state, person);
+  const editing = internationalPicker?.editing;
+  const internationalReplace = editing && row.terms[editing.side].find((item): item is InternationalTerms => item.kind === 'international' && elementTermsKey(item) === editing.replace);
+  const supplies = [...choices.offered, ...choices.requested].filter((item): item is SupplyTerm => item.kind === 'international' && item.act === 'suministro');
+  const internationalSide = (item: InternationalTerms): ProposalSide => editing?.side ?? (item.act === 'suministro' && item.delivery.direction === 'exportacion' ? 'offered' : 'requested');
 
   function choose(side: ProposalSide, item?: ProposalElement, replacing?: ProposalElement) {
     setPicker(undefined);
+    setInternationalPicker(undefined);
     setConfirmation(undefined);
     update(current => changeProposalElement(current, person.id, side, item, replacing && elementTermsKey(replacing)));
   }
@@ -93,7 +106,7 @@ export function ProposalPanel({ state, person, update, showCommitments, showAgre
     update(current => answerProposal(current, person.id, primary, incumbent || undefined, confirmed && law ? key : undefined));
   }
 
-  return <section className="proposal-sheet" aria-label="Propuestas">
+  return <section className="proposal-sheet" aria-label="Negociaciones">
     <div className="proposal-meter-line">
       <Explain title="Margen para seguir negociando" content={<span className="tooltip-copy">
         La relación y los compromisos anteriores influyen en las ganas de negociar. Presentar condiciones pone a prueba su paciencia, sobre todo si se alejan de sus intereses. Consultar o editar el borrador es gratuito.
@@ -129,9 +142,14 @@ export function ProposalPanel({ state, person, update, showCommitments, showAgre
         update(current => openCommitmentProposal(current, person.id, offer.id));
       }}><ScrollText size={14} aria-hidden="true" />{commitmentActionLabel(state, offer.topic, offer.condition)}</button>)}
     </div>}
+    {editable && partners.length > 0 && <InternationalCategories onSelect={category => {
+      setPicker(undefined);
+      setConfirmation(undefined);
+      setInternationalPicker({ category });
+    }} />}
     <div className="proposal-columns">
       {columns.map(side => {
-        const fresh = choices[side];
+        const fresh = choices[side].filter(item => item.kind !== 'international');
         const visible = row.terms[side];
         const previous = row.counter?.previous[side] ?? [];
         const removed = previous.filter(item => !visible.some(next => sameSubject(item, next)));
@@ -143,7 +161,8 @@ export function ProposalPanel({ state, person, update, showCommitments, showAgre
             const Icon = card.condition?.kind === 'allocation' ? Banknote : icons[item.kind];
             const before = previous.find(candidate => sameSubject(candidate, item));
             const changed = !!row.counter && !previous.some(candidate => elementTermsKey(candidate) === elementTermsKey(item));
-            const configurable = editable && proposalChoices(context, row, side, item).length > 0;
+            const configurable = editable && (item.kind === 'international'
+              ? item.act === 'suministro' || 'months' in item : proposalChoices(context, row, side, item).length > 0);
             const oldCard = changed && before ? proposalCard(context, before, source, side) : undefined;
             const showTerms = item.kind === 'commitment' && card.condition && !termsSource?.acceptedOn;
             return <article className="proposal-item" key={elementTermsKey(item)} data-changed={changed}>
@@ -161,7 +180,11 @@ export function ProposalPanel({ state, person, update, showCommitments, showAgre
                 </Explain>}
                 {configurable && <button type="button" className="proposal-icon-button" aria-label={`Modificar ${card.title}`} onClick={() => {
                   setConfirmation(undefined);
-                  setPicker({ side, replace: elementTermsKey(item) });
+                  const editing = { side, replace: elementTermsKey(item) };
+                  if (item.kind === 'international') {
+                    setPicker(undefined);
+                    setInternationalPicker({ category: internationalCategory(state, item), editing });
+                  } else setPicker(editing);
                 }}><Pencil size={14} aria-hidden="true" /></button>}
                 {editable && <button type="button" className="proposal-icon-button" aria-label={`Quitar ${card.title}`} onClick={() => choose(side, undefined, item)}>
                   <X size={15} aria-hidden="true" />
@@ -175,7 +198,7 @@ export function ProposalPanel({ state, person, update, showCommitments, showAgre
           })}
           {removed.map(item => <small className="proposal-change" key={elementTermsKey(item)}>Condición retirada: {proposalCard(context, item, source, side).title}</small>)}
           {!visible.length && <span className="proposal-empty-side">{side === 'offered' ? 'Por tu parte, ninguna condición' : 'Por su parte, ninguna condición'}
-            {editable && !fresh.length && <Explain title="Condiciones disponibles" content="En esta reunión no hay más actuaciones disponibles para esta parte.">
+            {editable && !fresh.length && !partners.length && <Explain title="Condiciones disponibles" content="En esta reunión no hay más actuaciones disponibles para esta parte.">
               <CircleHelp size={14} aria-hidden="true" />
             </Explain>}
           </span>}
@@ -189,9 +212,17 @@ export function ProposalPanel({ state, person, update, showCommitments, showAgre
     </div>
     {editable && exchangeLabel && <p className="proposal-note">{exchangeLabel}</p>}
     {picker && options.length > 0 && <ProposalPicker key={picker.replace ?? picker.side} state={state} sideLabel={sideLabel(picker.side)}
-      options={options} replacing={replace || undefined} details={item => proposalCard(context, item, source, picker.side)} onCancel={() => setPicker(undefined)}
+      options={options} replacing={replace || undefined}
+      details={item => proposalCard(context, item, source, picker.side)} onCancel={() => setPicker(undefined)}
       issue={item => proposalChoiceIssue(context, row, picker.side, item, replace || undefined)}
       onChoose={item => choose(picker.side, item, replace || undefined)} />}
+    {editable && internationalPicker && partners.length > 0 && <InternationalDealEditor state={state}
+      key={editing?.replace ?? internationalPicker.category} category={internationalPicker.category} partners={partners} suspended={suspended}
+      preferredPartner={context.meeting.meeting?.diplomaticPartner} intent={internationalPicker.intent} replacing={internationalReplace}
+      supplies={supplies} detail={item => proposalCard(context, item, source, internationalSide(item))}
+      issue={item => row.sourceCommitmentId && !source ? 'La oferta que abrió la negociación ya no está disponible.'
+        : proposalChoiceIssue(context, row, internationalSide(item), item, internationalReplace)}
+      onChoose={item => choose(internationalSide(item), item, internationalReplace)} onClose={() => setInternationalPicker(undefined)} onProduct={openProduct} />}
     {!hasTerms && !row.response && !options.length && !columns.some(side => choices[side].some(isSubstantive)) &&
       <p className="proposal-empty">No hay actuaciones disponibles con este interlocutor en este momento.</p>}
     {editable && appointmentWarning && row.terms.offered.some(item => item.kind === 'appointment' && item.postId.startsWith('ministro-')) &&

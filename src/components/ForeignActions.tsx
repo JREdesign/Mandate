@@ -7,7 +7,7 @@ import type { FinanceUpdate } from './PublicFinance';
 const signed = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
 
 function consequence(forecast: ReturnType<typeof foreignActionForecast>) {
-  const points = forecast.points ? `${signed.format(forecast.points)} puntos en la relación bilateral.`
+  const points = forecast.points ? `${signed.format(forecast.points)} ${Math.abs(forecast.points) === 1 ? 'punto' : 'puntos'} en la relación bilateral.`
     : 'La relación se mantendría en su límite actual.';
   if (forecast.representation === undefined) return points;
   const presence = forecast.representation === 0 ? 'Las sedes dejarían de prestar servicio.'
@@ -17,40 +17,48 @@ function consequence(forecast: ReturnType<typeof foreignActionForecast>) {
 }
 
 export function ForeignActions({ state, country, update }: { state: GameState; country: string; update?: FinanceUpdate }) {
-  const [confirm, setConfirm] = useState<ForeignAction>();
-  const nation = state.nations[country].name;
-  return <section className="foreign-action-list" aria-label="Actuaciones diplomáticas">
-    <h4>Actuaciones diplomáticas</h4>
-    <p className="civic-muted">Las órdenes se ejecutan al confirmarlas y no requieren un pago. Si ya has ordenado una actuación, podrás repetirla después de tres meses.</p>
-    {foreignActionGroups.map(group => <section key={group.title} className="foreign-action-group">
-      <h5>{group.title}</h5>
-      {group.actions.map(action => {
-        const forecast = foreignActionForecast(state, country, action);
-        const prepared = confirm === action;
-        const effect = consequence(forecast);
-        return <article className="foreign-action-row" key={action}>
-          <div>
-            <h6>{foreignActions[action]}</h6>
-            <p>{foreignActionPurpose[action]}</p>
-            <Explain title="Consecuencia inmediata"
-              content="La estimación usa las mismas reglas que la orden, incluido el límite de la relación. Las decisiones posteriores del otro Gobierno dependen de la situación.">
-              <span className={forecast.points < 0 ? 'foreign-incidence' : 'foreign-positive'}>{effect}</span>
-            </Explain>
-            {forecast.problem && <p className="civic-muted">{forecast.problem}</p>}
-          </div>
-          <button type="button" className="treasury-action" aria-label={`Preparar ${foreignActions[action].toLocaleLowerCase('es')}`}
-            disabled={!update || !!forecast.problem || prepared} onClick={() => setConfirm(action)}>Preparar orden</button>
-          {prepared && <div className="foreign-confirmation" role="group" aria-label="Confirmación de la orden">
-            <p><strong>{foreignActions[action]} en relación con {nation}.</strong> {forecast.public ? 'La decisión será pública.' : 'La comunicación será privada.'} {effect}</p>
-            {forecast.problem && <p role="status">{forecast.problem}</p>}
-            <button type="button" className="treasury-action" onClick={() => setConfirm(undefined)}>Cancelar</button>
-            <button type="button" className="treasury-action treasury-primary" disabled={!update || !!forecast.problem} onClick={() => {
-              update?.(current => performForeignAction(current, country, action));
-              setConfirm(undefined);
-            }}>Confirmar orden</button>
-          </div>}
-        </article>;
-      })}
-    </section>)}
+  const [action, setAction] = useState<ForeignAction | ''>('');
+  const [confirm, setConfirm] = useState(false);
+  const forecast = action ? foreignActionForecast(state, country, action) : undefined;
+  const blocked = !forecast || !update || !!forecast.problem;
+  const execute = () => {
+    if (!action || blocked) return;
+    update?.(current => performForeignAction(current, country, action));
+    setConfirm(false);
+  };
+
+  return <section className="foreign-quick-action" aria-label="Actuación diplomática rápida">
+    <div className="foreign-quick-command">
+      <label className="foreign-field">
+        <strong>Actuación diplomática rápida</strong>
+        <select value={action} onChange={event => {
+          setAction(event.currentTarget.value as ForeignAction | '');
+          setConfirm(false);
+        }}>
+          <option value="">Elige una actuación</option>
+          {foreignActionGroups.map(group => <optgroup key={group.title} label={group.title}>
+            {group.actions.map(id => <option key={id} value={id}>{foreignActions[id]}</option>)}
+          </optgroup>)}
+        </select>
+      </label>
+      {!confirm && <button type="button" className="treasury-action treasury-primary" disabled={blocked}
+        onClick={() => forecast?.public || action === 'convocar' ? setConfirm(true) : execute()}>Ejecutar</button>}
+    </div>
+    {action && forecast && <div className="foreign-quick-reading">
+      <p>{foreignActionPurpose[action]}</p>
+      {forecast.problem ? <p className="civic-muted" role="status">{forecast.problem}</p>
+        : <Explain title="Consecuencia inmediata" content={forecast.praisePoints === undefined
+          ? 'La estimación usa las reglas de la orden y los límites de la relación. Cada actuación tiene su propio plazo antes de poder repetirse.'
+          : `El elogio puede aportar hasta 1 punto. Cada elogio reduce la eficacia de los siguientes, aunque se dirijan a otros países, y va perdiendo peso durante tres meses.${forecast.praisePoints < 1 ? ` Por los elogios recientes, hoy puede aportar ${signed.format(forecast.praisePoints)} puntos antes de aplicar el límite de la relación.` : ''}`}>
+          <span className={forecast.points < 0 ? 'foreign-incidence' : forecast.points > 0 ? 'foreign-positive' : 'civic-muted'}>{consequence(forecast)}</span>
+        </Explain>}
+    </div>}
+    {confirm && forecast && <div className="foreign-confirmation" role="group" aria-label="Confirmación de la orden">
+      <p>{forecast.public ? 'La decisión se hará pública.' : 'La convocatoria se comunicará por vía reservada.'} ¿Confirmas la orden?</p>
+      <div className="foreign-links">
+        <button type="button" className="treasury-action" onClick={() => setConfirm(false)}>Cancelar</button>
+        <button type="button" className="treasury-action treasury-primary" disabled={blocked} onClick={execute}>Confirmar orden</button>
+      </div>
+    </div>}
   </section>;
 }

@@ -19,6 +19,7 @@ export type NationStateSubjectId =
 
 export type EconomySubViewId =
   | 'resumen'
+  | 'produccion-comercio'
   | 'comercio'
   | 'turismo'
   | 'inversion'

@@ -1,4 +1,4 @@
-# Propuestas y negociación universal
+# Negociaciones
 
 Las etapas 2 y 2B incorporaron el editor común, la ficha independiente y las actuaciones de D-184, D-196 y D-197. D-185 amplía el mismo editor con acuerdos de varias condiciones, dinero y bienes, obligaciones de las dos partes, información reservada y consecuencias públicas. La personalidad conserva su identidad al cambiar de profesión o cargo. [Personalidades](personalidades.md)
 
@@ -23,11 +23,11 @@ Una **propuesta** especifica qué ofrece cada parte. La **negociación** reúne 
 
 Las dos columnas admiten varias actuaciones de distintas familias y un argumento ideológico. El catálogo se utiliza desde la edición del jugador y la respuesta del interlocutor. Cada actuación tiene un responsable con facultades concretas. Dos condiciones sobre la misma actuación se consolidan en una. Una columna vacía indica que esa parte no ofrece ninguna condición. Si el dinero que se solicita a la contraparte excede lo que puede pagar, esta puede indicarlo al recibir la propuesta. El borrador no muestra su saldo. Los compromisos presupuestarios se ofrecen en partidas cuyo cierre acredita el nivel y el pago.
 
-Las ofertas de los NPC que ya nacen de la interlocución ordinaria se abren en el mismo editor desde **Compromisos** o **Propuestas**. El jugador puede aceptar, rechazar o formular otra condición sobre el mismo asunto. Se conserva el identificador de la oferta original y la cadencia existente de iniciativas.
+Las ofertas de los NPC que ya nacen de la interlocución ordinaria se abren en el mismo editor desde **Compromisos** o **Negociaciones**. El jugador puede aceptar, rechazar o formular otra condición sobre el mismo asunto. Se conserva el identificador de la oferta original y la cadencia existente de iniciativas.
 
 ## Reunión e interfaz
 
-**Conversación** reúne las intervenciones sociales y las actuaciones profesionales directas. **Propuestas** concentra oferta, solicitud y respuestas. **Compromisos** consulta el mismo registro que las fichas y **Estado → Presidencia → Compromisos**. El médico se abre desde **Entorno cercano** y mantiene sus consultas en la agenda personal y las acciones sociales comunes. Un cambio de cargo conserva su profesión e identidad y se cubre la responsabilidad anterior con la sucesión ordinaria.
+**Conversación** reúne las intervenciones sociales y las actuaciones profesionales directas. **Negociaciones** admite peticiones, ofertas, intercambios y acuerdos sin contraprestación. **Compromisos** consulta el mismo registro que las fichas y **Estado → Presidencia → Compromisos**. El médico se abre desde **Entorno cercano** y mantiene sus consultas en la agenda personal y las acciones sociales comunes. Un cambio de cargo conserva su profesión e identidad y se cubre la responsabilidad anterior con la sucesión ordinaria.
 
 La cabecera mantiene el retrato, la relación y las pestañas. El retrato abre la ficha encima de la reunión y permite regresar a la posición de lectura. El editor destaca condiciones añadidas, modificadas y retiradas. Exige confirmación para relevar a un titular o comunicar condiciones ilegales. La negociación ocupa **18 minutos una sola vez** cuando se presenta o se acepta la primera oferta. Las rondas de la misma negociación usan la disposición del interlocutor y aparecen en el hilo. La barra dedica un tramo al tiempo empleado. Leer, preparar el borrador y rechazar la oferta quedan disponibles sin gastar más minutos. La X permite retomar la reunión. **Terminar reunión** cierra la negociación y hace avanzar toda la reserva, con las pausas ordinarias del calendario. [D-217](personalidades.md#d-217--evolución-de-encuentros-conversaciones-y-relaciones-personales)
 
@@ -96,3 +96,7 @@ Las comprobaciones y la calibración de esta entrega figuran en el [handoff de D
 ## Acuerdos con gobernantes extranjeros (D-219)
 
 Las dos columnas del editor común permiten proponer contratos precisos en cualquiera de los sentidos, tratados y otras actuaciones diplomáticas admisibles. Las condiciones se revalidan en D-185 a partir de la autoridad del interlocutor, los intereses del otro Estado y el contexto económico. Los acuerdos aceptados vinculan el acta de la reunión con el expediente internacional y sus entregas. [Actuaciones y contratos](asuntos-exteriores.md#actuaciones-agenda-y-negociación)
+
+D-222 presenta **Diplomacia** y **Acuerdo comercial** al negociar con un representante extranjero. **Firmar una alianza** sigue visible cuando la ley, la relación o los acuerdos vigentes impiden plantearla. La ayuda muestra la relación bilateral y el umbral que aplica el motor. **Apertura y ampliación de embajadas y consulados** pide el permiso del país receptor. Los contratos precisos admiten buscar entre todos los productos para los que el motor acredita una operación. Se elige el sentido, la cantidad mensual, la modalidad de precio, el inicio y la duración. El gas y la electricidad pueden introducirse en MWh, GWh o TWh y el contrato conserva su unidad en MWh. [D-222](decisiones.md#d-222)
+
+La columna de cada entrega corresponde a quien suministra. El editor consulta el balance del producto y permite abrir su ficha y volver a las condiciones en preparación. Desde la ficha se puede identificar a un socio y pedir cita al gobernante. La reserva conserva el país, el producto y el sentido como contexto de apertura. La preparación es gratuita y la primera propuesta que se comunica utiliza el tramo común de la reunión.

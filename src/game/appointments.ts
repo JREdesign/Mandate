@@ -29,6 +29,8 @@ export interface MeetingRequest {
   target?: AppointmentTarget;
   duration?: MeetingDuration;
   foreignOffer?: NonNullable<ScheduledEvent['meeting']>['foreignOffer'];
+  diplomaticPartner?: string;
+  tradeIntent?: NonNullable<ScheduledEvent['meeting']>['tradeIntent'];
 }
 
 export interface AppointmentResponse {
@@ -124,6 +126,8 @@ function addAppointment(state: GameState, person: PoliticalContact, request: Mee
     linkedEntityId: person.id, meeting: { personId: person.id, slot: request.slot, visibility: custodyCaseId ? 'discreta' : request.visibility,
       replacesId, target: custodyCaseId ? undefined : request.target, custodyCaseId, owner: relationshipOwner(state.civic, person), extraordinary,
       ...(request.foreignOffer && { foreignOffer: request.foreignOffer }),
+      ...(request.diplomaticPartner && { diplomaticPartner: request.diplomaticPartner }),
+      ...(request.tradeIntent && { tradeIntent: request.tradeIntent }),
       duration: custodyCaseId || extraordinary ? 30 : meetingDuration(request) },
   };
   const agenda = state.agenda.map(item => status === 'pending' && (item.id === replacesId || item.status === 'proposed' && item.meeting
@@ -178,7 +182,15 @@ export function requestAppointment(state: GameState, personId: string, request: 
   if (!['publica', 'discreta'].includes(request.visibility)) return decline('Elige el carácter de la reunión.');
   if (request.duration !== undefined && !validMeetingDuration(request.duration)) return decline('Elige una duración para la cita.');
   const duration = custody ? 30 : request.duration ?? 60;
-  const planned = { ...request, duration, foreignOffer: undefined };
+  const partner = request.diplomaticPartner;
+  const diplomaticPartner = !custody && partner && bilateralRelation(state, partner) !== undefined
+    && foreignExecutive(state.civic, partner)?.person.id === personId ? partner : undefined;
+  const intent = request.tradeIntent;
+  const resources = state.territorialEconomy?.resources?.history.initial;
+  const product = intent && (state.exchange?.products.some(row => row.id === intent.product && (row.goods || row.unit))
+    || resources && (intent.product === 'electricidad' || Object.hasOwn(resources.materials, intent.product)));
+  const tradeIntent = diplomaticPartner && product && (intent.direction === 'importacion' || intent.direction === 'exportacion') ? intent : undefined;
+  const planned = { ...request, duration, foreignOffer: undefined, diplomaticPartner, tradeIntent };
   if (!isMeetingSlotOpen(state, request.date, request.slot, replacesId, duration)) return decline('El turno ya ha pasado o se solapa con una reserva.');
   const availability = appointmentAvailabilityMessage(state, person, request.date);
   if (availability) return decline(availability);

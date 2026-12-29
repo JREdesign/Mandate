@@ -1,4 +1,4 @@
-import type { MinistryId } from './ministries';
+import { MINISTRIES, type MinistryId } from './ministries';
 
 export interface MinistrySection {
   id: string;
@@ -107,8 +107,12 @@ export const MINISTRY_PROFILES: Record<MinistryId, MinistryProfile> = {
   ] },
 };
 
-export function directorPostId(ministryId: MinistryId, sectionId: string): string {
-  return `director-${ministryId}-${sectionId}`;
+// Previous saves use these exact IDs. Corporate and independent institutional offices have their own registries.
+const retiredPosts = new Map<string, string>(MINISTRIES.flatMap(({ id }) => MINISTRY_PROFILES[id].sections.map(section =>
+  [`director-${id}-${section.id}`, `Dirección · ${section.name}`] as const)));
+
+export function retiredMinistryPost(postId: string | null | undefined): string | undefined {
+  return postId ? retiredPosts.get(postId) : undefined;
 }
 
 export function sectionForLaw(ministryId: MinistryId, lawId: string) {

@@ -25,6 +25,137 @@
   justify-self: start;
 }
 
+.nation-reference {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  max-width: 100%;
+  text-align: left;
+  font-size: inherit;
+}
+
+.nation-reference-name {
+  display: grid;
+  justify-items: start;
+  gap: .16rem;
+}
+
+button.nation-reference:is(:hover, :focus-visible) .nation-reference-name > span:first-child {
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+
+.foreign-bilateral {
+  --foreign-divider: #344752;
+  display: grid;
+  padding: .65rem 1rem;
+  border: 1px solid #485b68;
+  border-radius: 4px;
+  background: #192630;
+}
+
+.foreign-bilateral-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem 1rem;
+  padding-bottom: .45rem;
+}
+
+.foreign-bilateral .foreign-bilateral-identity {
+  gap: .75rem;
+  font-family: var(--treasury-display, Georgia, serif);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--color-mandate-text, #edf2f7);
+}
+
+.foreign-bilateral-identity > [aria-hidden] > span {
+  height: 2.6rem;
+}
+
+.foreign-bilateral-identity .foreign-score-ally {
+  font: 500 .87rem/1.2 var(--font-sans, sans-serif);
+}
+
+.foreign-bilateral-score .foreign-score-prominent {
+  grid-template-columns: auto;
+  justify-items: end;
+  gap: .08rem;
+  text-align: right;
+}
+
+.foreign-bilateral-score .foreign-score-number {
+  display: flex;
+  align-items: baseline;
+  gap: .12em;
+}
+
+.foreign-bilateral-score .foreign-score-caption, .foreign-bilateral-score .foreign-score-status {
+  font-size: .86rem;
+}
+
+.foreign-bilateral-indicators {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  padding-block: .5rem;
+  border-top: 1px solid var(--foreign-divider);
+}
+
+.foreign-indicator, .foreign-indicator > div, .foreign-representation > div {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: .2rem;
+}
+
+.foreign-bilateral-indicators > :nth-child(2) {
+  border-inline-start: 1px solid var(--foreign-divider);
+  padding-inline-start: 1rem;
+}
+
+.foreign-indicator-label, .foreign-indicator-note {
+  color: var(--color-mandate-muted, #aeb8c7);
+  font-size: .86rem;
+}
+
+.foreign-indicator-value {
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.foreign-country-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .2rem 1rem;
+  padding-top: .45rem;
+  border-top: 1px solid var(--foreign-divider);
+}
+
+.foreign-country-tools > .civic-link, .foreign-country-history > summary {
+  min-height: 1.5rem;
+  width: fit-content;
+  font-size: .87rem;
+  text-align: left;
+}
+
+.foreign-country-history[open] { grid-column: 1 / -1; }
+.foreign-country-history > summary::after { content: '▸'; }
+.foreign-country-history[open] > summary::after { content: '▾'; }
+
+.foreign-country-history .foreign-relation-report, .foreign-country-missions {
+  margin-top: .4rem;
+  border-inline-start: 1px solid var(--foreign-divider);
+  padding: .35rem 0 .35rem .7rem;
+  background: transparent;
+}
+
+.foreign-country-missions {
+  display: grid;
+  gap: .5rem;
+}
+
 .foreign-score {
   display: inline-flex;
   flex-wrap: wrap;
@@ -70,7 +201,7 @@
   line-height: 1.04;
 }
 
-.foreign-overview, .foreign-standings, .foreign-envoys {
+.foreign-overview, .foreign-standings {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   gap: .5rem;
@@ -84,12 +215,12 @@
   padding: .55rem .65rem;
 }
 
-button.foreign-country-title, .foreign-overview-item {
+.foreign-overview-item, .foreign-standing {
   border: 1px solid var(--border, #48535f);
   background: #98afd410;
 }
 
-button.foreign-country-title:hover, .foreign-overview-item:hover {
+.foreign-overview-item:hover {
   background: #98afd424;
 }
 
@@ -101,6 +232,15 @@ button.foreign-country-title:hover, .foreign-overview-item:hover {
 .foreign-country-title {
   flex-wrap: wrap;
 }
+
+.foreign-standing {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: .3rem .6rem;
+}
+
+.foreign-standing > .explain { grid-column: 1 / -1; }
 
 .foreign-overview-item small, .foreign-agreement-heading small {
   display: block;
@@ -136,13 +276,13 @@ button.foreign-country-title:hover, .foreign-overview-item:hover {
   gap: .35rem;
 }
 
-.foreign-confirmation, .foreign-mission-order, .foreign-envoys article {
+.foreign-confirmation, .foreign-mission-order {
   border: 1px solid var(--border, #48535f);
   padding: .65rem;
   background: #98afd40a;
 }
 
-.foreign-mission-order, .foreign-country, .foreign-envoys article {
+.foreign-mission-order, .foreign-country {
   display: grid;
   gap: .55rem;
 }
@@ -155,6 +295,30 @@ button.foreign-country-title:hover, .foreign-overview-item:hover {
   min-width: 0;
   border: 1px solid var(--border, #48535f);
   border-left: 3px solid #728fab;
+}
+
+.foreign-agreements-heading, .foreign-agreement-partner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem .8rem;
+}
+
+.foreign-agreements-heading .treasury-action { gap: .4rem; }
+
+.foreign-agreement-linked > .foreign-agreement { border: 0; }
+
+.foreign-agreement-partner {
+  padding: .4rem .7rem;
+  border-bottom: 1px solid var(--border, #48535f);
+}
+
+.foreign-agreement-partner small { color: var(--color-mandate-muted, #aeb8c7); }
+
+.foreign-negotiation-form {
+  display: grid;
+  gap: .65rem;
 }
 
 .foreign-agreement-heading {
@@ -207,7 +371,7 @@ button.foreign-country-title:hover, .foreign-overview-item:hover {
   margin: .4rem 0;
 }
 
-.foreign-local-nav, .foreign-paid, .foreign-mission-progress {
+.foreign-local-nav, .foreign-mission-progress {
   display: flex;
   flex-wrap: wrap;
   gap: .55rem 1rem;
@@ -232,7 +396,7 @@ button.foreign-country-title:hover, .foreign-overview-item:hover {
   background: #98afd410;
 }
 
-.foreign-relation-report h4, .foreign-workforce h4, .foreign-action-list h4, .foreign-candidates h4 {
+.foreign-relation-report h4, .foreign-workforce h4 {
   margin-bottom: .35rem;
 }
 
@@ -252,42 +416,124 @@ button.foreign-country-title:hover, .foreign-overview-item:hover {
   color: #a7c993;
 }
 
-.foreign-action-list, .foreign-action-group, .foreign-candidates, .foreign-selection,
+.foreign-quick-action, .foreign-candidates, .foreign-selection,
 .foreign-interview, .foreign-mission-reading, .foreign-mission-outlook, .foreign-work-quote,
-.foreign-diplomat-detail, .foreign-workforce, .ministry-responsibility {
+.foreign-diplomat-detail, .foreign-workforce {
   display: grid;
   gap: .4rem;
 }
 
-.foreign-action-list, .foreign-workforce, .foreign-selection, .foreign-diplomat-detail {
+.foreign-workforce, .foreign-selection {
   padding-top: .65rem;
   border-top: 1px solid var(--border, #48535f);
 }
 
-.foreign-action-group {
-  margin-top: .5rem;
+.foreign-quick-action {
+  padding-block: .5rem;
+  border-top: 1px solid var(--foreign-divider);
 }
 
-.foreign-action-group h5 {
-  color: #a7bfd8;
+.foreign-quick-command {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+  align-items: end;
 }
 
-.foreign-action-row {
+.foreign-quick-command label { flex: 1; }
+.foreign-quick-command .treasury-action { min-height: 2rem; }
+
+.foreign-quick-reading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .25rem .55rem;
+}
+
+.foreign-workforce {
+  gap: .7rem;
+  padding: .8rem 1rem;
+  border: 1px solid #485b68;
+  border-radius: 4px;
+  background: #192630;
+}
+
+.foreign-workforce h4 {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  margin: 0;
+}
+
+.foreign-staffing-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content;
-  gap: .45rem .8rem;
-  align-items: start;
-  padding: .45rem .2rem;
-  border-bottom: 1px solid #98afd422;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: .8rem 1.15rem;
 }
 
-.foreign-action-row h6 {
-  font-weight: 650;
+.foreign-staffing-count {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: .15rem;
 }
 
-.foreign-action-row .foreign-confirmation {
-  grid-column: 1 / -1;
+.foreign-staffing-count strong, .foreign-result-grid strong {
+  font: 700 1.75rem/1.1 var(--treasury-display, Georgia, serif);
+  font-variant-numeric: tabular-nums;
 }
+
+.foreign-staffing-count strong small {
+  color: var(--color-mandate-muted, #aeb8c7);
+  font-size: .65em;
+}
+
+.foreign-staffing-count meter {
+  appearance: none;
+  display: block;
+  width: min(100%, 20rem);
+  height: .55rem;
+  margin: .3rem 0;
+}
+
+.foreign-staffing-count meter::-webkit-meter-bar { background: #283a49; border-color: #485b68; }
+.foreign-staffing-count meter::-webkit-meter-optimum-value { background: #a7c993; }
+.foreign-staffing-count meter::-moz-meter-bar { background: #a7c993; }
+
+.foreign-staffing-status, .foreign-result-grid strong, .foreign-payment-grid .explain > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+}
+
+.foreign-workforce-group, .foreign-workforce-links {
+  border-top: 1px solid #344752;
+  padding-top: .55rem;
+}
+
+.foreign-workforce-group > header {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .25rem .7rem;
+  margin-bottom: .45rem;
+}
+
+.foreign-workforce-group > header small { color: var(--color-mandate-muted, #aeb8c7); }
+
+.foreign-payment-grid, .foreign-result-grid {
+  display: grid;
+  gap: .5rem;
+}
+
+.foreign-payment-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.foreign-result-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.foreign-payment-grid .explain, .foreign-result-grid > span { display: grid; gap: .17rem; }
+.foreign-workforce-group > .explain { display: block; }
+.foreign-payment-grid strong { font-size: 1.08rem; }
+.foreign-payment-grid svg { color: #a7bfd8; }
+.foreign-workforce-links .civic-link { font-size: .87rem; }
 
 .foreign-effort ol {
   max-width: 39rem;
@@ -296,7 +542,7 @@ button.foreign-country-title:hover, .foreign-overview-item:hover {
 
 .foreign-effort li {
   display: grid;
-  grid-template-columns: minmax(10rem, 1fr) max-content minmax(4rem, 10rem);
+  grid-template-columns: minmax(10rem, 1fr) max-content minmax(4rem, 10rem) auto;
   gap: .5rem;
   align-items: center;
   min-width: 0;
@@ -315,13 +561,188 @@ button.foreign-country-title:hover, .foreign-overview-item:hover {
   width: 100%;
 }
 
-.foreign-envoys article[data-selected="true"] {
-  background: #98afd41f;
-  border-color: #9bab89;
+.foreign-staff-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .35rem 1rem;
 }
 
-.foreign-inventory div {
-  min-width: 8rem;
+.foreign-staff-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.75rem), 1fr));
+  gap: .75rem;
+}
+
+.foreign-staff-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: .5rem;
+  padding: .8rem;
+  border: 1px solid var(--border, #48535f);
+  border-top: 2px solid #8a9eae;
+  background: #98afd40d;
+  text-align: center;
+}
+
+.foreign-staff-portrait {
+  display: block;
+  flex-shrink: 0;
+  width: 5.25rem;
+  height: 6.35rem;
+  border: 1px solid #526779;
+  background: #152431;
+}
+
+.foreign-staff-portrait:is(:hover, :focus-visible) {
+  border-color: var(--color-mandate-accent, #c0aa81);
+}
+
+.foreign-staff-name {
+  display: grid;
+  place-items: center;
+  min-height: 2.45em;
+  font-size: 1rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.foreign-staff-relation, .foreign-staff-card small, .foreign-staff-candidates small, .foreign-selection small {
+  color: var(--color-mandate-muted, #aeb8c7);
+  font-size: .85rem;
+}
+
+.foreign-staff-assignment {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .2rem;
+  width: 100%;
+  min-height: 3.4rem;
+  padding-top: .45rem;
+  border-top: 1px solid var(--border, #48535f);
+}
+
+.foreign-staff-assignment strong, .foreign-staff-candidates {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+}
+
+.foreign-staff-command {
+  width: 100%;
+  margin-top: auto;
+  justify-content: center;
+}
+
+.foreign-staff-candidates small {
+  padding-inline-start: .45rem;
+  border-inline-start: 1px solid var(--border, #48535f);
+}
+
+.foreign-context-window {
+  --treasury-dialog-width: 44rem;
+}
+
+.foreign-context-window .treasury-dialog-body {
+  font-size: .9rem;
+  line-height: 1.42;
+}
+
+.foreign-candidate-window {
+  --treasury-dialog-width: 50rem;
+}
+
+.foreign-candidate-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .45rem;
+  padding-top: .4rem;
+}
+
+.foreign-candidate-actions button {
+  display: grid;
+  width: 100%;
+  justify-content: center;
+}
+
+.foreign-selection-confirmation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .55rem 1rem;
+  width: 100%;
+}
+
+.foreign-selection .treasury-action small {
+  margin-inline-start: .45rem;
+}
+
+.foreign-diplomat-detail {
+  gap: .85rem;
+}
+
+.foreign-diplomat-identity {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.foreign-diplomat-identity > div {
+  display: grid;
+  justify-items: start;
+  gap: .35rem;
+}
+
+.foreign-posts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+}
+
+.foreign-posts-grid section {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  padding: .8rem 1rem;
+  border: 1px solid var(--border, #48535f);
+  background: #98afd40d;
+}
+
+.foreign-posts-grid h4 {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: .94rem;
+  font-weight: 650;
+}
+
+.foreign-posts-grid h4 svg {
+  color: #a7bfd8;
+}
+
+.foreign-post-count {
+  font: 700 2.2rem/1.1 var(--treasury-display, Georgia, serif);
+  color: var(--color-mandate-text, #edf2f7);
+}
+
+.foreign-posts-grid section > .foreign-links {
+  padding-top: .55rem;
+  gap: .45rem;
+}
+
+.foreign-permit {
+  align-items: baseline;
+  padding-block: .35rem;
+}
+
+.foreign-work-underway {
+  padding-top: .5rem;
+  border-top: 1px solid var(--border, #48535f);
 }
 
 .foreign-work-underway li {

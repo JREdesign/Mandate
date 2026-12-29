@@ -1,12 +1,18 @@
 import { Handshake } from 'lucide-react';
-import { ALLIANCE_COLOR, relationPresentation } from '../game/diplomacy/relations';
+import { relationPresentation } from '../game/diplomacy/relations';
 import { formatCalendarDateShort } from '../game/calendar';
 import type { GameState } from '../game/types';
 import { Explain } from './Explain';
 
 const signedPoints = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2, signDisplay: 'always' });
 
-export function DiplomaticRelation({ state, nationId, prominent = false }: { state: GameState; nationId: string; prominent?: boolean }) {
+export function DiplomaticAlly() {
+  return <span className="foreign-score-ally"><Handshake size={15} aria-hidden="true" />País aliado</span>;
+}
+
+export function DiplomaticRelation({ state, nationId, prominent = false, showAlliance = true }: {
+  state: GameState; nationId: string; prominent?: boolean; showAlliance?: boolean;
+}) {
   const reading = relationPresentation(state, nationId);
   if (!reading) return <p className="civic-muted">Relación diplomática sin datos</p>;
   const recent = state.exchange?.relationChanges?.[nationId]?.slice(-3).reverse();
@@ -21,9 +27,7 @@ export function DiplomaticRelation({ state, nationId, prominent = false }: { sta
       <span className="foreign-score-caption">Relación diplomática</span>
       <span className="foreign-score-number" style={{ color: reading.color }}><strong>{reading.value}</strong><small>/100</small></span>
       <span className="foreign-score-status">{reading.label}</span>
-      {reading.alliance && <span className="foreign-score-ally"><Handshake size={15} aria-hidden="true" />
-        <span style={{ borderColor: ALLIANCE_COLOR }}>País aliado</span>
-      </span>}
+      {showAlliance && reading.alliance && <DiplomaticAlly />}
     </span>
   </Explain>;
 }

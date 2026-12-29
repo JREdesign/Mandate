@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { deserializeCampaign, serializeCampaign } from '../../utils/storage';
-import { addMonths } from '../calendar';
+import { acceptCounterOffer, beginAppointment, requestAppointment } from '../appointments';
+import { addDays, addMonths, MEETING_SLOTS } from '../calendar';
 import { advanceEconomyAndConstruction, evaluateConstruction, proposeConstruction } from '../construction';
 import { applyIncident } from '../exchange/events';
 import { foreignExecutive } from '../foreignLeaders';
-import { foreignDirectorPosts, ministryResponsibility } from '../ministryResponsibilities';
-import { appointToVacancy, dismissContact } from '../personnel';
 import { knownPersonalityStats } from '../personality';
 import { ministryManagement } from '../policyExecution';
 import { professionalAssessmentDate } from '../professionalService';
@@ -78,6 +77,78 @@ test('la previsión de llamar a consultas refleja la orden real y el periodo de 
   almost(bilateralRelation(acted, algeria)! - bilateralRelation(state, algeria)!, forecast.points);
   assert.match(foreignActionForecast(acted, algeria, 'retirar').problem!, /dos meses/);
   assert.equal(performForeignAction(acted, algeria, 'consultas'), acted);
+});
+
+test('los elogios públicos tienen efecto inmediato, alcance decreciente entre países y recuperación gradual', () => {
+  const initial = open();
+  const germany = '276';
+  const uk = '826';
+  const forecast = foreignActionForecast(initial, algeria, 'elogiar');
+  assert.equal(forecast.problem, undefined);
+  assert.equal(forecast.points, 1);
+  assert.equal(forecast.public, true);
+
+  const first = reload(performForeignAction(initial, algeria, 'elogiar'));
+  almost(bilateralRelation(first, algeria)! - bilateralRelation(initial, algeria)!, forecast.points);
+  assert.equal(first.agenda.length, initial.agenda.length);
+  const news = first.newsFeed.filter(item => item.id.startsWith('news-repercusion-diplomacia/elogiar/'));
+  assert.equal(news.length, 1);
+  assert.match(news[0].headline, /elogia la relación con Argelia/);
+  assert.ok(news[0].references?.some(reference => reference.kind === 'nation' && reference.id === algeria));
+  assert.match(foreignActionForecast(first, algeria, 'elogiar').problem!, /tres meses/);
+  assert.equal(performForeignAction(first, algeria, 'elogiar'), first);
+
+  assert.equal(foreignActionForecast(first, france, 'elogiar').points, .67);
+  const second = performForeignAction(first, france, 'elogiar');
+  assert.equal(foreignActionForecast(second, germany, 'elogiar').points, .33);
+  const third = performForeignAction(second, germany, 'elogiar');
+  assert.match(foreignActionForecast(third, uk, 'elogiar').problem!, /perdido fuerza/);
+  assert.equal(performForeignAction(third, uk, 'elogiar'), third);
+
+  const later = { ...third, currentDate: addMonths(initial.currentDate, 1) };
+  const afterTwo = { ...third, currentDate: addMonths(initial.currentDate, 2) };
+  const recovered = { ...third, currentDate: addMonths(initial.currentDate, 3) };
+  const partial = foreignActionForecast(later, uk, 'elogiar');
+  assert.equal(partial.problem, undefined);
+  assert.ok(partial.points > 0 && partial.points < foreignActionForecast(afterTwo, uk, 'elogiar').points);
+  assert.match(foreignActionForecast(afterTwo, algeria, 'elogiar').problem!, /tres meses/);
+  assert.equal(foreignActionForecast(recovered, algeria, 'elogiar').points, 1);
+  assert.equal(foreignActionForecast(recovered, algeria, 'elogiar').problem, undefined);
+});
+
+test('los elogios respetan la autoridad, la libertad de expresión y el límite de la relación', () => {
+  const initial = open();
+  const captive = replacePerson(initial, initial.constitution.playerPersonId, { custodyCaseId: 'prueba' });
+  assert.match(foreignActionForecast(captive, algeria, 'elogiar').problem!, /autoridad ejecutiva/);
+  assert.equal(performForeignAction(captive, algeria, 'elogiar'), captive);
+  const controlled = { ...initial, constitution: { ...initial.constitution,
+    provisions: { ...initial.constitution.provisions, expresion: 'controlada' as const } } };
+  assert.match(foreignActionForecast(controlled, algeria, 'elogiar').problem!, /pronunciamiento público/);
+  assert.equal(performForeignAction(controlled, algeria, 'elogiar'), controlled);
+  const closeToLimit = changeBilateralRelation(initial, algeria, 99.8 - bilateralRelation(initial, algeria)!, 'Cooperación sostenida');
+  assert.equal(foreignActionForecast(closeToLimit, algeria, 'elogiar').points, .2);
+  assert.equal(bilateralRelation(performForeignAction(closeToLimit, algeria, 'elogiar'), algeria), 100);
+});
+
+test('la cita para negociar conserva el país en la reserva y en una respuesta alternativa', () => {
+  const initial = open();
+  const leader = foreignExecutive(initial.civic, algeria)!.person;
+  const reached = new Set<string>();
+  for (let day = 1; day <= 28 && reached.size < 2; day++) {
+    const request = { date: addDays(initial.currentDate, day), slot: 'tarde' as const, visibility: 'publica' as const, duration: 60 as const };
+    const answer = requestAppointment(initial, leader.id, { ...request, diplomaticPartner: algeria });
+    if (!answer.event || reached.has(answer.status)) continue;
+    const event = answer.event;
+    assert.equal(event.meeting?.diplomaticPartner, algeria);
+    assert.equal(requestAppointment(initial, leader.id, { ...request, diplomaticPartner: france }).event?.meeting?.diplomaticPartner, undefined);
+    const confirmed = reload(answer.status === 'counter' ? acceptCounterOffer(answer.state, event.id) : answer.state);
+    const ready = { ...confirmed, currentDate: event.date, minutesOfDay: MEETING_SLOTS[event.meeting!.slot].minute };
+    const active = beginAppointment(ready, event.id).agenda.find(row => row.id === event.id);
+    assert.equal(active?.status, 'active');
+    assert.equal(active?.meeting?.diplomaticPartner, algeria);
+    reached.add(answer.status);
+  }
+  assert.deepEqual(reached, new Set(['accepted', 'counter']));
 });
 
 test('la entrevista revela la competencia real, cobra solo una vez y conserva el conocimiento al incorporar', () => {
@@ -170,33 +241,33 @@ test('el encargo se vincula a una persona y guarda lo ya realizado al sustituir 
   assert.equal(assignForeignMission(unavailable, first.id, 'acercamiento', { country: algeria }, 6), unavailable);
 });
 
-test('las direcciones influyen solo en su ámbito y las vacantes conservan actividad ordinaria', () => {
+test('la diplomacia, la cooperación y los consulados funcionan con el ministro y los recursos ordinarios', () => {
   const start = open(742);
-  const postId = foreignDirectorPosts.diplomacy;
-  const holder = ministryResponsibility(start, postId)!.person!;
-  const strong = replacePerson(start, holder.id, { competence: 95 });
-  const weak = replacePerson(start, holder.id, { competence: 42 });
-  const vacant = dismissContact(strong, holder.id);
-  assert.equal(ministryResponsibility(vacant, postId)?.status, 'vacante');
-  const successor = replacePerson(vacant, foreignCandidateRoster(vacant)[0].id, { competence: 75 });
-  const person = foreignCandidateRoster(successor)[0];
-  const appointment = { ...successor, civic: appointToVacancy(successor, person.id, postId) };
-  assert.equal(ministryResponsibility(appointment, postId)?.person?.id, person.id);
+  const minister = start.civic.contacts.find(row => row.id === start.civic.cabinet.exteriores)!;
+  const legacy = { ...start, civic: { ...start.civic, contacts: [...start.civic.contacts,
+    ...['diplomacia', 'cooperacion', 'consulados'].map(section => ({ ...minister, kind: 'director' as const,
+      id: `director-exteriores-${section}`, postId: `director-exteriores-${section}`, competence: 95 }))] } };
   const points = (state: GameState) => ordinaryDiplomacyPlan(state)!.countries.find(row => row.id === algeria)!.points;
-  assert.ok(points(strong) > points(weak) && points(weak) > points(vacant) && points(vacant) > 0);
-  assert.ok(points(appointment) > points(vacant));
-  assert.deepEqual(ministryManagement(strong.civic, 'exteriores'), ministryManagement(weak.civic, 'exteriores'));
-  assert.deepEqual(ministryManagement(strong.civic, 'interior'), ministryManagement(weak.civic, 'interior'));
-  assert.equal(operationalPosts(weak, france), operationalPosts(strong, france));
-  assert.equal(ministryResponsibility(start, foreignDirectorPosts.organizations)?.factor, undefined);
-  const consul = ministryResponsibility(start, foreignDirectorPosts.consulates)!.person!;
-  assert.ok(operationalPosts(replacePerson(start, consul.id, { competence: 95 }), france)
-    > operationalPosts(replacePerson(start, consul.id, { competence: 40 }), france));
-  const coop = ministryResponsibility(start, foreignDirectorPosts.cooperation)!.person!;
+  assert.ok(points(start) > 0);
+  assert.deepEqual(ordinaryDiplomacyPlan(start), ordinaryDiplomacyPlan(legacy));
+  assert.deepEqual(ministryManagement(start.civic, 'exteriores'), ministryManagement(legacy.civic, 'exteriores'));
+  const strong = replacePerson(start, minister.id, { competence: 95 });
+  const weak = replacePerson(start, minister.id, { competence: 42 });
+  assert.ok(points(strong) > points(weak));
+  assert.equal(operationalPosts(start, france), operationalPosts(legacy, france));
+  const post = start.exterior!.posts[france];
+  assert.ok(post.consularCapacity > 0);
+  const noConsulates = { ...start, exterior: { ...start.exterior!, posts: { ...start.exterior!.posts,
+    [france]: { ...post, consulates: 0, consularCapacity: 0 } } } };
+  assert.ok(operationalPosts(start, france) > operationalPosts(noConsulates, france));
   const partner = signInternational(start, foreignExecutive(start.civic, algeria)!.person,
     { kind: 'international', partner: algeria, act: 'cooperacion', months: 24 }, 'cooperacion-prueba').state;
   const active = close(partner);
-  assert.ok(points(replacePerson(active, coop.id, { competence: 95 })) > points(replacePerson(active, coop.id, { competence: 40 })));
+  const row = ordinaryDiplomacyPlan(active)!.countries.find(country => country.id === algeria)!;
+  assert.equal(row.cooperation, true);
+  assert.ok(row.points > 0);
+  assert.equal(points(active), points({ ...active, civic: { ...active.civic, contacts: [...active.civic.contacts,
+    ...legacy.civic.contacts.filter(person => person.kind === 'director')] } }));
   const quieter = close(setForeignFunding(start, 'servicio', 1));
   assert.ok(points(quieter) < points(close(start)));
 });

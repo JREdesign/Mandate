@@ -4,9 +4,10 @@ import { foreignMissions } from '../game/diplomacy/service';
 import type { ForeignMission, ForeignMissionKind } from '../game/diplomacy/types';
 import { CONTINENTS } from '../game/geography';
 import { knownPersonalityStats } from '../game/personality';
-import type { GameState } from '../game/types';
+import type { GameState, NewsReference } from '../game/types';
 import { Explain } from './Explain';
 import { quantity } from './IndicatorCharts';
+import { NationReference } from './NationReference';
 
 const missionStatus = { completada: 'Completada', interrumpida: 'Interrumpida', cancelada: 'Cancelada' };
 const outcomes: Record<ForeignMissionKind, string> = {
@@ -20,10 +21,15 @@ const outcomes: Record<ForeignMissionKind, string> = {
   presion: 'Trasladó la preocupación del Gobierno por la restricción o el incumplimiento.',
 };
 
-export function foreignMissionDestination(state: GameState, target: ForeignMission['target']) {
+export function MissionDestination({ state, target, onReference }: {
+  state: GameState; target: ForeignMission['target']; onReference?: (reference: NewsReference) => void;
+}) {
   if ('neighbors' in target) return 'Países vecinos';
-  return 'country' in target ? state.nations[target.country]?.name ?? 'País de destino'
-    : CONTINENTS.find(continent => continent.id === target.continent)?.name ?? 'Países del destino';
+  if ('country' in target) {
+    const nation = state.nations[target.country];
+    return nation ? <NationReference nation={nation} size="xs" onReference={onReference} /> : 'País de destino';
+  }
+  return CONTINENTS.find(continent => continent.id === target.continent)?.name ?? 'Países del destino';
 }
 
 export function MissionOutlook({ plan, maxMonths }: { plan: ReturnType<typeof missionReadingPlan>; maxMonths: number }) {
@@ -45,7 +51,10 @@ export function MissionOutlook({ plan, maxMonths }: { plan: ReturnType<typeof mi
   </div>;
 }
 
-export function MissionReading({ state, mission, compact = false }: { state: GameState; mission: ForeignMission; compact?: boolean }) {
+export function MissionReading({ state, mission, compact = false, showPerson = true, onReference }: {
+  state: GameState; mission: ForeignMission; compact?: boolean; showPerson?: boolean;
+  onReference?: (reference: NewsReference) => void;
+}) {
   const { label, detail } = foreignMissions[mission.kind];
   const person = state.civic.contacts.find(row => row.id === mission.personId);
   const current = state.exterior?.missions.filter(row => !row.closed).length ?? 0;
@@ -54,8 +63,9 @@ export function MissionReading({ state, mission, compact = false }: { state: Gam
   const bonus = !mission.closed && 'country' in mission.target ? missionTradeBonus(state, mission.target.country, mission.kind) : undefined;
   const points = `${mission.impact > 0 ? '+' : ''}${quantity(mission.impact, 2)}`;
   return <div className="foreign-mission-reading">
-    <strong>{label} · {foreignMissionDestination(state, mission.target)}</strong>
-    <p>{person?.name} · {mission.closed ? `${missionStatus[mission.closed.reason]} el ${formatCalendarDateShort(mission.closed.date)}` : 'En curso'}</p>
+    <strong>{label} · <MissionDestination state={state} target={mission.target} onReference={onReference} /></strong>
+    {(mission.closed || showPerson) && <p>{showPerson && person && `${person.name} · `}{mission.closed
+      ? `${missionStatus[mission.closed.reason]} el ${formatCalendarDateShort(mission.closed.date)}` : 'En curso'}</p>}
     <div className="foreign-mission-progress">
       <Explain title="Avance del encargo" content={`Se asignó el ${formatCalendarDateLong(mission.assignedOn)} con una previsión inicial de ${mission.months} meses. ${detail}`}>
         <span>{quantity(mission.progress * 100, 0)} % del encargo</span>

@@ -174,6 +174,14 @@ Las infraestructuras de pasajeros, el estado del entorno y las medidas dirigidas
 
 En la liquidación comercial se apartan las ventas cubiertas por el gasto turístico antes de ofrecer el resto de la producción. El seguimiento de la presión territorial puede actualizar el consejo de Economía aunque no se envíe otro mensaje. La propuesta original queda en el [expediente](iniciativa-y-demandas.md#actualización-de-las-recomendaciones).
 
+## Producción y comercio
+
+**Estado de la nación → Economía → Producción y comercio** reúne los flujos del último cierre mensual, las dependencias principales, las exportaciones y el acceso al catálogo. Exteriores y Negociaciones pueden abrir la misma consulta enfocada en el producto. Las fichas conservan los filtros del catálogo y enlazan con los proveedores y compradores identificados. El futuro Ministerio de Economía podrá reutilizar la consulta y el catálogo. [D-222](decisiones.md#d-222)
+
+El saldo suma bienes y servicios del cierre de comercio. Los recursos usan el balance físico del mes y, al comenzar una partida, identifican la proyección inicial como tal. Los bienes y servicios agregados muestran su producción comercializable y su demanda en millones de USD a precios de referencia. El valor observado de sus mercados se expresa en USD del periodo. La dependencia es la cuota importada de la demanda atendida. La demanda sin cubrir y la oferta sin utilizar tienen sus propias cifras. Una ruta comercial efectiva sigue dependiendo de la oferta, la demanda y el acceso.
+
+Los precios por unidad corresponden a los recursos con cotización física. Las fichas distinguen la referencia del mercado del coste medio de importar, que recoge los portes y aranceles aplicados. Una ruta física con cantidad y valor permite consultar su coste o ingreso medio registrado. Los agregados sin cantidad física muestran valores monetarios. La capacidad de negociación se orienta con el volumen de referencia que ya usa el catálogo de contratos. El primer cierre habilita los intercambios observados y los balances comerciales agregados.
+
 ## Contratos de comercio exterior
 
 Los contratos precisos se negocian en la reunión con el gobernante y se registran en el mismo libro que las medidas comerciales. La reserva por ruta se concilia con compras y ventas físicas o monetarias al cierre. El mercado ordinario cubre el volumen restante. El valor liquidado por las empresas se registra como comercio y los aranceles aplicables se contabilizan en Hacienda. El expediente identifica el origen de una entrega incompleta. [Contratos, ejecución y seguimiento](asuntos-exteriores.md#contratos-ejecución-y-seguimiento)

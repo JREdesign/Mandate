@@ -11,7 +11,7 @@ import { getMinistryTitle, type MinistryId } from '../game/ministries';
 import { lawMatchesMinistry, ministryActivity, ministryBudget } from '../game/ministryData';
 import { newsHeadline, newsLead } from '../game/news';
 import { ministryBudgetAreaName, PHYSICAL_SECTION_LABELS, specializedMinistry } from '../game/ministryCapabilities';
-import { directorPostId, MINISTRY_PROFILES, sectionForLaw } from '../game/ministrySections';
+import { MINISTRY_PROFILES, sectionForLaw } from '../game/ministrySections';
 import type { AppointmentTarget, BillRecord, GameState } from '../game/types';
 import { ministryManagement } from '../game/policyExecution';
 import type { LegislationActions } from './CivicWorkspace';
@@ -94,7 +94,7 @@ function PortfolioBudget({ state, ministryId, sectionId }: { state: GameState; m
         {selected && <div className="portfolio-budget-context"><dt>Peso de toda la cartera</dt><dd>{percent.format(ministryShare)} %</dd></div>}
       </dl>
     </div>
-    <p className="portfolio-note">Proyección ordinaria anual a costes actuales. Distribución orientativa por direcciones.</p>
+    <p className="portfolio-note">Proyección ordinaria anual a costes actuales. Reparto orientativo por ámbitos de actuación.</p>
     {!selected && <div className="portfolio-budget-breakdown">
       <h4>Reparto por sección</h4>
       <dl>{budget.sections.map(section => <div key={section.id}><dt>{section.name}</dt><dd>{money(section.annual)}</dd></div>)}</dl>
@@ -117,8 +117,9 @@ interface MinistryPortfolioProps extends LegislationActions {
   focusBudgetArea?: string;
   budgetFocus?: Extract<CommitmentDestination, { kind: 'allocation' }>;
   modal?: boolean;
+  suspended?: boolean;
   onPickCandidate: (target: AppointmentTarget) => void;
-  onScheduleMeeting: (id: string) => void;
+  onScheduleMeeting: (id: string, diplomaticPartner?: string) => void;
   onClose: () => void;
   onOpenRegionEconomy?: (id: string) => void;
   physicalNavigation?: PhysicalNavigation;
@@ -127,12 +128,12 @@ interface MinistryPortfolioProps extends LegislationActions {
   businessNavigation?: BusinessNavigation;
 }
 
-export function MinistryPortfolioWindow({ onScheduleMeeting, focusTab, treasurySection, treasuryCreditor, treasurySpending, focusBudgetArea, budgetFocus, modal, ...props }: MinistryPortfolioProps) {
+export function MinistryPortfolioWindow({ onScheduleMeeting, focusTab, treasurySection, treasuryCreditor, treasurySpending, focusBudgetArea, budgetFocus, modal, suspended, ...props }: MinistryPortfolioProps) {
   const requestedArea = budgetFocus?.ministryId === props.ministryId ? budgetFocus.area : focusBudgetArea;
   const area = requestedArea && ministryBudgetAreaName(props.state, `${props.ministryId}/${requestedArea}`);
   const shared = { ...props, focusTab, onScheduleMeeting };
   switch (specializedMinistry(props.state, props.ministryId)) {
-    case 'exteriores': return <ForeignAffairsWindow {...shared} modal={modal}
+    case 'exteriores': return <ForeignAffairsWindow {...shared} modal={modal} suspended={suspended}
       focusBudgetArea={area && area.ministryId === 'exteriores' ? area.area : undefined} />;
     case 'hacienda': return <TreasuryWindow {...shared} treasurySection={treasurySection} treasuryCreditor={treasuryCreditor}
       treasurySpending={treasurySpending} />;
@@ -254,28 +255,10 @@ function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusTab, focusLa
             <button type="button" className="portfolio-all" aria-pressed={!currentSection} onClick={() => setSectionId(undefined)}>Todo el ministerio</button>
           </div>
           <ul className="portfolio-roster">
-            {sections.map(section => {
-              const postId = directorPostId(ministryId, section.id);
-              const director = state.civic.contacts.find(contact => contact.postId === postId);
-              const selected = sectionId === section.id;
-              const toggle = () => setSectionId(current => current === section.id ? undefined : section.id);
-              return <li key={section.id}>
-                {director ? <>
-                  <div className="portfolio-section-filter">
-                    <PersonalityPortraitButton className="portfolio-portrait portfolio-director-portrait" person={director} state={state} onOpen={onMeet} />
-                    <button type="button" className="portfolio-section-name" aria-pressed={selected} onClick={toggle}>{section.name}</button>
-                  </div>
-                  <span className="portfolio-director-name">{director.name}</span>
-                </> : <>
-                  <div className="portfolio-section-filter">
-                    <VacantPortrait className="portfolio-portrait portfolio-director-portrait" label={`Buscar responsable · ${section.name}`}
-                      onSelect={() => onPickCandidate({ postId })} />
-                    <button type="button" className="portfolio-section-name" aria-pressed={selected} onClick={toggle}>{section.name}</button>
-                  </div>
-                  <span className="portfolio-director-name">Dirección vacante</span>
-                </>}
-              </li>;
-            })}
+            {sections.map(section => <li key={section.id}>
+              <button type="button" className="portfolio-section-name" aria-pressed={sectionId === section.id}
+                onClick={() => setSectionId(current => current === section.id ? undefined : section.id)}>{section.name}</button>
+            </li>)}
           </ul>
         </section>
 

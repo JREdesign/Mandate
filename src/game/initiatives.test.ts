@@ -5,6 +5,7 @@ import { advanceEconomyAndConstruction, evaluateConstruction, proposeConstructio
 import { advanceInitiatives, INITIATIVE_RULES, updateInitiative } from './initiatives';
 import { newsReferenceDestination } from './navigation';
 import { newsReferenceLabel } from './news';
+import { formalizeAppointment } from './personnel';
 import { deletePrivateMessage, inboxMessages } from './privateMessages';
 import { expireTemporaryRecords } from './retention';
 import { advanceFastForwardTick, advanceRealTimeMinutes, simulateSingleDayStep } from './simulation';
@@ -74,8 +75,10 @@ test('ministry vacancies send no advice and a change of holder preserves the ori
   const first = advanceInitiatives(original, geography());
   const old = first.initiatives!.entries.find(entry => entry.actor.ministryId === 'transporte')!;
   assert.ok(old);
-  const successor = first.civic.contacts.find(person => person.kind === 'director' && !person.retiredOn)!;
-  const newCabinet: GameState = { ...first, civic: { ...first.civic, cabinet: { ...first.civic.cabinet, transporte: successor.id } } };
+  const successor = first.civic.contacts.find(person => person.id === 'personalidad-investigacion-universitaria');
+  assert.ok(successor);
+  const newCabinet: GameState = { ...first, civic: formalizeAppointment(first, successor, 'ministro-transporte') };
+  assert.equal(newCabinet.civic.cabinet.transporte, successor.id);
   const later = [0, 1, 2].reduce((state) => advanceInitiatives(close(state), geography()), newCabinet);
   assert.equal(later.initiatives!.entries.find(entry => entry.id === old.id)?.actor.personId, old.actor.personId);
   assert.ok(later.initiatives!.entries.some(entry => entry.actor.ministryId === 'transporte' && entry.actor.personId === successor.id));

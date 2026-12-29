@@ -29,7 +29,7 @@ type Props<Tab extends string> = {
   state: GameState;
   ministry: MinistryId;
   icon: ReactNode;
-  brief?: { assessment: string; indicators?: ReactNode };
+  brief?: { assessment: ReactNode; indicators?: ReactNode };
   institutionalPosts?: Readonly<Record<string, string>>;
   tabs: readonly (readonly [Tab, string, LucideIcon])[];
   active: Tab;
@@ -39,6 +39,7 @@ type Props<Tab extends string> = {
   onScheduleMeeting: (id: string) => void;
   onPickCandidate: (target: AppointmentTarget) => void;
   onAdvice: () => void;
+  adviceOpensDialog?: boolean;
   modal?: boolean;
   children: ReactNode;
 };
@@ -50,7 +51,7 @@ export function ministerIdentity(state: GameState, ministry: MinistryId) {
 }
 
 export function MinisterialWindow<Tab extends string>({ state, ministry, icon, brief, institutionalPosts, tabs, active, onTab,
-  onClose, onMeet, onScheduleMeeting, onPickCandidate, onAdvice, modal, children }: Props<Tab>) {
+  onClose, onMeet, onScheduleMeeting, onPickCandidate, onAdvice, adviceOpensDialog = true, modal, children }: Props<Tab>) {
   const titleId = useId();
   const paneId = useId();
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
@@ -117,7 +118,7 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
                     onClick={() => appointment ? onMeet(minister.id) : onScheduleMeeting(minister.id)}>
                     <CalendarDays size={15} aria-hidden="true" />{appointment ? 'Consultar reunión' : 'Solicitar reunión'}
                   </button>}
-                  <button type="button" className="treasury-action treasury-primary" aria-haspopup="dialog" onClick={onAdvice}>
+                  <button type="button" className="treasury-action treasury-primary" aria-haspopup={adviceOpensDialog ? 'dialog' : undefined} onClick={onAdvice}>
                     <MessageCircle size={15} aria-hidden="true" />Consejo rápido
                   </button>
                 </div>
@@ -141,8 +142,7 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
         </nav>
         <section className="treasury-pane" id={paneId} aria-label={tabs.find(([id]) => id === active)?.[1]}>
           {children}
-          {active === 'resumen' && <MinistryPeople state={state} ministry={ministry} institutionalPosts={institutionalPosts}
-            onMeet={onMeet} onPickCandidate={onPickCandidate} />}
+          {active === 'resumen' && institutionalPosts && <MinistryPeople state={state} institutionalPosts={institutionalPosts} onMeet={onMeet} />}
         </section>
       </div>
     </Frame>

@@ -55,7 +55,7 @@ export function managementRelationship(context: ExecutiveContext, person: Politi
   return combinedModifiers(context, (id, score) => {
     const profile = MANAGEMENT_PROFILES[id];
     const topics = Object.keys(profile.issues) as CivicIssue[];
-    const responsibility = civic.cabinet[profile.ministry] === person.id || person.kind === 'director' && person.affiliationId === profile.ministry;
+    const responsibility = civic.cabinet[profile.ministry] === person.id;
     const interest = Math.max(0, ...organizations.flatMap(org => topics.map(topic => Math.abs(org.interests[topic] ?? 0))));
     const preference = topics.includes(priority) ? .20 : person.publicProfile?.interests.some(topic => topics.includes(topic)) ? .10 : 0;
     const sensitivity = Math.min(1, .10 + (responsibility ? .65 : 0) + interest * .56 + preference
