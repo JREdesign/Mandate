@@ -2,6 +2,7 @@ import { CalendarDays } from 'lucide-react';
 import { agreementsWith } from '../game/diplomacy/agreements';
 import { bilateralRelation } from '../game/diplomacy/relations';
 import { missionCountries } from '../game/diplomacy/service';
+import { openTradeAgreement } from '../game/exchange/agreementRecords';
 import { foreignExecutive } from '../game/foreignLeaders';
 import type { GameState, NewsReference } from '../game/types';
 import { MissionReading } from './ForeignMissionReading';
@@ -17,7 +18,7 @@ export function CountryDiplomacy({ state, nationId, focusAgreement, onSchedule, 
   if (bilateralRelation(state, nationId) === undefined) return null;
   const leader = foreignExecutive(state.civic, nationId)?.person;
   const visible = agreementsWith(state, nationId).filter(deal => deal.id === focusAgreement
-    || !deal.inherited && deal.accepted && !deal.cancelled && deal.end > state.currentDate);
+    || !deal.inherited && openTradeAgreement(deal, state.currentDate));
   const missions = state.exterior?.missions.filter(mission => !mission.closed && missionCountries(state, mission.target).includes(nationId)) ?? [];
   return <section className="civic-panel foreign-country">
     <h3>Diplomacia y acuerdos</h3>

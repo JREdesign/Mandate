@@ -83,10 +83,15 @@ export const international: OperatingFamily<'international'> = {
     const { delivery } = item;
     const benchmark = contractBenchmark(state, item.product, delivery.direction);
     const price = delivery.price.mode === 'fijo' ? delivery.price.usd : benchmark;
+    const quantity = Math.max(.001, Math.round(delivery.quantity * 700) / 1_000);
+    const revisedPrice = { mode: 'fijo' as const, usd: Math.round(price * (delivery.direction === 'importacion' ? 1.18 : .82) * 100) / 100 };
+    const months = Math.max(3, Math.round(delivery.months / 2));
+    const secondChange = months < delivery.months ? { months } : { quantity };
     return [
-      { ...item, delivery: { ...delivery, quantity: Math.max(.001, Math.round(delivery.quantity * 700) / 1_000) } },
-      { ...item, delivery: { ...delivery, price: { mode: 'fijo', usd: Math.round(price * (delivery.direction === 'importacion' ? 1.18 : .82) * 100) / 100 } } },
-      { ...item, delivery: { ...delivery, months: Math.max(3, Math.round(delivery.months / 2)) } },
+      { ...item, delivery: { ...delivery, quantity } },
+      { ...item, delivery: { ...delivery, price: revisedPrice } },
+      { ...item, delivery: { ...delivery, months } },
+      { ...item, delivery: { ...delivery, price: revisedPrice, ...secondChange } },
     ];
   },
   scope: ({ state, person }) => relationshipOwner(state.civic, person), goal: internationalSubject,

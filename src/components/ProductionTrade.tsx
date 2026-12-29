@@ -6,6 +6,7 @@ import { normalizeSearchText } from '../game/regions';
 import type { GameState, NewsReference } from '../game/types';
 import { Explain } from './Explain';
 import { quantity } from './IndicatorCharts';
+import { MarketPriceIndex } from './MarketPriceIndex';
 import { NationFlag } from './NationFlag';
 import { ProductIcon, TradeFigure, TradeProductSheet, tradePercent, tradeProductAmount, type NegotiateTrade } from './TradeProduct';
 
@@ -13,7 +14,6 @@ type Catalogue = 'resources' | 'production' | 'prices';
 const catalogueTitles = { resources: 'Recursos, bienes y servicios', production: 'Producción nacional', prices: 'Precios y suministros' } as const;
 const filters = [['all', 'Todos'], ['resource', 'Recursos'], ['goods', 'Bienes'], ['service', 'Servicios']] as const;
 type ProductFilter = typeof filters[number][0];
-const PAGE_SIZE = 12;
 
 export function ProductionTrade({ state, focus, onReference, onNegotiate, onMarkets }: {
   state: GameState; focus?: string; onReference?: (reference: NewsReference) => void; onNegotiate?: NegotiateTrade; onMarkets: () => void;
@@ -24,7 +24,6 @@ export function ProductionTrade({ state, focus, onReference, onNegotiate, onMark
   const [catalogue, setCatalogue] = useState<Catalogue>();
   const [query, search] = useState('');
   const [filter, setFilter] = useState<ProductFilter>('all');
-  const [limit, setLimit] = useState(PAGE_SIZE);
   const root = useRef<HTMLDivElement>(null);
   const positions = useRef<Record<string, number>>({});
   const returnTo = useRef<string>(undefined);
@@ -47,11 +46,10 @@ export function ProductionTrade({ state, focus, onReference, onNegotiate, onMark
     positions.current[id] = 0;
     select(id);
   };
-  const openCatalogue = (mode: Catalogue, initialFilter: ProductFilter = 'all') => {
+  const openCatalogue = (mode: Catalogue) => {
     remember();
     search('');
-    setFilter(initialFilter);
-    setLimit(PAGE_SIZE);
+    setFilter('all');
     positions.current[mode] = 0;
     setCatalogue(mode);
   };
@@ -65,17 +63,20 @@ export function ProductionTrade({ state, focus, onReference, onNegotiate, onMark
     .sort((a, b) => b.production! - a.production!).slice(0, 2);
 
   const catalogueLine = (row: TradeProductReading) => {
-    if (catalogue === 'prices') return row.referenceUSD !== undefined && row.unit ? `${quantity(row.referenceUSD, 2)} USD/${row.unit}`
-      : row.priceIndex !== undefined ? `${quantity(row.priceIndex, 1)} / 100` : undefined;
+    if (catalogue === 'prices') return row.referenceUSD !== undefined && row.unit
+      ? <Explain title="Precio de referencia" content={`${row.period ?? 'Estimación de partida'}. Referencia para comprar este recurso antes de portes y aranceles.`} focusable={false}>
+        {quantity(row.referenceUSD, 3)} USD/{row.unit}
+      </Explain> : row.priceIndex !== undefined ? <MarketPriceIndex index={row.priceIndex} baseYear={row.priceBaseYear} period={row.period} focusable={false} /> : undefined;
     if (catalogue === 'production') return row.production === undefined ? undefined : tradeProductAmount(row, row.production);
     return row.dependency === undefined ? undefined : `${tradePercent(row.dependency)} de dependencia`;
   };
-  const catalogueProducts = catalogue === 'production' ? products.filter(row => (row.production ?? 0) > 0)
+  const catalogueProducts = catalogue === 'production' ? products.filter(row => row.production !== undefined)
     : catalogue === 'prices' ? products.filter(row => row.referenceUSD !== undefined || row.priceIndex !== undefined) : products;
   const matches = catalogue ? catalogueProducts.filter(row => (filter === 'all' || filter === row.group)
     && normalizeSearchText(`${row.name} ${row.classification ?? ''}`).includes(normalizeSearchText(query.trim())))
     .sort((a, b) => a.name.localeCompare(b.name, 'es')) : [];
   const groupLabels = { resource: 'Recurso o energía', goods: 'Bienes', service: 'Servicios' };
+  const groupTitles = { resource: 'Recursos y energía', goods: 'Bienes', service: 'Servicios' };
   return <div ref={root} className="production-trade" data-nation-subfocus="produccion-comercio">
     {product ? <>
       <button type="button" className="trade-link trade-return" onClick={() => select(undefined)}><ArrowLeft size={16} aria-hidden="true" />
@@ -89,17 +90,26 @@ export function ProductionTrade({ state, focus, onReference, onNegotiate, onMark
         <p>{month ? `Balance de ${formatSpanishMonthLong(month.date)}` : 'Datos de partida disponibles'}</p></div></header>
       <div className="trade-catalogue-tools">
         <label><Search size={16} aria-hidden="true" /> Buscar en el catálogo<input type="search" value={query} className="civic-select" placeholder="Nombre o actividad"
-          onChange={event => { search(event.currentTarget.value); setLimit(PAGE_SIZE); }} /></label>
+          onChange={event => search(event.currentTarget.value)} /></label>
         <div className="trade-segment" role="group" aria-label="Tipo de producto">{filters.filter(([id]) => id === 'all' || catalogueProducts.some(row => row.group === id)).map(([id, label]) =>
-          <button key={id} type="button" aria-pressed={id === filter} onClick={() => { setFilter(id); setLimit(PAGE_SIZE); }}>{label}</button>)}</div>
+          <button key={id} type="button" aria-pressed={id === filter} onClick={() => setFilter(id)}>{label}</button>)}</div>
       </div>
-      {matches.length ? <ul className="trade-catalogue-list">{matches.slice(0, limit).map(row => <li key={row.id}>
-        <button type="button" data-product-link={`catalogue/${row.id}`} onClick={event => openProduct(row.id, event.currentTarget)}><ProductIcon product={row} />
-          <span><strong>{row.name}</strong><small>{row.classification ?? groupLabels[row.group]}</small></span>
-          {catalogueLine(row) && <b>{catalogueLine(row)}</b>}<ArrowRight size={16} aria-hidden="true" />
-        </button>
-      </li>)}</ul> : <p role="status">No hay resultados con esta búsqueda.</p>}
-      {matches.length > limit && <button type="button" className="treasury-action" onClick={() => setLimit(limit + PAGE_SIZE)}>Ver más productos</button>}
+      {matches.length ? (['resource', 'goods', 'service'] as const).map(group => {
+        const rows = matches.filter(row => row.group === group);
+        if (!rows.length) return null;
+        return <section className="trade-catalogue-group" key={group} aria-label={groupTitles[group]}>
+          <h3>{groupTitles[group]}</h3>
+          <ul className="trade-catalogue-list">{rows.map(row => {
+            const reading = catalogueLine(row);
+            return <li key={row.id}>
+              <button type="button" data-product-link={`catalogue/${row.id}`} onClick={event => openProduct(row.id, event.currentTarget)}>
+                <ProductIcon product={row} /><span><strong>{row.name}</strong><small>{row.classification ?? groupLabels[row.group]}</small></span>
+                {reading && <span className="trade-catalogue-value">{reading}</span>}<ArrowRight size={16} aria-hidden="true" />
+              </button>
+            </li>;
+          })}</ul>
+        </section>;
+      }) : <p role="status">{catalogueProducts.length ? 'No hay resultados con esta búsqueda.' : 'El catálogo se completará al registrar el primer balance mensual.'}</p>}
     </section> : <section className="trade-overview" aria-label="Producción y comercio">
       <header className="trade-heading"><NationFlag nation={home} size="lg" showInfo={false} /><div>
         <h2>Producción y comercio</h2><p>{home.name} · {month ? `Balance de ${formatSpanishMonthLong(month.date)}` : 'Datos de partida disponibles'}</p>
@@ -132,7 +142,7 @@ export function ProductionTrade({ state, focus, onReference, onNegotiate, onMark
         </section>
       </div>
       <nav className="trade-overview-nav" aria-label="Consultas de producción y comercio">
-        <button type="button" onClick={() => openCatalogue('resources', 'resource')}><Zap size={21} aria-hidden="true" /> Recursos naturales</button>
+        <button type="button" onClick={() => openCatalogue('resources')}><Zap size={21} aria-hidden="true" /> Recursos, bienes y servicios</button>
         <button type="button" onClick={() => openCatalogue('production')}><Factory size={21} aria-hidden="true" /> Producción nacional</button>
         <button type="button" onClick={onMarkets}><Globe2 size={21} aria-hidden="true" /> Mercados internacionales</button>
         <button type="button" onClick={() => openCatalogue('prices')}><Tags size={21} aria-hidden="true" /> Precios y suministros</button>

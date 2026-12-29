@@ -62,7 +62,8 @@ export function tradeProductReading(state: GameState, id: string) {
     : id === 'electricidad' ? 'Energía' : product ? SECTOR_LABELS[product.sector] : undefined,
   unit: productUnit(id), sector: product?.sector, resourceCategory: resource?.category,
   period, projected, production, demand, served, imports, exports, unused, deficit, dependency, importsValue, exportsValue,
-  referenceUSD, landedUSD, priceIndex, landedRatio, availableMW: id === 'electricidad' ? record?.power.availableMW : undefined,
+  referenceUSD, landedUSD, priceIndex, priceBaseYear: state.territorialEconomy?.history.initial.date.slice(0, 4),
+  landedRatio, availableMW: id === 'electricidad' ? record?.power.availableMW : undefined,
   partners: trade ? product.partners : [] } as const;
 }
 

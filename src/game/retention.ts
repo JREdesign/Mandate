@@ -1,5 +1,6 @@
 import { retainDebtPayments } from './finance/ledger';
 import { retainInactiveBusinessHistory } from './enterprises/accounts';
+import { retainExchangeAgreements } from './exchange/agreementRecords';
 import { MAX_PERSONAL_MOVEMENTS, retainedPersonalMovements } from './personalFinances';
 import { MONTHLY_HISTORY_LIMIT, retainAnnual, retainMonthly, yearAtClose, yearFromStart, yearInDate } from './statisticalHistory';
 import { addMonths } from './calendar';
@@ -107,6 +108,14 @@ export function expireTemporaryRecords(state: GameState): GameState {
     }
     return message;
   });
+  const exchange = retainExchangeAgreements({ ...state, agenda, newsFeed: news, civic: {
+    ...civic, messages, ...(interlocution && { interlocution: { ...interlocution, negotiations } }),
+  } });
+  for (const agreement of exchange?.agreements ?? []) {
+    if (!agreement.signedBy) continue;
+    historyReferences.add(agreement.signedBy.domestic);
+    historyReferences.add(agreement.signedBy.foreign);
+  }
   for (const item of [...news, ...messages, ...civic.pendingRepercussions]) {
     for (const reference of item.references ?? []) if (reference.kind === 'person') historyReferences.add(reference.id);
   }
@@ -135,6 +144,7 @@ export function expireTemporaryRecords(state: GameState): GameState {
   const finances = state.personalFinances;
   const next = {
     ...state, ...judicialHistory, agenda, dueEventsToday, stoppedEarlyForEvent: state.stoppedEarlyForEvent && dueEventsToday.length > 0,
+    ...(exchange && { exchange }),
     ...(facts && { confidentialFacts: facts }),
     ...(finances && (currentDate.endsWith('-01') || finances.playerMovements.length > MAX_PERSONAL_MOVEMENTS)
       && { personalFinances: { ...finances, playerMovements: retainedPersonalMovements(finances.playerMovements, currentDate) } }),

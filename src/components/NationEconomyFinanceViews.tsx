@@ -34,7 +34,8 @@ import type { FinanceReportPeriod } from '../game/finance/types';
 import { Explain } from './Explain';
 import { MarketPanel } from './ExchangePanels';
 import { ProductionTrade } from './ProductionTrade';
-import { BusinessOverview, type BusinessNavigation } from './EnterprisePanels';
+import type { BusinessNavigation } from './EnterprisePanels';
+import { NationBusinessReading, NationDevelopmentReading } from './NationBusinessDevelopment';
 import { CompactPublicOpinionSummary } from './PublicOpinionSummary';
 import { TreasuryForecast } from './TreasuryAccounts';
 import { incomeName } from './treasuryFigures';
@@ -58,6 +59,7 @@ export interface NationSubjectProps {
   onOpenRegion?: (regionId: string) => void;
   onReference?: (reference: NewsReference) => void;
   onOpenPublicWorks?: () => void;
+  onOpenCompanyDirectory?: () => void;
   onOpenPublicOpinion?: (issueId?: CivicIssue) => void;
   businessNavigation?: BusinessNavigation;
 }
@@ -489,8 +491,10 @@ export function NationEconomySubject({
   onSelectSubject,
   focusItemId,
   onOpenRegion,
+  onOpenCompanyDirectory,
   businessNavigation,
-}: NationSubjectProps & { initialSubView?: string; focusItemId?: string }) {
+  suspended,
+}: NationSubjectProps & { initialSubView?: string; focusItemId?: string; suspended?: boolean }) {
   const validSub = ECONOMY_SUBVIEWS.some(s => s.id === initialSubView)
     ? (initialSubView as EconomySubViewId)
     : 'resumen';
@@ -738,48 +742,11 @@ export function NationEconomySubject({
           {subView === 'produccion-comercio' && <ProductionTrade state={state} focus={subView === initialSubView ? focusItemId : undefined}
             onReference={businessNavigation?.reference} onNegotiate={businessNavigation?.negotiateTrade} onMarkets={() => setSubView('comercio')} />}
           {(subView === 'comercio' || subView === 'turismo' || subView === 'inversion') && businessNavigation && (
-            <MarketPanel key={subView} id={subView} state={state} navigation={businessNavigation}
+            <MarketPanel key={subView} id={subView} state={state} navigation={businessNavigation} suspended={suspended}
               focusItemId={subView === initialSubView ? focusItemId : undefined} />
           )}
-          {subView === 'empresas' && businessNavigation && (
-            <BusinessOverview state={state} navigation={businessNavigation} />
-          )}
-          {subView === 'desarrollo' && (
-            <div>
-              <h2>Desarrollo territorial y tecnológico</h2>
-              <div className="ns-metric-row">
-                <div>
-                  <div className="ns-hero-small">{formatScore(nation.technology, 1)}</div>
-                  <div className="ns-label">Índice tecnológico nacional</div>
-                </div>
-                {national && (
-                  <div>
-                    <div className="ns-hero-small">{formatScore(national.development, 1)}</div>
-                    <div className="ns-label">Desarrollo medio ponderado por población</div>
-                  </div>
-                )}
-              </div>
-              {regionalRanking.length > 0 && (
-                <div style={{ marginTop: 16 }}>
-                  <h3>Desarrollo por región</h3>
-                  <RankingBars
-                    items={[...regionalRanking]
-                      .sort((a, b) => b.development - a.development)
-                      .slice(0, 10)
-                      .map(r => ({
-                        id: r.id,
-                        label: r.name,
-                        value: r.development,
-                        displayValue: formatScore(r.development, 1),
-                        onSelect: onOpenRegion ? () => onOpenRegion(r.id) : undefined,
-                      }))}
-                    color="#a28bb0"
-                    max={100}
-                  />
-                </div>
-              )}
-            </div>
-          )}
+          {subView === 'empresas' && <NationBusinessReading state={state} suspended={suspended} openCompanies={onOpenCompanyDirectory} />}
+          {subView === 'desarrollo' && <NationDevelopmentReading state={state} suspended={suspended} activities={activities} openRegion={onOpenRegion} />}
         </div>
       )}
 

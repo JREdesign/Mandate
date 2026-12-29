@@ -1,5 +1,4 @@
 import { initialBasket } from './demand';
-import { addMonths } from '../calendar';
 import type { GameState, Nation } from '../types';
 import { clamp } from '../policies';
 import { randomDraw } from '../random';
@@ -56,9 +55,7 @@ export function worldGrowth(state: GameState) {
 export function evolveWorld(state: GameState): GameState {
   const prior = state.exchange!;
   const nations = { ...state.nations };
-  const retain = addMonths(state.currentDate,-60);
-  const agreements=prior.agreements.filter(a=>(a.cancelled??(a.accepted?a.end:a.announced))>=retain);
-  const market = { ...prior, agreements, abroad: { ...prior.abroad }, shocks: prior.shocks.filter(s => s.end > state.currentDate) };
+  const market = { ...prior, abroad: { ...prior.abroad }, shocks: prior.shocks.filter(s => s.end > state.currentDate) };
   const global = worldGrowth(state);
   const links: Record<string, number> = {};
   for (const product of prior.products) for (const p of product.partners)

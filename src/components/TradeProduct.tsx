@@ -10,6 +10,7 @@ import { CountryChoice } from './CountryChoice';
 import { DiplomaticRelation } from './DiplomaticRelation';
 import { Explain } from './Explain';
 import { quantity } from './IndicatorCharts';
+import { MarketPriceIndex } from './MarketPriceIndex';
 import { NationReference } from './NationReference';
 import { commodityAmount } from './ResourcePanels';
 import './productionTrade.css';
@@ -30,9 +31,9 @@ export function tradeProductAmount(product: TradeProductReading, amount: number)
 
 export function tradePercent(ratio: number) { return `${quantity(ratio * 100, 1)} %`; }
 
-export function TradeFigure({ label, value, help, tone }: { label: string; value: ReactNode; help: string; tone?: string }) {
+export function TradeFigure({ label, value, help, tone, note }: { label: string; value: ReactNode; help: string; tone?: string; note?: ReactNode }) {
   return <div className="trade-figure"><dt>{label}</dt><dd className={tone}>
-    <Explain title={label} content={<span className="tooltip-copy">{help}</span>}>{value}</Explain>
+    <Explain title={label} content={<span className="tooltip-copy">{help}</span>}>{value}</Explain>{note}
   </dd></div>;
 }
 
@@ -57,8 +58,9 @@ export function ProductStatistics({ product, compact = false }: { product: Trade
       help={`${period}Valor de las compras de este servicio realizadas desde el extranjero.`} />}
     {product.referenceUSD !== undefined && product.unit && <TradeFigure label="Precio de referencia" value={<UnitPrice value={product.referenceUSD} unit={product.unit} />}
       help={`${period}Precio que usa el contrato de importación como referencia. Se expresa en dólares por unidad antes de los portes y aranceles.`} />}
-    {product.priceIndex !== undefined && <TradeFigure label="Precio de referencia" value={`${quantity(product.priceIndex, 1)} / 100`}
-      help={`${period}Índice del precio del mercado respecto al precio de referencia del escenario. Se trata de una actividad agregada y sus contratos se pactan en dólares de referencia.`} />}
+    {product.priceIndex !== undefined && <div className="trade-figure"><dt>Precio de mercado</dt><dd>
+      <MarketPriceIndex index={product.priceIndex} baseYear={product.priceBaseYear} period={product.period} />
+    </dd></div>}
     {!compact && product.landedUSD !== undefined && product.unit && <TradeFigure label="Coste medio de importación" value={<UnitPrice value={product.landedUSD} unit={product.unit} />}
       help={`${period}Coste total de la importación dividido por las unidades compradas. Incluye los portes y los aranceles aplicados.`} />}
     {!compact && !!product.landedRatio && <TradeFigure label="Coste medio de importación" value={`${quantity(product.landedRatio, 3)} USD por dólar de referencia`}

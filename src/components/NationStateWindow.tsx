@@ -50,11 +50,13 @@ interface NationStateWindowProps {
   focusId?: string;
   onClose: () => void;
   onOpenRegion?: (regionId: string, section?: 'empleo' | 'servicios') => void;
+  onOpenCompanyDirectory?: () => void;
   onReference?: (reference: NewsReference) => void;
   onOpenPublicWorks?: () => void;
   onOpenPublicOpinion?: (issueId?: CivicIssue) => void;
   onOpenThematicLayer?: (layerId: ThematicLayerId) => void;
   businessNavigation?: BusinessNavigation;
+  suspended?: boolean;
 }
 
 export function NationStateWindow({
@@ -62,11 +64,13 @@ export function NationStateWindow({
   focusId,
   onClose,
   onOpenRegion,
+  onOpenCompanyDirectory,
   onReference,
   onOpenPublicWorks,
   onOpenPublicOpinion,
   onOpenThematicLayer,
   businessNavigation,
+  suspended,
 }: NationStateWindowProps) {
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const contentRef = useRef<HTMLDivElement>(null);
@@ -181,8 +185,10 @@ export function NationStateWindow({
             state={state}
             initialSubView={subViewHint}
             focusItemId={parsedFocus.subject === 'economia' && parsedFocus.subView === subViewHint ? parsedFocus.itemId : undefined}
+            suspended={suspended}
             onSelectSubject={handleSelectSubject}
             onOpenRegion={onOpenRegion}
+            onOpenCompanyDirectory={onOpenCompanyDirectory}
             onReference={onReference}
             onOpenPublicWorks={onOpenPublicWorks}
             businessNavigation={businessNavigation}

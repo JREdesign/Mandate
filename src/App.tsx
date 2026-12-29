@@ -1732,7 +1732,9 @@ export default function App() {
             <NationStateWindow
               state={gameState}
               focusId={focus}
+              suspended={hidden}
               onOpenRegion={handleOpenRegionEconomy}
+              onOpenCompanyDirectory={() => openConsultationDestination({ menu: 'sociedad', id: 'empresas' })}
               onReference={followConsultationReference}
               onOpenPublicWorks={() => openConsultationDestination({ menu: 'territorio', id: 'obras-publicas' })}
               onOpenPublicOpinion={issueId => openConsultationDestination({ menu: 'sociedad', id: 'opinion-publica' }, issueId)}

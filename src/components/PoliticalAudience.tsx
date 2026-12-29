@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CalendarClock, Handshake, MessageSquareText, ScrollText } from 'lucide-react';
 import { contactCommitments } from '../game/commitments';
 import { formatCalendarDateShort, formatClockTime, MEETING_SLOTS } from '../game/calendar';
+import { openTradeAgreement } from '../game/exchange/agreementRecords';
 import type { FinanceConfirmation } from '../game/finance/negotiation';
 import type { TradeIntent } from '../game/exchange/types';
 import { knownAppointmentControversy } from '../game/justice/cases/memory';
@@ -67,8 +68,8 @@ export function PoliticalAudience({ state, contact, appointment, onAction, onFin
   const canLoad = context && negotiation && !negotiation.counter
     && (!!negotiation.response || !negotiation.terms.offered.length && !negotiation.terms.requested.length);
   const commitments = detail ? state.civic.interlocution?.commitments.filter(row => row.id === detail) ?? [] : contactCommitments(state, contact.id);
-  const international = state.exchange?.agreements.filter(deal => detail ? deal.id === detail : deal.signedBy?.foreign === contact.id
-    || partners.includes(deal.partner) && deal.accepted && !deal.cancelled && deal.end > state.currentDate) ?? [];
+  const international = state.exchange?.agreements.filter(deal => detail ? deal.id === detail : openTradeAgreement(deal, state.currentDate)
+    && (deal.signedBy?.foreign === contact.id || partners.includes(deal.partner))) ?? [];
   const showFile = (id: string) => { setDetail(id); select('commitments'); };
   function chooseTab(next: MeetingTab) {
     setDetail(undefined);
@@ -96,7 +97,7 @@ export function PoliticalAudience({ state, contact, appointment, onAction, onFin
         </div>}
         {!completed && tab === 'proposals' && <ProposalPanel state={state} person={contact} update={update} appointmentWarning={warning} tradeIntent={intent}
           suspended={suspended} openProduct={onProduct}
-          showCommitments={showFile} showAgreement={showFile} />}
+          showCommitments={showFile} />}
         {tab === 'commitments' && <>
           {detail && <button type="button" className="civic-action meeting-all-commitments" onClick={() => setDetail(undefined)}>Todos los compromisos</button>}
           {(!international.length || commitments.length > 0) && <CompactCommitments state={state} rows={commitments} actions={completed ? undefined : row => {

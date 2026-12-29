@@ -142,11 +142,11 @@ export function MinistryPortfolioWindow({ onScheduleMeeting, focusTab, treasuryS
       focusBudgetArea={area && area.ministryId === 'interior' ? area.area : undefined} />;
     case 'justicia': return <JusticeWindow {...shared} modal={modal}
       focusBudgetArea={area && area.ministryId === 'justicia' ? area.area : undefined} />;
-    default: return <GeneralPortfolioWindow {...props} focusTab={focusTab} />;
+    default: return <GeneralPortfolioWindow {...props} focusTab={focusTab} suspended={suspended} />;
   }
 }
 
-function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusTab, focusLawId, onPickCandidate, onOpenRegionEconomy, physicalNavigation, constructionControls, constructionFocus, businessNavigation, onClose, ...actions }: Omit<MinistryPortfolioProps, 'onScheduleMeeting'>) {
+function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusTab, focusLawId, onPickCandidate, onOpenRegionEconomy, physicalNavigation, constructionControls, constructionFocus, businessNavigation, onClose, suspended, ...actions }: Omit<MinistryPortfolioProps, 'onScheduleMeeting'>) {
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const { state, onMeet } = actions;
   const [sectionId, setSectionId] = useState<string | undefined>(() => focusLawId ? sectionForLaw(ministryId, focusLawId)?.id : undefined);
@@ -305,7 +305,7 @@ function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusTab, focusLa
               </ul> : <p className="portfolio-note">{currentSection ? 'Esta sección aún no tiene leyes disponibles.' : 'Este ministerio aún no tiene leyes disponibles.'}</p>}
             </>}
             {tab === 'presupuesto' && <>{state.finance && <Funding state={state} id={ministryId} update={onFinanceAction}/>}<PortfolioBudget state={state} ministryId={ministryId} sectionId={sectionId} /></>}
-            {tab==='mercados'&&businessNavigation&&<MinistryMarket state={state} navigation={businessNavigation} ministry={ministryId}/>}
+            {tab==='mercados'&&businessNavigation&&<MinistryMarket state={state} navigation={businessNavigation} ministry={ministryId} suspended={suspended}/>}
             {tab === 'empresas' && businessNavigation && <MinistryBusinesses state={state} ministry={ministryId} focus={businessFocus} navigation={businessNavigation} />}
             {tab === 'economia' && state.territorialEconomy && <MinistryEconomyPanel economy={state.territorialEconomy}
               ministryId={ministryId} onOpenRegion={onOpenRegionEconomy} />}

@@ -182,6 +182,8 @@ El saldo suma bienes y servicios del cierre de comercio. Los recursos usan el ba
 
 Los precios por unidad corresponden a los recursos con cotización física. Las fichas distinguen la referencia del mercado del coste medio de importar, que recoge los portes y aranceles aplicados. Una ruta física con cantidad y valor permite consultar su coste o ingreso medio registrado. Los agregados sin cantidad física muestran valores monetarios. La capacidad de negociación se orienta con el volumen de referencia que ya usa el catálogo de contratos. El primer cierre habilita los intercambios observados y los balances comerciales agregados.
 
+Los catálogos muestran desde el inicio todas sus agrupaciones disponibles. El índice de precios usa la referencia inicial del escenario como base 100. Por ejemplo, un índice de 72 indica un precio un 28 % inferior a esa referencia. Las comparaciones mensuales de las pantallas económicas usan dos cierres consecutivos. Los precios por unidad física conservan su moneda y unidad. [D-223](decisiones.md#d-223)
+
 ## Contratos de comercio exterior
 
 Los contratos precisos se negocian en la reunión con el gobernante y se registran en el mismo libro que las medidas comerciales. La reserva por ruta se concilia con compras y ventas físicas o monetarias al cierre. El mercado ordinario cubre el volumen restante. El valor liquidado por las empresas se registra como comercio y los aranceles aplicables se contabilizan en Hacienda. El expediente identifica el origen de una entrega incompleta. [Contratos, ejecución y seguimiento](asuntos-exteriores.md#contratos-ejecución-y-seguimiento)

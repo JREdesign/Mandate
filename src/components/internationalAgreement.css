@@ -1,0 +1,87 @@
+.foreign-agreement {
+  min-width: 0;
+  border: 1px solid #53697b88;
+  background: #182934;
+  color: #f0e2c7;
+}
+
+.foreign-agreement-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .45rem .8rem;
+  padding: .7rem .85rem;
+  cursor: pointer;
+  background: #7295b113;
+}
+
+.foreign-agreement-heading:hover { background: #7295b129; }
+.foreign-agreement-heading > span:nth-child(2) { flex: 1 1 9rem; }
+.foreign-agreement-heading strong { display: block; font: 600 1.15rem var(--font-display); }
+.foreign-agreement small, .agreement-dates, .agreement-term div > span, .agreement-delivery-reading > span { color: #acbecc; }
+.foreign-agreement-heading::after { content: '▸'; margin-left: auto; color: #a7bfd8; }
+.foreign-agreement[open] > .foreign-agreement-heading::after { content: '▾'; }
+.agreement-status { color: #bac8d1; font-size: .75rem; }
+.agreement-status[data-phase='active'] { color: #a7c7a1; }
+.agreement-status[data-phase='pending'], .foreign-agreement .foreign-incidence { color: #ebc287; font-size: .75rem; }
+
+.foreign-agreement-content {
+  display: grid;
+  gap: .85rem;
+  padding: .85rem;
+  overflow-wrap: anywhere;
+}
+
+.foreign-agreement h4 { margin: 0; color: #eadcc1; font: 600 1rem var(--font-display); }
+.foreign-agreement dl, .foreign-agreement p { margin: 0; }
+.agreement-values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .8rem;
+  padding-block: .2rem .7rem;
+  border-bottom: 1px solid #546b7e88;
+}
+.foreign-agreement .agreement-values .trade-figure dd { font-size: clamp(1.05rem, 1.6vw, 1.55rem); }
+
+.agreement-route { display: flex; align-items: center; gap: .65rem; }
+.agreement-route > :is(button, span):not(:nth-child(2)) { flex: 0 1 auto; }
+.agreement-route > span:nth-child(2) { flex: 1; display: grid; justify-items: center; grid-template-columns: 1fr; min-width: 4rem; }
+.agreement-route > span:nth-child(2)::after { content: ''; width: 100%; margin-top: -.55rem; border-top: 1px solid #93bc9b7d; align-self: center; }
+.agreement-route svg { color: #a7c7a1; background: #182934; z-index: 1; }
+
+.agreement-term, .agreement-signatures, .agreement-deliveries { display: grid; gap: .42rem; }
+.agreement-term > div, .agreement-deliveries header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .35rem .65rem;
+}
+.agreement-dates { font-size: .75rem; }
+.foreign-agreement meter { display: block; width: 100%; height: .65rem; }
+.foreign-agreement meter::-webkit-meter-bar { background: #374b5b; border: 0; border-radius: .2rem; }
+.foreign-agreement meter::-webkit-meter-optimum-value { background: #92b99a; }
+.foreign-agreement meter[data-incomplete='true']::-webkit-meter-optimum-value { background: #d3a168; }
+
+.agreement-signatures, .agreement-deliveries, .agreement-links { border-top: 1px solid #546b7e88; padding-top: .68rem; }
+.agreement-signatures > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.agreement-signer { display: flex; align-items: center; gap: .55rem; min-width: 0; }
+.agreement-signer small, .agreement-signer strong { display: block; }
+.agreement-portrait {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.45rem;
+  height: 3rem;
+  overflow: hidden;
+  background: #1d3443;
+  border: 1px solid #9ab0bb52;
+}
+.agreement-portrait .portrait-affiliations, .agreement-portrait .portrait-setback { display: none; }
+.agreement-deliveries header { justify-content: flex-start; align-items: center; }
+.agreement-deliveries header svg { color: #d2b37e; }
+.agreement-delivery-reading { display: flex; flex-wrap: wrap; align-items: baseline; gap: .28rem .5rem; }
+.agreement-delivery-reading strong { font: 600 1.2rem var(--font-display); }
+.agreement-receipts summary { padding-block: .35rem; color: #d7ba82; cursor: pointer; }
+.agreement-receipts-table { overflow-x: auto; }
+.foreign-deliveries { width: 100%; font-size: .77rem; }
+.foreign-deliveries th, .foreign-deliveries td { text-align: left; padding: .35rem; border-bottom: 1px solid #546b7e88; }

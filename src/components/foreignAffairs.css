@@ -242,7 +242,7 @@ button.nation-reference:is(:hover, :focus-visible) .nation-reference-name > span
 
 .foreign-standing > .explain { grid-column: 1 / -1; }
 
-.foreign-overview-item small, .foreign-agreement-heading small {
+.foreign-overview-item small {
   display: block;
   color: var(--color-mandate-muted, #aeb8c7);
 }
@@ -291,13 +291,7 @@ button.nation-reference:is(:hover, :focus-visible) .nation-reference-name > span
   margin: .45rem .45rem 0 0;
 }
 
-.foreign-agreement {
-  min-width: 0;
-  border: 1px solid var(--border, #48535f);
-  border-left: 3px solid #728fab;
-}
-
-.foreign-agreements-heading, .foreign-agreement-partner {
+.foreign-agreements-heading {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -305,45 +299,14 @@ button.nation-reference:is(:hover, :focus-visible) .nation-reference-name > span
   gap: .45rem .8rem;
 }
 
-.foreign-agreements-heading .treasury-action { gap: .4rem; }
-
-.foreign-agreement-linked > .foreign-agreement { border: 0; }
-
-.foreign-agreement-partner {
-  padding: .4rem .7rem;
-  border-bottom: 1px solid var(--border, #48535f);
-}
-
-.foreign-agreement-partner small { color: var(--color-mandate-muted, #aeb8c7); }
+.foreign-agreement-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.foreign-agreement-actions .treasury-action { min-height: 2.65rem; justify-content: center; gap: .55rem; }
+.foreign-agreement-actions svg { color: #d7bc86; }
+.foreign-sanctions > h3 { margin-top: 1.15rem; }
 
 .foreign-negotiation-form {
   display: grid;
   gap: .65rem;
-}
-
-.foreign-agreement-heading {
-  display: flex;
-  align-items: center;
-  gap: .6rem;
-  padding: .55rem .7rem;
-  cursor: pointer;
-  background: #98afd40d;
-}
-
-.foreign-agreement-heading::after {
-  content: '▸';
-  margin-left: auto;
-  color: #a7bfd8;
-}
-
-.foreign-agreement[open] .foreign-agreement-heading::after {
-  content: '▾';
-}
-
-.foreign-agreement-content {
-  display: grid;
-  gap: .65rem;
-  padding: .75rem;
 }
 
 .foreign-facts {
@@ -355,12 +318,6 @@ button.nation-reference:is(:hover, :focus-visible) .nation-reference-name > span
 .foreign-facts dt {
   color: var(--color-mandate-muted, #aeb8c7);
   font-size: .8rem;
-}
-
-.foreign-deliveries th, .foreign-deliveries td {
-  text-align: left;
-  padding: .35rem;
-  border-bottom: 1px solid var(--border, #48535f);
 }
 
 .foreign-incidence {

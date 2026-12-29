@@ -375,8 +375,14 @@ function proposeAlternative(context: ProposalContext, row: Negotiation, draw: nu
   for (const side of sides) {
     const present = workingTerms(terms).filter(term => term.side === side);
     for (const { item } of present.slice(0, 5)) {
-      for (const next of alternativeElements(context, item, source, side).slice(0, 3))
+      const alternatives = alternativeElements(context, item, source, side);
+      const count = candidates.length;
+      const replace = (next: Term['item']) =>
         consider({ ...terms, [side]: terms[side].map(previous => previous === item ? next : previous) }, { item: next, side }, false, true);
+      for (const next of alternatives.slice(0, 3)) replace(next);
+      // Try the combined supply terms only if none of the individual adjustments was viable.
+      if (candidates.length === count && item.kind === 'international' && item.act === 'suministro' && alternatives[3])
+        replace(alternatives[3]);
       const reduced = terms[side].filter(previous => previous !== item);
       if (terms[side === 'offered' ? 'requested' : 'offered'].some(isSubstantive) || reduced.some(isSubstantive))
         consider({ ...terms, [side]: reduced }, { item, side }, true);
@@ -555,7 +561,7 @@ export function answerProposal(state: GameState, personId: string, action: 'send
     const phrase = termsInConversation(context, alternative.terms, source).describe(change);
     const reply = alternative.removed ? 'Podríamos entendernos si quitamos una de las condiciones. La he señalado en la propuesta.'
       : alternative.replaces && change.item.kind === item.kind && real.length === 1
-        ? counterReason(context, change.item, source) : change.side === 'offered' ? `Podríamos llegar a un acuerdo si puede ${phrase}.`
+        ? counterReason(context, change.item, source, item) : change.side === 'offered' ? `Podríamos llegar a un acuerdo si puede ${phrase}.`
           : `Por mi parte, puedo ${phrase}.`;
     const withCounter = counterLaw ? recordNegotiationConduct(updatedContext, counterLaw, counterId, personId, 'oferta',
       `La contraparte presentó estas condiciones durante la reunión. ${conductText(alternative.terms)}`) : recorded;

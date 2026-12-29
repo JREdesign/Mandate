@@ -1,15 +1,18 @@
 import { useState } from 'react';
-import { formatCalendarDateShort } from '../game/calendar';
+import { addMonths, formatCalendarDateShort } from '../game/calendar';
+import { formatSpanishMonthLong } from '../game/concepts';
 import { canTakeDirectExecutiveDecision } from '../game/constitution/rules';
 import { SECTOR_LABELS } from '../game/economy/activities';
 import { ECONOMIC_SECTORS, type EconomicSector } from '../game/economy/types';
-import { activeAgreement, agreementLabels, cancelPolicy, evaluatePolicy, isTradePolicy, policyLabels, productName, proposePolicy } from '../game/exchange/policy';
+import { activeAgreement, agreementLabels, cancelPolicy, evaluatePolicy, isTradePolicy, policyLabels, productName, proposePolicy, tradePolicyReason } from '../game/exchange/policy';
+import { openTradeAgreement } from '../game/exchange/agreementRecords';
 import { tradeValue } from '../game/exchange/trade';
 import type { Agreement, PolicyKind, Product } from '../game/exchange/types';
 import type { GameState } from '../game/types';
 import type { BusinessNavigation } from './EnterprisePanels';
 import { CountryChoice } from './CountryChoice';
 import { Bars, Cards, percent, quantity, usd } from './IndicatorCharts';
+import { MarketPriceIndex } from './MarketPriceIndex';
 import { NationReference } from './NationReference';
 
 export interface View {state:GameState;navigation:BusinessNavigation}
@@ -24,27 +27,29 @@ export function agreementLabel(state:GameState,a:Agreement) {
   return `${agreementLabels[a.kind]}${product} · ${phase}`;
 }
 
-export function Agreements({state,navigation,fiscal=false,focusCountry,searchCountries=false}:View & {fiscal?:boolean;focusCountry?:string;searchCountries?:boolean}) {
+export function Agreements({state,navigation,fiscal=false,focusCountry,sanctions=false}:View & {fiscal?:boolean;focusCountry?:string;sanctions?:boolean}) {
   const market=state.exchange!;
   const countries=Object.keys(market.abroad).filter(id=>state.nations[id]?.population>0)
     .sort((a,b)=>state.nations[a].name.localeCompare(state.nations[b].name,'es'));
-  const [partner,setPartner]=useState(()=>focusCountry??market.products.find(p=>p.id==='gas')?.partners[0]?.partner??countries[0]);
-  const [kind,setKind]=useState<PolicyKind>(fiscal?'arancel':state.exterior?'embargo':'comercial');
+  const [partner,setPartner]=useState(()=>focusCountry && countries.includes(focusCountry) ? focusCountry : market.products.find(p=>p.id==='gas')?.partners[0]?.partner??countries[0]);
+  const [kind,setKind]=useState<PolicyKind>(fiscal?'arancel':sanctions||state.exterior?'embargo':'comercial');
   const [product,setProduct]=useState('gas');
   const [rate,setRate]=useState(10);
   const items=market.products.filter(p=>kind==='suministro'?p.unit:kind!=='arancel'||!p.service).sort((a,b)=>productName(a.id).localeCompare(productName(b.id),'es'));
   const target=kind==='comercial'?'*':product==='*'&&kind==='embargo'||items.some(p=>p.id===product)?product:items[0]?.id??'*';
   const proposal={kind,product:target,partner,...(kind==='arancel'&&{rate})};
   const evaluation=evaluatePolicy(state,proposal);
-  const history=market.agreements.slice().reverse().filter(a=>isTradePolicy(a.kind) && (!fiscal || a.kind==='arancel')
-    && (!focusCountry || a.partner===focusCountry && a.kind==='embargo'));
-  return <section className="civic-panel exch-form">
-    <h3>{fiscal?'Política arancelaria':'Acuerdos y restricciones'}</h3>
+  const restrictions = market.agreements.slice().reverse().filter(a=>isTradePolicy(a.kind) && (!fiscal || a.kind==='arancel')
+    && (!sanctions || a.kind === 'embargo' || a.kind === 'arancel')
+    && (openTradeAgreement(a, state.currentDate) || !a.accepted && addMonths(a.announced, 3) > state.currentDate));
+  const shocks = market.shocks.filter(shock => market.abroad[shock.target] && (!sanctions || shock.kind === 'restriccion'));
+  return <section className={sanctions ? 'exch-form foreign-sanctions' : 'civic-panel exch-form'}>
+    {!sanctions && <h3>{fiscal?'Política arancelaria':'Acuerdos y restricciones'}</h3>}
     <div className="exch-grid">
       {!fiscal&&<label>Medida<select className="civic-select" value={kind} onChange={e=>setKind(e.target.value as PolicyKind)}>
-        {Object.entries(policyLabels).filter(([id])=>!state.exterior||id==='embargo'||!focusCountry&&id==='arancel')
+        {Object.entries(policyLabels).filter(([id])=>!state.exterior && !sanctions||id==='embargo'||id==='arancel')
           .map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>}
-      {searchCountries
+      {sanctions
         ? <CountryChoice label="País de la medida" value={partner} onChange={setPartner} countries={countries.map(id=>state.nations[id])} />
         : <label>País<select className="civic-select" value={partner} onChange={e=>setPartner(e.target.value)}>
           {countries.map(id=><option key={id} value={id}>{state.nations[id].name}</option>)}</select></label>}
@@ -54,24 +59,27 @@ export function Agreements({state,navigation,fiscal=false,focusCountry,searchCou
       {kind==='arancel'&&<label>Tipo<select className="civic-select" value={rate} onChange={e=>setRate(+e.target.value)}>
         {[5,10,15,20].map(v=><option value={v} key={v}>{v} %</option>)}</select></label>}
     </div>
-    <p className="civic-muted">{evaluation.error??(evaluation.joint?'La medida requiere respaldo europeo y puede aplicarse a partir del tercer mes.':
-      'El socio puede rechazar la propuesta. Si se aprueba, puede aplicarse a partir del segundo mes.')}</p>
-    <button className="map-control px-3 py-1.5" disabled={!!evaluation.error} onClick={()=>navigation.update(g=>proposePolicy(g,proposal))}>Presentar propuesta</button>
-    {history.length===0 && <p className="civic-muted">Sin acuerdos tramitados.</p>}
-    {history.map(a=><div key={a.id} className="exch-row">
-      {searchCountries ? <NationReference nation={state.nations[a.partner]} onReference={navigation.reference} />
+    <p className="civic-muted" role={sanctions ? 'status' : undefined}>{evaluation.error??(evaluation.joint?'La medida requiere respaldo europeo. Si se aprueba, se aplicará a partir del tercer mes.':
+      sanctions ? 'Si se aprueba, la medida se aplicará a partir del segundo mes.' : 'El socio puede rechazar la propuesta. Si se aprueba, puede aplicarse a partir del segundo mes.')}</p>
+    <button type="button" className={sanctions ? 'treasury-action treasury-primary' : 'map-control px-3 py-1.5'} disabled={!!evaluation.error}
+      onClick={()=>navigation.update(g=>proposePolicy(g,proposal))}>{sanctions ? 'Presentar medida' : 'Presentar propuesta'}</button>
+    {sanctions && <h3>Medidas tramitadas</h3>}
+    {restrictions.length===0 && <p className="civic-muted">{sanctions ? 'Aún no hay medidas en curso.' : 'Sin acuerdos tramitados.'}</p>}
+    {restrictions.map(a=><div key={a.id} className="exch-row">
+      {sanctions ? <NationReference nation={state.nations[a.partner]} onReference={navigation.reference} />
         : <button className="civic-link" onClick={()=>navigation.reference({kind:'nation',id:a.partner})}>{state.nations[a.partner].name}</button>}
-      <span>{agreementLabel(state,a)}<small>{a.announced} · {a.reason}</small></span>
+      <span>{agreementLabel(state,a)}<small>{formatCalendarDateShort(a.announced)} · {tradePolicyReason(a)}</small></span>
       {a.accepted&&!a.signedBy&&!a.cancelled&&a.end>state.currentDate&&<button className="civic-link" disabled={!canTakeDirectExecutiveDecision(state)}
-        onClick={()=>navigation.update(s=>cancelPolicy(s,a.id))}>Cancelar</button>}
+        onClick={()=>navigation.update(s=>cancelPolicy(s,a.id))}>{sanctions ? 'Retirar medida' : 'Cancelar'}</button>}
     </div>)}
-    {market.shocks.filter(s=>market.abroad[s.target]).map(s=>{
+    {sanctions && shocks.length > 0 && <h3>Restricciones desde el exterior</h3>}
+    {shocks.map(s=>{
       const nation=state.nations[s.target];
       const title=market.events.find(e=>e.date===s.start)?.title;
-      const description=searchCountries && title?.startsWith(`${nation.name} · `) ? title.slice(nation.name.length + 3) : title;
+      const description=sanctions && title?.startsWith(`${nation.name} · `) ? title.slice(nation.name.length + 3) : title;
       return <p className="civic-muted" key={s.kind+s.target}>
-        {searchCountries ? <NationReference nation={nation} onReference={navigation.reference} /> : nation.name}
-        {description && ` · ${description}`} · hasta {searchCountries ? formatCalendarDateShort(s.end) : s.end}</p>;
+        {sanctions ? <NationReference nation={nation} onReference={navigation.reference} /> : nation.name}
+        {description && ` · ${description}`} · hasta {formatCalendarDateShort(s.end)}</p>;
     })}
   </section>;
 }
@@ -93,6 +101,9 @@ export function TradeDetail({state,navigation,initial,initialProduct}:View & {in
   const products=state.exchange!.products.filter(p=>!sector||p.sector===sector).sort((a,b)=>productName(a.id).localeCompare(productName(b.id),'es'));
   const p=products.find(x=>x.id===product), selected=p?[p]:products;
   const total=(key:'imports'|'exports')=>selected.reduce((s,x)=>s+tradeValue(x,key),0);
+  const priceBaseYear = state.territorialEconomy?.history.initial.date.slice(0, 4);
+  const date = state.exchange?.history.monthly.at(-1)?.date;
+  const period = date && `Balance de ${formatSpanishMonthLong(addMonths(date, -1))}`;
   return <section className={'civic-panel exch-form' + (initialProduct ? ' ns-subfocus-section' : '')}
     data-nation-subfocus={initialProduct ? 'comercio' : undefined}>
     <h3>Detalle de los intercambios</h3>
@@ -108,8 +119,9 @@ export function TradeDetail({state,navigation,initial,initialProduct}:View & {in
     {p&&p.id!=='viajes'&&<>
       <Cards items={[[ 'Dependencia',percent(p.dependence)],['Primer proveedor',percent(p.concentration)],['Alternativas',String(p.alternatives)],
         ['Déficit',percent(p.shortage)],['Riesgo de interrupción',p.shortage>.1||p.dependence*p.concentration>.45?'Alto':
-          p.backup>0||p.dependence*p.concentration>.15?'Moderado':'Bajo','Según dependencia, concentración y déficit'],['Coste de entrada',quantity(p.landed,4),p.unit?'EUR/'+p.unit:'Índice · base 100'],
-        ['Precio de salida',quantity(p.sale,4),p.unit?'EUR/'+p.unit:'Índice · base 100']]}/>
+          p.backup>0||p.dependence*p.concentration>.15?'Moderado':'Bajo','Según dependencia, concentración y déficit'],
+        ['Coste de entrada',p.unit ? `${quantity(p.landed, 4)} EUR/${p.unit}` : <MarketPriceIndex index={p.landed} baseYear={priceBaseYear} period={period} />],
+        ['Precio de salida',p.unit ? `${quantity(p.sale, 4)} EUR/${p.unit}` : <MarketPriceIndex index={p.sale} baseYear={priceBaseYear} period={period} />]]}/>
       {p.goods&&<details><summary>Oferta, demanda y orientación exportadora</summary>
         <small>Millones de USD a precios de inicio por mes. Las compras y ventas de la cabecera se valoran a precios corrientes.</small>
         <Cards items={([['Producción disponible',p.goods.output],['Consumo',p.goods.consumption],['Insumos',p.goods.intermediate],

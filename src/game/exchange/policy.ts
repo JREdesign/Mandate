@@ -19,6 +19,13 @@ export const policyLabels: Record<PolicyKind, string> = { comercial: 'Acuerdo co
 export const agreementLabels: Record<AgreementKind, string> = { ...policyLabels, alianza: 'Tratado de alianza',
   cooperacion: 'Acuerdo de cooperación', representacion: 'Apertura y ampliación de embajadas y consulados', 'promocion-inversion': 'Acuerdo de promoción de inversiones' };
 export const isTradePolicy = (kind: AgreementKind): kind is PolicyKind => Object.hasOwn(policyLabels, kind);
+const embargoEffect = 'El embargo suspende el comercio de los productos incluidos mientras esté vigente.';
+const europeanApproval = 'La medida cuenta con el respaldo europeo. ';
+
+export function tradePolicyReason(agreement: Agreement) {
+  return agreement.reason.replace(/^Dictamen europeo simulado\. /, agreement.accepted ? europeanApproval : '')
+    .replace('Se suspende el flujo y se deteriora la relación.', embargoEffect);
+}
 export const productName = (id: string) => id === '*' ? 'Todos los productos' : id === 'viajes' ? 'Viajes internacionales'
   : id === 'electricidad' ? 'Electricidad' : id.startsWith('act/') ? ACTIVITY_BY_ID[id.slice(4)]?.name
   : RESOURCES[id as ResourceId]?.name;
@@ -64,14 +71,13 @@ export function evaluatePolicy(state: GameState, request: Proposal) {
     return fail('Existe un compromiso incompatible o una propuesta reciente para este socio.');
   if (overlaps.some(a => !a.accepted && addMonths(a.announced,3) > state.currentDate))
     return fail('Tras un rechazo deben pasar tres meses para volver a negociar.');
-  const resolution = joint ? 'Dictamen europeo simulado. ' : '';
   const link=state.exchange!.products.some(x=>x.partners.some(f=>f.partner===partner && f.imports+f.exports>.2));
   const relation = bilateralRelation(state, partner) ?? 50;
   const assessment = relation+(link?3:0) + territory.stability * .35 + foreign.logistics * .17 -
     shock(state.exchange!,'interrupcion',partner)*65 - shock(state.exchange!,'restriccion',partner)*60;
   const accepted = kind === 'embargo' ? !joint || relation < 40 || territory.stability < 48 ||
     shock(state.exchange!,'restriccion',partner) > 0 : kind === 'arancel' ? !joint || rate! <= 15 : assessment >= 65;
-  const reason = resolution + (kind === 'embargo' ? accepted ? 'Se suspende el flujo y se deteriora la relación.' : 'Falta consenso para imponer restricciones.'
+  const reason = (joint && accepted ? europeanApproval : '') + (kind === 'embargo' ? accepted ? embargoEffect : 'Falta consenso para imponer restricciones.'
     : kind === 'arancel' ? accepted ? 'Se encarece la importación y puede caer el acceso al mercado de destino.' : 'El tipo supera el margen común.'
     : accepted ? 'Hay interés mutuo. El volumen seguirá sujeto a disponibilidad.' : 'El socio rechaza el compromiso por su situación y la relación bilateral.');
   return { error: undefined as string | undefined, joint, accepted, reason };

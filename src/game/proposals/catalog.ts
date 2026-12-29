@@ -453,14 +453,25 @@ export function recordProposalRefusal({ state, person }: ProposalContext, item: 
   }
 }
 
-export function counterReason(context: ProposalContext, item: Executable, source?: Commitment) {
+export function counterReason(context: ProposalContext, item: Executable, source?: Commitment, before?: Executable) {
   if (item.kind === 'appointment') return `Estaría en disposición de asumir ${appointmentPostTitle(context.state, item.postId) ?? 'ese cargo'}. Se ajusta mejor a mi trayectoria o a mis prioridades.`;
   if (item.kind === 'commitment') {
     const topic = conditionTopic(context, item, source);
     if (topic?.demand?.kind === 'allocation') return 'Podría aceptar si podemos contar con una asignación mayor.';
   }
   if (item.kind === 'parliament') return `Podría respaldar el texto si acordamos los cambios. ${proposalCard(context, item).title}.`;
-  return 'Necesito que ajustemos las condiciones.';
+  if (item.kind === 'international' && item.act === 'suministro' && before?.kind === 'international' && before.act === 'suministro'
+    && elementGoal(before) === elementGoal(item)) {
+    const old = before.delivery, next = item.delivery;
+    const changes = [
+      ...(old.quantity === next.quantity ? [] : ['la cantidad mensual']),
+      ...(JSON.stringify(old.price) === JSON.stringify(next.price) ? [] : ['el precio']),
+      ...(old.months === next.months ? [] : ['la duración']),
+      ...((old.startsIn ?? 1) === (next.startsIn ?? 1) ? [] : ['el mes de inicio']),
+    ];
+    if (changes.length) return `Me interesa el contrato. ¿Podemos ajustar ${new Intl.ListFormat('es').format(changes)}?`;
+  }
+  return 'Me interesa llegar a un acuerdo. Le propongo estas condiciones.';
 }
 
 export function proposalCardContext(card: ElementCard) {

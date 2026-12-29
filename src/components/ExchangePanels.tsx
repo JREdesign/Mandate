@@ -1,78 +1,47 @@
 import { useState } from 'react';
+import { ArrowDownUp, ChartNoAxesCombined, Globe2, Landmark, MapPinned, Plane, Route } from 'lucide-react';
 import { latestEconomy } from '../game/economy/accounts';
 import { ACTIVITY_BY_ID, SECTOR_LABELS } from '../game/economy/activities';
 import { ECONOMIC_SECTORS } from '../game/economy/types';
 import { companyFigures } from '../game/enterprises/queries';
 import { COMMUNICATION_CONCEPTS } from '../game/concepts';
 import { productName } from '../game/exchange/policy';
-import type { Period } from '../game/exchange/types';
+import { formatCalendarDateShort } from '../game/calendar';
 import type { MinistryId } from '../game/ministries';
 import type { GameState } from '../game/types';
+import { EconomyActions, EconomyDetail, EconomyOverview } from './EconomyReadings';
 import { Bars, Cards, IndicatorTrends, monthLabel, percent, quantity, usd } from './IndicatorCharts';
+import { InvestmentSummary, marketMonth, TourismSummary, TradeSummary } from './MarketSummaries';
 import { Agreements, SectorTrade, TradeDetail, agreementLabel, descending, rank, type View } from './TradePanel';
 
 const persons=(n:number)=>quantity(n,0);
-const regionName=(state:GameState)=>(id:string)=>state.territorialEconomy!.regions[id].name;
-const visitorCount=(p:Pick<Period, 'domestic' | 'international'>)=>p.domestic+p.international;
-const totalInvestment=(p:Period)=>p.public+p.private+p.foreign;
-const balance=(p:Period)=>p.goodsOut+p.servicesOut-p.goodsIn-p.servicesIn;
-const previous=(data:Period[],value:(p:Period)=>number,format:(v:number)=>string)=>{
-  const prior=data.at(-2);
-  if(!prior) return;
-  const delta=value(data.at(-1)!)-value(prior);
-  return (delta>0?'+':'')+format(delta)+' frente al mes anterior';
-};
-function Highlights({state,id}:{state:GameState;id:string}) {
-  const market=state.exchange!, data=market.history.monthly, p=data.at(-1);
-  if(!p) return null;
-  const imports=p.goodsIn+p.servicesIn, exports=p.goodsOut+p.servicesOut;
-  if(id==='comercio') return <Cards items={[
-    ['Exportaciones',usd(exports),'Bienes '+usd(p.goodsOut)+' · Servicios '+usd(p.servicesOut)],
-    ['Importaciones',usd(imports),'Bienes '+usd(p.goodsIn)+' · Servicios '+usd(p.servicesIn)],
-    ['Saldo comercial',usd(balance(p)),previous(data,balance,usd)],
-    ['Cobertura',imports?percent(exports/imports):'Sin importaciones'],
-    ['Intercambio interior',usd(p.internal),'Envíos entre regiones, una sola vez'],
-    ['Aranceles',usd(p.tariffs),'Ingreso del Tesoro incluido en las compras']]}/>;
-  if(id==='turismo') return <Cards items={[
-    ['Viajes de residentes',persons(p.domestic)],['Llegadas internacionales',persons(p.international)],
-    ['Pernoctaciones',persons(p.nights),previous(data,r=>r.nights,persons)],
-    ['Estancia media',quantity(p.nights/Math.max(1,visitorCount(p)))+' noches'],
-    ['Gasto en el país',usd(p.spending),'Del exterior '+usd(p.foreignSpend)],
-    ['Gasto en el extranjero',usd(p.outgoing),'Importación de servicios'],
-    ['Plazas',persons(Object.values(market.tourism!.regions).reduce((s,t)=>s+t.beds,0))],
-    ['Ocupación',percent(p.nights/Math.max(1,p.bedNights))]]}/>;
-  return <Cards items={[
-    ['Inversión ejecutada',usd(totalInvestment(p)),previous(data,totalInvestment,usd)],
-    ['Financiación nacional',usd(p.public+p.private),'Pública y privada'],
-    ['Pública',usd(p.public)],['Privada nacional',usd(p.private)],
-    ['Aporte exterior',usd(p.foreign),'Recibido y aplicado en el mismo cierre'],
-    ['Capital repatriado',usd(p.returned),'Dividendos y retiradas']]}/>;
-}
+const regionName=(state:GameState)=>(id:string)=>state.territorialEconomy?.regions[id]?.name ?? 'Región sin ficha';
 
-function Tourism({state,navigation,focusItemId}:View & { focusItemId?: string }) {
-  const t=state.exchange!.tourism!;
+function TourismRegions({state,navigation,focusItemId}:View & { focusItemId?: string }) {
+  const t=state.exchange?.tourism;
+  if (!t) return <p className="civic-muted">El desglose territorial se publica con el primer balance turístico.</p>;
   const places=Object.entries(t.regions);
   const rows=(key:'visitas'|'gasto'|'saturación'|'ocupación')=>places.map(([id,v])=>({name:regionName(state)(id),
     value:key==='visitas'?v.domestic+v.international:key==='gasto'?v.domesticSpend+v.foreignSpend:key==='saturación'?v.saturation:v.occupancy,
     open:()=>navigation.reference({kind:'region',id})})).sort(descending);
   const data = focusItemId && t.regions[focusItemId];
-  return <>{data && <section data-nation-subfocus="turismo" className="civic-panel ns-subfocus-section">
+  return <>{data && <section className="economy-region-focus">
     <h3>Turismo en {regionName(state)(focusItemId)}</h3>
     <Cards items={[
       ['Ocupación de plazas', percent(data.occupancy), 'Pernoctaciones del mes en relación con las plazas disponibles durante el mismo periodo.'],
       [COMMUNICATION_CONCEPTS.tourismPressure[0], quantity(data.saturation) + '/100', COMMUNICATION_CONCEPTS.tourismPressure[2]],
     ]}/>
   </section>}<div className="exch-grid">
-    <Bars title="Viajes por región" rows={rows('visitas')} format={persons}/>
-    <Bars title="Gasto por región" rows={rows('gasto')}/>
-    <Bars title="Ocupación de plazas" rows={rows('ocupación')} format={percent}/>
-    <Bars title="Saturación turística" rows={rows('saturación')} format={n=>quantity(n)+'/100'}/>
-    <Bars title="Llegadas por procedencia" rows={rank(t.sources,id=>state.nations[id].name,id=>navigation.reference({kind:'nation',id}))} format={persons}/>
-    <Bars title="Gasto de residentes en el exterior" rows={rank(t.destinations,id=>state.nations[id].name,id=>navigation.reference({kind:'nation',id}))}/>
+    <Bars title="Viajes por región" rows={rows('visitas')} format={persons} limit={places.length}/>
+    <Bars title="Gasto por región" rows={rows('gasto')} limit={places.length}/>
+    <Bars title="Ocupación de plazas" rows={rows('ocupación')} format={percent} limit={places.length}/>
+    <Bars title="Saturación turística" rows={rows('saturación')} format={n=>quantity(n)+'/100'} limit={places.length}/>
+    <Bars title="Llegadas por procedencia" rows={rank(t.sources,id=>state.nations[id].name,id=>navigation.reference({kind:'nation',id}))} format={persons} limit={Object.keys(t.sources).length}/>
+    <Bars title="Gasto de residentes en el exterior" rows={rank(t.destinations,id=>state.nations[id].name,id=>navigation.reference({kind:'nation',id}))} limit={Object.keys(t.destinations).length}/>
   </div></>;
 }
 
-function Investment({state,navigation}:View) {
+function InvestmentProjects({state,navigation}:View) {
   const capital=state.exchange!.investment;
   const companies=Object.values(state.enterprises?.companies??{}).filter(c=>c.establishment).reverse();
   return <>
@@ -84,18 +53,18 @@ function Investment({state,navigation}:View) {
         return <div className="exch-row" key={c.id}>
           <div><button className="civic-link" onClick={()=>navigation.reference({kind:'company',id:c.id})}>{c.name}</button>
             <small>{state.nations[c.originNationId!].name} · {c.headquarters.locality} · {ACTIVITY_BY_ID[c.activityId].name}</small></div>
-          <div>{p.stage==='interés'?'Interés privado':p.stage} · {p.opened??p.since}
+          <div>{p.stage==='interés'?'Interés privado':p.stage} · {formatCalendarDateShort(p.opened??p.since)}
             <small>{usd(p.spent)} de {usd(p.budget)} · {persons(companyFigures(state,c).employment)} empleos</small>
             {p.reason&&<small>{p.reason}</small>}
             <progress aria-label={'Ejecución de '+c.name} value={p.spent} max={p.budget}/></div>
         </div>;
       })}
     </section>
-    {capital&&<details><summary>Desglose de la inversión por sector, territorio y origen</summary><div className="exch-grid">
+    {capital&&<section><h3>Inversión por sector, territorio y origen</h3><div className="exch-grid">
       <Bars title="Ejecución por sector" rows={ECONOMIC_SECTORS.map(id=>({name:SECTOR_LABELS[id],value:capital.sectors[id]}))}/>
       <Bars title="Ejecución territorial" rows={rank(capital.regions,regionName(state),id=>navigation.reference({kind:'region',id}))}/>
       <Bars title="Financiación exterior por origen" rows={rank(capital.origins,id=>state.nations[id].name,id=>navigation.reference({kind:'nation',id}))}/>
-    </div></details>}
+    </div></section>}
   </>;
 }
 
@@ -109,33 +78,79 @@ function Logistics({state,navigation}:View) {
   </div>;
 }
 
-export function MarketPanel({id,focusItemId,...view}:View & {id:string; focusItemId?: string}) {
-  const {state}=view, row=state.exchange?.history.monthly.at(-1);
-  if(!state.exchange) return null;
-  return <div className="exch-panel space-y-3" data-nation-subfocus={focusItemId ? undefined : id}>
-    <p className="civic-muted">{row?'Cierre de '+monthLabel(row.date)+' · flujos mensuales · M USD = millones de dólares':'A la espera del primer cierre mensual.'}</p>
-    <Highlights state={state} id={id}/>
-    <IndicatorTrends state={state} id={id}/>
-    {id==='comercio'&&<>
-      <Agreements {...view}/>
-      {row&&<><SectorTrade state={state}/><TradeDetail {...view} initialProduct={focusItemId}/>
-        <details><summary>Comercio interior y accesibilidad</summary><Logistics {...view}/></details></>}
-    </>}
-    {id==='turismo'&&row&&<Tourism {...view} focusItemId={focusItemId}/>}
-    {id==='inversion'&&<Investment {...view}/>}
+const marketViews = {
+  comercio: { title: 'Comercio exterior', icon: Globe2, history: 'Evolución del comercio exterior' },
+  turismo: { title: 'Turismo', icon: Plane, history: 'Evolución turística' },
+  inversion: { title: 'Inversión', icon: Landmark, history: 'Evolución de la inversión' },
+};
+type MarketView = keyof typeof marketViews;
+type MarketDetailId = 'trends' | 'trade' | 'logistics' | 'regions' | 'projects';
+
+export function MarketPanel({ id, focusItemId, suspended, ...view }: View & { id: MarketView; focusItemId?: string; suspended?: boolean }) {
+  const { state, navigation } = view;
+  const [detail, setDetail] = useState<MarketDetailId | undefined>(() => focusItemId && id === 'comercio' ? 'trade'
+    : focusItemId && id === 'turismo' ? 'regions' : undefined);
+  const [selectedProduct, setSelectedProduct] = useState(focusItemId);
+  if (!state.exchange) return null;
+  const monthly = state.exchange.history.monthly;
+  const { title, icon, history } = marketViews[id];
+  const period = monthly.at(-1);
+  const date = period ? `Balance de ${marketMonth(period.date)}` : 'Datos de partida';
+  const tradeQuery = { label: 'Productos, sectores y socios', icon: ArrowDownUp, dialog: true, open: () => { setSelectedProduct(undefined); setDetail('trade'); } };
+  const regionQuery = { label: 'Turismo por regiones', icon: MapPinned, dialog: true, open: () => setDetail('regions') };
+  const projectsQuery = { label: 'Implantaciones y destino de la inversión', icon: MapPinned, dialog: true, open: () => setDetail('projects') };
+  const otherActions = id === 'comercio' ? [
+    ...(period ? [tradeQuery, { label: 'Comercio interior y accesibilidad', icon: Route, dialog: true, open: () => setDetail('logistics') }] : []),
+    { label: 'Acuerdos internacionales', icon: Globe2, open: () => navigation.reference({ kind: 'ministry-tab', id: 'exteriores/acuerdos' }) },
+  ] : id === 'turismo' ? period ? [regionQuery] : [] : [projectsQuery];
+  const detailViews = {
+    trends: { label: history, icon: ChartNoAxesCombined },
+    trade: tradeQuery,
+    logistics: { label: 'Comercio interior y accesibilidad', icon: Route },
+    regions: regionQuery,
+    projects: projectsQuery,
+  };
+  const details = detail && detailViews[detail];
+  const previous = monthly.at(-2);
+  return <div className="exch-panel" data-nation-subfocus={id}>
+    <EconomyOverview title={title} icon={icon} period={date}>
+      {!period ? <p className="trade-opening-note">El primer cierre mensual publicará el balance de {title.toLocaleLowerCase('es')}.</p>
+        : id === 'comercio' ? <TradeSummary {...view} period={period} previous={previous} onProduct={product => {
+          if (navigation.openProductionTrade) navigation.openProductionTrade(product);
+          else { setSelectedProduct(product); setDetail('trade'); }
+        }} /> : id === 'turismo' ? <TourismSummary {...view} period={period} previous={previous} />
+          : <InvestmentSummary {...view} period={period} previous={previous} />}
+      <EconomyActions actions={[...otherActions, ...(period ? [{ label: history, icon: ChartNoAxesCombined, dialog: true, open: () => setDetail('trends') }] : [])]} />
+    </EconomyOverview>
+    {details && <EconomyDetail title={details.label} icon={details.icon} subtitle={detail === 'trends' ? undefined : date}
+      suspended={suspended} onClose={() => setDetail(undefined)}>
+      {detail === 'trends' && <IndicatorTrends state={state} id={id} />}
+      {detail === 'trade' && period && <>
+        <TradeDetail key={selectedProduct ?? 'todos'} {...view} initialProduct={selectedProduct} /><SectorTrade state={state} />
+        <Cards items={[
+          ['Cobertura de importaciones', period.goodsIn + period.servicesIn > 0 ? percent((period.goodsOut + period.servicesOut) / (period.goodsIn + period.servicesIn)) : 'Sin importaciones'],
+          ['Aranceles', usd(period.tariffs), 'Ingresos contabilizados por Hacienda durante este mes'],
+        ]} />
+      </>}
+      {detail === 'logistics' && period && <><Cards items={[[ 'Intercambio entre regiones', usd(period.internal), 'Valor de los envíos entre regiones. Cada operación se cuenta una vez.' ]]}/>
+        <Logistics {...view} /></>}
+      {detail === 'regions' && <TourismRegions {...view} focusItemId={focusItemId} />}
+      {detail === 'projects' && <InvestmentProjects {...view} />}
+      {detail === 'trade' && !period && <p className="civic-muted">El detalle por producto se publica con el primer balance comercial.</p>}
+    </EconomyDetail>}
   </div>;
 }
 
 export const economicPortfolios=['economia','hacienda','exteriores','industria','agricultura','ciencia','transporte'];
-export function MinistryMarket({ministry,...view}:View & {ministry:MinistryId}) {
-  const [id,setId]=useState('comercio');
+export function MinistryMarket({ministry,suspended,...view}:View & {ministry:MinistryId; suspended?: boolean}) {
+  const [id,setId]=useState<MarketView>('comercio');
   const {state}=view;
   const p=state.exchange?.history.monthly.at(-1);
   if(!state.exchange) return null;
   if(ministry==='economia') return <>
-    <div className="exch-controls">{['comercio','turismo','inversion'].map((k,i)=><button className="map-control"
+    <div className="exch-controls">{(['comercio','turismo','inversion'] as const).map((k,i)=><button className="map-control"
       aria-pressed={id===k} key={k} onClick={()=>setId(k)}>{['Comercio','Turismo','Inversión'][i]}</button>)}</div>
-    <MarketPanel key={id} id={id} {...view}/></>;
+    <MarketPanel key={id} id={id} suspended={suspended} {...view}/></>;
   if(ministry==='exteriores'||ministry==='hacienda') return <>
     {p&&<Cards items={[[ 'Aranceles del mes',usd(p.tariffs)],['Inversión pública',usd(p.public)],['Fondos netos para empresas¹',usd(state.enterprises?.history.monthly.at(-1)?.fiscal.spending??0)]]}/>}
     {p&&<small>¹ Incluye reservas y operaciones sobre activos, con reintegros deducidos. El gasto ejecutado se consulta en Hacienda.</small>}
@@ -154,6 +169,7 @@ export function AreaMarket({state,id}:{state:GameState;id:string}) {
   if (!last || !v || !d) return <p className="civic-muted">El primer balance mensual mostrará el comercio con otras regiones, las visitas y la inversión recibida.</p>;
   const firms=Object.values(state.enterprises?.companies??{}).filter(c=>c.shares[id]&&c.status!=='cerrada');
   const foreign=firms.filter(c=>c.establishment).length;
+  const visits = v.domestic + v.international;
   const region=latestEconomy(state.territorialEconomy).regions[id];
   const lead=ECONOMIC_SECTORS.slice().sort((a,b)=>region.sectors[b].realValueAdded-region.sectors[a].realValueAdded)[0];
   return <section className="civic-panel"><h3>Comercio, turismo e inversión · {monthLabel(last.date)}</h3>
@@ -163,7 +179,7 @@ export function AreaMarket({state,id}:{state:GameState;id:string}) {
       ['Gasto de visitantes',usd(v.foreignSpend+v.domesticSpend)],['Atractivo turístico',quantity(v.appeal)+'/100','Saturación '+quantity(v.saturation)+'/100'],
       ['Plazas y ocupación',persons(v.beds)+' · '+percent(v.occupancy)],['Inversión ejecutada',usd(e.investment?.regions[id]??0)],
       ['Empresas identificadas',firms.length-foreign+' nacionales · '+foreign+' extranjeras']]}/>
-    {visitorCount(v) > 0 && <p className="civic-muted">Los visitantes pasaron {persons(v.nights)} noches en la región, con una estancia media de {quantity(v.nights / visitorCount(v))} noches.</p>}
+    {visits > 0 && <p className="civic-muted">Los visitantes pasaron {persons(v.nights)} noches en la región, con una estancia media de {quantity(v.nights / visits)} noches.</p>}
     <details><summary>Destinos de los envíos interiores</summary><Bars title="Ventas por región de destino" rows={rank(d.destinations??{},regionName(state))}/></details>
     {e.events.filter(x=>x.target===id).slice(0,4).map(x=><small key={x.date}>{x.date} · {x.title}</small>)}
   </section>;

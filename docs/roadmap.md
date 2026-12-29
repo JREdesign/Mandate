@@ -245,3 +245,7 @@ Desarrollo después de completar todos los ministerios. Cargo elegible por el ju
 ### Ministerio de Asuntos Exteriores y diplomacia (D-219)
 
 D-219 conecta el servicio exterior con Hacienda, Construcción, la agenda y D-185. D-220 simplifica las órdenes, la gestión de personal y la consulta de obras y acuerdos. D-221 reúne la lectura bilateral, facilita la navegación a las fichas y la negociación desde Acuerdos internacionales, y añade los elogios públicos con eficacia decreciente. Los cambios locales quedan a revisión de Jorge. La futura ampliación institucional podrá reutilizar la pertenencia de escenario y los identificadores de tratados heredados. [Guía y evidencia](asuntos-exteriores.md)
+
+### Negociaciones y consultas económicas (D-222 y D-223)
+
+D-222 se publicó en `dc7db5f` con Producción y comercio y los contratos contextualizados. D-223 incorpora Sanciones, la comparación de contraofertas y la ficha compartida de acuerdos. Comercio exterior, Turismo, Inversión, Empresas y Desarrollo abren sus detalles e históricos desde Estado de la nación. D-223 queda en local a revisión de Jorge. [Decisión](decisiones.md#d-223) · [Interfaz](interfaz.md#consultas-económicas-de-estado-de-la-nación)

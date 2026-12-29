@@ -9,6 +9,7 @@ import { TRAITS } from '../game/civicData';
 import { contactCommitments, presidentialCommitments } from '../game/commitments';
 import { representedCountries } from '../game/diplomacy/agreements';
 import { foreignCandidateRoster } from '../game/diplomacy/service';
+import { openTradeAgreement } from '../game/exchange/agreementRecords';
 import { realCorruptionIndex } from '../game/integrity';
 import { knownCustody } from '../game/justice/cases/queries';
 import { canDismiss } from '../game/personnel';
@@ -59,8 +60,8 @@ export function PersonalityProfile({ state, person, update, meetingVisible, susp
   const candidate = state.exterior?.candidates.includes(person.id) && foreignCandidateRoster(state).some(row => row.id === person.id);
   const hasActions = !own && (canRequestAppointmentWith(state, person) || canDismiss(state, person));
   const countries = tab === 'commitments' ? representedCountries(state, person) : [];
-  const agreements = tab === 'commitments' ? state.exchange?.agreements.filter(deal => deal.signedBy?.foreign === person.id
-    || countries.includes(deal.partner) && deal.accepted && !deal.cancelled && deal.end > state.currentDate) ?? [] : [];
+  const agreements = tab === 'commitments' ? state.exchange?.agreements.filter(deal => openTradeAgreement(deal, state.currentDate)
+    && (deal.signedBy?.foreign === person.id || countries.includes(deal.partner))) ?? [] : [];
   return <PersonalityFrame title={own ? 'Mi ficha personal' : 'Ficha personal'}
     icon={UserRound} onClose={onClose} section={tab} overMeeting={meetingVisible} suspended={suspended} identity={<PersonalityIdentity state={state} person={person} />}
     tabs={<PersonalityTabs<ProfileTab> label="Secciones de la ficha" tabs={own ? ownTabs : publicTabs} active={tab} onChange={select} />}

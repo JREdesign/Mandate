@@ -1,4 +1,4 @@
-.production-trade, .trade-product-context, .international-editor, .international-categories, .foreign-minister-advice {
+.production-trade, .economy-overview, .economy-detail, .trade-product-context, .international-editor, .international-categories, .foreign-minister-advice {
   --trade-ink: #e8e4d7;
   --trade-muted: #aebdc8;
   --trade-gold: #dfc193;
@@ -95,6 +95,11 @@
 .trade-catalogue-list button { display: flex; width: 100%; align-items: center; gap: .5rem; padding: .52rem .1rem; border-bottom: 1px solid var(--trade-line); text-align: left; }
 .trade-catalogue-list button > span { display: grid; flex: 1; min-width: 0; }
 .trade-catalogue-list small, .trade-catalogue-list b { color: var(--trade-muted); font-size: .77rem; }
+.trade-catalogue-group + .trade-catalogue-group { margin-top: 1.05rem; }
+.trade-catalogue-group h3 { font: 600 1.12rem var(--font-display); color: var(--trade-gold); }
+.trade-catalogue-list button > .trade-catalogue-value { flex: 0 1 auto; text-align: right; font-size: .77rem; color: var(--trade-gold); }
+.market-price-index { display: grid; gap: .1rem; color: #dfc193; }
+.market-price-index > small { color: #aebdc8; font-size: .73rem; font-weight: 400; }
 
 .trade-sheet-reading { margin-block: 1rem; border-block: 1px solid var(--trade-line); padding-block: .85rem; }
 .trade-sheet-reading h3 { margin-bottom: .55rem; }

@@ -4,14 +4,19 @@ import { deserializeCampaign, serializeCampaign } from '../../utils/storage';
 import { acceptMessageInvitation, beginAppointment } from '../appointments';
 import { addMonths } from '../calendar';
 import { advanceEconomyAndConstruction, evaluateConstruction, proposeConstruction } from '../construction';
+import { openTradeAgreement } from '../exchange/agreementRecords';
 import { applyIncident } from '../exchange/events';
 import { tradeValue } from '../exchange/trade';
+import type { Agreement } from '../exchange/types';
 import { foreignExecutive } from '../foreignLeaders';
 import { holdMeeting } from '../meetings';
 import { meetingTurns } from '../meetingSession';
 import { newsReferenceDestination } from '../navigation';
+import { nationalNews } from '../news';
 import { answerProposal, editProposal, negotiationFor, proposalContext } from '../proposals';
 import { evaluateProposalLaw } from '../proposals/law';
+import { resolveRepercussions } from '../repercussions';
+import { expireTemporaryRecords } from '../retention';
 import type { GameState } from '../types';
 import { createInitialGameState } from '../worldData';
 import { contractBenchmark, internationalProblem, referenceContractVolume, type InternationalTerms } from './agreements';
@@ -45,6 +50,47 @@ function gasContract(state: GameState, scale = .42): Extract<InternationalTerms,
     delivery: { direction: 'importacion', quantity: referenceContractVolume(state, algeria, 'gas', 'importacion') * scale,
       price: { mode: 'fijo', usd: contractBenchmark(state, 'gas', 'importacion') * .92 }, months: 12, startsIn: 1 } };
 }
+
+test('la gestión ordinaria conserva acuerdos pendientes y activos; la retención respeta enlaces y plazos de revisión', () => {
+  const date = '2029-03-01';
+  const initial = { ...opening(), currentDate: date };
+  const contract: Agreement = { id: 'sin-referencia', kind: 'comercial', product: '*', partner: algeria, joint: false, accepted: true,
+    reason: 'Prueba', announced: '2027-01-01', effective: '2027-02-01', end: '2028-02-01' };
+  const previous = { ...contract, id: 'sustituido' };
+  const pending = { ...contract, id: 'pendiente', effective: '2029-04-01', end: '2030-04-01', replaces: previous.id };
+  const active = { ...contract, id: 'en-vigor', end: '2029-04-01' };
+  const linked = { ...contract, id: 'citado-por-la-prensa' };
+  const refused = { ...contract, id: 'rechazado-reciente', kind: 'embargo' as const, accepted: false, announced: '2029-01-02' };
+  const oldRefusal = { ...refused, id: 'rechazado-antiguo', announced: '2028-10-01' };
+  const reference = { kind: 'trade-agreement', id: linked.id } as const;
+  const news = nationalNews(initial, { id: 'articulo-de-prueba', headline: 'Un acuerdo anterior', summary: 'Crónica reciente.',
+    category: 'diplomacia', editorial: { context: [reference] } });
+  const agreements = [contract, previous, pending, active, linked, refused, oldRefusal];
+  assert.deepEqual(agreements.filter(deal => openTradeAgreement(deal, date)), [pending, active]);
+  const cleaned = expireTemporaryRecords({ ...initial, newsFeed: [news], exchange: { ...initial.exchange!, agreements,
+    last: { [`${contract.id}/balance-economico`]: '2027-04-01' } } });
+  assert.deepEqual(cleaned.exchange!.agreements, [previous, pending, active, linked, refused]);
+  assert.equal(cleaned.exchange!.last[`${contract.id}/balance-economico`], undefined);
+  assert.deepEqual(cleaned.newsFeed[0].editorial?.context, [reference]);
+  assert.ok(newsReferenceDestination(cleaned, reference));
+  assert.deepEqual(reload(cleaned).exchange?.agreements, cleaned.exchange?.agreements);
+});
+
+test('la última entrega se liquida al vencer y su expediente sigue accesible desde la noticia', () => {
+  const initial = close(opening());
+  const term = gasContract(initial);
+  const signed = sign(initial, { ...term, delivery: { ...term.delivery, months: 3 } }, 'ultimo-suministro');
+  const closed = close(signed.state, 4);
+  assert.equal(closed.currentDate, signed.agreement.end);
+  assert.equal(closed.exchange!.agreements.find(deal => deal.id === signed.agreement.id)?.deliveries?.length, 3);
+  const reported = expireTemporaryRecords(renewInternationalObligations(closed));
+  const reference = reported.newsFeed.find(item => item.id.endsWith('/vencimiento'))?.references
+    ?.find(item => item.kind === 'trade-agreement' && item.id === signed.agreement.id);
+  assert.ok(reference && newsReferenceDestination(reported, reference));
+  const beyondNews = resolveRepercussions({ ...reported, currentDate: addMonths(reported.currentDate, 4) }).state;
+  const later = expireTemporaryRecords(beyondNews);
+  assert.ok(!later.exchange!.agreements.some(deal => deal.id === signed.agreement.id));
+});
 
 test('la escala y el azul proceden de una relación bilateral y de un tratado vigente', () => {
   const initial = opening();
@@ -150,6 +196,28 @@ test('el editor D-185 puede contraproponer cantidades o precios y el acuerdo ocu
   assert.deepEqual(turns.map(turn => turn.cost), [12, 18, 0]);
   assert.ok(evaluateProposalLaw({ offered: [{ kind: 'money', amountUSD: 100_000 }], requested: [term] })?.bribe);
   assert.match(internationalProblem(initial, head(initial, france), { kind: 'international', partner: france, act: 'comercial', months: 36 })!, /mercado único/i);
+});
+
+test('una alternativa que combina precio y plazo conserva el suministro y se firma en las condiciones comparadas', () => {
+  const initial = close(opening());
+  const cordial = changeBilateralRelation(initial, algeria, 68 - bilateralRelation(initial, algeria)!, 'Trato previo');
+  const executive = head(cordial, algeria);
+  const id = 'precio-y-plazo';
+  const state = beginAppointment({ ...cordial, minutesOfDay: 540, civic: { ...cordial.civic, seed: 0 },
+    agenda: [...cordial.agenda, { id, kind: 'reunion', status: 'pending', date: cordial.currentDate, pauseOnReach: true,
+      title: 'Reunión de negociación', meeting: { personId: executive.id, slot: 'manana', visibility: 'publica', duration: 60 } }] }, id);
+  const term: InternationalTerms = { kind: 'international', partner: algeria, act: 'suministro', product: 'gas',
+    delivery: { direction: 'importacion', quantity: 1_500_000, months: 24, price: { mode: 'fijo', usd: 31 } } };
+  const draft = editProposal(state, executive.id, { offered: [], requested: [term] });
+  const proposed = answerProposal(draft, executive.id, 'send');
+  const record = negotiationFor(proposalContext(proposed, executive.id)!);
+  assert.equal(record.response?.status, 'contraoferta');
+  assert.match(record.response!.reply, /el precio y la duración/);
+  assert.deepEqual(record.counter?.previous.requested, [term]);
+  const agreedTerms = { ...term.delivery, months: 12, price: { mode: 'fijo', usd: 36.58 } };
+  assert.deepEqual(record.counter?.terms.requested, [{ ...term, delivery: agreedTerms }]);
+  const signed = answerProposal(reload(proposed), executive.id, 'accept');
+  assert.deepEqual(signed.exchange!.agreements.find(deal => deal.signedBy?.foreign === executive.id)?.contract, agreedTerms);
 });
 
 test('el comercio agregado liquida el contrato en su unidad monetaria y respeta el marco empresarial', () => {

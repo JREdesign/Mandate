@@ -99,7 +99,7 @@ export function CompanyDirectory({ state, focusId, navigation }: { state: GameSt
   </div>;
 }
 
-function BusinessHistoryTable({ history }: { history: BusinessHistory }) {
+export function BusinessHistoryTable({ history, openingDate }: { history: BusinessHistory; openingDate?: string }) {
   const [annual, setAnnual] = useState(false);
   const rows = annual ? history.annual : history.monthly;
   return <div className="space-y-2">
@@ -112,7 +112,8 @@ function BusinessHistoryTable({ history }: { history: BusinessHistory }) {
     {!rows.length ? <p className="civic-muted">Sin cierres en el periodo elegido.</p> : <div className="overflow-x-auto atlas-scroll"><table className="civic-table w-full min-w-[690px] text-xs">
       <caption className="sr-only">Cierres de la actividad. VAB a precios de 2027, ventas, beneficio e inversión nominales.</caption>
       <thead><tr>{['Cierre', 'Empresas', 'Altas', 'Bajas', 'Empleo', 'VAB anualizado', 'Ventas del periodo', 'Beneficio', 'Inversión'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-      <tbody>{[...rows].reverse().map(row => <tr key={row.date}><td>{formatCalendarDateShort(row.date)}</td><td>{persons(row.firms)}</td>
+      <tbody>{[...rows].reverse().map(row => <tr key={row.date}><td>{!annual && row.date === openingDate
+        ? `Apertura · ${formatCalendarDateShort(row.date)}` : formatCalendarDateShort(row.date)}</td><td>{persons(row.firms)}</td>
         <td>{persons(row.births)}</td><td>{persons(row.closures)}</td><td>{persons(row.employment)}</td><td>{millions(row.valueAdded)}</td>
         <td>{millions(row.revenue)}</td><td>{millions(row.profit)}</td><td>{millions(row.investment)}</td></tr>)}</tbody>
     </table></div>}
@@ -276,28 +277,22 @@ export function MinistryBusinesses({ state, ministry, focus, navigation }: { sta
   </div>;
 }
 
-export function BusinessOverview({ state, navigation, regionId }: { state: GameState; navigation: BusinessNavigation; regionId?: string }) {
+export function BusinessOverview({ state, navigation, regionId }: { state: GameState; navigation: BusinessNavigation; regionId: string }) {
   const enterprises = state.enterprises;
   const economy = state.territorialEconomy;
   const figures = useMemo(() => businessTerritory(state, { regionId }), [enterprises, economy, regionId]);
   if (!enterprises) return null;
-  const located = featuredCompanies(state).filter(company => !regionId || company.headquarters.regionId === regionId || Object.hasOwn(company.shares, regionId));
-  const fiscal = enterprises.history.monthly.at(-1)?.fiscal;
+  const located = featuredCompanies(state).filter(company => company.headquarters.regionId === regionId || Object.hasOwn(company.shares, regionId));
+  const history = enterprises.regionalHistory?.[regionId];
   return <section className="civic-panel space-y-3" aria-label="Tejido empresarial"><h3>Tejido empresarial</h3>
     <MetricGrid values={[{ label: 'Empresas estimadas', value: persons(figures.firms) }, { label: 'Empleo de titularidad pública', value: persons(figures.publicEmployment) },
       { label: 'Altas del último cierre', value: persons(figures.births) }, { label: 'Bajas del último cierre', value: persons(figures.closures) },
       { label: 'Ventas anualizadas', value: money(figures.annualSales) }, { label: 'Inversión del último cierre', value: money(figures.investment) }]} />
-    {regionId && located.length > 0 && <ul className="divide-y divide-mandate-border/60">{located.map(company =>
+    {located.length > 0 && <ul className="divide-y divide-mandate-border/60">{located.map(company =>
       <li className="py-2" key={company.id}><button type="button" className="civic-link" onClick={() => reference(navigation, 'company', company.id)}>{company.name}</button>
         <span className="civic-muted"> · {company.headquarters.regionId === regionId ? 'Sede' : 'Presencia productiva'}{company.headquarters.regionId === regionId && company.shares[regionId] ? ' y actividad productiva' : ''}</span></li>)}</ul>}
-    {!regionId && fiscal && <><h3>Cuentas públicas del último cierre</h3><MetricGrid values={[
-      { label: 'Impuesto de sociedades', value: money(fiscal.tax) }, { label: 'Recaudación no percibida por exenciones', value: money(fiscal.relief) },
-      { label: 'Dividendos públicos', value: money(fiscal.dividends) }, { label: 'Amortización de préstamos', value: money(fiscal.loanPrincipal) },
-      { label: 'Intereses cobrados', value: money(fiscal.interest) }, { label: 'Ventas de participaciones', value: money(fiscal.sales) },
-      { label: 'Gasto y reservas netas', value: money(fiscal.spending) },
-    ]} /></>}
-    {(!regionId || enterprises.regionalHistory?.[regionId]) && <details><summary className="cursor-pointer text-sm">Evolución del tejido empresarial</summary>
-      <BusinessHistoryTable history={regionId ? enterprises.regionalHistory![regionId] : enterprises.history} />
+    {history && <details><summary className="cursor-pointer text-sm">Evolución del tejido empresarial</summary>
+      <BusinessHistoryTable history={history} />
     </details>}
   </section>;
 }
