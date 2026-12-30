@@ -702,7 +702,8 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
   const draw = (key: string, count: number) => randomDraw(state.civic.seed, `${state.scenarioId}/${newDate}/${key}`, count);
   const natRoll = draw('nacional', 100);
   const worldRoll = draw('mundial', 100);
-  const recentIds = new Set(state.newsFeed.slice(0, 40).map((item) => item.headline));
+  // Allocation announcements are already limited by their own publication rules.
+  const recentIds = new Set(state.newsFeed.filter(item => !item.budgetAnnouncement).slice(0, 40).map(item => item.headline));
 
   const headlineFor=(tpl:NationalEventTemplate|WorldEventTemplate)=>{
     const versions=[tpl.headline,...(alternateHeadlines[tpl.id]??[])];

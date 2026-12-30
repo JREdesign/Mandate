@@ -32,11 +32,11 @@ function TransportProjection({ quote, scope, changed, editable }: {
     id: 'public', title: 'Reacción inicial', Icon: UsersRound,
     direction: initialReaction > 0 ? 'up' : initialReaction < 0 ? 'down' : 'steady',
     tone: initialReaction > 0 ? 'favorable' : initialReaction < 0 ? 'unfavorable' : 'neutral',
-    detail: initialReaction > 0 ? 'El anuncio podría mejorar la valoración de los colectivos afectados.'
-      : initialReaction < 0 ? 'El anuncio podría generar malestar entre los colectivos afectados.'
-      : 'No se prevé una reacción inicial significativa de los colectivos afectados.',
-    explanation: publicNotice ? 'La reacción al anuncio depende del cambio previsto en el servicio. Los efectos sobre la prestación se verán en los meses siguientes.'
-      : 'Este ajuste no daría lugar a un nuevo anuncio presupuestario este mes.',
+    detail: initialReaction > 0 ? 'Si se mantiene el ajuste hasta el cierre del mes, los colectivos afectados podrían valorarlo favorablemente.'
+      : initialReaction < 0 ? 'Si se mantiene el ajuste hasta el cierre del mes, los colectivos afectados podrían expresar su malestar.'
+      : 'Se prevé una reacción discreta de los colectivos afectados.',
+    explanation: publicNotice ? 'La reacción depende del cambio previsto en el servicio y se valora cuando se cierran las cuentas del mes.'
+      : 'La repercusión depende de la importancia del cambio que se mantenga hasta el cierre del mes.',
   };
   return <>
     {obligation !== undefined && <p className="transport-caption">

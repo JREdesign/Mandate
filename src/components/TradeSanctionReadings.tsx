@@ -1,8 +1,8 @@
 import { ArrowRight, TriangleAlert } from 'lucide-react';
 import { formatSpanishDateLong, formatSpanishMonthLong } from '../game/concepts';
 import { relationPresentation } from '../game/diplomacy/relations';
-import { blocked, evaluatePolicy, policyExposure, policyLabels, policyMarketReference, productName,
-  sanctionRelationImpact, tradePolicyDates, tradePolicyReason } from '../game/exchange/policy';
+import { activeAgreement, blocked, evaluatePolicy, policyExposure, policyLabels, policyMarketReference, productName,
+  sanctionRelationImpact, tradePolicyDate, tradePolicyDates, tradePolicyReason } from '../game/exchange/policy';
 import { productMarkets, tradeMonth, tradeProductReading } from '../game/exchange/tradeReadings';
 import type { Agreement, Proposal } from '../game/exchange/types';
 import { organizationById } from '../game/organizations';
@@ -78,7 +78,8 @@ export function TradeSanctionPreview({ state, proposal, evaluation, navigation }
     <div className="sanction-requirements">
       <strong>{evaluation.error ? 'Medida no disponible' : evaluation.accepted ? 'Cumple los requisitos vigentes' : 'La medida sería rechazada'}</strong>
       <p>{evaluation.error ?? evaluation.reason}</p>
-      {!evaluation.error && evaluation.accepted && <p>Fecha prevista de entrada en vigor: {formatSpanishDateLong(effective)}.</p>}
+      {!evaluation.error && evaluation.accepted && <p>La fecha prevista de entrada en vigor es el {formatSpanishDateLong(effective)}.
+        {' '}El balance de {formatSpanishMonthLong(effective)} será el primero en aplicar la medida.</p>}
     </div>
     <ProductMarketsLink navigation={navigation} product={proposal.product} />
   </section>;
@@ -95,7 +96,7 @@ export function TradeSanctionOutcome({ state, agreement, navigation }: {
   const pending = state.civic.pendingRepercussions.some(item => item.id === id);
   const involvement = reaction?.organizationReactions?.map(item => organizationById(state.civic, item.organizationId)?.name).filter(Boolean);
   const month = tradeMonth(state);
-  const observed = agreement.accepted && !withdrawn && month && month.date >= agreement.effective && month.date < agreement.end
+  const observed = month && activeAgreement(agreement, tradePolicyDate(month.closesOn))
     ? policyExposure(state, agreement) : undefined;
   return <div className="sanction-result">
     {!withdrawn && <p>{tradePolicyReason(agreement)}</p>}

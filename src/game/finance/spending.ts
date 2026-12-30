@@ -24,6 +24,7 @@ import type { TransportGeography } from '../transportGeography';
 import type { GameState } from '../types';
 import { increment, total } from './ledger';
 import { financeNews } from './news';
+import { budgetChange } from './budgetRepercussions';
 import { SPAIN as profile } from './spain';
 import { householdAccounts } from './taxes';
 import { PRESIDENTIAL_SALARY, usdToLedger } from './catalog';
@@ -241,16 +242,19 @@ export function setFunding(s: GameState,id: MinistryId,value: number) {
     || id === 'interior' && interiorProfile(s.playerNationId) || id === 'justicia' && justiceProfile(s.playerNationId) || id === 'exteriores' && s.exterior
     || !MINISTRIES.some(m=>m.id===id) || !Number.isInteger(value)
     || value<60 || value>150 || value===(f.funding[id]??100)) return s;
-  const plan = ministryPlans(s)[id];
-  const change = value - plan.funding;
+  const reference = { kind: 'treasury-spending', id } as const;
+  const decision = budgetChange(s, reference, f.funding[id] ?? 100);
+  const change = value - decision.baseline;
+  const ministry = getMinistryById(id).name;
   const next = { ...s, finance: { ...f, funding: { ...f.funding, [id]: value } } };
-  return financeNews(next, 'Financiación de ' + getMinistryById(id).name,
-    'El tramo de gestión pasa del ' + plan.funding + ' al ' + value + ' %. La ejecución dependerá de personal, suministros y gestión.',
+  return financeNews(next, 'Financiación de ' + ministry,
+    'La financiación prevista pasa del ' + decision.baseline + ' al ' + value + ' % de la dotación de referencia. El gasto dependerá de los pagos, el personal y los suministros.',
     change / 25, id, undefined, 0, {
+      budget: { change: decision, name: ministry, level: value, relevant: !!change },
       editorial: {
-        headline: `El Gobierno ${change > 0 ? 'amplía' : 'recorta'} la asignación de ${getMinistryById(id).name}`,
-        lead: `La financiación prevista pasa del ${plan.funding} al ${value} % de la dotación de referencia. El gasto efectivo dependerá de los pagos, el personal y los suministros.`,
-        context: [{ kind: 'treasury-spending', id }], protagonistId: null,
+        headline: `El Gobierno ${change > 0 ? 'amplía' : 'recorta'} la asignación de ${ministry}`,
+        lead: `La financiación prevista pasa del ${decision.baseline} al ${value} % de la dotación de referencia. El gasto efectivo dependerá de los pagos, el personal y los suministros.`,
+        context: [reference], protagonistId: null,
       },
     });
 }

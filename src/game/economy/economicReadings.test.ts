@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { deserializeCampaign, serializeCampaign } from '../../utils/storage';
 import { addMonths } from '../calendar';
+import { economyGrowthHelp, formatSpanishNumber } from '../concepts';
 import { advanceEconomyAndConstruction } from '../construction';
 import { usdPerEuro } from '../exchange/profiles';
 import { orderProduction, tradeProductIds, tradeProductReading, type TradeProductReading } from '../exchange/tradeReadings';
@@ -10,6 +11,7 @@ import { marketPrice } from '../resources/market';
 import { resolveResourceProfile } from '../resources/model';
 import { createInitialGameState } from '../worldData';
 import { activityCatalogue, economicActivityReading, tradeProductActivities } from './activityReadings';
+import { economyGrowthReference, latestEconomy } from './accounts';
 import { ACTIVITIES } from './activities';
 import { developmentReading, stepDevelopment } from './development';
 import { count } from './labor';
@@ -18,6 +20,30 @@ import { productionByActivity } from './queries';
 const initial = createInitialGameState('playing', 42);
 const closed = advanceEconomyAndConstruction({ ...initial, currentDate: addMonths(initial.currentDate, 1) });
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) <= 1e-10 * Math.max(1, Math.abs(b)), `${a} ≠ ${b}`);
+
+test('el crecimiento distingue el cambio del primer balance de una comparación interanual', () => {
+  const economy = closed.territorialEconomy!;
+  const january = latestEconomy(economy);
+  const opening = economy.history.initial;
+  const reference = economyGrowthReference(economy.history, january.date);
+  assert.equal(reference.from, opening);
+  assert.equal(reference.months, 1);
+  assert.match(economyGrowthHelp(economy, opening), /referencia del escenario/);
+  const monthlyLoss = (1 - january.national.realGdp / opening.national.realGdp) * 100;
+  assert.ok(monthlyLoss > 0);
+  assert.ok(economyGrowthHelp(economy, january).includes(`bajó un ${formatSpanishNumber(monthlyLoss, 2)} % en un mes`));
+  near(january.national.growth, ((1 - monthlyLoss / 100) ** 12 - 1) * 100);
+
+  let state = closed;
+  for (let month = 0; month < 12; month++) {
+    state = advanceEconomyAndConstruction({ ...state, currentDate: addMonths(state.currentDate, 1) });
+  }
+  const history = state.territorialEconomy!.history;
+  const current = history.monthly.at(-1)!;
+  assert.equal(economyGrowthReference(history, current.date).from, january);
+  near(current.national.growth, (current.national.realGdp / january.national.realGdp - 1) * 100);
+  assert.match(economyGrowthHelp(state.territorialEconomy, current), /doce meses antes/);
+});
 
 test('el desglose territorial conserva el objetivo real, los límites y el ajuste mensual del motor', () => {
   const economy = closed.territorialEconomy!;

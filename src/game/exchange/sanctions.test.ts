@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { deserializeCampaign, serializeCampaign } from '../../utils/storage';
 import { addDays, addMonths } from '../calendar';
 import { advanceEconomyAndConstruction } from '../construction';
 import { bilateralRelation, changeBilateralRelation } from '../diplomacy/relations';
@@ -10,11 +11,53 @@ import { createInitialGameState } from '../worldData';
 import { openTradeAgreement } from './agreementRecords';
 import { activeAgreement, cancelPolicy, evaluatePolicy, policyExposure, policyMarketReference, proposePolicy, sanctionRelationImpact,
   tradePolicyId } from './policy';
+import { union } from './profiles';
+import { tradeProductReading } from './tradeReadings';
 
 const opening = createInitialGameState('playing', 42);
 const state = advanceEconomyAndConstruction({ ...opening, currentDate: addMonths(opening.currentDate, 1) });
 const embargo = { kind: 'embargo', partner: '012', product: 'gas' } as const;
 const tariff = { ...embargo, kind: 'arancel', rate: 10 } as const;
+
+function verifyDuty(result: typeof state, partner: string, product: string, expectedRate: number) {
+  const goods = result.exchange!.products.find(row => row.id === product)!;
+  const base = 3;
+  const expected = goods.partners.filter(row => !union.has(row.partner)).reduce((sum, row) => {
+    const rate = row.partner === partner ? expectedRate : base;
+    return sum + row.imports * rate / (100 + rate);
+  }, 0);
+  assert.ok(Math.abs(goods.tariff - expected) < 1e-8);
+  assert.equal(result.finance!.monthly.at(-1)?.sources.arancel, result.exchange!.history.monthly.at(-1)?.tariffs);
+}
+
+test('el arancel de petróleo empieza en mayo y una retirada posterior se refleja en el balance de su mes', () => {
+  const request = { kind: 'arancel', product: 'petroleo', partner: '840', rate: 15 } as const;
+  const filed = proposePolicy(state, request);
+  const id = tradePolicyId(state, request);
+  assert.ok(bilateralRelation(filed, request.partner)! < bilateralRelation(state, request.partner)!);
+  let campaign = deserializeCampaign(serializeCampaign(filed));
+  const runTo = (date: string) => {
+    while (campaign.currentDate < date) {
+      const { nextState } = advanceFastForwardTick(campaign, date, 'month');
+      assert.ok(nextState.currentDate > campaign.currentDate);
+      campaign = nextState;
+    }
+  };
+  runTo('2027-05-01');
+  const agreement = campaign.exchange!.agreements.find(row => row.id === id)!;
+  assert.ok(activeAgreement(agreement, campaign.currentDate));
+  assert.match(tradeProductReading(campaign, request.product)!.period!, /abril de 2027/);
+  verifyDuty(campaign, request.partner, request.product, 3);
+  runTo('2027-06-01');
+  assert.match(tradeProductReading(campaign, request.product)!.period!, /mayo de 2027/);
+  verifyDuty(campaign, request.partner, request.product, 15);
+  campaign = deserializeCampaign(serializeCampaign(campaign));
+  runTo('2027-06-15');
+  campaign = cancelPolicy(campaign, id);
+  assert.equal(campaign.exchange!.agreements.find(row => row.id === id)?.cancelled, '2027-06-15');
+  runTo('2027-07-01');
+  verifyDuty(campaign, request.partner, request.product, 3);
+});
 
 test('la exposición de la sanción concilia las rutas observadas y distingue el rechazo de un impedimento', () => {
   const gas = state.exchange!.products.find(product => product.id === embargo.product)!;
@@ -81,6 +124,7 @@ test('el día de vencimiento publica una sola noticia con expediente y mercado e
     assert.equal(result.newsFeed.filter(news => news.id === `restriccion-exterior-840-${end}-vencimiento`).length, 1);
     assert.ok(result.exchange!.agreements.some(row => row.id === id));
     assert.ok(!openTradeAgreement(result.exchange!.agreements.find(row => row.id === id)!, end));
+    verifyDuty(result, tariff.partner, tariff.product, tariff.rate);
     const next = advanceRealTimeMinutes(result, 24 * 60).nextState;
     assert.equal(next.newsFeed.filter(news => news.id === newsId).length, 1);
   }

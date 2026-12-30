@@ -18,7 +18,7 @@ export function tradeMonth(state: GameState) {
   if (!month) return;
   const imports = (month.goodsIn + month.servicesIn) * 1_000;
   const exports = (month.goodsOut + month.servicesOut) * 1_000;
-  return { date: addMonths(month.date, -1), imports, exports, balance: exports - imports };
+  return { date: addMonths(month.date, -1), closesOn: month.date, imports, exports, balance: exports - imports };
 }
 
 export function tradeProductIds(state: GameState) {

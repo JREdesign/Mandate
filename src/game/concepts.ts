@@ -1,4 +1,6 @@
 import { MONTHS_ES, addMonths, formatCalendarDateShort, formatMonthYear, parseIsoDate } from './calendar';
+import { annualizedGrowth, economyGrowthReference } from './economy/accounts';
+import type { EconomySnapshot, TerritorialEconomy } from './economy/types';
 import { INTERIOR_BY_AREA, type InteriorArea } from './interior/profile';
 import {
   ASYLUM_ADMIN_WEIGHTS as ENGINE_ASYLUM_ADMIN_WEIGHTS,
@@ -89,6 +91,26 @@ export const ECONOMY_CONCEPTS = {
   valueAdded: 'Es el valor que genera una actividad después de descontar los bienes y servicios que utiliza para producir.',
   businessFabric: 'La mayoría de las empresas se contabilizan juntas en cada actividad y región. Las empresas destacadas tienen ficha y cuentas propias y ya forman parte del total.',
 } as const;
+
+export function economyGrowthHelp(economy?: TerritorialEconomy, snapshot?: EconomySnapshot, regionId?: string) {
+  const definition = ECONOMY_CONCEPTS.growth;
+  if (!economy || !snapshot || snapshot.date === economy.history.initial.date) {
+    return `${definition} El crecimiento de partida es una referencia del escenario. Los balances mostrarán la evolución de la campaña.`;
+  }
+  const { from, months } = economyGrowthReference(economy.history, snapshot.date);
+  const current = regionId ? snapshot.regions[regionId] : snapshot.national;
+  const prior = regionId ? from.regions[regionId] : from.national;
+  if (!current || !prior?.realGdp || months <= 0) return `${definition} ${ECONOMY_CONCEPTS.growthBasis}`;
+
+  const period = economyBalancePeriod(snapshot.date);
+  if (months === 12) return `${definition} ${period}. Compara el PIB real con el de doce meses antes.`;
+
+  const change = annualizedGrowth(prior.realGdp, current.realGdp, 12);
+  const elapsed = months === 1 ? 'un mes' : `${formatSpanishInteger(months)} meses`;
+  const observed = change < 0 ? `bajó un ${formatSpanishNumber(-change, 2)} %` : change > 0
+    ? `subió un ${formatSpanishNumber(change, 2)} %` : 'se mantuvo estable';
+  return `${period}. Desde el inicio de la campaña, el PIB real ${observed} en ${elapsed}. La cifra principal convierte ese cambio en una tasa a ritmo anual.`;
+}
 
 /** Presenta las expresiones económicas conservadas en despachos e informes guardados. */
 export function presentEconomicText(text: string): string {
@@ -618,7 +640,7 @@ export const COMMUNICATION_CONCEPTS = {
   valueAddedChange: ['Variación del valor añadido', '%', 'Cambio en lo que produce la empresa descontando lo que consume al producir, calculado a partir de sus cuentas.'],
   projectCompletion: ['Obra ejecutada', '%', 'Avance físico acumulado en el expediente de obra. Los pagos y el coste previsto figuran por separado.'],
   prisonOccupancy: ['Ocupación penitenciaria', '%', 'Personas recluidas en relación con las plazas físicas del último balance de Justicia. Puede superar el 100 %.'],
-  judicialDelay: ['Plazo estimado de resolución', 'días', 'Estimación del balance de Justicia según los asuntos pendientes y la capacidad de resolverlos. Cada expediente tiene su propio recorrido.'],
+  judicialDelay: ['Espera estimada de la cola', 'días', 'Compara los asuntos pendientes al terminar el mes con el ritmo al que se resolvieron durante ese periodo. Cuando se vacía la cola, la espera estimada es de cero días. Cada expediente sigue sus propios plazos.'],
   health: ['Salud', '%', 'Estado de salud del personaje registrado en el reconocimiento. La evolución depende del descanso, la atención y la presión sostenida.'],
   stress: ['Estrés', '%', 'Estrés actual del personaje registrado al terminar el reconocimiento. Los cambios se reflejan en su ficha personal.'],
 } as const;

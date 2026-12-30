@@ -1,4 +1,5 @@
 import { addMonths } from '../calendar';
+import { activeAgreement, blocked, tradePolicyDate } from './policy';
 import type { GameState } from '../types';
 import type { Agreement, DeliveryReceipt, DeliveryTerms, PartnerFlow } from './types';
 
@@ -27,8 +28,7 @@ export interface DeliveryLane {
 export function closingContracts(state: GameState, product: string) {
   const start = addMonths(state.currentDate.slice(0, 7) + '-01', -1);
   return (state.exchange?.agreements ?? []).filter((deal): deal is Agreement & { contract: DeliveryTerms } =>
-    !!deal.contract && deal.product === product && deal.accepted && deal.effective <= start && start < deal.end
-    && (!deal.cancelled || start < deal.cancelled));
+    !!deal.contract && deal.product === product && activeAgreement(deal, start));
 }
 
 export function allocateDeliveryLanes(state: GameState, product: string, routes: readonly DeliveryRoute[], capacity: {
@@ -36,6 +36,7 @@ export function allocateDeliveryLanes(state: GameState, product: string, routes:
 }, prices: { imports: number; exports: number; fixed: (usd: number) => number }, size = 1): DeliveryLane[] {
   const deals = closingContracts(state, product);
   if (!deals.length) return [];
+  const date = tradePolicyDate(state.currentDate);
   const remaining = new Map(routes.map(route => [route.partner, { imports: route.inbound * capacity.imports, exports: route.outbound * capacity.exports }]));
   return deals.map(deal => {
     const terms = deal.contract;
@@ -43,11 +44,9 @@ export function allocateDeliveryLanes(state: GameState, product: string, routes:
     const side = inbound ? 'imports' : 'exports';
     const route = routes.find(row => row.partner === deal.partner);
     const bucket = remaining.get(deal.partner);
-    const blocked = state.exchange?.agreements.some(policy => policy.partner === deal.partner && policy.kind === 'embargo'
-      && policy.accepted && !policy.cancelled && policy.effective <= state.currentDate && state.currentDate < policy.end
-      && (policy.product === '*' || policy.product === product));
+    const restricted = blocked(state, deal.partner, product, date);
     const requested = terms.quantity * size;
-    const quantity = blocked ? 0 : Math.min(requested, Math.max(0, bucket?.[side] ?? 0));
+    const quantity = restricted ? 0 : Math.min(requested, Math.max(0, bucket?.[side] ?? 0));
     if (bucket) bucket[side] -= quantity;
     const marketPrice = prices[side];
     const unitPrice = terms.price.mode === 'fijo' ? prices.fixed(terms.price.usd) : marketPrice;
@@ -55,7 +54,7 @@ export function allocateDeliveryLanes(state: GameState, product: string, routes:
     const unitDuty = inbound ? unitPrice * (1 + freight) * (route?.duty ?? 0) : 0;
     return { id: deal.id, partner: deal.partner, direction: terms.direction, quantity, unitPrice, marketPrice,
       unitCost: unitPrice * (1 + freight) + unitDuty, unitDuty, requested,
-      limit: blocked ? 'restriccion' : !route ? 'acceso' : quantity < requested ? inbound ? 'oferta' : 'demanda' : undefined };
+      limit: restricted ? 'restriccion' : !route ? 'acceso' : quantity < requested ? inbound ? 'oferta' : 'demanda' : undefined };
   });
 }
 

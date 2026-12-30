@@ -1,13 +1,13 @@
 import { addMonths } from '../calendar';
 import { TAX_BASES } from '../finance/catalog';
+import { budgetChange, publishBudgetChange, rememberBudgetChange } from '../finance/budgetRepercussions';
 import { consolidate } from '../finance/ledger';
 import { commitments, ministryPlans, territorialExtraForecast } from '../finance/spending';
 import type { Amounts, Period } from '../finance/types';
 import type { MinisterAdvice } from '../finance/treasuryAdvice';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
-import { addNews, nationalNews } from '../news';
+import { nationalNews } from '../news';
 import { clamp, sum } from '../policies';
-import { scheduleRepercussion } from '../repercussions';
 import type { GameState, NewsReference } from '../types';
 import { MAX_LEVEL, MIN_LEVEL, transportBudgetLevel } from './budget';
 import { TRANSPORT_AREAS, transportAreas, type TransportArea } from './catalog';
@@ -31,8 +31,14 @@ export function quoteTransportBudget(state: GameState, id: TransportArea, level:
   const effects = assess(draft), baseline = assess(current);
   const outcome = effects.modes[id] - baseline.modes[id];
   const change = (after.planned - before.planned) * 12;
-  const publicNotice = Math.abs(change) >= .02 && (!transport.lastBudgetNotice || addMonths(transport.lastBudgetNotice, 1) <= state.currentDate);
-  return { before, after, change, publicNotice, initialReaction: publicNotice ? clamp(outcome * 4, -.65, .65) : 0,
+  const reference = { kind: 'ministry-budget', id: 'transporte/' + id } as const;
+  const decision = budgetChange(state, reference, transportBudgetLevel(state, id));
+  const announced = decision.pending ? ministryPlans(state, { [id]: decision.baseline }).transporte.transport! : current;
+  const announcedCost = announced.lines.find(line => line.id === id)!.planned;
+  const publicNotice = Math.abs((after.planned - announcedCost) * 12) >= .02
+    && (decision.announced || !transport.lastBudgetNotice || addMonths(transport.lastBudgetNotice, 1) <= state.currentDate);
+  const publicEffect = decision.pending ? effects.modes[id] - assess(announced).modes[id] : outcome;
+  return { before, after, change, publicNotice, decision, initialReaction: publicNotice ? clamp(publicEffect * 4, -.65, .65) : 0,
     executable: (after.executable - before.executable) * 12, outcome,
     currentService: transportServices(state).modes[id], target: effects.modes[id],
     delivery: draft.delivery, obligation: id === 'publico' ? draft.minimum['Compensación de tarifas']
@@ -45,22 +51,24 @@ export function setTransportBudget(state: GameState, id: TransportArea, level: n
   if (!quote) return state;
   const prior = transportState(state);
   const changed: GameState = { ...state, transport: { ...prior, levels: { ...prior.levels, [id]: level } } };
-  if (!quote.publicNotice) return changed;
-  changed.transport!.lastBudgetNotice = state.currentDate;
+  if (!quote.decision.announced && !quote.publicNotice) return rememberBudgetChange(changed, quote.decision);
+  if (!quote.decision.announced) changed.transport!.lastBudgetNotice = state.currentDate;
   const reference = TRANSPORT_AREAS[id];
   const newsId = 'transporte-presupuesto-' + state.currentDate;
   const references: NewsReference[] = [{ kind: 'ministry', id: 'transporte' }, { kind: 'issue', id: reference.issue }];
   const title = 'Transporte ajusta su financiación · ' + reference.name;
   const summary = 'La asignación cambia en ' + transportMoney(quote.change) + ' al año. La ejecución dependerá de la plantilla, el suministro y los pagos.';
   const initial = quote.initialReaction;
-  return scheduleRepercussion(addNews(changed, [nationalNews(state, {
+  const announcement = nationalNews(state, {
     id: newsId, headline: title, summary, category: 'economia', references,
     editorial: {
       headline: `Transporte ${quote.change > 0 ? 'amplía' : 'reduce'} la financiación prevista de ${reference.name.toLocaleLowerCase('es')}`,
       lead: `La asignación prevista cambia en ${transportMoney(quote.change)} anuales. El gasto efectivo dependerá de los pagos, el personal y el suministro.`,
       context: [{ kind: 'ministry-budget', id: 'transporte/' + id }], protagonistId: null,
     },
-  })]), {
+  });
+  return publishBudgetChange(changed, { change: quote.decision, level, relevant: quote.publicNotice,
+    name: reference.name.toLocaleLowerCase('es') }, announcement, {
     id: newsId, title, references, relatedNewsId: newsId, kind: 'presupuesto',
     changes: [{ issue: reference.issue, attention: .65, satisfaction: initial }],
     organizationReactions: Math.abs(initial) > .05 ? { id: newsId, days: 25, entries: [

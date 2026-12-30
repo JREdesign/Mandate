@@ -15,7 +15,8 @@ export const ALLIANCE_COLOR = '#527fb8';
 export const HOME_COUNTRY_COLOR = '#ded9ce';
 
 export function activeAgreement(agreement: Agreement, date: string) {
-  return agreement.accepted && !agreement.cancelled && agreement.effective <= date && date < agreement.end;
+  return agreement.accepted && agreement.effective <= date && date < agreement.end
+    && (!agreement.cancelled || date < agreement.cancelled);
 }
 
 export function alliedTreaty(state: GameState, nationId: string) {

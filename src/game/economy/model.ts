@@ -9,7 +9,7 @@ import { createResourceEconomy, closeResourceMonth, materialStress, resolveResou
 import type { ResourceProfile } from '../resources/types';
 import { groupSiteLabor, planSiteLabor, seedSiteLabor } from '../resources/workforce';
 import type { GameState, Nation } from '../types';
-import { annualizedGrowth, latestEconomy, perCapita, projectEconomy, summarizeRegion, takeSnapshot, unemploymentRate } from './accounts';
+import { annualizedGrowth, economyGrowthReference, economyMonth, latestEconomy, perCapita, projectEconomy, summarizeRegion, takeSnapshot, unemploymentRate } from './accounts';
 import { ACTIVITY_BY_ID } from './activities';
 import { developmentTarget, stepDevelopment } from './development';
 import { EMPTY_FLOWS, evolvePopulation, migrateInternally, mortalityExposure, populationSize, trainWorkers } from './demography';
@@ -24,7 +24,6 @@ import { ECONOMIC_SECTORS, GRADES, type Counts, type EconomicSector, type Econom
   type PopulationFlows, type RegionEconomy, type RegionEconomySeed, type TerritorialEconomy } from './types';
 
 import { MONTHLY_HISTORY_LIMIT, recordMonth, retainAnnual, yearAtClose } from '../statisticalHistory';
-const monthNumber = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
 
 export function createTerritorialEconomy(nation: Nation, date: string, seeds: readonly RegionEconomySeed[], productTaxRate: number,
   resourceProfile?: ResourceProfile, seed = 0): TerritorialEconomy {
@@ -115,9 +114,8 @@ function evolveMonth(economy: TerritorialEconomy, nation: Nation, date: string, 
   investment?: NonNullable<GameState['enterprises']>['investment'], trade?: import('../exchange/types').EconomicContext,
   services: Record<string,number> = {}, state?: GameState): TerritorialEconomy {
   const previous = latestEconomy(economy);
-  const month = monthNumber(date);
-  const from = economy.history.monthly.find(snapshot => monthNumber(snapshot.date) === month - 12) ?? economy.history.initial;
-  const span = month - monthNumber(from.date);
+  const month = economyMonth(date);
+  const { from, months: span } = economyGrowthReference(economy.history, date);
   const national = previous.national;
   const physical = economy.resources;
   const resourceProfile = physical && resolveResourceProfile(physical);
@@ -216,7 +214,7 @@ export function advanceTerritorialDay(state: GameState, orders: Demand[] = [], t
     ...economy, lastProcessedDate: currentDate,
     accruedPrices: economy.accruedPrices * (1 + nation.inflation / 100) ** (elapsed / 365.2425),
   };
-  if (monthNumber(currentDate) === monthNumber(economy.lastProcessedDate)) return { ...state, territorialEconomy: daily };
+  if (economyMonth(currentDate) === economyMonth(economy.lastProcessedDate)) return { ...state, territorialEconomy: daily };
   // Event-driven inflation dissipates. The policy changes applied to the underlying rate remain.
   const inflation = daily.priceImpulse ? clamp(nation.inflation - daily.priceImpulse * .40, .2, 24) : nation.inflation;
   const priceImpulse = daily.priceImpulse + inflation - nation.inflation;

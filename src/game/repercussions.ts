@@ -22,8 +22,10 @@ export function scheduleRepercussion(
   const [min, max] = DELAY_HOURS[kind];
   const offset = min * 60 + randomDraw(state.civic.seed, `repercusion/${input.id}`, (max - min) * 60 + 1);
   const minutes = state.minutesOfDay + offset;
+  const date = addDays(state.currentDate, Math.floor(minutes / MINUTES_PER_DAY));
+  const closesOn = input.budgetChange?.closesOn;
   const pending: PendingRepercussion = {
-    ...input, date: addDays(state.currentDate, Math.floor(minutes / MINUTES_PER_DAY)), minute: minutes % MINUTES_PER_DAY,
+    ...input, date: closesOn && date < closesOn ? closesOn : date, minute: minutes % MINUTES_PER_DAY,
     ...(input.relationships && { relationships: input.relationships.map(response => {
       const person = state.civic.contacts.find(row => row.id === response.personId);
       return person && !response.owner ? { ...response, owner: relationshipOwner(state.civic, person) } : response;
@@ -85,6 +87,10 @@ export function resolveRepercussions(state: GameState): { state: GameState; news
 
   for (const item of due) {
     if (!next.civic.pendingRepercussions.some(pending => pending.id === item.id)) continue;
+    if (item.budgetChange && !item.changes?.length) {
+      next = { ...next, civic: { ...next.civic, pendingRepercussions: next.civic.pendingRepercussions.filter(row => row.id !== item.id) } };
+      continue;
+    }
     const before = popularityExplanation({ ...next, currentDate: item.date }, false).value;
     const effects = applyIssueChanges(next.civic, item.changes ?? []);
     let civic = {

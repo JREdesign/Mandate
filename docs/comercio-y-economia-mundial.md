@@ -75,6 +75,8 @@ Comercio, turismo e inversión conservan hasta 24 meses y 30 ejercicios cerrados
 
 Las importaciones de bienes sujetas usan el arancel general extracomunitario o el bilateral aplicable. Un tipo general aprobado del 0 % equivale a suprimir el arancel y suspende ambos cobros. Los servicios, el comercio libre y el intracomunitario quedan exentos. El cierre envía una partida por producto a Hacienda. La demanda de consumo final responde al poder adquisitivo y se separa de compras intermedias y turismo. Los acuerdos se consultan en **Hacienda → Legislación → Mercados y acuerdos arancelarios**. [Hacienda](hacienda-publica.md#impuestos)
 
+El balance que se registra el día 1 liquida las operaciones del mes anterior. Para cotizar y distribuir el comercio se usan los aranceles, embargos y acuerdos bilaterales vigentes al terminar ese mes. Los contratos precisos conservan su calendario de entregas. Sus restricciones de acceso y aranceles se calculan con las reglas del mismo mercado que las compras ordinarias. [Auditoría D-225](revisiones/README.md#resolucion-auditoria-d225)
+
 ---
 
 <a name="seccion-inversion-extranjera"></a>

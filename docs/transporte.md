@@ -32,6 +32,8 @@ El 35 % ajustable de los servicios del ministerio se reparte entre las doce áre
 
 El listado representa esa dotación debajo del importe previsto. En el editor, la misma escala muestra el nivel vigente y el propuesto. [Controles comunes](interfaz.md#controles-comunes-de-presupuestos-y-legislación)
 
+La previsión de reacción pública tiene en cuenta el cambio que siga vigente al cerrar el mes. La Crónica comunica los ajustes relevantes y enlaza las rectificaciones a la asignación y al anuncio correspondiente. Los pagos y la capacidad del servicio se comprueban en el balance de Transporte. [Auditoría D-225](revisiones/README.md#resolucion-auditoria-d225)
+
 | Área | Peso | Servicio que gobierna |
 | --- | ---: | --- |
 | Transporte público | 23 % | Oferta colectiva y cobertura de usuarios. |

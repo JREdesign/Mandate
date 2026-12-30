@@ -448,3 +448,97 @@ El PIB real cae alrededor del 1,9 % en el primer cierre, pero la extrapolación 
 - Las campañas continuaron tras guardar y cargar; las cuentas públicas y el comercio conservaron los datos comprobados en el control de recarga a 12 meses.
 
 Propuesta de orden de revisión: primero REV-EXT-001 y REV-JUS-001, después REV-SOC-004 y REV-ECO-001. Son cuestiones acotadas para la fase de revisión; no justifican adelantar funcionalidades, alterar roadmap ni añadir nuevas mecánicas. Registrar cualquier reproducción posterior con la versión realmente probada y no presentar una hipótesis como defecto confirmado o decisión aprobada.
+
+<a name="resolucion-auditoria-d225"></a>
+## Resolución de los hallazgos de D-225
+
+La copia de trabajo partió de `a505b76`. Ese commit solo añade el informe y su enlace. El código reproducido antes de intervenir es el de `f6c4661`. Las comparaciones utilizan las semillas 42 y 731, las decisiones ordinarias del juego y el calendario común. Los datos que siguen corresponden a una revisión posterior y complementan la auditoría original.
+
+| Hallazgo | Estado de esta revisión |
+| --- | --- |
+| REV-EXT-001 | Corregido y verificado. El cierre aplica las medidas comerciales del mes que está contabilizando. |
+| REV-JUS-001 | Reproducido. La capacidad sigue el diseño vigente. El peso de la financiación frente a plantilla y obras queda pendiente de una decisión de equilibrio. La ayuda ya distingue cola y duración del expediente. |
+| REV-SOC-004 | Corregido y verificado. El anuncio y su rectificación quedan en la Crónica. La repercusión del ajuste corresponde a la asignación mantenida al cierre. |
+| REV-ECO-001 | Reproducido. La ayuda ya distingue el cambio observado de su tasa anualizada. La coherencia económica de la apertura y la sensibilidad de la aprobación quedan pendientes de calibración. |
+
+### REV-EXT-001 · Vigencia de las medidas comerciales
+
+`advanceEconomyAndConstruction` cierra el mes al llegar al día 1 del siguiente. Las compras, los precios, las entregas y el cobro arancelario salen de una sola liquidación. La consulta de precios de los bienes físicos y agregados usaba el día de contabilización para comprobar la vigencia. El embargo se volvía a consultar con ese mismo día al adjudicar entregas y al planificar viajes.
+
+El mercado usa ahora la vigencia del último día incluido en el balance para aranceles, embargos y acuerdos comerciales o de suministro sujetos a esa consulta. También se usa al comprobar el embargo de una entrega y al excluir socios en viajes. La fecha de retiro sigue siendo efectiva cuando el Gobierno lo decide. Una retirada el 15 de octubre se refleja en el balance de octubre con la regla vigente el día 31. Los contratos precisos conservan su propio criterio mensual de entrega y las sanciones siguen mostrando su condición institucional en la fecha actual. La valoración diplomática se aplica al aprobar o retirar la medida. Se conserva el aviso único de vencimiento. Los asientos históricos de campañas previas conservan sus importes.
+
+| Periodo y semilla | Recaudación arancelaria antes → después (M USD) | Precio medio del petróleo antes → después (USD/t) | Compras a EE. UU. antes → después (millones de t) |
+| --- | ---: | ---: | ---: |
+| Abril 2027 · 42 | 554,0 → 382,4 | 769,0 → 739,1 | 2,000 → 2,131 |
+| Abril 2027 · 731 | 541,3 → 365,8 | 767,4 → 736,8 | 2,051 → 2,183 |
+| Mayo 2027 · 42 | 586,0 → 585,9 | 777,4 → 777,2 | 2,067 → 2,067 |
+| Abril 2030 · 42 | 543,5 → 724,4 | 774,2 → 805,4 | 2,146 → 2,014 |
+| Abril 2030 · 731 | 485,2 → 628,3 | 758,8 → 798,1 | 1,681 → 1,566 |
+| Mayo 2030 · 42 | 560,8 → 560,9 | 773,6 → 773,7 | 2,216 → 2,216 |
+
+La recaudación de la tabla abarca todos los productos. Los controles de abril de 2027 cobraron 384,1 y 367,4 M USD. El intercambio de la campaña con el anuncio ya incorpora el cambio diplomático, de −6,32 y −6,37 puntos respectivamente, de modo que sus rutas pueden diferir del control aun bajo el arancel general. La prueba concilia los cobros de Hacienda con el comercio y verifica el tipo sobre las compras efectivas. Se revisaron el mes intermedio, la retirada anticipada, el guardado con la medida pendiente y vigente y ambos relojes. La agregación mensual conserva una sola situación comercial al terminar el periodo. Repartir una vigencia que cubra parte del mes requeriría decidir cómo representar sus compras y precios. Las perturbaciones comerciales del extranjero pertenecen al registro mundial, con su propio ciclo de vida. [Exteriores](../asuntos-exteriores.md#sanciones-y-asesoramiento) · [Comercio](../comercio-y-economia-mundial.md#gobierno-y-fiscalidad-provisional)
+
+### REV-JUS-001 · Financiación, jueces e instalaciones
+
+Se reprodujeron los cinco niveles de financiación de los tribunales con 5.650 jueces y el inventario inicial de 3.900 juzgados. La tabla compara cierres después de 48 meses. El gasto adicional incluye el efecto en el gasto total de Justicia respecto al control de la misma semilla. Las cifras se presentan en el orden 42 / 731.
+
+| Actuación | Asuntos pendientes a 48 meses | Jueces a 48 meses | Gasto adicional a 48 meses (M USD) | Primer mes con la cola vacía |
+| --- | ---: | ---: | ---: | ---: |
+| Control · nivel 25 | 3.709.206 / 3.688.577 | 5.650 / 5.650 | 0 / 0 | Por encima de 60 meses |
+| Financiación · nivel 30 | 2.408.183 / 2.387.356 | 5.650 / 5.650 | 351 / 351 | Por encima de 60 meses |
+| Financiación · nivel 35 | 853.998 / 833.173 | 5.650 / 5.650 | 710 / 711 | Por encima de 60 meses |
+| Financiación · nivel 40 | 0 / 0 | 5.650 / 5.650 | 1.065 / 1.064 | 44 / 44 |
+| Financiación · nivel 50 | 0 / 0 | 5.650 / 5.650 | 1.112 / 1.155 | 42 / 40 |
+| Objetivo de 8.500 jueces · nivel 25 | 9.487 / 6.381 | 7.604 / 7.604 | 387 / 387 | 49 / 49 |
+| Obras nacionales · 112 juzgados · nivel 25 | 3.709.225 / 3.688.595 | 5.650 / 5.650 | 570 / 584 | Por encima de 60 meses |
+| Nivel 35, objetivo de 6.225 jueces y 43 juzgados | 0 / 0 | 6.225 / 6.225 | 1.270 / 1.273 | 40 / 40 |
+
+Las primeras incorporaciones del objetivo de 8.500 llegan en el mes 10. En el mes 60 se alcanzan 8.174 jueces y una capacidad mensual cercana a 903.000 asuntos, frente a unos 756.000 con el nivel 40 aislado. A cuatro años, la diferencia de nómina respecto al control es de 282–283 M USD. Los 112 juzgados tienen un coste adjudicado de 952 M USD, comparable al aumento de financiación aislado. Su gasto se reparte según avance de obra y el proyecto sigue en ejecución al mes 60. La combinación tiene un coste adjudicado de 365,5 M USD en obras y una nómina adicional de 142 M USD en cuatro años. Los 43 juzgados se entregan en los meses 49 y 48. A partir de la entrega se abonan la operación y la conservación.
+
+En el ensayo focalizado, 10 juzgados de Madrid cuestan 85 M USD y entran en servicio en los meses 25 y 24. En la semilla 42, la capacidad nacional del mes 48 sube de 651.712 a 651.963. Madrid tiene 573 juzgados en ese cierre y el conjunto del país conserva los 5.650 jueces. El refuerzo operativo 40 vacía la cola en Madrid, Andalucía y Galicia en el corte de 48 meses. El contraste con la obra focalizada muestra por qué a largo plazo conviene mirar la capacidad y los asuntos que entran además de la cola.
+
+**Causa.** La ocupación de salas, la plantilla desplegada, la productividad de referencia y el funcionamiento pagado multiplican la capacidad. Los fondos efectivos de Tribunales y juzgados aportan el 55 % del factor operativo. La capacidad entregada sube aproximadamente de 1,00 a 1,28 al pasar de 25 a 40. Se respeta el techo operativo, se cubre el flujo de nuevos asuntos y el excedente reduce la cola. A igualdad de jueces, añadir instalaciones aporta un factor más pequeño y depende de la entrega efectiva. Interior aporta el flujo penal a partir de los delitos atendidos. La cola, el flujo resuelto y la capacidad se concilian. La espera nacional pondera por los asuntos resueltos en cada región. Un valor de cero indica una cola agotada y los procedimientos siguen sus plazos propios.
+
+**Propuesta para aprobación.** Si se busca que la ampliación de plantilla y salas compita mejor con la subida aislada, ensayar un rendimiento del 60 % sobre el excedente de financiación efectiva de Tribunales y juzgados por encima del 100 %, solo en su aportación al factor operativo. Mantener el tramo hasta el 100 %, la formación y el resto de partidas. Con los demás factores fijos, el refuerzo 40 observado en la semilla 42 pasaría de unas 752.000 a 712.000 resoluciones potenciales al mes 48. Esta es una sensibilidad de un cierre, todavía sin proyectar las trayectorias nacionales ni el reparto territorial de la cola. Antes de aprobar la cifra definitiva conviene contrastar asignaciones regionales, plazos, asimetrías de plantilla y el rendimiento de obras entregadas con ambas semillas. La alternativa de conservar el modelo vigente mantiene una vía de mejora rápida, con la contratación como mayor expansión estructural. Un techo físico estricto por salas reforzaría la construcción, a cambio de exigir una revisión de inventarios, turnos y modelos regionales. [Justicia](../justicia.md#cierre-judicial-y-penitenciario)
+
+### REV-SOC-004 · Rectificación de partidas presupuestarias
+
+Interior y Justicia publicaban y encolaban la reacción del primer ajuste relevante. Los intervalos de recuperación silenciaban el siguiente anuncio, incluidas las rectificaciones. Tras una reversión ya se había encolado una reacción que podía aumentar la satisfacción, modificar las relaciones y repercutir en la aprobación. El mismo patrón existía en el aviso de Transporte. El ajuste general de Hacienda publicaba ambos movimientos, cada uno con su propia repercusión.
+
+El anuncio sigue llegando a la Crónica en el momento de la decisión. Si se revisa antes del cierre, el artículo de rectificación enlaza al anuncio y a la partida. Se conserva una actualización por partida y periodo. La cola común guarda el nivel de partida mientras ese cierre está pendiente. Calcula la repercusión sobre el cambio mantenido y conserva los umbrales de relevancia. Cuando se restablece el nivel anterior, la Crónica conserva lo ocurrido y ese ajuste deja de tener un efecto político. Las modificaciones discretas conservan el nivel de partida para que el fin del intervalo de recuperación no convierta una vuelta al valor anterior en un recorte ficticio. Las reacciones de otros hechos de Hacienda mantienen su calendario habitual.
+
+La primera comparación mes a mes encontró un segundo acoplamiento. Los anuncios presupuestarios ocupaban huecos en la lista de 40 titulares usada para evitar repeticiones. En la semilla 42, el 1 de julio reapareció un suceso sobre el coste de transporte en China que había desplazado el anuncio de actualidad previsto sobre India. La cobertura de asignaciones conserva su frecuencia propia y queda fuera de ese cupo. Así, la Crónica conserva el relato y la selección de los sucesos de la campaña sigue sus condiciones habituales.
+
+| Repetición durante 12 meses | Control antes y después | Reversiones antes de corregir | Reversiones tras corregir |
+| --- | ---: | ---: | ---: |
+| Semilla 42 · popularidad | 50,7 % | 50,9 % | 50,7 % |
+| Semilla 731 · popularidad | 49,1 % | 49,2 % | 49,1 % |
+
+Se compararon reversión el mismo día, al día siguiente y una semana más tarde, por debajo y por encima del intervalo original de reacción. Las cuentas, los indicadores de seguridad, los asuntos pendientes, la satisfacción y la popularidad coincidieron con el control en los doce cierres de las dos repeticiones anuales en ambas semillas. Los aumentos, reducciones y cambios sucesivos mantenidos conservan su reacción una vez llegada la liquidación y el gasto efectivo sigue sus vías ordinarias. La Crónica utiliza un anuncio y una actualización por partida y cierre. La resolución utiliza el mismo guardado, cola de efectos y cálculo de opinión. Los guardados que ya traen repercusiones encoladas por versiones anteriores conservan sus hechos y sus efectos tal como estaban registrados. [Hacienda](../hacienda-publica.md) · [Repercusión pública](../presidencia-y-sociedad.md#repercusión-pública-y-mediática)
+
+### REV-ECO-001 · Apertura, crecimiento y aprobación
+
+La referencia de apertura asigna al escenario 1.750 mil M USD de PIB real, un crecimiento de referencia del 4,1 %, 22,91 millones de ocupados y un paro del 10,18 %. En el primer cierre se produce una contracción medida, con 22,35–22,36 millones de ocupados y un paro del 12,30–12,31 %. La tasa anualizada usa la comparación desde la apertura hasta disponer de doce meses. La primera comparación de un año es con el nivel de apertura. Los cierres posteriores usan el mes equivalente. La tasa del primer mes reproduce correctamente la capitalización de la caída mensual a doce meses.
+
+| Fecha | PIB real (mil M USD, 42 / 731) | Variación desde el cierre anterior (42 / 731) | Crecimiento publicado (42 / 731) | Popularidad (42 / 731) |
+| --- | ---: | ---: | ---: | ---: |
+| Apertura | 1.750,0 / 1.750,0 | Referencia inicial | +4,1 % de referencia | 54,0 / 54,0 % |
+| 1 feb 2027 | 1.716,3 / 1.716,5 | −1,93 / −1,91 % | −20,83 / −20,70 % a ritmo anual | 50,6 / 50,5 % |
+| 1 mar 2027 | 1.710,7 / 1.715,5 | −0,33 / −0,06 % | −12,75 / −11,25 % a ritmo anual | 25,5 / 25,5 % |
+| 1 jul 2027 | 1.759,3 / 1.760,5 | +0,77 / +0,76 % | +1,07 / +1,20 % a ritmo anual | 45,7 / 45,8 % |
+| 1 ene 2028 | 1.774,6 / 1.775,9 | −0,26 / −0,25 % | +1,41 / +1,48 % interanual | 50,7 / 49,1 % |
+| 1 feb 2028 | 1.773,0 / 1.774,0 | −0,09 / −0,11 % | +3,30 / +3,35 % interanual | 49,6 / 48,1 % |
+
+La reducción aparece antes de la liquidación definitiva. En la semilla 42, una comprobación diagnóstica que aplica el cierre productivo y físico sin el contexto comercial da 1.732,6 mil M USD de PIB real y 22,65 millones de ocupados. Con el contexto y los pedidos ordinarios se obtienen 1.716,3 mil M USD y 22,35 millones de ocupados. La apertura asigna los puestos iniciales como cubiertos y la contratación ordinaria introduce rotación y vacantes desde el primer cierre. El turismo aplica a ramas como alojamiento y restauración una estacionalidad explícita. Los servicios aportan unos 26,4 mil M USD de los 30,5 mil M USD de caída del valor añadido real en la primera semilla. El alojamiento pierde unos 111.000 empleos y el comercio minorista, unos 100.000. El balance no registra déficit eléctrico en ese mes. La rama diagnóstica acota el efecto conjunto del contexto de mercado y las órdenes. Sus diferencias no se atribuyen a una sola actividad ni se usan para reemplazar un cierre real.
+
+En la semilla 42, el objetivo de aprobación baja de 52,8 a 25,6 puntos entre la apertura y el cierre de enero. El bloque de situación económica y estabilidad pasa de 23,2 a 0 puntos, el de organizaciones de 17,2 a 13,4 y el de inquietudes de 12,4 a 12,2. Para el 1 de marzo, el objetivo es 28,5 y la popularidad, que se ajusta cada día, es 25,5. En ese momento el primer bloque recupera 7,3 puntos y el de inquietudes baja a 7,8. El desempleo influye en la opinión sobre empleo y en la valoración de la gestión. Inflación, estabilidad, organizaciones e inquietudes también intervienen, y su aportación se calcula en el sistema común. Reforzar Seguridad pública al nivel 35 o contratar obras de Justicia desde enero mantiene el mínimo de marzo en ambos ensayos.
+
+**Corrección aplicada.** El crecimiento y su ayuda usan la misma referencia temporal. La consulta muestra el cambio observado durante el periodo que se extrapola. El escenario inicial y los coeficientes económicos y políticos conservan los valores aprobados mientras se decide su calibración.
+
+**Propuesta para aprobación.** Primero, hacer coherentes los stocks de apertura con el cierre ordinario. Preparar una apertura de referencia que asigne empleo y vacantes compatibles con la rotación inicial, y que valore alojamiento, comercio y transporte con un perfil estacional explícito. Usar los motores existentes para proyectar ese estado, sin publicar cierres ficticios. El corte reproducido debe conservar las magnitudes aprobadas como objetivos de calibración y mostrar qué parte de la caída persiste con una base comparable. Contrastar enero, julio, un año y cuatro años en ambas semillas y una tercera, conciliando empleo, producción y turismo. El beneficio esperado es una transición atribuible a hechos del escenario. El riesgo es desplazar el equilibrio de ramas y la dificultad inicial si se retocan las referencias de demanda. Como alternativa, se puede mantener un comienzo difícil y valorar la reacción al PIB con el indicador de tendencia trimestral existente una vez acumulados tres cierres comparables. Esa opción conserva la caída material y cambia la sensibilidad política. Requiere acordar la respuesta durante los primeros meses y comprobar que las crisis posteriores sigan teniendo consecuencias. [Economía territorial](../economia-territorial.md) · [Opinión y gestión](../presidencia-y-sociedad.md#gestión-y-opinión-pública)
+
+### Comprobaciones de la revisión
+
+Pasaron TypeScript, las 521 pruebas de regresión y las compilaciones pública e interna. Las pruebas nuevas cubren el primer y último balance afectado, la retirada, la recuperación de partidas, los ajustes sucesivos, los intervalos entre anuncios y la igualdad de las cuentas cuando se revierte. También comprueban la referencia del PIB en el primer cierre y al disponer de una comparación interanual. Las pruebas del calendario verifican el aviso único en ambos modos de avance. Los recorridos comparativos usaron controles de la misma semilla y llegaron a 60 meses en Justicia, 12 meses de reversiones y 13 balances en Economía. Los cálculos de sensibilidad de las propuestas son estimaciones, pendientes de ensayo si se aprueba su diseño.
+
+Se revisaron las ventanas afectadas en Chromium a 1366 × 768 y 1920 × 1080. El expediente vigente del 1 de mayo conservó el balance de abril a 739,097 USD/t. La noticia del vencimiento abrió el expediente y permitió consultar el último balance afectado, a 805,376 USD/t en la semilla 42. En Justicia se verificaron los cero días de espera, los 5.650 jueces y el enlace a la partida en nivel 40. La rectificación de Seguridad pública abrió el nivel 25 y conservó el retorno a la noticia. En Economía se leyeron la referencia de apertura de +4,1 % y el contraste entre el −1,93 % del mes y el −20,8 % a ritmo anual. El navegador abrió la versión pública y la consola quedó limpia en los recorridos comprobados. Debug aparece solo en la distribución interna. Los registros y las capturas locales se conservaron en `tmp/d225-*`.

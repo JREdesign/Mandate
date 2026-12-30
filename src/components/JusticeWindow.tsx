@@ -111,9 +111,9 @@ function justiceBriefing(state: GameState, cut: NonNullable<ReturnType<typeof ju
       'justicia-carga': {
         finding: backlogGrowing
           ? `Los tribunales acumulan ${formatSpanishInteger(cut.pending)} asuntos pendientes, frente a los ${formatSpanishInteger(previous.pending)} del ${formatCalendarDateShort(previous.date)}. La espera estimada es de ${formatSpanishInteger(cut.days)} días${cut.days > 225 ? ' y requiere atención' : ''}.`
-          : `Nos preocupa la espera estimada de ${formatSpanishInteger(cut.days)} días para resolver asuntos. Quedan ${formatSpanishInteger(cut.pending)} casos por resolver.`,
+          : `Nos preocupa la espera estimada de ${formatSpanishInteger(cut.days)} días por la acumulación de asuntos. Quedan ${formatSpanishInteger(cut.pending)} casos por resolver.`,
         consequence: 'Si entran más asuntos de los que los juzgados consiguen resolver, la espera puede alargarse.',
-        recommendation: 'Puede revisar los medios de los tribunales y seguir el plazo de resolución en los próximos partes.',
+        recommendation: 'Puede revisar los medios de los tribunales y seguir la evolución de la cola en los próximos partes.',
       },
       'justicia-dotacion': {
         finding: `Hay ${formatSpanishInteger(cut.judges)} jueces en servicio para un objetivo de ${formatSpanishInteger(judgeTarget(state))}.`,

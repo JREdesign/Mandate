@@ -27,7 +27,7 @@ import {
   type NationStateSubjectId,
 } from '../game/nationState';
 import { addMonths, formatCalendarDateShort } from '../game/calendar';
-import { ECONOMY_CONCEPTS, economyBalancePeriod, formatSpanishMonthLong } from '../game/concepts';
+import { ECONOMY_CONCEPTS, economyBalancePeriod, economyGrowthHelp, formatSpanishMonthLong } from '../game/concepts';
 import { yearAtClose } from '../game/statisticalHistory';
 import type { CivicIssue, GameState, NewsReference } from '../game/types';
 import type { FinanceReportPeriod } from '../game/finance/types';
@@ -600,8 +600,7 @@ export function NationEconomySubject({
             <div>
               <dt>Crecimiento económico</dt>
               <dd className={campaignEconomy && nation.gdpGrowth < 0 ? 'ns-negative' : campaignEconomy && nation.gdpGrowth > 0 ? 'ns-positive' : undefined}>
-                <Explain title="Crecimiento económico" content={`${ECONOMY_CONCEPTS.growth} ${campaignEconomy
-                  ? `${economyPeriod}. ${ECONOMY_CONCEPTS.growthBasis}` : 'Tasa de partida. Los primeros balances permitirán medir el cambio de la producción en la campaña.'}`}>
+                <Explain title="Crecimiento económico" content={economyGrowthHelp(economy, snapshot)}>
                   {formatPct(nation.gdpGrowth, 1, true)}
                 </Explain>
               </dd>

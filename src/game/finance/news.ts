@@ -6,28 +6,32 @@ import { addNews, nationalNews } from '../news';
 import { clamp } from '../policies';
 import { scheduleRepercussion } from '../repercussions';
 import type { GameState, NewsEditorialDetail, NewsReference } from '../types';
+import { publishBudgetChange, type BudgetPublication } from './budgetRepercussions';
 import { dueTotal } from './maturities';
 import { consolidate } from './ledger';
 
 export function financeNews(s: GameState, title: string, summary: string, direction: number,
   ministry: MinistryId = 'hacienda', representative?: string, impact = 0,
-  publication: { references?: NewsReference[]; editorial?: NewsEditorialDetail } = {}) {
+  publication: { references?: NewsReference[]; editorial?: NewsEditorialDetail; budget?: BudgetPublication } = {}) {
   const f = s.finance!;
-  const id = 'hacienda-' + (f.sequence + 1);
+  const budget = publication.budget;
+  const pending = budget?.change.announced ? budget.change.pending : undefined;
+  const id = budget ? pending?.id ?? `hacienda-asignacion/${budget.change.scope}/${budget.change.closesOn}` : 'hacienda-' + (f.sequence + 1);
   const references: NewsReference[] = [...publication.references ?? [], {kind:'ministry',id:ministry},{kind:'issue',id:'fiscalidad'}];
   if (representative) references.push({kind:'person',id:representative});
   const news = nationalNews(s,{id,category:'economia',headline:title,summary,references,editorial:publication.editorial});
-  const next = addNews({...s,finance:{...f,sequence:f.sequence+1}},[news]);
+  const next = budget ? s : { ...s, finance: { ...f, sequence: f.sequence + 1 } };
   const pressure = f.distress ? 1 : (100-f.confidence)/100;
   const response = impact + direction * (.35 - pressure);
-  return scheduleRepercussion(next,{ id, kind:'presupuesto', title, relatedNewsId:news.id, references,
+  const reaction: Parameters<typeof scheduleRepercussion>[1] = { id, kind:'presupuesto', title, relatedNewsId:news.id, references,
     changes:[{issue:'fiscalidad',attention:1,satisfaction:response},{issue:'sector-publico',attention:.7,satisfaction:impact+direction*.6}],
     relationships:s.civic.contacts.filter(p=>p.id===representative || p.kind==='parlamentario' || p.kind==='social')
       .map(p=>({personId:p.id, days:35, value:clamp(impact-direction*(p.axis/80+pressure*.3),-5,5),detail:summary})),
     organizationReactions:{id,days:35,entries:[
       {organizationId:'trabajo',value:impact+direction*.55,reason:'Empleo y continuidad de servicios'},
       {organizationId:'empresas',value:impact-direction*pressure*.55,reason:'Financiación y riesgo de impago'}]},
-  });
+  };
+  return budget ? publishBudgetChange(next, budget, news, reaction) : scheduleRepercussion(addNews(next, [news]), reaction);
 }
 
 export function fiscalEvents(s: GameState, hadArrears: boolean) {

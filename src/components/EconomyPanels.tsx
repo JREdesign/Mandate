@@ -5,7 +5,7 @@ import { LAW_BY_ID } from '../game/civicData';
 import { getMinistryTitle, type MinistryId } from '../game/ministries';
 import { valueLabel } from '../game/policies';
 import { normalizeSearchText } from '../game/regions';
-import { ECONOMY_CONCEPTS, economyBalancePeriod } from '../game/concepts';
+import { ECONOMY_CONCEPTS, economyBalancePeriod, economyGrowthHelp } from '../game/concepts';
 import { buildSectorSlices } from '../game/nationState';
 import { economyTimeline, latestEconomy, perCapita, unemploymentRate } from '../game/economy/accounts';
 import { SECTOR_LABELS } from '../game/economy/activities';
@@ -42,12 +42,12 @@ export function MetricGrid({ values }: { values: Metric[] }) {
   </dl>;
 }
 
-function productionMetrics(figures: EconomyFigures, hasClosing: boolean): Metric[] {
+function productionMetrics(figures: EconomyFigures, hasClosing: boolean, growthHelp?: string): Metric[] {
   return [
     { label: 'PIB a ritmo anual', value: money(figures.nominalGdp), help: ECONOMY_CONCEPTS.gdp },
     { label: 'PIB por habitante', value: perPerson(figures), help: ECONOMY_CONCEPTS.perCapita },
     { label: 'Crecimiento económico a ritmo anual', value: hasClosing ? percentage(figures.growth) : '—',
-      help: hasClosing ? `${ECONOMY_CONCEPTS.growth} ${ECONOMY_CONCEPTS.growthBasis}` : 'El primer balance permitirá medir cómo ha cambiado la producción de esta región.' },
+      help: hasClosing ? growthHelp ?? `${ECONOMY_CONCEPTS.growth} ${ECONOMY_CONCEPTS.growthBasis}` : 'El primer balance permitirá medir cómo ha cambiado la producción.' },
   ];
 }
 
@@ -302,7 +302,7 @@ export function RegionEconomyPanel({ economy, regionId, geography, physical, inf
   const populationChange = (figures.population / Math.max(1, economy.history.initial.regions[regionId].population) - 1) * 100;
   const closing = economy.history.monthly.at(-1);
   const period = economyBalancePeriod(closing?.date);
-  const [gdp, ...production] = productionMetrics(figures, !!closing);
+  const [gdp, ...production] = productionMetrics(figures, !!closing, economyGrowthHelp(economy, snapshot, regionId));
   const tabs = { general: 'General', economia: 'Economía', empleo: 'Empleo', evolucion: 'Evolución', physical: 'Energía y recursos',
     infrastructure: 'Infraestructuras', servicios: 'Servicios y cuentas' } as const;
 

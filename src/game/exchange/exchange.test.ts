@@ -103,7 +103,10 @@ test('propuestas, autoridad, espera europea, rechazo, arancel e ingreso fiscal Ã
   const before=gas(close(proposal));
   const affected=before.partners.filter(p=>!union.has(p.partner));
   near(before.tariff,affected.reduce((n,p)=>n+p.imports*3/103,0));
-  const current=close(proposal,3);
+  const beforeFirstPeriod=close(proposal,3);
+  assert.ok(activeAgreement(a,beforeFirstPeriod.currentDate));
+  near(gas(beforeFirstPeriod).tariff,gas(beforeFirstPeriod).partners.filter(p=>!union.has(p.partner)).reduce((n,p)=>n+p.imports*3/103,0));
+  const current=close(beforeFirstPeriod);
   const bilateral=gas(current);
   assert.ok(bilateral.tariff>0);
   near(bilateral.tariff,bilateral.partners.filter(p=>!union.has(p.partner))
@@ -130,7 +133,7 @@ test('propuestas, autoridad, espera europea, rechazo, arancel e ingreso fiscal Ã
   assert.equal(proposePolicy(outage,{kind:'suministro',product:'gas',partner}).exchange!.agreements.find(deal=>deal.kind==='suministro'&&deal.partner===partner)?.accepted,false);
   const hostile=structuredClone(g);
   hostile.exchange!.abroad[partner].relation=20;
-  const embargo=close(proposePolicy(hostile,{kind:'embargo',product:'gas',partner}),3);
+  const embargo=close(proposePolicy(hostile,{kind:'embargo',product:'gas',partner}),4);
   assert.ok(!gas(embargo).partners.some(f=>f.partner===partner));
 });
 

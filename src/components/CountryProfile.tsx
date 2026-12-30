@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowUpRight, CalendarDays } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
-import { ECONOMY_CONCEPTS, economyBalancePeriod } from '../game/concepts';
+import { ECONOMY_CONCEPTS, economyBalancePeriod, economyGrowthHelp } from '../game/concepts';
 import { executiveOfficeId, governmentFormLabel } from '../game/constitution/rules';
 import { institutionalOfficeTitle } from '../game/constitution/transitions';
 import { latestEconomy, unemploymentRate } from '../game/economy/accounts';
@@ -126,8 +126,8 @@ export function CountryProfile({ state, nation, atlas, onRegion, onMeet, onSched
       <Cards items={[
         ['Población', people(nation.population, true)],
         ['PIB', <Explain title="PIB" content={`${ECONOMY_CONCEPTS.gdp} ${economicPeriod}. El importe se expresa a ritmo anual.`}>{measure(nation.gdp, ' mil M USD')}</Explain>, 'A ritmo anual'],
-        ['Crecimiento económico', <Explain title="Crecimiento económico" content={`${ECONOMY_CONCEPTS.growth} ${economicPeriod}. ${domestic
-          ? economy?.history.monthly.length ? ECONOMY_CONCEPTS.growthBasis : 'Tasa de partida.' : 'La cifra es una estimación a ritmo anual.'}`}>
+        ['Crecimiento económico', <Explain title="Crecimiento económico" content={domestic ? economyGrowthHelp(economy, national)
+          : `${ECONOMY_CONCEPTS.growth} ${economicPeriod}. La cifra es una estimación a ritmo anual.`}>
           {measure(nation.gdpGrowth, ' %')}
         </Explain>, domestic && !economy?.history.monthly.length ? 'Tasa de partida' : 'A ritmo anual'],
         ['Ocupación', employment !== undefined ? people(employment) : people(aggregate?.employed, true), 'Personas ocupadas'],

@@ -7,7 +7,7 @@ import type { GameState } from '../types';
 import type { EconomicSector } from '../economy/types';
 import type { Product, PartnerFlow } from './types';
 import { nearby, shock } from './world';
-import { activeAgreement, isTradePolicy, suppliers } from './policy';
+import { activeAgreement, isTradePolicy, suppliers, tradePolicyDate } from './policy';
 import { union, usdPerEuro } from './profiles';
 
 export function rankedMarkets(state: GameState, sector: EconomicSector) {
@@ -26,7 +26,8 @@ export function quotation(state: GameState, id: string, sector: EconomicSector, 
   const market = state.exchange!;
   const preferred = suppliers(state,id);
   const candidates = preferred ?? pool;
-  const agreements = market.agreements.filter(a => isTradePolicy(a.kind) && !a.contract && activeAgreement(a,state.currentDate) && (a.product === '*' || a.product === id));
+  const date = tradePolicyDate(state.currentDate);
+  const agreements = market.agreements.filter(a => isTradePolicy(a.kind) && !a.contract && activeAgreement(a, date) && (a.product === '*' || a.product === id));
   const contracts = closingContracts(state, id);
   const links = [...new Set([...candidates,...agreements.map(a=>a.partner).filter(k=>!preferred || preferred.includes(k)), ...contracts.map(a => a.partner)])];
   const options = links.flatMap((partner,i) => {

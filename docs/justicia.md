@@ -49,6 +49,8 @@ Juzgados y centros penitenciarios reutilizan el procedimiento de obras por objet
 
 ## Cierre judicial y penitenciario
 
+La espera estimada expresa la relación entre la cola pendiente al terminar el mes y el ritmo al que se resolvieron asuntos. La cifra nacional pondera por los asuntos resueltos en cada región. Una cola vacía se representa con cero días de espera estimada. Los expedientes individuales siguen su propio procedimiento. Los ensayos de financiación, contratación y obras a 48 y 60 meses quedan en el registro de la auditoría. [Auditoría D-225](revisiones/README.md#resolucion-auditoria-d225)
+
 Hacienda liquida y paga, Interior cierra su actividad y Justicia utiliza esos pagos y los agregados policiales del mismo corte. La entrada penal pondera esclarecimientos y otros delitos registrados y queda limitada por el registro y las estimaciones disponibles. Influyen la Fiscalía y la edad mínima penal. La entrada civil combina las cuotas de población y PIB real con el acceso a la asistencia y las normas civiles.
 
 La capacidad judicial combina jueces en activo, instalaciones, servicios, garantías y rendimiento de referencia. El rendimiento unitario evoluciona con el PIB real por habitante dentro de límites. En cada región, la resolución es el menor valor entre capacidad y asuntos disponibles. El saldo pendiente de cierre es el saldo de apertura más entradas civiles y penales menos resoluciones. La espera aproximada representa treinta días de pendientes por cada volumen de resoluciones mensuales. Tiene un límite técnico de 36.500 días. La eficacia pondera resolución, garantías, independencia y acceso, y pierde valor al crecer la demora.

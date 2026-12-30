@@ -146,6 +146,8 @@ export interface SimulatedNewsEvent {
   /** Datos públicos fijados al publicar. No intervienen en la selección de sucesos ni en sus efectos. */
   editorial?: NewsEditorialDetail;
   editorialTone?: 'favorable' | 'critica' | 'informativa';
+  /** Coverage of an allocation with its own publication frequency. */
+  budgetAnnouncement?: true;
   references?: NewsReference[];
   issueChanges?: IssueChange[];
   popularityChange?: number;
@@ -207,6 +209,7 @@ export interface PendingRepercussion {
   title: string;
   date: string;
   minute: number;
+  budgetChange?: { scope: string; baseline: number; closesOn: string };
   policyId?: string;
   changes?: IssueChange[];
   publicity?: { id: string; value: number; days: number };

@@ -15,6 +15,14 @@ export function annualizedGrowth(previous: number, current: number, months: numb
   return previous > 0 && months > 0 ? (Math.pow(current / previous, 12 / months) - 1) * 100 : 0;
 }
 
+export const economyMonth = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
+
+export function economyGrowthReference(history: TerritorialEconomy['history'], date: string) {
+  const end = economyMonth(date);
+  const from = history.monthly.find(snapshot => economyMonth(snapshot.date) === end - 12) ?? history.initial;
+  return { from, months: end - economyMonth(from.date) };
+}
+
 export function unemploymentRate(figures: Pick<EconomyFigures, 'active' | 'employed'>): number {
   const active = count(figures.active);
   return active > 0 ? (1 - count(figures.employed) / active) * 100 : 0;

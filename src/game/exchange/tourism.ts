@@ -8,7 +8,7 @@ import type { Demand } from '../resources/demand';
 import type { GameState } from '../types';
 import { securityEconomicSignal } from '../interior/model';
 import { destinations, routeProfile, winterSun } from './profiles';
-import { blocked } from './policy';
+import { blocked, tradePolicyDate } from './policy';
 import { nearby, shock } from './world';
 import type { EconomicContext, Product, Tourism, Visit } from './types';
 
@@ -29,10 +29,11 @@ export function tourismPlan(state: GameState, context: EconomicContext) {
   const origins: Record<string,number> = {}, outbound: Record<string, number> = {};
   const month = Number(addMonths(state.currentDate,-1).slice(5,7));
   const days = periodDays(state.currentDate);
+  const date = tradePolicyDate(state.currentDate);
   const summer = Math.cos((month-7.5)*Math.PI/6);
   for (const [i,id] of external.entries()) {
     const n = state.nations[id], f = market.abroad[id];
-    if (!n || !f || blocked(state,id,'viajes')) continue;
+    if (!n || !f || blocked(state, id, 'viajes', date)) continue;
     const weight = Math.pow(i+1,-.84) * (.54+nearby(state,id)*.49);
     origins[id] = weight * clamp(1 + n.gdpGrowth*.04 - n.inflation*.016 - shock(market,'crisis',id)*.6,.15,1.3);
     outbound[id] = weight * f.appeal/65 * clamp(n.stability/75,.25,1.1);

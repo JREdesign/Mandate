@@ -1,5 +1,5 @@
 import { clamp, currentValue, round1, taxActive } from '../policies';
-import { addMonths } from '../calendar';
+import { addDays, addMonths } from '../calendar';
 import { formatSpanishDateLong } from '../concepts';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
 import { activeAgreement, bilateralImpact, bilateralRelation, changeBilateralRelation } from '../diplomacy/relations';
@@ -30,9 +30,12 @@ export function tradePolicyReason(agreement: Agreement) {
 }
 export { productName };
 export { activeAgreement };
-export const blocked = (state: GameState, partner: string, product: string) =>
+/** Use the rules in force on the last day covered by the monthly balance. */
+export const tradePolicyDate = (closesOn: string) => addDays(closesOn.slice(0, 7) + '-01', -1);
+
+export const blocked = (state: GameState, partner: string, product: string, date = state.currentDate) =>
   state.exchange?.agreements.some(a => a.kind === 'embargo' && a.partner === partner &&
-    (a.product === '*' || a.product === product) && activeAgreement(a,state.currentDate));
+    (a.product === '*' || a.product === product) && activeAgreement(a, date));
 export function suppliers(state: GameState, product: string) {
   return (product === 'electricidad' ? routeProfile(state.playerNationId).grid : resourceOrigins[product])?.split(' ')
     .filter(id => id && id !== state.playerNationId && state.exchange?.abroad[id]);

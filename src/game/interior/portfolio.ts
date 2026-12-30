@@ -1,6 +1,7 @@
 import { consolidate } from '../finance/ledger';
 import { commitments, ministryPlans, territorialExtraForecast } from '../finance/spending';
 import { financeNews } from '../finance/news';
+import { budgetChange, rememberBudgetChange } from '../finance/budgetRepercussions';
 import type { Period } from '../finance/types';
 import { type MinisterAdvice } from '../finance/treasuryAdvice';
 import { INTERIOR_CONCEPTS, formatSpanishDateLong, formatSpanishInteger, formatSpanishNumber } from '../concepts';
@@ -8,7 +9,7 @@ import { ministryManagement } from '../policyExecution';
 import { clamp, sum } from '../policies';
 import { projectProblem } from '../constructionWork';
 import type { GameState } from '../types';
-import { budgetChangeAvailable, officerTarget } from './budget';
+import { budgetChangeAvailable, interiorLevel, officerTarget } from './budget';
 import { interiorCut, migrationReceipts } from './model';
 import { INTERIOR_BY_AREA, type InteriorArea } from './profile';
 import { estimatedRate, interiorRegions, solvedShare } from './security';
@@ -207,8 +208,8 @@ export function interiorOverview(state: GameState) {
   };
 }
 
-export function quoteInteriorBudget(state: GameState, area: InteriorArea, level: number) {
-  const before = ministryPlans(state).interior.interior?.lines.find(line => line.id === area);
+export function quoteInteriorBudget(state: GameState, area: InteriorArea, level: number, previous?: number) {
+  const before = ministryPlans(state, undefined, undefined, previous === undefined ? undefined : { [area]: previous }).interior.interior?.lines.find(line => line.id === area);
   const after = ministryPlans(state, undefined, undefined, { [area]: level }).interior.interior?.lines.find(line => line.id === area);
   if (!before || !after) return;
   return { before, after, scope: INTERIOR_SCOPE[area], difference: (after.planned - before.planned) * 12,
@@ -217,12 +218,15 @@ export function quoteInteriorBudget(state: GameState, area: InteriorArea, level:
 
 export function setInteriorBudget(state: GameState, area: InteriorArea, level: number): GameState {
   if (!state.interior || !budgetChangeAvailable(state, area, level)) return state;
-  const quote = quoteInteriorBudget(state, area, level);
+  const reference = { kind: 'ministry-budget', id: 'interior/' + area } as const;
+  const change = budgetChange(state, reference, interiorLevel(state, area));
+  const quote = quoteInteriorBudget(state, area, level, change.pending ? change.baseline : undefined);
   if (!quote) return state;
   const next = { ...state, interior: { ...state.interior, levels: { ...state.interior.levels, [area]: level } } };
   const date = state.currentDate;
-  if (Math.abs(quote.capability) < .14 || state.interior.lastBudgetNotice?.slice(0, 7) === date.slice(0, 7)) return next;
-  next.interior.lastBudgetNotice = date;
+  const relevant = Math.abs(quote.capability) >= .14;
+  if (!change.announced && (!relevant || state.interior.lastBudgetNotice?.slice(0, 7) === date.slice(0, 7))) return rememberBudgetChange(next, change);
+  if (!change.announced) next.interior.lastBudgetNotice = date;
   const direction = clamp(quote.capability, -.65, .65);
   const verb = direction > 0 ? 'amplía' : 'reduce';
   const diffM = formatSpanishInteger(Math.abs(quote.difference * 1000));
@@ -235,7 +239,8 @@ export function setInteriorBudget(state: GameState, area: InteriorArea, level: n
     state.civic.cabinet.interior,
     direction * Math.abs(INTERIOR_BY_AREA[area][2]) / 28,
     {
-      references: [{ kind: 'ministry-budget', id: 'interior/' + area }],
+      references: [reference],
+      budget: { change, name: quote.after.name.toLocaleLowerCase('es'), level, relevant },
       editorial: {
         headline: `Interior ${quote.difference > 0 ? 'amplía' : 'reduce'} la financiación prevista para ${quote.after.name.toLocaleLowerCase('es')}`,
         protagonistId: null,
