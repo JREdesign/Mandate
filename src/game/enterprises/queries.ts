@@ -43,6 +43,15 @@ export function companyFigures(state: Pick<GameState, 'territorialEconomy'>, com
   return { ...figures, valuation: companyValue(company.balance, figures.annualSales) };
 }
 
+export function companyOpeningDate(company: Company) {
+  return company.origin === 'referencia' ? company.events[0]?.date : undefined;
+}
+
+export function latestCompanyStatement(company: Company) {
+  const record = company.history.monthly.at(-1) ?? company.history.lastStatement;
+  return record?.date === companyOpeningDate(company) ? undefined : record;
+}
+
 export function businessTerritory(state: GameState, filter: { regionId?: string; activityId?: string } = {}) {
   const economy = state.territorialEconomy;
   const enterprises = state.enterprises;

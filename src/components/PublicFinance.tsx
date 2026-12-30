@@ -8,6 +8,7 @@ import type { GameState } from '../game/types';
 import { BudgetFundingScale } from './BudgetAllocationControl';
 import { Explain } from './Explain';
 import { Cards, quantity, usd } from './IndicatorCharts';
+import { ReadingRows } from './EconomyReadings';
 import './finance.css';
 
 export type FinanceUpdate = (fn:(s:GameState)=>GameState)=>void;
@@ -16,9 +17,16 @@ const expenseName=(id:string)=>({ subsidio:'Subvenciones', incentivo:'Incentivos
 
 export function RegionalFinance({state,region}:{state:GameState;region:string}) {
   const last=state.finance!.monthly.at(-1);
-  return <details className="fin-box"><summary>Gasto público en la región{last && ` · ${fiscalMonthLabel(last.date)}`}</summary>
-    <Cards items={[['Gasto atribuido',last ? usd(last.regions[region] ?? 0) : '—'],['De ese gasto, en obras',last ? usd(last.works[region] ?? 0) : '—'],
-      ['Compromisos pendientes de pago',usd(total(commitments(state,region)))]]}/>
+  const period = last && fiscalMonthLabel(last.date);
+  return <details className="fin-box"><summary>Gasto público en la región{period && ` · ${period}`}</summary>
+    <ReadingRows values={[
+      { label: 'Gasto atribuido', value: last ? usd(last.regions[region] ?? 0) : '—',
+        help: period ? `${period}. Gasto que Hacienda pudo atribuir a la región en ese balance mensual.` : 'El desglose se conocerá al contabilizar el primer mes.' },
+      { label: 'De ese gasto, en obras', value: last ? usd(last.works[region] ?? 0) : '—',
+        help: period ? `${period}. Parte del gasto atribuido que corresponde a las obras ejecutadas en la región.` : 'El primer balance mostrará el gasto en obras de la región.' },
+      { label: 'Compromisos pendientes de pago', value: usd(total(commitments(state,region))),
+        help: 'Importe que queda por desembolsar de las obras y demás actuaciones aprobadas con cargo a la región.' },
+    ]} />
     <small>{last ? 'Hacienda atribuye sanidad y enseñanza según la población, las obras según dónde se ejecutan y las ayudas según su destino. Los gastos sin ubicación quedan en la cuenta nacional.'
       : 'El primer balance mensual mostrará el gasto que Hacienda pueda atribuir a la región. Ya puede consultar los compromisos de pago vigentes.'}</small></details>;
 }

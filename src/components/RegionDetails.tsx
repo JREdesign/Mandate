@@ -1,10 +1,9 @@
 import { useId, type ReactNode } from 'react';
-import { X } from 'lucide-react';
-import { addMonths } from '../game/calendar';
-import { ECONOMY_CONCEPTS, formatSpanishMonthLong } from '../game/concepts';
+import { ArrowUpRight, BriefcaseBusiness, ChartLine, Flag, MapPin, Route, Ruler, SlidersHorizontal, UsersRound, X, type LucideIcon } from 'lucide-react';
+import { ECONOMY_CONCEPTS, economyBalancePeriod } from '../game/concepts';
 import { SPAIN_REGION_PROFILES } from '../game/regionProfiles';
 import { formatRegionArea, regionControllersFor, isCityVisibleOnMap, type LoadedWorldAtlas } from '../game/regions';
-import { latestEconomy, unemploymentRate } from '../game/economy/accounts';
+import { latestEconomy } from '../game/economy/accounts';
 import type { GameState, MapRegionMeta, Nation } from '../game/types';
 import { NationFlag, RegionFlag } from './NationFlag';
 import { useDraggableWindow } from './useDraggableWindow';
@@ -16,6 +15,7 @@ import type { InfrastructureNavigation } from './PublicWorksPanel';
 import { RegionInfrastructure } from './RegionInfrastructure';
 import { RegionalSecurity } from './InteriorIndicators';
 import { Explain } from './Explain';
+import { regionalUnemployment } from './RegionOverview';
 
 interface RegionDetailsProps {
   region: MapRegionMeta;
@@ -44,7 +44,7 @@ function TerritoryWindow({ title, kind, country, region, testId, children, onOpe
     data-map-ui="true"
     data-testid={testId}
     aria-labelledby={headingId}
-    className="atlas-scroll absolute top-[calc(var(--hud-bar-height)+2rem)] right-3 z-20 max-h-[calc(100dvh-12rem)] w-[min(22rem,calc(100%-1.5rem))] overflow-y-auto rounded-b border border-mandate-border/80 border-t-mandate-accent bg-mandate-panel text-mandate-text shadow-xl sm:right-5"
+    className={`atlas-scroll absolute top-[calc(var(--hud-bar-height)+2rem)] right-3 z-20 max-h-[calc(100dvh-12rem)] w-[min(22rem,calc(100%-1.5rem))] overflow-y-auto rounded-b border border-mandate-border/80 border-t-mandate-accent bg-mandate-panel text-mandate-text shadow-xl sm:right-5${region ? ' region-map-card' : ''}`}
     onPointerDown={event => event.stopPropagation()}
     onDoubleClick={event => event.stopPropagation()}
     onWheel={event => event.stopPropagation()}
@@ -88,6 +88,10 @@ export function CountryDetails({ country, onOpenCountry, onClose }: {
   </TerritoryWindow>;
 }
 
+function CompactRegionFact({ label, icon: Icon, children }: { label: string; icon: LucideIcon; children: ReactNode }) {
+  return <div><dt><Icon size={13} aria-hidden="true" />{label}</dt><dd>{children}</dd></div>;
+}
+
 export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenRegion, infrastructureNavigation, onOpenPhysical, onTerritorial, onClose }: RegionDetailsProps) {
   const { nations } = state;
   const country = nations[region.nationId];
@@ -96,8 +100,10 @@ export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenRegio
   const economy = state.territorialEconomy;
   const snapshot = economy && latestEconomy(economy);
   const figures = snapshot?.regions[region.id];
-  const period = economy?.history.monthly.length && snapshot
-    ? `Balance de ${formatSpanishMonthLong(addMonths(snapshot.date, -1))}` : 'Datos al inicio de la campaña';
+  const period = economyBalancePeriod(economy?.history.monthly.at(-1)?.date);
+  const unemployment = figures && snapshot && regionalUnemployment(figures, snapshot.national, period);
+  const access = figures && Math.round(transportAccess(transportNetwork(state.construction?.transport), region.id,
+    snapshot?.regions, economy?.resources?.current.facilities) * 100);
   const cities = atlas.cities.filter(city => city.regionId === region.id && isCityVisibleOnMap(city, atlas, state));
   const controllers = regionControllersFor(region, atlas, state);
   const control = [...controllers].map(([id, count]) => {
@@ -110,24 +116,28 @@ export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenRegio
 
   return (
     <TerritoryWindow title={region.name} kind={kind} country={country} region={region} testId="region-details" onOpenCountry={onOpenCountry} onClose={onClose}>
-        {figures && <p className="mb-2.5 text-mandate-muted">{period}</p>}
-        <dl className="grid gap-2.5">
-          <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Superficie</dt><dd className="font-mono-num text-right">{formatRegionArea(region.areaKm2)}</dd></div>
+        {figures && <p className="region-compact-period">{period}</p>}
+        <dl className="region-compact-facts">
+          <CompactRegionFact label="Superficie" icon={Ruler}>{formatRegionArea(region.areaKm2)}</CompactRegionFact>
           {profile && <>
-            <div className="flex justify-between gap-3"><dt className="shrink-0 text-mandate-muted">Capital o sede</dt><dd className="text-right">{profile.seat}</dd></div>
-            {!figures && <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Población de referencia</dt><dd className="font-mono-num">{populationFormat.format(profile.population)}</dd></div>}
+            <CompactRegionFact label="Capital o sede" icon={MapPin}>{profile.seat}</CompactRegionFact>
+            {!figures && <CompactRegionFact label="Población de referencia" icon={UsersRound}>{populationFormat.format(profile.population)}</CompactRegionFact>}
           </>}
           {figures && <>
-            <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Población</dt><dd className="font-mono-num">{populationFormat.format(figures.population)}</dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-mandate-muted">PIB</dt><dd className="font-mono-num"><Explain title="PIB de la región" content={`${period}. ${ECONOMY_CONCEPTS.gdp} Esta cifra corresponde a la región y se expresa a ritmo anual.`}>
+            <CompactRegionFact label="Población" icon={UsersRound}><Explain title="Población de la región" content={`${period}. Número de habitantes de la región en el balance, sumados todos los grupos de edad.`}>{populationFormat.format(figures.population)}</Explain></CompactRegionFact>
+            <CompactRegionFact label="PIB" icon={ChartLine}><Explain title="PIB de la región" content={`${period}. ${ECONOMY_CONCEPTS.gdp} Esta cifra se expresa en dólares corrientes al ritmo de un año.`}>
               {figures.nominalGdp.toLocaleString('es-ES', { maximumFractionDigits: 2 })} mil M USD
-            </Explain></dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Desempleo</dt><dd className="font-mono-num"><Explain title="Tasa de desempleo regional" content={`${period}. ${ECONOMY_CONCEPTS.unemployment}`}>
-              {unemploymentRate(figures).toLocaleString('es-ES', { maximumFractionDigits: 2 })} %
-            </Explain></dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Acceso a la red estratégica</dt><dd className="font-mono-num">{Math.round(transportAccess(transportNetwork(state.construction?.transport), region.id, snapshot?.regions, economy?.resources?.current.facilities) * 100)} / 100</dd></div>
+            </Explain></CompactRegionFact>
+            {unemployment && <CompactRegionFact label="Desempleo" icon={BriefcaseBusiness}><Explain title="Tasa de desempleo regional" content={unemployment.help}>
+              {unemployment.local.toLocaleString('es-ES', { maximumFractionDigits: 2 })} %
+            </Explain></CompactRegionFact>}
+            {access !== undefined && <CompactRegionFact label="Acceso a la red estratégica" icon={Route}>
+              <Explain title="Acceso a la red estratégica" content="Puntuación de 0 a 100 calculada con la red operativa. El acceso de viajeros pesa un 55 % y el de mercancías un 45 %. Intervienen las conexiones disponibles y cuánto facilitan los desplazamientos.">
+                <span className="region-compact-access"><meter min={0} max={100} value={access} aria-hidden="true" />{access} / 100</span>
+              </Explain>
+            </CompactRegionFact>}
           </>}
-          {control && <div className="flex justify-between gap-3"><dt className="text-mandate-muted">Control territorial</dt><dd className="text-right">{control}</dd></div>}
+          {control && <CompactRegionFact label="Control territorial" icon={Flag}>{control}</CompactRegionFact>}
         </dl>
         {children.length > 0 ? (
           <p className="mt-3 text-mandate-muted">{children.length === 1 ? '1 provincia' : `${children.length} provincias`}</p>
@@ -136,11 +146,14 @@ export function RegionDetails({ region, atlas, state, onOpenCountry, onOpenRegio
         {country && [...controllers.keys()].filter(id => id !== country.id).map(id => (
           <button key={id} type="button" className="entity-link mt-2 block" onClick={() => onOpenCountry(id)}>Ver país controlador · {nations[id]?.name ?? id}</button>
         ))}
-        {figures && <button className="entity-link mt-3 block" type="button" onClick={() => onOpenRegion(region.id)}>Ver ficha completa de la región</button>}
-        {onTerritorial && <button className="entity-link mt-2 block" type="button" aria-haspopup="dialog" onClick={onTerritorial}>
-          {territorialDecisionAvailable(state, region.parentRegionId ?? region.id, infrastructureNavigation.geography)
-            ? 'Actuación territorial' : 'Consultar servicios y dotación'}
-        </button>}
+        {(figures || onTerritorial) && <div className="region-compact-actions">
+          {figures && <button className="entity-link inline-flex items-center gap-1" type="button" onClick={() => onOpenRegion(region.id)}>
+            <ArrowUpRight size={13} aria-hidden="true" />Ver ficha completa de la región</button>}
+          {onTerritorial && <button className="entity-link inline-flex items-center gap-1" type="button" aria-haspopup="dialog" onClick={onTerritorial}>
+            <SlidersHorizontal size={13} aria-hidden="true" />{territorialDecisionAvailable(state, region.parentRegionId ?? region.id, infrastructureNavigation.geography)
+              ? 'Actuación territorial' : 'Consultar servicios y dotación'}
+          </button>}
+        </div>}
         <RegionalSecurity state={state} region={region} atlas={atlas} compact />
         <RegionInfrastructure key={region.id} state={state} regionId={region.id} navigation={infrastructureNavigation} onPhysical={onOpenPhysical} compact />
     </TerritoryWindow>

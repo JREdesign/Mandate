@@ -6,14 +6,18 @@ import { getMinistryTitle, type MinistryId } from '../game/ministries';
 import { valueLabel } from '../game/policies';
 import { normalizeSearchText } from '../game/regions';
 import { ECONOMY_CONCEPTS, economyBalancePeriod } from '../game/concepts';
+import { buildSectorSlices } from '../game/nationState';
 import { economyTimeline, latestEconomy, perCapita, unemploymentRate } from '../game/economy/accounts';
 import { SECTOR_LABELS } from '../game/economy/activities';
 import { count } from '../game/economy/labor';
 import { hiringNeedsBySector, productionByActivity, shortageByGrade, type ActivityFigures } from '../game/economy/queries';
 import { ECONOMIC_SECTORS, GRADES, QUALIFICATIONS, type Counts, type EconomicSector, type EconomyFigures, type TerritorialEconomy } from '../game/economy/types';
-import { RegionOverview } from './RegionOverview';
+import { RegionOverview, regionalUnemployment } from './RegionOverview';
 import { developmentHelp } from './DevelopmentExplanation';
+import { EconomicFactor, ReadingRows } from './EconomyReadings';
 import { Explain } from './Explain';
+import { Lines } from './IndicatorCharts';
+import { CompositionBar } from './NationVisuals';
 
 const number = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
 const integer = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
@@ -47,22 +51,43 @@ function productionMetrics(figures: EconomyFigures, hasClosing: boolean): Metric
   ];
 }
 
-function LaborTable({ figures, shortage = shortageByGrade(figures) }: { figures: EconomyFigures; shortage?: Counts }) {
+function LaborTable({ figures, shortage = shortageByGrade(figures), comparison }: {
+  figures: EconomyFigures; shortage?: Counts; comparison?: { national: EconomyFigures; period: string };
+}) {
   const active = count(figures.active);
   const employed = count(figures.employed);
   const open = count(figures.vacancies);
+  const rates = comparison && regionalUnemployment(figures, comparison.national, comparison.period);
+  const metrics = [
+    { label: 'Población de 16 años o más', value: persons(figures.workingAge), help: 'Incluye tanto a quienes están disponibles para trabajar como a quienes se encuentran fuera del mercado laboral.' },
+    { label: 'Población activa', value: persons(active), help: ECONOMY_CONCEPTS.activePopulation },
+    { label: 'Población inactiva de 16 años o más', value: persons(figures.workingAge - active),
+      help: 'Personas de 16 años o más que no forman parte de la población activa.' },
+    { label: 'Ocupados', value: persons(employed), help: 'Personas que tienen un puesto de trabajo en la región.' },
+    { label: 'Desempleados', value: persons(active - employed), help: 'Personas activas a las que todavía les falta un empleo.' },
+    { label: 'Tasa de desempleo', value: percentage(unemploymentRate(figures)), help: rates?.help ?? ECONOMY_CONCEPTS.unemployment },
+    { label: 'Tasa de actividad', value: percentage(figures.workingAge ? active / figures.workingAge * 100 : 0),
+      help: 'Proporción de las personas de 16 años o más que trabajan o buscan empleo.' },
+    { label: 'Puestos de trabajo', value: persons(employed + open), help: 'Suma los puestos ya cubiertos y las vacantes que siguen abiertas.' },
+    { label: 'Vacantes', value: persons(open), help: 'Puestos que quedan por cubrir en las actividades de la región.' },
+  ];
   return <div className="space-y-3">
-    <MetricGrid values={[
-      { label: 'Población de 16 años o más', value: persons(figures.workingAge), help: 'Incluye tanto a quienes están disponibles para trabajar como a quienes se encuentran fuera del mercado laboral.' },
-      { label: 'Población activa', value: persons(active), help: ECONOMY_CONCEPTS.activePopulation },
-      { label: 'Población inactiva de 16 años o más', value: persons(figures.workingAge - active) },
-      { label: 'Ocupados', value: persons(employed) },
-      { label: 'Desempleados', value: persons(active - employed) },
-      { label: 'Tasa de desempleo', value: percentage(unemploymentRate(figures)), help: ECONOMY_CONCEPTS.unemployment },
-      { label: 'Tasa de actividad', value: percentage(figures.workingAge ? active / figures.workingAge * 100 : 0) },
-      { label: 'Puestos de trabajo', value: persons(employed + open) },
-      { label: 'Vacantes', value: persons(open) },
-    ]} />
+    {comparison ? <>
+      <section className="region-employment">
+        <small>{comparison.period}</small><h4>Ocupación y desempleo</h4>
+        <dl>{metrics.slice(3, 6).map(({ label, value, help }) => <div key={label}>
+          <dt>{label}</dt><dd><Explain title={label} content={help}>{value}</Explain></dd>
+        </div>)}</dl>
+        {active > 0 && <CompositionBar large={false} showLegend={false} segments={[
+          { id: 'employment', label: 'Ocupados', share: employed / active * 100, color: '#83abb9', exactLabel: persons(employed) },
+          { id: 'unemployment', label: 'Desempleados', share: (active - employed) / active * 100, color: '#d5b082', exactLabel: persons(active - employed) },
+        ]} />}
+      </section>
+      <div className="regional-fact-sheet">
+        <section><h4>Participación laboral</h4><ReadingRows values={[...metrics.slice(0, 3), metrics[6]]} /></section>
+        <section><h4>Puestos y vacantes</h4><ReadingRows values={metrics.slice(7)} /></section>
+      </div>
+    </> : <MetricGrid values={metrics} />}
     <section className="civic-panel overflow-x-auto">
       <h3>Cualificación laboral</h3>
       <table className="civic-table">
@@ -95,23 +120,21 @@ function SectorLaborTable({ figures, needs }: { figures: EconomyFigures; needs: 
   </section>;
 }
 
-function SectorTable({ figures, priceIndex }: { figures: EconomyFigures; priceIndex: number }) {
-  const total = count(ECONOMIC_SECTORS.map(sector => figures.sectors[sector].realValueAdded));
-  return <section className="civic-panel overflow-x-auto">
-    <h3>Composición económica</h3>
+function SectorTable({ figures, priceIndex, period }: { figures: EconomyFigures; priceIndex: number; period: string }) {
+  const slices = buildSectorSlices(figures);
+  return <section className="civic-panel overflow-x-auto region-sector-composition">
+    <h3>Composición económica</h3><small>{period}</small>
+    {slices.some(row => row.realValueAdded > 0) && <CompositionBar showLegend={false}
+      segments={slices.map(row => ({ id: row.sector, label: row.label, color: row.color, share: row.vabShare }))} />}
     <table className="civic-table">
       <thead><tr><th scope="col">Sector</th><th scope="col">VAB nominal</th>
         <th scope="col">Peso en el VAB</th><th scope="col">Ocupados</th></tr></thead>
-      <tbody>{ECONOMIC_SECTORS.map(sector => {
-        const { realValueAdded, employed } = figures.sectors[sector];
-        const share = total ? realValueAdded / total * 100 : 0;
-        return <tr key={sector}><th scope="row">{SECTOR_LABELS[sector]}</th><td>{money(realValueAdded * priceIndex)}</td>
-          <td><span className="block min-w-16 font-mono-num">{percentage(share)}</span>
-            <span className="block h-1 bg-mandate-border" aria-hidden="true">
-              <span className="block h-1 bg-mandate-accent" style={{ width: share + '%' }} />
-            </span>
-          </td><td>{persons(employed)}</td></tr>;
-      })}</tbody>
+      <tbody>{slices.map(({ sector, label, realValueAdded, employed, vabShare, color }) => <tr key={sector}>
+        <th scope="row"><i className="ns-swatch" style={{ background: color }} aria-hidden="true" />{label}</th>
+        <td><Explain title="Valor añadido nominal" content={`${period}. Riqueza generada por el sector en la región, descontados los insumos usados para producir, en dólares corrientes al ritmo de un año.`}>{money(realValueAdded * priceIndex)}</Explain></td>
+        <td><Explain title="Peso del sector" content={`${period}. Parte del valor añadido de la región que genera ${label.toLocaleLowerCase('es')}.`}>{percentage(vabShare)}</Explain></td>
+        <td>{persons(employed)}</td>
+      </tr>)}</tbody>
     </table>
   </section>;
 }
@@ -193,9 +216,19 @@ function EconomyHistory({ economy, regionId, initialView = 'general', initialSec
   const [sector, setSector] = useState(initialSector);
   const rows = economyTimeline(economy, view === 'demografia').map(snapshot => ({ date: snapshot.date, flowMonths: snapshot.flowMonths,
     figures: regionId ? snapshot.regions[regionId] : snapshot.national })).filter(row => !!row.figures).reverse();
+  const monthly = regionId ? economy.history.monthly.flatMap(snapshot => {
+    const figures = snapshot.regions[regionId];
+    return figures ? [{ date: snapshot.date, figures }] : [];
+  }) : [];
+  const chartLabels = {
+    general: ['PIB regional real', 'M USD de referencia al ritmo de un año'],
+    demografia: ['Población al cierre del mes', 'Personas'],
+    cualificacion: ['Empleo y desempleo', 'Personas'],
+    sectores: [`Valor añadido de ${SECTOR_LABELS[sector].toLocaleLowerCase('es')}`, 'M USD de referencia al ritmo de un año'],
+  };
   if (!rows.length) return null;
   const cells = historyFields(rows[0].figures, view, sector);
-  return <section className="civic-panel">
+  return <section className="civic-panel region-history">
     <h3>Evolución</h3>
     <div className="directory-filters">
       <label className="flex items-center gap-2 text-mandate-muted">Serie
@@ -209,6 +242,12 @@ function EconomyHistory({ economy, regionId, initialView = 'general', initialSec
         </select>
       </label>}
     </div>
+    {monthly.length > 1 && <Lines rows={monthly} title={chartLabels[view][0]} unit={chartLabels[view][1]} annual={false} flow
+      series={view === 'general' ? [['PIB real', row => row.figures.realGdp * 1000]]
+        : view === 'demografia' ? [['Habitantes', row => row.figures.population]]
+        : view === 'cualificacion' ? [['Ocupados', row => count(row.figures.employed)],
+          ['Desempleados', row => count(row.figures.active) - count(row.figures.employed)]]
+        : [['Valor añadido real', row => row.figures.sectors[sector].realValueAdded * 1000]]} />}
     <div className="overflow-x-auto">
       <table className="civic-table">
         <thead><tr><th scope="col">Fecha del balance</th>{cells.map(cell => <th key={cell.label} scope="col">{cell.label}</th>)}</tr></thead>
@@ -256,10 +295,14 @@ export function RegionEconomyPanel({ economy, regionId, geography, physical, inf
     if (initialSection === 'servicios' && services) return 'servicios';
     return 'general';
   });
-  const figures = latestEconomy(economy).regions[regionId];
+  const snapshot = latestEconomy(economy);
+  const figures = snapshot.regions[regionId];
   const region = economy.regions[regionId];
   const activities = useMemo(() => productionByActivity([region]), [region]);
   const populationChange = (figures.population / Math.max(1, economy.history.initial.regions[regionId].population) - 1) * 100;
+  const closing = economy.history.monthly.at(-1);
+  const period = economyBalancePeriod(closing?.date);
+  const [gdp, ...production] = productionMetrics(figures, !!closing);
   const tabs = { general: 'General', economia: 'Economía', empleo: 'Empleo', evolucion: 'Evolución', physical: 'Energía y recursos',
     infrastructure: 'Infraestructuras', servicios: 'Servicios y cuentas' } as const;
 
@@ -269,22 +312,34 @@ export function RegionEconomyPanel({ economy, regionId, geography, physical, inf
         .map(id => <button key={id} type="button" aria-pressed={tab === id}
         className="map-control px-3 py-1.5" onClick={() => setTab(id)}>{tabs[id]}</button>)}
     </div>
-    {tab === 'general' && <RegionOverview economy={economy} regionId={regionId} />}
-    {tab === 'general' && <MetricGrid values={[
-      ...geography, { label: 'Población', value: persons(figures.population) },
-      { label: 'Variación de población desde el inicio', value: percentage(populationChange) },
-      ...productionMetrics(figures, economy.history.monthly.length > 0),
-      { label: 'Desarrollo territorial', value: numeric(figures.development) + ' / 100',
-        help: `${economyBalancePeriod(economy.history.monthly.at(-1)?.date)}. ${developmentHelp.regional}`,
-        action: onDevelopment ? { label: 'Ver factores del desarrollo', open: onDevelopment } : undefined },
-    ]} />}
+    {tab === 'general' && <>
+      <RegionOverview economy={economy} regionId={regionId} output={{ ...gdp, label: 'PIB nominal a ritmo anual' }} />
+      <div className="regional-fact-sheet">
+        <section><h4>Territorio y población</h4>
+          <ReadingRows values={[
+            ...geography,
+            { label: 'Población', value: persons(figures.population), help: `${period}. Habitantes de la región, incluidos todos los grupos de edad.` },
+            { label: 'Variación de población desde el inicio', value: percentage(populationChange),
+              help: `Compara la población del balance con los ${persons(economy.history.initial.regions[regionId].population)} habitantes de la región al comenzar la campaña.` },
+          ]} />
+        </section>
+        <section><h4>Producción regional</h4>
+          <ReadingRows values={production.map(item => ({ ...item, help: `${period}. ${item.help}` }))} />
+        </section>
+        <section className="region-development-strip"><h4>Desarrollo territorial</h4>
+          <dl><EconomicFactor label="Nivel efectivo" displayValue={numeric(figures.development) + ' / 100'} ratio={figures.development / 100}
+            help={`${period}. ${developmentHelp.regional}`} /></dl>
+          {onDevelopment && <button type="button" className="civic-link" aria-haspopup="dialog" onClick={onDevelopment}>Ver factores del desarrollo</button>}
+        </section>
+      </div>
+    </>}
     {tab === 'general' && market}
     {tab === 'economia' && <>
-      <SectorTable figures={figures} priceIndex={economy.priceIndex} />
+      <SectorTable figures={figures} priceIndex={economy.priceIndex} period={period} />
       <ActivityExplorer activities={activities} priceIndex={economy.priceIndex} onActivity={onActivity} />
       {businesses}
     </>}
-    {tab === 'empleo' && <LaborTable figures={figures} />}
+    {tab === 'empleo' && <LaborTable figures={figures} comparison={{ national: snapshot.national, period }} />}
     {tab === 'evolucion' && <EconomyHistory economy={economy} regionId={regionId} />}
     {tab === 'physical' && physical}
     {tab === 'infrastructure' && infrastructure}

@@ -56,3 +56,12 @@ export function EconomicFactor({ label, displayValue, ratio, help }: {
     <dd><meter aria-label={label} min={0} max={1} value={Math.max(0, Math.min(1, ratio))} /><strong>{displayValue}</strong></dd>
   </div>;
 }
+
+export function ReadingRows({ values }: { values: readonly { label: string; value: ReactNode; help?: ReactNode }[] }) {
+  return <dl className="economic-reading-rows">
+    {values.map(({ label, value, help }) => <div key={label}>
+      <dt>{label}</dt>
+      <dd>{help ? <Explain title={label} content={<span className="tooltip-copy">{help}</span>}>{value}</Explain> : value}</dd>
+    </div>)}
+  </dl>;
+}

@@ -33,7 +33,6 @@ import {
   NationSecurityJusticeSubject,
   NationSocietySubject,
 } from './NationPeopleSocietyViews';
-import './nationState.css';
 
 const SUBJECT_ICONS: Record<NationSubjectIcon, LucideIcon> = {
   overview: LayoutGrid,

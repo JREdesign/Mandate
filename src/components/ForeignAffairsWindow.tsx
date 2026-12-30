@@ -26,6 +26,7 @@ import { constructionMonth, money, quantity } from './ConstructionEstimate';
 import type { ConstructionControls, ConstructionFocus } from './ConstructionPanel';
 import { DiplomaticRelation } from './DiplomaticRelation';
 import type { BusinessNavigation } from './EnterprisePanels';
+import { ForeignAccounts } from './ForeignAccounts';
 import { ForeignMinisterAdvice } from './ForeignMinisterAdvice';
 import { CountryChoice } from './CountryChoice';
 import { ForeignNegotiationDialog } from './ForeignNegotiationDialog';
@@ -165,6 +166,7 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
               onClick={() => businessNavigation.openProductionTrade?.()}>Producción y comercio</button>}
           </div>
         </section>
+        <ForeignAccounts state={state} openTreasury={references && (() => references({ kind: 'treasury-spending', id: 'exteriores' }))} />
         <div className="transport-section"><ForeignMinisterAdvice {...adviceProps} advice={advice.slice(0, 3)} /></div>
         {standings.length > 0 && <section className="transport-section foreign-section"><h3>Relaciones destacadas</h3>
           <div className="foreign-standings">

@@ -21,7 +21,6 @@
 .transport-inventory { margin-block-start: .5rem; font-size: .81rem; }
 .transport-inventory h4 { margin-block-start: .7rem; font-size: .9rem; color: var(--color-mandate-light); }
 .transport-inventory dd { white-space: nowrap; }
-.transport-inventory-disclosure > summary { cursor: pointer; color: var(--color-mandate-light); }
 .transport-operations-section { padding-block-start: .8rem; border-block-start: 1px solid #536474; }
 .transport-goals th, .transport-goals td { padding: .44rem .3rem; }
 .transport-goals th svg { display: inline; vertical-align: middle; color: var(--treasury-gold); }

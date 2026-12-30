@@ -10,6 +10,7 @@ import {
   type SectorShareSlice,
 } from '../game/nationState';
 import { Explain } from './Explain';
+import './nationState.css';
 
 export interface CompositionSegment {
   id: string;

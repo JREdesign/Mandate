@@ -15,12 +15,13 @@ import { ES } from '../resources/spainPower';
 import type { GameState } from '../types';
 import { createInitialGameState } from '../worldData';
 import { saveCampaign, loadCampaign } from '../../utils/storage';
+import { retainInactiveBusinessHistory } from './accounts';
 import { initializeEnterprises } from './initialize';
 import { cancelBusinessMeasure, enactBusinessIntervention, evaluateBusinessIntervention } from './interventions';
 import { planBusinessMonth } from './investment';
 import { developSectorUnions, promoteBusinesses } from './lifecycle';
 import { RELIEF_LAW } from './model';
-import { businessTerritory, companyDirector, companyFigures, companyPost, featuredCompanies, underPublicControl } from './queries';
+import { businessTerritory, companyDirector, companyFigures, companyPost, featuredCompanies, latestCompanyStatement, underPublicControl } from './queries';
 import { BUSINESS_RULES, privateFramework } from './rules';
 
 const start = () => createInitialGameState('playing', 42);
@@ -56,6 +57,26 @@ test('A · Spanish companies use existing VAB and employment with unique identit
   assert.ok(stable.enterprises!.history.annual.some(entry => entry.date === '2028-01-01'));
   assert.equal(initializeEnterprises(stable), stable);
   t.diagnostic(JSON.stringify({ empresas: figures.firms, empleo: figures.employment, inversion: figures.investment, destacadas: featuredCompanies(stable).length }));
+});
+
+test('company statements distinguish opening estimates and retain the last closed balance of an inactive company', () => {
+  const initial = start();
+  assert.equal(latestCompanyStatement(current(initial, 'amadeus')), undefined);
+
+  const active = current(month(initial), 'amadeus');
+  const statement = active.history.monthly.at(-1);
+  assert.ok(statement && statement.revenue > 0);
+  assert.equal(latestCompanyStatement(active), statement);
+
+  const retained = retainInactiveBusinessHistory(active.history, '2028-01-01');
+  assert.equal(retained.year, undefined);
+  assert.deepEqual(retained.annual, []);
+  const inactive = { ...active, status: 'cerrada' as const, history: retained };
+  assert.equal(latestCompanyStatement(inactive), statement);
+
+  const archived = retainInactiveBusinessHistory(retained, '2030-03-01');
+  assert.deepEqual(archived.monthly, []);
+  assert.equal(latestCompanyStatement({ ...inactive, history: archived }), statement);
 });
 
 test('B · growth and funded investment can individualize an existing business exactly once', () => {

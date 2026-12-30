@@ -20,8 +20,9 @@ export const SPECIALIZED_MINISTRY_TABS = {
   justicia: [...serviceTabs, 'casos', 'encarceladas'],
   transporte: serviceTabs,
   exteriores: [...serviceTabs, 'diplomacia', 'acuerdos', 'organizaciones'],
+  economia: serviceTabs,
 } as const satisfies Partial<Record<MinistryId, readonly MinistryFocusTab[]>>;
-type SpecializedMinistry = keyof typeof SPECIALIZED_MINISTRY_TABS;
+type SpecializedMinistry = Exclude<keyof typeof SPECIALIZED_MINISTRY_TABS, 'economia'>;
 
 export const PHYSICAL_SECTION_LABELS = {
   industria: 'Energía y extracción', 'medio-ambiente': 'Indicadores ambientales', ciencia: 'Modernización',
@@ -56,7 +57,8 @@ export function ministryTabReference(state: GameState, id: string): {
       ? { ministryId: ministry.id, tab: requested, label: PHYSICAL_SECTION_LABELS[ministry.id as keyof typeof PHYSICAL_SECTION_LABELS] }
       : undefined;
   }
-  const available: readonly string[] = specialized ? SPECIALIZED_MINISTRY_TABS[specialized] : ['legislacion', 'presupuestos', 'construccion'];
+  const portfolio = specialized ?? (ministry.id === 'economia' ? ministry.id : undefined);
+  const available: readonly string[] = portfolio ? SPECIALIZED_MINISTRY_TABS[portfolio] : ['legislacion', 'presupuestos', 'construccion'];
   if (!available.includes(requested)) return undefined;
   const tab = requested as keyof typeof MINISTRY_TAB_LABELS;
   const label = foreignAction ? foreignActions[foreignAction] : prepareForeignAgreement ? 'Preparar negociación' : MINISTRY_TAB_LABELS[tab];

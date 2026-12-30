@@ -12,9 +12,9 @@ test('el registro institucional conserva las diecisiete carteras y cada pantalla
   assert.equal(MINISTRIES.length, 17);
   for (const { id } of MINISTRIES) {
     assert.ok(state.civic.cabinet[id], id);
-    const specialized = specializedMinistry(state, id);
-    if (specialized) {
-      for (const tab of SPECIALIZED_MINISTRY_TABS[specialized]) {
+    const portfolio = specializedMinistry(state, id) ?? (id === 'economia' ? id : undefined);
+    if (portfolio) {
+      for (const tab of SPECIALIZED_MINISTRY_TABS[portfolio]) {
         assert.deepEqual(newsReferenceDestination(state, { kind: 'ministry-tab', id: `${id}/${tab}` }), {
           window: { menu: 'ministerios', id },
           ministryFocus: { ministryId: id, tab },
@@ -26,6 +26,8 @@ test('el registro institucional conserva las diecisiete carteras y cada pantalla
     }
   }
   assert.equal(ministryTabReference(state, 'hacienda/construccion'), undefined);
+  assert.equal(specializedMinistry(state, 'economia'), undefined);
+  assert.match(referenceUnavailableReason(state, { kind: 'ministry-tab', id: 'economia/construccion' }) ?? '', /obras registradas/);
   assert.equal(ministryTabReference(state, 'justicia/financiacion'), undefined);
   assert.equal(ministryTabReference(state, 'industria/physical')?.label, 'Energía y extracción');
   const legacyView = { ...state, justice: undefined, interior: undefined };

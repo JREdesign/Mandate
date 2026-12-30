@@ -14,6 +14,8 @@ Al pasar el cursor se ve el país o la región según el zoom. En vista regional
 
 Las banderas nacionales se buscan mediante el código de país en `public/flags/<continente>/<país>.svg`. Las regionales usan `public/flags/<continente>/regiones/<país>/<id-de-región>.svg` con las mayúsculas del atlas. `NationFlag` y `RegionFlag` cargan el archivo cuando se muestra y conservan sus proporciones. Se mantiene la preferencia por una bandera personalizada válida. Para regiones sin recurso se usa un distintivo neutro. [Cobertura y procedencia](fase-8.1.md#biblioteca-de-banderas)
 
+El acceso a la red estratégica se representa con la escala de 0 a 100 del cálculo de Transporte. El desempleo abre la comparación con el dato nacional del mismo balance y explica la diferencia en puntos porcentuales. Los grupos del inventario permanecen plegados al abrir la ficha y enlazan las instalaciones y obras por sus identificadores. [Consulta regional](interfaz.md#consulta-regional-y-retorno-contextual)
+
 ## Capitales y ciudades
 
 Durante la partida, el mapa representa las capitales y sedes registradas con el icono de ciudad. Para las demás ciudades, la visibilidad depende de qué país controla su unidad territorial. Al acercarse aparecen las ciudades pequeñas y se deshacen las agrupaciones de iconos cercanos.

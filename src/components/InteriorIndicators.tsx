@@ -1,3 +1,4 @@
+import { Shield } from 'lucide-react';
 import { INTERIOR_CONCEPTS, formatDataPeriod } from '../game/concepts';
 import { interiorCut } from '../game/interior/model';
 import { estimatedRate, interiorRegions, recordedRate } from '../game/interior/security';
@@ -43,7 +44,7 @@ export function RegionalSecurity({ state, region, atlas, compact = false }: {
     ],
   ];
   return <section className={compact ? 'interior-regional mt-3' : 'civic-panel interior-regional'} aria-label="Seguridad regional">
-    <h3>Seguridad regional</h3>
+    <h3>{compact && <Shield size={15} aria-hidden="true" />}Seguridad regional</h3>
     <dl className="grid gap-1">{rows.map(([label, amount, explanation]) => <div key={label} className="flex items-center justify-between gap-2">
       <dt className="text-mandate-muted">{label}</dt><dd><Explain title={label} content={<span className="tooltip-copy">
         {periodPrefix}{explanation}

@@ -108,7 +108,7 @@ export function TreasuryTimeChart({ title, records, series, annual = false, scal
 }
 
 export function TreasuryTrend({ history, title = 'Evolución de las cuentas públicas', series = accountsSeries }: {
-  history: ReturnType<typeof financeHistory>; title?: string; series?: typeof accountsSeries;
+  history: ReturnType<typeof financeHistory>; title?: string; series?: readonly Series[];
 }) {
   const [range, setRange] = useState<(typeof ranges)[number]>(ranges[1]);
   const [date, setDate] = useState<string>();

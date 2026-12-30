@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import { ArrowLeft, MapPin, Search } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { canTakeDirectExecutiveDecision } from '../game/constitution/rules';
+import { economyBalancePeriod } from '../game/concepts';
 import { ACTIVITIES, ACTIVITY_BY_ID, SECTOR_LABELS } from '../game/economy/activities';
 import { cancelBusinessMeasure, evaluateBusinessIntervention, INSTRUMENT_LABELS } from '../game/enterprises/interventions';
 import { activeMeasure } from '../game/enterprises/investment';
 import { RELIEF_LAW } from '../game/enterprises/model';
 import { businessMeasureNewsId } from '../game/enterprises/publicity';
-import { businessTerritory, companyDirector, companyFigures, companyPost, companyPresence, featuredCompanies, isFeatured, ownershipLabel, underPublicControl } from '../game/enterprises/queries';
-import { privateFramework, targetKey } from '../game/enterprises/rules';
+import { businessTerritory, companyDirector, companyFigures, companyOpeningDate, companyPost, companyPresence, featuredCompanies, isFeatured, ownershipLabel, underPublicControl } from '../game/enterprises/queries';
+import { targetKey } from '../game/enterprises/rules';
 import { BUSINESS_DIRECTIONS, type BusinessDirection, type BusinessHistory, type BusinessInstrument, type BusinessRequest, type BusinessTarget, type Company } from '../game/enterprises/types';
 import type { MinistryId } from '../game/ministries';
 import { newsReferenceLabel } from '../game/news';
@@ -16,8 +17,11 @@ import { normalizeSearchText } from '../game/regions';
 import { SITE_ACTIVITIES } from '../game/resources/technologies';
 import type { AppointmentTarget, GameState, NewsReference } from '../game/types';
 import { AffiliationLogo } from './AffiliationLogo';
+import { CompanyAccounts, CompanyOperatingConditions } from './CompanyAccounts';
 import { ContactCard } from './ContactCard';
 import { MetricGrid, money, percentage, persons } from './EconomyPanels';
+import { ReadingRows } from './EconomyReadings';
+import { Lines } from './IndicatorCharts';
 import { VacantPortrait } from './VacantPortrait';
 
 export interface BusinessNavigation {
@@ -102,14 +106,17 @@ export function CompanyDirectory({ state, focusId, navigation, initialActivityId
   </div>;
 }
 
-export function BusinessHistoryTable({ history, openingDate }: { history: BusinessHistory; openingDate?: string }) {
+export function BusinessHistoryTable({ history, openingDate, showTrend }: { history: BusinessHistory; openingDate?: string; showTrend?: boolean }) {
   const [annual, setAnnual] = useState(false);
   const rows = annual ? history.annual : history.monthly;
+  const observed = showTrend ? (annual ? rows : rows.filter(row => row.date !== openingDate)) : [];
   return <div className="space-y-2">
     <div className="flex gap-2" role="group" aria-label="Periodo de las cuentas">
       <button type="button" className="map-control px-2 py-1" aria-pressed={!annual} onClick={() => setAnnual(false)}>Mensual</button>
       <button type="button" className="map-control px-2 py-1" aria-pressed={annual} onClick={() => setAnnual(true)}>Anual</button>
     </div>
+    {observed.length > 1 && <Lines title="Ventas y resultado" rows={observed} unit="M USD nominales" annual={annual} flow
+      series={[["Ventas", row => row.revenue * 1000], ["Resultado", row => row.profit * 1000]]} />}
     {history.lastStatement && <p className="civic-muted">Último cierre de la empresa · {formatCalendarDateShort(history.lastStatement.date)}
       {' · '}Empleo {persons(history.lastStatement.employment)} · Beneficio {millions(history.lastStatement.profit)}</p>}
     {!rows.length ? <p className="civic-muted">Sin cierres en el periodo elegido.</p> : <div className="overflow-x-auto atlas-scroll"><table className="civic-table w-full min-w-[690px] text-xs">
@@ -131,33 +138,32 @@ function CompanyDetail({ state, company, navigation, back, onActivity }: {
   const director = companyDirector(state, company);
   const activity = ACTIVITY_BY_ID[company.activityId];
   const presence = companyPresence(state, company).sort((a, b) => b.employment - a.employment);
+  const establishing = company.establishment && !company.establishment.opened;
   return <article className="space-y-3" aria-label={'Ficha de ' + company.name}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <button className="civic-link" type="button" onClick={back}><ArrowLeft size={15} /> Volver a empresas</button>
       {isFeatured(company) && <button className="civic-link" type="button" onClick={() => navigation.locate(company)}><MapPin size={15} /> Ver sede en el mapa</button>}
     </div>
-    <section className="civic-panel flex items-center gap-3">
-      <CompanyIdentity company={company} tooltip /><div><h3 className="font-display text-lg">{company.name}</h3>
-        <p className="civic-muted">{activity.name} · {ownershipLabel(company)} · {company.establishment&&!company.establishment.opened?company.establishment.stage:STATUS[company.status]}</p>
-        <p className="civic-muted">{company.establishment&&!company.establishment.opened?'Sede prevista':'Sede'} en {company.headquarters.locality} · Origen {state.nations[company.originNationId??state.playerNationId]?.name}</p>
+    <header className="company-identity-heading">
+      <CompanyIdentity company={company} tooltip />
+      <div><h3>{company.name}</h3>
+        <p className="civic-muted">{activity.name} · {ownershipLabel(company)}</p>
+        <p className="civic-muted">{establishing ? 'Sede prevista' : 'Sede'} en {company.headquarters.locality} · Origen {state.nations[company.originNationId ?? state.playerNationId]?.name}</p>
+      </div>
+      <span className="company-status" data-status={establishing ? undefined : company.status}>{establishing ? company.establishment?.stage : STATUS[company.status]}</span>
+      {(company.establishment || !!company.balance.uncovered) && <div className="company-identity-notes">
         {company.establishment&&<p className="civic-muted">Implantación · {company.establishment.stage} · {millions(company.establishment.spent)} de {millions(company.establishment.budget)} ejecutados · Aportación exterior {millions(company.establishment.received)} · Repatriado {millions(company.establishment.returned)}</p>}
         {company.establishment?.reason&&<p>{company.establishment.reason}</p>}
-        {!!company.balance.uncovered&&<p>Pérdidas sin cubrir · {millions(company.balance.uncovered)}. La liquidez y el crédito disponible se han agotado.</p>}</div>
-    </section>
+        {!!company.balance.uncovered&&<p>Pérdidas sin cubrir · {millions(company.balance.uncovered)}. La liquidez y el crédito disponible se han agotado.</p>}
+      </div>}
+    </header>
     <div role="group" aria-label="Ficha empresarial" className="flex flex-wrap gap-2 border-b border-mandate-border pb-2">
       {([['general', 'General'], ['intervenciones', 'Intervenciones'], ['historial', 'Evolución e historial']] as const).map(([id, name]) =>
         <button key={id} type="button" className="map-control px-3 py-1.5" aria-pressed={tab === id} onClick={() => setTab(id)}>{name}</button>)}
     </div>
     {tab === 'general' && <>
-      <MetricGrid values={[
-        { label: 'Plantilla estimada', value: persons(figures.employment) }, { label: 'Ventas del último cierre', value: millions(figures.revenue) },
-        { label: 'Ventas anualizadas', value: millions(figures.annualSales) }, { label: 'VAB real anualizado', value: millions(figures.valueAdded) },
-        { label: 'Beneficio del último cierre', value: millions(figures.profit) }, { label: 'Valoración orientativa', value: millions(figures.valuation) },
-        { label: 'Activos productivos', value: millions(figures.assets) }, { label: 'Liquidez', value: millions(figures.cash) },
-        { label: 'Deuda empresarial', value: millions(figures.debt) }, { label: 'Participación del Estado', value: percentage(company.publicShare * 100) },
-        { label: 'Inversión del último cierre', value: millions(figures.investment) }, { label: 'Instalaciones catalogadas activas', value: persons(figures.facilities) },
-      ]} />
-      <section className="civic-panel"><h3>Dirección general</h3>
+      <CompanyAccounts state={state} company={company} figures={figures} />
+      <section className="company-reading-section"><h4>Dirección general</h4>
         {director?.nationId&&<p className="civic-muted">Nacionalidad · {state.nations[director.nationId]?.name} · Residencia · {state.nations[director.residenceId??state.playerNationId]?.name}</p>}
         {director ? <ContactCard state={state} contact={director} onMeet={navigation.meet} />
           : <div className="flex items-center gap-3">{company.status !== 'cerrada' && canTakeDirectExecutiveDecision(state) && underPublicControl(company)
@@ -165,7 +171,7 @@ function CompanyDetail({ state, company, navigation, back, onActivity }: {
             <span className="civic-muted">Dirección vacante</span></div>}
         {underPublicControl(company) && company.status !== 'cerrada' && <p className="civic-muted mt-2">Directriz pública · {BUSINESS_DIRECTIONS[company.direction]}</p>}
       </section>
-      <section className="civic-panel space-y-2"><h3>Presencia productiva</h3>
+      <section className="company-reading-section space-y-2"><h4>Presencia productiva</h4>
         {presence.length ? <ul className="divide-y divide-mandate-border/60">{presence.map(item => <li key={item.regionId} className="flex flex-wrap justify-between gap-2 py-1.5">
           <button type="button" className="civic-link" onClick={() => reference(navigation, 'region', item.regionId)}>{item.name}</button>
           <span className="civic-muted">{persons(item.employment)} puestos · {millions(item.valueAdded)} de VAB real anualizado</span></li>)}</ul> : <p className="civic-muted">Sin actividad productiva registrada.</p>}
@@ -174,15 +180,10 @@ function CompanyDetail({ state, company, navigation, back, onActivity }: {
         <button type="button" className="civic-link block" onClick={() => onActivity
           ? onActivity(activity.id) : reference(navigation, 'economic-activity', activity.id)}>Consultar actividad · {activity.name}</button>
       </section>
-      <section className="civic-panel"><h3>Factores del último cierre</h3>
-        <MetricGrid values={[{ label: 'Cobertura de puestos', value: percentage(figures.staffing * 100) },
-          { label: 'Suministro de insumos', value: percentage(figures.availableInputs * 100) },
-          { label: 'Productividad de la actividad', value: LANG.format(figures.productivity) },
-          { label: 'Confianza de inversión privada', value: percentage(privateFramework(state, company.activityId).confidence * 100) }]} />
-      </section>
+      <CompanyOperatingConditions state={state} company={company} figures={figures} />
     </>}
     {tab === 'intervenciones' && <BusinessInterventions state={state} target={{ companyId: company.id }} navigation={navigation} company={company} />}
-    {tab === 'historial' && <><BusinessHistoryTable history={company.history} />
+    {tab === 'historial' && <><BusinessHistoryTable history={company.history} openingDate={companyOpeningDate(company)} showTrend />
       <section className="civic-panel"><h3>Acontecimientos</h3><ul className="divide-y divide-mandate-border/60">
         {[...company.events].reverse().map((event, i) => <li key={event.date + '-' + i} className="py-2 text-sm"><time dateTime={event.date} className="mr-2 text-mandate-muted">{formatCalendarDateShort(event.date)}</time>{event.label}</li>)}
       </ul></section></>}
@@ -290,10 +291,17 @@ export function BusinessOverview({ state, navigation, regionId }: { state: GameS
   if (!enterprises) return null;
   const located = featuredCompanies(state).filter(company => company.headquarters.regionId === regionId || Object.hasOwn(company.shares, regionId));
   const history = enterprises.regionalHistory?.[regionId];
+  const closing = history?.monthly.at(-1);
+  const period = economyBalancePeriod(closing?.date);
   return <section className="civic-panel space-y-3" aria-label="Tejido empresarial"><h3>Tejido empresarial</h3>
-    <MetricGrid values={[{ label: 'Empresas estimadas', value: persons(figures.firms) }, { label: 'Empleo de titularidad pública', value: persons(figures.publicEmployment) },
-      { label: 'Altas del último cierre', value: persons(figures.births) }, { label: 'Bajas del último cierre', value: persons(figures.closures) },
-      { label: 'Ventas anualizadas', value: money(figures.annualSales) }, { label: 'Inversión del último cierre', value: money(figures.investment) }]} />
+    <ReadingRows values={[
+      { label: 'Empresas estimadas', value: persons(figures.firms), help: `${period}. Estimación de empresas de la región a partir de sus actividades productivas.` },
+      { label: 'Empleo de titularidad pública', value: persons(figures.publicEmployment), help: `${period}. Empleo de la región correspondiente a la participación pública en las empresas.` },
+      { label: 'Altas del último cierre', value: persons(figures.births), help: `${period}. Empresas incorporadas a la actividad de la región durante el mes.` },
+      { label: 'Bajas del último cierre', value: persons(figures.closures), help: `${period}. Empresas que dejaron de operar durante el mes.` },
+      { label: 'Ventas anualizadas', value: money(figures.annualSales), help: `${period}. Ventas de las empresas de la región en dólares corrientes al ritmo de un año.` },
+      { label: 'Inversión del último cierre', value: money(figures.investment), help: `${period}. Inversión contabilizada por las empresas de la región en dólares corrientes.` },
+    ]} />
     {located.length > 0 && <ul className="divide-y divide-mandate-border/60">{located.map(company =>
       <li className="py-2" key={company.id}><button type="button" className="civic-link" onClick={() => reference(navigation, 'company', company.id)}>{company.name}</button>
         <span className="civic-muted"> · {company.headquarters.regionId === regionId ? 'Sede' : 'Presencia productiva'}{company.headquarters.regionId === regionId && company.shares[regionId] ? ' y actividad productiva' : ''}</span></li>)}</ul>}

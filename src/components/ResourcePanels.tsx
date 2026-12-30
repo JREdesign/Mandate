@@ -15,6 +15,7 @@ import { MODERNIZATION, STATUS_LABELS, USES, type Facility, type MaterialBalance
   type PhysicalTarget, type PowerBalance, type PowerSource, type ResourceEconomy } from '../game/resources/types';
 import { normalizeSearchText } from '../game/regions';
 import { MetricGrid } from './EconomyPanels';
+import { EconomicFactor, ReadingRows } from './EconomyReadings';
 
 export interface PhysicalNavigation {
   open: (target: PhysicalTarget) => void;
@@ -446,6 +447,8 @@ export function RegionalResourcesPanel({ territorial, navigation, regionId }: Re
   if (!region || !territory) return null;
   const { power, environment } = region;
   const last = latestResources(physical);
+  const period = physical.history.monthly.length ? `Balance de ${formatSpanishMonthLong(last.from)}` : 'Estimación del primer mes de campaña';
+  const electricityScale = Math.max(power.production, power.served, 1);
   const tabs = { energy: 'Energía', resources: 'Recursos', environment: 'Medio ambiente', facilities: 'Instalaciones' } as const;
   const deposits = depositsFor(profile, regionId);
   return <div className="space-y-3">
@@ -457,20 +460,27 @@ export function RegionalResourcesPanel({ territorial, navigation, regionId }: Re
       ? `Balance de ${formatSpanishMonthLong(last.from)}. Las reservas y la capacidad corresponden al final de ese mes.`
       : 'Estimación del primer mes de campaña. Las reservas y la capacidad son las de partida.'}</p>
     {tab === 'energy' && <>
-      <MetricGrid values={[
-        { label: 'Potencia instalada', value: capacityAmount(power.installedMW),
-          help: 'Capacidad en megavatios de las instalaciones eléctricas. La generación se mide aparte, en megavatios hora producidos durante el mes.' },
-        { label: 'Generación eléctrica', value: powerAmount(power.production) },
-        { label: 'Consumo eléctrico', value: powerAmount(power.served) },
-        { label: 'Saldo regional de electricidad', value: powerAmount(power.production - power.served),
-          help: 'Diferencia entre la generación regional y el consumo que se pudo abastecer durante el periodo. Si el saldo es negativo, la región consume más electricidad de la que genera.' },
-        { label: 'Empleo en generación eléctrica', value: physicalNumber(currentGenerationEmployment(physical, regionId)) },
-      ]} />
+      <Section title="Balance eléctrico">
+        <dl>
+          <EconomicFactor label="Generación eléctrica" displayValue={powerAmount(power.production)} ratio={power.production / electricityScale}
+            help={`${period}. Electricidad generada en la región. Las dos barras comparan energía del mismo periodo en una escala común.`} />
+          <EconomicFactor label="Consumo eléctrico" displayValue={powerAmount(power.served)} ratio={power.served / electricityScale}
+            help={`${period}. Cantidad de electricidad que se pudo entregar a consumidores de la región, con independencia de dónde se generó.`} />
+        </dl>
+        <ReadingRows values={[
+          { label: 'Potencia instalada', value: capacityAmount(power.installedMW),
+            help: `${period}. Capacidad en megavatios de las instalaciones al final del periodo. La generación mide la energía producida a lo largo del mes.` },
+          { label: 'Saldo regional de electricidad', value: powerAmount(power.production - power.served),
+            help: `${period}. Diferencia entre generación regional y consumo abastecido. Un saldo negativo indica que se consumió más electricidad de la que se generó.` },
+          { label: 'Empleo en generación eléctrica', value: physicalNumber(currentGenerationEmployment(physical, regionId)),
+            help: `${period}. Trabajadores de las instalaciones de generación de la región.` },
+        ]} />
+      </Section>
       <GenerationTable power={power} />
       <Section title="Instalaciones de generación"><FacilityDirectory territorial={territorial} navigation={navigation} regionId={regionId} mode="generation" /></Section>
     </>}
     {tab === 'resources' && <>
-      <MetricGrid values={[
+      <ReadingRows values={[
         { label: 'Suelo agrícola estimado', value: commodityAmount(territory.agriculturalLandHa, 'ha') },
         ...Object.entries(territory.potentials).map(([id, amount]) => ({
           label: 'Potencial ' + POTENTIALS[id as keyof typeof POTENTIALS].toLocaleLowerCase('es'), value: physicalNumber(amount) + '×',
@@ -497,12 +507,12 @@ export function RegionalResourcesPanel({ territorial, navigation, regionId }: Re
     </>}
     {tab === 'facilities' && <FacilityDirectory territorial={territorial} navigation={navigation} regionId={regionId} />}
     {tab === 'environment' && <>
-      <MetricGrid values={[
-        { label: 'CO₂ directo del periodo', value: co2(environment.co2) },
+      <dl><EconomicFactor label="Presión ambiental" displayValue={physicalNumber(environment.pressure) + '/100'} ratio={environment.pressure / 100}
+        help={`${period}. Estima el impacto de las actividades de la región en relación con su población. Conserva parte de la presión del mes anterior.`} /></dl>
+      <ReadingRows values={[
+        { label: 'CO₂ directo del periodo', value: co2(environment.co2), help: `${period}. Toneladas de CO₂ emitidas directamente por las actividades de la región.` },
         { label: 'CO₂ asociado al consumo eléctrico', value: co2(power.served * electricityEmissionsPerMWh(last.power)),
           help: 'Estimación obtenida al aplicar las emisiones medias por megavatio hora de la generación nacional a la electricidad consumida en la región.' },
-        { label: 'Presión ambiental', value: physicalNumber(environment.pressure) + '/100',
-          help: 'Estimación sobre 100 del impacto de las actividades de la región en relación con su población. Conserva parte de la presión del mes anterior.' },
         { label: 'Agua consumida', value: commodityAmount(environment.water, 'm³') },
         { label: 'Agua disponible para usos modelados', value: commodityAmount(region.waterAvailable, 'm³') },
         { label: 'Actividad con más emisiones directas', value: environment.co2 > 0

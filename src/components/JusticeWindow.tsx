@@ -80,16 +80,21 @@ function JusticeAccounts({ accounts }: { accounts: ReturnType<typeof financeOver
     : accounts.current.lines;
   const expenses = Object.entries(items).map(([label, amount]) => ({ id: label, label, amount: opening ? amount * 12 : amount }));
   return <>
-    <dl className="construction-objective-totals">
+    <section className="transport-section">
+      <h3>Cuentas del Ministerio de Justicia</h3>
+      <p className="transport-caption">{opening ? 'Primer cierre pendiente' : 'Ejercicio en curso'}</p>
+      <dl className="construction-objective-totals">
       <ConstructionMetric label="Gasto registrado" explanation="Reúne lo que Hacienda ha contabilizado este año en servicios y obras de Justicia.">{money(accounts.current.expense)}</ConstructionMetric>
       <ConstructionMetric label="Ingresos por tasas" explanation="Total que se ha cobrado este año en tasas judiciales. Los demás ingresos del Estado se consultan en Hacienda.">{money(accounts.current.income)}</ConstructionMetric>
+      <ConstructionMetric label="Inversión en obras" explanation="Pagos que Hacienda ha contabilizado este año en las obras de Justicia. Ya forman parte del gasto registrado.">{money(accounts.current.lines.Obras ?? 0)}</ConstructionMetric>
       <ConstructionMetric label="Gasto previsto al cierre" explanation={`Suma lo ya registrado y el gasto que el Ministerio podría asumir en los ${accounts.months} meses por contabilizar. La previsión de obras se limita al dinero comprometido que queda por desembolsar e incluye hasta ${money(accounts.territorialExtra)} para refuerzos territoriales vigentes si hay dinero en caja.`}>{money(accounts.expense)}</ConstructionMetric>
       <ConstructionMetric label="Ingresos previstos al cierre" explanation="Proyecta lo que queda de año al ritmo de recaudación de tasas del último mes registrado y lo suma a lo ya recaudado.">{money(accounts.income)}</ConstructionMetric>
       <ConstructionMetric label="Compromisos de obra" explanation="Dinero que todavía queda por desembolsar en las obras de Justicia ya aprobadas y abiertas.">{money(accounts.committed)}</ConstructionMetric>
-    </dl>
-    <TreasuryDistribution title="Distribución del gasto" rows={expenses} total={sum(expenses.map(row => row.amount))} kind="expense"
+      </dl>
+      <TreasuryDistribution title={opening ? 'Distribución de las asignaciones' : 'Distribución del gasto'} rows={expenses} total={sum(expenses.map(row => row.amount))} kind="expense"
       scope={{ label: opening ? 'Plan anual de apertura' : 'Ejercicio en curso', origin: opening ? 'Estimación de doce meses de gasto según las asignaciones iniciales.' : 'Proviene de las cuentas de Hacienda de este año.', inherited: false }}
-      interactive totalOrigin="Suma del gasto de las partidas de Justicia en las cuentas del Estado." />
+        interactive totalOrigin={opening ? 'Suma estimada de las asignaciones y obligaciones ordinarias.' : 'Suma del gasto de las partidas de Justicia en las cuentas del Estado.'} />
+    </section>
     <TreasuryTrend history={accounts.history} title="Evolución de las cuentas de Justicia" />
   </>;
 }

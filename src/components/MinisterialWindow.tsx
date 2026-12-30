@@ -29,7 +29,7 @@ type Props<Tab extends string> = {
   state: GameState;
   ministry: MinistryId;
   icon: ReactNode;
-  brief?: { assessment: ReactNode; indicators?: ReactNode };
+  brief?: { assessment?: ReactNode; indicators?: ReactNode };
   institutionalPosts?: Readonly<Record<string, string>>;
   tabs: readonly (readonly [Tab, string, LucideIcon])[];
   active: Tab;
@@ -38,7 +38,7 @@ type Props<Tab extends string> = {
   onMeet: (id: string) => void;
   onScheduleMeeting: (id: string) => void;
   onPickCandidate: (target: AppointmentTarget) => void;
-  onAdvice: () => void;
+  onAdvice?: () => void;
   adviceOpensDialog?: boolean;
   modal?: boolean;
   children: ReactNode;
@@ -82,6 +82,7 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
     '--ministerial-tab-rows': Math.max(1, Math.ceil(tabs.length / 4)) } as CSSProperties;
   const appointment = minister && state.agenda.find(event => event.meeting?.personId === minister.id
     && (event.status === 'active' || event.status === 'pending' || event.status === 'proposed' && isMeetingSlotOpen(state, event.date, event.meeting.slot)));
+  const canMeet = minister && isAvailableInterlocutor(state, minister);
 
   return <div data-map-ui="true" className="portfolio-window-layer treasury-window-layer">
     <Frame ref={node => { windowRef.current = node; }} role="dialog" aria-labelledby={titleId} data-testid="ministry-portfolio-window" data-tab={active} data-ministry={ministry}
@@ -113,15 +114,15 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
                     Integridad <b>{minister.integrity} %</b>
                   </Explain>
                 </div>
-                <div className="treasury-actions">
-                  {isAvailableInterlocutor(state, minister) && <button type="button" className="treasury-action"
+                {(canMeet || onAdvice) && <div className="treasury-actions">
+                  {canMeet && <button type="button" className="treasury-action"
                     onClick={() => appointment ? onMeet(minister.id) : onScheduleMeeting(minister.id)}>
                     <CalendarDays size={15} aria-hidden="true" />{appointment ? 'Consultar reunión' : 'Solicitar reunión'}
                   </button>}
-                  <button type="button" className="treasury-action treasury-primary" aria-haspopup={adviceOpensDialog ? 'dialog' : undefined} onClick={onAdvice}>
+                  {onAdvice && <button type="button" className="treasury-action treasury-primary" aria-haspopup={adviceOpensDialog ? 'dialog' : undefined} onClick={onAdvice}>
                     <MessageCircle size={15} aria-hidden="true" />Consejo rápido
-                  </button>
-                </div>
+                  </button>}
+                </div>}
               </div>
             </> : <>
               <VacantPortrait className="portfolio-portrait portfolio-minister-portrait treasury-portrait"
@@ -129,10 +130,10 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
               <div className="treasury-minister-info"><strong>Sin titular</strong></div>
             </>}
           </section>
-          <section className="treasury-assessment">
+          {brief.assessment !== undefined && <section className="treasury-assessment">
             <h3>Valoración del Ministerio</h3>
             <p>{brief.assessment}</p>
-          </section>
+          </section>}
           {brief.indicators}
         </div>}
         <div className="treasury-tabs-start" ref={tabStart} />

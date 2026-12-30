@@ -1,4 +1,4 @@
-import { HardHat } from 'lucide-react';
+import { Building2, ChevronDown, Factory, HardHat, Route, Shield, type LucideIcon } from 'lucide-react';
 import { useMemo } from 'react';
 import { isOpenProject } from '../game/constructionWork';
 import { publicWorkRegions, transportRegionLengths } from '../game/infrastructureQueries';
@@ -16,10 +16,14 @@ import { interiorControl, interiorInventory } from '../game/interior/inventory';
 import { INTERIOR_INFRASTRUCTURES, interiorInventoryIds } from '../game/interior/profile';
 import { Explain } from './Explain';
 
-function InventoryGroup({ title, children }: { title: string; children: React.ReactNode }) {
-  return <details className="border-t border-mandate-border/55 py-1.5">
-    <summary className="cursor-pointer text-xs font-medium text-mandate-light">{title}</summary>
-    <ul className="mt-1 divide-y divide-mandate-border/40">{children}</ul>
+function InventoryDisclosure({ title, icon: Icon, children }: {
+  title: string; icon: LucideIcon; children: React.ReactNode;
+}) {
+  return <details className="regional-inventory-group border-t border-mandate-border/55 py-1.5">
+    <summary className="cursor-pointer text-xs font-medium text-mandate-light">
+      <Icon size={14} aria-hidden="true" /><span>{title}</span><ChevronDown size={14} aria-hidden="true" />
+    </summary>
+    {children}
   </details>;
 }
 
@@ -50,43 +54,43 @@ export function RegionInfrastructure({ state, regionId, navigation, onPhysical, 
     return compact ? null : <p className="civic-muted">No hay infraestructuras localizadas ni obras abiertas en esta región.</p>;
   }
   return <section aria-label="Inventario regional de infraestructuras" className={compact ? 'mt-3' : ''}>
-    {compact && <h3 className="mb-1.5 font-semibold">Infraestructuras</h3>}
+    {compact && <h3 className="region-inventory-title"><Building2 size={15} aria-hidden="true" />Infraestructuras</h3>}
     {kinds.map(kind => {
       const rows = assets.filter(({ asset }) => asset.kind === kind);
       if (!rows.length) return null;
       const Icon = TRANSPORT_ICONS[kind === 'puerto-petrolero' ? 'puerto' : kind];
-      return <InventoryGroup key={kind} title={`${labels[kind]} (${rows.length})`}>
-        {rows.map(({ asset, km }) => <li key={asset.id} className="py-1">
+      return <InventoryDisclosure key={kind} title={`${labels[kind]} (${rows.length})`} icon={Icon}>
+        <ul className="mt-1 divide-y divide-mandate-border/40">{rows.map(({ asset, km }) => <li key={asset.id} className="py-1">
           <button type="button" className="entity-link inline-flex items-center gap-1.5 text-left" onClick={() => navigation.openTransport(asset.id)}>
             <Icon size={13} className="shrink-0" aria-hidden="true" /> {asset.name}
           </button>
           <p className="pl-5 text-xs text-mandate-muted">{STATUS_LABELS[asset.status]}
             {km > 0 ? ` · ${quantity(km)} km en la región`
               : !TRANSPORT_CATALOG[kind].line ? ` · ${quantity(asset.capacity)} ${TRANSPORT_CATALOG[kind].unit}` : ''}</p>
-        </li>)}
-      </InventoryGroup>;
+        </li>)}</ul>
+      </InventoryDisclosure>;
     })}
-    {ordinary && <details className="border-t border-mandate-border/55 py-1.5 transport-inventory-disclosure">
-      <summary>Redes ordinarias</summary><TransportInventory key={regionId} state={state} regionId={regionId} />
-    </details>}
-    {localInterior && <InventoryGroup title="Instalaciones de Interior">
-      {interiorInventoryIds.map(id => <li key={id} className="flex items-center justify-between gap-2 py-1">
+    {ordinary && <InventoryDisclosure title="Redes ordinarias" icon={Route}>
+      <TransportInventory key={regionId} state={state} regionId={regionId} />
+    </InventoryDisclosure>}
+    {localInterior && <InventoryDisclosure title="Instalaciones de Interior" icon={Shield}>
+      <ul className="mt-1 divide-y divide-mandate-border/40">{interiorInventoryIds.map(id => <li key={id} className="flex items-center justify-between gap-2 py-1">
         <span>{INTERIOR_INFRASTRUCTURES[id].name}</span>
         <Explain title="Inventario regional" content={<span className="tooltip-copy">Instalaciones que ya existían al comenzar la campaña más las entregadas desde entonces. La capacidad de prestar servicio depende también del personal, el equipamiento y la financiación.</span>}>
           {quantity(localInterior[id] ?? 0)}
         </Explain>
-      </li>)}
-    </InventoryGroup>}
-    {!!projects.length && <InventoryGroup title={`Obras abiertas (${projects.length})`}>
-      {projects.map(project => <li key={project.id} className="py-1">
+      </li>)}</ul>
+    </InventoryDisclosure>}
+    {!!projects.length && <InventoryDisclosure title={`Obras abiertas (${projects.length})`} icon={HardHat}>
+      <ul className="mt-1 divide-y divide-mandate-border/40">{projects.map(project => <li key={project.id} className="py-1">
         <button type="button" className="entity-link inline-flex items-center gap-1.5 text-left" onClick={() => navigation.openProject(project.id)}>
           <HardHat size={13} className="shrink-0" aria-hidden="true" /> {project.name}
         </button>
         <p className="pl-5 text-xs text-mandate-muted"><span className="capitalize">{project.status}</span> · {quantity(project.progress * 100)} %</p>
-      </li>)}
-    </InventoryGroup>}
-    {!!facilities.length && <InventoryGroup title={`Energía y gran industria (${facilities.length})`}>
-      {facilities.map(site => {
+      </li>)}</ul>
+    </InventoryDisclosure>}
+    {!!facilities.length && <InventoryDisclosure title={`Energía y gran industria (${facilities.length})`} icon={Factory}>
+      <ul className="mt-1 divide-y divide-mandate-border/40">{facilities.map(site => {
         const Icon = facilityIcon(site);
         const status = resources?.facilities[site.id]?.status ?? site.initial.status;
         return <li key={site.id} className="py-1">
@@ -95,7 +99,7 @@ export function RegionInfrastructure({ state, regionId, navigation, onPhysical, 
           </button>
           <p className="pl-5 text-xs text-mandate-muted">{facilityType(site)} · {STATUS_LABELS[status]}</p>
         </li>;
-      })}
-    </InventoryGroup>}
+      })}</ul>
+    </InventoryDisclosure>}
   </section>;
 }

@@ -187,6 +187,10 @@ La ventana movible de Hacienda usa tres pestañas de igual ancho, con iconos y u
 
 El acceso a una ley se resuelve por su identificador. El catálogo centralizado previsto y los ministerios compartirán la ficha y las acciones de cada medida.
 
+### Marco inicial de Economía
+
+**Ministerios → Economía** presenta al titular y las cuatro pestañas comunes. Desde Resumen, **Consultar herramientas vigentes** abre la vista anterior de Economía. Desde las otras pestañas, abre la sección correspondiente de esa vista. **Volver al Ministerio de Economía** recupera la pestaña de origen. Los enlaces a actuaciones específicas siguen abriendo su destino directo. La especialización de la cartera queda para su encargo propio. [D-225](decisiones.md#d-225)
+
 ### Cartera de Transporte
 
 **Ministerios → Transporte** usa la cabecera de Hacienda y presenta cuatro pestañas. **Resumen** reúne cuentas propias, evolución y previsión. **Legislación** usa la ficha compartida con controles numéricos o de opciones, hemiciclo, sociedad y expediente. **Presupuestos** abre una ficha movible por área con la escala común, controles de ajuste y coste anual. El importe aumenta en rojo y el ahorro se muestra en verde. La valoración del servicio utiliza sus propios colores y flechas.
@@ -377,6 +381,8 @@ La deuda sobre PIB compara el saldo pendiente con el PIB a ritmo anual. El défi
 
 La ficha regional compara la tasa de desempleo local con la del país para el mismo mes e identifica la actividad de mayor peso por valor añadido. **Servicios y cuentas** reúne el gasto regional reconocido por Hacienda, los servicios de Interior y Justicia y las capas temáticas que tienen datos para el territorio. La consulta abre el diálogo común de actuación con la región ya seleccionada. Las competencias vigentes del jugador determinan los controles disponibles. [Modelo territorial](mapa.md#seccion-gestion-territorial)
 
+La ficha compacta mantiene el país sobre la región, los indicadores y el inventario plegable. En la ampliada, **General** destaca el PIB nominal y compara desempleo con una escala común. **Economía** usa el color de cada sector para relacionar su participación en el valor añadido con la tabla. **Empleo** muestra cómo se reparte la población activa. **Evolución** añade una serie mensual cuando hay varios balances y conserva las tablas completas. **Energía y recursos** distingue la potencia instalada de la generación y el consumo de electricidad del mes. [D-225](decisiones.md#d-225)
+
 Los enlaces de Estado de la nación, Sociedad y Territorio mantienen abierta la consulta de origen en segundo plano. Al cerrar el destino se recuperan la materia, la selección, los filtros, el desplazamiento y el foco. En el mapa, **Volver a la consulta** recupera esa misma vista. Las fichas superpuestas y las carteras siguen usando sus controles habituales.
 
 <a name="seccion-indicadores-y-graficos-lectura-de-las-secciones"></a>
@@ -447,6 +453,8 @@ Las partidas antiguas que admiten carga comienzan a registrar las series nuevas 
 
 <a name="seccion-indicadores-y-graficos-finanzas-públicas"></a>
 ## Finanzas públicas
+
+El Resumen de Exteriores muestra los gastos imputados por Hacienda, los pagos y la parte de ellos destinada a obras. El detalle abre la distribución, los compromisos y la serie de cierres. El encabezado de cuentas de Justicia usa la misma jerarquía y señala el periodo de los importes. [Financiación del servicio exterior](hacienda-publica.md#financiación-del-servicio-exterior)
 
 En Hacienda, los puntos muestran flujos del periodo y distinguen los cierres de campaña de las referencias heredadas. La selección de un mes se refleja en el gráfico, el reparto circular y el selector de periodo. Los huecos en la serie representan cierres ausentes. Los tooltips usan el mismo importe y denominador que la consulta y dan más precisión que las etiquetas de la leyenda. El redondeo por límites acumulados conserva el 100 % y el reparto queda vacío sin movimientos. El selector de ministerio se usa en Financiación y el de ejercicio conserva el acceso a los agregados históricos. [Cuentas públicas](hacienda-publica.md#consulta-del-informe)
 
