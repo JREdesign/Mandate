@@ -150,6 +150,8 @@ function RegionDirectory({ state, atlas, focusId, onShowRegion, onOpenThematicLa
       </div>
       <h3 className="flex items-center gap-2 font-display text-lg"><RegionFlag region={detail} size="md" /> {detail.name}</h3>
       <RegionEconomyPanel key={detail.id} economy={economy} regionId={detail.id} geography={geography}
+        onActivity={businessNavigation && (id => businessNavigation.reference({ kind: 'economic-activity', id: `${detail.id}/${id}` }))}
+        onDevelopment={businessNavigation && (() => businessNavigation.reference({ kind: 'nation-subject', id: `economia:factores-desarrollo:${detail.id}` }))}
         market={<AreaMarket state={state} id={detail.id}/>}
         services={<>
           {state.finance && <RegionalFinance state={state} region={detail.id} />}

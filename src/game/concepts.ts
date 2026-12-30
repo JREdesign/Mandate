@@ -84,6 +84,10 @@ export const ECONOMY_CONCEPTS = {
   debt: 'Dinero que el Estado aún debe devolver a sus acreedores. Los intereses se contabilizan aparte.',
   debtRatio: 'Compara el importe de la deuda pública con el PIB a ritmo anual.',
   growthBasis: 'Cada balance compara la producción con la de doce meses antes. Si falta ese mes, el cambio desde el inicio se convierte a una tasa anual.',
+  activity: 'Una actividad económica reúne el trabajo y la producción de empresas u organismos que realizan tareas semejantes.',
+  product: 'Un producto es el bien o servicio que resulta de la actividad. El balance permite distinguir cuánto se produce y cuánto se vende.',
+  valueAdded: 'Es el valor que genera una actividad después de descontar los bienes y servicios que utiliza para producir.',
+  businessFabric: 'La mayoría de las empresas se contabilizan juntas en cada actividad y región. Las empresas destacadas tienen ficha y cuentas propias y ya forman parte del total.',
 } as const;
 
 /** Presenta las expresiones económicas conservadas en despachos e informes guardados. */

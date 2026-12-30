@@ -88,7 +88,7 @@ Los futuros gobiernos regionales reutilizarán el identificador de su entidad, l
 
 ## Gestión y opinión pública
 
-Los titulares de Industria y Transporte asesoran por iniciativa propia a partir de balances y obras. La competencia ajusta el umbral práctico de relevancia y la relación con la Presidencia influye en la comunicación. Se conserva el cargo de emisión y el estado del expediente al sustituir al ministro. Las inquietudes, el apoyo al Gobierno y los mensajes siguen siendo registros distintos.
+Los titulares de Industria y Transporte asesoran por iniciativa propia a partir de balances y obras. La importancia de la situación determina la prioridad del aviso. La relación con la Presidencia puede influir en su tono. Se conserva el cargo de emisión y el estado del expediente al sustituir al ministro. Las inquietudes, el apoyo al Gobierno y los mensajes siguen siendo registros distintos.
 
 Una destitución confirmada deja el puesto vacante hasta que se cubra mediante un nombramiento. Los ministerios vacantes aplican una capacidad de gestión del 50 %. La competencia, la integridad y la interlocución fijan la capacidad del titular. Esa capacidad determina el ritmo de ejecución de nuevas medidas. La calibración actual usa 28 días de referencia al 100 % y 56 días al 50 %. El texto vigente y su presupuesto se registran al aprobarse. Los efectos de ejecución se aplican diariamente y una reforma posterior ajusta la parte pendiente.
 
@@ -176,6 +176,8 @@ Esta valoración podrá influir en popularidad, confianza, intención de voto, p
 ## Asesoramiento y lectura electoral
 
 Jefatura de Gabinete ya informa por la bandeja privada de las inquietudes, la satisfacción, la popularidad y los cambios relevantes de intención de voto junto al contexto parlamentario y de agenda. Los ministros de Industria y Transporte aportan recomendaciones basadas en los resultados de su cartera. Sus comunicaciones enlazan la información y las actuaciones disponibles. [Iniciativa y demandas](iniciativa-y-demandas.md)
+
+Exteriores comparte la evaluación de oportunidades y riesgos entre el Resumen, Consejo rápido y la bandeja de entrada. Los avisos por cierre mensual conservan el producto y el país y distinguen los cambios que merecen volver a comunicarse. Consultar un consejo abre el producto, expediente o actuación concreta. [Sanciones y asesoramiento](asuntos-exteriores.md#sanciones-y-asesoramiento)
 
 En la futura fase electoral, los sondeos, ministros, dirigentes del partido, medios, otras personalidades y el jefe de gabinete podrán explicar qué factores pesan en la evolución del apoyo y la participación. La popularidad presidencial, la satisfacción, la afinidad ideológica, la confianza, la memoria y la intención de voto se interpretarán por separado. Sus causas podrán mostrarse mediante los indicadores e informes que resulten útiles. El jugador debe poder interpretar una caída del apoyo o una derrota con información suficiente, incluidas las limitaciones de las estimaciones. [Futuro sistema electoral](simulacion.md#futuro-sistema-electoral) · [Profundidad informativa](interfaz.md#profundidad-informativa)
 

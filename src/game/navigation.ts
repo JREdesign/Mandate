@@ -1,13 +1,13 @@
 import { MINISTRIES, STATE_SECTIONS, STATE_TITLE, getMinistryTitle, type MinistryId } from './ministries';
 import { LAW_BY_ID } from './civicData';
 import { internationalAgreementById } from './diplomacy/scenario';
+import type { ForeignAction } from './diplomacy/actions';
 import { legislativeReferenceRecord, newsReferenceLabel, type TreasuryReferenceSection } from './news';
 import { ministryBudgetAreaName, ministryTabReference, specializedMinistry, type MinistryFocusTab } from './ministryCapabilities';
 import { canExerciseExecutive, canTakeDirectExecutiveDecision } from './constitution/rules';
 import type { ConstructionProject } from './construction';
 import { activeEmergency, emergencyStartUnavailable } from './interior/emergency';
 import { organizationById, type OrganizationCategory } from './organizations';
-import { ACTIVITY_BY_ID } from './economy/activities';
 import type { GameState, NewsReference } from './types';
 import type { PhysicalTarget } from './resources/types';
 import { controlsServiceRegion, parseTerritorialKey, territorialServices, type TerritorialTarget } from './territory/orders';
@@ -74,6 +74,8 @@ export interface MinistryNavigationFocus {
   budgetArea?: string;
   lawId?: string;
   foreignCountry?: string;
+  foreignAction?: ForeignAction;
+  prepareForeignAgreement?: boolean;
   treasurySection?: TreasuryReferenceSection;
   treasuryCreditor?: Creditor;
   treasurySpending?: MinistryId;
@@ -123,10 +125,7 @@ export function newsReferenceDestination(
     case 'judicial-case': return { judicialCaseId: id };
     case 'person': return { contactId: id };
     case 'company': return { window: { menu: 'sociedad', id: 'empresas' }, focusId: id };
-    case 'economic-activity': {
-      const activity = ACTIVITY_BY_ID[id.split('/').at(-1)!];
-      return activity && { window: { menu: 'ministerios', id: activity.ministry }, focusId: id };
-    }
+    case 'economic-activity': return { window: { menu: 'indicadores', id: 'estado-nacion' }, focusId: `economia:actividad:${id}` };
     case 'organization': {
       const group = organizationById(state.civic, id);
       const section = group && SOCIETY_SECTIONS.find(item => item.category === group.category);
@@ -151,7 +150,8 @@ export function newsReferenceDestination(
       if (!target) return;
       return {
         window: { menu: 'ministerios', id: target.ministryId },
-        ministryFocus: { ministryId: target.ministryId, tab: target.tab, ...(target.country && { foreignCountry: target.country }) },
+        ministryFocus: { ministryId: target.ministryId, tab: target.tab, ...(target.country && { foreignCountry: target.country }),
+          ...(target.foreignAction && { foreignAction: target.foreignAction }), ...(target.prepareForeignAgreement && { prepareForeignAgreement: true }) },
       };
     }
     case 'nation-subject': return { window: { menu: 'indicadores', id: 'estado-nacion' }, focusId: id };

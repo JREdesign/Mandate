@@ -1,4 +1,5 @@
 import { drawIncident } from './exchange/events';
+import { tradeSanctionExpiryNews } from './exchange/policy';
 import { MEETING_SLOTS, nextAppointment } from './appointments';
 import {
   advanceCalendar,
@@ -995,6 +996,7 @@ function simulateCalendarDay(state: GameState, geography?: TransportGeography): 
     next = physicalReport.state;
     generatedEvents.push(...physicalReport.news);
   }
+  generatedEvents.push(...tradeSanctionExpiryNews(next, state));
   next = advanceJudicialCases(addNews(next, generatedEvents), geography);
   if (next.campaignEnd) return { nextState: next, hitBlockingEvent: true, hitElection, generatedEvents };
   if (hitElection || hitBlockingEvent || plenaryOpen(next) || pendingCriticalNotice(next)) {

@@ -9,7 +9,8 @@ import { ECONOMIC_SECTORS } from '../game/economy/types';
 import { businessTerritory } from '../game/enterprises/queries';
 import { formatInteger, formatPct, formatScore, SECTOR_PALETTE } from '../game/nationState';
 import { yearAtClose } from '../game/statisticalHistory';
-import type { GameState } from '../game/types';
+import type { GameState, NewsReference } from '../game/types';
+import { developmentHelp } from './DevelopmentExplanation';
 import { EconomyActions, EconomyDelta, EconomyDetail, EconomyOverview } from './EconomyReadings';
 import { BusinessHistoryTable } from './EnterprisePanels';
 import { quantity, usd } from './IndicatorCharts';
@@ -109,8 +110,8 @@ export function NationBusinessReading({ state, suspended, openCompanies }: Readi
   </>;
 }
 
-export function NationDevelopmentReading({ state, suspended, activities, openRegion }: ReadingProps & {
-  activities: ActivityFigures[]; openRegion?: (id: string) => void;
+export function NationDevelopmentReading({ state, suspended, activities, openRegion, onReference }: ReadingProps & {
+  activities: ActivityFigures[]; openRegion?: (id: string) => void; onReference?: (reference: NewsReference) => void;
 }) {
   const [detail, setDetail] = useState<'regions' | 'history'>();
   const economy = state.territorialEconomy;
@@ -126,7 +127,7 @@ export function NationDevelopmentReading({ state, suspended, activities, openReg
   const capacity = activities.reduce((sum, row) => sum + row.capacity, 0);
   const regions = Object.entries(snapshot.regions).map(([id, row]) => ({
     id, label: economy.regions[id]?.name ?? 'Región sin ficha', value: row.development, displayValue: formatScore(row.development, 1),
-    tooltip: `${period}. Índice de 0 a 100 calculado para la región. Intervienen la tecnología, la producción por habitante y por ocupado, el empleo, la cualificación y la diversidad sectorial.`,
+    tooltip: `${period}. ${developmentHelp.regional}`,
     onSelect: openRegion ? () => openRegion(id) : undefined,
   })).sort((a, b) => b.value - a.value);
   const developmentHistory = monthly.map(row => ({ date: row.date, label: formatSpanishMonthLong(addMonths(row.date, -1)), values: { development: row.national.development } }));
@@ -136,7 +137,7 @@ export function NationDevelopmentReading({ state, suspended, activities, openReg
     <EconomyOverview title="Desarrollo" icon={TrendingUp} period={period}>
       <dl className="trade-overview-numbers">
         <TradeFigure label="Desarrollo nacional" value={formatScore(development, 1)}
-          help={`${period}. Resume el desarrollo de las regiones, ponderado por población. Considera producción, empleo, tecnología, cualificación y diversidad sectorial.`}
+          help={`${period}. ${developmentHelp.national}`}
           note={<EconomyDelta current={development} previous={previous?.national.development} period={previousPeriod} format={changeInPoints} />} />
         <TradeFigure label="Tecnología nacional" value={formatScore(nation.technology, 1)}
           help={`Nivel tecnológico de ${nation.name} el ${formatCalendarDateShort(state.currentDate)}, en una escala de 0 a 100. Influye en el desarrollo regional y en las actividades que pueden establecerse.`} />
@@ -149,10 +150,13 @@ export function NationDevelopmentReading({ state, suspended, activities, openReg
           <RankingBars items={activities.slice(0, 4).map(row => ({
             id: row.definition.id, label: row.definition.name, value: row.valueAdded, displayValue: usd(row.valueAdded),
             tooltip: `${period}. Valor añadido de la actividad a ritmo anual y a precios de referencia. La barra lo compara con el de la actividad principal.`,
+            onSelect: onReference ? () => onReference({ kind: 'economic-activity', id: row.definition.id }) : undefined,
           }))} color="#b4a07b" />
         </section>
       </div>
       <EconomyActions actions={[
+        ...(onReference ? [{ label: 'Ver factores del desarrollo', icon: TrendingUp, dialog: true,
+          open: () => onReference({ kind: 'nation-subject', id: 'economia:factores-desarrollo' }) }] : []),
         { label: 'Comparar todas las regiones', icon: MapPinned, dialog: true, open: () => setDetail('regions') },
         { label: 'Evolución del desarrollo', icon: ChartNoAxesCombined, dialog: true, open: () => setDetail('history') },
       ]} />

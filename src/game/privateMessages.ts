@@ -4,6 +4,7 @@ import { contactReferences } from './affiliations';
 import { CIVIC_ISSUES, ISSUES, LAW_BY_ID } from './civicData';
 import { communicationFact, formatSpanishDateLong, formatSpanishNumber } from './concepts';
 import { contactRole } from './characters';
+import { foreignAdviceDispatch } from './diplomacy/advice';
 import { organizationById } from './organizations';
 import { MINISTRIES, getMinistryTitle } from './ministries';
 import { foreignExecutive } from './foreignLeaders';
@@ -54,6 +55,13 @@ export function advancePrivateMessages(state: GameState): GameState {
   };
   const contacts = civic.contacts.filter(isAvailablePerson);
   const chief = contacts.find(person => person.postId === 'asesor-gabinete');
+  const foreignAdvice = foreignAdviceDispatch(state);
+  if (foreignAdvice) {
+    const minister = contacts.find(person => person.id === civic.cabinet.exteriores) ?? chief;
+    const { advice, references } = foreignAdvice;
+    send(minister, foreignAdvice.topic, advice.title, advice.text, references, false,
+      advice.tone === 'problem' ? 'importante' : undefined, { facts: advice.facts });
+  }
   const managementNote = managementMinisterNote(state);
   if (managementNote && !recent(managementNote.topic, 90)) {
     const minister = contacts.find(person => person.id === civic.cabinet[managementNote.ministry]) ?? chief;
@@ -214,7 +222,8 @@ export function advancePrivateMessages(state: GameState): GameState {
     const relative = contacts.find(person => person.familyRole && person.modifiers.some(item => item.id === 'ausencia-familiar' && item.value <= -3));
     if (relative) send(relative, 'familia', '¿Reservamos un rato?', 'Hace tiempo que no podemos hablar con calma. ¿Nos vemos esta semana?', [], true);
   }
-  return sent.length ? { ...state, civic: { ...civic, messages: [...sent, ...received] } } : state;
+  return sent.length ? { ...state, ...(foreignAdvice && { exchange: foreignAdvice.exchange }),
+    civic: { ...civic, messages: [...sent, ...received] } } : state;
 }
 import { reformTitle, requiredReformVotes } from './constitution/model';
 import { reformOutlook } from './constitution/reformOpinions';

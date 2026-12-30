@@ -1,10 +1,11 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, Flag, Globe2, Handshake, Landmark, UsersRound } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ArrowUpRight, Flag, Globe2, Handshake, Landmark, MessageCircle, UsersRound } from 'lucide-react';
 import { addMonths, formatCalendarDateShort } from '../game/calendar';
 import { LAW_BY_ID } from '../game/civicData';
 import { canTakeDirectExecutiveDecision } from '../game/constitution/rules';
 import { FOREIGN_LAWS } from '../game/diplomacy/laws';
-import { foreignRecommendations, type ForeignAdvice } from '../game/diplomacy/advice';
+import { foreignAdviceReference, foreignRecommendations, type ForeignAdvice } from '../game/diplomacy/advice';
+import type { ForeignAction } from '../game/diplomacy/actions';
 import { activeAgreement, bilateralRelation } from '../game/diplomacy/relations';
 import { internationalAgreements, particularInternationalAgreements } from '../game/diplomacy/scenario';
 import { foreignSelectionExpenses } from '../game/diplomacy/selection';
@@ -38,6 +39,7 @@ import { MinisterialWindow, ministerialTabs, ministerIdentity } from './Minister
 import { NationReference } from './NationReference';
 import type { FinanceUpdate } from './PublicFinance';
 import { TradeSanctionsDialog } from './TradeSanctionsDialog';
+import { TreasuryDialog } from './TreasuryDialog';
 import './transportPortfolio.css';
 import './foreignAffairs.css';
 
@@ -83,13 +85,14 @@ function ForeignBudget({ state, update, focused }: { state: GameState; update?: 
 
 type Props = LegislationActions & {
   focusLawId?: string; focusBudgetArea?: ForeignArea; focusTab?: MinistryFocusTab; focusForeignCountry?: string;
+  focusForeignAction?: ForeignAction; prepareForeignAgreement?: boolean;
   onFinanceAction?: FinanceUpdate; onScheduleMeeting: (id: string, diplomaticPartner?: string) => void; onPickCandidate: (target: AppointmentTarget) => void;
   onClose: () => void; constructionControls?: ConstructionControls; constructionFocus?: ConstructionFocus; modal?: boolean;
   suspended?: boolean;
   businessNavigation?: BusinessNavigation; onThematic?: (id: ThematicLayerId) => void;
 };
 
-export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, focusForeignCountry, onFinanceAction, onScheduleMeeting,
+export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, focusForeignCountry, focusForeignAction, prepareForeignAgreement, onFinanceAction, onScheduleMeeting,
   onPickCandidate, onClose, constructionControls, constructionFocus, businessNavigation, modal, suspended, onThematic, ...actions }: Props) {
   const { state, onMeet } = actions;
   const office = state.exterior!;
@@ -109,18 +112,15 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
     if (next === 'construccion' && !visited.works) setVisited({ ...visited, works: true });
   };
   const [country, setCountry] = useState(defaultCountry);
-  const [agreementCountry, setAgreementCountry] = useState('');
-  const [negotiationPartner, setNegotiationPartner] = useState<string>();
+  const [agreementCountry, setAgreementCountry] = useState(initialTab === 'acuerdos' ? focusForeignCountry ?? '' : '');
+  const [negotiationPartner, setNegotiationPartner] = useState<string | undefined>(prepareForeignAgreement ? focusForeignCountry : undefined);
   const [agreementType, setAgreementType] = useState<AgreementKind | ''>('');
   const [restriction, setRestriction] = useState<string>();
   const [historyId, setHistoryId] = useState<string>();
-  const adviceSection = useRef<HTMLDivElement>(null);
-  const [adviceFocus, setAdviceFocus] = useState(0);
-  useLayoutEffect(() => {
-    if (adviceFocus) adviceSection.current?.scrollIntoView({ block: 'center' });
-  }, [adviceFocus]);
+  const [quickAdvice, showQuickAdvice] = useState(false);
   const { minister } = ministerIdentity(state, 'exteriores');
   const references = businessNavigation?.reference;
+  const advice = useMemo(() => tab === 'resumen' && !suspended ? foreignRecommendations(state, 5) : [], [state, tab, suspended]);
   const directive = foreignDirectives[office.directive];
   const assessment = `La directriz vigente es «${directive.label.toLocaleLowerCase('es')}». ${directive.detail}`;
   const deals = particularInternationalAgreements(state)
@@ -138,16 +138,12 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
     .sort((a, b) => a.relation - b.relation);
   const filtered = deals.filter(deal => (!agreementCountry || deal.partner === agreementCountry) && (!agreementType || deal.kind === agreementType));
 
-  function followAdvice({ action, country }: ForeignAdvice) {
-    if (action.kind === 'product') businessNavigation?.openProductionTrade?.(action.id, country);
-    if (action.kind === 'agreement') references?.({ kind: 'trade-agreement', id: action.id });
-    if (action.kind === 'maintenance') references?.({ kind: 'ministry-budget', id: 'exteriores/representacion' });
-    if (action.kind === 'relations') { setCountry(action.id); setTab('diplomacia'); }
-  }
+  const adviceProps = { state, minister, onProfile: onMeet, onReference: references,
+    onAction: (item: ForeignAdvice) => references?.(foreignAdviceReference(item)) };
   return <>
     <MinisterialWindow state={state} ministry="exteriores" icon={<Globe2 size={23} />} modal={modal} tabs={tabs} active={tab} onTab={setTab}
       brief={{ assessment }} onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting}
-      adviceOpensDialog={false} onAdvice={() => { setTab('resumen'); setAdviceFocus(value => value + 1); }}>
+      onAdvice={() => showQuickAdvice(true)}>
       {tab === 'resumen' && <>
         <section className="transport-section foreign-section">
           <h3>Relaciones con el mundo</h3>
@@ -169,8 +165,7 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
               onClick={() => businessNavigation.openProductionTrade?.()}>Producción y comercio</button>}
           </div>
         </section>
-        {minister && <div ref={adviceSection} className="transport-section"><ForeignMinisterAdvice state={state} minister={minister}
-          advice={foreignRecommendations(state)} onProfile={onMeet} onReference={references} onAction={followAdvice} /></div>}
+        <div className="transport-section"><ForeignMinisterAdvice {...adviceProps} advice={advice.slice(0, 3)} /></div>
         {standings.length > 0 && <section className="transport-section foreign-section"><h3>Relaciones destacadas</h3>
           <div className="foreign-standings">
             {[...standings.filter(row => row.relation > 60).slice(-3).reverse(), ...standings.filter(row => row.relation < 45).slice(0, 3)]
@@ -201,6 +196,7 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
       {visited.diplomacy && <div hidden={tab !== 'diplomacia'} className="foreign-diplomacy-sections">
         <ForeignServicePanel state={state} countries={countries} country={country} setCountry={setCountry}
           onMeet={onMeet} onSchedule={onScheduleMeeting} update={onFinanceAction} onReference={references} visible={!suspended && tab === 'diplomacia'}
+          initialAction={country === focusForeignCountry ? focusForeignAction : undefined}
           onWorks={() => setTab('construccion')} onAgreements={() => { setAgreementCountry(country); setAgreementType(''); setTab('acuerdos'); }}
           onRestrictions={businessNavigation && (() => { setRestriction(country); setTab('acuerdos'); })} />
       </div>}
@@ -232,6 +228,14 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
         <p>La consulta de organizaciones y la gestión de la pertenencia se incorporarán en una fase futura.</p>
       </section>}
     </MinisterialWindow>
+    {quickAdvice && <TreasuryDialog title="Consejo rápido" icon={MessageCircle} className="foreign-context-window" closeLabel="Cerrar consejo"
+      onClose={() => showQuickAdvice(false)} suspended={suspended || tab !== 'resumen'}
+      footer={<button type="button" className="treasury-action" onClick={() => showQuickAdvice(false)}>Volver</button>}>
+      <ForeignMinisterAdvice {...adviceProps} advice={advice} onNegotiate={businessNavigation?.negotiateTrade && ((country, intent) => {
+        showQuickAdvice(false);
+        businessNavigation.negotiateTrade?.(country, intent);
+      })} />
+    </TreasuryDialog>}
     {negotiationPartner !== undefined && <ForeignNegotiationDialog state={state} countries={countries} partner={negotiationPartner}
       choosePartner={setNegotiationPartner} onClose={() => setNegotiationPartner(undefined)} onMeet={onMeet} suspended={suspended || tab !== 'acuerdos'}
       onSchedule={(personId, partner) => { setCountry(partner); onScheduleMeeting(personId, partner); }} />}

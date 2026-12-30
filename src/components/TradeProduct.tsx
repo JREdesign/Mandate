@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { ArrowDownToLine, ArrowRight, ArrowUpFromLine, Factory, Flame, Fuel, Gem, Handshake, Microchip, Package, Plane, Wheat, Zap } from 'lucide-react';
 import { canRequestAppointmentWith } from '../game/appointments';
 import { internationalProblem, referenceContractVolume, suggestedSupplyTerm } from '../game/diplomacy/agreements';
+import { ECONOMY_CONCEPTS } from '../game/concepts';
+import { tradeProductActivities } from '../game/economy/activityReadings';
 import { foreignExecutive } from '../game/foreignLeaders';
 import { productMarkets, tradeProductReading, type TradeProductReading } from '../game/exchange/tradeReadings';
 import type { DeliveryTerms, TradeIntent } from '../game/exchange/types';
@@ -14,6 +16,7 @@ import { MarketPriceIndex } from './MarketPriceIndex';
 import { NationReference } from './NationReference';
 import { commodityAmount } from './ResourcePanels';
 import './productionTrade.css';
+import './economicActivities.css';
 
 export type NegotiateTrade = (partner: string, intent: TradeIntent) => void;
 
@@ -110,14 +113,17 @@ export function TradeProductSheet({ state, product, preferredPartner, preferredD
   const [direction, setDirection] = useState<DeliveryTerms['direction']>(() => preferredDirection
     ?? (productMarkets(product, 'importacion').length || !productMarkets(product, 'exportacion').length ? 'importacion' : 'exportacion'));
   const [search, setSearch] = useState(false);
+  const [allMarkets, showAllMarkets] = useState(false);
   const [partner, choosePartner] = useState(preferredPartner ?? '');
   const incoming = direction === 'importacion';
   const markets = productMarkets(product, direction);
   const selectedMarket = markets.find(row => row.partner === preferredPartner);
-  const visible = selectedMarket && markets.indexOf(selectedMarket) >= 5 ? [...markets.slice(0, 4), selectedMarket] : markets.slice(0, 5);
+  const visible = allMarkets ? markets : selectedMarket && markets.indexOf(selectedMarket) >= 5
+    ? [...markets.slice(0, 4), selectedMarket] : markets.slice(0, 5);
   const intent = { product: product.id, direction };
   const candidates = search ? Object.values(state.nations).filter(nation => nation.id !== state.playerNationId && !dealProblem(state, nation.id, intent)) : [];
   const selected = candidates.find(row => row.id === partner);
+  const activities = onReference ? tradeProductActivities(state, product.id) : [];
   const begin = (id: string) => onNegotiate?.(id, intent);
   return <article className="trade-product-sheet" aria-label={`Ficha de ${product.name}`}>
     <header className="trade-heading"><ProductIcon product={product} size={34} /><div>
@@ -138,10 +144,16 @@ export function TradeProductSheet({ state, product, preferredPartner, preferredD
         {product.deficit === undefined && product.dependency === undefined && <p className="civic-muted">El balance registra el valor del intercambio de este servicio.</p>}
       </div>
     </section>
+    {!!activities.length && <section className="trade-product-activities" aria-label="Actividades económicas relacionadas">
+      <h3><Explain title="Producto y actividad" content={`${ECONOMY_CONCEPTS.product} ${ECONOMY_CONCEPTS.activity}`}>Actividades relacionadas</Explain></h3>
+      {product.id === 'viajes' && <p className="civic-muted">El gasto de los visitantes se reparte entre estas actividades.</p>}
+      <ul>{activities.map(({ activity }) => <li key={activity.id}><button className="trade-link" type="button" aria-haspopup="dialog"
+        onClick={() => onReference?.({ kind: 'economic-activity', id: activity.id })}>{activity.name} <ArrowRight size={14} aria-hidden="true" /></button></li>)}</ul>
+    </section>}
     <section className="trade-markets" aria-label="Mercados internacionales">
       <header><h3>Mercados internacionales</h3><div className="trade-segment" role="group" aria-label="Sentido del intercambio">
-        <button type="button" aria-pressed={incoming} onClick={() => setDirection('importacion')}><ArrowDownToLine size={15} aria-hidden="true" /> Proveedores</button>
-        <button type="button" aria-pressed={!incoming} onClick={() => setDirection('exportacion')}><ArrowUpFromLine size={15} aria-hidden="true" /> Compradores</button>
+        <button type="button" aria-pressed={incoming} onClick={() => { setDirection('importacion'); showAllMarkets(false); }}><ArrowDownToLine size={15} aria-hidden="true" /> Proveedores</button>
+        <button type="button" aria-pressed={!incoming} onClick={() => { setDirection('exportacion'); showAllMarkets(false); }}><ArrowUpFromLine size={15} aria-hidden="true" /> Compradores</button>
       </div></header>
       {visible.length ? <ul className="trade-markets-list">{visible.map(row => {
         const nation = state.nations[row.partner];
@@ -161,6 +173,9 @@ export function TradeProductSheet({ state, product, preferredPartner, preferredD
             <Handshake size={16} aria-hidden="true" /> Negociar</button> : <Explain title={`Negociación con ${nation.name}`} content={problem}><span className="trade-unavailable">Por ahora, no disponible</span></Explain>)}
         </li>;
       })}</ul> : <p className="civic-muted">{incoming ? 'Aún no constan compras a proveedores extranjeros en el último balance.' : 'Aún no constan ventas a compradores extranjeros en el último balance.'}</p>}
+      {markets.length > 5 && <button className="trade-link" type="button" aria-expanded={allMarkets} onClick={() => showAllMarkets(value => !value)}>
+        {allMarkets ? 'Mostrar los principales mercados' : `Ver los ${markets.length} ${incoming ? 'proveedores' : 'compradores'} del balance`}
+      </button>}
       {onNegotiate && product.id !== 'viajes' && <div className="trade-other-market">
         <button type="button" className="trade-link" aria-expanded={search} onClick={() => setSearch(!search)}>{visible.length ? 'Buscar otro socio comercial' : 'Buscar un socio comercial'} <ArrowRight size={15} aria-hidden="true" /></button>
         {search && (candidates.length ? <div className="trade-market-search"><CountryChoice label="País con el que negociar" countries={candidates} value={selected?.id ?? ''} onChange={choosePartner} />

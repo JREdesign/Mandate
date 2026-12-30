@@ -79,6 +79,9 @@
 
 ## Comprensión y navegación del jugador
 
+- **Asesoramiento fiable:** la competencia de los personajes afecta a su gestión y a los resultados de sus tareas. La información que recibe el jugador mediante ministros, futuros vicepresidentes y otros interlocutores conserva la misma calidad con cualquier titular. Da consejos, advertencias y explicaciones con datos fiables, destinos concretos y los límites de conocimiento vigentes. Aplica la regla en el asesoramiento, Consejo rápido y bandeja de entrada.
+- **Indicadores sintéticos:** muestra la cifra principal, ofrece un tooltip breve para interpretarla y abre un desglose contextual cuando haya varios factores que explicar. El desglose comparte el cálculo que produce el dato y conserva sus ponderaciones, límites y periodo. [Principios](docs/principios-diseno.md#trazabilidad-de-los-datos-y-explicaciones-contextuales)
+
 - **Criterio obligatorio:** diseña para un jugador que desconoce Mandate. Armoniza denominaciones, explica significado, unidad, periodo, causas conocidas y actuaciones reales; evita lenguaje interno sin explicación. Cada enlace de actuación debe abrir su destino exacto, no un ministerio genérico. Si no existe actuación directa, indícalo. Comprueba en navegador el recorrido detectar → comprender → decidir → actuar → evaluar, con retorno contextual, y documenta evidencia y limitaciones. El manual no sustituye la orientación del juego. [Principio](docs/principios-diseno.md#comprensión-de-la-simulación-y-capacidad-de-actuación).
 
 ## Comprobaciones

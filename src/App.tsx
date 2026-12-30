@@ -62,6 +62,7 @@ import { CONSTRUCTION_CATALOG, constructionProposalMinistry, type ConstructionPr
 import { controlsServiceRegion } from './game/territory/orders';
 import type { OpenTerritorial, TerritorialFocus } from './components/TerritorialDecision';
 import type { BusinessNavigation } from './components/EnterprisePanels';
+import { activityReferenceParts } from './game/economy/activities';
 import { deletePrivateMessage, inboxMessages, readPrivateMessage } from './game/privateMessages';
 import { DEFAULT_INBOX_TAB, INBOX_DEFAULT_SPLIT_PCT } from './game/privateInboxLayout';
 import { PactWarning, PlenarySession } from './components/ParliamentDialogs';
@@ -112,6 +113,12 @@ const ReferenceWindow = lazy(async () => ({
 }));
 const NationStateWindow = lazy(async () => ({
   default: (await import('./components/NationStateWindow')).NationStateWindow,
+}));
+const EconomicActivityWindow = lazy(async () => ({
+  default: (await import('./components/EconomicActivityWindow')).EconomicActivityWindow,
+}));
+const DevelopmentExplanation = lazy(async () => ({
+  default: (await import('./components/DevelopmentExplanation')).DevelopmentExplanation,
 }));
 const PublicOpinionWindow = lazy(async () => ({
   default: (await import('./components/PublicOpinionWindow')).PublicOpinionWindow,
@@ -669,7 +676,8 @@ export default function App() {
 
   const openProductionTrade = (product?: string, partner?: string, meetingId?: string, direction?: TradeIntent['direction']) => {
     rememberConsultation(true, undefined, meetingId);
-    const focus = ['economia', 'produccion-comercio', product, partner, direction].filter(Boolean).join(':');
+    const focus = product ? `economia:produccion-comercio:${product}${direction ? `:${partner ?? ''}:${direction}` : partner ? `:${partner}` : ''}`
+      : 'economia:produccion-comercio';
     handleSelectWindow({ menu: 'indicadores', id: 'estado-nacion' }, focus, newsPausedForContext, inboxPausedForContext);
   };
 
@@ -836,7 +844,7 @@ export default function App() {
   const followConsultationReference = (reference: NewsReference) => {
     const destination = newsReferenceDestination(gameState, reference);
     if (destination && ('construction' in destination || ('window' in destination && destination.window.menu !== 'estado'))) {
-      rememberConsultation('window' in destination && isKnowledgeWindow(destination.window));
+      rememberConsultation('window' in destination && (isKnowledgeWindow(destination.window) || destination.window.menu === 'ministerios'));
     }
     handleNewsReference(reference);
   };
@@ -1346,7 +1354,7 @@ export default function App() {
   };
   const businessNavigation: BusinessNavigation = {
     reference: followConsultationReference,
-    openProductionTrade: (product, partner) => openProductionTrade(product, partner),
+    openProductionTrade: (product, partner, direction) => openProductionTrade(product, partner, undefined, direction),
     negotiateTrade: (partner, tradeIntent) => {
       const leader = foreignExecutive(gameState.civic, partner)?.person;
       if (!canRequestAppointmentWith(gameState, leader)) return;
@@ -1693,6 +1701,8 @@ export default function App() {
               focusEmergency={contextual?.emergency}
               focusBudgetArea={contextual?.budgetArea}
               focusForeignCountry={contextual?.foreignCountry}
+              focusForeignAction={contextual?.foreignAction}
+              prepareForeignAgreement={contextual?.prepareForeignAgreement}
               onThematic={showConsultationLayer}
               focusLawId={contextual?.lawId ?? focus}
               constructionFocus={construction}
@@ -1726,9 +1736,15 @@ export default function App() {
             />
           )}
           </div>
-          {gameState.phase === 'playing' && Array.from(referenceWindows, ([key, { target, focus, region, hidden }]) =>
-            <div key={key} hidden={hidden} className={hidden ? undefined : 'contents'}>
-            {target.menu === 'indicadores' ? (
+          {gameState.phase === 'playing' && Array.from(referenceWindows, ([key, { target, focus, region, hidden }]) => {
+            const [subject, reading, itemId] = target.menu === 'indicadores' ? focus?.split(':') ?? [] : [];
+            const activity = subject === 'economia' && reading === 'actividad' && itemId ? activityReferenceParts(itemId) : undefined;
+            const development = subject === 'economia' && reading === 'factores-desarrollo';
+            return <div key={key} hidden={hidden} className={hidden ? undefined : 'contents'}>
+            {activity ? <EconomicActivityWindow state={gameState} navigation={businessNavigation} activityId={activity.activityId}
+              regionalFocus={activity.regionId} suspended={hidden} onClose={closeConsultation} />
+            : development ? <DevelopmentExplanation state={gameState} regionId={itemId} suspended={hidden} onClose={closeConsultation} />
+            : target.menu === 'indicadores' ? (
             <NationStateWindow
               state={gameState}
               focusId={focus}
@@ -1773,7 +1789,8 @@ export default function App() {
               }}
               onClose={closeConsultation}
             />
-          )}</div>)}
+          )}</div>;
+          })}
           {gameState.phase === 'playing' && territorialFocus && <TerritorialDecision focus={territorialFocus} state={gameState}
             geography={transportGeography} update={setGameState} close={() => setTerritorialFocus(undefined)} />}
           {gameState.phase === 'playing' && selectedPhysical && gameState.territorialEconomy?.resources &&

@@ -3,9 +3,10 @@ import { formatSpanishMonthLong } from '../concepts';
 import { contractBenchmark, productUnit } from '../diplomacy/agreements';
 import { SECTOR_LABELS } from '../economy/activities';
 import { latestResources } from '../resources/history';
-import { foreignShare } from '../resources/market';
+import { foreignShare, marketPrice } from '../resources/market';
 import { RESOURCES, RESOURCE_CATEGORIES, type ResourceId } from '../resources/catalog';
 import { resolveResourceProfile } from '../resources/model';
+import type { Commodity } from '../resources/types';
 import type { GameState } from '../types';
 import { productName } from './policy';
 import { usdPerEuro } from './profiles';
@@ -53,21 +54,45 @@ export function tradeProductReading(state: GameState, id: string) {
   const dependency = served && imports !== undefined ? physical ? foreignShare(physical) : product?.dependence : undefined;
   const importsValue = trade && tradeValue(product, 'imports') * 1_000;
   const exportsValue = trade && tradeValue(product, 'exports') * 1_000;
-  const referenceUSD = group === 'resource' && (product || resources && resolveResourceProfile(resources)?.market[id as ResourceId])
+  const baseMarket = resources && resolveResourceProfile(resources)?.market[id as Commodity];
+  const referenceUSD = group === 'resource' && (product || baseMarket)
     ? contractBenchmark(state, id, 'importacion') : undefined;
+  const productionPrice = baseMarket && (baseMarket.price ?? marketPrice(id as Commodity));
+  const productionReferenceValue = goods?.output !== undefined ? goods.output * 1_000
+    : production !== undefined && productionPrice && productionPrice > 0 ? production * productionPrice * usdPerEuro / 1e6 : undefined;
   const landedUSD = physical?.imports ? physical.importCost * usdPerEuro / physical.imports : undefined;
   const priceIndex = goods && product.price;
   const landedRatio = goods?.imported && importsValue !== undefined ? importsValue / (goods.imported * 1_000) : undefined;
   return { id, name, group, classification: resource ? RESOURCE_CATEGORIES[resource.category]
     : id === 'electricidad' ? 'Energía' : product ? SECTOR_LABELS[product.sector] : undefined,
   unit: productUnit(id), sector: product?.sector, resourceCategory: resource?.category,
-  period, projected, production, demand, served, imports, exports, unused, deficit, dependency, importsValue, exportsValue,
+  period, projected, production, productionReferenceValue, demand, served, imports, exports, unused, deficit, dependency, importsValue, exportsValue,
   referenceUSD, landedUSD, priceIndex, priceBaseYear: state.territorialEconomy?.history.initial.date.slice(0, 4),
   landedRatio, availableMW: id === 'electricidad' ? record?.power.availableMW : undefined,
   partners: trade ? product.partners : [] } as const;
 }
 
 export type TradeProductReading = NonNullable<ReturnType<typeof tradeProductReading>>;
+
+export type ProductionOrder = 'higher' | 'lower' | 'name';
+
+/** Split only the numeric comparisons that lack a common value or physical unit. */
+export function orderProduction(rows: readonly TradeProductReading[], order: ProductionOrder) {
+  const byName = (a: TradeProductReading, b: TradeProductReading) => a.name.localeCompare(b.name, 'es');
+  if (order === 'name') return [{ measure: undefined, rows: rows.slice().sort(byName) }];
+  const groups = new Map<string, TradeProductReading[]>();
+  for (const product of rows) {
+    const measure = product.productionReferenceValue !== undefined ? 'value' : product.unit ?? 'unknown';
+    const group = groups.get(measure) ?? [];
+    group.push(product);
+    groups.set(measure, group);
+  }
+  const sign = order === 'higher' ? -1 : 1;
+  return [...groups].sort(([a], [b]) => Number(b === 'value') - Number(a === 'value') || a.localeCompare(b, 'es'))
+    .map(([measure, products]) => ({ measure,
+      rows: products.sort((a, b) => measure === 'unknown' ? byName(a, b)
+        : sign * ((a.productionReferenceValue ?? a.production!) - (b.productionReferenceValue ?? b.production!)) || byName(a, b)) }));
+}
 
 export function productMarkets(reading: TradeProductReading, direction: DeliveryTerms['direction']) {
   const input = direction === 'importacion';

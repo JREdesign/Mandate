@@ -1,6 +1,13 @@
 import type { ProfessionalAssignment, ProfessionalWorkforce } from '../professionalService';
 import type { ProfessionalSearch } from '../professionalSelection';
 
+export const foreignActions = {
+  elogiar: 'Alabanzas en la prensa', felicitar: 'Enviar felicitaciones', apoyar: 'Declarar apoyo a la cooperación', condenar: 'Condenar una restricción',
+  protestar: 'Presentar una protesta', explicaciones: 'Solicitar explicaciones', convocar: 'Convocar a la representación extranjera',
+  consultas: 'Llamar a consultas a nuestra representación', retirar: 'Retirar nuestra representación', restablecer: 'Restablecer nuestra representación',
+} as const;
+export type ForeignAction = keyof typeof foreignActions;
+
 export type ForeignDirective = 'equilibrada' | 'vecindad' | 'comercio' | 'suministros' | 'distension' | 'presencia';
 export type ForeignArea = 'servicio' | 'formacion' | 'representacion' | 'misiones';
 export type ForeignMissionKind = 'acercamiento' | 'distension' | 'exportacion' | 'suministro' | 'inversion' | 'preparacion' | 'seguimiento' | 'presion';

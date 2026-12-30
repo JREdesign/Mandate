@@ -47,7 +47,18 @@ export function summarizeRegion(region: RegionEconomy, priceIndex: number, produ
   return figures;
 }
 
-export function takeSnapshot(economy: Pick<TerritorialEconomy, 'regions' | 'priceIndex' | 'productTaxRate'>, date: string, growth: number): EconomySnapshot {
+export function populationWeightedValue<T>(rows: readonly T[], population: (row: T) => number, value: (row: T) => number) {
+  let total = 0, weighted = 0;
+  for (const row of rows) {
+    const residents = population(row);
+    total += residents;
+    weighted += value(row) * residents;
+  }
+  return total ? weighted / total : 0;
+}
+
+export function takeSnapshot(economy: Pick<TerritorialEconomy, 'regions' | 'priceIndex' | 'productTaxRate'>,
+  date: string, growth: number, developmentTechnology?: number): EconomySnapshot {
   const regions = Object.fromEntries(Object.values(economy.regions).map(region =>
     [region.id, summarizeRegion(region, economy.priceIndex, economy.productTaxRate)]));
   const national: EconomyFigures = {
@@ -56,7 +67,6 @@ export function takeSnapshot(economy: Pick<TerritorialEconomy, 'regions' | 'pric
   };
   for (const region of Object.values(regions)) {
     for (const key of ['population', 'workingAge', 'realGdp', 'nominalGdp'] as const) national[key] += region[key];
-    national.development += region.development * region.population;
     for (const grade of GRADES) {
       national.active[grade] += region.active[grade];
       national.employed[grade] += region.employed[grade];
@@ -68,8 +78,8 @@ export function takeSnapshot(economy: Pick<TerritorialEconomy, 'regions' | 'pric
       national.sectors[sector].employed += region.sectors[sector].employed;
     }
   }
-  if (national.population) national.development /= national.population;
-  return { date, national, regions };
+  national.development = populationWeightedValue(Object.values(regions), region => region.population, region => region.development);
+  return { date, national, regions, developmentTechnology };
 }
 
 export function latestEconomy(economy: TerritorialEconomy): EconomySnapshot {

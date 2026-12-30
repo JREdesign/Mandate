@@ -4,7 +4,6 @@ import type { GameState } from '../types';
 import { activeForeignEnvoys, authorizedForeignStaff, foreignAreas, foreignMinisterEfficiency } from './service';
 import type { ForeignArea, ForeignFacility } from './types';
 
-export const foreignAreaIds = Object.keys(foreignAreas) as ForeignArea[];
 export const foreignMaintenancePerUnit = (facility: ForeignFacility) => facility === 'embajada' ? .00029 : .00013;
 
 export function foreignBudgetPlan(state: GameState, serviceReference: number, prices: number, indexedPay: number,
@@ -21,7 +20,7 @@ export function foreignBudgetPlan(state: GameState, serviceReference: number, pr
   const missions = office.missions.filter(mission => !mission.closed).length;
   const need = { servicio: serviceReference, representacion: representation, formacion: training, misiones: (.00030 * missions + .0007) * prices };
   const efficiency = foreignMinisterEfficiency(state);
-  const lines = foreignAreaIds.map(id => {
+  const lines = (Object.keys(foreignAreas) as ForeignArea[]).map(id => {
     const level = draft?.[id] ?? office.levels[id];
     const baseline = need[id];
     const planned = baseline * levelFactor(level);

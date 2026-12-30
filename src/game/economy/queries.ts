@@ -14,10 +14,12 @@ export interface ActivityFigures {
   growth: number;
 }
 
-export function productionByActivity(regions: readonly RegionEconomy[]): ActivityFigures[] {
+export function productionByActivity(regions: readonly RegionEconomy[], activityId?: string): ActivityFigures[] {
   const totals = new Map<string, ActivityFigures>();
   for (const region of regions) {
-    for (const [id, activity] of Object.entries(region.activities)) {
+    const selected = activityId ? region.activities[activityId] : undefined;
+    const entries = activityId ? selected ? [[activityId, selected] as const] : [] : Object.entries(region.activities);
+    for (const [id, activity] of entries) {
       const definition = ACTIVITY_BY_ID[id];
       let row = totals.get(id);
       if (!row) {

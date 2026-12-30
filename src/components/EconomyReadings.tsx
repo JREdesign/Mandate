@@ -47,3 +47,12 @@ export function EconomyDetail({ title, subtitle, icon, suspended, onClose, child
     {children}
   </TreasuryDialog>;
 }
+
+export function EconomicFactor({ label, displayValue, ratio, help }: {
+  label: string; displayValue: string; ratio: number; help: string;
+}) {
+  return <div className="economy-factor">
+    <dt><Explain title={label} content={<span className="tooltip-copy">{help}</span>}>{label}</Explain></dt>
+    <dd><meter aria-label={label} min={0} max={1} value={Math.max(0, Math.min(1, ratio))} /><strong>{displayValue}</strong></dd>
+  </div>;
+}

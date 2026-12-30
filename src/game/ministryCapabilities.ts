@@ -1,6 +1,6 @@
 import { INTERIOR_BY_AREA, type InteriorArea } from './interior/profile';
 import { foreignAreas } from './diplomacy/service';
-import type { ForeignArea } from './diplomacy/types';
+import { foreignActions, type ForeignAction, type ForeignArea } from './diplomacy/types';
 import { JUSTICE_BY_AREA, type JusticeArea } from './justice/profile';
 import { MINISTRIES, type MinistryId } from './ministries';
 import { TRANSPORT_AREAS, type TransportArea } from './transport/catalog';
@@ -39,13 +39,18 @@ export function specializedMinistry(state: GameState, ministry: MinistryId): Spe
   }
 }
 
-export function ministryTabReference(state: GameState, id: string): { ministryId: MinistryId; tab: MinistryFocusTab; label: string; country?: string } | undefined {
-  const [ministryId, requested, country, extra] = id.split('/');
+export function ministryTabReference(state: GameState, id: string): {
+  ministryId: MinistryId; tab: MinistryFocusTab; label: string; country?: string; foreignAction?: ForeignAction; prepareForeignAgreement?: boolean;
+} | undefined {
+  const [ministryId, requested, country, action, extra] = id.split('/');
   const ministry = MINISTRIES.find(item => item.id === ministryId);
   if (!ministry || extra !== undefined) return undefined;
   const specialized = specializedMinistry(state, ministry.id);
-  if (country !== undefined && (specialized !== 'exteriores' || !['diplomacia', 'construccion'].includes(requested)
+  if (country !== undefined && (specialized !== 'exteriores' || !['diplomacia', 'construccion', 'acuerdos'].includes(requested)
     || country === state.playerNationId || !state.exchange?.abroad[country] || !state.nations[country]?.population)) return undefined;
+  const foreignAction = country && requested === 'diplomacia' && action && Object.hasOwn(foreignActions, action) ? action as ForeignAction : undefined;
+  const prepareForeignAgreement = !!country && requested === 'acuerdos' && action === 'negociar';
+  if (action !== undefined && !foreignAction && !prepareForeignAgreement) return undefined;
   if (requested === 'physical') {
     return state.territorialEconomy?.resources && !specialized && Object.hasOwn(PHYSICAL_SECTION_LABELS, ministry.id)
       ? { ministryId: ministry.id, tab: requested, label: PHYSICAL_SECTION_LABELS[ministry.id as keyof typeof PHYSICAL_SECTION_LABELS] }
@@ -54,8 +59,9 @@ export function ministryTabReference(state: GameState, id: string): { ministryId
   const available: readonly string[] = specialized ? SPECIALIZED_MINISTRY_TABS[specialized] : ['legislacion', 'presupuestos', 'construccion'];
   if (!available.includes(requested)) return undefined;
   const tab = requested as keyof typeof MINISTRY_TAB_LABELS;
-  return { ministryId: ministry.id, tab, country, label: country
-    ? `${MINISTRY_TAB_LABELS[tab]} · ${state.nations[country].name}` : `${MINISTRY_TAB_LABELS[tab]} de ${ministry.name}` };
+  const label = foreignAction ? foreignActions[foreignAction] : prepareForeignAgreement ? 'Preparar negociación' : MINISTRY_TAB_LABELS[tab];
+  return { ministryId: ministry.id, tab, country, foreignAction, prepareForeignAgreement, label: country
+    ? `${label} · ${state.nations[country].name}` : `${label} de ${ministry.name}` };
 }
 
 export function ministryBudgetAreaName(state: GameState, id: string) {

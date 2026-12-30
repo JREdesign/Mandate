@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { CalendarDays, Handshake, History, Landmark, Scale, UserRound } from 'lucide-react';
 import { canRequestAppointmentWith } from '../game/appointments';
+import type { ForeignAction } from '../game/diplomacy/actions';
 import { ordinaryDiplomacyPlan } from '../game/diplomacy/planning';
 import { alliedTreaty, bilateralRelation } from '../game/diplomacy/relations';
 import { missionCountries } from '../game/diplomacy/service';
@@ -20,10 +21,11 @@ type Props = {
   state: GameState; countries: Nation[]; country: string; setCountry: (id: string) => void; update?: FinanceUpdate;
   onMeet: (id: string) => void; onSchedule: (id: string) => void; onReference?: (reference: NewsReference) => void;
   onWorks: () => void; onAgreements: () => void; onRestrictions?: () => void; visible: boolean;
+  initialAction?: ForeignAction;
 };
 
 export function ForeignServicePanel({ state, countries, country, setCountry, update, onMeet, onSchedule, onReference,
-  onWorks, onAgreements, onRestrictions, visible }: Props) {
+  onWorks, onAgreements, onRestrictions, visible, initialAction }: Props) {
   const office = state.exterior!;
   const nation = state.nations[country];
   const leader = nation && foreignExecutive(state.civic, country)?.person;
@@ -53,7 +55,7 @@ export function ForeignServicePanel({ state, countries, country, setCountry, upd
             <ForeignRepresentation state={state} nationId={country} compact />
             <ForeignMonthlyForecast state={state} country={country} plan={plan} />
           </div>
-          <ForeignActions state={state} country={country} update={update} />
+          <ForeignActions state={state} country={country} update={update} initialAction={initialAction} />
           <div className="foreign-country-tools" role="group" aria-label={`Herramientas para ${nation.name}`}>
             {leader && <button type="button" className="civic-link" title={leader.name} onClick={() => onMeet(leader.id)}><UserRound size={15} aria-hidden="true" /> Consultar gobernante</button>}
             {canRequestAppointmentWith(state, leader) && <button type="button" className="civic-link" onClick={() => onSchedule(leader.id)}><CalendarDays size={15} aria-hidden="true" /> Solicitar reunión</button>}

@@ -27,7 +27,7 @@ import { governmentTermEnd } from './constitution/rules';
 import { businessInitiativeIssuers, businessInitiatives, reviewBusinessInitiative } from './enterprises/initiatives';
 
 export const INITIATIVE_RULES = {
-  minPriority: 49, minChannelDays: 26, globalPerReview: 2, activePerActorScope: 4, activeLimit: 10,
+  minPriority: 49, minSecondPriority: 60, minChannelDays: 26, globalPerReview: 2, activePerActorScope: 4, activeLimit: 10,
   repeatMonths: 6, repeatPriorityGain: 10, opportunityMonths: 12, closedMonths: 36, maxClosed: 48, competenceWeight: .06,
 } as const;
 interface Detector {
@@ -305,6 +305,11 @@ function roomForNewInitiative(open: number, occupied: Initiative[], observation:
     && (observation.objective.kind !== 'territorial-service' || !occupied.some(entry => entry.objective.kind === 'territorial-service'));
 }
 
+function initiativePriority(observation: InitiativeObservation, { actor, person }: ReturnType<Detector['issuers']>[number]) {
+  if (actor.ministryId || person.postId === 'asesor-gabinete') return observation.priority;
+  return observation.priority + (person.competence - 50) * INITIATIVE_RULES.competenceWeight;
+}
+
 /** Register a newly communicated observation, preserving the channel's existing files and cooldowns. */
 export function communicateObservedInitiative(state: GameState, observation: InitiativeObservation,
   issuer: ReturnType<Detector['issuers']>[number]) {
@@ -312,7 +317,7 @@ export function communicateObservedInitiative(state: GameState, observation: Ini
   const date = state.currentDate;
   const { actor, person, scopeId } = issuer;
   const key = `${scopeId}:${observation.situationId}`;
-  const priority = observation.priority + (person.competence - 50) * INITIATIVE_RULES.competenceWeight;
+  const priority = initiativePriority(observation, issuer);
   const active = ledger.entries.filter(activeInitiative);
   const occupied = active.filter(entry => (entry.scopeId ?? entry.actor.ministryId) === scopeId);
   const last = ledger.lastChannel[scopeId];
@@ -344,9 +349,10 @@ export function advanceInitiatives(state: GameState, geography?: TransportGeogra
   // Refresh the file even when a channel is silent, full or still in its cooldown.
   const refreshed = new Map<string, Initiative>();
   const candidates = DETECTORS.flatMap(detector => detector.observe(state, geography).flatMap(observation =>
-    detector.issuers(state, observation).flatMap(({ scopeId, person, actor }) => {
+    detector.issuers(state, observation).flatMap(issuer => {
+      const { scopeId, person, actor } = issuer;
       const key = `${scopeId}:${observation.situationId}`;
-      const priority = observation.priority + (person.competence - 50) * INITIATIVE_RULES.competenceWeight;
+      const priority = initiativePriority(observation, issuer);
       const original = active.get(key);
       const previous = original?.current ?? original;
       const changed = !!previous && (previous.actor.personId !== actor.personId || previous.title !== observation.title
@@ -375,7 +381,7 @@ export function advanceInitiatives(state: GameState, geography?: TransportGeogra
   for (const { actor, person, key, scopeId, observation, original, priority } of candidates) {
     if (sent.length >= INITIATIVE_RULES.globalPerReview) break;
     if (lastChannel[scopeId] && daysBetween(lastChannel[scopeId], date) < INITIATIVE_RULES.minChannelDays) continue;
-    if(priority<60 && sent.length) continue;
+    if (sent.length && Math.round(priority) < INITIATIVE_RULES.minSecondPriority) continue;
     if (!original && !roomForNewInitiative(open, entries.filter(entry => scopeOf(entry) === scopeId && activeInitiative(entry)), observation, priority)) continue;
     const tone = toneFor(state, person, priority);
     const id = original?.id ?? `iniciativa-${key}-${date}`;

@@ -62,6 +62,12 @@ const INPUTS_BY_ACTIVITY: Record<string, Requirements> = {
   'transporte-ferroviario': { derivados: 63_000, gas: 0 },
 };
 
+export function ordinaryActivityInputs(id: string) {
+  const { sector } = ACTIVITY_BY_ID[id];
+  return { electricity: ELECTRICITY_BY_ACTIVITY[id] ?? ELECTRICITY[sector],
+    materials: { ...INPUTS[sector], ...INPUTS_BY_ACTIVITY[id] } };
+}
+
 function activityUse(activityId: string, sector: EconomicSector): EnergyUse {
   if (activityId.startsWith('transporte-') || activityId === 'logistica') return 'transport';
   if (['administracion-publica', 'servicios-sanitarios', 'servicios-educativos'].includes(activityId)) return 'public';
@@ -87,12 +93,13 @@ export function forecastDemand(regions: Record<string, RegionEconomy>, yearFract
       if (activityScale <= 0) continue;
       const use = activityUse(id, sector);
       const inputs: Requirements = {};
-      for (const [resource, quantity] of Object.entries({ ...INPUTS[sector], ...INPUTS_BY_ACTIVITY[id] })) {
+      const requirements = ordinaryActivityInputs(id);
+      for (const [resource, quantity] of Object.entries(requirements.materials)) {
         if (quantity > 0) inputs[resource as ResourceId] = quantity * activityScale;
       }
       if (id === 'transporte-carretera' && inputs.derivados) inputs.derivados *= fuel;
       entries.push({ regionId: region.id, activity: id, sector: use === 'transport' ? 'transporte' : sector, use,
-        electricity: (ELECTRICITY_BY_ACTIVITY[id] ?? ELECTRICITY[sector]) * activityScale, inputs });
+        electricity: requirements.electricity * activityScale, inputs });
     }
   }
   return entries;

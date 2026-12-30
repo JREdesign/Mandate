@@ -10,7 +10,7 @@ import { businessMeasureNewsId } from '../game/enterprises/publicity';
 import { businessTerritory, companyDirector, companyFigures, companyPost, companyPresence, featuredCompanies, isFeatured, ownershipLabel, underPublicControl } from '../game/enterprises/queries';
 import { privateFramework, targetKey } from '../game/enterprises/rules';
 import { BUSINESS_DIRECTIONS, type BusinessDirection, type BusinessHistory, type BusinessInstrument, type BusinessRequest, type BusinessTarget, type Company } from '../game/enterprises/types';
-import { getMinistryTitle, type MinistryId } from '../game/ministries';
+import type { MinistryId } from '../game/ministries';
 import { newsReferenceLabel } from '../game/news';
 import { normalizeSearchText } from '../game/regions';
 import { SITE_ACTIVITIES } from '../game/resources/technologies';
@@ -29,7 +29,7 @@ export interface BusinessNavigation {
   update: (change: (state: GameState) => GameState) => void;
   works: (assetId?: string, activityId?: string, regionId?: string, companyId?: string) => void;
   openNews: (id: string) => void;
-  openProductionTrade?: (product?: string, partner?: string) => void;
+  openProductionTrade?: (product?: string, partner?: string, direction?: import('../game/exchange/types').TradeIntent['direction']) => void;
   negotiateTrade?: (partner: string, intent: import('../game/exchange/types').TradeIntent) => void;
 }
 
@@ -50,11 +50,13 @@ function CompanyIdentity({ company, tooltip = false }: { company: Company; toolt
     description={[company.legalName, ownershipLabel(company), company.headquarters.locality].filter(Boolean).join(' · ')} focusable={tooltip} />;
 }
 
-export function CompanyDirectory({ state, focusId, navigation }: { state: GameState; focusId?: string; navigation: BusinessNavigation }) {
+export function CompanyDirectory({ state, focusId, navigation, initialActivityId, onActivity }: {
+  state: GameState; focusId?: string; navigation: BusinessNavigation; initialActivityId?: string; onActivity?: (id: string) => void;
+}) {
   const [detail, setDetail] = useState(focusId);
   const [query, setQuery] = useState('');
   const [sector, setSector] = useState('');
-  const [activity, setActivity] = useState('');
+  const [activity, setActivity] = useState(initialActivityId ?? '');
   const [region, setRegion] = useState('');
   const [ownership, setOwnership] = useState('');
   const [status, setStatus] = useState('destacadas');
@@ -66,7 +68,7 @@ export function CompanyDirectory({ state, focusId, navigation }: { state: GameSt
     (!region || item.headquarters.regionId === region || Object.hasOwn(item.shares, region)) && (!ownership || ownershipLabel(item) === ownership) &&
     (status === 'todas' || (status === 'destacadas' ? isFeatured(item) : item.status === status))).sort((a, b) => a.name.localeCompare(b.name, 'es'));
   if (!state.enterprises) return <p className="civic-muted">Este escenario no dispone de cuentas empresariales.</p>;
-  if (company) return <CompanyDetail key={company.id} state={state} company={company} navigation={navigation} back={() => setDetail(undefined)} />;
+  if (company) return <CompanyDetail key={company.id} state={state} company={company} navigation={navigation} onActivity={onActivity} back={() => setDetail(undefined)} />;
   return <div className="space-y-3">
     <label className="directory-search"><Search size={16} aria-hidden="true" /><input type="search" value={query} onChange={event => setQuery(event.target.value)} aria-label="Buscar empresa" placeholder="Buscar empresa" /></label>
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -74,7 +76,8 @@ export function CompanyDirectory({ state, focusId, navigation }: { state: GameSt
         <option value="">Todos los sectores</option>{Object.entries(SECTOR_LABELS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
       </select>
       <select className="civic-select" aria-label="Actividad" value={activity} onChange={event => setActivity(event.target.value)}>
-        <option value="">Todas las actividades</option>{ACTIVITIES.filter(item => (!sector || item.sector === sector) && companies.some(company => company.activityId === item.id))
+        <option value="">Todas las actividades</option>{ACTIVITIES.filter(item => (!sector || item.sector === sector)
+          && (item.id === activity || companies.some(company => company.activityId === item.id)))
           .map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select>
       <select className="civic-select" aria-label="Región" value={region} onChange={event => setRegion(event.target.value)}>
@@ -120,7 +123,9 @@ export function BusinessHistoryTable({ history, openingDate }: { history: Busine
   </div>;
 }
 
-function CompanyDetail({ state, company, navigation, back }: { state: GameState; company: Company; navigation: BusinessNavigation; back: () => void }) {
+function CompanyDetail({ state, company, navigation, back, onActivity }: {
+  state: GameState; company: Company; navigation: BusinessNavigation; back: () => void; onActivity?: (id: string) => void;
+}) {
   const [tab, setTab] = useState<'general' | 'intervenciones' | 'historial'>('general');
   const figures = companyFigures(state, company);
   const director = companyDirector(state, company);
@@ -166,7 +171,8 @@ function CompanyDetail({ state, company, navigation, back }: { state: GameState;
           <span className="civic-muted">{persons(item.employment)} puestos · {millions(item.valueAdded)} de VAB real anualizado</span></li>)}</ul> : <p className="civic-muted">Sin actividad productiva registrada.</p>}
         {company.facilityIds.map(id => <button key={id} type="button" className="civic-link mr-3"
           onClick={() => reference(navigation, 'facility', id)}>{newsReferenceLabel(state, { kind: 'facility', id }) ?? id}</button>)}
-        <button type="button" className="civic-link block" onClick={() => reference(navigation, 'economic-activity', activity.id)}>{getMinistryTitle(activity.ministry)} · Actividad económica</button>
+        <button type="button" className="civic-link block" onClick={() => onActivity
+          ? onActivity(activity.id) : reference(navigation, 'economic-activity', activity.id)}>Consultar actividad · {activity.name}</button>
       </section>
       <section className="civic-panel"><h3>Factores del último cierre</h3>
         <MetricGrid values={[{ label: 'Cobertura de puestos', value: percentage(figures.staffing * 100) },

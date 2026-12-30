@@ -5,13 +5,14 @@ import { LAW_BY_ID } from '../game/civicData';
 import { getMinistryTitle, type MinistryId } from '../game/ministries';
 import { valueLabel } from '../game/policies';
 import { normalizeSearchText } from '../game/regions';
-import { ECONOMY_CONCEPTS } from '../game/concepts';
+import { ECONOMY_CONCEPTS, economyBalancePeriod } from '../game/concepts';
 import { economyTimeline, latestEconomy, perCapita, unemploymentRate } from '../game/economy/accounts';
 import { SECTOR_LABELS } from '../game/economy/activities';
 import { count } from '../game/economy/labor';
 import { hiringNeedsBySector, productionByActivity, shortageByGrade, type ActivityFigures } from '../game/economy/queries';
 import { ECONOMIC_SECTORS, GRADES, QUALIFICATIONS, type Counts, type EconomicSector, type EconomyFigures, type TerritorialEconomy } from '../game/economy/types';
 import { RegionOverview } from './RegionOverview';
+import { developmentHelp } from './DevelopmentExplanation';
 import { Explain } from './Explain';
 
 const number = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
@@ -22,15 +23,16 @@ export const percentage = (value: number) => numeric(value) + ' %';
 export const money = (value: number) => numeric(value) + ' mil M USD';
 const perPerson = (figures: EconomyFigures) => persons(perCapita(figures.nominalGdp, figures.population)) + ' USD';
 
-interface Metric { label: string; value: string; help?: string }
+interface Metric { label: string; value: string; help?: string; action?: { label: string; open: () => void } }
 export function MetricGrid({ values }: { values: Metric[] }) {
   return <dl className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-    {values.map(({ label, value, help }) => (
+    {values.map(({ label, value, help, action }) => (
       <div key={label} className="rounded border border-mandate-border bg-mandate-raised/60 px-3 py-2.5">
         <dt className="text-xs text-mandate-muted">{label}</dt>
         <dd className="font-mono-num mt-1 text-base text-mandate-light">{help
           ? <Explain title={label} content={<span className="tooltip-copy">{help}</span>}>{value}</Explain>
           : value}</dd>
+        {action && <dd><button type="button" className="civic-link" aria-haspopup="dialog" onClick={action.open}>{action.label}</button></dd>}
       </div>
     ))}
   </dl>;
@@ -114,7 +116,7 @@ function SectorTable({ figures, priceIndex }: { figures: EconomyFigures; priceIn
   </section>;
 }
 
-function ActivityExplorer({ activities, priceIndex }: { activities: ActivityFigures[]; priceIndex: number }) {
+function ActivityExplorer({ activities, priceIndex, onActivity }: { activities: ActivityFigures[]; priceIndex: number; onActivity?: (id: string) => void }) {
   const [query, setQuery] = useState('');
   const term = normalizeSearchText(query);
   const matching = activities.filter(row => normalizeSearchText(row.definition.name).includes(term));
@@ -135,7 +137,8 @@ function ActivityExplorer({ activities, priceIndex }: { activities: ActivityFigu
             <thead><tr>{['Actividad', 'VAB nominal', 'Producción bruta real', 'Capacidad real', 'Uso de la capacidad', 'Ocupados', 'Vacantes', 'Productividad', 'Variación mensual']
               .map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
             <tbody>{rows.map(row => <tr key={row.definition.id}>
-              <th scope="row">{row.definition.name}</th><td>{money(row.valueAdded * priceIndex)}</td>
+              <th scope="row">{onActivity ? <button className="civic-link" type="button" aria-haspopup="dialog"
+                onClick={() => onActivity(row.definition.id)}>{row.definition.name}</button> : row.definition.name}</th><td>{money(row.valueAdded * priceIndex)}</td>
               <td>{money(row.grossProduction)}</td><td>{money(row.capacity)}</td>
               <td>{percentage(row.capacity ? row.valueAdded / row.capacity * 100 : 0)}</td>
               <td>{persons(count(row.employed))}</td><td>{persons(count(row.vacancies))}</td>
@@ -241,9 +244,10 @@ function RegionalRanking({ economy, title, metric, select }: {
   </section>;
 }
 
-export function RegionEconomyPanel({ economy, regionId, geography, physical, infrastructure, businesses, market, services, initialSection }: {
+export function RegionEconomyPanel({ economy, regionId, geography, physical, infrastructure, businesses, market, services, initialSection, onActivity, onDevelopment }: {
   economy: TerritorialEconomy; regionId: string; geography: Metric[]; physical?: React.ReactNode;
   infrastructure?: React.ReactNode; businesses?: React.ReactNode; market?: React.ReactNode; services?: React.ReactNode; initialSection?: 'physical' | 'infrastructure' | 'empleo' | 'servicios';
+  onActivity?: (id: string) => void; onDevelopment?: () => void;
 }) {
   const [tab, setTab] = useState<'general' | 'economia' | 'empleo' | 'evolucion' | 'physical' | 'infrastructure' | 'servicios'>(() => {
     if (initialSection === 'empleo') return 'empleo';
@@ -270,12 +274,14 @@ export function RegionEconomyPanel({ economy, regionId, geography, physical, inf
       ...geography, { label: 'Población', value: persons(figures.population) },
       { label: 'Variación de población desde el inicio', value: percentage(populationChange) },
       ...productionMetrics(figures, economy.history.monthly.length > 0),
-      { label: 'Desarrollo territorial', value: numeric(figures.development) + '/100' },
+      { label: 'Desarrollo territorial', value: numeric(figures.development) + ' / 100',
+        help: `${economyBalancePeriod(economy.history.monthly.at(-1)?.date)}. ${developmentHelp.regional}`,
+        action: onDevelopment ? { label: 'Ver factores del desarrollo', open: onDevelopment } : undefined },
     ]} />}
     {tab === 'general' && market}
     {tab === 'economia' && <>
       <SectorTable figures={figures} priceIndex={economy.priceIndex} />
-      <ActivityExplorer activities={activities} priceIndex={economy.priceIndex} />
+      <ActivityExplorer activities={activities} priceIndex={economy.priceIndex} onActivity={onActivity} />
       {businesses}
     </>}
     {tab === 'empleo' && <LaborTable figures={figures} />}

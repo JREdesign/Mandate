@@ -6,13 +6,9 @@ import type { GameState, NewsReference } from '../types';
 import { activeAgreement, bilateralImpact, bilateralRelation, changeBilateralRelation } from './relations';
 import { changeForeignPostStatus, foreignPostStatusImpact } from './operations';
 import { representationStatusShare } from './service';
+import { foreignActions, type ForeignAction } from './types';
 
-export const foreignActions = {
-  elogiar: 'Alabanzas en la prensa', felicitar: 'Enviar felicitaciones', apoyar: 'Declarar apoyo a la cooperación', condenar: 'Condenar una restricción',
-  protestar: 'Presentar una protesta', explicaciones: 'Solicitar explicaciones', convocar: 'Convocar a la representación extranjera',
-  consultas: 'Llamar a consultas a nuestra representación', retirar: 'Retirar nuestra representación', restablecer: 'Restablecer nuestra representación',
-} as const;
-export type ForeignAction = keyof typeof foreignActions;
+export { foreignActions, type ForeignAction };
 export const foreignActionGroups = [
   { title: 'Acercamiento y cooperación', actions: ['elogiar', 'felicitar', 'apoyar'] },
   { title: 'Comunicación y protesta', actions: ['explicaciones', 'convocar', 'protestar', 'condenar'] },

@@ -33,6 +33,12 @@ test('a measured electricity deficit leads to actionable, persistent advice and 
   assert.equal(advanceInitiatives(state, geography()), state);
   assert.equal(entry.actor.personId, state.civic.cabinet.industria);
   assert.ok(entry.facts.some(fact => fact.label === 'Déficit eléctrico' && fact.value === 12));
+  const withCompetence = (competence: number) => advanceInitiatives({ ...closed, civic: { ...closed.civic,
+    contacts: closed.civic.contacts.map(person => person.id === closed.civic.cabinet.industria ? { ...person, competence } : person),
+  } }, geography());
+  const inexperienced = withCompetence(5), experienced = withCompetence(95);
+  assert.deepEqual(inexperienced.initiatives, experienced.initiatives);
+  assert.deepEqual(inexperienced.civic.messages, experienced.civic.messages);
   assert.equal(state.construction, closed.construction);
   assert.equal(state.leader.popularity, closed.leader.popularity);
   const considering = updateInitiative(state, entry.id, 'en consideración');

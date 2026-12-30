@@ -2,9 +2,10 @@ import { daysBetween, formatClockTime } from './calendar';
 import { formatSpanishNumber, presentEconomicText } from './concepts';
 import { CIVIC_ISSUES, ISSUES, LAW_BY_ID } from './civicData';
 import { internationalAgreementById } from './diplomacy/scenario';
+import { productName } from './exchange/catalog';
 import { organizationById, SOCIAL_GROUPS, type SocialGroup } from './organizations';
 import { randomDraw } from './characters';
-import { ACTIVITY_BY_ID } from './economy/activities';
+import { ACTIVITY_BY_ID, activityReferenceParts } from './economy/activities';
 import { MINISTRIES, getMinistryTitle } from './ministries';
 import { round1, signedPoints } from './policies';
 import type { CivicState, GameState, Nation, NewsReference, SimulatedNewsEvent } from './types';
@@ -27,10 +28,12 @@ const NATION_SUBVIEW_LABELS: Record<string, (state: GameState) => string | undef
   'seguridad:justicia': state => state.justice && 'Justicia',
   'sociedad:corrupcion': () => 'Corrupción percibida',
   'economia:comercio': state => state.exchange && 'Comercio',
+  'economia:produccion-comercio': state => state.exchange && 'Producción y comercio',
   'economia:turismo': state => state.exchange?.tourism && 'Turismo',
   'economia:inversion': state => state.exchange && 'Inversión',
   'economia:empresas': state => state.enterprises && 'Empresas',
   'economia:desarrollo': state => state.territorialEconomy && 'Desarrollo',
+  'economia:factores-desarrollo': state => state.territorialEconomy && 'Factores del desarrollo nacional',
 };
 
 export const TREASURY_REFERENCE_SECTIONS = {
@@ -147,11 +150,11 @@ export function newsReferenceLabel(state: GameState, reference: NewsReference): 
     case 'organization': return organizationById(state.civic, reference.id)?.name;
     case 'company': return state.enterprises?.companies[reference.id]?.name;
     case 'economic-activity': {
-      const [regionId, activityId, extra] = reference.id.split('/');
-      const activity = ACTIVITY_BY_ID[activityId ?? regionId];
-      const region = activityId ? state.territorialEconomy?.regions[regionId] : undefined;
-      return extra === undefined && activity && (!activityId || region) && state.enterprises
-        ? (region ? activity.name + ' · ' + region.name : activity.name) : undefined;
+      const target = activityReferenceParts(reference.id);
+      if (!target || !state.territorialEconomy) return;
+      const activity = ACTIVITY_BY_ID[target.activityId];
+      const region = target.regionId && state.territorialEconomy.regions[target.regionId];
+      return target.regionId ? (region ? `${activity.name} · ${region.name}` : undefined) : activity.name;
     }
     case 'party': return state.politics.parties.find(party => party.id === reference.id)?.name;
     case 'ministry': {
@@ -166,12 +169,23 @@ export function newsReferenceLabel(state: GameState, reference: NewsReference): 
     }
     case 'ministry-tab': return ministryTabReference(state, reference.id)?.label;
     case 'nation-subject': {
-      const [subjectId, subView, itemId, extra] = reference.id.split(':');
+      const [subjectId, subView, itemId, ...details] = reference.id.split(':');
       const subject = availableNationSubjects(state).find(item => item.id === subjectId);
       if (!subject) return undefined;
       if (subView === undefined) return `${subject.label} · Estado de la nación`;
-      if (extra !== undefined) return;
+      if (subjectId === 'economia' && subView === 'produccion-comercio' && itemId) {
+        const [partner, direction] = details;
+        if (details.length > 2 || partner && !state.exchange?.abroad[partner]
+          || direction !== undefined && direction !== 'importacion' && direction !== 'exportacion') return;
+        const product = state.exchange?.products.some(row => row.id === itemId) && productName(itemId);
+        return product ? (partner && state.nations[partner] ? `${product} · ${state.nations[partner].name}` : product) : undefined;
+      }
+      if (details.length) return;
       if (itemId) {
+        if (subjectId === 'economia' && subView === 'factores-desarrollo') {
+          const region = state.territorialEconomy?.regions[itemId];
+          return region && `Factores del desarrollo · ${region.name}`;
+        }
         if (subjectId === 'economia' && subView === 'comercio' && state.exchange?.history.monthly.length &&
           state.exchange.products.some(product => product.id === itemId)) {
           const item = itemId.startsWith('act/') ? ACTIVITY_BY_ID[itemId.slice(4)]?.name : RESOURCES[itemId as ResourceId]?.name;

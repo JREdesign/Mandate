@@ -4,7 +4,8 @@ import { formatSpanishMonthLong } from '../game/concepts';
 import { canTakeDirectExecutiveDecision } from '../game/constitution/rules';
 import { SECTOR_LABELS } from '../game/economy/activities';
 import { ECONOMIC_SECTORS, type EconomicSector } from '../game/economy/types';
-import { activeAgreement, agreementLabels, cancelPolicy, evaluatePolicy, isTradePolicy, policyLabels, productName, proposePolicy, tradePolicyReason } from '../game/exchange/policy';
+import { activeAgreement, agreementLabels, cancelPolicy, evaluatePolicy, isSanction, isTradePolicy, policyLabels, productName,
+  proposePolicy, tradePolicyId, tradePolicyReason } from '../game/exchange/policy';
 import { openTradeAgreement } from '../game/exchange/agreementRecords';
 import { tradeValue } from '../game/exchange/trade';
 import type { Agreement, PolicyKind, Product } from '../game/exchange/types';
@@ -14,6 +15,7 @@ import { CountryChoice } from './CountryChoice';
 import { Bars, Cards, percent, quantity, usd } from './IndicatorCharts';
 import { MarketPriceIndex } from './MarketPriceIndex';
 import { NationReference } from './NationReference';
+import { TradeSanctionOutcome, TradeSanctionPreview } from './TradeSanctionReadings';
 
 export interface View {state:GameState;navigation:BusinessNavigation}
 export const descending=(a:{value:number},b:{value:number})=>b.value-a.value;
@@ -35,14 +37,24 @@ export function Agreements({state,navigation,fiscal=false,focusCountry,sanctions
   const [kind,setKind]=useState<PolicyKind>(fiscal?'arancel':sanctions||state.exterior?'embargo':'comercial');
   const [product,setProduct]=useState('gas');
   const [rate,setRate]=useState(10);
+  const [submitted, setSubmitted] = useState<string>();
   const items=market.products.filter(p=>kind==='suministro'?p.unit:kind!=='arancel'||!p.service).sort((a,b)=>productName(a.id).localeCompare(productName(b.id),'es'));
   const target=kind==='comercial'?'*':product==='*'&&kind==='embargo'||items.some(p=>p.id===product)?product:items[0]?.id??'*';
   const proposal={kind,product:target,partner,...(kind==='arancel'&&{rate})};
   const evaluation=evaluatePolicy(state,proposal);
-  const restrictions = market.agreements.slice().reverse().filter(a=>isTradePolicy(a.kind) && (!fiscal || a.kind==='arancel')
-    && (!sanctions || a.kind === 'embargo' || a.kind === 'arancel')
-    && (openTradeAgreement(a, state.currentDate) || !a.accepted && addMonths(a.announced, 3) > state.currentDate));
-  const shocks = market.shocks.filter(shock => market.abroad[shock.target] && (!sanctions || shock.kind === 'restriccion'));
+  const restrictions = market.agreements.slice().reverse().filter(a => sanctions
+    ? isSanction(a.kind) && openTradeAgreement(a, state.currentDate)
+    : isTradePolicy(a.kind) && (!fiscal || a.kind === 'arancel')
+      && (openTradeAgreement(a, state.currentDate) || !a.accepted && addMonths(a.announced, 3) > state.currentDate));
+  const shocks = market.shocks.filter(shock => market.abroad[shock.target] && state.nations[shock.target]
+    && (!sanctions || shock.kind === 'restriccion' && shock.end > state.currentDate));
+  const receipt = sanctions && submitted ? market.agreements.find(a => a.id === submitted) : undefined;
+  const reviewed = !!receipt && !!evaluation.error && receipt.partner === partner && receipt.kind === kind
+    && receipt.product === target && (kind !== 'arancel' || receipt.rate === rate);
+  const withdraw = (id: string) => {
+    navigation.update(g => cancelPolicy(g, id));
+    if (sanctions) setSubmitted(id);
+  };
   return <section className={sanctions ? 'exch-form foreign-sanctions' : 'civic-panel exch-form'}>
     {!sanctions && <h3>{fiscal?'Política arancelaria':'Acuerdos y restricciones'}</h3>}
     <div className="exch-grid">
@@ -59,27 +71,49 @@ export function Agreements({state,navigation,fiscal=false,focusCountry,sanctions
       {kind==='arancel'&&<label>Tipo<select className="civic-select" value={rate} onChange={e=>setRate(+e.target.value)}>
         {[5,10,15,20].map(v=><option value={v} key={v}>{v} %</option>)}</select></label>}
     </div>
-    <p className="civic-muted" role={sanctions ? 'status' : undefined}>{evaluation.error??(evaluation.joint?'La medida requiere respaldo europeo. Si se aprueba, se aplicará a partir del tercer mes.':
-      sanctions ? 'Si se aprueba, la medida se aplicará a partir del segundo mes.' : 'El socio puede rechazar la propuesta. Si se aprueba, puede aplicarse a partir del segundo mes.')}</p>
-    <button type="button" className={sanctions ? 'treasury-action treasury-primary' : 'map-control px-3 py-1.5'} disabled={!!evaluation.error}
-      onClick={()=>navigation.update(g=>proposePolicy(g,proposal))}>{sanctions ? 'Presentar medida' : 'Presentar propuesta'}</button>
-    {sanctions && <h3>Medidas tramitadas</h3>}
-    {restrictions.length===0 && <p className="civic-muted">{sanctions ? 'Aún no hay medidas en curso.' : 'Sin acuerdos tramitados.'}</p>}
-    {restrictions.map(a=><div key={a.id} className="exch-row">
-      {sanctions ? <NationReference nation={state.nations[a.partner]} onReference={navigation.reference} />
-        : <button className="civic-link" onClick={()=>navigation.reference({kind:'nation',id:a.partner})}>{state.nations[a.partner].name}</button>}
-      <span>{agreementLabel(state,a)}<small>{formatCalendarDateShort(a.announced)} · {tradePolicyReason(a)}</small></span>
-      {a.accepted&&!a.signedBy&&!a.cancelled&&a.end>state.currentDate&&<button className="civic-link" disabled={!canTakeDirectExecutiveDecision(state)}
-        onClick={()=>navigation.update(s=>cancelPolicy(s,a.id))}>{sanctions ? 'Retirar medida' : 'Cancelar'}</button>}
-    </div>)}
-    {sanctions && shocks.length > 0 && <h3>Restricciones desde el exterior</h3>}
+    {sanctions ? !reviewed && <TradeSanctionPreview state={state} proposal={proposal} evaluation={evaluation} navigation={navigation} />
+      : <p className="civic-muted">{evaluation.error ?? (evaluation.joint ? 'La medida requiere respaldo europeo. Si se aprueba, se aplicará a partir del tercer mes.'
+        : 'El socio puede rechazar la propuesta. Si se aprueba, puede aplicarse a partir del segundo mes.')}</p>}
+    {!reviewed && <button type="button" className={sanctions ? 'treasury-action treasury-primary' : 'map-control px-3 py-1.5'} disabled={!!evaluation.error}
+      onClick={() => {
+        navigation.update(g => proposePolicy(g, proposal));
+        if (sanctions) setSubmitted(tradePolicyId(state, proposal));
+      }}>{sanctions ? 'Presentar medida' : 'Presentar propuesta'}</button>}
+    {receipt && (!receipt.accepted || receipt.cancelled) && <section className="sanction-receipt" aria-label="Resultado de la tramitación">
+      <h3 role="status">{receipt.cancelled ? 'Medida retirada' : 'Medida rechazada'} · {state.nations[receipt.partner]?.name}</h3>
+      <TradeSanctionOutcome state={state} agreement={receipt} navigation={navigation} />
+      {reviewed && <p className="civic-muted">{evaluation.error}</p>}
+    </section>}
+    {sanctions ? <>
+      <h3>Medidas propias en vigor o pendientes</h3>
+      {receipt && openTradeAgreement(receipt, state.currentDate) && <p role="status">Se ha aprobado la medida con {state.nations[receipt.partner]?.name}.</p>}
+      {restrictions.length ? <ul className="sanction-list">{restrictions.map(a => <li key={a.id}>
+        <header><NationReference nation={state.nations[a.partner]} onReference={navigation.reference} />
+          <strong>{agreementLabels[a.kind]} · {productName(a.product)}{a.rate ? ` · ${a.rate} %` : ''}</strong>
+          <small>{activeAgreement(a, state.currentDate) ? 'En vigor' : 'Pendiente de aplicación'}</small>
+          <button type="button" className="civic-link" disabled={!canTakeDirectExecutiveDecision(state)} onClick={() => withdraw(a.id)}>Retirar medida</button>
+        </header>
+        <TradeSanctionOutcome state={state} agreement={a} navigation={navigation} />
+      </li>)}</ul> : <p className="civic-muted">No hay medidas propias en vigor ni pendientes.</p>}
+    </> : <>
+      {restrictions.length === 0 && <p className="civic-muted">Sin acuerdos tramitados.</p>}
+      {restrictions.map(a => <div key={a.id} className="exch-row">
+        <button className="civic-link" onClick={() => navigation.reference({ kind: 'nation', id: a.partner })}>{state.nations[a.partner].name}</button>
+        <span>{agreementLabel(state, a)}<small>{formatCalendarDateShort(a.announced)} · {tradePolicyReason(a)}</small></span>
+        {a.accepted && !a.signedBy && !a.cancelled && a.end > state.currentDate && <button className="civic-link"
+          disabled={!canTakeDirectExecutiveDecision(state)} onClick={() => withdraw(a.id)}>Cancelar</button>}
+      </div>)}
+    </>}
+    {sanctions && <><h3>Restricciones desde el exterior</h3>
+      {!shocks.length && <p className="civic-muted">No hay restricciones exteriores vigentes ni pendientes.</p>}</>}
     {shocks.map(s=>{
       const nation=state.nations[s.target];
       const title=market.events.find(e=>e.date===s.start)?.title;
       const description=sanctions && title?.startsWith(`${nation.name} · `) ? title.slice(nation.name.length + 3) : title;
-      return <p className="civic-muted" key={s.kind+s.target}>
+      return <p className="civic-muted" key={`${s.kind}/${s.target}/${s.start}`}>
         {sanctions ? <NationReference nation={nation} onReference={navigation.reference} /> : nation.name}
-        {description && ` · ${description}`} · hasta {formatCalendarDateShort(s.end)}</p>;
+        {sanctions ? s.start > state.currentDate ? ` · Desde el ${formatCalendarDateShort(s.start)}` : ' · Restricción comercial en vigor'
+          : description && ` · ${description}`} · hasta el {formatCalendarDateShort(s.end)}</p>;
     })}
   </section>;
 }

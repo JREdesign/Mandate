@@ -98,6 +98,18 @@ El comercio preferente y las restricciones respetan las competencias constitucio
 
 **Acuerdos internacionales** abre con todos los países y tipos de acuerdo. La lista muestra compromisos vigentes y pendientes de entrada en vigor. **Sanciones** abre una ventana propia junto a **Negociar un acuerdo**. En ella se tramitan y revisan los embargos y aranceles disponibles con la autoridad vigente. Consultar o presentar una medida usa el cauce de política comercial y prescinde de la agenda. [D-223](decisiones.md#d-223)
 
+## Sanciones y asesoramiento
+
+**Sanciones** separa las medidas propias en vigor o pendientes de las restricciones exteriores. Antes de presentar una medida, el último balance muestra las compras y ventas del ámbito elegido, el peso del socio comercial y, para un producto con datos suficientes, la dependencia nacional y la cuota del proveedor. La lectura señala otras rutas observadas y abre el mercado del producto. Esas compras registradas sirven para valorar la exposición. La capacidad de reemplazo sigue dependiendo de la oferta y la accesibilidad de las rutas.
+
+La ventana aplica la misma comprobación al revisar y tramitar. El mercado único bloquea las medidas bilaterales correspondientes. Para un embargo exterior con respaldo europeo, las reglas vigentes permiten proceder con una relación inferior a 40, una estabilidad inferior a 48 o una restricción comercial registrada del socio. El arancel conjunto admite hasta el 15 %. Se explican también el requisito de autoridad ejecutiva, el cauce fiscal, las incompatibilidades y la fecha para volver a intentar una medida rechazada.
+
+El resultado conserva las fechas, el cambio bilateral aplicado y las repercusiones públicas mientras se puedan consultar en la Crónica. El motivo del rechazo o la retirada se muestra tras la tramitación. El registro mensual conserva los expedientes cerrados mientras los necesiten las referencias o el plazo de reintento. El calendario publica el vencimiento de una medida propia o el final de una restricción exterior en una noticia con identificador estable. Ambas usan la Crónica ordinaria. [D-224](decisiones.md#d-224)
+
+El Resumen presenta hasta tres recomendaciones. **Consejo rápido** abre hasta cinco con sus cifras y accesos. Exteriores puede proponer un suministro a plazo, un proveedor alternativo, ventas en mercados observados, la revisión de entregas incompletas, una actuación diplomática o la preparación de una alianza. Para los contratos usa el sentido del intercambio y las comprobaciones del catálogo de D-185. Los botones abren la consulta o preparan la cita. El jugador confirma la actuación por el cauce habitual.
+
+La bandeja puede recibir un aviso por revisión mensual. El motor distingue el producto, socio y cambios relevantes como la escasez o un incumplimiento más grave. Conserva las últimas 24 situaciones avisadas en el registro comercial y deja al menos 28 días entre avisos. Borrar un mensaje o dejar que caduque conserva su fecha de envío en ese registro. La selección usa información accesible de la campaña y es independiente de la competencia del titular. [Principio](principios-diseno.md#calidad-de-la-información-y-competencia-de-los-personajes)
+
 ## Contratos, ejecución y seguimiento
 
 El contrato identifica comprador, proveedor, producto, dirección, cantidad mensual, precio de mercado o fijo, primer mes y duración. El plazo puede ir de 3 a 60 meses. Para recursos se utiliza la unidad física del balance. Para el comercio agregado se pactan millones de USD a precios de referencia y, si el precio es fijo, dólares por dólar de referencia. El precio firmado se expresa antes de portes y aranceles.

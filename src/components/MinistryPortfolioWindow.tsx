@@ -109,6 +109,8 @@ interface MinistryPortfolioProps extends LegislationActions {
   focusTab?: MinistryFocusTab;
   focusLawId?: string;
   focusForeignCountry?: string;
+  focusForeignAction?: MinistryNavigationFocus['foreignAction'];
+  prepareForeignAgreement?: boolean;
   onThematic?: (id: import('../game/thematicLayers').ThematicLayerId) => void;
   treasurySection?: MinistryNavigationFocus['treasurySection'];
   treasuryCreditor?: MinistryNavigationFocus['treasuryCreditor'];

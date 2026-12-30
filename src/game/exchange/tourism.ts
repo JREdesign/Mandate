@@ -15,6 +15,7 @@ import type { EconomicContext, Product, Tourism, Visit } from './types';
 const spending = { alojamiento: .325, restauracion: .23, 'servicios-turisticos': .095, minorista: .115,
   'transporte-carretera': .055, 'transporte-aereo': .065, 'transporte-ferroviario': .025,
   'ocio-deporte': .055, 'cine-musica': .035 };
+export const tourismDemandActivities = Object.keys(spending);
 const sum = (arr: number[]) => arr.reduce((n,x)=>n+x,0);
 export const periodDays = (date: string)=>daysBetween(addMonths(date,-1),date);
 

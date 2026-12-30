@@ -185,6 +185,12 @@ export const ACTIVITIES = [
 export const ACTIVITY_BY_ID: Readonly<Record<string, ActivityDefinition>> =
   Object.fromEntries(ACTIVITIES.map(activity => [activity.id, activity]));
 
+export function activityReferenceParts(id: string) {
+  const [first, second, extra] = id.split('/');
+  if (extra !== undefined || !Object.hasOwn(ACTIVITY_BY_ID, second ?? first)) return;
+  return { activityId: second ?? first, regionId: second ? first : undefined };
+}
+
 export function activityPotential(activity: ActivityDefinition, potentials: Record<string, number>): number {
   return activity.specialty === 'general' ? 1 : potentials[activity.specialty] ?? 0;
 }

@@ -100,6 +100,8 @@ export interface EconomyFigures {
 
 export interface EconomySnapshot {
   date: string;
+  /** Technology used to set this balance's development target, before subsequent diffusion or events. */
+  developmentTechnology?: number;
   /** Number of months covered by the demographic flows at an annual cutoff. */
   flowMonths?: number;
   national: EconomyFigures;

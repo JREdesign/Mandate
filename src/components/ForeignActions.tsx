@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { foreignActionForecast, foreignActionGroups, foreignActionPurpose, foreignActions, performForeignAction, type ForeignAction } from '../game/diplomacy/actions';
 import type { GameState } from '../game/types';
 import { Explain } from './Explain';
@@ -16,9 +16,17 @@ function consequence(forecast: ReturnType<typeof foreignActionForecast>) {
   return `${points} ${presence} Los acuerdos en vigor conservan sus condiciones.`;
 }
 
-export function ForeignActions({ state, country, update }: { state: GameState; country: string; update?: FinanceUpdate }) {
-  const [action, setAction] = useState<ForeignAction | ''>('');
+export function ForeignActions({ state, country, update, initialAction }: {
+  state: GameState; country: string; update?: FinanceUpdate; initialAction?: ForeignAction;
+}) {
+  const [action, setAction] = useState<ForeignAction | ''>(initialAction ?? '');
   const [confirm, setConfirm] = useState(false);
+  const control = useRef<HTMLSelectElement>(null);
+  useLayoutEffect(() => {
+    if (!initialAction) return;
+    control.current?.scrollIntoView({ block: 'center' });
+    control.current?.focus({ preventScroll: true });
+  }, [initialAction]);
   const forecast = action ? foreignActionForecast(state, country, action) : undefined;
   const blocked = !forecast || !update || !!forecast.problem;
   const execute = () => {
@@ -31,7 +39,7 @@ export function ForeignActions({ state, country, update }: { state: GameState; c
     <div className="foreign-quick-command">
       <label className="foreign-field">
         <strong>Actuación diplomática rápida</strong>
-        <select value={action} onChange={event => {
+        <select ref={control} value={action} onChange={event => {
           setAction(event.currentTarget.value as ForeignAction | '');
           setConfirm(false);
         }}>

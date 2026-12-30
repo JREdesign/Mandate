@@ -184,6 +184,10 @@ Los precios por unidad corresponden a los recursos con cotización física. Las 
 
 Los catálogos muestran desde el inicio todas sus agrupaciones disponibles. El índice de precios usa la referencia inicial del escenario como base 100. Por ejemplo, un índice de 72 indica un precio un 28 % inferior a esa referencia. Las comparaciones mensuales de las pantallas económicas usan dos cierres consecutivos. Los precios por unidad física conservan su moneda y unidad. [D-223](decisiones.md#d-223)
 
+En **Producción nacional**, la ordenación por mayor o menor producción usa los precios de referencia de la campaña dentro de los grupos de recursos, bienes y servicios. Para los recursos con referencia comercial, multiplica la cantidad producida por el precio de partida del mercado y aplica la conversión monetaria del escenario. Los bienes y servicios ya usan su valor comercializable a precios de referencia. Los recursos sin valoración fiable se comparan solo dentro de su unidad física. También se puede elegir el orden alfabético. La ficha conserva las cantidades en su unidad original. [D-224](decisiones.md#d-224)
+
+Los productos enlazan las actividades registradas que los producen o que participan en el servicio agregado. Por ejemplo, la ficha de electricidad reúne las tecnologías de generación y la de viajes refleja el reparto de la demanda turística. El valor del mercado agregado corresponde al conjunto, y la ficha de cada actividad consulta únicamente sus propias cuentas. [Ficha común](economia-territorial.md#ficha-de-actividad-y-desarrollo)
+
 ## Contratos de comercio exterior
 
 Los contratos precisos se negocian en la reunión con el gobernante y se registran en el mismo libro que las medidas comerciales. La reserva por ruta se concilia con compras y ventas físicas o monetarias al cierre. El mercado ordinario cubre el volumen restante. El valor liquidado por las empresas se registra como comercio y los aranceles aplicables se contabilizan en Hacienda. El expediente identifica el origen de una entrega incompleta. [Contratos, ejecución y seguimiento](asuntos-exteriores.md#contratos-ejecución-y-seguimiento)

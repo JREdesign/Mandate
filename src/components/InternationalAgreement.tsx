@@ -7,7 +7,7 @@ import { contractBenchmark, productUnit } from '../game/diplomacy/agreements';
 import { internationalAgreementById } from '../game/diplomacy/scenario';
 import { terminateInternational } from '../game/diplomacy/treaties';
 import { openTradeAgreement } from '../game/exchange/agreementRecords';
-import { agreementLabels, productName, tradePolicyReason } from '../game/exchange/policy';
+import { agreementLabels, isSanction, productName, tradePolicyReason } from '../game/exchange/policy';
 import type { Agreement, DeliveryReceipt, DeliveryTerms } from '../game/exchange/types';
 import { foreignExecutive } from '../game/foreignLeaders';
 import type { GameState, Nation, NewsReference } from '../game/types';
@@ -19,6 +19,7 @@ import { NationReference } from './NationReference';
 import type { FinanceUpdate } from './PublicFinance';
 import { commodityAmount } from './ResourcePanels';
 import { TradeFigure, tradePercent } from './TradeProduct';
+import { TradeSanctionOutcome } from './TradeSanctionReadings';
 import './internationalAgreement.css';
 
 const receiptReasons: Record<NonNullable<DeliveryReceipt['reason']>, string> = {
@@ -180,8 +181,9 @@ export function InternationalAgreement({ state, deal, focused, expanded, onSched
           {party(importing ? partner : home)}<span><small>{importing ? 'Importación' : 'Exportación'}</small><ArrowRight size={17} aria-hidden="true" /></span>
           {party(importing ? home : partner)}
         </div>
-      </> : <p>{tradePolicyReason(deal)}</p>}
-      <AgreementTerm state={state} deal={deal} />
+      </> : isSanction(deal.kind) ? <TradeSanctionOutcome state={state} agreement={deal} navigation={onReference && { reference: onReference }} />
+        : <p>{tradePolicyReason(deal)}</p>}
+      {!isSanction(deal.kind) && <AgreementTerm state={state} deal={deal} />}
       <Signatures state={state} deal={deal} onReference={onReference} />
       {contract && <ContractDeliveries deal={deal} contract={contract} unit={unit} live={live} />}
       {(previous || leader && onSchedule && (contract || canTerminate) || canTerminate) && <div className="foreign-links agreement-links">

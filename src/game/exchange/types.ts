@@ -55,6 +55,9 @@ export interface Agreement extends Omit<Proposal, 'kind'> {
   contract?: DeliveryTerms;
   deliveries?: DeliveryReceipt[];
   partialMonths?: number;
+  /** Points actually applied at the public decision, after the bilateral limits. */
+  policyRelationChange?: number;
+  withdrawalRelationChange?: number;
 }
 
 export type ShockKind = 'interrupcion' | 'crisis' | 'avance' | 'energia' | 'demanda' | 'recursos' | 'inversion' |

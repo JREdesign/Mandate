@@ -37,6 +37,14 @@ Las explicaciones deben derivarse del mismo cálculo o registro del motor que pr
 
 El tooltip será breve, legible, coherente con la estética del juego y accesible sin abrir otra ventana. Reutilizar un patrón común. Exigir esta trazabilidad al diseñar, implementar y validar indicadores nuevos o modificados, e incorporarla progresivamente a los existentes al trabajar cada sistema. No implica una reescritura masiva inmediata de todas las pantallas. [Cuaderno de diseño, sección 23](mandate-brainstorming-poder-territorio-identidad.md#23-tooltips-explicativos-y-trazabilidad-de-los-indicadores).
 
+Los indicadores sintéticos requieren tres niveles de lectura. La cifra principal da cuenta del resultado. El tooltip breve explica lo que mide y sitúa su unidad y periodo. Cuando hay varios factores, una consulta contextual presenta el cálculo, sus ponderaciones y límites, y la evolución que puede verificarse en el registro.
+
+## Calidad de la información y competencia de los personajes
+
+**La competencia de los personajes afecta a su gestión y a los resultados de las tareas que desempeñan. La calidad de la información que el juego proporciona al jugador es independiente de esa competencia.**
+
+Los ministros, futuros vicepresidentes y demás interlocutores ofrecen información fiable, comprensible y útil en el asesoramiento ministerial, Consejo rápido, la bandeja de entrada y las advertencias. Las oportunidades, explicaciones y recomendaciones se sustentan en datos a los que el jugador tiene acceso. Se respetan los límites de conocimiento y el carácter reservado de los hechos.
+
 ## Transformación territorial
 
 Toda actuación pública susceptible de aplicarse territorialmente debe admitir una gestión nacional automática basada en necesidades y, cuando corresponda, intervención territorial expresa. Ambas modalidades comparten recursos, reglas, costes y consecuencias. La evolución histórica se aprecia en los estados y capacidades actuales; no hace falta conservar cada operación si no aporta valor a la simulación, la consulta o la memoria política. [D-163 · Gestión territorial](mapa.md#seccion-gestion-territorial). D-164 convierte la incorporación al modelo común en criterio obligatorio de aceptación de cada nueva cartera especializada; no se pospone para una refactorización posterior. No regionalizar artificialmente servicios sin capacidad o datos territoriales.

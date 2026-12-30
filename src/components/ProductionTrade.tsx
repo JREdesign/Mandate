@@ -1,9 +1,10 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Factory, Globe2, Layers3, Search, Tags, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BriefcaseBusiness, Factory, Globe2, Layers3, Search, Tags, Zap } from 'lucide-react';
 import { formatSpanishMonthLong } from '../game/concepts';
-import { tradeMonth, tradeProductIds, tradeProductReading, type TradeProductReading } from '../game/exchange/tradeReadings';
+import { orderProduction, tradeMonth, tradeProductIds, tradeProductReading, type ProductionOrder, type TradeProductReading } from '../game/exchange/tradeReadings';
 import { normalizeSearchText } from '../game/regions';
 import type { GameState, NewsReference } from '../game/types';
+import { ActivityCatalogue } from './ActivityCatalogue';
 import { Explain } from './Explain';
 import { quantity } from './IndicatorCharts';
 import { MarketPriceIndex } from './MarketPriceIndex';
@@ -24,12 +25,14 @@ export function ProductionTrade({ state, focus, onReference, onNegotiate, onMark
   const [catalogue, setCatalogue] = useState<Catalogue>();
   const [query, search] = useState('');
   const [filter, setFilter] = useState<ProductFilter>('all');
+  const [productionOrder, setProductionOrder] = useState<ProductionOrder>('higher');
+  const [activitiesOpen, showActivities] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const positions = useRef<Record<string, number>>({});
   const returnTo = useRef<string>(undefined);
   const products = useMemo(() => tradeProductIds(state).flatMap(id => tradeProductReading(state, id) ?? []), [state]);
   const product = products.find(item => item.id === selected);
-  const route = product?.id ?? catalogue ?? 'overview';
+  const route = product?.id ?? (activitiesOpen ? 'activities' : catalogue ?? 'overview');
   useLayoutEffect(() => {
     const pane = root.current?.closest('.ns-content');
     if (pane instanceof HTMLDivElement) pane.scrollTop = positions.current[route] ?? 0;
@@ -84,7 +87,8 @@ export function ProductionTrade({ state, focus, onReference, onNegotiate, onMark
       <TradeProductSheet key={product.id} state={state} product={product} preferredPartner={product.id === initialProduct ? preferredPartner : undefined}
         preferredDirection={product.id === initialProduct ? preferredDirection : undefined}
         onReference={onReference} onNegotiate={onNegotiate} />
-    </> : catalogue ? <section className="trade-catalogue" aria-label={catalogueTitles[catalogue]}>
+    </> : activitiesOpen && onReference ? <ActivityCatalogue state={state} onReference={onReference} onBack={() => showActivities(false)} />
+    : catalogue ? <section className="trade-catalogue" aria-label={catalogueTitles[catalogue]}>
       <button type="button" className="trade-link trade-return" onClick={() => setCatalogue(undefined)}><ArrowLeft size={16} aria-hidden="true" /> Volver a Producción y comercio</button>
       <header className="trade-heading"><Layers3 size={27} aria-hidden="true" /><div><h2>{catalogueTitles[catalogue]}</h2>
         <p>{month ? `Balance de ${formatSpanishMonthLong(month.date)}` : 'Datos de partida disponibles'}</p></div></header>
@@ -93,21 +97,46 @@ export function ProductionTrade({ state, focus, onReference, onNegotiate, onMark
           onChange={event => search(event.currentTarget.value)} /></label>
         <div className="trade-segment" role="group" aria-label="Tipo de producto">{filters.filter(([id]) => id === 'all' || catalogueProducts.some(row => row.group === id)).map(([id, label]) =>
           <button key={id} type="button" aria-pressed={id === filter} onClick={() => setFilter(id)}>{label}</button>)}</div>
+        {catalogue === 'production' && <label>Orden de producción<select className="civic-select" value={productionOrder}
+          onChange={event => setProductionOrder(event.currentTarget.value as ProductionOrder)}>
+          <option value="higher">Mayor producción</option><option value="lower">Menor producción</option><option value="name">Orden alfabético</option>
+        </select></label>}
       </div>
+      {catalogue === 'production' && productionOrder !== 'name' && <p className="production-order-help">
+        Dentro de cada grupo, el orden usa el valor producido en USD a precios de referencia. Los recursos sin una valoración comparable se ordenan dentro de su unidad física.
+      </p>}
       {matches.length ? (['resource', 'goods', 'service'] as const).map(group => {
         const rows = matches.filter(row => row.group === group);
         if (!rows.length) return null;
+        const measures = catalogue === 'production' ? orderProduction(rows, productionOrder) : [{ measure: undefined, rows }];
         return <section className="trade-catalogue-group" key={group} aria-label={groupTitles[group]}>
           <h3>{groupTitles[group]}</h3>
-          <ul className="trade-catalogue-list">{rows.map(row => {
-            const reading = catalogueLine(row);
-            return <li key={row.id}>
-              <button type="button" data-product-link={`catalogue/${row.id}`} onClick={event => openProduct(row.id, event.currentTarget)}>
-                <ProductIcon product={row} /><span><strong>{row.name}</strong><small>{row.classification ?? groupLabels[row.group]}</small></span>
-                {reading && <span className="trade-catalogue-value">{reading}</span>}<ArrowRight size={16} aria-hidden="true" />
-              </button>
-            </li>;
-          })}</ul>
+          {measures.map(({ measure, rows }) => <div key={measure ?? 'alphabetical'}>
+            {measure && (measures.length > 1 || measure !== 'value') && <h4 className="production-measure-name">
+              {measure === 'value' ? 'Por valor de producción' : measure === 'unknown' ? 'Sin magnitud comparable' : `Cantidad producida en ${measure}`}
+            </h4>}
+            <ul className="trade-catalogue-list">{rows.map(row => {
+              const reading = catalogueLine(row);
+              const activityId = catalogue === 'production' && row.id.startsWith('act/') ? row.id.slice(4) : undefined;
+              return <li key={row.id} className={activityId && onReference ? 'production-entry-with-activity' : undefined}>
+                <button type="button" data-product-link={`catalogue/${row.id}`} onClick={event => openProduct(row.id, event.currentTarget)}>
+                  <ProductIcon product={row} /><span><strong>{row.name}</strong><small>{row.classification ?? groupLabels[row.group]}</small></span>
+                  {reading && <span className="trade-catalogue-value">{reading}
+                    {measure === 'value' && row.unit && row.productionReferenceValue !== undefined && <small>
+                      <Explain title="Valor de producción a precios de referencia" focusable={false}
+                        content={`${row.period}. Multiplica la cantidad producida por el precio de partida del recurso, expresado en dólares. Permite comparar recursos sin mezclar unidades físicas ni usar el precio actual de importación.`}>
+                        {quantity(row.productionReferenceValue, 2)} M USD de referencia
+                      </Explain>
+                    </small>}
+                  </span>}<ArrowRight size={16} aria-hidden="true" />
+                </button>
+                {activityId && onReference && <button className="production-activity-link" type="button" aria-haspopup="dialog"
+                  aria-label={`Consultar actividad de ${row.name}`} onClick={() => onReference({ kind: 'economic-activity', id: activityId })}>
+                  <BriefcaseBusiness size={19} aria-hidden="true" />
+                </button>}
+              </li>;
+            })}</ul>
+          </div>)}
         </section>;
       }) : <p role="status">{catalogueProducts.length ? 'No hay resultados con esta búsqueda.' : 'El catálogo se completará al registrar el primer balance mensual.'}</p>}
     </section> : <section className="trade-overview" aria-label="Producción y comercio">
@@ -147,6 +176,12 @@ export function ProductionTrade({ state, focus, onReference, onNegotiate, onMark
         <button type="button" onClick={onMarkets}><Globe2 size={21} aria-hidden="true" /> Mercados internacionales</button>
         <button type="button" onClick={() => openCatalogue('prices')}><Tags size={21} aria-hidden="true" /> Precios y suministros</button>
       </nav>
+      {state.territorialEconomy && onReference && <button className="activity-entrance" type="button" onClick={() => {
+        remember();
+        showActivities(true);
+      }}><BriefcaseBusiness size={24} aria-hidden="true" /><span><strong>Actividades económicas</strong>
+        <small>Qué producen nuestras actividades, dónde trabajan y a qué mercados llegan</small>
+      </span><ArrowRight size={16} aria-hidden="true" /></button>}
     </section>}
   </div>;
 }

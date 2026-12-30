@@ -746,7 +746,8 @@ export function NationEconomySubject({
               focusItemId={subView === initialSubView ? focusItemId : undefined} />
           )}
           {subView === 'empresas' && <NationBusinessReading state={state} suspended={suspended} openCompanies={onOpenCompanyDirectory} />}
-          {subView === 'desarrollo' && <NationDevelopmentReading state={state} suspended={suspended} activities={activities} openRegion={onOpenRegion} />}
+          {subView === 'desarrollo' && <NationDevelopmentReading state={state} suspended={suspended} activities={activities} openRegion={onOpenRegion}
+            onReference={businessNavigation?.reference} />}
         </div>
       )}
 

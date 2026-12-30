@@ -52,11 +52,12 @@ const components:Record<string,string[]> = {
   automocion:['electronica','maquinaria'], 'tecnologia-medica':['electronica','semiconductores'],
   'farmacia-avanzada':['quimica'], 'computacion-cuantica':['semiconductores'], 'ia':['semiconductores'],
 };
+export const activityTradeInputs = (id: string): readonly string[] => (components[id] ?? []).map(activity => `act/${activity}`);
 export function inputAccess(id:string,products:Map<string,Product>) {
   let coverage=1, premium=0;
-  const keys=components[id]??[];
+  const keys=activityTradeInputs(id);
   for(const key of keys) {
-    const p=products.get('act/'+key);
+    const p=products.get(key);
     if(!p) continue;
     coverage=Math.min(coverage,1-p.shortage);
     premium+=p.dependence*(p.landed/100-1)*.18/keys.length;

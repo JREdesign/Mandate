@@ -1,4 +1,4 @@
-.production-trade, .economy-overview, .economy-detail, .trade-product-context, .international-editor, .international-categories, .foreign-minister-advice {
+.production-trade, .economy-overview, .economy-detail, .trade-product-context, .international-editor, .international-categories, .foreign-minister-advice, .foreign-sanctions {
   --trade-ink: #e8e4d7;
   --trade-muted: #aebdc8;
   --trade-gold: #dfc193;
@@ -44,6 +44,31 @@
 .trade-figure dt { font-size: .81rem; color: var(--trade-muted); }
 .trade-figure dd { margin-top: .2rem; font-size: 1.05rem; font-weight: 650; font-variant-numeric: tabular-nums; }
 .trade-overview-numbers dd { font: 650 1.45rem/1.2 var(--font-display, Georgia, serif); }
+
+.trade-sanction-reading {
+  margin-block: 1rem .7rem;
+  padding: clamp(.85rem, 1.6vw, 1.3rem);
+  background: var(--trade-surface);
+  border: 1px solid var(--trade-line);
+}
+.trade-sanction-reading .sanction-statistics { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); margin-block: .9rem; }
+.sanction-supply {
+  display: flex;
+  align-items: flex-start;
+  gap: .65rem;
+  padding: .65rem .8rem;
+  color: var(--trade-amber);
+  border-inline-start: 2px solid currentColor;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.sanction-supply svg { flex: none; }
+.sanction-supply p, .sanction-requirements p, .sanction-result p { margin: .2rem 0 0; color: var(--trade-muted, #aebdc8); }
+.sanction-requirements { margin-block: .8rem .55rem; }
+.sanction-result { display: grid; gap: .22rem; }
+.sanction-links { display: flex; flex-wrap: wrap; gap: .25rem .9rem; }
+.sanction-list > li, .sanction-receipt { padding: .65rem 0; border-top: 1px solid var(--trade-line); }
+.sanction-list li > header { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
+.sanction-list li > header .civic-link { margin-inline-start: auto; }
 
 .trade-overview-columns, .trade-sheet-reading { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.55rem; }
 .trade-overview-columns > section + section { padding-inline-start: 1.15rem; border-inline-start: 1px solid var(--trade-line); }
@@ -169,6 +194,10 @@
 .foreign-minister-advice h3 { font: 650 1.26rem/1.2 var(--font-display, Georgia, serif); }
 .foreign-minister-advice header small { color: var(--trade-muted); }
 .foreign-advice-portrait { width: 2.75rem; height: 3.4rem; flex-shrink: 0; border: 1px solid var(--trade-line); }
-.foreign-advice-items li { display: grid; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr); gap: .7rem; border-top: 1px solid var(--trade-line); padding: .52rem 0; }
-.foreign-advice-items li > :first-child { align-self: start; }
-.foreign-advice-items p { margin: .15rem 0 .28rem; }
+.foreign-advice-items li { display: grid; gap: .45rem; border-top: 1px solid var(--trade-line); padding: .8rem 0; }
+.foreign-advice-items li > header, .foreign-advice-country, .foreign-advice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .85rem; }
+.foreign-advice-items li > header { justify-content: space-between; }
+.foreign-advice-items h4 { font: 650 1.12rem/1.26 var(--font-display, Georgia, serif); }
+.foreign-advice-quote { max-width: 76ch; font: italic 1rem/1.55 Georgia, serif; }
+.foreign-advice-facts { margin-block: .2rem; }
+.foreign-advice-facts dd { font-size: 1.2rem; }
