@@ -14,6 +14,8 @@ Repositorio: https://github.com/JREdesign/Mandate (rama main). Consultar el esta
 
 Leer AGENTS.md y, según el alcance, docs/vision.md, docs/principios-diseno.md, docs/arquitectura.md, docs/simulacion.md, docs/interfaz.md, docs/decisiones.md y docs/roadmap.md. El cuaderno docs/mandate-brainstorming-poder-territorio-identidad.md recoge ideas previas, acuerdos y cuestiones abiertas. Para las carteras actuales consultar docs/hacienda-publica.md, docs/transporte.md, docs/interior.md, docs/construccion-infraestructuras.md y docs/presidencia-y-sociedad.md. Distinguir lo implementado de lo aprobado pendiente y lo que sigue en debate.
 
+**Pruebas de campaña independientes (30/12/2026, D-225).** Consultar la [auditoría de campaña en el registro de revisiones](revisiones/README.md#auditoria-campana-d225-2026-12-30): 22 recorridos del motor sobre `f6c4661`, semillas 42 y 731, con evidencia de desfase de aranceles (REV-EXT-001), posible desequilibrio judicial (REV-JUS-001), reversión presupuestaria (REV-SOC-004) y calibración económica de apertura (REV-ECO-001). Son hallazgos pendientes de contrastar con el diseño y la versión vigente, no encargos aprobados. No se verificó la navegación en navegador en esa auditoría; las comprobaciones visuales de la entrega D-225 son independientes. No se requiere interrumpir el orden de desarrollo.
+
 ## Forma de trabajar con Jorge
 
 - Responder en español. Adaptar extensión al encargo; las comprobaciones sencillas pueden ser breves y los diseños complejos deben ser suficientemente completos.

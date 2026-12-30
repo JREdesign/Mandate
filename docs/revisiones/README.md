@@ -25,6 +25,10 @@ Jorge puede probar cualquier sistema mientras Codex trabaja en otro. Registrar h
 | REV-SOC-002 | [Acumulación de reacciones y memoria](#rev-soc-002) | Pendiente | Normal |
 | REV-SOC-003 | [Valoración contextual y repercusión de las decisiones](#rev-soc-003) | Pendiente de investigación | Normal |
 | REV-TEC-001 | [Hallazgos arquitectónicos y deuda técnica no crítica (auditoría `7ad635a`)](#rev-tec-001) | Pendiente | Baja / mantenimiento |
+| REV-EXT-001 | [Vigencia de aranceles y periodo contabilizado](#rev-ext-001) | Pendiente (desfase reproducido; confirmar criterio temporal) | Alta de coherencia temporal |
+| REV-JUS-001 | [Financiación operativa y capacidad judicial](#rev-jus-001) | Pendiente de investigación de equilibrio | Normal |
+| REV-SOC-004 | [Repercusiones de cambios presupuestarios revertidos](#rev-soc-004) | Pendiente (comportamiento reproducido) | Normal |
+| REV-ECO-001 | [Calibración económica y popularidad al inicio](#rev-eco-001) | Pendiente de investigación | Normal |
 
 Las prioridades son propuestas organizativas, no cambios de roadmap. La etapa de bienestar y la secuencia de negociación conservan su planificación vigente.
 
@@ -341,3 +345,106 @@ Fecha: 25/12/2026. Estado: pendiente. Prioridad orientativa: baja (mantenimiento
 
 - **Exportaciones internas de `src/game/` sin consumidores actuales:** existen funciones y constantes exportadas en módulos de dominio (`politics.ts`, `regions.ts`, `opinions.ts`, `constitution/rules.ts`, entre otros) sin llamadas externas detectadas en la interfaz actual. Se han conservado de forma preventiva porque podrían actuar como API del motor para futuras fases (sistema electoral, expansión territorial o nuevas carteras) o requerir revisión específica por dominio antes de retirarse.
 
+---
+
+<a name="auditoria-campana-d225-2026-12-30"></a>
+# Revisiones — Auditoría de campaña D-225 (30/12/2026)
+
+**Origen:** prueba independiente de Lumbre solicitada por Jorge. **Versión:** [`f6c466174c0c3c1109e4d6ce32a002ec62830b96`](https://github.com/JREdesign/Mandate/tree/f6c466174c0c3c1109e4d6ce32a002ec62830b96) (D-225). Informe remitido a Jorge el 30/12/2026. **Estado:** evidencia registrada para futuras revisiones; ninguna corrección ni decisión de diseño aprobada en este informe.
+
+## Metodología y alcance
+
+Se ejecutaron 22 recorridos de simulación, con las semillas 42 y 731, en campañas desechables iniciadas el 01/01/2027. Se compararon escenarios base sin intervención, decisiones de Gobierno y pruebas aisladas de aranceles, financiación judicial y reversión de presupuestos, a horizontes de 12, 48 y 60 meses según el ensayo; algunos llegan a enero de 2032. Las ramas comparables partieron del mismo estado inicial por semilla. Se utilizaron las funciones de decisión y el calendario del propio juego, sin alterar directamente los valores internos para forzar los resultados.
+
+La prueba aporta evidencia sobre el motor y sus consecuencias, no certifica la usabilidad visual: el navegador de la nube no consiguió conectar con el servidor de pruebas. No se modificaron código, repositorio ni partidas reales durante la simulación. No se trata de una auditoría exhaustiva de todas las mecánicas; distinguir los resultados reproducidos de las hipótesis y volver a comprobarlos sobre la versión vigente antes de decidir una solución. No confundir estas pruebas con las comprobaciones técnicas y visuales de la [entrega D-225](../handoff.md#consolidación-visual-y-preparación-de-economía-d-225).
+
+<a name="rev-ext-001"></a>
+## REV-EXT-001 — Vigencia de aranceles y periodo contabilizado
+
+**Estado:** pendiente. **Clasificación:** incoherencia temporal reproducible; confirmar la semántica prevista antes de atribuir un defecto de implementación. **Prioridad orientativa:** alta de coherencia temporal. Referencias: [Exteriores](../asuntos-exteriores.md), [Comercio y economía mundial](../comercio-y-economia-mundial.md).
+
+### Reproducción
+
+1. Iniciar una campaña nueva con semilla 42 o 731 y avanzar al 01/02/2027, tras el primer cierre mensual.
+2. Proponer un arancel del 15 % al petróleo estadounidense. El expediente indica entrada en vigor el 01/05/2027 y vencimiento el 01/05/2030.
+3. Avanzar al 01/05/2027 y comparar el balance identificado como abril con el de la campaña de control de la misma semilla, sin arancel.
+4. Avanzar al vencimiento y repetir la comparación para el balance identificado como abril de 2030.
+
+**Esperado para una lectura de periodos vencidos:** las operaciones de abril no incorporan una medida que entra en vigor el 1 de mayo, ni dejan de incorporar una vigente hasta esa fecha. **Observado:** el cierre del 01/05/2027 atribuye los efectos del arancel al balance de abril. En semilla 42, los ingresos arancelarios del balance de abril pasan de 384,1 a 554,0 M USD frente al control; el precio medio del petróleo importado, de 739,2 a 769 USD por tonelada. Las compras estadounidenses pasan de unos 2,163 a 2,000 millones de toneladas. En el cierre del 01/05/2030 se observa el desfase inverso: el arancel deja de operar en el balance de abril, aunque vence el 1 de mayo. El comportamiento temporal se reproduce con ambas semillas. En ambos casos se trata de un efecto en el balance mensual, no de una prueba de compras diarias.
+
+**Indicio técnico:** `src/game/exchange/pricing.ts` consulta vigencia respecto de `state.currentDate`; `tradeReadings.ts` presenta el periodo mensual anterior. Contrastar límites del periodo y orden de cierre con el diseño, no sustituir fechas ni alterar cálculos sin verificar. Distinguir las repercusiones diplomáticas inmediatas del anuncio (deliberadamente anteriores a la vigencia) de las consecuencias materiales del arancel. El arancel demostró efectos sobre precios, sustitución de proveedores y relación bilateral sin provocar automáticamente desabastecimiento cuando existían alternativas.
+
+**Pruebas pendientes:** intervalos en fechas de vigencia y vencimiento, distintos modos de avance del calendario, conservación de vencimiento único y coherencia de periodo, ingresos y condiciones comerciales; verificar en navegador la lectura del expediente y del balance. No presupone cambio de política comercial ni nuevas mecánicas.
+
+<a name="rev-jus-001"></a>
+## REV-JUS-001 — Financiación operativa y capacidad judicial
+
+**Estado:** pendiente de investigación. **Clasificación:** hipótesis de desequilibrio importante, no defecto confirmado. **Prioridad orientativa:** normal de equilibrio. Referencia: [Justicia](../justicia.md).
+
+### Reproducción y resultados
+
+1. Iniciar campañas nuevas con la misma semilla (42 y, como réplica independiente, 731).
+2. Cambiar exclusivamente la financiación de «Tribunales y juzgados» a nivel 25 (base), 30, 35, 40 o 50. Mantener los 5.650 jueces iniciales, sin contratar ni construir instalaciones.
+3. Comparar asuntos pendientes, espera estimada y gastos al mismo cierre tras 48 meses. Extender los recorridos aislados hasta 60 meses para comprobar evolución posterior.
+
+| Nivel | Pendientes (42) | Espera estimada (42, días) | Pendientes (731) | Espera estimada (731, días) |
+| --- | ---: | ---: | ---: | ---: |
+| 25 (base) | 3.709.206 | 170,71 | 3.688.577 | 170,01 |
+| 30 | 2.408.183 | 106,09 | 2.387.356 | 105,24 |
+| 35 | 853.998 | 36,00 | 833.173 | 34,98 |
+| 40 | 0 | 0 | 0 | 0 |
+| 50 | 0 | 0 | 0 | 0 |
+
+El nivel 40 vacía la bolsa de asuntos pendientes en 44 meses en ambas semillas. El nivel 50 adelanta ese resultado entre dos y cuatro meses (42 y 40 meses respectivamente). El incremento previsto al inicio al pasar de 25 a 40 es de unos 201 M USD anuales; el gasto efectivo adicional acumulado en cuatro años es de aproximadamente 1.065 M USD (semilla 42; 1.064 M USD en 731), alrededor del 1,8 % del gasto total de Justicia en el escenario base.
+
+**Interpretación:** reducir una acumulación judicial no es necesariamente erróneo. Cero días representa la espera estimada a partir de la cola (no la duración real de los juicios). La hipótesis es que vaciar por completo esa bolsa resulta demasiado accesible con financiación operativa aislada, y que puede restar importancia a las dotaciones complementarias. Antes de tocar coeficientes, contrastar los límites de capacidad efectiva por juez, personal, instalaciones, mantenimiento, carga de entrada y rendimientos de financiación con el diseño previsto.
+
+**Pruebas pendientes:** replicar en la versión vigente, comparar presupuesto aislado, contratación, obras y combinaciones a igual gasto efectivo y en regiones con dotaciones iniciales diferentes; conservar la diferenciación entre espera, asuntos entrantes, resueltos y pendientes. No aprobar reequilibrio por este informe.
+
+<a name="rev-soc-004"></a>
+## REV-SOC-004 — Repercusiones de cambios presupuestarios revertidos
+
+**Estado:** pendiente. **Clasificación:** comportamiento reproducido; abuso narrativo de impacto pequeño. **Prioridad orientativa:** normal. Relacionado con [REV-SOC-002](#rev-soc-002), [REV-SOC-003](#rev-soc-003), [Hacienda](../hacienda-publica.md), [Interior](../interior.md) y [Justicia](../justicia.md).
+
+### Reproducción
+
+1. Iniciar campaña y conservar un escenario de control de igual semilla sin intervención.
+2. El 01/01/2027 subir «Seguridad pública» y «Tribunales y juzgados» del nivel 25 al 50.
+3. Devolver las dos partidas al 25 ese mismo día, sin avanzar el reloj entre decisiones.
+4. Avanzar al cierre y comparar las cuentas y los resultados de servicios.
+5. Repetir mensualmente durante un año, comparando también popularidad y noticias con el control.
+
+**Observado:** permanecen noticias del incremento anunciado y repercusiones favorables, pese a revertir la asignación antes de que se ejecute. Las cuentas de Hacienda, Seguridad y Justicia al cierre coinciden con la partida sin intervención (igualdad de los datos comparados). Tras repetir durante un año, la popularidad es 0,2 puntos superior al control en la semilla 42 y 0,1 en la 731.
+
+**Interpretación:** no es una estrategia dominante, pero permite obtener rédito narrativo sin realizar el gasto. Anunciar y rectificar pueden ser decisiones legítimas y no tienen por qué carecer de reacción pública. Investigar si el registro refleja la rectificación o si conviene consolidar cambios previos a su ejecución y limitar la acumulación de valoraciones incoherentes, preservando la diferencia entre anuncio, compromiso, ejecución y resultado.
+
+**Pruebas pendientes:** comparar reversión el mismo día y en días distintos, reacción en ambos sentidos, umbrales y periodos de recuperación, presupuesto realmente ejecutado y relato de Crónica. Evitar eliminar repercusiones legítimas; no fijar una solución sin aprobación.
+
+<a name="rev-eco-001"></a>
+## REV-ECO-001 — Calibración económica y popularidad al inicio
+
+**Estado:** pendiente de investigación. **Clasificación:** posible problema de calibración, no fallo demostrado; verificar si el arranque difícil es deliberado. **Prioridad orientativa:** normal. Relacionado con [REV-SOC-001](#rev-soc-001) y [D-218](../decisiones.md#d-218).
+
+### Reproducción y resultados
+
+Iniciar campaña con semillas 42 y 731, no intervenir durante seis meses y registrar PIB real, crecimiento anualizado, desempleo y popularidad en apertura y tras los cierres mensuales.
+
+| Fecha | Resultado de ambas semillas |
+| --- | --- |
+| Enero de 2027 | Popularidad 54 %, paro 10,18 %, referencia de crecimiento +4,1 %. |
+| 01/02/2027 | Paro ≈12,3 %; crecimiento anualizado del PIB ≈−20,8 %. |
+| 01/03/2027 | Popularidad 25,5 % en ambas. |
+| 01/07/2027 | Popularidad ≈46 %. |
+
+El PIB real cae alrededor del 1,9 % en el primer cierre, pero la extrapolación anual lleva a cero el componente económico de la aprobación. Puede ser un arranque deliberadamente difícil; si no lo es, la transición entre los valores iniciales y los primeros balances simulados podría castigar al jugador de forma desproporcionada.
+
+**Hipótesis y pruebas pendientes:** contrastar datos de apertura, referencia y ventana temporal del crecimiento y su uso en la valoración de la economía. Separar un salto causado por la inicialización de una crisis genuina que deba trasladarse a la opinión pública. Repetir con más semillas y acciones de inicio, comprobar coherencia de series y no suavizar indiscriminadamente todas las crisis. No alterar la fórmula ni el equilibrio sin validar el diseño.
+
+## Resultados positivos y recomendaciones
+
+- En las partidas sin intervención el paro desciende a aproximadamente el 6 % y la deuda/PIB al 69 % tras cuatro años; en las elecciones de 2031 una semilla conserva el Gobierno y la otra lo pierde. No hay victoria electoral asegurada por la economía.
+- La actuación policial muestra consecuencias diferenciadas en el escenario activo: mejor cobertura y menor incidencia estimada, aunque aumenta el registro. Es coherente con la distinción de [REV-INT-001](#seccion-interior-rev-int-001--incidencia-y-registro); la campaña activa combina medidas y no permite atribuir de forma aislada todo el cambio a una sola partida.
+- El arancel encarece el petróleo, desplaza parte de las compras a otros proveedores y deteriora la relación bilateral. No provoca automáticamente desabastecimiento cuando existen alternativas.
+- Las campañas continuaron tras guardar y cargar; las cuentas públicas y el comercio conservaron los datos comprobados en el control de recarga a 12 meses.
+
+Propuesta de orden de revisión: primero REV-EXT-001 y REV-JUS-001, después REV-SOC-004 y REV-ECO-001. Son cuestiones acotadas para la fase de revisión; no justifican adelantar funcionalidades, alterar roadmap ni añadir nuevas mecánicas. Registrar cualquier reproducción posterior con la versión realmente probada y no presentar una hipótesis como defecto confirmado o decisión aprobada.
