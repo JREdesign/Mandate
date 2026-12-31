@@ -26,6 +26,7 @@ import { createCivicState } from './legislation';
 import { getNationContinentId } from './geography';
 import { FOREIGN_LEADERS_REFERENCE_DATE, withForeignLeaders } from './foreignLeaders';
 import { createTerritorialEconomy } from './economy/model';
+import { calibrateEconomicOpening } from './economy/opening';
 import { projectEconomy, unemploymentRate } from './economy/accounts';
 import { SPAIN_ECONOMY_SEEDS, SPAIN_PRODUCT_TAX_RATE } from './economy/spain';
 import type { RegionEconomySeed } from './economy/types';
@@ -461,6 +462,7 @@ export function createInitialGameState(
   });
   if (phase !== 'playing') return state;
   const openingProfile = playerNationId === '724' && CAMPAIGN_START_DATE === '2027-01-01' ? 'espana-2027' : undefined;
-  const opening = startFinance(startExchange(initializeEnterprises(state)), openingProfile);
-  return synchronizeManagement(initializeWellbeing(startPersonalFinances(startForeignService(startJustice(startInterior(opening))))));
+  const prepared = calibrateEconomicOpening(startInterior(startExchange(state)));
+  const opening = startFinance(initializeEnterprises(prepared), openingProfile);
+  return synchronizeManagement(initializeWellbeing(startPersonalFinances(startForeignService(startJustice(opening)))));
 }

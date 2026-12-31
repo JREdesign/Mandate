@@ -1,6 +1,7 @@
 import { clamp } from '../policies';
 import { SITE_ACTIVITIES } from '../resources/technologies';
 import type { ProductiveInvestment } from '../enterprises/types';
+import type { ProductionSignal } from '../exchange/types';
 import { ACTIVITIES, ACTIVITY_BY_ID, activityPotential, type ActivityDefinition } from './activities';
 import { allocateGrades, allocatePeople, count, emptyStaff, employment, matchWorkers, staffingRatio } from './labor';
 import { ECONOMIC_SECTORS, GRADES, type ActivityState, type Counts, type EconomicSector, type RegionEconomy, type RegionEconomySeed } from './types';
@@ -51,7 +52,7 @@ export function prepareActivities(seed: RegionEconomySeed, valueAdded: number, t
 }
 
 export interface ProductionConditions {
-  signals?: Record<string, import('../exchange/types').ProductionSignal>;
+  signals?: Record<string, ProductionSignal>;
   technology: number;
   trend: number;
   demandImpulse: number;
@@ -67,6 +68,10 @@ export interface ProductionConditions {
 const SECTOR_TRENDS: Record<EconomicSector, number> = {
   agricultura: -.3, industria: .03, tecnologia: .85, servicios: .12, energia: -.1, construccion: -.05,
 };
+
+export function marketDemandFactor(signal?: ProductionSignal): number {
+  return Math.max(.05, 1 + (signal?.demand ?? 0) - (signal?.cost ?? 0) * .32);
+}
 
 function updateActivity(activity: ActivityState, definition: ActivityDefinition, potential: number, conditions: ProductionConditions,
   financed?: ProductiveInvestment): ActivityState {
@@ -84,7 +89,7 @@ function updateActivity(activity: ActivityState, definition: ActivityDefinition,
     - costPressure - (1 - staffed) * 5.2;
   const signal = conditions.signals?.[definition.id];
   const baseDemand = (activity.baseDemand ?? activity.demand) * (1-(signal?.remove??0)/Math.max(.00001,activity.capacity)) * (1 + clamp(demandRate, -15, 11) / 1200) + (financed?.demand ?? 0);
-  const demand = baseDemand * Math.max(.05,1 + (signal?.demand ?? 0) - (signal?.cost ?? 0) * .32);
+  const demand = baseDemand * marketDemandFactor(signal);
   // A funded order book raises desired construction plant while the work lasts.
   const sustainedOrders=sector==='construccion' ? Math.max(0,demand-baseDemand) : 0;
   const intendedCapacity = (baseDemand+sustainedOrders) * clamp((1.075 + support * .026) * (.54 + staffed * .46), .44, 1.34);

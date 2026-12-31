@@ -38,6 +38,16 @@ export function vacancies(activity: ActivityState): Counts {
 const SPECIALIZED_FIRST = [2, 1, 0] as const;
 const WORKFLOW_WEIGHTS: Counts = [1, 1.15, 1.35];
 const MONTHLY_JOB_TURNOVER = .012;
+const MONTHLY_VACANCY_FILL = .48;
+
+/** With enough candidates, monthly hires into open posts replace the workers who leave. */
+export function jobsWithReplacementVacancies(staff: Staffing): Counts {
+  const vacanciesPerWorker = MONTHLY_JOB_TURNOVER / ((1 - MONTHLY_JOB_TURNOVER) * MONTHLY_VACANCY_FILL);
+  return staff.map(row => {
+    const employed = count(row);
+    return employed + Math.round(employed * vacanciesPerWorker);
+  }) as Counts;
+}
 
 export function staffingRatio(activity: Pick<ActivityState, 'jobs' | 'staff'>): number {
   const weightedJobs = GRADES.reduce<number>((sum, grade) => sum + activity.jobs[grade] * WORKFLOW_WEIGHTS[grade], 0);
@@ -95,7 +105,7 @@ export function matchWorkers(active: Counts, activities: Record<string, Activity
     for (const activity of hiringOrder) {
       const row = activity.staff[required];
       const open = activity.jobs[required] - count(row);
-      let offers = Math.ceil(open * .48);
+      let offers = Math.ceil(open * MONTHLY_VACANCY_FILL);
       for (const grade of GRADES.slice(required)) {
         const hires = Math.min(offers, available[grade]);
         row[grade] += hires;

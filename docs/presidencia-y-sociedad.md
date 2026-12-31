@@ -88,6 +88,8 @@ Los futuros gobiernos regionales reutilizarán el identificador de su entidad, l
 
 ## Gestión y opinión pública
 
+La calibración de apertura de D-225 concilia el empleo y la actividad de partida con las condiciones del mes que empieza. La aprobación y la valoración sostenida aplican sus reglas ordinarias desde el primer día. Los ensayos contrastan la evolución espontánea con una contracción de la demanda sobre la misma apertura y muestran su repercusión en los ciudadanos, las organizaciones y las inquietudes. [Auditoría de campaña](revisiones/README.md#cierre-auditoria-d225)
+
 Los titulares de Industria y Transporte asesoran por iniciativa propia a partir de balances y obras. La importancia de la situación determina la prioridad del aviso. La relación con la Presidencia puede influir en su tono. Se conserva el cargo de emisión y el estado del expediente al sustituir al ministro. Las inquietudes, el apoyo al Gobierno y los mensajes siguen siendo registros distintos.
 
 Una destitución confirmada deja el puesto vacante hasta que se cubra mediante un nombramiento. Los ministerios vacantes aplican una capacidad de gestión del 50 %. La competencia, la integridad y la interlocución fijan la capacidad del titular. Esa capacidad determina el ritmo de ejecución de nuevas medidas. La calibración actual usa 28 días de referencia al 100 % y 56 días al 50 %. El texto vigente y su presupuesto se registran al aprobarse. Los efectos de ejecución se aplican diariamente y una reforma posterior ajusta la parte pendiente.

@@ -69,7 +69,7 @@ function LaborTable({ figures, shortage = shortageByGrade(figures), comparison }
     { label: 'Tasa de actividad', value: percentage(figures.workingAge ? active / figures.workingAge * 100 : 0),
       help: 'Proporción de las personas de 16 años o más que trabajan o buscan empleo.' },
     { label: 'Puestos de trabajo', value: persons(employed + open), help: 'Suma los puestos ya cubiertos y las vacantes que siguen abiertas.' },
-    { label: 'Vacantes', value: persons(open), help: 'Puestos que quedan por cubrir en las actividades de la región.' },
+    { label: 'Vacantes', value: persons(open), help: ECONOMY_CONCEPTS.vacancies },
   ];
   return <div className="space-y-3">
     {comparison ? <>
@@ -194,7 +194,7 @@ function historyFields(figures: EconomyFigures, view: HistoryView, sector: Econo
   if (view === 'cualificacion') return [
     ...GRADES.map(grade => ({ label: QUALIFICATIONS[grade], value: persons(figures.active[grade]) })),
     { label: 'Ocupados', value: persons(count(figures.employed)) }, { label: 'Desempleados', value: persons(count(figures.active) - count(figures.employed)) },
-    { label: 'Vacantes', value: persons(count(figures.vacancies)) },
+    { label: 'Vacantes', value: persons(count(figures.vacancies)), help: ECONOMY_CONCEPTS.vacancies },
   ];
   if (view === 'sectores') {
     const totals = figures.sectors[sector];
@@ -401,7 +401,7 @@ export function MinistryEconomyPanel({ economy, ministryId, onOpenRegion }: {
       { label: 'Capacidad productiva real', value: money(count(activities.map(row => row.capacity))) },
       { label: 'Ocupados', value: persons(count(activities.map(row => count(row.employed)))) },
       { label: 'Ocupados con cualificación alta', value: persons(count(activities.map(row => row.employed[2]))) },
-      { label: 'Vacantes', value: persons(count(activities.map(row => count(row.vacancies)))) },
+      { label: 'Vacantes', value: persons(count(activities.map(row => count(row.vacancies)))), help: ECONOMY_CONCEPTS.vacancies },
       { label: 'Productividad (base 100)', value: numeric(totalAdded ? count(activities.map(row => row.productivity * row.valueAdded)) / totalAdded * 100 : 0) },
     ]} />
     <section className="civic-panel">

@@ -78,6 +78,7 @@ export const ECONOMY_CONCEPTS = {
   inflation: 'Evolución de los precios de los bienes y servicios que consumen los hogares.',
   unemployment: 'Porcentaje de la población activa que no tiene empleo.',
   activePopulation: 'Personas que trabajan y personas sin empleo que están disponibles en el mercado laboral.',
+  vacancies: 'Puestos de trabajo que siguen sin cubrir. Puede haber vacantes y desempleo a la vez, porque contratar lleva tiempo y algunos puestos requieren perfiles que escasean.',
   perCapita: 'PIB dividido entre el número de habitantes. Mide la producción por persona, con independencia de lo que cobre cada hogar.',
   treasury: 'Dinero del que dispone hoy el Estado para afrontar sus pagos.',
   revenue: 'Recursos que obtiene el Estado mediante impuestos, cotizaciones y otras fuentes de ingresos públicos.',
@@ -103,6 +104,9 @@ export function economyGrowthHelp(economy?: TerritorialEconomy, snapshot?: Econo
   if (!current || !prior?.realGdp || months <= 0) return `${definition} ${ECONOMY_CONCEPTS.growthBasis}`;
 
   const period = economyBalancePeriod(snapshot.date);
+  if (months === 12 && from === economy.history.initial) {
+    return `${definition} ${period}. Compara el PIB real con la referencia al inicio de la campaña, doce meses antes.`;
+  }
   if (months === 12) return `${definition} ${period}. Compara el PIB real con el de doce meses antes.`;
 
   const change = annualizedGrowth(prior.realGdp, current.realGdp, 12);

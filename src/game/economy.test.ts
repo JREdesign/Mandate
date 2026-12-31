@@ -6,14 +6,14 @@ import { addMonths, daysBetween } from './calendar.ts';
 import { proposeBill, castPlenaryVote, acknowledgeVote } from './legislation.ts';
 import { advanceFastForwardTick, advanceRealTimeMinutes, simulateSingleDayStep } from './simulation.ts';
 import { buildWorldRegionsAtlas, setTerritorialController } from './regions.ts';
-import { createInitialGameState } from './worldData.ts';
+import { createInitialGameState, initialTerritorialEconomy } from './worldData.ts';
 import { deserializeCampaign, loadCampaign, saveCampaign, serializeCampaign } from '../utils/storage.ts';
 import { proposeConstruction } from './construction.ts';
 import { latestEconomy, perCapita, unemploymentRate } from './economy/accounts.ts';
 import { ACTIVITIES } from './economy/activities.ts';
 import { populationSize, transferInternalResidents, evolvePopulation, trainWorkers } from './economy/demography.ts';
 import { count, employment, matchWorkers, staffingRatio, vacancies } from './economy/labor.ts';
-import { addDemandImpulse, advanceTerritorialDay } from './economy/model.ts';
+import { addDemandImpulse, advanceTerritorialDay, applyMaterialPolicy } from './economy/model.ts';
 import { evolveProduction, realValueAdded, type ProductionConditions } from './economy/production.ts';
 import { hiringNeedsBySector, shortageByGrade } from './economy/queries.ts';
 import { ECONOMIC_SECTORS, GRADES, type ActivityState, type Counts } from './economy/types.ts';
@@ -88,6 +88,22 @@ test('territorial starting accounts reconcile with the atlas, national aggregate
   assert.equal(Object.keys(e.regions).length, atlas.regionsByOriginalNation['724'].length);
   assert.equal(latestEconomy(e).national.population, 49_618_622);
   tolerance(state.nations['724'].gdp, 1750);
+  const reference = initialTerritorialEconomy(state.nations['724'], state.currentDate, state.civic.seed)!;
+  for (const [id, row] of Object.entries(e.history.initial.regions)) {
+    const prior = reference.history.initial.regions[id];
+    assert.deepEqual(row.active, prior.active);
+    assert.deepEqual(row.employed, prior.employed);
+    for (const sector of ECONOMIC_SECTORS) tolerance(row.sectors[sector].realValueAdded, prior.sectors[sector].realValueAdded);
+  }
+  assert.ok(count(e.history.initial.national.vacancies) > 0);
+  assert.deepEqual(e.resources!.facilities, reference.resources!.facilities);
+  assert.deepEqual(e.resources!.reserves, reference.resources!.reserves);
+  assert.deepEqual(e.resources!.renewableStocks, reference.resources!.renewableStocks);
+  for (const history of [e.history, e.resources!.history, state.exchange!.history, state.finance!]) {
+    assert.equal(history.monthly.length + history.annual.length, 0);
+  }
+  assert.equal(state.exchange!.products.length, 0);
+  assert.equal(state.finance!.entries.length, 0);
   assert.equal(new Set(ACTIVITIES.map(activity => activity.id)).size, ACTIVITIES.length);
   assert.equal(new Set(ACTIVITIES.map(activity => activity.sector)).size, ECONOMIC_SECTORS.length);
   const transfer = Object.values(atlas.territorialUnits).find(region => region.nationId !== '724')!;
@@ -189,7 +205,8 @@ test('all clock modes share the territorial monthly path and cross the turn of t
 
 test('national and sector labor figures preserve regional shortages and feed public opinion', () => {
   const initial = start();
-  const withShock = { ...initial, territorialEconomy: addDemandImpulse(initial.territorialEconomy!, -7) };
+  const demandShock = addDemandImpulse(initial.territorialEconomy!, -7);
+  const withShock = { ...initial, territorialEconomy: applyMaterialPolicy(demandShock, 'jornada', 2, 1) };
   const state = advanceTo(withShock, '2027-02-01');
   const economy = state.territorialEconomy!;
   const snapshot = latestEconomy(economy);
@@ -221,6 +238,13 @@ test('local save and load preserve the exact territorial trajectory', t => {
   assert.ok(restored);
   assert.deepEqual(restored.territorialEconomy, campaign.territorialEconomy);
   assert.deepEqual(advanceTo(restored, '2027-05-01').territorialEconomy, advanceTo(campaign, '2027-05-01').territorialEconomy);
+
+  const originalOpening = start();
+  const uncalibrated = initialTerritorialEconomy(originalOpening.nations['724'], originalOpening.currentDate, originalOpening.civic.seed)!;
+  const legacyCampaign = advanceTo({ ...originalOpening, territorialEconomy: uncalibrated }, '2027-03-01');
+  saveCampaign(legacyCampaign);
+  assert.equal(count(loadCampaign()!.territorialEconomy!.history.initial.national.vacancies), 0);
+  assert.deepEqual(loadCampaign()!.territorialEconomy, legacyCampaign.territorialEconomy);
 
   const withWorks = proposeConstruction(campaign, { kind: 'fotovoltaica', capacity: 50, regionId: 'ES-ANDALUCIA',
     location: { lon: -5.7, lat: 37.4 } });

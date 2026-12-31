@@ -15,6 +15,7 @@ import { economyGrowthReference, latestEconomy } from './accounts';
 import { ACTIVITIES } from './activities';
 import { developmentReading, stepDevelopment } from './development';
 import { count } from './labor';
+import { addDemandImpulse } from './model';
 import { productionByActivity } from './queries';
 
 const initial = createInitialGameState('playing', 42);
@@ -29,17 +30,27 @@ test('el crecimiento distingue el cambio del primer balance de una comparación 
   assert.equal(reference.from, opening);
   assert.equal(reference.months, 1);
   assert.match(economyGrowthHelp(economy, opening), /referencia del escenario/);
-  const monthlyLoss = (1 - january.national.realGdp / opening.national.realGdp) * 100;
-  assert.ok(monthlyLoss > 0);
-  assert.ok(economyGrowthHelp(economy, january).includes(`bajó un ${formatSpanishNumber(monthlyLoss, 2)} % en un mes`));
-  near(january.national.growth, ((1 - monthlyLoss / 100) ** 12 - 1) * 100);
+  const monthlyChange = (january.national.realGdp / opening.national.realGdp - 1) * 100;
+  const direction = monthlyChange < 0 ? 'bajó' : 'subió';
+  assert.ok(economyGrowthHelp(economy, january).includes(`${direction} un ${formatSpanishNumber(Math.abs(monthlyChange), 2)} % en un mes`));
+  near(january.national.growth, ((1 + monthlyChange / 100) ** 12 - 1) * 100);
+
+  const adverse = advanceEconomyAndConstruction({ ...initial, currentDate: january.date,
+    territorialEconomy: addDemandImpulse(initial.territorialEconomy!, -7) });
+  const adverseJanuary = latestEconomy(adverse.territorialEconomy!);
+  assert.ok(adverseJanuary.national.realGdp < opening.national.realGdp);
+  assert.ok(adverseJanuary.national.growth < 0);
+  assert.match(economyGrowthHelp(adverse.territorialEconomy, adverseJanuary), /bajó un .+ % en un mes/);
 
   let state = closed;
   for (let month = 0; month < 12; month++) {
     state = advanceEconomyAndConstruction({ ...state, currentDate: addMonths(state.currentDate, 1) });
   }
   const history = state.territorialEconomy!.history;
+  const firstYear = history.monthly.at(-2)!;
   const current = history.monthly.at(-1)!;
+  assert.equal(economyGrowthReference(history, firstYear.date).from, opening);
+  assert.match(economyGrowthHelp(state.territorialEconomy, firstYear), /referencia al inicio de la campaña, doce meses antes/);
   assert.equal(economyGrowthReference(history, current.date).from, january);
   near(current.national.growth, (current.national.realGdp / january.national.realGdp - 1) * 100);
   assert.match(economyGrowthHelp(state.territorialEconomy, current), /doce meses antes/);

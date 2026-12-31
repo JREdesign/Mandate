@@ -7,7 +7,7 @@ import { addMonths } from '../calendar';
 import { advanceEconomyAndConstruction, evaluateConstruction, proposeConstruction } from '../construction';
 import { constitutionalLawConflict, organizationRegulation } from '../constitution/ordinaryLaw';
 import { ministryPlans } from '../finance/spending';
-import { advanceInitiatives } from '../initiatives';
+import { activeInitiative, advanceInitiatives, updateInitiative } from '../initiatives';
 import { interiorRegions } from '../interior/security';
 import { dialogueLog, speakAbout, topicsForContact } from '../interlocution';
 import { evaluateLawForecast, lawForecastReference } from '../lawForecast';
@@ -174,7 +174,13 @@ test('territorio, interlocución y gestión sostenida comparten cortes y el relo
   assert.equal(speakAbout(meeting, actors[0].id, topic.id, 'explicacion'), meeting);
   assert.equal(dialogueLog(meeting, actors[0].id).length, 0);
   let stressed = setJusticeBudget(state, 'tribunales', 1);
-  for (let index = 0; index < 8; index++) stressed = advanceInitiatives(reviewManagement(nextMonth(stressed)));
+  for (let index = 0; index < 8; index++) {
+    stressed = advanceInitiatives(reviewManagement(nextMonth(stressed)));
+    // Close unrelated files so the shared inbox has room to deliver the court recommendation.
+    for (const entry of stressed.initiatives?.entries ?? []) {
+      if (activeInitiative(entry) && entry.objective.kind !== 'justicia') stressed = updateInitiative(stressed, entry.id, 'rechazada');
+    }
+  }
   assert.ok(stressed.newsFeed.some(event => event.id.startsWith('balance-justicia-')));
   assert.ok(stressed.initiatives?.entries.some(entry => entry.objective.kind === 'justicia'));
   assert.ok((stressed.civic.management?.areas.justice?.level ?? 0) < 0);

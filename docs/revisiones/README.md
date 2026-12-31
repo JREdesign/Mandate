@@ -542,3 +542,73 @@ En la semilla 42, el objetivo de aprobación baja de 52,8 a 25,6 puntos entre la
 Pasaron TypeScript, las 521 pruebas de regresión y las compilaciones pública e interna. Las pruebas nuevas cubren el primer y último balance afectado, la retirada, la recuperación de partidas, los ajustes sucesivos, los intervalos entre anuncios y la igualdad de las cuentas cuando se revierte. También comprueban la referencia del PIB en el primer cierre y al disponer de una comparación interanual. Las pruebas del calendario verifican el aviso único en ambos modos de avance. Los recorridos comparativos usaron controles de la misma semilla y llegaron a 60 meses en Justicia, 12 meses de reversiones y 13 balances en Economía. Los cálculos de sensibilidad de las propuestas son estimaciones, pendientes de ensayo si se aprueba su diseño.
 
 Se revisaron las ventanas afectadas en Chromium a 1366 × 768 y 1920 × 1080. El expediente vigente del 1 de mayo conservó el balance de abril a 739,097 USD/t. La noticia del vencimiento abrió el expediente y permitió consultar el último balance afectado, a 805,376 USD/t en la semilla 42. En Justicia se verificaron los cero días de espera, los 5.650 jueces y el enlace a la partida en nivel 40. La rectificación de Seguridad pública abrió el nivel 25 y conservó el retorno a la noticia. En Economía se leyeron la referencia de apertura de +4,1 % y el contraste entre el −1,93 % del mes y el −20,8 % a ritmo anual. El navegador abrió la versión pública y la consola quedó limpia en los recorridos comprobados. Debug aparece solo en la distribución interna. Los registros y las capturas locales se conservaron en `tmp/d225-*`.
+
+<a name="cierre-auditoria-d225"></a>
+## Cierre de la auditoría D-225 y calibración previa a Economía
+
+La copia local y el remoto coincidían en `b6a01b1`, que publicó las correcciones anteriores. Esta intervención aplica el encargo de calibración de Jorge. La comparación conserva las pruebas históricas de arriba y usa nuevas campañas sin intervención y con decisiones equivalentes. Todos los valores de equilibrio son revisables cuando se amplíen las carteras y los sistemas de gestión.
+
+### REV-JUS-001 · Se conserva el rendimiento operativo
+
+El ensayo mantuvo el funcionamiento ordinario hasta el 100 % de financiación efectiva de Tribunales y juzgados. Por encima, aplicó el 60 % del excedente exclusivamente a su aportación al factor operativo. La capacidad humana, las garantías, la formación, la entrada de asuntos y la entrega de instalaciones siguieron sus reglas ordinarias. Cada par de cifras sigue el orden de las semillas 42 y 731. Las comparaciones utilizan la apertura anterior para aislar el coeficiente.
+
+| Actuación | Capacidad mensual a 48 meses, vigente → ensayo | Pendientes a 48 meses, vigente → ensayo | Primer mes con cola nacional vacía, vigente → ensayo |
+| --- | ---: | ---: | ---: |
+| Control · nivel 25 | 651.712 / 651.195 en ambos | 3.709.206 / 3.688.577 en ambos | Más de 60 en ambos |
+| Financiación · nivel 40 | 752.110 / 751.479 → 711.939 / 711.365 | 0 / 0 → 1.040.731 / 1.020.888 | 44 / 44 → más de 60 |
+| Objetivo de 8.500 jueces · nivel 25 | 843.284 / 842.606 en ambos | 9.487 / 6.381 en ambos | 49 / 49 en ambos |
+| 112 juzgados · nivel 25 | 651.704 / 651.192 en ambos | 3.709.225 / 3.688.595 en ambos | Más de 60 en ambos |
+| Nivel 35, objetivo de 6.225 jueces y 43 juzgados | 778.180 / 778.747 → 750.139 / 750.688 | 0 / 0 → 64.845 / 54.864 | 40 / 40 → 51 / 50 |
+
+Con el 60 % y el nivel 40 aún quedaban 388.806 y 359.700 asuntos al mes 60. Durante cuatro años el pago adicional de Justicia para esa actuación pasó de alrededor de 1.065 a 1.002 M USD frente al control. La contratación ya costaba 387 M USD adicionales y daba mayor capacidad al quinto año. La estrategia combinada perdía su ventaja de plazo sobre la contratación aislada. Los 32 cortes comparativos de las actuaciones con financiación ordinaria o insuficiente coincidieron con el modelo vigente, incluidos los resultados territoriales y el gasto. El resultado favorece conservar el rendimiento operativo vigente y la financiación como vía de actuación rápida.
+
+#### Comprobación con la nueva apertura económica
+
+| Actuación | Asuntos entrantes, resueltos y capacidad mensual al mes 48, semilla 42 | Pendientes al mes 48, 42 / 731 | Capacidad mensual al mes 60, 42 / 731 | Pago adicional a 48 meses, M USD, 42 / 731 |
+| --- | ---: | ---: | ---: | ---: |
+| Control | 663.304 · 654.894 · 654.894 | 3.867.298 / 3.847.951 | 657.795 / 657.562 | 0 / 0 |
+| Nivel 40 | 663.433 · 663.433 · 755.745 | 0 / 0 | 759.103 / 758.829 | 1.068 / 1.069 |
+| Objetivo de 8.500 jueces | 663.446 · 774.610 · 847.391 | 65.760 / 57.531 | 907.558 / 907.228 | 382 / 383 |
+| 112 juzgados | 663.286 · 654.879 · 654.879 | 3.867.290 / 3.847.889 | 657.778 / 657.552 | 558 / 571 |
+| Combinada | 663.430 · 663.430 · 781.972 | 0 / 0 | 786.639 / 786.356 | 1.264 / 1.273 |
+
+Con 5.650 jueces, el nivel 40 vació la cola en el mes 45 en ambas semillas. La contratación llegó a 7.604 jueces en el mes 48 y 8.174 en el mes 60. Vació la cola en los meses 50 y 49. La estrategia combinada la vació en el mes 41 en ambas semillas. Los 43 juzgados, adjudicados por 365,5 M USD, entraron en servicio en los meses 50 y 49. El proyecto de 112 juzgados comprometió 952 M USD. Al mes 60 se habían pagado unos 693 y 708 M USD de obra y seguía en ejecución.
+
+Al mes 48, con la semilla 42, los 680.417 asuntos pendientes de Madrid, 588.461 de Andalucía y 192.211 de Galicia quedaron en cero con el nivel 40. La espera nacional del control era de 177,28 días, frente a cero con el nivel 40 y 2,68 con la contratación. Un nivel 10 sostenido redujo la prestación de Tribunales y juzgados al 72 % de referencia y elevó la espera nacional a 451,11 días. Con el nivel 40, Madrid tenía capacidad para 123.125 asuntos y atendía los 109.979 que entraban. Esa reserva permite absorber un aumento de carga. Con 1.273 jueces y 563 juzgados en Madrid, la capacidad era de 139.598. Tras construir 10 juzgados por 85 M USD y con la misma plantilla, alcanzó 139.850. Con la plantilla de control esos mismos juzgados también aportaron capacidad, con un incremento de 251 asuntos al mes. El motor representa un efecto gradual de los espacios disponibles. El detalle de turnos, salas y ocupación efectiva queda para un diseño futuro si resulta necesario.
+
+**Estado.** Resuelto como equilibrio funcional vigente. La financiación sostiene el rendimiento de los medios disponibles, la contratación amplía la capacidad estructural y la construcción aporta cuando entra en servicio. [Justicia](../justicia.md#referencias-de-apertura-calibración-y-límites)
+
+### REV-ECO-001 · Apertura compatible con el primer cierre
+
+El perfil colocaba a los ocupados en una plantilla de puestos totalmente cubierta. El primer mes introducía simultáneamente la rotación ordinaria y la demanda estacional de los visitantes sobre un reparto de actividad que aún carecía de esa estacionalidad. Antes de añadir señales de comercio y turismo, la proyección de la semilla 42 ya perdía en torno al 1 % de PIB y 254.000 ocupados. Con el cierre completo, 26,4 de los 30,5 mil millones USD de caída del valor añadido se concentraban en servicios. Alojamiento y comercio minorista perdían 111.000 y 100.000 ocupados en un mes. La electricidad cubría su demanda en ese primer cierre.
+
+Los ensayos separaron la preparación laboral y la demanda de apertura. Con vacantes de reposición y el perfil estacional anterior, el PIB de enero quedaba en 1.739,22 mil millones USD en la semilla 42. Aplicar los pedidos de enero a la referencia media sin conciliar sus pesos reducía el PIB de apertura a 1.736,38. La calibración elegida concilia por región y sector los pedidos de apertura con sus pesos de referencia. Conserva los 1.750 mil millones USD de PIB, 22.905.427 ocupados, 25.502.465 activos, el 10,18 % de paro y el crecimiento de referencia del 4,1 %. También conserva las cohortes y cualificaciones por región y las capacidades físicas y reservas heredadas.
+
+Las actividades ordinarias parten de 578.509 vacantes. La estimación usa la rotación mensual del 1,2 % y la cobertura ordinaria del 48 % de las plazas abiertas cuando hay candidatos. Por cada cien ocupados supone aproximadamente 2,53 plazas abiertas antes de redondear por cualificación exigida. El plan de comercio para enero aporta las señales de demanda, costes, transporte y temporada de cada actividad. La calibración ajusta en cada región y sector el reparto de demanda activa y capacidad económica teórica a su valor añadido inicial. La referencia de pedidos se conserva en `baseDemand`. El cierre sigue aplicando a esa referencia las condiciones reales de cada mes. Las instalaciones conservan la dotación exigida por su perfil físico. La previsión inicial de recursos y la cesta de comercio se obtienen con los motores comunes sobre esa apertura. Enero todavía debe transcurrir para que existan viajes realizados, ventas, impuestos y un balance efectivo.
+
+| Fecha del dato | PIB real a ritmo anual, mil M USD, antes → después | Paro, antes → después | Popularidad, antes → después |
+| --- | ---: | ---: | ---: |
+| Apertura, 1 ene 2027 | 1.750,00 → 1.750,00 | 10,18 % → 10,18 % | 54,0 % → 54,0 % |
+| 1 feb 2027 | 1.716,12–1.716,50 → 1.753,40–1.753,68 | 12,30–12,33 % → 10,06–10,08 % | 50,5–50,6 % → 52,5–52,6 % |
+| 1 mar 2027 | 1.710,63–1.715,54 → 1.759,09–1.762,86 | 12,38–12,40 % → 9,65–9,67 % | 25,4–25,5 % → 50,3–50,8 % |
+| 1 jul 2027 | 1.758,94–1.760,50 → 1.812,86–1.813,84 | 9,82–9,86 % → 7,07 % | 45,1–45,8 % → 56,9–57,5 % |
+| 1 ene 2028 | 1.773,44–1.775,86 → 1.832,99–1.834,92 | 9,97–10,01 % → 7,42–7,45 % | 49,1–51,1 % → 54,7–56,6 % |
+| 1 ene 2031 | 1.953,96–1.963,81 → 2.012,06–2.020,25 | 6,06–6,33 % → 4,15–4,37 % | 40,4–51,2 % → 40,6–51,5 % |
+
+La tabla muestra rangos de las semillas 42, 731 y 2027. En el primer cierre se pasa de una contracción mensual del 1,91–1,94 % a un avance del 0,19–0,21 %. A ritmo anual, la tasa pasa de un intervalo entre −20,91 % y −20,70 % a otro entre +2,36 % y +2,55 %. La ocupación del mes pasa de 22,35 a 22,93 millones de personas y las vacantes de 341.000–344.000 a 601.000–606.000. Al cuarto año el nivel de producción queda alrededor de un 3 % por encima del anterior. El crecimiento interanual de ese cierre converge a valores comparables, 2,35–2,71 % frente a 2,52–2,97 %.
+
+En la semilla 42, el VAB anualizado de los servicios durante enero pasó de 1.129,66 a 1.158,50 mil M USD. Alojamiento conservó 1,48 millones de ocupados y el comercio minorista 2,06 millones. El uso de capacidad de alojamiento fue 86,9 % en la apertura, 87,3 % en enero y 94,7 % en junio. Las pernoctaciones pasaron de 90,47 millones en enero a 117,94 millones en junio y 96,39 millones en diciembre. El paro de Baleares, que antes saltaba al 15,06 % en enero, quedó en el 4,19 % y osciló entre el 1,20 % de junio y el 3,09 % de diciembre. En Canarias la comparación de enero fue 10,76 % frente a 10,79 %. En Andalucía y Galicia se corrigió la caída inicial y persistió el ciclo regional de servicios. El mínimo del 1,20 % de Baleares y el crecimiento acumulado de los servicios son referencias para el futuro equilibrio global.
+
+En enero, el consumo y la demanda intermedia de bienes y servicios transados pasaron de 115,65 y 75,48 a 115,97 y 75,59 mil M USD. Las importaciones y exportaciones de bienes fueron 19,98 y 10,49 mil M USD, frente a 20,50 y 10,39. Hacienda concilió 65,23 mil M USD de ingresos y 67,31 de gasto, frente a 64,36 y 67,73. En el primer ejercicio completo el saldo pasó de −27,93 a −3,06 mil M USD en esa semilla. Al autorizar 10 juzgados en Madrid, el primer mes se registraron 3,58 M USD adicionales por la obra y 45 ocupados más en Madrid frente al control calibrado. La obra se entregó en el mes 25 y el inventario subió en diez unidades.
+
+La popularidad sigue la fórmula vigente. En enero, la aportación de la situación económica y la estabilidad al objetivo pasa de 0 a 21,8 puntos en la semilla 42, la de organizaciones de 13,4 a 16,7 y la de inquietudes queda en 12,2. En un ensayo adverso con un impulso negativo de demanda aplicado en la apertura calibrada, el crecimiento de enero bajó de +2,42 % a −0,90 % a ritmo anual y la popularidad de marzo pasó de 50,8 % a 46,4 %. Los ciudadanos aportaron 19,0 puntos en vez de 22,6, y también bajaron el apoyo de organizaciones y la valoración de inquietudes. Se conserva la reacción a una contracción observada. [Economía](../economia-territorial.md) · [Opinión](../presidencia-y-sociedad.md#gestión-y-opinión-pública)
+
+**Estado.** Corregido y verificado. La incoherencia de inicialización queda resuelta y se mantienen la estacionalidad, las restricciones de producción y la respuesta política ordinaria. El ajuste futuro del ritmo de crecimiento por ramas y del suelo de desempleo corresponde al equilibrio global.
+
+### Validación y estado de los cuatro hallazgos
+
+Pasaron TypeScript, siete pruebas dirigidas de apertura, lectura, guardado, empresas, Justicia y calendario, las 521 pruebas de regresión y las compilaciones interna y pública. Las nueve pruebas dirigidas de aranceles y rectificaciones presupuestarias confirmaron REV-EXT-001 y REV-SOC-004. Ambos modos de avance y el cambio de año se comprobaron con la suite común. Se recuperó un guardado de febrero de 2027 de la revisión anterior y se comprobaron sus series de Economía, Comercio y Hacienda. Debug se incluyó únicamente en la compilación interna.
+
+En Chromium a 1920 × 1080 y 1366 × 768 se comprobó una campaña nueva pública, los 22.905.427 ocupados y las 578.509 vacantes de apertura, la ayuda de vacantes de Madrid, el contraste entre el crecimiento de enero y su variación mensual, los primeros doce meses desde la apertura y la comparación entre los balances de enero de 2027 y 2028. Justicia mostró cero días de espera, 5.650 jueces y la partida en nivel 40. Las consolas de las dos versiones quedaron limpias. Los registros de las campañas y las capturas se conservaron en `tmp/d225-cierre-*`.
+
+Quedan resueltos los cuatro hallazgos dentro de su alcance. Las limitaciones del detalle físico judicial y la calibración global de la economía permanecen como líneas de revisión futura. La auditoría deja una base funcional para comenzar el desarrollo del Ministerio de Economía. [Decisión](../decisiones.md#d-225) · [Continuidad](../handoff.md#cierre-y-calibración-de-la-auditoría-d-225)

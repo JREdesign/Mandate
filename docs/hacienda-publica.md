@@ -45,6 +45,8 @@ El libro usa **miles de millones de USD corrientes**. Una unidad equivale a 1.00
 
 La economía inicial aporta un PIB de 1.750 y una caja de 245. La deuda resultante es 1.758,75. La caja inicial y el reparto por acreedor son hipótesis. Las previsiones externas no se imponen como resultado de la simulación. Los coeficientes del [perfil español](../src/game/finance/spain.ts), los [perfiles ministeriales](../src/game/ministrySections.ts), las [leyes](../src/game/measures.ts) y las reglas de oferta de crédito son configurables en el código. Ninguna cifra simulada de 2027 en adelante constituye una observación oficial.
 
+La apertura económica conciliada conserva estas referencias de PIB, caja y deuda. Hacienda las incorpora como saldos iniciales. La ejecución de obras y los flujos de empleo, comercio e impuestos llegan a la contabilidad por el cierre ordinario del mes. [Comprobación de la apertura](revisiones/README.md#cierre-auditoria-d225)
+
 ## Histórico financiero de apertura
 
 Las campañas españolas nuevas consultan cinco ejercicios de 2022 a 2026 y doce cierres mensuales de 2026 como **referencia heredada**. Las partidas anteriores conservan los cierres que ya tenían. El perfil usa el PIB nominal y las proporciones de ingreso, saldo y deuda de 2022 a 2025 de [Eurostat, notificación de octubre de 2026](https://ec.europa.eu/eurostat/en/web/products-euro-indicators/w/2-21102026-ap). El PIB e intereses de referencia proceden de la [notificación española, tabla 1](https://ec.europa.eu/eurostat/documents/1015035/24347494/ES-2026-10.pdf/11726c12-c206-9479-8b0f-b418eb0ceeb3?t=1792503674872#page=2).

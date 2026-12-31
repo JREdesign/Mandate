@@ -5,7 +5,10 @@ import { advanceEconomyAndConstruction, proposeConstruction } from '../construct
 import { latestEconomy } from '../economy/accounts';
 import { count } from '../economy/labor';
 import { ACTIVITY_BY_ID } from '../economy/activities';
+import { calibrateEconomicOpening } from '../economy/opening';
+import { startExchange } from '../exchange/world';
 import { advanceInitiatives } from '../initiatives';
+import { startInterior } from '../interior/model';
 import { acknowledgeVote, advanceCivicDay, castPlenaryVote, proposeBill } from '../legislation';
 import { newsReferenceDestination } from '../navigation';
 import { organizationById } from '../organizations';
@@ -36,7 +39,7 @@ const close = (actual: number, expected: number) => assert.ok(Math.abs(actual - 
 
 test('A · Spanish companies use existing VAB and employment with unique identities and real entities', t => {
   const state = start();
-  const raw = createInitialGameState('title', 42);
+  const raw = calibrateEconomicOpening(startInterior(startExchange(createInitialGameState('title', 42))));
   const economy = latestEconomy(state.territorialEconomy!);
   const ledger = businessTerritory(state);
   assert.deepEqual(state.territorialEconomy, raw.territorialEconomy);

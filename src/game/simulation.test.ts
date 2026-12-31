@@ -107,11 +107,15 @@ test('animated fast-forward halts for meetings and continues after resolving an 
   assert.equal(state.dueEventsToday.length, 1);
   assert.equal(state.dueEventsToday[0].id, 'meet-1');
 
-  // A decisive snap election shows its result before fast-forward can continue.
+  // An election that changes who governs shows its result before fast-forward can continue.
   const { politics: calledPol, event: elecEvt } = callSnapElections(state.politics, state.currentDate);
+  const challenger = calledPol.parties.find(party => party.scope === 'nacional' && party.id !== calledPol.rulingPartyId)!;
+  const otherPolling = calledPol.parties.filter(party => party.id !== challenger.id).reduce((total, party) => total + party.pollingShare, 0);
   state = {
     ...state,
-    politics: calledPol,
+    politics: { ...calledPol, parties: calledPol.parties.map(party => ({ ...party,
+      pollingShare: party.id === challenger.id ? 55 : party.pollingShare * 45 / otherPolling,
+    })) },
     agenda: [...state.agenda, elecEvt],
     dueEventsToday: [],
     stoppedEarlyForEvent: false,
@@ -128,6 +132,7 @@ test('animated fast-forward halts for meetings and continues after resolving an 
   assert.equal(hitElec, true);
   assert.equal(state.currentDate, elecEvt.date);
   assert.equal(state.politics.lastElection.date, elecEvt.date);
+  assert.equal(state.politics.rulingPartyId, challenger.id);
   const notice = pendingCriticalNotice(state)!;
   assert.ok(notice.id.startsWith('news-election-'));
   assert.equal(advanceFastForwardTick(state, '2027-06-01', 'month').shouldPause, true);

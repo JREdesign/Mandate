@@ -62,6 +62,8 @@ Cada gran región puede evolucionar en población, población activa, empleo, pa
 
 La agregación utiliza un nivel territorial por cálculo. La actividad urbana y provincial contribuye dentro de su región para evitar duplicidades. Las decisiones podrán cambiar la especialización de cada territorio.
 
+Al iniciar una campaña, la actividad se prepara con la temporada y las condiciones comerciales del mes de apertura, usando los pesos regionales y sectoriales establecidos. Los puestos cubiertos y las vacantes reflejan el mercado laboral desde el comienzo. La apertura sirve de referencia a los balances que el calendario registra conforme avanza la partida. [Economía territorial](economia-territorial.md#datos-de-partida-y-conciliación)
+
 ### Representación territorial
 
 Cada gran región tendrá un representante acorde con sus instituciones, como un presidente regional, gobernador o delegado. Usará el sistema de personalidades y podrá tener cargo, partido, ideología, intereses territoriales, influencia, relación con el gobernante y capacidad de iniciativa. Puede solicitar citas e inversiones, apoyar decisiones, manifestar descontento o generar noticias. Sus competencias dependen de la organización territorial y constitucional.

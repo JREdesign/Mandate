@@ -73,6 +73,8 @@ La población reclusa de 59.226 personas y las proporciones regionales toman com
 
 Las [pruebas de Justicia](../src/game/justice/justice.test.ts) comprueban saldos, pagos, cambios legales, capacidad, obras, mapas, interlocución y guardado. Se ensayan los cierres y su equivalencia entre reloj normal y acelerado. Para la calibración larga se inicia una campaña por semilla y se encadenan 360 cierres mensuales con las asignaciones del escenario. Las decisiones del jugador se mantienen constantes para distinguir carencias acumuladas de un problema en la apertura.
 
+El cierre de D-225 mantuvo el rendimiento ordinario de Tribunales y juzgados. Con un rendimiento del 60 % sobre la parte de financiación efectiva que superaba la referencia, el nivel 40 aún dejaba entre 360.000 y 389.000 asuntos al cabo de cinco años. En el modelo vigente con la nueva apertura económica, vacía la cola hacia el mes 45. La contratación con objetivo de 8.500 jueces consigue más capacidad al quinto año y requiere menos gasto durante los cuatro primeros. Las ampliaciones aportan cuando se entregan y según los medios de cada territorio. El alcance actual representa esta contribución de forma agregada. [Campañas comparativas](revisiones/README.md#cierre-auditoria-d225)
+
 La comprobación en navegador cubre la ventana ministerial, las dos filas de pestañas, las explicaciones al pasar el ratón, los ajustes de presupuesto, el objetivo judicial, las obras, la reunión institucional, los indicadores y la posición de las dos leyendas temáticas en 1366 × 768 y 1920 × 1080.
 
 | Escenario | Espera estimada al año 1 | Año 5 | Año 10 | Año 30 | Ocupación al año 30 |

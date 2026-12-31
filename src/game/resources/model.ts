@@ -340,7 +340,8 @@ function settlementWeight(site: Facility): number {
 }
 
 export function createResourceEconomy(profile: ResourceProfile, regions: Record<string, RegionEconomy>,
-  date: string, technology: number, seed: number, realGdp?: number): ResourceEconomy {
+  date: string, technology: number, seed: number, realGdp?: number,
+  inputs?: Pick<MonthContext, 'roadFuel' | 'constructionOrders'>): ResourceEconomy {
   const stocks: Stocks = {
     facilities: Object.fromEntries(Object.values(profile.facilities).map(site => [site.id, { ...site.initial }])),
     reserves: Object.fromEntries(Object.values(profile.deposits).flatMap(deposit =>
@@ -351,7 +352,7 @@ export function createResourceEconomy(profile: ResourceProfile, regions: Record<
     stocks.renewableStocks[regionId] = Object.fromEntries(Object.entries(territory.renewables).map(([id, item]) => [id, item.stock]));
   }
   const to = addMonths(date.slice(0, 7) + '-01', 1);
-  const preview = simulateResourceMonth(profile, stocks, regions, { from: date, to, technology, seed });
+  const preview = simulateResourceMonth(profile, stocks, regions, { ...inputs, from: date, to, technology, seed });
   for (const [id, region] of Object.entries(preview.current.regions)) region.renewableStocks = stocks.renewableStocks[id];
   const valuation: ResourceEconomy['valuation'] = {};
   for (const [region, activities] of Object.entries(preview.output)) {
