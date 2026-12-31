@@ -41,9 +41,16 @@ Los indicadores sintéticos requieren tres niveles de lectura. La cifra principa
 
 ## Calidad de la información y competencia de los personajes
 
+> **El jugador debe tener dificultades para gobernar un país, no dificultades para comprender el videojuego con el que está gobernándolo.**
+
+Mandate es un videojuego, no una hoja de cálculo. La dificultad nace de las decisiones, los conflictos de intereses, las restricciones y las consecuencias de gobernar, nunca de ocultar información que el jugador legítimamente puede conocer ni de complicar su acceso. La interfaz facilita la comprensión sin eliminar la incertidumbre, los secretos ni los límites de conocimiento de la simulación.
+
+
 **La competencia de los personajes afecta a su gestión y a los resultados de las tareas que desempeñan. La calidad de la información que el juego proporciona al jugador es independiente de esa competencia.**
 
 Los ministros, futuros vicepresidentes y demás interlocutores ofrecen información fiable, comprensible y útil en el asesoramiento ministerial, Consejo rápido, la bandeja de entrada y las advertencias. Las oportunidades, explicaciones y recomendaciones se sustentan en datos a los que el jugador tiene acceso. Se respetan los límites de conocimiento y el carácter reservado de los hechos.
+
+Ante idénticas condiciones e información disponible, un ministro con competencia 1/100 debe proporcionar los mismos avisos, oportunidades, recomendaciones y Consejo rápido que uno con competencia 100/100. La competencia puede afectar a los plazos, la eficiencia y las magnitudes de la gestión conforme a las reglas vigentes, pero nunca a la detección, disponibilidad, prioridad o calidad de la asistencia ministerial. Las diferencias indirectas debidas a resultados de gestión distintos son legítimas. Esta regla es obligatoria para todas las carteras presentes y futuras y prevalece sobre cualquier interpretación de la iniciativa autónoma que degrade la asistencia al jugador.
 
 ## Transformación territorial
 
