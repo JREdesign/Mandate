@@ -10,6 +10,10 @@ La colaboración no se basa en la aceptación automática de todas las propuesta
 
 Repositorio: https://github.com/JREdesign/Mandate (rama main). Consultar el estado real al retomar: puede haber commits posteriores al presente documento. No pedir a Jorge que repita datos que se puedan recuperar del repositorio.
 
+## Principio transversal ratificado por Jorge (31/12/2026)
+
+**El jugador debe tener dificultades para gobernar un país, no dificultades para comprender el videojuego con el que está gobernándolo.** La competencia ministerial afecta a la gestión, nunca a la calidad ni disponibilidad de la asistencia: ante idénticas condiciones, competencia 1/100 y 100/100 ofrecen los mismos avisos, oportunidades, recomendaciones y Consejo rápido. Aplicar en Economía y en todas las carteras. Véase [principio permanente](principios-diseno.md#calidad-de-la-información-y-competencia-de-los-personajes). Ratificación documental, sin cambios de código ni de roadmap.
+
 ## Fuentes de verdad
 
 Leer AGENTS.md y, según el alcance, docs/vision.md, docs/principios-diseno.md, docs/arquitectura.md, docs/simulacion.md, docs/interfaz.md, docs/decisiones.md y docs/roadmap.md. El cuaderno docs/mandate-brainstorming-poder-territorio-identidad.md recoge ideas previas, acuerdos y cuestiones abiertas. Para las carteras actuales consultar docs/hacienda-publica.md, docs/transporte.md, docs/interior.md, docs/construccion-infraestructuras.md y docs/presidencia-y-sociedad.md. Distinguir lo implementado de lo aprobado pendiente y lo que sigue en debate.
