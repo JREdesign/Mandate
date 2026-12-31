@@ -1,5 +1,11 @@
 # Directrices de desarrollo de Mandate
 
+## Información y asistencia al jugador
+
+**El jugador debe tener dificultades para gobernar un país, no dificultades para comprender el videojuego con el que está gobernándolo.**
+
+La competencia ministerial afecta a la gestión, no a la asistencia. Ante idénticas condiciones e información disponible, los ministros de competencia 1/100 y 100/100 deben ofrecer los mismos avisos, oportunidades, recomendaciones y Consejo rápido. Aplicar el [principio permanente](docs/principios-diseno.md#calidad-de-la-información-y-competencia-de-los-personajes) en todas las carteras y validar su cumplimiento al desarrollar o modificar el asesoramiento.
+
 ## Lenguaje natural obligatorio en todo Mandate
 
 **Requisito de aceptación para todos los agentes de desarrollo (Codex, Gemini y cualquier otro): si un texto visible para el jugador no suena natural, no resulta comprensible o no cumple una función informativa o narrativa útil, no está terminado y debe reescribirse.**
