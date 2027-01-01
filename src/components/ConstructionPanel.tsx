@@ -10,6 +10,7 @@ import type { RouteEditor } from './routeEditing';
 import type { OpenTerritorial } from './TerritorialDecision';
 import { ConstructionEstimate, constructionButton as button } from './ConstructionEstimate';
 import { ConstructionProjects } from './ConstructionProjects';
+import { ConstructionSections } from './ConstructionSections';
 
 type Point = { regionId: string; location: Location & { coastal?: boolean } } | null;
 export interface ConstructionControls {
@@ -69,6 +70,8 @@ export function ConstructionPanel({ state, controls, operations, focus }: { stat
     setPoint(null);
     setStatus('Proyecto aprobado.');
   };
+  const notice = status && <p role="status" className="treasury-quiet">{status}</p>;
+  const projects = <ConstructionProjects state={state} update={update} ministry="industria" focusedId={focus?.projectId} />;
   return <div className="space-y-3">
     {operations ? <>
       <label className="block text-sm">Instalación
@@ -87,7 +90,9 @@ export function ConstructionPanel({ state, controls, operations, focus }: { stat
         </>}
       </div>}
       {initial && 'targetId' in initial && initial.targetId === targetId && <ConstructionEstimate state={state} assessment={evaluateConstruction(state, initial)} />}
-    </> : <>
+      {notice}
+      {projects}
+    </> : <ConstructionSections strategic={<div className="space-y-3">
       {focus?.planning && !point && <p>Emplazamiento recomendado en {state.territorialEconomy?.regions[focus.planning.regionId]?.name}. Elige el punto concreto en el mapa.</p>}
       <div className="flex flex-wrap gap-3">
         <label className="text-sm">Infraestructura <select className="bg-mandate-canvas" value={kind}
@@ -111,8 +116,7 @@ export function ConstructionPanel({ state, controls, operations, focus }: { stat
         <button type="button" className={button} onClick={() => request(proposal)}>Aprobar proyecto</button>
       </div>}
       {proposal && !project && <p className="text-sm text-mandate-muted">Emplazamiento o capacidad incompatibles.</p>}
-    </>}
-    {status && <p role="status" className="text-sm">{status}</p>}
-    <ConstructionProjects state={state} update={update} ministry="industria" focusedId={focus?.projectId} />
+      {notice}
+    </div>} followUp={projects} />}
   </div>;
 }

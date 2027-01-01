@@ -27,7 +27,7 @@ import type { ConstructionControls, ConstructionFocus } from './ConstructionPane
 import { DiplomaticRelation } from './DiplomaticRelation';
 import type { BusinessNavigation } from './EnterprisePanels';
 import { ForeignAccounts } from './ForeignAccounts';
-import { ForeignMinisterAdvice } from './ForeignMinisterAdvice';
+import { foreignAdviceActionLabel, ForeignMinisterAdvice } from './ForeignMinisterAdvice';
 import { CountryChoice } from './CountryChoice';
 import { ForeignNegotiationDialog } from './ForeignNegotiationDialog';
 import { foreignRepresentationLabel } from './ForeignRepresentation';
@@ -121,7 +121,8 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
   const [quickAdvice, showQuickAdvice] = useState(false);
   const { minister } = ministerIdentity(state, 'exteriores');
   const references = businessNavigation?.reference;
-  const advice = useMemo(() => tab === 'resumen' && !suspended ? foreignRecommendations(state, 5) : [], [state, tab, suspended]);
+  const advice = useMemo(() => (tab === 'resumen' || quickAdvice) && !suspended ? foreignRecommendations(state, 5) : [],
+    [state, tab, quickAdvice, suspended]);
   const directive = foreignDirectives[office.directive];
   const assessment = `La directriz vigente es «${directive.label.toLocaleLowerCase('es')}». ${directive.detail}`;
   const deals = particularInternationalAgreements(state)
@@ -141,9 +142,15 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
 
   const adviceProps = { state, minister, onProfile: onMeet, onReference: references,
     onAction: (item: ForeignAdvice) => references?.(foreignAdviceReference(item)) };
+  const recommendation = advice[0];
+  const lead = recommendation && {
+    title: recommendation.title,
+    finding: recommendation.text,
+    action: references && { label: foreignAdviceActionLabel(recommendation), open: () => adviceProps.onAction(recommendation) },
+  };
   return <>
     <MinisterialWindow state={state} ministry="exteriores" icon={<Globe2 size={23} />} modal={modal} tabs={tabs} active={tab} onTab={setTab}
-      brief={{ assessment }} onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting}
+      brief={{ assessment, advice: lead }} onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting}
       onAdvice={() => showQuickAdvice(true)}>
       {tab === 'resumen' && <>
         <section className="transport-section foreign-section">
@@ -167,7 +174,6 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
           </div>
         </section>
         <ForeignAccounts state={state} openTreasury={references && (() => references({ kind: 'treasury-spending', id: 'exteriores' }))} />
-        <div className="transport-section"><ForeignMinisterAdvice {...adviceProps} advice={advice.slice(0, 3)} /></div>
         {standings.length > 0 && <section className="transport-section foreign-section"><h3>Relaciones destacadas</h3>
           <div className="foreign-standings">
             {[...standings.filter(row => row.relation > 60).slice(-3).reverse(), ...standings.filter(row => row.relation < 45).slice(0, 3)]
@@ -231,7 +237,7 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
       </section>}
     </MinisterialWindow>
     {quickAdvice && <TreasuryDialog title="Consejo rápido" icon={MessageCircle} className="foreign-context-window" closeLabel="Cerrar consejo"
-      onClose={() => showQuickAdvice(false)} suspended={suspended || tab !== 'resumen'}
+      onClose={() => showQuickAdvice(false)} suspended={suspended}
       footer={<button type="button" className="treasury-action" onClick={() => showQuickAdvice(false)}>Volver</button>}>
       <ForeignMinisterAdvice {...adviceProps} advice={advice} onNegotiate={businessNavigation?.negotiateTrade && ((country, intent) => {
         showQuickAdvice(false);

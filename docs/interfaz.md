@@ -175,7 +175,7 @@ Tesorería, saldo sobre PIB y deuda sobre PIB abren la cartera de Hacienda. La b
 
 La ventana movible de Hacienda usa tres pestañas de igual ancho, con iconos y un marco dorado para la activa. El retrato abre la ficha de personaje y **Solicitar reunión** lleva a la agenda. **Consejo rápido** abre una ventana independiente con el ministro, los hechos destacados, sus posibles consecuencias y los accesos para actuar. La valoración general y los asuntos de atención proceden de la misma evaluación. [Bocetos de resumen](bocetos/hacienda-resumen.html) · [Consejo rápido](bocetos/hacienda-consejo-rapido.html)
 
-**Resumen** muestra los cuatro indicadores, los asuntos de atención y la evolución de las cuentas con ventanas de 6 meses, 12 meses y 5 años. La línea discontinua identifica la referencia heredada. Los anillos de ingresos y gastos permanecen visibles y usan el mismo periodo.
+**Resumen** muestra el Consejo del ministro, los cuatro indicadores y la evolución de las cuentas con ventanas de 6 meses, 12 meses y 5 años. La línea discontinua identifica la referencia heredada. Los anillos de ingresos y gastos permanecen visibles y usan el mismo periodo.
 
 **Informe financiero completo** aparece al pie del Resumen. **Cuentas y previsión** destaca los ingresos, gastos y saldo esperados y reúne las obligaciones y los pagos relevantes. **Ingresos y recaudación** y **Desglose de gastos** comparten la disposición. Pulsar una porción o una fila de la leyenda selecciona el mismo concepto. Pulsar un mes actualiza el reparto y el periodo elegido. El cursor revela cifras, periodos y origen sin mover la selección. **Historial** reúne los hitos recientes y abre los expedientes desde sus títulos. [Consulta del informe](hacienda-publica.md#consulta-del-informe)
 
@@ -187,15 +187,25 @@ La ventana movible de Hacienda usa tres pestañas de igual ancho, con iconos y u
 
 El acceso a una ley se resuelve por su identificador. El catálogo centralizado previsto y los ministerios compartirán la ficha y las acciones de cada medida.
 
+### Patrón ministerial común
+
+Las diecisiete carteras comparten cabecera, retrato, valoración, pestañas y ventanas de consulta. La navegación emplea hasta cuatro pestañas por fila y conserva los accesos de cada cartera. Las de alcance provisional tienen también Resumen, con sus secciones, su previsión ordinaria y su historial.
+
+**Consejo del ministro** aparece en Resumen inmediatamente después de la valoración. Incluye la recomendación destacada, su fundamento y un enlace directo cuando la consulta o la actuación está disponible. **Consultar Consejo rápido** abre los diagnósticos completos. Ante idénticos datos y condiciones, cualquier titular ofrece la misma asistencia. [Principio](principios-diseno.md#calidad-de-la-información-y-competencia-de-los-personajes)
+
+Las carteras reutilizan las tarjetas, los anillos contables, las leyendas, los estados de expediente y las explicaciones aprobadas según los datos que tienen. Se aplican matices temáticos a los iconos y los énfasis. **Construcción** sitúa primero las infraestructuras estratégicas localizadas, luego las dotaciones agregadas y, al final, el seguimiento de las obras y operaciones. Las modalidades aparecen según la capacidad de cada cartera. [D-227](decisiones.md#d-227)
+
 ### Ministerio de Economía
 
-**Ministerios → Economía** comparte cabecera, Consejo rápido, cuentas, gestión territorial y navegación con Justicia, Interior y Transporte. La quinta pestaña, **Política económica**, abre un editor para financiación, exoneración y recargo. La consulta de programas explica los pagos y la vigencia, y enlaza las leyes aplicables. Resumen utiliza seis tarjetas desde las que se accede a las fichas comunes de actividad, empresas y regiones. En Construcción, las nueve dotaciones usan el editor nacional y regional de objetivos y los complejos estratégicos abren la selección de emplazamientos del mapa. [D-226](decisiones.md#d-226) · [Guía](economia.md)
+**Ministerios → Economía** presenta las cuentas antes de la estructura productiva. Los anillos distinguen la previsión de apertura y los importes contabilizados. Las seis tarjetas de sectores usan el patrón de juzgados y prisiones de Justicia y abren actividades, empresas y regiones. **Estado de la nación** ofrece evolución, producción, comercio y tejido empresarial. Desde una ficha sectorial se abre el catálogo con su sector seleccionado y se puede volver al origen.
+
+**Política económica** reúne financiación, exoneración y recargo en expedientes con la misma presentación que las obras. Desde allí se consulta también la herramienta de intervención de una empresa concreta y las alternativas por actividad y región. En Construcción, las seis infraestructuras estratégicas abren la selección de emplazamiento en el mapa y preceden a las nueve dotaciones de objetivo nacional o regional. [Guía](economia.md)
 
 ### Cartera de Transporte
 
 **Ministerios → Transporte** usa la cabecera de Hacienda y presenta cuatro pestañas. **Resumen** reúne cuentas propias, evolución y previsión. **Legislación** usa la ficha compartida con controles numéricos o de opciones, hemiciclo, sociedad y expediente. **Presupuestos** abre una ficha movible por área con la escala común, controles de ajuste y coste anual. El importe aumenta en rojo y el ahorro se muestra en verde. La valoración del servicio utiliza sus propios colores y flechas.
 
-**Construcción** alinea los cinco accesos estratégicos con icono, nombre e inventario nacional. **Operaciones de infraestructuras** tiene un subtítulo propio con los selectores y las acciones del activo elegido. Bajo los objetivos agregados, cada obra muestra el estado, el progreso físico, el coste aprobado, el gasto ejecutado y su calendario. Suspender y cancelar se distinguen de reanudar. Las fichas nacionales y regionales muestran el inventario ordinario y sus cortes anuales. [Transporte](transporte.md)
+**Construcción** alinea los cinco accesos estratégicos con icono, nombre e inventario nacional. Después de los objetivos agregados aparecen los expedientes, con estado, avance físico, coste aprobado, gasto ejecutado y calendario. **Operaciones de infraestructuras** figura en el seguimiento con los selectores y acciones del activo elegido. Suspender y cancelar se distinguen de reanudar. Las fichas nacionales y regionales muestran el inventario ordinario y sus cortes anuales. [Transporte](transporte.md)
 
 ### Evaluación de obras
 

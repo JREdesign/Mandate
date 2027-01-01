@@ -1,4 +1,4 @@
-:is(.construction-dialog, .construction-assessment, .construction-strategic-choices, .construction-projects, .construction-operations, .construction-route-toolbar) {
+:is(.construction-dialog, .construction-assessment, .construction-strategic-choices, .government-action-files, .construction-operations, .construction-route-toolbar) {
   --construction-rule: #3c5060;
   --construction-border: #567084;
   --construction-field: #192833;
@@ -29,7 +29,7 @@
 
 .construction-strategic-choices {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--strategic-work-columns), minmax(0, 1fr));
   gap: .48rem;
   margin-block-start: .45rem;
 }
@@ -76,11 +76,7 @@
   line-height: 1.24;
 }
 .construction-dialog h3 > svg { flex: 0 0 auto; color: var(--construction-gold); }
-:is(.construction-dialog, .construction-route-toolbar, .construction-operations) .treasury-action:disabled {
-  opacity: .48;
-  cursor: not-allowed;
-}
-:is(.construction-dialog, .construction-projects, .construction-operations) .construction-action-danger {
+:is(.construction-dialog, .government-action-files, .construction-operations) .construction-action-danger {
   color: var(--construction-negative);
 }
 .treasury-action.construction-action-danger { border-color: color-mix(in srgb, var(--construction-negative) 48%, transparent); }
@@ -183,12 +179,12 @@
   background: linear-gradient(110deg, #253341, var(--construction-field) 70%);
   border-inline-start: 2px solid var(--construction-gold);
 }
-:is(.construction-objective-totals, .construction-finishes, .construction-factor-values, .construction-project-values) dt {
+:is(.construction-objective-totals, .construction-finishes, .construction-factor-values, .government-action-values) dt {
   color: var(--construction-muted);
   font-size: .755rem;
   line-height: 1.23;
 }
-:is(.construction-objective-totals, .construction-finishes, .construction-factor-values, .construction-project-values) dd {
+:is(.construction-objective-totals, .construction-finishes, .construction-factor-values, .government-action-values) dd {
   margin-block-start: .12rem;
   color: var(--construction-ink);
   font-variant-numeric: tabular-nums;
@@ -271,29 +267,29 @@
 .construction-territories { columns: 2; column-gap: 1rem; }
 .construction-territories > div { break-inside: avoid; }
 
-.construction-projects { border-block-start: 1px solid var(--construction-rule); }
-.construction-project {
+.government-action-files { border-block-start: 1px solid var(--construction-rule); margin-block-start: .45rem; }
+.government-action-file {
   --work-state: #96b1c7;
   padding: .7rem .18rem .75rem;
   border-block-end: 1px solid var(--construction-rule);
 }
-.construction-project[data-focused="true"] { box-shadow: inset 2px 0 var(--construction-gold); padding-inline: .62rem .2rem; }
-.construction-project[data-work-state="active"] { --work-state: var(--construction-gold); }
-.construction-project[data-work-state="delayed"] { --work-state: var(--construction-warning); }
-.construction-project[data-work-state="paused"] { --work-state: #baafc8; }
-.construction-project[data-work-state="completed"] { --work-state: var(--construction-positive); }
-.construction-project[data-work-state="cancelled"] { --work-state: var(--construction-negative); }
-.construction-project-heading {
+.government-action-file[data-focused="true"] { box-shadow: inset 2px 0 var(--construction-gold); padding-inline: .62rem .2rem; }
+.government-action-file[data-work-state="active"] { --work-state: var(--construction-gold); }
+.government-action-file[data-work-state="delayed"] { --work-state: var(--construction-warning); }
+.government-action-file[data-work-state="paused"] { --work-state: #baafc8; }
+.government-action-file[data-work-state="completed"] { --work-state: var(--construction-positive); }
+.government-action-file[data-work-state="cancelled"] { --work-state: var(--construction-negative); }
+.government-action-heading {
   display: grid;
   grid-template-columns: 1.5rem minmax(0, 1fr) auto;
   align-items: center;
   gap: .48rem;
 }
-.construction-project-heading > svg { color: var(--construction-gold); }
-.construction-project-heading h4 { color: var(--construction-ink); font-size: .94rem; font-weight: 660; line-height: 1.17; }
-.construction-project-heading p { color: var(--construction-muted); font-size: .77rem; margin-block-start: .13rem; }
-.construction-project-state { color: var(--work-state); font-size: .76rem; font-weight: 650; }
-.construction-project-state .explain { display: inline-flex; gap: .25rem; align-items: center; }
+.government-action-heading > svg { color: var(--construction-gold); }
+.government-action-heading h4 { color: var(--construction-ink); font-size: .94rem; font-weight: 660; line-height: 1.17; }
+.government-action-heading p { color: var(--construction-muted); font-size: .77rem; margin-block-start: .13rem; }
+.government-action-state { color: var(--work-state); font-size: .76rem; font-weight: 650; }
+.government-action-state .explain { display: inline-flex; gap: .25rem; align-items: center; }
 .construction-project-progress {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -316,13 +312,14 @@
 .construction-project-progress progress::-webkit-progress-bar { background: #334655; }
 .construction-project-progress progress::-webkit-progress-value { background: var(--work-state); }
 .construction-project-progress progress::-moz-progress-bar { background: var(--work-state); }
-.construction-project-values {
+.government-action-values {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: .35rem .65rem;
   font-size: .82rem;
+  margin-block-start: .35rem;
 }
-.construction-project-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-block-start: .48rem; }
+.government-action-controls { display: flex; flex-wrap: wrap; gap: .4rem; margin-block-start: .48rem; }
 .construction-project-delays {
   display: flex;
   align-items: center;

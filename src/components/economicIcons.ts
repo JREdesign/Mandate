@@ -3,9 +3,9 @@ import type { EconomyInventoryId } from '../game/economy/portfolioCatalog';
 import type { EconomicSector } from '../game/economy/types';
 
 export const economySectorMarks = {
-  agricultura: { Icon: Wheat, color: '#48754f' }, industria: { Icon: Factory, color: '#4d617a' },
-  tecnologia: { Icon: Cpu, color: '#65529a' }, servicios: { Icon: Store, color: '#146e77' },
-  energia: { Icon: Zap, color: '#a66b23' }, construccion: { Icon: Hammer, color: '#985844' },
+  agricultura: { Icon: Wheat, color: '#a5c69d' }, industria: { Icon: Factory, color: '#a3b9d1' },
+  tecnologia: { Icon: Cpu, color: '#c4b3e4' }, servicios: { Icon: Store, color: '#8dc5cb' },
+  energia: { Icon: Zap, color: '#e0bf79' }, construccion: { Icon: Hammer, color: '#d8a994' },
 } satisfies Record<EconomicSector, { Icon: typeof Wheat; color: string }>;
 
 export const economicWorkIcons = {

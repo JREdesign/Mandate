@@ -10,6 +10,7 @@ import type { GameState } from '../game/types';
 import { ConstructionAssessment, ConstructionMetric } from './ConstructionAssessment';
 import { money, quantity } from './ConstructionEstimate';
 import type { ConstructionControls, ConstructionFocus } from './ConstructionPanel';
+import { StrategicWorkChoices } from './ConstructionSections';
 import { Explain } from './Explain';
 import type { RouteCursor } from './routeEditing';
 import { strategicIcons } from './transportWorksIcons';
@@ -24,26 +25,22 @@ export function TransportStrategicChoices({ state, controls, focus }: { state: G
   const [selection, setSelection] = useState<{ kind: TransportKind; initial?: NewTransport } | undefined>(() =>
     proposal && { kind: proposal.transportKind, initial: proposal });
   const stock = useMemo(() => strategicInventory(state), [state.construction?.transport, state.territorialEconomy?.nationId, state.playerNationId]);
+  const choices = strategicKinds.map(kind => {
+    const label = strategicLabel(kind);
+    const entry = stock.find(row => row.kind === kind);
+    const unit = isCorridor(kind) ? 'km' : 'unidades';
+    return {
+      label,
+      Icon: strategicIcons[kind],
+      onOpen: () => setSelection({ kind }),
+      stock: entry ? <Explain title={label + ' · inventario'} content={<span className="tooltip-copy">
+        Infraestructura que existe actualmente en todo el país, incluida la que se haya incorporado o retirado desde el inicio de la campaña.
+        El mapa representa {quantity(entry.modelled)} {unit}.
+      </span>}>{quantity(entry.national)} {unit}</Explain> : '—',
+    };
+  });
   return <>
-    <ul className="construction-strategic-choices">
-      {strategicKinds.map(kind => {
-        const label = strategicLabel(kind);
-        const Icon = strategicIcons[kind];
-        const entry = stock.find(row => row.kind === kind);
-        const unit = isCorridor(kind) ? 'km' : 'unidades';
-        return <li key={kind}>
-          <button type="button" aria-haspopup="dialog" onClick={() => setSelection({ kind })}>
-            <Icon size={20} aria-hidden="true" /><span>{label}</span>
-          </button>
-          <span className="construction-strategic-stock">
-            {entry ? <Explain title={label + ' · inventario'} content={<span className="tooltip-copy">
-              Infraestructura que existe actualmente en todo el país, incluida la que se haya incorporado o retirado desde el inicio de la campaña.
-              El mapa representa {quantity(entry.modelled)} {unit}.
-            </span>}>{quantity(entry.national)} {unit}</Explain> : '—'}
-          </span>
-        </li>;
-      })}
-    </ul>
+    <StrategicWorkChoices choices={choices} />
     {selection && <TransportConstruction key={selection.kind} state={state} controls={controls} start={selection.kind}
       initial={selection.initial} close={() => setSelection(undefined)} />}
   </>;

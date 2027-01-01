@@ -25,12 +25,12 @@ import { JudicialDirectory, type JudicialNavigation } from './JudicialCases';
 import { ServiceWorks } from './ServiceWorks';
 import { LawDossier } from './LawDossier';
 import { LawHistoryWindow } from './LawHistoryWindow';
-import { AdviceIcon, MinisterAdviceWindow } from './MinisterAdviceWindow';
+import { leadingMinisterAdvice, MinisterAdviceWindow } from './MinisterAdviceWindow';
 import { ministerialTabs, ministerIdentity, MinisterialWindow } from './MinisterialWindow';
 import { renderMinistryIcon } from './MinistryDock';
 import type { FinanceUpdate } from './PublicFinance';
 import { TreasuryDialog } from './TreasuryDialog';
-import { TreasuryDistribution } from './TreasuryDistribution';
+import { MinistryAccounts } from './MinistryAccounts';
 import { fiscalScope } from './treasuryFigures';
 import { TreasuryTrend } from './TreasuryTrend';
 import { interiorWorkIcons } from './transportWorksIcons';
@@ -287,20 +287,14 @@ function InteriorAccounts({ state, overview }: { state: GameState; overview: Ret
     : p === overview.current ? fiscalScope(p, 'current', state.currentDate) : fiscalScope(p, 'year');
   const forecast = overview.forecast;
   return <>
-    <section className="transport-section">
-      <div className="treasury-section-head"><h3>Cuentas del Ministerio del Interior</h3>
-        {years.length > 0 && <label>Ejercicio <select value={cut} onChange={event => setCut(event.currentTarget.value)}>
-          <option value="current">En curso</option>{[...years].reverse().map(row => <option key={row.date} value={row.date}>{row.date.slice(0, 4)}</option>)}
-        </select></label>}
-      </div>
-      <p className="transport-caption">{scope.label}</p>
-      <div className="treasury-budget-rings transport-rings">
-        <TreasuryDistribution title="Gasto por áreas" rows={expense} total={sum(Object.values(spending))}
-          scope={scope} kind="expense" interactive totalOrigin="Partidas de Interior registradas en Hacienda." />
-        <TreasuryDistribution title="Ingresos de Interior" rows={source(p.sources)} total={p.income} scope={scope} kind="income"
-          interactive totalOrigin="Tasas administrativas de extranjería y licencias de mercados regulados." />
-      </div>
-    </section>
+    <MinistryAccounts title="Cuentas del Ministerio del Interior" period={scope.label}
+      actions={years.length > 0 && <label>Ejercicio <select value={cut} onChange={event => setCut(event.currentTarget.value)}>
+        <option value="current">En curso</option>{[...years].reverse().map(row => <option key={row.date} value={row.date}>{row.date.slice(0, 4)}</option>)}
+      </select></label>}
+      expense={{ title: 'Gasto por áreas', rows: expense, total: sum(Object.values(spending)), scope,
+        totalOrigin: 'Partidas de Interior registradas en Hacienda.' }}
+      income={{ title: 'Ingresos de Interior', rows: source(p.sources), total: p.income, scope,
+        totalOrigin: 'Tasas administrativas de extranjería y licencias de mercados regulados.' }} />
     <TreasuryTrend history={overview.history} title="Evolución mensual de Interior" />
     <section className="transport-section">
       <h3>Previsión financiera del ejercicio</h3>
@@ -380,18 +374,11 @@ export function InteriorWindow({ focusTab, focusLawId, focusBudgetArea, focusEme
 
   return <>
     <MinisterialWindow state={state} ministry="interior" icon={renderMinistryIcon('interior', 'size-6')} modal={Boolean(modal)}
-      brief={{ assessment: overview.assessment, indicators: <InteriorIndicators state={state} overview={overview} /> }}
+      brief={{ assessment: overview.assessment, advice: leadingMinisterAdvice(overview.advice[0], follow),
+        indicators: <InteriorIndicators state={state} overview={overview} /> }}
       tabs={tabs} active={tab} onTab={setTab}
       onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => setAdviceOpen(true)}>
       {tab === 'resumen' && <>
-        {overview.advice.length > 0 && <section className="transport-section">
-          <div className="treasury-section-head"><h3>Asuntos que requieren su atención</h3>
-            <button type="button" className="treasury-link" onClick={() => setAdviceOpen(true)}>Consultar al ministerio</button></div>
-          <ul className="transport-advice">{overview.advice.slice(0, 3).map(item => <li key={item.id} data-tone={item.tone}>
-            <AdviceIcon item={item} /><div><h4>{item.title}</h4><p>{item.finding}</p>
-              <button type="button" className="treasury-link" onClick={() => follow(item.action.target)}>{item.action.label}</button></div>
-          </li>)}</ul>
-        </section>}
         <InteriorOperationsStrip state={state} overview={overview} onFollow={follow} />
         <InteriorAccounts state={state} overview={overview} />
       </>}

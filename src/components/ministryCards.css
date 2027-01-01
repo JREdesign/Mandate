@@ -1,0 +1,34 @@
+.ministry-card-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--ministry-card-columns, 2), minmax(0, 1fr));
+  gap: .7rem;
+}
+.ministry-card {
+  --card-accent: var(--ministry-card-accent, #c3b4e3);
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  min-width: 0;
+  padding: .8rem;
+  border: 1px solid color-mix(in srgb, var(--card-accent) 48%, #253740);
+  border-radius: .35rem;
+  background: linear-gradient(134deg, color-mix(in srgb, var(--card-accent) 15%, #171a29), #202938 75%);
+}
+.ministry-card h4, .ministry-card-open {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  color: color-mix(in srgb, var(--card-accent) 24%, #f0eff7);
+  font: 650 1.15rem/1.16 var(--treasury-display);
+  text-align: start;
+}
+.ministry-card h4 svg { flex: 0 0 auto; color: var(--card-accent); }
+.ministry-card-open { width: 100%; }
+.ministry-card-open span { flex: 1; }
+.ministry-card-open:hover span { text-decoration: underline; text-underline-offset: .15em; }
+.ministry-card header p { margin-block-start: .2rem; }
+.ministry-card-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.ministry-card dt { color: var(--treasury-muted); font-size: .79rem; }
+.ministry-card dd { color: #f0eff7; font-weight: 650; }
+.ministry-card-value { font: 700 1.35rem var(--treasury-display); color: color-mix(in srgb, var(--card-accent) 28%, #f0eff7); }
+.ministry-card-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .7rem; margin-block-start: auto; }

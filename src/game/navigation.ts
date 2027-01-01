@@ -68,6 +68,8 @@ export type ReferenceWindowTarget = Exclude<
 type ConstructionDestination = { ministry: ConstructionProject['ministry']; entity: 'project'; id: string };
 
 export type { MinistryFocusTab } from './ministryCapabilities';
+export const COMPANY_INTERVENTIONS_FOCUS = 'intervenciones-empresariales';
+
 export interface MinistryNavigationFocus {
   ministryId: MinistryId;
   tab?: MinistryFocusTab;

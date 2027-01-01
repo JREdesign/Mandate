@@ -1,4 +1,4 @@
-import { CalendarClock, CircleCheck, CircleX, Gauge, Landmark, Pause, Play, Trash2, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { CalendarClock, CircleCheck, CircleX, Gauge, HardHat, Landmark, Pause, Play, Trash2, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { economicServiceLevel } from '../game/economy/economicServices';
 import { SECTOR_LABELS } from '../game/economy/activities';
@@ -9,10 +9,11 @@ import type { MinistryId } from '../game/ministries';
 import { isOpenProject, projectInputs } from '../game/constructionWork';
 import type { GameState, NewsReference } from '../game/types';
 import { ConstructionMetric } from './ConstructionAssessment';
-import { constructionButton, constructionMonth, materials, money, projectDeadline, quantity } from './ConstructionEstimate';
+import { constructionMonth, materials, money, quantity } from './ConstructionEstimate';
 import type { ConstructionControls } from './ConstructionPanel';
 import { EntityLinkedText } from './EntityLinkedText';
 import { Explain } from './Explain';
+import { GovernmentActionFile } from './GovernmentActionFile';
 import { NationReference } from './NationReference';
 import { interiorWorkIcons, justiceWorkIcons, ordinaryIcons, strategicIcons } from './transportWorksIcons';
 
@@ -50,24 +51,20 @@ const delayAdvice: Record<string, string> = {
 function ProjectDetails({ project, state, focused, onReference }: {
   project: ConstructionProject; state: GameState; focused: boolean; onReference?: Props['onReference'];
 }) {
-  const transport = project.ministry !== 'industria';
   const country = project.ministry === 'exteriores' ? state.nations[project.foreignWork.country] : undefined;
   return <>
-    {!!project.delays.length && (transport
-      ? <p className="construction-project-delays"><TriangleAlert size={14} aria-hidden="true" />
+    {!!project.delays.length && <p className="construction-project-delays"><TriangleAlert size={14} aria-hidden="true" />
         <Explain title="Limitaciones registradas" content={<span className="tooltip-copy">Obstáculos anotados en el último informe de avance o al suspender los trabajos por falta de control territorial.</span>}>
           {project.delays.join(' · ')}
         </Explain>
-      </p>
-      : <p>{project.delays.join(' · ')}</p>)}
-    {!!project.fronts?.length && <details className={transport ? 'construction-disclosure' : undefined}>
+      </p>}
+    {!!project.fronts?.length && <details className="construction-disclosure">
       <summary>Avance por territorio · {project.fronts.length} {project.fronts.length === 1 ? 'frente' : 'frentes'}</summary>
       {project.fronts.map(front => {
         const progress = <>{quantity(front.progress * 100)} %</>;
         return <div key={front.regionId} className="exch-row">
-          <div><strong>{country ? <NationReference nation={country} onReference={onReference} /> : state.territorialEconomy?.regions[front.regionId]?.name}</strong> · {transport
-            ? <Explain title="Progreso del frente" content={<span className="tooltip-copy">Porcentaje de obra terminado en esta región según el último informe. El detalle indica el trabajo realizado y cuánto gasto se le ha atribuido.</span>}>{progress}</Explain>
-            : progress}
+          <div><strong>{country ? <NationReference nation={country} onReference={onReference} /> : state.territorialEconomy?.regions[front.regionId]?.name}</strong> · <Explain
+            title="Progreso del frente" content={<span className="tooltip-copy">Porcentaje de obra terminado en esta región según el último informe. El detalle indica el trabajo realizado y cuánto gasto se le ha atribuido.</span>}>{progress}</Explain>
             <small>{quantity(front.required * front.progress)} de {quantity(front.required)} personas-mes equivalentes · {money(front.spent)}</small>
           </div>
           {front.progress < 1 && <div>
@@ -78,7 +75,7 @@ function ProjectDetails({ project, state, focused, onReference }: {
         </div>;
       })}
     </details>}
-    {project.settlement && project.ministry !== 'exteriores' && <details className={transport ? 'construction-disclosure' : undefined} open={focused || undefined}>
+    {project.settlement && project.ministry !== 'exteriores' && <details className="construction-disclosure" open={focused || undefined}>
       <summary>Abastecimiento de la obra</summary>
       <p>Suministros solicitados en el último mes: {materials(project.settlement.reserved)}.</p>
       <p>Suministros entregados y consumidos: {materials(project.settlement.used)}.</p>
@@ -90,28 +87,27 @@ function ProjectDetails({ project, state, focused, onReference }: {
 function ProjectActions({ project, state, update }: { project: ConstructionProject; state: GameState; update: Props['update'] }) {
   if (!isOpenProject(project)) return null;
   if (!canExerciseExecutive(state)) return <p className="construction-note">Solo el Gobierno en ejercicio puede cambiar el estado de la obra.</p>;
-  const styled = project.ministry !== 'industria';
   const paused = project.status === 'suspendido';
   const Icon = paused ? Play : Pause;
   const setStatus = (status: 'planificado' | 'suspendido' | 'cancelado') =>
     update(current => setConstructionStatus(current, project.id, status));
-  const buttons = <>
-    <button type="button" className={styled ? `treasury-action ${paused ? '' : 'construction-action-caution'}` : constructionButton}
+  return <div className="government-action-controls">
+    <button type="button" className={paused ? 'treasury-action' : 'treasury-action construction-action-caution'}
       onClick={() => setStatus(paused ? 'planificado' : 'suspendido')}>
-      {styled && <Icon size={14} aria-hidden="true" />}{paused ? 'Reanudar obra' : 'Suspender obra'}
+      <Icon size={14} aria-hidden="true" />{paused ? 'Reanudar obra' : 'Suspender obra'}
     </button>
-    <button type="button" className={styled ? 'treasury-action construction-action-danger' : constructionButton} onClick={() => setStatus('cancelado')}>
-      {styled && <Trash2 size={14} aria-hidden="true" />}Cancelar obra
+    <button type="button" className="treasury-action construction-action-danger" onClick={() => setStatus('cancelado')}>
+      <Trash2 size={14} aria-hidden="true" />Cancelar obra
     </button>
-  </>;
-  return styled ? <div className="construction-project-actions">{buttons}</div> : buttons;
+  </div>;
 }
 
 function PublicProject({ project, state, update, focused, onReference }: {
-  project: Exclude<ConstructionProject, { ministry: 'industria' }>; state: GameState; update: Props['update']; focused: boolean;
+  project: ConstructionProject; state: GameState; update: Props['update']; focused: boolean;
   onReference?: Props['onReference'];
 }) {
-  const Icon = project.ministry === 'exteriores' ? Landmark : project.ministry === 'interior' ? interiorWorkIcons[project.aggregate.id]
+  const Icon = project.ministry === 'industria' ? HardHat : project.ministry === 'exteriores' ? Landmark
+    : project.ministry === 'interior' ? interiorWorkIcons[project.aggregate.id]
     : project.ministry === 'justicia' ? justiceWorkIcons[project.aggregate.id]
     : project.ministry === 'economia' ? project.aggregate ? economicWorkIcons[project.aggregate.id] : economySectorMarks[project.economySite].Icon
     : project.aggregate ? ordinaryIcons[project.aggregate.id] : strategicIcons[project.asset.kind];
@@ -123,27 +119,18 @@ function PublicProject({ project, state, update, focused, onReference }: {
   const deadline = project.status === 'finalizado' ? formatCalendarDateShort(project.due ?? latestStatus)
     : project.status === 'cancelado' ? formatCalendarDateShort(latestStatus)
     : project.status !== 'suspendido' && project.due ? constructionMonth(project.due) : 'Sin previsión';
-  return <li className="construction-project" data-project-id={project.id} data-work-state={status.tone} data-focused={focused || undefined}>
-    <header className="construction-project-heading">
-      <Icon aria-hidden="true" size={20} />
-      <div>
-        <h4>{project.ministry === 'exteriores' && onReference ? <EntityLinkedText state={state} value={project.name}
-          references={[{ kind: 'nation', id: project.foreignWork.country }]} onReference={onReference} /> : project.name}</h4>
-        <p>{project.aggregate ? 'Ampliación de la red de instalaciones' : actions[project.action]}</p>
-      </div>
-      <span className="construction-project-state">
-        <Explain title={status.label} content={<span className="tooltip-copy">{status.detail} En este estado desde el {formatCalendarDateShort(latestStatus)}.</span>}>
-          <status.Icon size={15} aria-hidden="true" /> {status.label}
-        </Explain>
-      </span>
-    </header>
+  const title = project.ministry === 'exteriores' && onReference ? <EntityLinkedText state={state} value={project.name}
+    references={[{ kind: 'nation', id: project.foreignWork.country }]} onReference={onReference} /> : project.name;
+  return <GovernmentActionFile title={title} subtitle={'aggregate' in project && project.aggregate ? 'Ampliación de la red de instalaciones' : actions[project.action]}
+    icon={Icon} status={{ ...status, detail: `${status.detail} En este estado desde el ${formatCalendarDateShort(latestStatus)}.` }}
+    projectId={project.id} focused={focused}>
     <div className="construction-project-progress">
       <progress aria-hidden="true" max={1} value={project.progress} />
       <Explain title="Ejecución física" content={<span className="tooltip-copy">Porcentaje de la obra terminada, teniendo en cuenta el tamaño de los trabajos de cada región. Para entregarla han de terminarse todas las zonas.</span>}>
         {quantity(project.progress * 100)} % ejecutado
       </Explain>
     </div>
-    <dl className="construction-project-values">
+    <dl className="government-action-values">
       <ConstructionMetric label="Coste aprobado" explanation="Importe total de la obra que se aprobó al autorizarla.">
         {money(project.cost)}
       </ConstructionMetric>
@@ -161,25 +148,14 @@ function PublicProject({ project, state, update, focused, onReference }: {
     </dl>
     <ProjectDetails project={project} state={state} focused={focused} onReference={onReference} />
     <ProjectActions project={project} state={state} update={update} />
-  </li>;
+  </GovernmentActionFile>;
 }
 
 export function ConstructionProjects({ state, update, ministry, focusedId, onReference }: Props) {
   const projects = (state.construction?.projects ?? []).filter(project => project.ministry === ministry);
-  if (!projects.length) return ministry !== 'industria'
-    ? <p className="construction-note">Por el momento, el Ministerio no tiene obras aprobadas.</p> : null;
-  return <ul className={ministry !== 'industria' ? 'construction-projects' : 'portfolio-activity'}>
-    {projects.map(project => {
-      const focused = focusedId === project.id;
-      return project.ministry !== 'industria'
-        ? <PublicProject key={project.id} project={project} state={state} update={update} focused={focused} onReference={onReference} />
-        : <li key={project.id} data-project-id={project.id} className={focused ? 'outline outline-mandate-accent' : undefined}>
-          <h4>{project.name} · {project.action}</h4>
-          <p>{project.status} · {quantity(project.progress * 100)} % · {money(project.spent)} de {money(project.cost)}</p>
-          <p>Aprobada el {formatCalendarDateShort(project.approved)} · {projectDeadline(project)}</p>
-          <ProjectDetails project={project} state={state} focused={focused} />
-          <ProjectActions project={project} state={state} update={update} />
-        </li>;
-    })}
+  if (!projects.length) return <p className="treasury-quiet">Por el momento, el Ministerio no tiene obras aprobadas.</p>;
+  return <ul className="government-action-files">
+    {projects.map(project => <PublicProject key={project.id} project={project} state={state} update={update}
+      focused={focusedId === project.id} onReference={onReference} />)}
   </ul>;
 }

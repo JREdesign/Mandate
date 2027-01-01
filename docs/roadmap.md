@@ -261,4 +261,8 @@ La entrega mejoró las lecturas regionales y empresariales, incorporó las cuent
 
 ### Ministerio de Economía (D-226)
 
-Jorge aprobó la primera versión funcional de Economía. Completa el catálogo legislativo y presupuestario, las obras y los programas productivos. Cada instrumento se concilia con las cuentas existentes. La representación agregada del autoempleo permite apoyar su creación, modernización y continuidad. El detalle laboral, el equilibrio general de la economía y las reformas de otras carteras tienen sus propios encargos. [Guía](economia.md) · [Decisión](decisiones.md#d-226)
+Jorge aprobó la primera versión funcional de Economía, publicada en `3782b95`. Completa el catálogo legislativo y presupuestario, las obras y los programas productivos. Cada instrumento se concilia con las cuentas existentes. La representación agregada del autoempleo permite apoyar su creación, modernización y continuidad. El detalle laboral, el equilibrio general de la economía y las reformas de otras carteras tienen sus propios encargos. [Guía](economia.md) · [Decisión](decisiones.md#d-226)
+
+### Armonización ministerial (D-227)
+
+La revisión local reúne las diecisiete carteras en el marco ministerial común con el Consejo del ministro. Economía incorpora las cuentas con gráficos, las tarjetas de Justicia y la presentación de los expedientes de obra para sus programas. Las actuaciones sobre empresas se consultan en Política económica y los balances se abren en Estado de la nación. La revisión visual ha sido aprobada por Jorge. [Interfaz](interfaz.md#patrón-ministerial-común) · [Decisión](decisiones.md#d-227)

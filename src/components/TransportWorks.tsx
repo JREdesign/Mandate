@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { HardHat } from 'lucide-react';
 import { canExerciseExecutive } from '../game/constitution/rules';
 import { aggregateConstructionQuote } from '../game/construction';
 import { TRANSPORT_INVENTORIES, transportInventories, type TransportInventoryId } from '../game/transport/catalog';
@@ -9,6 +8,7 @@ import { AggregateWorkDecision } from './AggregateWorkDecision';
 import { money, quantity } from './ConstructionEstimate';
 import type { ConstructionControls, ConstructionFocus } from './ConstructionPanel';
 import { ConstructionProjects } from './ConstructionProjects';
+import { ConstructionSections } from './ConstructionSections';
 import { Explain } from './Explain';
 import { TransportStrategicChoices } from './TransportConstruction';
 import { TransportOperations } from './TransportOperations';
@@ -22,7 +22,7 @@ export function TransportWorks({ state, controls, focus }: { state: GameState; c
     aggregate && Object.hasOwn(TRANSPORT_INVENTORIES, aggregate.aggregate)
       ? { aggregate: aggregate.aggregate as TransportInventoryId, target: aggregate.target, regionId: aggregate.regionId } : undefined);
   const operations = useRef<HTMLElement>(null);
-  const directory = useRef<HTMLElement>(null);
+  const directory = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (focus?.tab === 'operaciones') {
       operations.current?.scrollIntoView({ block: 'center' });
@@ -35,16 +35,7 @@ export function TransportWorks({ state, controls, focus }: { state: GameState; c
   }, [focus?.projectId, focus?.tab]);
 
   return <div className="transport-works">
-    <section className="transport-section">
-      <h3>Construcción estratégica</h3>
-      <TransportStrategicChoices state={state} controls={controls} focus={focus} />
-    </section>
-    <section className="transport-section transport-operations-section" ref={operations}>
-      <h3>Operaciones de infraestructuras</h3>
-      <TransportOperations state={state} controls={controls} focus={focus?.tab === 'operaciones' ? focus : undefined} />
-    </section>
-    <section className="transport-section">
-      <h3>Ampliación de redes e instalaciones</h3>
+    <ConstructionSections strategic={<TransportStrategicChoices state={state} controls={controls} focus={focus} />} aggregate={
       <table className="civic-table transport-goals">
         <thead><tr><th>Infraestructura</th><th>En servicio</th><th>Objetivo</th><th>En cartera</th><th>Por encargar</th><th><span className="sr-only">Actuación</span></th></tr></thead>
         <tbody>{transportInventories.map(id => {
@@ -68,11 +59,13 @@ export function TransportWorks({ state, controls, focus }: { state: GameState; c
           </tr>;
         })}</tbody>
       </table>
-    </section>
-    <section className="transport-section" ref={directory}>
-      <div className="treasury-section-head"><h3><HardHat size={17} aria-hidden="true" /> Obras de Transporte</h3></div>
-      <ConstructionProjects state={state} update={controls.update} ministry="transporte" focusedId={focus?.projectId} />
-    </section>
+    } followUp={<>
+      <div ref={directory}><ConstructionProjects state={state} update={controls.update} ministry="transporte" focusedId={focus?.projectId} /></div>
+      <section className="transport-operations-section" ref={operations}>
+        <h4>Operaciones de infraestructuras</h4>
+        <TransportOperations state={state} controls={controls} focus={focus?.tab === 'operaciones' ? focus : undefined} />
+      </section>
+    </>} />
     {objective && <AggregateWorkDecision key={objective.aggregate} state={state} id={objective.aggregate} initialTarget={objective.target} initialRegionId={objective.regionId}
       controls={controls} close={() => setObjective(undefined)} />}
   </div>;

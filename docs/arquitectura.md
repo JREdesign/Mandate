@@ -143,7 +143,11 @@ Tras el cierre territorial y el libro de Hacienda, `legislation.ts` actualiza la
 
 ### Ministerios y cierre de Transporte
 
-`MinisterialWindow` comparte cabecera, interlocutor, consejo, arrastre y navegación. Cada cartera aporta sus consultas y acciones. `LawDossier` abre `LegislativeWindow` por identificador y conserva el IVA como referencia. Las previsiones comparan instantáneas usando el motor legislativo y las funciones de liquidación. El expediente se comparte con las listas de Hacienda, Transporte y los enlaces de campaña.
+`MinisterialWindow` comparte cabecera, interlocutor, consejo, arrastre y navegación en las diecisiete carteras. Cada cartera aporta sus consultas y acciones. `MinisterAdviceSummary` toma su recomendación del mismo diagnóstico que lee la ventana completa. `MinistryAccounts` compone los gráficos de `TreasuryDistribution` con los datos del libro y del plan vigentes. `MinistryCard` comparte la presentación de juzgados, prisiones y sectores. Los programas y las obras usan `GovernmentActionFile` y mantienen sus propios registros y operaciones.
+
+`ConstructionSections` establece el orden de las modalidades. `ServiceWorks` coloca el selector estratégico antes del inventario agregado cuando la cartera dispone de ambos. Los destinos de consulta validan el sector en `newsReferenceDestination` y lo trasladan al catálogo existente de Producción y comercio. La pila de consultas recupera el ministerio, la ficha sectorial o la pestaña de política desde la que se abrió otra ventana. [D-227](decisiones.md#d-227)
+
+`LawDossier` abre `LegislativeWindow` por identificador y conserva el IVA como referencia. Las previsiones comparan instantáneas usando el motor legislativo y las funciones de liquidación. El expediente se comparte con las listas de Hacienda, Transporte y los enlaces de campaña.
 
 `MinisterialWindow` coloca `MinistryPeople` al final de Resumen cuando la cartera aporta cargos institucionales, como los de Justicia. La rejilla comparte `ContactCard` con Presidencia. Las secciones de las 17 carteras sirven para filtrar y consultar su actividad. D-220 retira sus antiguos puestos de dirección. Al cargar, `civicMigration.ts` archiva por identificador los cargos suprimidos y elimina sus vacantes. Los identificadores de persona, el patrimonio, las citas y los compromisos conservan sus referencias. Los nombramientos y retornos de cargo comprueban que el puesto siga vigente. [Interfaz](interfaz.md#personas-vinculadas-a-los-ministerios)
 

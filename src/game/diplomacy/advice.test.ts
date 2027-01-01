@@ -14,7 +14,7 @@ test('el titular cambia de competencia sin cambiar los datos, las oportunidades 
   const withCompetence = (competence: number) => ({ ...first, civic: { ...first.civic,
     contacts: first.civic.contacts.map(person => person.id === first.civic.cabinet.exteriores ? { ...person, competence } : person),
   } });
-  const low = withCompetence(5), high = withCompetence(95);
+  const low = withCompetence(1), high = withCompetence(100);
   const advice = foreignRecommendations(low, Infinity);
   assert.deepEqual(advice, foreignRecommendations(high, Infinity));
   const products = advice.filter(item => item.action.kind === 'product');

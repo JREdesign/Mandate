@@ -12,7 +12,7 @@ import { MinistryBusinesses, type BusinessNavigation } from './EnterprisePanels'
 import { MinistryMarket } from './ExchangePanels';
 import { LawCatalogue } from './LawCatalogue';
 import { LawHistoryWindow } from './LawHistoryWindow';
-import { MinisterAdviceWindow } from './MinisterAdviceWindow';
+import { leadingMinisterAdvice, MinisterAdviceWindow } from './MinisterAdviceWindow';
 import { ministerialTabs, ministerIdentity, MinisterialWindow } from './MinisterialWindow';
 import { renderMinistryIcon } from './MinistryDock';
 import type { FinanceUpdate } from './PublicFinance';
@@ -73,11 +73,12 @@ export function TransportWindow({ focusLawId, focusTab, focusBudgetArea, onFinan
   const workFocus = destination?.tab === 'construccion' ? { tab: 'construccion' as const, projectId: destination.projectId } : constructionFocus;
 
   return <><MinisterialWindow state={state} ministry="transporte" icon={renderMinistryIcon('transporte', 'size-6')}
-    brief={{ assessment: overview.assessment, indicators: <TransportIndicators overview={overview} /> }}
+    brief={{ assessment: overview.assessment, advice: leadingMinisterAdvice(overview.advice[0], follow),
+      indicators: <TransportIndicators overview={overview} /> }}
     tabs={tabs} active={tab} onTab={show}
     onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => setAdviceOpen(true)}>
     {tab === 'resumen' && <>
-      <TransportOverview overview={overview} date={state.currentDate} onAdvice={() => setAdviceOpen(true)} onAction={follow} onLaw={setHistoryLawId} />
+      <TransportOverview overview={overview} date={state.currentDate} onLaw={setHistoryLawId} />
       {businessNavigation && state.enterprises && <details className="treasury-detail" open={businessOpen} onToggle={event => setBusinessOpen(event.currentTarget.open)}>
         <summary>Empresas y operadores</summary>{businessOpen && <MinistryBusinesses state={state} ministry="transporte" focus={businessFocus} navigation={businessNavigation} />}
       </details>}

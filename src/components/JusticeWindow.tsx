@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Clock3, Landmark, LockKeyhole, Scale, UsersRound } from 'lucide-react';
+import { Clock3, LockKeyhole, Scale, UsersRound } from 'lucide-react';
 import { LAW_BY_ID } from '../game/civicData';
 import { formatDataPeriod, formatSpanishInteger, formatSpanishNumber } from '../game/concepts';
 import { formatCalendarDateShort } from '../game/calendar';
@@ -26,11 +26,11 @@ import { JusticeOperations } from './JusticeOperations';
 import { JudicialDirectory, type JudicialNavigation } from './JudicialCases';
 import { judicialDigits } from './JusticeIndicators';
 import { LawHistoryWindow } from './LawHistoryWindow';
-import { MinisterAdviceWindow } from './MinisterAdviceWindow';
+import { leadingMinisterAdvice, MinisterAdviceWindow } from './MinisterAdviceWindow';
 import { MinisterialWindow, ministerialTabs, ministerIdentity } from './MinisterialWindow';
 import type { FinanceUpdate } from './PublicFinance';
 import { ServiceWorks } from './ServiceWorks';
-import { TreasuryDistribution } from './TreasuryDistribution';
+import { MinistryAccounts } from './MinistryAccounts';
 import { TreasuryTrend } from './TreasuryTrend';
 import { TerritorialBudgetLink } from './TerritorialBudgetLink';
 import { justiceWorkIcons } from './transportWorksIcons';
@@ -79,10 +79,15 @@ function JusticeAccounts({ accounts }: { accounts: ReturnType<typeof financeOver
   const items = opening ? { ...accounts.plan.fixed, ...Object.fromEntries(accounts.plan.justice?.lines.map(line => [line.name, line.planned]) ?? []) }
     : accounts.current.lines;
   const expenses = Object.entries(items).map(([label, amount]) => ({ id: label, label, amount: opening ? amount * 12 : amount }));
+  const scope = { label: 'Ejercicio en curso', origin: 'Proviene de las cuentas de Hacienda de este año.', inherited: false };
   return <>
-    <section className="transport-section">
-      <h3>Cuentas del Ministerio de Justicia</h3>
-      <p className="transport-caption">{opening ? 'Primer cierre pendiente' : 'Ejercicio en curso'}</p>
+    <MinistryAccounts title="Cuentas del Ministerio de Justicia" period={opening ? 'Primer cierre pendiente' : scope.label}
+      expense={{ title: opening ? 'Distribución de las asignaciones' : 'Distribución del gasto', rows: expenses,
+        total: sum(expenses.map(row => row.amount)),
+        scope: opening ? { label: 'Plan anual de apertura', origin: 'Estimación de doce meses de gasto según las asignaciones iniciales.', inherited: false } : scope,
+        totalOrigin: opening ? 'Suma estimada de las asignaciones y obligaciones ordinarias.' : 'Suma del gasto de las partidas de Justicia en las cuentas del Estado.' }}
+      income={{ title: 'Ingresos del Ministerio de Justicia', rows: [{ id: 'tasas-judiciales', label: 'Tasas judiciales', amount: accounts.current.income }],
+        total: accounts.current.income, scope }}>
       <dl className="construction-objective-totals">
       <ConstructionMetric label="Gasto registrado" explanation="Reúne lo que Hacienda ha contabilizado este año en servicios y obras de Justicia.">{money(accounts.current.expense)}</ConstructionMetric>
       <ConstructionMetric label="Ingresos por tasas" explanation="Total que se ha cobrado este año en tasas judiciales. Los demás ingresos del Estado se consultan en Hacienda.">{money(accounts.current.income)}</ConstructionMetric>
@@ -91,10 +96,7 @@ function JusticeAccounts({ accounts }: { accounts: ReturnType<typeof financeOver
       <ConstructionMetric label="Ingresos previstos al cierre" explanation="Proyecta lo que queda de año al ritmo de recaudación de tasas del último mes registrado y lo suma a lo ya recaudado.">{money(accounts.income)}</ConstructionMetric>
       <ConstructionMetric label="Compromisos de obra" explanation="Dinero que todavía queda por desembolsar en las obras de Justicia ya aprobadas y abiertas.">{money(accounts.committed)}</ConstructionMetric>
       </dl>
-      <TreasuryDistribution title={opening ? 'Distribución de las asignaciones' : 'Distribución del gasto'} rows={expenses} total={sum(expenses.map(row => row.amount))} kind="expense"
-      scope={{ label: opening ? 'Plan anual de apertura' : 'Ejercicio en curso', origin: opening ? 'Estimación de doce meses de gasto según las asignaciones iniciales.' : 'Proviene de las cuentas de Hacienda de este año.', inherited: false }}
-        interactive totalOrigin={opening ? 'Suma estimada de las asignaciones y obligaciones ordinarias.' : 'Suma del gasto de las partidas de Justicia en las cuentas del Estado.'} />
-    </section>
+    </MinistryAccounts>
     <TreasuryTrend history={accounts.history} title="Evolución de las cuentas de Justicia" />
   </>;
 }
@@ -184,7 +186,7 @@ export function JusticeWindow({ focusLawId, focusBudgetArea, focusTab, onFinance
   }
   return <>
     <MinisterialWindow state={state} ministry="justicia" icon={<Scale size={23} />} institutionalPosts={JUSTICE_POSTS} modal={modal}
-      brief={{ assessment, indicators: <ul className="treasury-indicators interior-indicators">{judicialDigits(cut, !state.justice!.monthly.length).map((metric, index) => {
+      brief={{ assessment, advice: leadingMinisterAdvice(advice[0], follow), indicators: <ul className="treasury-indicators interior-indicators">{judicialDigits(cut, !state.justice!.monthly.length).map((metric, index) => {
         const Icon = icons[index];
         return <li key={metric.key}><Icon size={20} aria-hidden="true" /><span>{metric.title}</span>
           <Explain title={metric.title} content={<span className="tooltip-copy">{displayPeriod}. {metric.explanation}</span>}>
@@ -197,10 +199,6 @@ export function JusticeWindow({ focusLawId, focusBudgetArea, focusTab, onFinance
       {tab === 'resumen' && <>
         <JusticeOperations cut={cut} period={displayPeriod} goal={judgeTarget(state)} onBudget={area => follow({ tab: 'presupuestos', area })}
           onStaffing={() => { setLawId(JUDGE_GOAL); setTab('legislacion'); }} onWork={facility => follow({ tab: 'construccion', facility })} />
-        {advice.length > 0 && <section className="transport-section"><h3>Asuntos que requieren atención</h3>
-          <ul className="transport-advice">{advice.slice(0, 3).map(item => <li key={item.id}><Landmark size={17} />
-            <div><h4>{item.title}</h4><p>{item.finding}</p><button type="button" className="treasury-link" onClick={() => follow(item.action.target)}>{item.action.label}</button></div>
-          </li>)}</ul></section>}
         <JusticeAccounts accounts={accounts} />
       </>}
       {tab === 'legislacion' && <LawCatalogue key={lawId} {...actions} groups={groups} focusLawId={lawId} ministry="justicia" onHistory={setHistoryId} />}

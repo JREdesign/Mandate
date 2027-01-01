@@ -1,6 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BriefcaseBusiness, Factory, Globe2, Layers3, Search, Tags, Zap } from 'lucide-react';
 import { formatSpanishMonthLong } from '../game/concepts';
+import { catalogueFocusSector } from '../game/nationState';
+import { SECTOR_LABELS } from '../game/economy/activities';
 import { orderProduction, tradeMonth, tradeProductIds, tradeProductReading, type ProductionOrder, type TradeProductReading } from '../game/exchange/tradeReadings';
 import { normalizeSearchText } from '../game/regions';
 import type { GameState, NewsReference } from '../game/types';
@@ -20,13 +22,15 @@ export function ProductionTrade({ state, focus, onReference, onNegotiate, onMark
   state: GameState; focus?: string; onReference?: (reference: NewsReference) => void; onNegotiate?: NegotiateTrade; onMarkets: () => void;
 }) {
   const [initialProduct, preferredPartner, initialDirection] = focus?.split(':') ?? [];
+  const initialSector = catalogueFocusSector(initialProduct);
   const preferredDirection = initialDirection === 'importacion' || initialDirection === 'exportacion' ? initialDirection : undefined;
-  const [selected, select] = useState<string | undefined>(initialProduct);
+  const [selected, select] = useState<string | undefined>(initialSector ? undefined : initialProduct);
   const [catalogue, setCatalogue] = useState<Catalogue>();
   const [query, search] = useState('');
   const [filter, setFilter] = useState<ProductFilter>('all');
   const [productionOrder, setProductionOrder] = useState<ProductionOrder>('higher');
-  const [activitiesOpen, showActivities] = useState(false);
+  const [activitiesOpen, showActivities] = useState(!!initialSector);
+  const [sector, setSector] = useState(initialSector);
   const root = useRef<HTMLDivElement>(null);
   const positions = useRef<Record<string, number>>({});
   const returnTo = useRef<string>(undefined);
@@ -87,7 +91,12 @@ export function ProductionTrade({ state, focus, onReference, onNegotiate, onMark
       <TradeProductSheet key={product.id} state={state} product={product} preferredPartner={product.id === initialProduct ? preferredPartner : undefined}
         preferredDirection={product.id === initialProduct ? preferredDirection : undefined}
         onReference={onReference} onNegotiate={onNegotiate} />
-    </> : activitiesOpen && onReference ? <ActivityCatalogue state={state} onReference={onReference} onBack={() => showActivities(false)} />
+    </> : activitiesOpen && onReference ? <>
+      {sector && <header className="trade-heading"><Factory size={27} aria-hidden="true" /><div>
+        <h2>{SECTOR_LABELS[sector]}</h2><p>Actividades económicas del sector</p>
+      </div></header>}
+      <ActivityCatalogue state={state} initialSector={sector} onReference={onReference} onBack={() => { showActivities(false); setSector(undefined); }} />
+    </>
     : catalogue ? <section className="trade-catalogue" aria-label={catalogueTitles[catalogue]}>
       <button type="button" className="trade-link trade-return" onClick={() => setCatalogue(undefined)}><ArrowLeft size={16} aria-hidden="true" /> Volver a Producción y comercio</button>
       <header className="trade-heading"><Layers3 size={27} aria-hidden="true" /><div><h2>{catalogueTitles[catalogue]}</h2>

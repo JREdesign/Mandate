@@ -66,7 +66,7 @@ import { activityReferenceParts } from './game/economy/activities';
 import { deletePrivateMessage, inboxMessages, readPrivateMessage } from './game/privateMessages';
 import { DEFAULT_INBOX_TAB, INBOX_DEFAULT_SPLIT_PCT } from './game/privateInboxLayout';
 import { PactWarning, PlenarySession } from './components/ParliamentDialogs';
-import { newsReferenceDestination, type GameWindowTarget, type MinistryNavigationFocus } from './game/navigation';
+import { COMPANY_INTERVENTIONS_FOCUS, newsReferenceDestination, type GameWindowTarget, type MinistryNavigationFocus } from './game/navigation';
 import {
   advanceFastForwardTick,
   advanceRealTimeMinutes,
@@ -1354,6 +1354,7 @@ export default function App() {
   };
   const businessNavigation: BusinessNavigation = {
     reference: followConsultationReference,
+    openCompanyInterventions: () => openConsultationDestination({ menu: 'sociedad', id: 'empresas' }, COMPANY_INTERVENTIONS_FOCUS),
     openProductionTrade: (product, partner, direction) => openProductionTrade(product, partner, undefined, direction),
     negotiateTrade: (partner, tradeIntent) => {
       const leader = foreignExecutive(gameState.civic, partner)?.person;

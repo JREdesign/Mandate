@@ -3,11 +3,9 @@ import { formatCalendarDateShort } from '../game/calendar';
 import { ECONOMY_CONCEPTS } from '../game/concepts';
 import { fiscalMonthLabel, isInheritedFinance } from '../game/finance/history';
 import type { treasuryOverview } from '../game/finance/treasury';
-import type { TreasuryAdviceTarget } from '../game/finance/treasuryAdvice';
 import type { Period } from '../game/finance/types';
 import { Explain } from './Explain';
 import { quantity, usd } from './IndicatorCharts';
-import { AdviceIcon, adviceLabel } from './MinisterAdviceWindow';
 import { TreasuryDistribution } from './TreasuryDistribution';
 import { exactUsd, fiscalScope } from './treasuryFigures';
 
@@ -106,29 +104,6 @@ export function TreasuryBudget({ overview, date }: { overview: Overview; date: s
           total={budget.expense} kind="expense" scope={scope} />
       </div>
     </> : <p className="treasury-quiet">Todavía no se ha contabilizado un mes completo que permita desglosar los ingresos y gastos.</p>}
-  </section>;
-}
-
-export function TreasuryAttention({ overview, onAdvice, advisorLabel, onAction }: {
-  overview: Overview; onAdvice: () => void; advisorLabel: string; onAction: (target: TreasuryAdviceTarget) => void;
-}) {
-  return <section className="treasury-attention">
-    <h3>Asuntos que requieren tu atención</h3>
-    {overview.advice.length ? <ul className="treasury-notices">
-      {overview.advice.map(item => <li key={item.id} data-tone={item.tone}>
-        <AdviceIcon item={item} />
-        <div>
-          <h4>{item.title}<span>{adviceLabel[item.tone]}</span></h4>
-          <p>{item.finding}</p>
-          <button type="button" className="treasury-link" onClick={() => onAction(item.action.target)}>
-            {item.action.label} <ArrowRight size={14} aria-hidden="true" />
-          </button>
-        </div>
-      </li>)}
-    </ul> : <p className="treasury-quiet">Por ahora, las cuentas del Estado no muestran ningún asunto que requiera una decisión.</p>}
-    {overview.advice.length > 0 && <button className="treasury-link" type="button" aria-haspopup="dialog" onClick={onAdvice}>
-      {advisorLabel} <ArrowRight size={14} aria-hidden="true" />
-    </button>}
   </section>;
 }
 

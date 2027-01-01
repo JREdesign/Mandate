@@ -17,6 +17,10 @@ const actionLabels = {
 };
 const toneLabels = { opportunity: 'Oportunidad', risk: 'Conviene revisar', problem: 'Requiere atención' };
 
+export function foreignAdviceActionLabel({ action }: ForeignAdvice) {
+  return action.kind === 'relations' && action.order ? foreignActions[action.order] : actionLabels[action.kind];
+}
+
 export function ForeignMinisterAdvice({ state, minister, advice, onProfile, onReference, onAction, onNegotiate }: {
   state: GameState; minister?: PoliticalContact; advice: ForeignAdvice[]; onProfile: (id: string) => void;
   onReference?: (reference: NewsReference) => void; onAction: (item: ForeignAdvice) => void;
@@ -45,7 +49,7 @@ export function ForeignMinisterAdvice({ state, minister, advice, onProfile, onRe
         })}</dl>}
         <div className="foreign-advice-actions">
           <button type="button" className="trade-link" onClick={() => onAction(item)}>
-            {action.kind === 'relations' && action.order ? foreignActions[action.order] : actionLabels[action.kind]} <ArrowRight size={14} aria-hidden="true" />
+            {foreignAdviceActionLabel(item)} <ArrowRight size={14} aria-hidden="true" />
           </button>
           {onNegotiate && country && action.kind === 'product' && <button type="button" className="treasury-action"
             onClick={() => onNegotiate(country.id, { product: action.id, direction: action.direction })}>

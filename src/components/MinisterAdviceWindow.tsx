@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { ArrowDownRight, ArrowRight, ArrowUpRight, CircleAlert, Lightbulb, MessageCircle, TriangleAlert } from 'lucide-react';
 import { formatCalendarDateLong } from '../game/calendar';
 import type { MinisterAdvice } from '../game/finance/treasuryAdvice';
@@ -6,12 +6,50 @@ import type { GameState, PoliticalContact } from '../game/types';
 import { PersonalityPortraitButton } from './ContactPortrait';
 import { TreasuryDialog } from './TreasuryDialog';
 
-export const adviceLabel = { problem: 'Problema', risk: 'Riesgo', opportunity: 'Oportunidad' } as const;
+const adviceLabel = { problem: 'Problema', risk: 'Riesgo', opportunity: 'Oportunidad' } as const;
 
-export function AdviceIcon({ item }: { item: Pick<MinisterAdvice<unknown>, 'direction' | 'tone'> }) {
+function AdviceIcon({ item }: { item: Pick<MinisterAdvice<unknown>, 'direction' | 'tone'> }) {
   const Icon = (item.direction === 'down' && ArrowDownRight) || (item.direction === 'up' && ArrowUpRight)
     || (item.tone === 'opportunity' ? Lightbulb : item.tone === 'risk' ? TriangleAlert : CircleAlert);
   return <Icon size={22} aria-hidden="true" />;
+}
+
+export type MinisterAdviceLead = {
+  title: string;
+  finding: string;
+  consequence?: string;
+  action?: { label: string; open: () => void };
+};
+
+export function leadingMinisterAdvice<Target>(item: MinisterAdvice<Target> | undefined, follow: (target: Target) => void): MinisterAdviceLead | undefined {
+  if (!item) return;
+  return {
+    title: item.title,
+    finding: item.finding,
+    consequence: item.consequence,
+    action: { label: item.action.label, open: () => follow(item.action.target) },
+  };
+}
+
+export function MinisterAdviceSummary({ lead, assessment, onOpen }: {
+  lead?: MinisterAdviceLead; assessment?: ReactNode; onOpen: () => void;
+}) {
+  const titleId = useId();
+  const description = lead && (lead.finding === assessment ? lead.consequence : lead.finding);
+
+  return <section className="minister-advice-summary" aria-labelledby={titleId}>
+    <header className="treasury-section-head">
+      <h3 id={titleId}><MessageCircle size={18} aria-hidden="true" /> Consejo del ministro</h3>
+      <button type="button" className="treasury-action" aria-haspopup="dialog" onClick={onOpen}>Consultar Consejo rápido</button>
+    </header>
+    {lead ? <article>
+      <h4>{lead.title}</h4>
+      {description && <p className="treasury-quiet">{description}</p>}
+      {lead.action && <button type="button" className="treasury-link" onClick={lead.action.open}>
+        {lead.action.label} <ArrowRight size={14} aria-hidden="true" />
+      </button>}
+    </article> : <p className="treasury-quiet">Por ahora, el ministerio no tiene ninguna recomendación destacada.</p>}
+  </section>;
 }
 
 export function MinisterAdviceWindow<Target>({ state, title, minister, office, assessment, advice, returnLabel, onAction, onClose, onProfile, suspended }: {

@@ -5,7 +5,6 @@ import { budgetChange, rememberBudgetChange } from '../finance/budgetRepercussio
 import type { Period } from '../finance/types';
 import { type MinisterAdvice } from '../finance/treasuryAdvice';
 import { INTERIOR_CONCEPTS, formatSpanishDateLong, formatSpanishInteger, formatSpanishNumber } from '../concepts';
-import { ministryManagement } from '../policyExecution';
 import { clamp, sum } from '../policies';
 import { projectProblem } from '../constructionWork';
 import type { GameState } from '../types';
@@ -57,7 +56,6 @@ export function interiorAdvice(s: GameState) {
     actionLabel: string,
     tone: MinisterAdvice<InteriorDestination>['tone'] = 'risk',
   ) => advice.push({ id, title, finding, consequence, recommendation, tone, action: { label: actionLabel, target } });
-  const reports = ministryManagement(s.civic, 'interior').effectiveness;
   const arrears = sum((s.finance?.pending ?? []).filter(line => line.ministry === 'interior').map(line => line.amount));
   if (arrears > .002) add(
     'arrears',
@@ -73,7 +71,7 @@ export function interiorAdvice(s: GameState) {
     'staff',
     'Agentes por debajo del objetivo legal',
     'Hay ' + formatSpanishInteger(sec.officers) + ' agentes en servicio frente a un objetivo legal de ' + formatSpanishInteger(officerTarget(s)) + '.',
-    reports < 45 ? 'Con la capacidad actual del Ministerio, es posible que las nuevas promociones tarden más en incorporarse.' : 'Las plazas se cubren a medida que se gradúan nuevas promociones tras varios meses de academia.',
+    'Las plazas se cubren a medida que se gradúan nuevas promociones tras varios meses de academia.',
     { tab: 'legislacion', lawId: 'plantilla-policia' },
     'Si desea revisar la plantilla, puede comparar cuántos agentes se forman cada mes, cuántos causan baja y cuánto costarán los nuevos sueldos.',
     'Revisar objetivo de plantilla policial',

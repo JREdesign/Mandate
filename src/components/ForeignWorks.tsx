@@ -13,6 +13,7 @@ import { ConstructionMetric } from './ConstructionAssessment';
 import { money, quantity } from './ConstructionEstimate';
 import type { ConstructionControls, ConstructionFocus } from './ConstructionPanel';
 import { ConstructionProjects, constructionStatusLabel } from './ConstructionProjects';
+import { ConstructionSections } from './ConstructionSections';
 import { CountryChoice } from './CountryChoice';
 import { DiplomaticRelation } from './DiplomaticRelation';
 import { EntityLinkedText } from './EntityLinkedText';
@@ -100,8 +101,8 @@ export function ForeignWorks({ state, countries, country, setCountry, controls, 
     onClick={() => prepare({ country, work })}>{workTitle(work)}</button>;
 
   return <>
-    <section className="transport-section foreign-section" aria-label="Representación en el extranjero">
-      <h3>Representación en el extranjero</h3>
+    <ConstructionSections aggregate={<section className="foreign-section" aria-label="Representación en el extranjero">
+      <h4>Representación en el extranjero</h4>
       <CountryChoice countries={countries} value={country} onChange={id => { prepare(undefined); setCountry(id); }} />
       {nation && <>
         <div className="foreign-country-title">
@@ -133,20 +134,21 @@ export function ForeignWorks({ state, countries, country, setCountry, controls, 
           </Explain>
           {requestPermit && <button type="button" className="civic-link" onClick={requestPermit}>Solicitar reunión para negociar la autorización</button>}
         </div>
-        {!!underway.length && <div className="foreign-work-underway">
-          <h4>Obras en este país</h4>
-          <ul>{underway.map(project => <li key={project.id}>
-            <strong>{onReference ? <EntityLinkedText state={state} value={project.name} references={[{ kind: 'nation', id: nation.id }]}
-              onReference={onReference} /> : project.name}</strong> · {constructionStatusLabel(project.status)} · <Explain title="Avance de la obra"
-              content="Porcentaje de trabajo ya ejecutado sobre el total aprobado. La nueva capacidad pasa al inventario al terminar la obra.">{quantity(project.progress * 100, 1)} % ejecutado</Explain>
-          </li>)}</ul>
-        </div>}
       </>}
-    </section>
-    {controls && hasProjects && <details className="transport-section construction-disclosure" open={focus?.projectId ? true : undefined}>
-      <summary>Expedientes de obras diplomáticas</summary>
-      <ConstructionProjects state={state} ministry="exteriores" update={controls.update} focusedId={focus?.projectId} onReference={onReference} />
-    </details>}
+    </section>} followUp={(underway.length > 0 || controls && hasProjects) && <>
+      {nation && underway.length > 0 && <div className="foreign-work-underway">
+        <h4>Obras en este país</h4>
+        <ul>{underway.map(project => <li key={project.id}>
+          <strong>{onReference ? <EntityLinkedText state={state} value={project.name} references={[{ kind: 'nation', id: nation.id }]}
+            onReference={onReference} /> : project.name}</strong> · {constructionStatusLabel(project.status)} · <Explain title="Avance de la obra"
+            content="Porcentaje de trabajo ya ejecutado sobre el total aprobado. La nueva capacidad pasa al inventario al terminar la obra.">{quantity(project.progress * 100, 1)} % ejecutado</Explain>
+        </li>)}</ul>
+      </div>}
+      {controls && hasProjects && <details className="construction-disclosure" open={focus?.projectId ? true : undefined}>
+        <summary>Expedientes de obras diplomáticas</summary>
+        <ConstructionProjects state={state} ministry="exteriores" update={controls.update} focusedId={focus?.projectId} onReference={onReference} />
+      </details>}
+    </>} />
     {nation && prepared?.country === country && <ForeignWorkDialog state={state} nation={nation} work={prepared.work}
       controls={controls} close={() => prepare(undefined)} requestPermit={requestPermit} onReference={onReference} suspended={!visible} />}
   </>;

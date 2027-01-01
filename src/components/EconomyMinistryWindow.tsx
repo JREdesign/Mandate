@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, ChartNoAxesCombined, CircleDollarSign } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, BriefcaseBusiness, ChartNoAxesCombined, Factory, Globe2 } from 'lucide-react';
 import { LAW_BY_ID } from '../game/civicData';
 import { ACTIVITY_BY_ID } from '../game/economy/activities';
 import { economicBriefing } from '../game/economy/economicAdvice';
@@ -15,10 +15,9 @@ import { EconomicWorks } from './EconomicWorks';
 import { EconomyMinistryOverview } from './EconomyMinistryOverview';
 import { EconomyAccounts, EconomyBudget } from './EconomyBudget';
 import { MinistryBusinesses, type BusinessNavigation } from './EnterprisePanels';
-import { MinistryMarket } from './ExchangePanels';
 import { LawCatalogue } from './LawCatalogue';
 import { LawHistoryWindow } from './LawHistoryWindow';
-import { MinisterAdviceWindow } from './MinisterAdviceWindow';
+import { leadingMinisterAdvice, MinisterAdviceWindow } from './MinisterAdviceWindow';
 import { MinisterialWindow, ministerialTabs, ministerIdentity } from './MinisterialWindow';
 import type { FinanceUpdate } from './PublicFinance';
 import { TerritorialBudgetLink } from './TerritorialBudgetLink';
@@ -48,7 +47,8 @@ export function EconomyMinistryWindow({ onClose, onScheduleMeeting, onPickCandid
   const businessFocus = focusLawId && ACTIVITY_BY_ID[focusLawId.split('/').at(-1)!] ? focusLawId : undefined;
   const [law, focusLaw] = useState(!businessFocus ? focusLawId : undefined);
   const [tab, select] = useState<Tab>(constructionFocus ? 'construccion' : focusBudgetArea ? 'presupuestos' : law ? 'legislacion'
-    : tabs.find(([id]) => id === focusTab)?.[0] ?? 'resumen');
+    : businessFocus ? 'politica-economica' : tabs.find(([id]) => id === focusTab)?.[0] ?? 'resumen');
+  const [returnToProgram, setReturnToProgram] = useState(false);
   const [adviceOpen, showAdvice] = useState(false);
   const [history, showHistory] = useState<string>();
   const [facility, focusFacility] = useState<ConstructionFocus['facilityId']>();
@@ -59,38 +59,43 @@ export function EconomyMinistryWindow({ onClose, onScheduleMeeting, onPickCandid
   });
   const [policyKey, resetPolicy] = useState(0);
   const [businessesOpen, showBusinesses] = useState(!!businessFocus);
-  const [marketsOpen, showMarkets] = useState(false);
   const accounts = useMemo(() => reports(state), [state]);
   const briefing = useMemo(() => economicBriefing(state), [state]);
   const { minister, office } = ministerIdentity(state, 'economia');
   const open = (reference: NewsReference) => businessNavigation?.reference(reference);
   const treasury = () => open({ kind: 'treasury-spending', id: 'economia' });
   const finance = (sector: EconomicSector) => { setPolicyFocus({ scope: { sector }, compose: true }); resetPolicy(key => key + 1); select('politica-economica'); };
-  function showLaw(id: string) { focusLaw(id); select('legislacion'); }
+  function showLaw(id: string) {
+    focusLaw(id);
+    setReturnToProgram(true);
+    select('legislacion');
+  }
 
   return <>
     <MinisterialWindow state={state} ministry="economia" icon={<ChartNoAxesCombined size={25} aria-hidden="true" />} modal={modal}
-      brief={{ assessment: briefing.assessment }} tabs={tabs} active={tab} onTab={select}
+      brief={{ assessment: briefing.assessment, advice: leadingMinisterAdvice(briefing.advice[0], open) }} tabs={tabs} active={tab} onTab={select}
       onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => showAdvice(true)}>
       {tab === 'resumen' && <>
+        <EconomyAccounts state={state} accounts={accounts} treasury={treasury} />
         <EconomyMinistryOverview state={state} open={open} onProgram={finance} suspended={suspended}
           onBuild={() => { focusFacility('centros-apoyo-autonomos'); select('construccion'); }} />
-        {briefing.advice.length > 0 && <section className="transport-section economy-advice-lead">
-          <div className="treasury-section-head"><h3>{briefing.advice[0].title}</h3>
-            <button type="button" className="treasury-link" onClick={() => showAdvice(true)}>Consultar al ministerio <ArrowRight size={14} aria-hidden="true" /></button>
+        {businessNavigation && <section className="transport-section">
+          <h3>Estado de la nación</h3>
+          <div className="treasury-actions">
+            <button type="button" className="treasury-action" onClick={() => open({ kind: 'nation-subject', id: 'economia' })}>
+              <ChartNoAxesCombined size={17} aria-hidden="true" /> Evolución económica
+            </button>
+            {state.exchange && <button type="button" className="treasury-action" onClick={() => open({ kind: 'nation-subject', id: 'economia:produccion-comercio' })}>
+              <Factory size={17} aria-hidden="true" /> Producción y comercio
+            </button>}
+            {state.exchange && <button type="button" className="treasury-action" onClick={() => open({ kind: 'nation-subject', id: 'economia:comercio' })}>
+              <Globe2 size={17} aria-hidden="true" /> Comercio exterior
+            </button>}
+            <button type="button" className="treasury-action" onClick={() => open({ kind: 'nation-subject', id: 'economia:empresas' })}>
+              <BriefcaseBusiness size={17} aria-hidden="true" /> Tejido empresarial
+            </button>
           </div>
-          <p>{briefing.advice[0].recommendation}</p>
         </section>}
-        <EconomyAccounts state={state} accounts={accounts} treasury={treasury} />
-        {businessNavigation && <>
-          <details className="treasury-detail" open={businessesOpen} onToggle={event => showBusinesses(event.currentTarget.open)}>
-            <summary>Actuaciones sobre empresas</summary>
-            {businessesOpen && <MinistryBusinesses state={state} ministry="economia" focus={businessFocus} navigation={businessNavigation} />}
-          </details>
-          {state.exchange && <details className="treasury-detail" onToggle={event => showMarkets(event.currentTarget.open)}>
-            <summary>Mercados y comercio</summary>{marketsOpen && <MinistryMarket state={state} ministry="economia" navigation={businessNavigation} />}
-          </details>}
-        </>}
       </>}
       {tab === 'legislacion' && <LawCatalogue key={law} {...actions} focusLawId={law} groups={lawGroups} ministry="economia" onHistory={showHistory} />}
       {tab === 'presupuestos' && <>
@@ -102,9 +107,23 @@ export function EconomyMinistryWindow({ onClose, onScheduleMeeting, onPickCandid
         focus={facility ? { tab: 'construccion', facilityId: facility } : constructionFocus} />}
       <div hidden={tab !== 'politica-economica'}>
         <EconomicPolicy key={policyKey} state={state} update={onFinanceAction} focus={policyFocus} onLaw={showLaw} suspended={suspended || tab !== 'politica-economica'} />
+        {businessNavigation && <>
+          {businessNavigation.openCompanyInterventions && <section className="transport-section">
+            <header className="treasury-section-head"><h3>Actuaciones sobre empresas</h3>
+              <button type="button" className="treasury-link" onClick={businessNavigation.openCompanyInterventions}>
+                Elegir una empresa <ArrowUpRight size={14} aria-hidden="true" />
+              </button>
+            </header>
+            <p className="transport-caption">Consulta el expediente de una empresa para evaluar las intervenciones disponibles según su situación y su titularidad.</p>
+          </section>}
+          <details className="treasury-detail" open={businessesOpen} onToggle={event => showBusinesses(event.currentTarget.open)}>
+            <summary>Intervenciones por actividad y región</summary>
+            {businessesOpen && <MinistryBusinesses state={state} ministry="economia" focus={businessFocus} navigation={businessNavigation} />}
+          </details>
+        </>}
       </div>
-      {tab === 'legislacion' && law && <button type="button" className="treasury-link economy-law-return" onClick={() => select('politica-economica')}>
-        <CircleDollarSign size={16} aria-hidden="true" /> Volver a Política económica
+      {tab === 'legislacion' && returnToProgram && <button type="button" className="treasury-link" onClick={() => { setReturnToProgram(false); select('politica-economica'); }}>
+        <ArrowLeft size={16} aria-hidden="true" /> Volver a Política económica
       </button>}
     </MinisterialWindow>
     {adviceOpen && <MinisterAdviceWindow state={state} minister={minister} office={office} returnLabel="Volver a Economía" onProfile={onMeet}

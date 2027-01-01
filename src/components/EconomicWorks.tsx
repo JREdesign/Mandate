@@ -9,6 +9,7 @@ import type { Location } from '../game/resources/types';
 import type { GameState, NewsReference } from '../game/types';
 import { ConstructionAssessment } from './ConstructionAssessment';
 import type { ConstructionControls, ConstructionFocus } from './ConstructionPanel';
+import { StrategicWorkChoices } from './ConstructionSections';
 import { economicWorkIcons, economySectorMarks } from './economicIcons';
 import { Explain } from './Explain';
 import { ServiceWorks } from './ServiceWorks';
@@ -29,21 +30,20 @@ export function EconomicWorks({ state, controls, focus, open }: {
 }) {
   const [site, selectSite] = useState<EconomicSector>();
   const inventory = economicSites(state);
-  return <ServiceWorks ministry="economia" state={state} controls={controls} focus={focus} facilities={facilities} onReference={open}>
-    <section className="transport-section">
-      <h3>Infraestructuras estratégicas</h3>
-      <ul className="construction-strategic-choices">{ECONOMIC_SECTORS.map(sector => {
-        const { Icon } = economySectorMarks[sector];
-        return <li key={sector}><button type="button" aria-haspopup="dialog" onClick={() => selectSite(sector)}>
-          <Icon size={20} aria-hidden="true" /><span>{ECONOMY_SITES[sector].name}</span></button>
-          <span className="construction-strategic-stock"><Explain title="Complejos entregados"
-            content={`${sitePurpose[sector]} La ayuda es mayor en la región que lo acoge. Depende de su financiación y mantenimiento.`}>
-            {inventory.filter(project => project.economySite === sector).length} en servicio
-          </Explain></span></li>;
-      })}</ul>
-    </section>
+  const choices = ECONOMIC_SECTORS.map(sector => ({
+    label: ECONOMY_SITES[sector].name,
+    Icon: economySectorMarks[sector].Icon,
+    onOpen: () => selectSite(sector),
+    stock: <Explain title="Complejos entregados"
+      content={`${sitePurpose[sector]} La ayuda es mayor en la región que lo acoge. Depende de su financiación y mantenimiento.`}>
+      {inventory.filter(project => project.economySite === sector).length} en servicio
+    </Explain>,
+  }));
+  return <>
+    <ServiceWorks ministry="economia" state={state} controls={controls} focus={focus} facilities={facilities}
+      onReference={open} strategic={<StrategicWorkChoices choices={choices} />} />
     {site && <EconomicSiteDraft key={site} state={state} sector={site} controls={controls} close={() => selectSite(undefined)} />}
-  </ServiceWorks>;
+  </>;
 }
 
 function EconomicSiteDraft({ state, sector, controls, close }: { state: GameState; sector: EconomicSector; controls: ConstructionControls; close: () => void }) {

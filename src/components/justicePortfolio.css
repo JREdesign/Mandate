@@ -1,32 +1,11 @@
 .justice-operations { display: grid; gap: .55rem; margin-block: .4rem 1rem; }
 .justice-operations > p { font-size: .83rem; color: var(--treasury-muted); }
-.justice-operations-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .7rem;
-}
-.justice-operations-grid > section {
-  display: flex;
-  flex-direction: column;
-  gap: .55rem;
-  padding: .8rem;
-  border: 1px solid #6f7491;
-  border-radius: .35rem;
-  background: linear-gradient(134deg, #30314b, #202938 75%);
-}
-.justice-operations h4 { display: flex; align-items: center; gap: .45rem; color: #e2def3; font: 650 1.15rem var(--treasury-display); }
-.justice-operations h4 svg { color: #c3b4e3; }
 .justice-protagonist { display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem; }
 .justice-protagonist strong { color: #e5dcff; font: 700 1.7rem var(--treasury-display); }
-.justice-protagonist > span:last-child, .justice-operations dt { color: var(--treasury-muted); font-size: .81rem; }
-.justice-court-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
-.justice-court-counts dd { color: #f0eff7; font-weight: 650; }
+.justice-protagonist > span:last-child { color: var(--treasury-muted); font-size: .81rem; }
 .justice-prison-bars { display: grid; gap: .35rem; padding-block: .12rem; }
 .justice-prison-bars > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .14rem .5rem; }
-.justice-prison-bars dd { color: #f0eff7; font-weight: 650; }
 .justice-capacity-track { grid-column: 1 / -1; height: .35rem; background: #131a29; border-radius: .14rem; }
 .justice-capacity-track i { display: block; height: inherit; background: #b6addc; border-radius: inherit; }
 [data-capacity="effective"] .justice-capacity-track i { background: #9ab6de; }
 [data-capacity="people"] .justice-capacity-track i { background: #d3b39f; }
-.justice-operations-links { display: flex; gap: .3rem .9rem; flex-wrap: wrap; margin-block-start: auto; font-size: .82rem; }
-.justice-operations-links button { display: inline-flex; gap: .25rem; align-items: center; }

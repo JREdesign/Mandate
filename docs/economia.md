@@ -1,12 +1,12 @@
 # Ministerio de Economía
 
-La cartera combina el diagnóstico de los seis sectores con actuaciones sobre su tejido productivo. Comparte titular, Consejo rápido, reuniones, Legislación, Presupuestos y Construcción con las demás carteras. **Política económica** reúne los programas selectivos. Estado de la nación conserva los balances y las series, y Hacienda liquida los movimientos públicos.
+La cartera combina el diagnóstico de los seis sectores con actuaciones sobre su tejido productivo. **Resumen** presenta la valoración, el Consejo del ministro, las cuentas y la estructura productiva. Los anillos de gasto e ingreso consultan Hacienda y distinguen la previsión de apertura de los importes contabilizados. **Política económica** reúne los programas selectivos y las actuaciones empresariales. **Estado de la nación** conserva los balances y las series. [Patrón ministerial común](interfaz.md#patrón-ministerial-común)
 
 ## Estructura productiva
 
 Resumen utiliza las 112 actividades del catálogo territorial: 21 agrarias, ganaderas y pesqueras, 27 industriales, 16 tecnológicas, 27 comerciales y de servicios, 14 energéticas y 7 de construcción. El peso de cada sector es su parte del valor añadido antes de los impuestos sobre los productos. La variación compara el balance real con la apertura durante el primer año y con el mismo mes del año anterior desde entonces. Los niveles de producción se expresan a ritmo anual y a precios de referencia.
 
-Desde un sector se pueden abrir sus actividades, consultar su distribución regional y seguir sus empresas por identidad. Las firmas destacadas se individualizan a partir de actividad, empleo, beneficios, inversión y liquidez observados durante varios meses. La implantación extranjera requiere una decisión de inversión y la ejecución del proyecto. El valor añadido y el empleo de todas ellas ya están dentro de sus respectivos sectores. [Economía territorial](economia-territorial.md) · [Empresas](empresas.md)
+Las seis tarjetas comparten el patrón de juzgados y prisiones de Justicia. Desde un sector se pueden abrir sus actividades, consultar su distribución regional y seguir sus empresas por identidad. El enlace a Estado de la nación abre el catálogo de actividades filtrado por el sector y permite volver a la ficha de origen. Las firmas destacadas se individualizan a partir de actividad, empleo, beneficios, inversión y liquidez observados durante varios meses. La implantación extranjera requiere una decisión de inversión y la ejecución del proyecto. El valor añadido y el empleo de todas ellas ya están dentro de sus respectivos sectores. [Economía territorial](economia-territorial.md) · [Empresas](empresas.md)
 
 ## Programas económicos
 
@@ -17,6 +17,8 @@ Desde un sector se pueden abrir sus actividades, consultar su distribución regi
 | Recargo fiscal | Cuántos puntos se añaden al tipo general y durante cuántos meses. | Mayor impuesto sobre los beneficios, con un tipo total de hasta el 85 %. |
 
 Se puede escoger un sector o una de sus actividades y aplicar la decisión al país o a una región bajo control del Gobierno. La administración pública opera con sus asignaciones ordinarias y carece de base empresarial para estos instrumentos. El editor identifica el importe, la caja utilizable, la primera y última liquidación y el marco legal. La estimación fiscal vuelve a liquidar los libros actuales con la disposición propuesta y mantiene constante la actividad. La recaudación observada procede del último mes contabilizado en Hacienda.
+
+La cartera y el historial de programas utilizan la presentación de los expedientes de obras. Cada ficha identifica el ámbito, la vigencia y las cifras apropiadas al instrumento. Las actuaciones sobre empresas abren el directorio en la pestaña **Intervenciones** de la empresa elegida. En la misma sección se pueden desplegar las intervenciones existentes por actividad y región. Sus permisos y evaluaciones siguen en el motor empresarial.
 
 ### Alcance y vigencia fiscal
 

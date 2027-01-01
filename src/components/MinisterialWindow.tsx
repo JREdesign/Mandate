@@ -2,12 +2,13 @@ import { useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode } fr
 import { ArrowUpRight, BookOpen, CalendarDays, ClipboardList, Globe2, Handshake, HardHat, LockKeyhole, MessageCircle, ScrollText, SlidersHorizontal, UsersRound, Wallet, X, type LucideIcon } from 'lucide-react';
 import { isAvailableInterlocutor, isMeetingSlotOpen } from '../game/appointments';
 import { getMinistryTitle, type MinistryId } from '../game/ministries';
-import { MINISTRY_TAB_LABELS, SPECIALIZED_MINISTRY_TABS } from '../game/ministryCapabilities';
+import { COMMON_MINISTRY_TABS, MINISTRY_TAB_LABELS, SPECIALIZED_MINISTRY_TABS } from '../game/ministryCapabilities';
 import { ministryManagement } from '../game/policyExecution';
 import type { AppointmentTarget, GameState } from '../game/types';
 import { PersonalityPortraitButton } from './ContactPortrait';
 import { Explain } from './Explain';
 import { quantity } from './IndicatorCharts';
+import { MinisterAdviceSummary, type MinisterAdviceLead } from './MinisterAdviceWindow';
 import { MinistryPeople } from './MinistryPeople';
 import { useDraggableWindow } from './useDraggableWindow';
 import { VacantPortrait } from './VacantPortrait';
@@ -21,6 +22,8 @@ const tabIcons = {
   'politica-economica': SlidersHorizontal,
 };
 
+export const commonMinisterialTabs = COMMON_MINISTRY_TABS.map(tab => [tab, MINISTRY_TAB_LABELS[tab], tabIcons[tab]] as const);
+
 export function ministerialTabs<Id extends keyof typeof SPECIALIZED_MINISTRY_TABS>(id: Id) {
   const tabs: readonly (typeof SPECIALIZED_MINISTRY_TABS[Id][number])[] = SPECIALIZED_MINISTRY_TABS[id];
   return tabs.map(tab => [tab, MINISTRY_TAB_LABELS[tab], tabIcons[tab]] as const);
@@ -30,7 +33,7 @@ type Props<Tab extends string> = {
   state: GameState;
   ministry: MinistryId;
   icon: ReactNode;
-  brief?: { assessment?: ReactNode; indicators?: ReactNode };
+  brief: { assessment?: ReactNode; advice?: MinisterAdviceLead; indicators?: ReactNode };
   institutionalPosts?: Readonly<Record<string, string>>;
   tabs: readonly (readonly [Tab, string, LucideIcon])[];
   active: Tab;
@@ -39,8 +42,7 @@ type Props<Tab extends string> = {
   onMeet: (id: string) => void;
   onScheduleMeeting: (id: string) => void;
   onPickCandidate: (target: AppointmentTarget) => void;
-  onAdvice?: () => void;
-  adviceOpensDialog?: boolean;
+  onAdvice: () => void;
   modal?: boolean;
   children: ReactNode;
 };
@@ -52,7 +54,7 @@ export function ministerIdentity(state: GameState, ministry: MinistryId) {
 }
 
 export function MinisterialWindow<Tab extends string>({ state, ministry, icon, brief, institutionalPosts, tabs, active, onTab,
-  onClose, onMeet, onScheduleMeeting, onPickCandidate, onAdvice, adviceOpensDialog = true, modal, children }: Props<Tab>) {
+  onClose, onMeet, onScheduleMeeting, onPickCandidate, onAdvice, modal, children }: Props<Tab>) {
   const titleId = useId();
   const paneId = useId();
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
@@ -79,7 +81,7 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
   }, [modal, windowRef]);
   const { minister, title, office } = ministerIdentity(state, ministry);
   const management = ministryManagement(state.civic, ministry);
-  const columns = tabs.length === 5 ? 5 : Math.min(4, Math.max(1, tabs.length));
+  const columns = Math.min(4, Math.max(1, tabs.length));
   const tabLayout = { '--ministerial-tab-columns': columns,
     '--ministerial-tab-rows': Math.max(1, Math.ceil(tabs.length / columns)) } as CSSProperties;
   const appointment = minister && state.agenda.find(event => event.meeting?.personId === minister.id
@@ -95,7 +97,7 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
         <button type="button" className="map-control portfolio-close" aria-label="Cerrar cartera ministerial" onClick={onClose} autoFocus><X size={19} aria-hidden="true" /></button>
       </header>
       <div className="treasury-scroll" ref={content} style={tabLayout} onScroll={event => { lastScroll.current = event.currentTarget.scrollTop; }}>
-        {brief && <div className="treasury-brief">
+        <div className="treasury-brief">
           <section className="treasury-minister" aria-label={office}>
             {minister ? <>
               <PersonalityPortraitButton className="portfolio-portrait portfolio-minister-portrait treasury-portrait" person={minister} state={state} onOpen={onMeet}>
@@ -116,12 +118,12 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
                     Integridad <b>{minister.integrity} %</b>
                   </Explain>
                 </div>
-                {(canMeet || onAdvice) && <div className="treasury-actions">
+                {(canMeet || active !== 'resumen') && <div className="treasury-actions">
                   {canMeet && <button type="button" className="treasury-action"
                     onClick={() => appointment ? onMeet(minister.id) : onScheduleMeeting(minister.id)}>
                     <CalendarDays size={15} aria-hidden="true" />{appointment ? 'Consultar reunión' : 'Solicitar reunión'}
                   </button>}
-                  {onAdvice && <button type="button" className="treasury-action treasury-primary" aria-haspopup={adviceOpensDialog ? 'dialog' : undefined} onClick={onAdvice}>
+                  {active !== 'resumen' && <button type="button" className="treasury-action" aria-haspopup="dialog" onClick={onAdvice}>
                     <MessageCircle size={15} aria-hidden="true" />Consejo rápido
                   </button>}
                 </div>}
@@ -136,8 +138,9 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
             <h3>Valoración del Ministerio</h3>
             <p>{brief.assessment}</p>
           </section>}
+          {active === 'resumen' && <MinisterAdviceSummary lead={brief.advice} assessment={brief.assessment} onOpen={onAdvice} />}
           {brief.indicators}
-        </div>}
+        </div>
         <div className="treasury-tabs-start" ref={tabStart} />
         <nav className="treasury-tabs" aria-label={`Contenido del ${title}`}>
           {tabs.map(([id, label, Icon]) => <button key={id} type="button" aria-pressed={id === active} aria-controls={paneId}

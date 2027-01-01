@@ -469,6 +469,7 @@
 .transport-terminal-marker[data-transport-marker='works'] {
   border-style: dashed; border-color: #ffda93; background: #282432; color: #ffda93;
 }
+.transport-terminal-marker[data-transport-marker='economicSites'] { background: #416a59; color: #fff6db; border-color: #d3ddad; }
 .transport-terminal-marker[data-inactive='true'] { opacity: .63; }
 .transport-terminal-marker:is(:hover, :focus-visible, [aria-pressed='true']) { outline: 1px solid #fff1d2; outline-offset: 2px; }
 .transport-terminal-key { width: 16px; height: 16px; }

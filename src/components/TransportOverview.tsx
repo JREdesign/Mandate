@@ -2,11 +2,10 @@ import { useState } from 'react';
 import { ArrowRight, Coins, Gauge, HardHat, Wallet } from 'lucide-react';
 import { TAX_BASES } from '../game/finance/catalog';
 import { sum } from '../game/policies';
-import { transportMoney, type transportOverview, type TransportAdviceTarget } from '../game/transport/portfolio';
+import { transportMoney, type transportOverview } from '../game/transport/portfolio';
 import { Explain } from './Explain';
 import { quantity } from './IndicatorCharts';
-import { AdviceIcon } from './MinisterAdviceWindow';
-import { TreasuryDistribution } from './TreasuryDistribution';
+import { MinistryAccounts } from './MinistryAccounts';
 import { TreasuryTrend } from './TreasuryTrend';
 import { fiscalScope, incomeName } from './treasuryFigures';
 
@@ -37,8 +36,8 @@ export function TransportIndicators({ overview }: { overview: Overview }) {
   </ul>;
 }
 
-export function TransportOverview({ overview, date, onAdvice, onAction, onLaw }: {
-  overview: Overview; date: string; onAdvice: () => void; onAction: (target: TransportAdviceTarget) => void; onLaw: (id: string) => void;
+export function TransportOverview({ overview, date, onLaw }: {
+  overview: Overview; date: string; onLaw: (id: string) => void;
 }) {
   const [cut, setCut] = useState('current');
   const years = overview.history.annual.filter(period => period.months === 12);
@@ -53,30 +52,13 @@ export function TransportOverview({ overview, date, onAdvice, onAction, onLaw }:
     : period === overview.current ? fiscalScope(period, 'current', date) : fiscalScope(period, 'year');
   const f = overview.forecast;
   return <>
-    {overview.attention.length > 0 && <section className="transport-section">
-      <div className="treasury-section-head"><h3>Asuntos que requieren su atención</h3>
-        <button type="button" className="treasury-link" onClick={onAdvice}>Consultar al ministerio</button></div>
-      <ul className="transport-advice">
-        {overview.attention.map(item => <li key={item.id} data-tone={item.tone}><AdviceIcon item={item} />
-          <div><h4>{item.title}</h4><p>{item.finding}</p>
-            <button type="button" className="treasury-link" onClick={() => onAction(item.action.target)}>{item.action.label} <ArrowRight size={14} /></button></div>
-        </li>)}
-      </ul>
-    </section>}
-    <section className="transport-section">
-      <div className="treasury-section-head"><h3>Cuentas del Ministerio de Transporte</h3>
-        {years.length > 0 && <label>Ejercicio <select value={cut} onChange={event => setCut(event.currentTarget.value)}>
-          <option value="current">En curso</option>{[...years].reverse().map(row => <option key={row.date} value={row.date}>{row.date.slice(0, 4)}</option>)}
-        </select></label>}
-      </div>
-      <p className="transport-caption">{scope.label}</p>
-      <div className="treasury-budget-rings transport-rings">
-        <TreasuryDistribution title="Gasto por áreas" rows={rows(expense, id => id)} total={sum(Object.values(expense))}
-          scope={scope} kind="expense" interactive totalOrigin="Suma de las partidas del Ministerio de Transporte." />
-        <TreasuryDistribution title="Fuentes de ingreso público" rows={rows(income, incomeName)} total={sum(Object.values(income))}
-          scope={scope} kind="income" interactive />
-      </div>
-    </section>
+    <MinistryAccounts title="Cuentas del Ministerio de Transporte" period={scope.label}
+      actions={years.length > 0 && <label>Ejercicio <select value={cut} onChange={event => setCut(event.currentTarget.value)}>
+        <option value="current">En curso</option>{[...years].reverse().map(row => <option key={row.date} value={row.date}>{row.date.slice(0, 4)}</option>)}
+      </select></label>}
+      expense={{ title: 'Gasto por áreas', rows: rows(expense, id => id), total: sum(Object.values(expense)), scope,
+        totalOrigin: 'Suma de las partidas del Ministerio de Transporte.' }}
+      income={{ title: 'Fuentes de ingreso público', rows: rows(income, incomeName), total: sum(Object.values(income)), scope }} />
     <TreasuryTrend history={overview.history} title="Evolución mensual de Transporte" />
     <section className="transport-section">
       <h3>Informe financiero ministerial</h3>

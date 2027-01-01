@@ -13,9 +13,9 @@ import { DebtPanel } from './DebtPanel';
 import type { BusinessNavigation } from './EnterprisePanels';
 import { FinanceLegislation } from './FinanceLegislation';
 import { LawHistoryWindow } from './LawHistoryWindow';
-import { MinisterAdviceWindow } from './MinisterAdviceWindow';
+import { leadingMinisterAdvice, MinisterAdviceWindow } from './MinisterAdviceWindow';
 import type { FinanceUpdate } from './PublicFinance';
-import { TreasuryAttention, TreasuryBudget, TreasuryCash, TreasuryIndicators } from './TreasuryOverview';
+import { TreasuryBudget, TreasuryCash, TreasuryIndicators } from './TreasuryOverview';
 import { TreasuryReport, type TreasuryReportSection } from './TreasuryReport';
 import { TreasuryTrend } from './TreasuryTrend';
 import { ministerialTabs, ministerIdentity, MinisterialWindow } from './MinisterialWindow';
@@ -89,14 +89,13 @@ export function TreasuryWindow({ focusTab, focusLawId, treasurySection, treasury
   }
 
   return <><MinisterialWindow state={state} ministry="hacienda" icon={<Landmark size={26} aria-hidden="true" />}
-    brief={{ assessment: overview.assessment, indicators: <TreasuryIndicators overview={overview} date={currentDate} /> }}
+    brief={{ assessment: overview.assessment, advice: leadingMinisterAdvice(overview.advice[0], followAdvice),
+      indicators: <TreasuryIndicators overview={overview} date={currentDate} /> }}
     tabs={tabs} active={view.tab} onTab={tab => setView({ tab })}
     onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => setAdviceOpen(true)}>
           <div hidden={view.tab !== 'resumen'} className="treasury-summary-content">
             <TreasuryCash current={overview.current} today={currentDate} onAccounts={() => showReport('accounts')}
               onPayments={() => setView({ tab: 'financiacion', dialog: 'calendar' })} />
-            <TreasuryAttention overview={overview} onAdvice={() => setAdviceOpen(true)} advisorLabel={minister
-              ? `Consultar ${minister.gender === 'f' ? 'a la ministra' : 'al ministro'}` : 'Consultar valoración de Hacienda'} onAction={followAdvice} />
             <TreasuryTrend history={overview.history} />
             <TreasuryBudget overview={overview} date={currentDate} />
             <TreasuryReport id={reportId} state={state} overview={overview} section={reportSection} spendingFocus={spendingFocus}

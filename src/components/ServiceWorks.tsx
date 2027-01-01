@@ -1,27 +1,28 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { HardHat, type LucideIcon } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { canExerciseExecutive } from '../game/constitution/rules';
 import { aggregateConstructionPosition, aggregateConstructionQuote, type AggregateInventoryId } from '../game/construction';
-import { getMinistryById, type MinistryId } from '../game/ministries';
+import type { MinistryId } from '../game/ministries';
 import type { GameState } from '../game/types';
 import { AggregateWorkDecision } from './AggregateWorkDecision';
 import { money, quantity } from './ConstructionEstimate';
 import type { ConstructionControls, ConstructionFocus } from './ConstructionPanel';
 import { ConstructionProjects } from './ConstructionProjects';
+import { ConstructionSections } from './ConstructionSections';
 import { Explain } from './Explain';
 import './constructionPresentation.css';
 
-export function ServiceWorks({ ministry, state, facilities, controls, focus, children, onReference }: {
+export function ServiceWorks({ ministry, state, facilities, controls, focus, strategic, onReference }: {
   ministry: MinistryId; state: GameState; controls: ConstructionControls; focus?: ConstructionFocus;
   facilities: readonly { id: AggregateInventoryId; name: string; Icon: LucideIcon }[];
-  children?: ReactNode;
+  strategic?: ReactNode;
   onReference?: (reference: import('../game/types').NewsReference) => void;
 }) {
   const proposal = focus?.proposal;
   const requested = proposal && 'aggregate' in proposal && facilities.some(item => item.id === proposal.aggregate)
     ? { id: proposal.aggregate, target: proposal.target, regionId: proposal.regionId } : undefined;
   const [objective, setObjective] = useState<{ id: AggregateInventoryId; target?: number; regionId?: string } | undefined>(requested);
-  const directory = useRef<HTMLElement>(null);
+  const directory = useRef<HTMLDivElement>(null);
   const facilityList = useRef<HTMLUListElement>(null);
   useEffect(() => {
     if (!focus?.projectId) return;
@@ -36,8 +37,7 @@ export function ServiceWorks({ ministry, state, facilities, controls, focus, chi
   }, [focus?.facilityId]);
   const editable = canExerciseExecutive(state);
   return <>
-    <section className="transport-section">
-      <h3>Planificación de instalaciones</h3>
+    <ConstructionSections strategic={strategic} aggregate={facilities.length > 0 && <>
       <p className="transport-caption">El Ministerio distribuye las obras del plan nacional según las necesidades de cada región. Si lo desea, también puede estudiar una ampliación en un territorio concreto. Cada instalación estará disponible cuando terminen todos sus trabajos.</p>
       <ul className="service-work-list" ref={facilityList}>{facilities.map(({ id, name, Icon }) => {
         const { existing, committed, target } = aggregateConstructionPosition(state, id, controls.geography);
@@ -54,12 +54,9 @@ export function ServiceWorks({ ministry, state, facilities, controls, focus, chi
             aria-haspopup="dialog" onClick={() => setObjective({ id })}>{editable ? 'Fijar objetivo' : 'Consultar objetivo'}</button>
         </li>;
       })}</ul>
-    </section>
-    {children}
-    <section className="transport-section" ref={directory}>
-      <div className="treasury-section-head"><h3><HardHat size={17} aria-hidden="true" /> Obras de {getMinistryById(ministry).name}</h3></div>
+    </>} followUp={<div ref={directory}>
       <ConstructionProjects state={state} update={controls.update} ministry={ministry} focusedId={focus?.projectId} onReference={onReference} />
-    </section>
+    </div>} />
     {objective && <AggregateWorkDecision key={objective.id} state={state} id={objective.id} initialTarget={objective.target} initialRegionId={objective.regionId} controls={controls} close={() => setObjective(undefined)} />}
   </>;
 }

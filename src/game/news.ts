@@ -5,7 +5,7 @@ import { internationalAgreementById } from './diplomacy/scenario';
 import { productName } from './exchange/catalog';
 import { organizationById, SOCIAL_GROUPS, type SocialGroup } from './organizations';
 import { randomDraw } from './characters';
-import { ACTIVITY_BY_ID, activityReferenceParts } from './economy/activities';
+import { ACTIVITY_BY_ID, activityReferenceParts, SECTOR_LABELS } from './economy/activities';
 import { MINISTRIES, getMinistryTitle } from './ministries';
 import { round1, signedPoints } from './policies';
 import type { CivicState, GameState, Nation, NewsReference, SimulatedNewsEvent } from './types';
@@ -19,7 +19,7 @@ import { findReform, reformTitle } from './constitution/model';
 import { parseTerritorialKey, territorialServices } from './territory/orders';
 import { archivedJudicialCase } from './justice/cases/memory';
 import { knownJudicialCase } from './justice/cases/queries';
-import { availableNationSubjects } from './nationState';
+import { availableNationSubjects, catalogueFocusSector } from './nationState';
 import { creditors, type Creditor } from './finance/credit';
 import { ministryBudgetAreaName, ministryTabReference, specializedMinistry } from './ministryCapabilities';
 
@@ -174,6 +174,8 @@ export function newsReferenceLabel(state: GameState, reference: NewsReference): 
       if (!subject) return undefined;
       if (subView === undefined) return `${subject.label} · Estado de la nación`;
       if (subjectId === 'economia' && subView === 'produccion-comercio' && itemId) {
+        const sector = catalogueFocusSector(itemId);
+        if (sector) return !details.length && state.territorialEconomy && state.exchange ? `Actividades de ${SECTOR_LABELS[sector]}` : undefined;
         const [partner, direction] = details;
         if (details.length > 2 || partner && !state.exchange?.abroad[partner]
           || direction !== undefined && direction !== 'importacion' && direction !== 'exportacion') return;

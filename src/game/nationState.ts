@@ -174,6 +174,10 @@ export interface ParsedNationFocus {
 
 const SUBJECT_IDS = new Set<string>(NATION_STATE_SUBJECTS.map(subject => subject.id));
 
+export function catalogueFocusSector(item?: string) {
+  return ECONOMIC_SECTORS.find(sector => item === `sector/${sector}`);
+}
+
 export function parseNationStateFocus(focusId?: string): ParsedNationFocus {
   if (!focusId) return { subject: 'general' };
   const [rawSubject, subView, ...rest] = focusId.split(':');

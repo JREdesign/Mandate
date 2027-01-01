@@ -20,7 +20,6 @@
 .treasury-cash [data-cash="cash"] { background: #315b5259; color: #c9f3dd; }
 .treasury-cash footer { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 1.2rem; }
 .treasury-cash footer button { display: inline-flex; gap: .35rem; align-items: center; }
-.treasury-notices .treasury-link { margin-block-start: .25rem; }
 .treasury-debt-ledger li {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) minmax(6rem, auto) auto;

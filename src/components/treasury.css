@@ -23,9 +23,16 @@
 }
 
 .portfolio-window.treasury-window {
+  display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   width: min(100%, 53rem);
   height: min(100%, 55rem);
+  overflow: hidden;
+  border: 1px solid #4d6272;
+  border-top-color: #b6a486;
+  border-radius: .45rem;
+  box-shadow: 0 18px 56px #080f18b3;
+  pointer-events: auto;
 }
 
 dialog.portfolio-window.treasury-window {
@@ -40,18 +47,36 @@ dialog.treasury-window:not([open]) { display: none; }
 dialog.treasury-window::backdrop { background: #080f177a; }
 
 .portfolio-header.treasury-title {
+  position: relative;
   padding: .8rem 3.4rem .8rem 1.45rem;
-  border-bottom-color: var(--treasury-line);
-  background: transparent;
+  border-bottom: 1px solid var(--treasury-line);
 }
 
-.treasury-title h2, .treasury-dialog-header h2 {
+.treasury-title h2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  color: #f1eee8;
+  font: 650 1.45rem/1.25 var(--font-sans);
+}
+.treasury-dialog-header h2 {
   margin: 0;
   justify-content: flex-start;
   color: var(--treasury-ink);
   font: 700 1.6rem/1.2 var(--treasury-display);
 }
 .treasury-title h2 svg, .treasury-dialog-header > svg { flex: 0 0 auto; color: var(--treasury-gold); }
+.portfolio-close {
+  position: absolute;
+  top: .65rem;
+  right: .75rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: .2rem;
+}
 
 .treasury-scroll, .treasury-dialog-body {
   position: relative;
@@ -94,6 +119,7 @@ dialog.treasury-window::backdrop { background: #080f177a; }
   line-height: 1.3;
 }
 .treasury-action-quiet { color: var(--treasury-muted); }
+.treasury-action:disabled { opacity: .48; cursor: not-allowed; }
 .treasury-action:is(:hover, :focus-visible, [aria-expanded="true"]) { background: #e0c79921; border-color: var(--treasury-gold); }
 .treasury-primary, .treasury-periods button[aria-pressed="true"] { background: var(--treasury-gold); border-color: var(--treasury-gold); color: var(--treasury-field); }
 .treasury-primary:is(:hover, :focus-visible) { background: #f0d7a8; }
@@ -156,22 +182,20 @@ dialog.treasury-window::backdrop { background: #080f177a; }
     - var(--treasury-tab-gap) * (var(--ministerial-tab-rows) - 1) - var(--treasury-tab-padding) - 1px);
   padding-block: .9rem 1.4rem;
 }
-.treasury-pane h3, .minister-advice-list h3 { color: var(--treasury-ink); font: 700 1.22rem/1.25 var(--treasury-display); }
+.treasury-pane h3, .minister-advice-list h3, .minister-advice-summary h3 { color: var(--treasury-ink); font: 700 1.22rem/1.25 var(--treasury-display); }
+.minister-advice-summary { display: grid; gap: .42rem; padding-block: .2rem .55rem; border-bottom: 1px solid var(--treasury-line); }
+.minister-advice-summary h3 svg { display: inline-block; vertical-align: text-bottom; color: var(--treasury-gold); }
+.minister-advice-summary article { display: grid; justify-items: start; gap: .18rem; }
+.minister-advice-summary h4 { font-size: .88rem; font-weight: 700; }
 .ministry-people > h3 { margin-bottom: .65rem; }
 .ministry-people .contact-identity { overflow-wrap: anywhere; }
 .treasury-quiet, .treasury-caption { color: var(--treasury-muted); font-size: .79rem; line-height: 1.45; }
 .treasury-caption { text-align: center; }
 
-.treasury-attention h3 { margin-bottom: .6rem; }
-.treasury-notices { display: grid; gap: .52rem; }
-.treasury-notices li, .minister-advice-list li { display: grid; grid-template-columns: 1.45rem minmax(0, 1fr); gap: .63rem; }
-.treasury-notices li > svg { margin-top: .1rem; }
-.treasury-notices h4 { display: flex; gap: .55rem; flex-wrap: wrap; align-items: baseline; color: var(--treasury-text); font-size: .9rem; font-weight: 700; }
-.treasury-notices h4 span, .minister-advice-list h3 span { color: var(--treasury-muted); font: 500 .71rem var(--font-sans); }
-.treasury-notices p { font-size: .82rem; margin-top: .05rem; }
+.minister-advice-list li { display: grid; grid-template-columns: 1.45rem minmax(0, 1fr); gap: .63rem; }
+.minister-advice-list h3 span { color: var(--treasury-muted); font: 500 .71rem var(--font-sans); }
 .treasury-link { display: inline-flex; align-items: center; gap: .32rem; color: var(--treasury-gold); font-size: .82rem; text-align: left; }
 .treasury-link:hover { text-decoration: underline; }
-.treasury-attention > .treasury-link { margin-top: .65rem; }
 
 .treasury-laws { display: grid; gap: .6rem; min-width: 0; }
 .treasury-detail { min-width: 0; padding: .52rem .7rem; border: 1px solid #3b4e5e; border-radius: 3px; background: #192833; font-size: .84rem; }

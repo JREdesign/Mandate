@@ -26,6 +26,8 @@ export function AggregateWorkDecision({ state, id, initialTarget, initialRegionI
   const transportId = id as TransportInventoryId;
   const definition = interiorId ? INTERIOR_INFRASTRUCTURES[interiorId] : justiceId ? JUSTICE_FACILITIES[justiceId]
     : economyId ? { ...ECONOMY_INVENTORIES[economyId], unit: 'unidades' } : TRANSPORT_INVENTORIES[transportId];
+  const singularUnit: Record<string, string> = { unidades: 'unidad', centros: 'centro' };
+  const sizeLabel = (size: number) => `${quantity(size)} ${size === 1 ? singularUnit[definition.unit] ?? definition.unit : definition.unit}`;
   const { geography } = controls;
   const [regionId, setRegionId] = useState(initialRegionId ?? '');
   const position = aggregateConstructionPosition(state, id, geography, regionId || undefined);
@@ -53,13 +55,13 @@ export function AggregateWorkDecision({ state, id, initialTarget, initialRegionI
     </>}>
     <dl className="construction-objective-totals">
       <ConstructionMetric label="Inventario entregado" explanation="Total de instalaciones que ya existían al inicio de la campaña y las que se han terminado desde entonces. Su capacidad también depende de los recursos de funcionamiento.">
-        {quantity(position.existing)} {definition.unit}
+        {sizeLabel(position.existing)}
       </ConstructionMetric>
       <ConstructionMetric label="Obras aprobadas" explanation="Instalaciones ya encargadas que todavía no se han entregado, incluidas aquellas cuya construcción se ha suspendido.">
-        {quantity(position.committed)} {definition.unit}
+        {sizeLabel(position.committed)}
       </ConstructionMetric>
       <ConstructionMetric label="Ampliación nueva" explanation="Instalaciones adicionales que hay que encargar para lograr el objetivo, descontando las que existen y las que ya se están construyendo.">
-        {draft.error ? '—' : quantity(quantityToBuild ?? 0) + ' ' + definition.unit}
+        {draft.error ? '—' : sizeLabel(quantityToBuild ?? 0)}
       </ConstructionMetric>
     </dl>
     <div className="construction-controls territory-work-scope">
