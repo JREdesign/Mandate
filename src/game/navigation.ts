@@ -1,4 +1,4 @@
-import { MINISTRIES, STATE_SECTIONS, STATE_TITLE, getMinistryTitle, type MinistryId } from './ministries';
+import { MINISTRIES, MINISTRY_PRESENTATION_ORDER, STATE_SECTIONS, STATE_TITLE, getMinistryTitle, type MinistryId } from './ministries';
 import { LAW_BY_ID } from './civicData';
 import { internationalAgreementById } from './diplomacy/scenario';
 import type { ForeignAction } from './diplomacy/actions';
@@ -40,7 +40,10 @@ function defineMenu<Menu extends string, Id extends string>(
 
 export const GAME_MENUS = [
   defineMenu('estado', STATE_TITLE, STATE_SECTIONS),
-  defineMenu('ministerios', 'Ministerios', MINISTRIES.map(({ id, name }) => ({ id, label: name }))),
+  defineMenu('ministerios', 'Ministerios', MINISTRY_PRESENTATION_ORDER.map(id => {
+    const ministry = MINISTRIES.find(item => item.id === id)!;
+    return { id: ministry.id, label: ministry.name };
+  })),
   defineMenu('sociedad', 'Sociedad', SOCIETY_SECTIONS),
   defineMenu('territorio', 'Territorio', [
     { id: 'regiones', label: 'Regiones' },

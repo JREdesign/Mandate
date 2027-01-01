@@ -139,7 +139,6 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
             <p>{brief.assessment}</p>
           </section>}
           {active === 'resumen' && <MinisterAdviceSummary lead={brief.advice} assessment={brief.assessment} onOpen={onAdvice} />}
-          {brief.indicators}
         </div>
         <div className="treasury-tabs-start" ref={tabStart} />
         <nav className="treasury-tabs" aria-label={`Contenido del ${title}`}>

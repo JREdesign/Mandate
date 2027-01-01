@@ -89,13 +89,13 @@ export function TreasuryWindow({ focusTab, focusLawId, treasurySection, treasury
   }
 
   return <><MinisterialWindow state={state} ministry="hacienda" icon={<Landmark size={26} aria-hidden="true" />}
-    brief={{ assessment: overview.assessment, advice: leadingMinisterAdvice(overview.advice[0], followAdvice),
-      indicators: <TreasuryIndicators overview={overview} date={currentDate} /> }}
+    brief={{ assessment: overview.assessment, advice: leadingMinisterAdvice(overview.advice[0], followAdvice) }}
     tabs={tabs} active={view.tab} onTab={tab => setView({ tab })}
     onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => setAdviceOpen(true)}>
           <div hidden={view.tab !== 'resumen'} className="treasury-summary-content">
             <TreasuryCash current={overview.current} today={currentDate} onAccounts={() => showReport('accounts')}
               onPayments={() => setView({ tab: 'financiacion', dialog: 'calendar' })} />
+            <TreasuryIndicators overview={overview} date={currentDate} />
             <TreasuryTrend history={overview.history} />
             <TreasuryBudget overview={overview} date={currentDate} />
             <TreasuryReport id={reportId} state={state} overview={overview} section={reportSection} spendingFocus={spendingFocus}

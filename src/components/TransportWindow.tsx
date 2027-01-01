@@ -73,12 +73,12 @@ export function TransportWindow({ focusLawId, focusTab, focusBudgetArea, onFinan
   const workFocus = destination?.tab === 'construccion' ? { tab: 'construccion' as const, projectId: destination.projectId } : constructionFocus;
 
   return <><MinisterialWindow state={state} ministry="transporte" icon={renderMinistryIcon('transporte', 'size-6')}
-    brief={{ assessment: overview.assessment, advice: leadingMinisterAdvice(overview.advice[0], follow),
-      indicators: <TransportIndicators overview={overview} /> }}
+    brief={{ assessment: overview.assessment, advice: leadingMinisterAdvice(overview.advice[0], follow) }}
     tabs={tabs} active={tab} onTab={show}
     onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => setAdviceOpen(true)}>
     {tab === 'resumen' && <>
       <TransportOverview overview={overview} date={state.currentDate} onLaw={setHistoryLawId} />
+      <TransportIndicators overview={overview} />
       {businessNavigation && state.enterprises && <details className="treasury-detail" open={businessOpen} onToggle={event => setBusinessOpen(event.currentTarget.open)}>
         <summary>Empresas y operadores</summary>{businessOpen && <MinistryBusinesses state={state} ministry="transporte" focus={businessFocus} navigation={businessNavigation} />}
       </details>}

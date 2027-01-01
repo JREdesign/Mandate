@@ -374,13 +374,13 @@ export function InteriorWindow({ focusTab, focusLawId, focusBudgetArea, focusEme
 
   return <>
     <MinisterialWindow state={state} ministry="interior" icon={renderMinistryIcon('interior', 'size-6')} modal={Boolean(modal)}
-      brief={{ assessment: overview.assessment, advice: leadingMinisterAdvice(overview.advice[0], follow),
-        indicators: <InteriorIndicators state={state} overview={overview} /> }}
+      brief={{ assessment: overview.assessment, advice: leadingMinisterAdvice(overview.advice[0], follow) }}
       tabs={tabs} active={tab} onTab={setTab}
       onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => setAdviceOpen(true)}>
       {tab === 'resumen' && <>
-        <InteriorOperationsStrip state={state} overview={overview} onFollow={follow} />
         <InteriorAccounts state={state} overview={overview} />
+        <InteriorIndicators state={state} overview={overview} />
+        <InteriorOperationsStrip state={state} overview={overview} onFollow={follow} />
       </>}
       {tab === 'legislacion' && <LawCatalogue {...actions} focusLawId={selectedLaw} groups={groups} ministry="interior" onHistory={setHistoryId}
         key={selectedLaw ?? 'catalogue'}>

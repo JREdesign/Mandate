@@ -186,20 +186,21 @@ export function JusticeWindow({ focusLawId, focusBudgetArea, focusTab, onFinance
   }
   return <>
     <MinisterialWindow state={state} ministry="justicia" icon={<Scale size={23} />} institutionalPosts={JUSTICE_POSTS} modal={modal}
-      brief={{ assessment, advice: leadingMinisterAdvice(advice[0], follow), indicators: <ul className="treasury-indicators interior-indicators">{judicialDigits(cut, !state.justice!.monthly.length).map((metric, index) => {
-        const Icon = icons[index];
-        return <li key={metric.key}><Icon size={20} aria-hidden="true" /><span>{metric.title}</span>
-          <Explain title={metric.title} content={<span className="tooltip-copy">{displayPeriod}. {metric.explanation}</span>}>
-            <strong className="treasury-indicator-value">{metric.label}</strong>
-          </Explain>
-          {metric.key === 'prisoners' && occupancy !== undefined ? <small>{quantity(occupancy)} % de {quantity(cut.places, 0)} plazas físicas</small> : <small>{displayPeriod}</small>}
-        </li>;
-      })}</ul> }} tabs={tabs} active={tab} onTab={setTab}
+      brief={{ assessment, advice: leadingMinisterAdvice(advice[0], follow) }} tabs={tabs} active={tab} onTab={setTab}
       onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => setAdviceOpen(true)}>
       {tab === 'resumen' && <>
+        <JusticeAccounts accounts={accounts} />
+        <ul className="treasury-indicators interior-indicators">{judicialDigits(cut, !state.justice!.monthly.length).map((metric, index) => {
+          const Icon = icons[index];
+          return <li key={metric.key}><Icon size={20} aria-hidden="true" /><span>{metric.title}</span>
+            <Explain title={metric.title} content={<span className="tooltip-copy">{displayPeriod}. {metric.explanation}</span>}>
+              <strong className="treasury-indicator-value">{metric.label}</strong>
+            </Explain>
+            {metric.key === 'prisoners' && occupancy !== undefined ? <small>{quantity(occupancy)} % de {quantity(cut.places, 0)} plazas físicas</small> : <small>{displayPeriod}</small>}
+          </li>;
+        })}</ul>
         <JusticeOperations cut={cut} period={displayPeriod} goal={judgeTarget(state)} onBudget={area => follow({ tab: 'presupuestos', area })}
           onStaffing={() => { setLawId(JUDGE_GOAL); setTab('legislacion'); }} onWork={facility => follow({ tab: 'construccion', facility })} />
-        <JusticeAccounts accounts={accounts} />
       </>}
       {tab === 'legislacion' && <LawCatalogue key={lawId} {...actions} groups={groups} focusLawId={lawId} ministry="justicia" onHistory={setHistoryId} />}
       {tab === 'presupuestos' && accounts.plan.justice && <>

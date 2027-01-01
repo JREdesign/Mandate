@@ -487,3 +487,11 @@ El acceso **Actividades económicas** forma parte de **Producción y comercio**.
 En Exteriores, **Consejo rápido** abre un diálogo con recomendaciones y acceso a preparar una negociación. La consulta de un producto o país permite volver al consejo o mensaje. **Sanciones** presenta la exposición del último balance, el requisito concreto aplicable y el resultado de la tramitación. El inventario propio conserva las medidas en vigor y pendientes. [Guía de Exteriores](asuntos-exteriores.md#sanciones-y-asesoramiento)
 
 Comercio exterior usa banderas y barras para mostrar compras y ventas por socio. Turismo presenta el origen de las llegadas y la distribución de las estancias. Inversión muestra cómo se financia y dónde se ejecuta. Empresas reúne altas, bajas y distribución por actividad. Desarrollo combina los índices existentes con comparaciones territoriales y productivas.
+### Jerarquía ministerial universal
+
+Todas las carteras utilizan `MinisterialWindow` como marco común. La cabecera presenta el ministerio y su titular, seguida de la valoración, el Consejo del ministro y la botonera. En Resumen, las cuentas constituyen siempre el primer bloque, seguidas de los indicadores y contenidos propios de la cartera. Los indicadores especializados no se muestran antes de las pestañas. Las pestañas comunes conservan el orden Resumen, Legislación, Presupuestos y Construcción, y las especializadas se añaden después cuando existen capacidades reales.
+
+La construcción mantiene el orden de infraestructuras estratégicas localizadas, dotaciones agregadas y seguimiento de actuaciones. La personalidad temática se expresa mediante iconografía y matices moderados sobre los componentes compartidos, no mediante ventanas paralelas.
+
+El menú ministerial usa una ordenación de presentación independiente del orden interno de la simulación. Durante esta intervención comienza por Hacienda, Economía, Justicia, Interior, Asuntos Exteriores y Transportes. El resto conserva su orden relativo anterior.
+

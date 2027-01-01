@@ -391,3 +391,7 @@ En una campaña nueva, `economy/opening.ts` prepara las vacantes con los paráme
 `economy/economicServices.ts` lee asignaciones y pagos del cierre de Hacienda. El registro compartido territorial deriva el refuerzo local. `economicFacilities.ts` consulta dotaciones y complejos entregados directamente de Construcción. Los emplazamientos localizados enlazan al expediente vigente. Las dotaciones agregadas conservan cantidades y frentes regionales. `selfEmployment.ts` usa los puestos y negocios del tejido empresarial residual. Las partidas anteriores conservan sus libros, contratos y obras y admiten los campos nuevos como opcionales.
 
 `EconomyMinistryWindow` comparte `MinisterialWindow`, catálogo de leyes, asignación presupuestaria, evaluación de obras y Consejo rápido. La política selectiva ofrece un editor común para sus tres instrumentos. Las referencias de prensa y de asesoramiento pasan por `ministryCapabilities.ts` y `navigation.ts` para abrir el programa o actividad que corresponda. [Guía](economia.md)
+### Marco ministerial universal
+
+`MinisterialWindow` fija la jerarquía común de las carteras. Los datos especializados se insertan dentro del contenido de la pestaña correspondiente. En Resumen, los componentes de cuentas se renderizan antes de indicadores y operaciones. `MINISTRY_PRESENTATION_ORDER` en `game/ministries.ts` contiene exclusivamente el orden visual del menú y no altera `MINISTRIES`, que sigue siendo la fuente de orden para reglas, persistencia y simulación.
+
