@@ -2,6 +2,8 @@
 
 ## Comportamiento actual
 
+Economía permite financiar inversiones productivas y modificar el impuesto sobre los beneficios para un sector o actividad, en el país o en una región. La inversión pasa por el cierre de empresas y comercio y compite por los recursos existentes. Las obras y servicios económicos afectan a las condiciones de operación e inversión. El empleo por cuenta propia se cuenta dentro de la ocupación que ya existe. [Ministerio de Economía](economia.md)
+
 La campaña jugable se desarrolla en España desde el Gobierno. Los módulos políticos y cívicos conectan elecciones, pactos, leyes, opinión, personalidades, agenda y comunicaciones. El PIB, la población, el empleo y el desarrollo de España se calculan a partir de las 19 grandes regiones. Cada mes cambian sus cohortes, su empleo y la capacidad y producción de sus actividades. La simulación mundial conserva sus agregados y los acontecimientos pueden repercutir en la demanda y los precios de España. La cuenta fiscal de las medidas y la proyección del gasto ministerial utilizan los mecanismos actuales. [Arquitectura](arquitectura.md) · [Economía territorial](economia-territorial.md)
 
 El prototipo español incorpora sondeos, circunscripciones, reparto de escaños y renovación electoral con relevo inmediato cuando corresponde. Sus fórmulas electorales son provisionales. Las obras públicas tienen cobertura de sus hitos y repercusiones diferidas por colectivo. Industria y Transporte generan iniciativas a partir de los balances y las obras. [Elecciones](#futuro-sistema-electoral) · [Construcción](construccion-infraestructuras.md#crónica-y-reacción-social) · [Iniciativas](iniciativa-y-demandas.md) · [Roadmap](roadmap.md)

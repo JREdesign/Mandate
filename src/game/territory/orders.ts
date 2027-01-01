@@ -12,6 +12,16 @@ export const territorialServices = {
   'interior/112': { ministry: 'interior', area: '112', name: 'Emergencias 112', issue: 'seguridad', works: ['centrales'] },
   'justicia/tribunales': { ministry: 'justicia', area: 'tribunales', name: 'Tribunales y juzgados', issue: 'justicia', works: ['juzgados'] },
   'justicia/prisiones': { ministry: 'justicia', area: 'prisiones', name: 'Instituciones penitenciarias', issue: 'justicia', works: ['prisiones'] },
+  'economia/promocion': { ministry: 'economia', area: 'promocion', name: 'Promoción empresarial', issue: 'empresas', works: ['oficinas-desarrollo-empresarial'] },
+  'economia/innovacion': { ministry: 'economia', area: 'innovacion', name: 'Innovación y competitividad', issue: 'industria', works: ['parques-tecnologicos'] },
+  'economia/inversion': { ministry: 'economia', area: 'inversion', name: 'Atracción de inversiones', issue: 'empresas', works: ['oficinas-atraccion-inversiones'] },
+  'economia/territorio': { ministry: 'economia', area: 'territorio', name: 'Desarrollo económico territorial', issue: 'empleo', works: ['parques-empresariales'] },
+  'economia/comercial': { ministry: 'economia', area: 'comercial', name: 'Promoción comercial', issue: 'exteriores', works: ['centros-promocion-comercial'] },
+  'economia/mantenimiento': { ministry: 'economia', area: 'mantenimiento', name: 'Mantenimiento de instalaciones económicas', issue: 'industria', works: [] },
+  'economia/autonomos': { ministry: 'economia', area: 'autonomos', name: 'Atención al trabajador autónomo', issue: 'empleo', works: ['centros-apoyo-autonomos'] },
+  'economia/autoempleo': { ministry: 'economia', area: 'autoempleo', name: 'Fomento del autoempleo', issue: 'empleo', works: ['centros-emprendimiento'] },
+  'economia/pequenos': { ministry: 'economia', area: 'pequenos', name: 'Modernización de pequeños negocios', issue: 'empresas', works: ['centros-digitalizacion'] },
+  'economia/continuidad': { ministry: 'economia', area: 'continuidad', name: 'Continuidad del autoempleo', issue: 'empleo', works: ['viveros-empresas'] },
 } as const;
 
 export type TerritorialService = keyof typeof territorialServices;

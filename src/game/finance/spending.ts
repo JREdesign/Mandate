@@ -13,6 +13,7 @@ import type { TransportLevels } from '../transport/catalog';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
 import { constitutionalLawConflict } from '../constitution/ordinaryLaw';
 import { latestEconomy } from '../economy/accounts';
+import { economicBudgetPlan, type EconomyLevels } from '../economy/economicServices';
 import { getMinistryById, MINISTRIES, type MinistryId } from '../ministries';
 import { MINISTRY_PROFILES } from '../ministrySections';
 import { clamp, currentValue, policyEffects, sum } from '../policies';
@@ -69,10 +70,11 @@ interface MinistryPlan {
   interior?: InteriorBudgetPlan;
   justice?: JusticeBudgetPlan;
   exterior?: ForeignBudgetPlan;
+  economy?: ReturnType<typeof economicBudgetPlan>;
 }
 
 export function ministryPlans(s: GameState, transportDraft?: TransportLevels, closesOn?: string, interiorDraft?: InteriorLevels,
-  justiceDraft?: JusticeLevels, foreignDraft?: Partial<Record<ForeignArea, number>>): Record<string, MinistryPlan> {
+  justiceDraft?: JusticeLevels, foreignDraft?: Partial<Record<ForeignArea, number>>, economyDraft?: EconomyLevels): Record<string, MinistryPlan> {
   const e = s.territorialEconomy!;
   const n = latestEconomy(e).national;
   const prices = e.priceIndex;
@@ -119,6 +121,13 @@ export function ministryPlans(s: GameState, transportDraft?: TransportLevels, cl
     const service = Math.max(0,services*.38 + (adjustment[id] ?? 0)) + discretionary*funding/100;
     const effectiveness = ministryManagement(s.civic,id).effectiveness / 100;
     const ceiling = services*.73 * (effectiveness+.32) * workforce * supply + Math.max(0,adjustment[id] ?? 0);
+    if (id === 'economia' && s.enterprises) {
+      const reference = services * .73;
+      const economy = economicBudgetPlan(s, reference, ceiling, prices, economyDraft, closesOn);
+      const adjustable = sum(economy.map(line => line.planned));
+      return [id, { fixed, funding, discretionary, service: adjustable, executed: sum(economy.map(line => line.executable)),
+        effectiveness, monthly: total(fixed) + adjustable, reference, serviceLines: economy, economy }];
+    }
     if (id === 'exteriores' && s.exterior) {
       const exterior = foreignBudgetPlan(s, services * .55, prices, index * value('salario-publico') / 100, foreignDraft);
       const adjustable = exterior.lines.reduce((total, line) => total + line.planned, 0);
@@ -240,6 +249,7 @@ export function setFunding(s: GameState,id: MinistryId,value: number) {
   const f = s.finance;
   if (!f || !canTakeDirectExecutiveDecision(s) || id === 'transporte' && s.playerNationId === '724'
     || id === 'interior' && interiorProfile(s.playerNationId) || id === 'justicia' && justiceProfile(s.playerNationId) || id === 'exteriores' && s.exterior
+    || id === 'economia' && s.enterprises
     || !MINISTRIES.some(m=>m.id===id) || !Number.isInteger(value)
     || value<60 || value>150 || value===(f.funding[id]??100)) return s;
   const reference = { kind: 'treasury-spending', id } as const;

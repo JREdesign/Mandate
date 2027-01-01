@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { HardHat, type LucideIcon } from 'lucide-react';
 import { canExerciseExecutive } from '../game/constitution/rules';
 import { aggregateConstructionPosition, aggregateConstructionQuote, type AggregateInventoryId } from '../game/construction';
@@ -11,9 +11,11 @@ import { ConstructionProjects } from './ConstructionProjects';
 import { Explain } from './Explain';
 import './constructionPresentation.css';
 
-export function ServiceWorks({ ministry, state, facilities, controls, focus }: {
+export function ServiceWorks({ ministry, state, facilities, controls, focus, children, onReference }: {
   ministry: MinistryId; state: GameState; controls: ConstructionControls; focus?: ConstructionFocus;
   facilities: readonly { id: AggregateInventoryId; name: string; Icon: LucideIcon }[];
+  children?: ReactNode;
+  onReference?: (reference: import('../game/types').NewsReference) => void;
 }) {
   const proposal = focus?.proposal;
   const requested = proposal && 'aggregate' in proposal && facilities.some(item => item.id === proposal.aggregate)
@@ -53,9 +55,10 @@ export function ServiceWorks({ ministry, state, facilities, controls, focus }: {
         </li>;
       })}</ul>
     </section>
+    {children}
     <section className="transport-section" ref={directory}>
       <div className="treasury-section-head"><h3><HardHat size={17} aria-hidden="true" /> Obras de {getMinistryById(ministry).name}</h3></div>
-      <ConstructionProjects state={state} update={controls.update} ministry={ministry} focusedId={focus?.projectId} />
+      <ConstructionProjects state={state} update={controls.update} ministry={ministry} focusedId={focus?.projectId} onReference={onReference} />
     </section>
     {objective && <AggregateWorkDecision key={objective.id} state={state} id={objective.id} initialTarget={objective.target} initialRegionId={objective.regionId} controls={controls} close={() => setObjective(undefined)} />}
   </>;

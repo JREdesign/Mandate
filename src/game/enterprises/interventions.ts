@@ -14,6 +14,7 @@ import { activityFigures, companyValue } from './accounts';
 import { emptyCell } from './initialize';
 import { activeMeasure } from './investment';
 import { RELIEF_LAW } from './model';
+import { isEconomicProgram } from './selectivePolicy';
 import { announceBusinessMeasure, targetReferences } from './publicity';
 import { formatUsdExact } from '../nationState';
 import { companyFigures, underPublicControl } from './queries';
@@ -199,7 +200,7 @@ export function enactBusinessIntervention(state: GameState, request: BusinessReq
 export function cancelBusinessMeasure(state: GameState, id: string): GameState {
   if (!canTakeDirectExecutiveDecision(state) || !state.enterprises) return state;
   const program = state.enterprises.measures.find(item => item.id === id);
-  if (!program || !TIMED.has(program.instrument) || !activeMeasure(program, state.currentDate)) return state;
+  if (!program || isEconomicProgram(program) || !TIMED.has(program.instrument) || !activeMeasure(program, state.currentDate)) return state;
   const enterprises = editingCopy(state);
   enterprises.measures = enterprises.measures.map(item => item === program ? { ...item, remaining: 0, cancelled: state.currentDate } : item);
   enterprises.fiscal.spending -= program.remaining;

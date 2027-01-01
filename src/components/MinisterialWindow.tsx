@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { ArrowUpRight, BookOpen, CalendarDays, ClipboardList, Globe2, Handshake, HardHat, LockKeyhole, MessageCircle, ScrollText, UsersRound, Wallet, X, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, BookOpen, CalendarDays, ClipboardList, Globe2, Handshake, HardHat, LockKeyhole, MessageCircle, ScrollText, SlidersHorizontal, UsersRound, Wallet, X, type LucideIcon } from 'lucide-react';
 import { isAvailableInterlocutor, isMeetingSlotOpen } from '../game/appointments';
 import { getMinistryTitle, type MinistryId } from '../game/ministries';
 import { MINISTRY_TAB_LABELS, SPECIALIZED_MINISTRY_TABS } from '../game/ministryCapabilities';
@@ -18,6 +18,7 @@ const tabIcons = {
   resumen: BookOpen, legislacion: ScrollText, presupuestos: Wallet, construccion: HardHat,
   financiacion: Wallet, casos: ClipboardList, encarceladas: LockKeyhole,
   diplomacia: Globe2, acuerdos: Handshake, organizaciones: UsersRound,
+  'politica-economica': SlidersHorizontal,
 };
 
 export function ministerialTabs<Id extends keyof typeof SPECIALIZED_MINISTRY_TABS>(id: Id) {
@@ -78,8 +79,9 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
   }, [modal, windowRef]);
   const { minister, title, office } = ministerIdentity(state, ministry);
   const management = ministryManagement(state.civic, ministry);
-  const tabLayout = { '--ministerial-tab-columns': Math.min(4, Math.max(1, tabs.length)),
-    '--ministerial-tab-rows': Math.max(1, Math.ceil(tabs.length / 4)) } as CSSProperties;
+  const columns = tabs.length === 5 ? 5 : Math.min(4, Math.max(1, tabs.length));
+  const tabLayout = { '--ministerial-tab-columns': columns,
+    '--ministerial-tab-rows': Math.max(1, Math.ceil(tabs.length / columns)) } as CSSProperties;
   const appointment = minister && state.agenda.find(event => event.meeting?.personId === minister.id
     && (event.status === 'active' || event.status === 'pending' || event.status === 'proposed' && isMeetingSlotOpen(state, event.date, event.meeting.slot)));
   const canMeet = minister && isAvailableInterlocutor(state, minister);

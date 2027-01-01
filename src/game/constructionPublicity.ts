@@ -33,6 +33,7 @@ function projectTopic(project: ConstructionProject): Topic {
   if (project.ministry === 'exteriores') return { issue: 'exteriores', environmental: 0 };
   if (project.ministry === 'interior') return { issue: 'seguridad', environmental: 0 };
   if (project.ministry === 'justicia') return { issue: 'justicia', environmental: 0 };
+  if (project.ministry === 'economia') return { issue: 'empresas', environmental: 0 };
   if (project.ministry === 'transporte') {
     if (project.asset) return TRANSPORT_TOPICS[project.asset.kind];
     const id = project.aggregate.id;
@@ -80,6 +81,7 @@ export function assessOperation(state:GameState, ref:NewsReference, name:string,
 function serviceSignal(state: GameState, project: ConstructionProject) {
   if (project.action === 'desmantelar') return -.55;
   if (project.ministry === 'exteriores') return Math.min(.38, .12 * project.foreignWork.units);
+  if (project.ministry === 'economia') return clamp(project.cost * .8, 0, .45);
   if (project.ministry === 'justicia') {
     const need = project.aggregate.allocations.reduce((total, { regionId, amount }) => {
       const local = state.justice?.regions[regionId];

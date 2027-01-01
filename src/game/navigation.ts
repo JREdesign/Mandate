@@ -76,6 +76,9 @@ export interface MinistryNavigationFocus {
   foreignCountry?: string;
   foreignAction?: ForeignAction;
   prepareForeignAgreement?: boolean;
+  economicProgram?: string;
+  economicActivity?: string;
+  economicRegion?: string;
   treasurySection?: TreasuryReferenceSection;
   treasuryCreditor?: Creditor;
   treasurySpending?: MinistryId;
@@ -151,7 +154,9 @@ export function newsReferenceDestination(
       return {
         window: { menu: 'ministerios', id: target.ministryId },
         ministryFocus: { ministryId: target.ministryId, tab: target.tab, ...(target.country && { foreignCountry: target.country }),
-          ...(target.foreignAction && { foreignAction: target.foreignAction }), ...(target.prepareForeignAgreement && { prepareForeignAgreement: true }) },
+          ...(target.foreignAction && { foreignAction: target.foreignAction }), ...(target.prepareForeignAgreement && { prepareForeignAgreement: true }),
+          ...(target.economicProgram && { economicProgram: target.economicProgram }), ...(target.economicActivity && { economicActivity: target.economicActivity }),
+          ...(target.economicRegion && { economicRegion: target.economicRegion }) },
       };
     }
     case 'nation-subject': return { window: { menu: 'indicadores', id: 'estado-nacion' }, focusId: id };
@@ -288,6 +293,7 @@ export function referenceUnavailableReason(state: GameState, reference: NewsRefe
     }
   }
   if (!canTakeDirectExecutiveDecision(state)) {
+    if (tab?.tab === 'politica-economica') return 'Puedes consultar los programas. La aprobación y los cambios corresponden al Gobierno en ejercicio.';
     if (state.politics.playerRole === 'gobierno' && (
       reference.kind === 'ministry-budget' || reference.kind === 'territorial-service'
       || tab?.tab === 'presupuestos'

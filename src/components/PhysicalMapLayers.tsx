@@ -7,6 +7,7 @@ import {
   Grid2X2,
   Handshake,
   House,
+  Landmark,
   Layers3,
   Scale,
   Search,
@@ -67,6 +68,7 @@ function MapLayerSymbol({ layer, group }: { layer: MapLayer; group: MapLayerGrou
   switch (layer) {
     case 'borders': return <Grid2X2 size={16} className="text-mandate-light" />;
     case 'companies': return <span className="map-legend-physical business-marker"><Briefcase size={14} /></span>;
+    case 'economicSites': return <span className="transport-terminal-key"><Landmark size={12} aria-hidden="true" /></span>;
     case 'properties': return <span className="map-legend-physical property-map-marker"><House size={14} /></span>;
     case 'capitals':
     case 'cities': return <CityLayerSymbol capital={layer === 'capitals'} />;

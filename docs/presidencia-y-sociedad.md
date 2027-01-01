@@ -133,6 +133,8 @@ El apoyo consolidado se transmite a través de la valoración compartida de las 
 
 Las intervenciones empresariales y los cambios relevantes de una firma generan noticias enlazadas. Las repercusiones de una medida sobre grupos, inquietudes y relaciones usan su identificador y la cola común de efectos diferidos.
 
+Los programas nacionales y regionales de [Economía](economia.md#consejo-noticias-y-continuidad) incorporan hitos a la misma Crónica. Los anuncios informan sobre la medida. Una ejecución relevante puede cambiar la valoración de empresas y trabajadores y la atención pública. Los balances de actividad siguen la valoración ordinaria y conservan sus otros factores de evolución.
+
 Las asignaciones presupuestarias relevantes se pueden anunciar y rectificar antes de cerrar las cuentas. El anuncio y su actualización conservan el vínculo con la partida. La cola común recoge la reacción al cambio que llega al cierre, con los intervalos y la relevancia de la cartera. Volver a la asignación anterior conserva la noticia de la decisión y cancela el efecto de ese ajuste. Las consecuencias de los resultados sostenidos siguen sus propios balances. [Auditoría D-225](revisiones/README.md#resolucion-auditoria-d225)
 
 El diseño de cada actuación gubernamental evalúa su posible conocimiento público y las consecuencias políticas y sociales. Una decisión puede recibir cobertura favorable, desfavorable o informativa. Los colectivos pueden apoyar, criticar o pasar por alto el mismo hecho según sus intereses, el territorio afectado y las circunstancias. La cobertura, su alcance y su frecuencia dependen de la relevancia y de la información disponible. Un despacho puede informar sin que cambie la popularidad.

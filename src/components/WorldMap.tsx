@@ -588,7 +588,7 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
     }
     if (showTransport && layers.works) for (const project of construction?.projects ?? []) {
       if (project.status === 'finalizado' || project.status === 'cancelado') continue;
-      if (project.ministry === 'transporte' && project.aggregate) continue;
+      if (project.ministry === 'transporte' && project.aggregate || project.ministry === 'economia') continue;
       const target = { kind: 'project' as const, id: project.id };
       const inactive = project.status === 'suspendido';
       if (project.ministry === 'transporte' && project.asset && isCorridor(project.asset.kind)) {
@@ -596,6 +596,12 @@ export const WorldMap = forwardRef<WorldMapHandle, WorldMapProps>(function World
       } else {
         if (project.location) addMarker(target, project.name, 'works', project.location, inactive);
       }
+    }
+    if (showTransport && layers.economicSites) for (const project of construction?.projects ?? []) {
+      if (project.ministry !== 'economia' || !project.economySite || !project.location || project.status === 'cancelado') continue;
+      if (project.status !== 'finalizado' && !layers.works) continue;
+      addMarker({ kind: 'project', id: project.id }, project.name, project.status === 'finalizado' ? 'economicSites' : 'works',
+        project.location, project.status === 'suspendido');
     }
     return { routes, points };
   }, [showTransport, layers, regionalTransport, construction?.projects, projection, projectArc]);

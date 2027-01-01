@@ -20,6 +20,7 @@ import type { EconomicContext } from './exchange/types';
 export const isOpenProject = ({ status }: ConstructionProject) => status !== 'finalizado' && status !== 'cancelado';
 export const projectTerritory = (project: ConstructionProject) => project.ministry === 'exteriores' ? [] : project.ministry === 'interior' || project.ministry === 'justicia'
   ? project.aggregate.allocations.map(({ regionId }) => ({ regionId }))
+  : project.ministry === 'economia' && project.aggregate ? project.aggregate.allocations.map(({ regionId }) => ({ regionId }))
   : project.ministry === 'transporte'
   ? project.aggregate?.allocations.map(({ regionId }) => ({ regionId })) ?? project.asset!.territory ?? project.asset!.points
   : [{ ...project.location, regionId: project.regionId }];

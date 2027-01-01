@@ -187,9 +187,9 @@ La ventana movible de Hacienda usa tres pestañas de igual ancho, con iconos y u
 
 El acceso a una ley se resuelve por su identificador. El catálogo centralizado previsto y los ministerios compartirán la ficha y las acciones de cada medida.
 
-### Marco inicial de Economía
+### Ministerio de Economía
 
-**Ministerios → Economía** presenta al titular y las cuatro pestañas comunes. Desde Resumen, **Consultar herramientas vigentes** abre la vista anterior de Economía. Desde las otras pestañas, abre la sección correspondiente de esa vista. **Volver al Ministerio de Economía** recupera la pestaña de origen. Los enlaces a actuaciones específicas siguen abriendo su destino directo. La especialización de la cartera queda para su encargo propio. [D-225](decisiones.md#d-225)
+**Ministerios → Economía** comparte cabecera, Consejo rápido, cuentas, gestión territorial y navegación con Justicia, Interior y Transporte. La quinta pestaña, **Política económica**, abre un editor para financiación, exoneración y recargo. La consulta de programas explica los pagos y la vigencia, y enlaza las leyes aplicables. Resumen utiliza seis tarjetas desde las que se accede a las fichas comunes de actividad, empresas y regiones. En Construcción, las nueve dotaciones usan el editor nacional y regional de objetivos y los complejos estratégicos abren la selección de emplazamientos del mapa. [D-226](decisiones.md#d-226) · [Guía](economia.md)
 
 ### Cartera de Transporte
 

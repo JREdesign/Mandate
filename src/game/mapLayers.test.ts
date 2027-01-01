@@ -234,7 +234,7 @@ test('el buscador filtra por nombre, categoría y subgrupo sin tildes ni mayúsc
   assert.ok(subgroupHits.every(r => r.category.title === 'Energía y recursos'));
 
   const economyHits = searchMapLayers('elements', 'economia', context);
-  assert.deepEqual(economyHits.map(r => [r.entry.id, r.category.title]), [['companies', 'Economía']]);
+  assert.deepEqual(economyHits.map(r => [r.entry.id, r.category.title]), [['companies', 'Economía'], ['economicSites', 'Economía']]);
 });
 
 test('los elementos se gestionan por grupo o globalmente con independencia del mapa temático', () => {

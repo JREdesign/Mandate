@@ -118,14 +118,14 @@ export function reviewBusinessInitiative(state: GameState, entry: Initiative, go
     if(goal.signal==='entry' && company.establishment?.spent && state.currentDate<addMonths(entry.date,24)) return {status:'en ejecución',reason:'Inversión en curso.'};
     if (goal.signal === 'liquidity' && figures.cash > figures.annualSales * .075 && figures.profit > 0) return { status: 'resuelta', reason: 'El cierre acredita liquidez y beneficio suficientes.' };
     if (goal.signal === 'supply' && figures.availableInputs >= .85) return { status: 'resuelta', reason: 'La disponibilidad de insumos se ha recuperado.' };
-    if (goal.signal === 'growth' && state.enterprises?.measures.some(measure => !measure.cancelled && 'companyId' in measure.target
+    if (goal.signal === 'growth' && state.enterprises?.measures.some(measure => !measure.cancelled && 'target' in measure && 'companyId' in measure.target
       && measure.target.companyId === company.id && measure.date >= entry.date && (measure.delivered ?? 0) > 0))
       return { status: 'en ejecución', reason: 'La intervención empresarial registra desembolsos ejecutados.' };
   } else {
     if (goal.signal === 'employment' && !canActPublicly(state.constitution.provisions, 'sindicato')) return { status: 'retirada', reason: 'La representación sindical ha perdido la capacidad de actuar públicamente.' };
     if (goal.signal === 'employment' && state.civic.satisfaction.empleo >= 62 && businessTerritory(state, goal).staffing >= .93)
       return { status: 'resuelta', reason: 'Los datos de empleo y satisfacción acreditan una mejora.' };
-    if (goal.regionId && state.enterprises?.measures.some(measure => !measure.cancelled && 'regionId' in measure.target
+    if (goal.regionId && state.enterprises?.measures.some(measure => !measure.cancelled && 'target' in measure && 'regionId' in measure.target
       && measure.target.regionId === goal.regionId && measure.target.activityId === goal.activityId && measure.date >= entry.date && (measure.delivered ?? 0) > 0))
       return { status: 'en ejecución', reason: 'La inversión regional registra trabajo ejecutado.' };
   }

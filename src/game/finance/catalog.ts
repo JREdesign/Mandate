@@ -11,6 +11,7 @@ export const TAX_BASES: Record<string, string> = {
   sociedades: 'Se cobra sobre los beneficios de las empresas tras aplicar las exenciones. Puede influir en sus inversiones.',
   'cotizacion-trabajador': 'Aportación que pagan los trabajadores sobre el salario sujeto a cotización. Una subida puede reducir el dinero disponible para sus gastos.',
   'cotizacion-patronal': 'Aportación de las empresas sobre los salarios, hasta un tope. Afecta al coste de contratar.',
+  'cotizacion-autonomos': 'Aportación sobre la parte de la base de cotización que corresponde al trabajo por cuenta propia.',
   carburantes: 'Se cobra por tonelada de combustible consumido. Afecta al coste del transporte.',
   'impuesto-carbono': 'Se cobra por las emisiones gravadas. Puede encarecer la producción que usa mucha energía.',
   patrimonio: 'Se calcula sobre el patrimonio privado estimado de las empresas, descontadas sus deudas.',

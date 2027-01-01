@@ -12,6 +12,12 @@ type Rule = { articles: ArticleId[]; compatible: (p: Provisions, value: number) 
 // Only map existing variants with a clear legal link. Parliamentary reservation also
 // applies to tax and expenditure measures already identified as such in the catalog.
 const CHECKS: Partial<Record<string, Rule>> = {
+  'proteccion-actividad-estrategica': {
+    articles: ['sectores-estrategicos'],
+    compatible: (p, value) => (value < 4 || p['sectores-estrategicos'] === 'estatal')
+      && (value > 0 || p['sectores-estrategicos'] === 'abierta'),
+    message: 'La reserva pública y la apertura plena requieren que la Constitución autorice ese régimen de titularidad.',
+  },
   'libertad-prensa': {
     articles: ['prensa'], compatible: (p, value) => (p.prensa !== 'garantizada' || value === 2) && (p.prensa !== 'estatal' || value === 0),
     message: 'El grado de control editorial de la propuesta contradice la disposición vigente sobre libertad de prensa.',

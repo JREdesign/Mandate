@@ -42,6 +42,8 @@ El plan del mes de apertura estima el efecto de comercio, costes, transporte y t
 
 ## Catálogo y producción
 
+La [cartera de Economía](economia.md) utiliza este catálogo para decidir por sector o actividad existente. Los programas selectivos financian capacidad y modernización en el cierre de empresas. La producción y el empleo siguen sujetos a demanda, cualificaciones, suministros y capacidad. Las cifras de campaña de las empresas destacadas, incluida la inversión extranjera en operación, ya están incorporadas al sector.
+
 La Fase 6 imputa a las empresas destacadas una parte del empleo y el VAB de la actividad. Las cifras nacionales se calculan sobre las celdas territoriales de origen. Se incluyeron ramas representativas en el reparto interno de los sectores iniciales de Andalucía, Cataluña y Madrid para cubrir el catálogo empresarial. Los totales de partida de empleo y VAB se conservan. [Empresas](empresas.md#tejido-empresarial-y-cuentas-territoriales)
 
 | Sector del juego | Actividades | Ejemplos de especialización |

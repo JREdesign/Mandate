@@ -282,7 +282,3 @@
 .portfolio-activity-meta { display: flex; gap: .65rem; color: #a6c1d0; font-size: .71rem; }
 .portfolio-activity h4 { margin: .2rem 0; color: #e1edf4; font-size: .88rem; }
 .portfolio-activity p { color: var(--portfolio-muted); line-height: 1.45; }
-
-.economy-ministry-preparation { margin-top: .45rem; }
-.economy-ministry-preparation p { margin-bottom: .45rem; color: var(--treasury-muted); }
-.portfolio-window.treasury-window[data-ministry='economia'] { height: min(100%, 29rem); }

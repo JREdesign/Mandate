@@ -10,7 +10,7 @@ import { RELIEF_LAW } from '../game/enterprises/model';
 import { businessMeasureNewsId } from '../game/enterprises/publicity';
 import { businessTerritory, companyDirector, companyFigures, companyOpeningDate, companyPost, companyPresence, featuredCompanies, isFeatured, ownershipLabel, underPublicControl } from '../game/enterprises/queries';
 import { targetKey } from '../game/enterprises/rules';
-import { BUSINESS_DIRECTIONS, type BusinessDirection, type BusinessHistory, type BusinessInstrument, type BusinessRequest, type BusinessTarget, type Company } from '../game/enterprises/types';
+import { BUSINESS_DIRECTIONS, type BusinessDirection, type BusinessHistory, type BusinessInstrument, type BusinessMeasure, type BusinessRequest, type BusinessTarget, type Company } from '../game/enterprises/types';
 import type { MinistryId } from '../game/ministries';
 import { newsReferenceLabel } from '../game/news';
 import { normalizeSearchText } from '../game/regions';
@@ -207,7 +207,7 @@ function BusinessInterventions({ state, target, navigation, company, ministry }:
   const noAmount = ['nacionalizar', 'privatizar', 'orientacion'].includes(instrument);
   const request = { target, instrument, amount: noAmount ? undefined : amount, direction, months };
   const quote = evaluateBusinessIntervention(state, request, instrument === 'exencion' ? 'hacienda' : ministry);
-  const programs = state.enterprises?.measures.filter(item => targetKey(item.target) === targetKey(target)) ?? [];
+  const programs = state.enterprises?.measures.filter((item): item is BusinessMeasure => 'target' in item && targetKey(item.target) === targetKey(target)) ?? [];
   const label = (measure: typeof programs[number]) => measure.cancelled ? 'Cancelada' : activeMeasure(measure, state.currentDate) ? 'Vigente' : 'Finalizada';
   const optionsForAmount = fractional ? instrument === 'exencion' ? [1, 3, 5, 10, 15] : [5, 10, 20, 33, 50, 75] : AMOUNTS;
   return <div className="space-y-3">

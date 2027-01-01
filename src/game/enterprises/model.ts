@@ -3,27 +3,38 @@ import type { Posting } from '../finance/types';
 import { commission, settleEntry } from './foreign';
 import { expand } from './shares';
 import { addMonths } from '../calendar';
+import { economicConditions } from '../economy/economicServices';
+import { ECONOMY_LAWS } from '../economy/portfolioCatalog';
 import { count, employment } from '../economy/labor';
 import { clamp, currentValue } from '../policies';
 import { activityForSite, SITE_ACTIVITIES } from '../resources/technologies';
 import { figureForInstalledActivity } from '../resources/workforce';
 import type { GameState } from '../types';
-import { activityFigures, earn, emptyHistory, openingFiscal, recordBusiness, retainInactiveBusinessHistory } from './accounts';
+import { activityFigures, addFigures, earn, emptyFigures, emptyHistory, openingFiscal, recordBusiness, retainInactiveBusinessHistory } from './accounts';
 import { emptyCell } from './initialize';
 import { activeMeasure, planBusinessMonth, settleBusinessInvestment } from './investment';
 import { developSectorUnions, promoteBusinesses, replenishPrivateDirectors, returnCompanyBalance, updateCompanyStatus } from './lifecycle';
 import { announceCompanyChange } from './publicity';
-import { businessTerritory, companyDirector, companyFigures, underPublicControl } from './queries';
-import { BUSINESS_RULES as RULES, DIRECTION_WEIGHTS, isAdministration, privateFramework } from './rules';
-import type { BusinessCell, BusinessMeasure, EnterpriseState } from './types';
+import { businessTerritory, companyDirector, companyFigures, companyPresence, underPublicControl } from './queries';
+import { BUSINESS_RULES as RULES, complianceCost, DIRECTION_WEIGHTS, isAdministration, privateFramework } from './rules';
+import { estimatedOwnAccount, evolveOwnAccount, OPENING_SELF_CONTRIBUTION } from './selfEmployment';
+import type { BusinessCell, EnterpriseState } from './types';
+import { closeEconomicPrograms } from './programs';
+import { isEconomicProgram, policyForClose, standardCompanyTax } from './selectivePolicy';
 
-export const RELIEF_LAW = 'incentivos-fiscales-empresariales';
+export const RELIEF_LAW = ECONOMY_LAWS.relief;
+
+type LocalTax = (region: string, activity: string) => { rate: number; programId?: string };
 
 function businessCells(state: GameState, before: GameState, enterprises: EnterpriseState, wages: number, taxRate: number,
-  reliefs: Record<string, number>) {
+  localTax: LocalTax, taxation: Set<string>) {
   const economy = state.territorialEconomy!;
   const workers: Record<string,number> = {};
   const slices: Record<string, Record<string, number>> = {};
+  const support = economicConditions(state);
+  const overhead = complianceCost(state);
+  const contribution = (currentValue(state.civic, ECONOMY_LAWS.contribution) - OPENING_SELF_CONTRIBUTION) / 100;
+  const enterprise = currentValue(state.civic, ECONOMY_LAWS.entrepreneurship) - 2;
   for (const company of Object.values(enterprises.companies)) {
     if (company.status === 'cerrada' || company.establishment && !company.establishment.opened) continue;
     for (const [regionId, share] of Object.entries(company.shares)) {
@@ -43,16 +54,20 @@ function businessCells(state: GameState, before: GameState, enterprises: Enterpr
       const share = slices[regionId]?.[id] ?? 0;
       const figures = activityFigures(row, id, economy.priceIndex, 1 - share);
       figures.employment = count(employment(row))-(workers[regionId+'/'+id]??0);
-      const relief = reliefs[regionId + '/' + id] ?? 0;
+      const own = estimatedOwnAccount(cell, id, figures.employment);
+      const { rate: relief, programId } = localTax(regionId, id);
       const weights = DIRECTION_WEIGHTS[direction];
-      const result = earn(cell.balance, figures, economy.priceIndex, wages, isAdministration(id) ? 0 : taxRate, relief, cell.balance.debt, {
-        payroll: 1 + (weights.payroll - 1) * cell.publicShare, service: 1 + (weights.service - 1) * cell.publicShare,
+      const ownBurden = 1 + contribution * own / Math.max(1, figures.employment);
+      const result = earn(cell.balance, figures, economy.priceIndex, wages * ownBurden, isAdministration(id) ? 0 : taxRate, relief, cell.balance.debt, {
+        payroll: 1 + (weights.payroll - 1) * cell.publicShare,
+        service: (1 + (weights.service - 1) * cell.publicShare) * (isAdministration(id) ? 1 : overhead),
       }, state.nations[state.playerNationId].stability);
       const delta = result.balance.cash - cell.balance.cash;
       cell.publicLiquidity = clamp(cell.publicLiquidity + delta * cell.publicShare, 0, result.balance.cash);
       cell.balance = result.balance;
       fiscal.tax += result.tax;
       fiscal.relief += result.relief;
+      if (programId && result.taxable > 0) taxation.add(programId);
       const previous = before.territorialEconomy?.regions[regionId]?.activities[id];
       const growing = row.growth > .006 && result.balance.profit > 0 && figures.staffing > .70 && figures.availableInputs > .52;
       cell.growthMonths = growing ? cell.growthMonths + 1 : Math.max(0, cell.growthMonths - 1);
@@ -61,14 +76,23 @@ function businessCells(state: GameState, before: GameState, enterprises: Enterpr
       const entryCost = .00008;
       const setupFunds = Math.max(0, cell.balance.cash - cell.publicLiquidity - figures.annualSales * .025);
       const creditRoom = cell.balance.debt < cell.balance.assets * .7;
+      const entry = .55 * support.service('autoempleo', regionId) + .45 * support.service('autonomos', regionId)
+        + .20 * support.facility('centros-emprendimiento', regionId) + .19 * support.facility('centros-apoyo-autonomos', regionId);
+      const retention = support.service('continuidad', regionId) + .22 * support.facility('viveros-empresas', regionId);
+      const entrySupport = clamp(1 + .21 * (entry - 1) + enterprise * .14, .45, 1.65);
       const entrants = !isAdministration(id) && legal.lawful && growing && creditRoom && laborChange > 5
-        ? Math.floor(Math.min(laborChange / 8, setupFunds / entryCost, Math.max(1, cell.firms) * .025 * legal.confidence + 1)) : 0;
+        ? Math.floor(Math.min(laborChange / 8, setupFunds / entryCost, (Math.max(1, cell.firms) * .025 * legal.confidence + 1) * entrySupport)) : 0;
       const distress = cell.balance.profit < 0 && (delta < 0 || cell.balance.debt > cell.balance.assets * .9);
-      const exiting = distress || laborChange < -25 ? Math.min(cell.firms, Math.max(1, Math.floor(cell.firms * .012 + Math.max(0, -laborChange) / 22))) : 0;
+      const canContinue = !result.balance.uncovered && cell.balance.cash >= figures.annualSales * .019 && cell.balance.debt < cell.balance.assets * .8;
+      const protectedShare = own / Math.max(1, cell.firms);
+      const protection = canContinue ? clamp((retention - 1) * .18 + (currentValue(state.civic, ECONOMY_LAWS.protection) - 2) * retention * .075, -.35, .50) : 0;
+      const exiting = distress || laborChange < -25 ? Math.min(cell.firms, Math.max(1,
+        Math.floor((cell.firms * .012 + Math.max(0, -laborChange) / 22) * (1 - protection * protectedShare)))) : 0;
       const hasNewPublicCapacity = cell.publicShare > .5 && !cell.firms && row.capacity > .002 && figures.employment > 4;
       cell.births = !isAdministration(id) && hasNewPublicCapacity ? 1 + entrants : entrants;
       cell.closures = exiting;
       cell.firms += cell.births - exiting;
+      cell.selfEmployed = evolveOwnAccount(state, cell, own, figures.employment, { entry, retention }, canContinue);
       cell.balance.cash -= entrants * entryCost;
       cell.balance.assets += entrants * entryCost;
       if (distress) continue;
@@ -82,6 +106,7 @@ function businessCells(state: GameState, before: GameState, enterprises: Enterpr
       cell.growthMonths = 0;
       cell.closures = cell.firms;
       cell.firms = 0;
+      cell.selfEmployed = 0;
       cell.births = 0;
       cell.balance.revenue = 0;
       cell.balance.profit = 0;
@@ -91,11 +116,9 @@ function businessCells(state: GameState, before: GameState, enterprises: Enterpr
 }
 
 function startMeasures(state: GameState, enterprises: EnterpriseState) {
-  const maximumRelief = currentValue(state.civic, RELIEF_LAW) / 100;
-  const reliefs: Record<string, number> = {};
   let refunds = 0;
   for (const measure of enterprises.measures) {
-    if (measure.cancelled) continue;
+    if (measure.cancelled || isEconomicProgram(measure)) continue;
     if (measure.expires && measure.expires < state.currentDate && measure.remaining > 0) {
       refunds += measure.remaining;
       measure.remaining = 0;
@@ -104,10 +127,6 @@ function startMeasures(state: GameState, enterprises: EnterpriseState) {
     const { target } = measure;
     const company = 'companyId' in target ? enterprises.companies[target.companyId] : undefined;
     const cell = 'regionId' in target ? enterprises.cells[target.regionId]?.[target.activityId] : undefined;
-    if (measure.instrument === 'exencion' && 'regionId' in target) {
-      const key = target.regionId + '/' + target.activityId;
-      reliefs[key] = Math.min(maximumRelief, (reliefs[key] ?? 0) + (measure.amount ?? 0) / 100);
-    }
     if (measure.instrument !== 'subsidio' || measure.remaining <= 0 || company?.status === 'cerrada') continue;
     const balance = company?.balance ?? cell?.balance;
     if (!balance) continue;
@@ -118,24 +137,30 @@ function startMeasures(state: GameState, enterprises: EnterpriseState) {
     measure.delivered = (measure.delivered ?? 0) + payment;
   }
   enterprises.fiscal.spending -= refunds;
-  return { reliefs, refunds };
 }
 
-function closeCompanyAccounts(state: GameState, enterprises: EnterpriseState, wages: number, taxRate: number, reliefs: Record<string, number>, lines: Posting[]) {
+function closeCompanyAccounts(state: GameState, enterprises: EnterpriseState, wages: number, taxRate: number,
+  localTax: LocalTax, lines: Posting[], taxation: Set<string>) {
   const fiscal = enterprises.fiscal;
   const companyTax: Record<string, { tax: number; relief: number; dividends: number }> = {};
+  const overhead = complianceCost(state);
   for (const company of Object.values(enterprises.companies)) {
     if (company.status === 'cerrada' || company.establishment && !company.establishment.opened) continue;
-    const figures = companyFigures(state, company);
+    const presence = companyPresence(state, company);
+    const figures = presence.reduce(addFigures, emptyFigures(company.balance));
     const credits = enterprises.credits.filter(credit => credit.companyId === company.id && credit.balance > 0 && !credit.defaultedOn);
     const outstanding = credits.reduce((sum, credit) => sum + credit.balance, 0);
-    const relief = Object.entries(company.shares).reduce((sum, [regionId, share]) => sum + (reliefs[regionId + '/' + company.activityId] ?? 0) * share, 0)
-      / Math.max(.001, Object.values(company.shares).reduce((sum, share) => sum + share, 0));
+    const exposure = presence.map(row => ({ ...localTax(row.regionId, company.activityId), weight: row.valueAdded / Math.max(.0000001, figures.valueAdded) }));
+    const relief = exposure.reduce((sum, part) => sum + part.rate * part.weight, 0);
     const weights = DIRECTION_WEIGHTS[underPublicControl(company) ? company.direction : 'rentabilidad'];
     const competence = companyDirector(state, company)?.competence ?? 50;
     const result = earn(company.balance, figures, state.territorialEconomy!.priceIndex, wages, taxRate, relief, Math.max(0, company.balance.debt - outstanding),
-      { payroll: weights.payroll, service: weights.service * (1 + (55 - competence) * .0015) }, state.nations[state.playerNationId].stability);
-    company.balance = result.balance;
+      { payroll: weights.payroll, service: overhead * weights.service * (1 + (55 - competence) * .0015) }, state.nations[state.playerNationId].stability);
+    const reliefGranted = result.taxable * exposure.reduce((sum, part) => sum + clamp(part.rate, 0, taxRate) * part.weight, 0);
+    if (result.taxable > 0) for (const part of exposure) if (part.programId && part.weight > 0) taxation.add(part.programId);
+    const saved = Math.max(0, result.taxable * taxRate - result.tax);
+    const { retainedTax: _relief, ...balance } = result.balance;
+    company.balance = saved > 0 ? { ...balance, retainedTax: saved } : balance;
     for (const credit of credits) {
       if (credit.nextPayment > state.currentDate) continue;
       const interest = Math.min(company.balance.cash, credit.balance * RULES.loanRate / 12);
@@ -154,9 +179,9 @@ function closeCompanyAccounts(state: GameState, enterprises: EnterpriseState, wa
     const dividend = Math.min(Math.max(0, company.balance.cash - figures.annualSales * .045), Math.max(0, company.balance.profit) * weights.reserve * company.publicShare);
     company.balance.cash -= dividend;
     fiscal.tax += result.tax;
-    fiscal.relief += result.relief;
+    fiscal.relief += reliefGranted;
     fiscal.dividends += dividend;
-    companyTax[company.id] = { tax: result.tax, relief: result.relief, dividends: dividend };
+    companyTax[company.id] = { tax: result.tax, relief: reliefGranted, dividends: dividend };
   }
   return companyTax;
 }
@@ -166,22 +191,29 @@ function cloneBooks(previous: EnterpriseState): EnterpriseState {
     cells: Object.fromEntries(Object.entries(previous.cells).map(([regionId, rows]) => [regionId,
       Object.fromEntries(Object.entries(rows).map(([id, cell]) => [id, { ...cell, balance: { ...cell.balance } } satisfies BusinessCell]))])),
     companies: Object.fromEntries(Object.entries(previous.companies).map(([id, company]) => [id, { ...company, establishment:company.establishment && {...company.establishment}, balance: { ...company.balance } }])),
-    measures: previous.measures.map(measure => ({ ...measure } satisfies BusinessMeasure)), credits: previous.credits.map(credit => ({ ...credit })) };
+    measures: previous.measures.map(measure => ({ ...measure })), credits: previous.credits.map(credit => ({ ...credit })) };
 }
 
 function businessTaxAccounts(state: GameState, before: GameState, enterprises: EnterpriseState, lines: Posting[]) {
-  const { reliefs } = startMeasures(state, enterprises);
+  startMeasures(state, enterprises);
   const payroll = 1 + clamp((currentValue(state.civic, 'smi') - 1100) / 3600 + (currentValue(state.civic, 'cotizacion-patronal') - 30) / 155, -.18, .35);
-  const taxRate = clamp(currentValue(state.civic, 'sociedades') / 100, 0, .50);
-  businessCells(state, before, enterprises, payroll, taxRate, reliefs);
-  return closeCompanyAccounts(state, enterprises, payroll, taxRate, reliefs, lines);
+  const taxRate = standardCompanyTax(state) / 100;
+  const taxation = new Set<string>();
+  const policy = policyForClose(state, state.currentDate);
+  const localTax: LocalTax = (region, activity) => {
+    const { program, points } = policy.fiscalRule(region, activity);
+    return { rate: points / 100, programId: program?.id };
+  };
+  businessCells(state, before, enterprises, payroll, taxRate, localTax, taxation);
+  return { companyTax: closeCompanyAccounts(state, enterprises, payroll, taxRate, localTax, lines, taxation), taxation };
 }
 
 /** Reprice today's activity under the active tax and relief schedules using disposable books. */
-export function companyTaxProjection(state: GameState) {
+export function companyTaxProjection(state: GameState, draft?: import('./programTypes').EconomicProgram) {
   if (!state.territorialEconomy || !state.enterprises) return;
   const books = cloneBooks(state.enterprises);
   books.fiscal = openingFiscal();
+  if (draft) books.measures = [...books.measures.filter(measure => measure.id !== draft.id), draft];
   const snapshot = { ...state, enterprises: books, currentDate: addMonths(state.currentDate.slice(0, 7) + '-01', 1) };
   businessTaxAccounts(snapshot, state, books, []);
   return books.fiscal.tax;
@@ -233,9 +265,10 @@ export function closeBusinessMonth(state: GameState, before: GameState, plan: Re
   }
   state = commission({...state,enterprises});
   const lines: Posting[] = [];
-  const companyTax = businessTaxAccounts(state, before, enterprises, lines);
-  let next = { ...state, enterprises };
-  settleBusinessInvestment(next, enterprises, plan);
+  const { companyTax, taxation } = businessTaxAccounts(state, before, enterprises, lines);
+  let next: GameState = { ...state, enterprises };
+  const programPayments = settleBusinessInvestment(next, enterprises, plan);
+  for (const regional of programPayments.values()) for (const amount of regional.values()) enterprises.fiscal.spending += amount;
   accountForIndustrialWorks(next, before, enterprises);
   next = {...settleEntry(next,before,plan.obstacles),enterprises};
   for (const company of Object.values(enterprises.companies)) {
@@ -302,13 +335,14 @@ export function closeBusinessMonth(state: GameState, before: GameState, plan: Re
     { kind: 'exención', item: 'sociedades', amount: relief });
   for (const [i, m] of enterprises.measures.entries()) {
     const old = previous.measures[i];
-    if (!old || old.remaining === m.remaining) continue;
+    if (!old || isEconomicProgram(m) || old.remaining === m.remaining) continue;
     const meta = { item: m.instrument, ref: m.id, ministry: m.ministry, region: m.region,
       entity: 'companyId' in m.target ? m.target.companyId : undefined };
     const used = (m.delivered ?? 0) - (old.delivered ?? 0);
     lines.push({ ...meta, kind: 'ejecución', amount: used },
       { ...meta, kind: 'reintegro', amount: old.remaining - m.remaining - used, milestone: true });
   }
+  next = closeEconomicPrograms(next, lines, programPayments, taxation);
   enterprises.fiscal = openingFiscal();
   enterprises.closedOn = state.currentDate;
   return developSectorUnions(post(next, lines), before);

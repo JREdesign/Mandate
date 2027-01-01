@@ -13,11 +13,12 @@ import './economicActivities.css';
 
 type Order = 'value' | 'work' | 'name';
 
-export function ActivityCatalogue({ state, onBack, onReference }: {
-  state: GameState; onBack: () => void; onReference: (reference: NewsReference) => void;
+export function ActivityCatalogue({ state, onBack, onReference, initialSector, backLabel = 'Volver a Producción y comercio' }: {
+  state: GameState; onBack?: () => void; onReference: (reference: NewsReference) => void;
+  initialSector?: import('../game/economy/types').EconomicSector; backLabel?: string;
 }) {
   const [query, search] = useState('');
-  const [sector, chooseSector] = useState('');
+  const [sector, chooseSector] = useState<string>(initialSector ?? '');
   const [order, chooseOrder] = useState<Order>('value');
   const rows = useMemo(() => activityCatalogue(state), [state.territorialEconomy]);
   const period = economyBalancePeriod(state.territorialEconomy?.history.monthly.at(-1)?.date);
@@ -29,20 +30,20 @@ export function ActivityCatalogue({ state, onBack, onReference }: {
     return order === 'value' ? (b.figures?.valueAdded ?? 0) - (a.figures?.valueAdded ?? 0) || name : name;
   });
   return <section className="trade-catalogue activity-catalogue" aria-label="Actividades económicas">
-    <button className="trade-link trade-return" type="button" onClick={onBack}>
-      <ArrowLeft size={16} aria-hidden="true" /> Volver a Producción y comercio
-    </button>
-    <header className="trade-heading"><Factory size={28} aria-hidden="true" />
+    {onBack && <button className="trade-link trade-return" type="button" onClick={onBack}>
+      <ArrowLeft size={16} aria-hidden="true" /> {backLabel}
+    </button>}
+    {!initialSector && <header className="trade-heading"><Factory size={28} aria-hidden="true" />
       <div><h2>Actividades económicas</h2><p>{period}</p></div>
-    </header>
+    </header>}
     <div className="activity-catalogue-tools">
       <label><Search size={16} aria-hidden="true" /> Buscar actividad
         <input className="civic-select" type="search" value={query} onChange={event => search(event.currentTarget.value)} placeholder="Nombre de la actividad" />
       </label>
-      <label>Sector<select className="civic-select" value={sector} onChange={event => chooseSector(event.currentTarget.value)}>
+      {!initialSector && <label>Sector<select className="civic-select" value={sector} onChange={event => chooseSector(event.currentTarget.value)}>
         <option value="">Todos los sectores</option>
         {Object.entries(SECTOR_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-      </select></label>
+      </select></label>}
       <label>Ordenación<select className="civic-select" value={order} onChange={event => chooseOrder(event.currentTarget.value as Order)}>
         <option value="value">Mayor valor añadido</option><option value="work">Mayor empleo</option><option value="name">Orden alfabético</option>
       </select></label>

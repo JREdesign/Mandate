@@ -11,6 +11,8 @@ export type BusinessStatus = 'activa' | 'en dificultades' | 'agregada' | 'cerrad
 
 /** Monetary stocks and flows are in nominal billions of USD. VAB and capacity use base prices. */
 export interface BusinessBalance {
+  /** Previous month's tax reduction still included in the firm's cash and profit. */
+  retainedTax?: number;
   cash: number;
   assets: number;
   debt: number;
@@ -22,6 +24,10 @@ export interface BusinessBalance {
 }
 
 export interface BusinessCell {
+  /** Subset of existing private firms and occupied posts, one owner per own-account business. */
+  selfEmployed?: number;
+  /** Funded capacity of a new branch that has not yet reached viable scale. */
+  entryCapital?: ProductiveInvestment;
   firms: number;
   publicShare: number;
   balance: BusinessBalance;
@@ -129,18 +135,21 @@ export interface BusinessRequest {
   direction?: BusinessDirection;
 }
 
-export interface BusinessMeasure extends BusinessRequest {
+export interface BusinessCommitment {
   ministry?: import('../ministries').MinistryId;
   region?: string;
   id: string;
   date: string;
   label: string;
-  blocked?: string;
   expires?: string;
   cancelled?: string;
   paid: number;
   remaining: number;
   delivered?: number;
+}
+
+export interface BusinessMeasure extends BusinessRequest, BusinessCommitment {
+  blocked?: string;
   projectIds?: string[];
 }
 
@@ -167,7 +176,7 @@ export interface EnterpriseState {
   closedOn: string;
   cells: Record<string, Record<string, BusinessCell>>;
   companies: Record<string, Company>;
-  measures: BusinessMeasure[];
+  measures: (BusinessMeasure | import('./programTypes').EconomicProgram)[];
   credits: BusinessCredit[];
   directions: Record<string, BusinessDirection>;
   unionSignals: Record<string, number>;
@@ -176,4 +185,5 @@ export interface EnterpriseState {
   fiscal: BusinessFiscal;
   history: BusinessHistory;
   regionalHistory?: Record<string, BusinessHistory>;
+  economicServices?: import('../economy/economicServices').EconomicServices;
 }

@@ -4,6 +4,8 @@ import { aggregateConstructionPosition, aggregateConstructionRegions, evaluateCo
 import { INTERIOR_INFRASTRUCTURES, type InteriorInventoryId } from '../game/interior/profile';
 import { JUSTICE_FACILITIES, justiceProfile, type JusticeFacilityId } from '../game/justice/profile';
 import { TRANSPORT_INVENTORIES, type TransportInventoryId } from '../game/transport/catalog';
+import { ECONOMY_INVENTORIES, type EconomyInventoryId } from '../game/economy/portfolioCatalog';
+import { economicWorkIcons } from './economicIcons';
 import { territorialDecisionAvailable } from '../game/territory/orders';
 import type { GameState } from '../game/types';
 import { ConstructionAssessment, ConstructionMetric } from './ConstructionAssessment';
@@ -20,8 +22,10 @@ export function AggregateWorkDecision({ state, id, initialTarget, initialRegionI
 }) {
   const interiorId = Object.hasOwn(INTERIOR_INFRASTRUCTURES, id) ? id as InteriorInventoryId : undefined;
   const justiceId = Object.hasOwn(JUSTICE_FACILITIES, id) ? id as JusticeFacilityId : undefined;
+  const economyId = Object.hasOwn(ECONOMY_INVENTORIES, id) ? id as EconomyInventoryId : undefined;
   const transportId = id as TransportInventoryId;
-  const definition = interiorId ? INTERIOR_INFRASTRUCTURES[interiorId] : justiceId ? JUSTICE_FACILITIES[justiceId] : TRANSPORT_INVENTORIES[transportId];
+  const definition = interiorId ? INTERIOR_INFRASTRUCTURES[interiorId] : justiceId ? JUSTICE_FACILITIES[justiceId]
+    : economyId ? { ...ECONOMY_INVENTORIES[economyId], unit: 'unidades' } : TRANSPORT_INVENTORIES[transportId];
   const { geography } = controls;
   const [regionId, setRegionId] = useState(initialRegionId ?? '');
   const position = aggregateConstructionPosition(state, id, geography, regionId || undefined);
@@ -38,7 +42,8 @@ export function AggregateWorkDecision({ state, id, initialTarget, initialRegionI
   const authorized = canExerciseExecutive(state) && (!regionId || territorialDecisionAvailable(state, regionId, geography));
   const canSave = authorized && !draft.error && (regionId ? !!draft.project : target !== position.target || !!draft.project);
   const places = id === 'prisiones' && justiceProfile(state.playerNationId)?.placesPerPrison;
-  return <TreasuryDialog title={definition.name} subtitle="Ampliación de instalaciones" icon={interiorId ? interiorWorkIcons[interiorId] : justiceId ? justiceWorkIcons[justiceId] : ordinaryIcons[transportId]}
+  return <TreasuryDialog title={definition.name} subtitle="Ampliación de instalaciones" icon={interiorId ? interiorWorkIcons[interiorId] : justiceId ? justiceWorkIcons[justiceId]
+    : economyId ? economicWorkIcons[economyId] : ordinaryIcons[transportId]}
     closeLabel="Cerrar objetivo de construcción" onClose={close} className="construction-dialog" footer={<>
       <button type="button" className="treasury-action treasury-action-quiet" onClick={close}>Cancelar</button>
       <button type="button" className="treasury-action treasury-primary" disabled={!canSave} onClick={() => {
@@ -72,7 +77,7 @@ export function AggregateWorkDecision({ state, id, initialTarget, initialRegionI
     </div>
     <div className="construction-objective-control">
       <label htmlFor={input}>{regionId ? 'Inventario regional tras la ampliación' : 'Objetivo nacional'} ({definition.unit})</label>
-      <input id={input} type="number" step={1} min={position.existing} max={interiorId || justiceId ? 10_000 : undefined}
+      <input id={input} type="number" step={1} min={position.existing} max={interiorId || justiceId || economyId ? 10_000 : undefined}
         aria-invalid={!!draft.error} value={Number.isFinite(target) ? target : ''} onChange={event => setTarget(event.currentTarget.valueAsNumber)} />
     </div>
     {regionId && <p className="construction-note">Todas las instalaciones adicionales se construirán en la región elegida. Las entregadas y las ya encargadas cuentan también para alcanzar el objetivo nacional.</p>}

@@ -85,6 +85,8 @@ Las comisarías, parques de bomberos y centros 112 se encargan por objetivos de 
 
 ### Ámbito de las obras agregadas
 
+Economía comparte el objetivo nacional o regional para nueve dotaciones. Los seis complejos estratégicos se localizan en el mapa y utilizan los compromisos, frentes, pagos y entregas comunes. Los complejos tienen marcador por emplazamiento. Las dotaciones y los complejos aportan capacidad de apoyo a actividades económicas, según su mantenimiento y el uso de los servicios financiados. [Guía](economia.md#instalaciones)
+
 La evaluación de Transporte, Interior y Justicia empieza en modo nacional. Se puede seleccionar una región compatible si se quiere encargar allí toda la ampliación; las cantidades regionales siguen formando parte de las metas nacionales. El reparto automático pondera necesidades, obra pendiente y prioridades según el recurso. Los costes, frentes, desembolsos y entrega usan el motor compartido en ambos ámbitos. [Gestión territorial](mapa.md#seccion-gestion-territorial-qué-puede-hacer-el-jugador)
 
 ## Compromisos y pagos

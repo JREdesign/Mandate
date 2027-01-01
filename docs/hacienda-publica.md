@@ -83,6 +83,8 @@ El mes abierto conserva sus movimientos. Se conserva detalle reciente de dos mes
 
 ## Impuestos
 
+Las exoneraciones y recargos de Economía usan la misma base y el mismo tipo general de sociedades. El impuesto se liquida una vez por actividad y territorio en el cierre empresarial. La aportación de autónomos sustituye el tramo que les corresponde dentro de la base de las cotizaciones ordinarias. Hacienda conserva la autoridad legislativa y las vistas de Hacienda y Economía leen la misma recaudación. [D-226](economia.md#alcance-y-vigencia-fiscal)
+
 El catálogo comparte el identificador de cada impuesto con las leyes ordinarias. Aprobar un **tipo cero** o **Suprimir** lleva el impuesto a **Tributos disponibles para instaurar** y detiene su recaudación. Una aprobación con tipo positivo lo devuelve a **Tributos vigentes**. Las dos vías de supresión usan el mismo texto a efectos del motor, conservan identidad, recaudación histórica y repercusiones, y abren el mismo plazo para reiterar la propuesta. El borrador y la propuesta pendiente dejan vigente el tipo anterior hasta la aprobación. [Catálogo](../src/game/finance/catalog.ts) · [Estabilidad legislativa](constitucion.md#estabilidad-legislativa)
 
 Se aplican la autoridad, la competencia y la vía legislativa vigente, con votación o decisión directa del Ejecutivo cuando corresponda. La liquidación mensual toma el texto que está en vigor al cierre. Un cambio conserva los cierres previos y los importes recaudados en ellos. Con el arancel suprimido cesa el cobro general y también el bilateral. [Constitución](constitucion.md#hacienda-y-competencias) · [Aranceles](comercio-y-economia-mundial.md#integración-con-hacienda)
@@ -108,6 +110,8 @@ Las tasas, rentas y otros ingresos se aproximan por el 7,1 % del consumo servido
 El libro atribuye a Transporte los peajes públicos y los impuestos sobre matriculación y circulación. Sus importes de apertura se reclasifican desde la agrupación de tasas y otros ingresos. El peaje cuenta como ingreso de servicio. Los dos impuestos de vehículos integran la presión fiscal y mantienen el mismo identificador desde Hacienda y Transporte. [Bases y perfil](transporte.md#presupuestos-y-libro-de-hacienda)
 
 ## Gasto y territorio
+
+Economía registra el gasto administrativo y las obras en las partidas comunes. Los programas con plazo reservan su límite al autorizarse. Los programas abiertos reservan para el mes que se liquida y devuelven el sobrante. La ejecución sobre la reserva reconoce el gasto sin un segundo débito de caja y se atribuye a la región que recibe la inversión. El gasto ordinario de servicios sigue el reparto y los pagos locales de D-163. [Presupuestos y programas](economia.md)
 
 Las 17 carteras conservan su orden. El presupuesto resulta de la suma de las leyes, el [plan de servicios](../src/game/finance/spending.ts), la ejecución, las actuaciones y los intereses. No hay votación presupuestaria anual. En las carteras que conservan el tramo general, la autoridad ejecutiva puede ajustar ese componente entre 60 y 150 %. Cambiar una obligación legal, como la pensión mínima, requiere el procedimiento de su ley.
 

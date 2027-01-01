@@ -12,7 +12,7 @@ test('el registro institucional conserva las diecisiete carteras y cada pantalla
   assert.equal(MINISTRIES.length, 17);
   for (const { id } of MINISTRIES) {
     assert.ok(state.civic.cabinet[id], id);
-    const portfolio = specializedMinistry(state, id) ?? (id === 'economia' ? id : undefined);
+    const portfolio = specializedMinistry(state, id);
     if (portfolio) {
       for (const tab of SPECIALIZED_MINISTRY_TABS[portfolio]) {
         assert.deepEqual(newsReferenceDestination(state, { kind: 'ministry-tab', id: `${id}/${tab}` }), {
@@ -26,8 +26,8 @@ test('el registro institucional conserva las diecisiete carteras y cada pantalla
     }
   }
   assert.equal(ministryTabReference(state, 'hacienda/construccion'), undefined);
-  assert.equal(specializedMinistry(state, 'economia'), undefined);
-  assert.match(referenceUnavailableReason(state, { kind: 'ministry-tab', id: 'economia/construccion' }) ?? '', /obras registradas/);
+  assert.equal(specializedMinistry(state, 'economia'), 'economia');
+  assert.equal(referenceUnavailableReason(state, { kind: 'ministry-tab', id: 'economia/construccion' }), undefined);
   assert.equal(ministryTabReference(state, 'justicia/financiacion'), undefined);
   assert.equal(ministryTabReference(state, 'industria/physical')?.label, 'Energía y extracción');
   const legacyView = { ...state, justice: undefined, interior: undefined };
@@ -43,6 +43,7 @@ test('las consultas de partidas resuelven catálogos distintos y conservan la le
     ['interior', 'migratoria', 'Policía migratoria'],
     ['justicia', 'tribunales', 'Tribunales y juzgados'],
     ['transporte', 'ferroviario', 'Transporte ferroviario'],
+    ['economia', 'innovacion', 'Innovación y competitividad'],
   ] as const;
   for (const [ministryId, area, name] of requests) {
     const reference = { kind: 'ministry-budget', id: `${ministryId}/${area}` } as const;
@@ -62,6 +63,7 @@ test('una evaluación de obra llega a la cartera propietaria del catálogo', () 
   assert.equal(constructionProposalMinistry({ aggregate: 'juzgados', target: 2000 }), 'justicia');
   assert.equal(constructionProposalMinistry({ aggregate: 'comisarias', target: 1000 }), 'interior');
   assert.equal(constructionProposalMinistry({ aggregate: 'red-secundaria', target: 20000 }), 'transporte');
+  assert.equal(constructionProposalMinistry({ aggregate: 'parques-tecnologicos', target: 3 }), 'economia');
   assert.equal(constructionProposalMinistry({ action: 'modernizar', targetId: 'instalacion' }), 'industria');
   assert.equal(constructionProposalMinistry({ action: 'modernizar', transportId: 'puerto-barcelona' }), 'transporte');
 });

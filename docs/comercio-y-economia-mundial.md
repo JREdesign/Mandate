@@ -83,6 +83,8 @@ El balance que se registra el día 1 liquida las operaciones del mes anterior. P
 <a name="seccion-inversion-extranjera-inversión-extranjera-y-empresas-destacadas"></a>
 # Inversión extranjera y empresas destacadas
 
+D-226 añade el régimen de inversión extranjera y servicios para preparar implantaciones. La inversión conserva la evaluación de mercados, financiación, control territorial, suministros y rentabilidad. Los programas selectivos pueden cambiar las condiciones de una actividad por su ejecución real y su fiscalidad. La promoción comercial facilita el acceso efectivo de los negocios al mercado exterior dentro de la demanda disponible. [Economía](economia.md)
+
 El motor de [empresas](empresas.md) conserva la misma entidad desde una oportunidad concreta hasta la apertura, el cambio de propiedad o el cierre. La simulación extranjera agregada aporta capacidad financiera y productiva. Solo se crea una identidad individual al detectar una oportunidad. [Decisiones D-109 y D-110](decisiones.md)
 
 <a name="seccion-inversion-extranjera-relevancia-y-titularidad"></a>

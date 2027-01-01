@@ -25,6 +25,7 @@ import type { GameState, PoliticalContact, PrivateMessage } from './types';
 import { constitutionArticle } from './constitution/model';
 import { governmentTermEnd } from './constitution/rules';
 import { businessInitiativeIssuers, businessInitiatives, reviewBusinessInitiative } from './enterprises/initiatives';
+import { economicBriefing, economicInitiatives } from './economy/economicAdvice';
 
 export const INITIATIVE_RULES = {
   minPriority: 49, minSecondPriority: 60, minChannelDays: 26, globalPerReview: 2, activePerActorScope: 4, activeLimit: 10,
@@ -76,6 +77,7 @@ const DETECTORS = [
   ministry('trabajo', state => dossierSignals(state, 'labor')),
   ministry('ciencia', state => dossierSignals(state, 'technology')),
   ministry('economia', state => dossierSignals(state, 'export')),
+  ministry('economia', (state, geography) => [...economicInitiatives(state), ...territorialObservations(state, 'economia', geography)]),
   ministry('industria', state => dossierSignals(state, 'discovery')),
   ministry('economia', state=>marketSignals(state,true)), ministry('exteriores',state=>marketSignals(state,false)), ministry('industria', industryInitiatives), ministry('transporte', (state, geography) => [
     ...transportInitiatives(state, geography), ...territorialObservations(state, 'transporte', geography),
@@ -155,6 +157,10 @@ function review(state: GameState, entry: Initiative, geography?: TransportGeogra
   const record = resources && latestResources(resources);
   const ongoing = relatedWork(state, entry);
   switch (objective.kind) {
+    case 'economic-advice':
+      if (!economicBriefing(state).advice.some(item => item.id === objective.id))
+        return resolved('El último balance ya no presenta la situación que motivó el aviso.');
+      break;
     case 'territorial-service': {
       const status = territorialInitiativeReview(state, objective, geography);
       if (status === 'no disponible') return withdrawn('El Gobierno ya no dispone de este servicio territorial.');

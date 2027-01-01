@@ -110,6 +110,9 @@ interface MinistryPortfolioProps extends LegislationActions {
   focusTab?: MinistryFocusTab;
   focusLawId?: string;
   focusForeignCountry?: string;
+  economicProgram?: string;
+  economicActivity?: string;
+  economicRegion?: string;
   focusForeignAction?: MinistryNavigationFocus['foreignAction'];
   prepareForeignAgreement?: boolean;
   onThematic?: (id: import('../game/thematicLayers').ThematicLayerId) => void;
@@ -135,11 +138,9 @@ export function MinistryPortfolioWindow({ onScheduleMeeting, focusTab, treasuryS
   const requestedArea = budgetFocus?.ministryId === props.ministryId ? budgetFocus.area : focusBudgetArea;
   const area = requestedArea && ministryBudgetAreaName(props.state, `${props.ministryId}/${requestedArea}`);
   const shared = { ...props, focusTab, onScheduleMeeting };
-  if (props.ministryId === 'economia' && !props.focusLawId && !props.constructionFocus && (!focusTab || focusTab === 'resumen')) {
-    return <EconomyMinistryWindow {...shared} renderTools={(tab, onBack) => <GeneralPortfolioWindow {...props} focusTab={tab}
-      suspended={suspended} backToEconomy onClose={onBack} />} />;
-  }
   switch (specializedMinistry(props.state, props.ministryId)) {
+    case 'economia': return <EconomyMinistryWindow {...shared} suspended={suspended} modal={modal}
+      focusBudgetArea={area && area.ministryId === 'economia' ? area.area : undefined} />;
     case 'exteriores': return <ForeignAffairsWindow {...shared} modal={modal} suspended={suspended}
       focusBudgetArea={area && area.ministryId === 'exteriores' ? area.area : undefined} />;
     case 'hacienda': return <TreasuryWindow {...shared} treasurySection={treasurySection} treasuryCreditor={treasuryCreditor}
@@ -153,8 +154,8 @@ export function MinistryPortfolioWindow({ onScheduleMeeting, focusTab, treasuryS
   }
 }
 
-function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusTab, focusLawId, onPickCandidate, onOpenRegionEconomy, physicalNavigation, constructionControls, constructionFocus, businessNavigation, onClose, suspended, backToEconomy, ...actions }:
-  Omit<MinistryPortfolioProps, 'onScheduleMeeting'> & { backToEconomy?: boolean }) {
+function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusTab, focusLawId, onPickCandidate, onOpenRegionEconomy, physicalNavigation, constructionControls, constructionFocus, businessNavigation, onClose, suspended, ...actions }:
+  Omit<MinistryPortfolioProps, 'onScheduleMeeting'>) {
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
   const { state, onMeet } = actions;
   const [sectionId, setSectionId] = useState<string | undefined>(() => focusLawId ? sectionForLaw(ministryId, focusLawId)?.id : undefined);
@@ -230,8 +231,8 @@ function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusTab, focusLa
       >
         <header className="portfolio-header" {...dragHandle}>
           <h2 id={titleId}>{renderMinistryIcon(ministryId, 'size-5')} {ministryTitle}</h2>
-          <button type="button" className="map-control portfolio-close" aria-label={backToEconomy ? 'Volver al Ministerio de Economía' : 'Cerrar cartera ministerial'} onClick={onClose} autoFocus>
-            {backToEconomy ? <ArrowLeft size={19} aria-hidden="true" /> : <X size={19} aria-hidden="true" />}
+          <button type="button" className="map-control portfolio-close" aria-label="Cerrar cartera ministerial" onClick={onClose} autoFocus>
+            <X size={19} aria-hidden="true" />
           </button>
           {minister ? <div className="portfolio-minister">
             <PersonalityPortraitButton className="portfolio-portrait portfolio-minister-portrait" person={minister} state={state} onOpen={onMeet}>

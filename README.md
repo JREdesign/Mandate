@@ -30,6 +30,8 @@ Ejecuta `npm run clean` y `npm run build` para regenerar `dist/`. El comando de 
 - [Registro de decisiones](docs/decisiones.md) y [roadmap](docs/roadmap.md)
 - [Atlas y control territorial](docs/mapa.md) y [Presidencia y simulación social](docs/presidencia-y-sociedad.md)
 - [Economía territorial, demografía y empleo](docs/economia-territorial.md)
+- [Ministerio de Economía](docs/economia.md)
+- [Ministerio de Economía](docs/economia.md)
 - [Empresas, propiedad e intervención económica](docs/empresas.md)
 - [Generación de nombres e identidades](docs/personalidades.md#seccion-generacion-de-identidades)
 - [Comercio y economía mundial](docs/comercio-y-economia-mundial.md), [turismo](docs/comercio-y-economia-mundial.md#seccion-turismo) e [inversión extranjera](docs/comercio-y-economia-mundial.md#seccion-inversion-extranjera)

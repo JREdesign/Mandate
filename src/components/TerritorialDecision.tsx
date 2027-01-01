@@ -3,15 +3,16 @@ import { HardHat, MapPin, Wallet } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
 import { presentEconomicText } from '../game/concepts';
 import { aggregateConstructionRegions, type AggregateInventoryId } from '../game/construction';
-import { INTERIOR_INFRASTRUCTURES, type InteriorInventoryId } from '../game/interior/profile';
-import { JUSTICE_FACILITIES, type JusticeFacilityId } from '../game/justice/profile';
+import { ECONOMY_INVENTORIES } from '../game/economy/portfolioCatalog';
+import { INTERIOR_INFRASTRUCTURES } from '../game/interior/profile';
+import { JUSTICE_FACILITIES } from '../game/justice/profile';
 import { getMinistryTitle } from '../game/ministries';
 import { authorizeReinforcement, quoteReinforcement, removeTerritorialReinforcement, setTerritorialPriority } from '../game/territory/decisions';
 import { needWeight, territorialNeeds } from '../game/territory/needs';
 import { durations, intensities, priorities, priorityFor, sameTerritorialTarget, territorialDecisionAvailable,
   territorialServiceIds, territorialServices, type ReinforcementDraft, type TerritorialMinistry, type TerritorialPriority,
   type TerritorialService } from '../game/territory/orders';
-import { TRANSPORT_INVENTORIES, type TransportInventoryId } from '../game/transport/catalog';
+import { TRANSPORT_INVENTORIES } from '../game/transport/catalog';
 import type { TransportGeography } from '../game/transportGeography';
 import type { GameState } from '../game/types';
 import { AggregateWorkDecision } from './AggregateWorkDecision';
@@ -31,7 +32,9 @@ function priorityLabel(priority: string) {
   return priority[0].toLocaleUpperCase('es') + priority.slice(1);
 }
 const dateLabel = formatCalendarDateShort;
-const workNames = { ...INTERIOR_INFRASTRUCTURES, ...JUSTICE_FACILITIES, ...TRANSPORT_INVENTORIES };
+const workNames: Record<AggregateInventoryId, { name: string }> = {
+  ...INTERIOR_INFRASTRUCTURES, ...JUSTICE_FACILITIES, ...TRANSPORT_INVENTORIES, ...ECONOMY_INVENTORIES,
+};
 const modes = { adicional: 'Financiación adicional', redistribucion: 'Redistribución' } as const;
 
 export function TerritorialDecision({ state, focus, geography, update, close }: {
@@ -42,7 +45,7 @@ export function TerritorialDecision({ state, focus, geography, update, close }: 
   const [service, setService] = useState<TerritorialService>(() => focus.service ?? territorialServiceIds.find(id =>
     focus.ministry === territorialServices[id].ministry) ?? territorialServiceIds[0]);
   const available = useMemo(() => territorialNeeds(state, service, geography).sort((a, b) => nameOf(a.regionId).localeCompare(nameOf(b.regionId), 'es')),
-    [state.territorialEconomy, state.regionControllers, state.nations, state.playerNationId, state.interior, state.justice, state.transport, state.construction, geography, service]);
+    [state.territorialEconomy, state.regionControllers, state.nations, state.playerNationId, state.interior, state.justice, state.transport, state.construction, state.enterprises, geography, service]);
   const [selectedRegion, setRegion] = useState(focus.regionId ?? '');
   const regionId = selectedRegion || available[0]?.regionId || '';
   const row = available.find(item => item.regionId === regionId);
@@ -53,7 +56,7 @@ export function TerritorialDecision({ state, focus, geography, update, close }: 
   const enabled = !!row && territorialDecisionAvailable(state, regionId, geography);
   const currentPriority = priorityFor(state, target);
   const active = state.territorialManagement?.reinforcements.find(order => sameTerritorialTarget(order, target));
-  const workIds = definition.works as readonly (InteriorInventoryId | JusticeFacilityId | TransportInventoryId)[];
+  const workIds: readonly AggregateInventoryId[] = definition.works;
   const [priorityEdit, setPriorityEdit] = useState<{ key: string; value: TerritorialPriority }>();
   const [work, setWork] = useState<AggregateInventoryId>();
   const key = service + '@' + regionId;

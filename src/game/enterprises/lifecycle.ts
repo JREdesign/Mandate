@@ -129,6 +129,7 @@ export function promoteBusinesses(state: GameState) {
   cell.publicLiquidity *= 1 - fraction;
   cell.growthMonths = 0;
   cell.firms = Math.max(0, cell.firms - 1);
+  if (cell.selfEmployed !== undefined) cell.selfEmployed = Math.min(cell.selfEmployed, cell.firms);
   const company: Company = { id, name: identity.name, mark: identity.mark, originNationId: identity.originId,
     legalName: identity.legalName, headquarters, activityId, shares: { [regionId]: share }, facilityIds: [], sources: [],
     origin: 'simulacion', publicShare: cell.publicShare, status: 'activa', direction: 'rentabilidad', balance, badMonths: 0, recoveryMonths: 0,

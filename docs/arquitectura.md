@@ -368,7 +368,7 @@ D-221 enruta las referencias nacionales mediante la navegación contextual exist
 
 `finance/foreignAccounts.ts` selecciona las partidas de Exteriores dentro del informe de Hacienda y el plan administrativo común. `ForeignAccounts` reutiliza su distribución y su gráfico temporal. La vista suma los pagos a partir de las partidas liquidadas y presenta las obras como parte de esos pagos. [Hacienda](hacienda-publica.md#financiación-del-servicio-exterior)
 
-`EconomyMinistryWindow` usa `MinisterialWindow` y el registro de cuatro pestañas. Puede mostrar el titular y su acceso habitual sin evaluación sectorial. La consulta de herramientas vigentes usa la ventana general y vuelve a la pestaña de origen. Las referencias específicas siguen llegando a la ley, presupuesto u obra que ya podían abrir. El registro de capacidades funcionales sigue dependiendo del desarrollo de cada cartera. [D-225](decisiones.md#d-225)
+El marco de cuatro pestañas de D-225 preparó los accesos ministeriales de Economía y conservó las consultas y actuaciones existentes. D-226 amplía ese marco con los contenidos propios de la cartera. [D-225](decisiones.md#d-225) · [D-226](decisiones.md#d-226)
 
 ### Correcciones de la auditoría D-225
 
@@ -379,3 +379,11 @@ D-221 enruta las referencias nacionales mediante la navegación contextual exist
 `economy/accounts.ts` sirve la referencia que comparten el cálculo del crecimiento y su explicación. Las cuentas conservan el PIB real y el indicador conserva la tasa que corresponde al periodo disponible. La presentación judicial explica la espera de la cola a partir de los balances existentes. [Auditoría D-225](revisiones/README.md#resolucion-auditoria-d225)
 
 En una campaña nueva, `economy/opening.ts` prepara las vacantes con los parámetros ordinarios de `labor.ts`. Consulta `planExchange` para el mes que comienza y usa el mismo factor de demanda que `production.ts`. El plan es una consulta de condiciones. Los registros de la campaña, la fecha y las reservas iniciales se conservan al conciliar el valor añadido del perfil. `takeSnapshot`, el balance físico de referencia y `initialBasket` vuelven a obtener sus cifras a partir de los agregados preparados. A continuación se inicializan las cuentas de empresas y Hacienda. La carga de guardados mantiene su ruta anterior y el calendario registra cada cierre al transcurrir el mes. [Calibración de apertura](revisiones/README.md#cierre-auditoria-d225)
+
+### Especialización de Economía (D-226)
+
+`enterprises/selectivePolicy.ts` resuelve alcance, vigencia y prioridad. `enterprises/programs.ts` registra la decisión en `EnterpriseState.measures` y usa las reservas de Hacienda. `investment.ts` pasa los desembolsos a los planes empresariales y liquida el trabajo y los insumos entregados. `model.ts` aplica un régimen tributario por actividad y región al cerrar el impuesto de sociedades. La previsión usa una copia de ese cierre. La aplicación de una ley, la autorización de un programa y la liquidación son pasos distintos.
+
+`economy/economicServices.ts` lee asignaciones y pagos del cierre de Hacienda. El registro compartido territorial deriva el refuerzo local. `economicFacilities.ts` consulta dotaciones y complejos entregados directamente de Construcción. Los emplazamientos localizados enlazan al expediente vigente. Las dotaciones agregadas conservan cantidades y frentes regionales. `selfEmployment.ts` usa los puestos y negocios del tejido empresarial residual. Las partidas anteriores conservan sus libros, contratos y obras y admiten los campos nuevos como opcionales.
+
+`EconomyMinistryWindow` comparte `MinisterialWindow`, catálogo de leyes, asignación presupuestaria, evaluación de obras y Consejo rápido. La política selectiva ofrece un editor común para sus tres instrumentos. Las referencias de prensa y de asesoramiento pasan por `ministryCapabilities.ts` y `navigation.ts` para abrir el programa o actividad que corresponda. [Guía](economia.md)

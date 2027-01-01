@@ -1,5 +1,6 @@
 import type { CivicIssue } from './types';
 import type { MinistryId } from './ministries';
+import { ECONOMY_LAWS as ECO } from './economy/portfolioCatalog';
 
 export interface MeasureControl {
   min: number;
@@ -60,6 +61,11 @@ const amount = (baseline: number, proposal: number, min: number, max: number, st
 const variants = (labels: string[], baseline: number, proposal: number): MeasureControl =>
   ({ min: 0, max: labels.length - 1, step: 1, unit: '', baseline, proposal, effectUnit: 1, variants: labels });
 
+const economic = (id: string, title: string, summary: string, options: string[], baseline: number, axis: number,
+  issue: CivicIssue = 'empresas') => measure({ id, title, summary, ministry: 'economia', issue, axis,
+  parliamentaryReservation: true, budget: 0, growth: 0, inflation: 0, stability: 0,
+  control: variants(options, baseline, baseline === options.length - 1 ? baseline - 1 : baseline + 1) });
+
 /** Scenario values and coefficients are game balance, expressed in billions USD per month / points. */
 export const MEASURES: LawDefinition[] = [
   measure({ id: 'iva', ministry: 'hacienda', issue: 'fiscalidad', relatedIssues: ['poder-adquisitivo'], affectsRevenue: true, title: 'IVA general', summary: 'Tipo general del impuesto sobre el consumo. Recauda con rapidez y encarece la cesta de la compra.',
@@ -70,8 +76,32 @@ export const MEASURES: LawDefinition[] = [
   measure({ id: 'sociedades', ministry: 'hacienda', issue: 'fiscalidad', relatedIssues: ['empresas'], affectsRevenue: true, title: 'Impuesto de sociedades', summary: 'Tipo general sobre los beneficios empresariales.',
     axis: -58, budget: .23, growth: -.05, inflation: -.01, stability: .04, control: amount(25, 24, 0, 50, 1, '%', 1) }),
   measure({ id: 'incentivos-fiscales-empresariales', ministry: 'hacienda', issue: 'fiscalidad', relatedIssues: ['empresas'], affectsRevenue: true,
-    title: 'Marco de exenciones empresariales', summary: 'Fija la reducción máxima que puede conceder el Gobierno por actividad y región. La autorización se aplica a los beneficios efectivamente liquidados.',
-    axis: 38, budget: 0, growth: 0, inflation: 0, stability: 0, control: amount(0, 5, 0, 15, 1, 'pp', 1) }),
+    title: 'Marco de exenciones empresariales', summary: 'Fija cuánto puede reducir el Gobierno el impuesto sobre los beneficios de sectores y actividades. Si el límite alcanza el tipo general, se puede conceder una exoneración completa.',
+    axis: 38, budget: 0, growth: 0, inflation: 0, stability: 0, control: amount(0, 5, 0, 50, 1, 'pp', 1) }),
+  measure({ id: ECO.surcharge, ministry: 'hacienda', issue: 'fiscalidad', relatedIssues: ['empresas'], affectsRevenue: true,
+    title: 'Marco de recargos empresariales', summary: 'Fija la subida máxima del impuesto sobre los beneficios que se puede aplicar a un sector o actividad. El tipo resultante tiene un límite del 85 %.',
+    axis: -35, budget: 0, growth: 0, inflation: 0, stability: 0, control: amount(0, 10, 0, 60, 1, 'pp', 1) }),
+  economic(ECO.regulation, 'Regulación empresarial', 'Modifica los costes de cumplimiento de las empresas y las condiciones para abrir y ampliar negocios.',
+    ['Muy liberalizada', 'Simplificada', 'Ordinaria', 'Regulada', 'Muy restrictiva'], 2, -40),
+  economic(ECO.foreign, 'Inversión extranjera', 'Fija las condiciones para nuevos proyectos de implantación y ampliaciones con capital extranjero. Las inversiones ya en servicio conservan sus activos.',
+    ['Abierta', 'Favorable', 'Supervisada', 'Restringida', 'Prohibida'], 2, -35),
+  economic(ECO.aid, 'Ayudas públicas a la inversión', 'Fija el nivel máximo que el Gobierno puede aprobar y pagar en los programas selectivos.',
+    ['Prohibidas', 'Limitadas', 'Selectivas', 'Amplias', 'Intensivas'], 2, -40),
+  economic(ECO.competition, 'Política de competencia', 'Determina cuánto puede concentrar una empresa dentro de cada mercado. La supervisión depende de los servicios financiados.',
+    ['Intervención mínima', 'Básica', 'Ordinaria', 'Estricta', 'Muy estricta'], 2, -38),
+  economic(ECO.strategic, 'Protección de actividades estratégicas', 'Condiciona nuevas inversiones en las actividades estratégicas, dentro del régimen de propiedad que permite la Constitución.',
+    ['Libre mercado', 'Supervisión', 'Protección selectiva', 'Control reforzado', 'Reserva pública'], 1, -48),
+  economic(ECO.entrepreneurship, 'Apoyo al emprendimiento', 'Facilita que los negocios nuevos se consoliden cuando tienen clientes, liquidez y personal.',
+    ['Inexistente', 'Limitado', 'Moderado', 'Amplio', 'Prioritario'], 2, -24),
+  measure({ id: ECO.contribution, ministry: 'hacienda', issue: 'empleo', relatedIssues: ['empresas'], affectsRevenue: true,
+    title: 'Cotización de autónomos', summary: 'Fija la aportación sobre la base de cotización del trabajo por cuenta propia. Sustituye la aportación asalariada sobre esa parte de la base.',
+    axis: -40, budget: 0, growth: 0, inflation: 0, stability: 0, control: amount(36.5, 32, 12, 55, .5, '%', 1) }),
+  economic(ECO.entry, 'Inicio de actividad por cuenta propia', 'Modifica la proporción de nuevos negocios que puede empezar por cuenta propia. La apertura sigue dependiendo de la actividad y los fondos disponibles.',
+    ['Requisitos mínimos', 'Simplificados', 'Ordinarios', 'Exigentes', 'Muy exigentes'], 2, -32, 'empleo'),
+  economic(ECO.protection, 'Protección económica del trabajo autónomo', 'Sostiene la continuidad de pequeños negocios ante dificultades transitorias, según el apoyo de los servicios financiados y la liquidez del negocio.',
+    ['Mínima', 'Básica', 'Ordinaria', 'Ampliada', 'Elevada'], 2, -35, 'empleo'),
+  economic(ECO.startup, 'Incentivos al inicio de actividad', 'Facilita la puesta en marcha por cuenta propia cuando hay asistencia financiada y una oportunidad de negocio viable.',
+    ['Inexistentes', 'Limitados', 'Moderados', 'Amplios', 'Intensivos'], 2, -29, 'empleo'),
   measure({ id: 'patrimonio', ministry: 'hacienda', issue: 'fiscalidad', relatedIssues: ['poder-adquisitivo'], affectsRevenue: true, title: 'Impuesto sobre grandes patrimonios', summary: 'Gravamen anual sobre grandes fortunas.',
     axis: -80, budget: .18, growth: -.03, inflation: -.01, stability: .1, control: amount(1, 1.5, 0, 5, .25, '%', .5) }),
   measure({ id: 'cotizacion-patronal', ministry: 'hacienda', issue: 'empleo', relatedIssues: ['empresas', 'social'], affectsRevenue: true, title: 'Cotización empresarial', summary: 'Contribución de las empresas a la financiación de la protección social.',

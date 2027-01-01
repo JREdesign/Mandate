@@ -2,6 +2,8 @@ import { addMonths } from '../calendar';
 import { characterFactory } from '../characters';
 import { constructionControl } from '../constructionWork';
 import { ACTIVITY_BY_ID } from '../economy/activities';
+import { economicConditions } from '../economy/economicServices';
+import { ECONOMY_LAWS } from '../economy/portfolioCatalog';
 import { count, employment, staffingRatio } from '../economy/labor';
 import { blocked } from '../exchange/policy';
 import { operatingCosts, rankedMarkets } from '../exchange/pricing';
@@ -9,7 +11,7 @@ import { shock } from '../exchange/world';
 import { securityEconomicSignal } from '../interior/model';
 import { generateCompanyName } from '../naming/companies';
 import { formatUsdExact } from '../nationState';
-import { clamp } from '../policies';
+import { clamp, currentValue } from '../policies';
 import { randomDraw } from '../random';
 import { scheduleRepercussion } from '../repercussions';
 import { SITE_ACTIVITIES } from '../resources/technologies';
@@ -33,6 +35,10 @@ export function investmentObstacle(state:GameState,company:Company) {
   // can continue from local returns and liquidity without another capital call.
   const {profit,cash,debt,assets}=company.balance;
   const selfFinancing=company.establishment?.opened && profit*12>=Math.max(.001,assets)*.04 && cash>=debt/12;
+  const regime = currentValue(state.civic, ECONOMY_LAWS.foreign);
+  if (!company.establishment?.opened && (regime === 4 || regime === 3 && privateFramework(state, company.activityId).strategic)) {
+    return 'El régimen de inversión extranjera impide una implantación nueva en esta actividad.';
+  }
   if(!selfFinancing && home.stability<35) return company.establishment?.opened
     ? 'La inestabilidad local coincide con una rentabilidad o liquidez insuficiente.'
     : 'La estabilidad del país receptor es insuficiente para ejecutar la inversión.';
@@ -56,6 +62,9 @@ export function considerEntry(state:GameState) {
   const {admits} = capacityForCompanies(state);
   const draw = (label:string)=>randomDraw(state.civic.seed,'implantación/'+state.currentDate+'/'+label,1000)/1000;
   const costs = operatingCosts(state);
+  const support = economicConditions(state);
+  const regime = currentValue(state.civic, ECONOMY_LAWS.foreign);
+  if (regime === 4) return state;
   const candidates: {activityId:string;regionId:string;score:number;budget:number}[] = [];
   for(const region of Object.values(state.territorialEconomy!.regions)) {
     const regionId=region.id;
@@ -65,6 +74,7 @@ export function considerEntry(state:GameState) {
       if(SITE_ACTIVITIES.has(activityId) || !admits(activityId) ||
         pending.some(c=>c.activityId===activityId || c.headquarters.regionId===regionId)) continue;
       const activity=ACTIVITY_BY_ID[activityId], framework=privateFramework(state,activityId);
+      if (regime === 3 && framework.strategic) continue;
       const balance=books.cells[regionId]?.[activityId]?.balance;
       if(!framework.lawful || activity.minTechnology>home.technology || !balance || balance.profit<=0 || row.capacity<.4) continue;
       const returnRate = balance.profit*12/Math.max(.001,balance.assets);
@@ -79,8 +89,11 @@ export function considerEntry(state:GameState) {
       }
       if(estimated<rules.emergence.minimumEmployment || returnRate<.04 || budget<rules.emergence.minimumAssets) continue;
       const localConfidence = 1 + .26 * securityEconomicSignal(state, regionId).confidence;
+      const localPromotion = clamp(1 + .22 * (support.service('inversion', regionId) - 1)
+        + .20 * support.facility('oficinas-atraccion-inversiones', regionId), .65, 1.6);
+      const openness = [1.32, 1.16, 1, .61, 0][regime] ?? 1;
       const score = framework.confidence*staffingRatio(row)*(row.supplyFactor??1)*clamp(row.demand/row.capacity,.3,1.1)*
-        (.6+(reach??0)*.35+Math.min(.4,returnRate)-costs)*clamp(home.stability/75,.4,1.1)*localConfidence;
+        (.6+(reach??0)*.35+Math.min(.4,returnRate)-costs)*clamp(home.stability/75,.4,1.1)*localConfidence*localPromotion*openness;
       if(score>.39) candidates.push({activityId,regionId,budget,score:score*(.6+draw(regionId+activityId)*.65)});
     }
   }

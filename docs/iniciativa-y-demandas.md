@@ -10,6 +10,8 @@ El modelo común admite información, advertencias, oportunidades, recomendacion
 
 ## Recomendaciones ministeriales
 
+Economía utiliza el mismo diagnóstico para Consejo rápido e iniciativas. Las oportunidades de inversión, los avisos sobre suministros y personal y el seguimiento de programas y servicios abren el contexto que motivó el consejo. El contenido y la prioridad no dependen de la competencia del titular. [Consejo de Economía](economia.md#consejo-noticias-y-continuidad)
+
 | Cartera | Situaciones revisadas | Actuaciones |
 | --- | --- | --- |
 | Industria | Déficit eléctrico, margen de generación frente al crecimiento de demanda, dependencia energética, escasez o dependencia de materiales, reservas próximas al agotamiento, conservación y modernización de instalaciones. | Consultar balances, estudiar un emplazamiento, evaluar una ampliación, una nueva explotación, una rehabilitación o una modernización. |

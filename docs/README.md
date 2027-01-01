@@ -25,6 +25,7 @@ Los documentos temáticos conservan el contenido de diseño e implementación. L
 
 ## Economía y ministerios
 
+- [Ministerio de Economía y política productiva](economia.md)
 - [Economía territorial, demografía y empleo](economia-territorial.md)
 - [Comercio y economía mundial](comercio-y-economia-mundial.md)
 - [Asuntos Exteriores y diplomacia](asuntos-exteriores.md)

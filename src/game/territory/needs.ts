@@ -1,4 +1,5 @@
 import { latestEconomy } from '../economy/accounts';
+import { economicInventory, economicSites } from '../economy/economicFacilities';
 import { interiorInventory } from '../interior/inventory';
 import { interiorProfile } from '../interior/profile';
 import { justiceInventory } from '../justice/inventory';
@@ -8,7 +9,7 @@ import { ordinaryInventory } from '../transport/inventory';
 import type { TransportGeography } from '../transportGeography';
 import { transportNetwork } from '../transportInfrastructure';
 import type { GameState } from '../types';
-import { controlsServiceRegion, priorities, priorityFor, type TerritorialService } from './orders';
+import { controlsServiceRegion, priorities, priorityFor, territorialServices, type TerritorialService } from './orders';
 
 export interface NeedRow {
   regionId: string;
@@ -56,6 +57,29 @@ export function territorialNeeds(state: GameState, service: TerritorialService, 
   if (!economy || economy.nationId !== state.playerNationId) return [];
   const current = latestEconomy(economy);
   const rows = Object.entries(current.regions).filter(([id]) => controlsServiceRegion(state, id, geography));
+  if (territorialServices[service].ministry === 'economia') {
+    if (!state.enterprises) return [];
+    const definition = territorialServices[service];
+    const stock = economicInventory(state);
+    const projects = economicInventory(state, false);
+    const sites = economicSites(state);
+    return rows.map(([regionId, figures]) => {
+      const works = definition.works as readonly import('../economy/portfolioCatalog').EconomyInventoryId[];
+      const operating = service === 'economia/mantenimiento'
+        ? Object.values(stock[regionId] ?? {}).reduce((a, b) => a + b, 0) + sites.filter(site => site.regionId === regionId).length
+        : works.reduce((sum, id) => sum + (stock[regionId]?.[id] ?? 0), 0);
+      const planned = works.reduce((sum, id) => sum + (projects[regionId]?.[id] ?? 0), 0);
+      const employed = sum(figures.employed);
+      const unemployment = Math.max(0, sum(figures.active) - employed) / Math.max(1, sum(figures.active));
+      return { regionId, basis: Math.max(1, employed + figures.population * .08) * (service === 'economia/mantenimiento' ? 1 + .4 * operating : 1),
+        pressure: clamp(.85 + unemployment * 1.7 + (service === 'economia/mantenimiento' ? .06 * operating : .12 / (1 + operating + planned)), .7, 1.7),
+        facts: [{ label: 'Personas ocupadas', value: employed, unit: 'personas' },
+          { label: 'Tasa de paro', value: unemployment * 100, unit: '%' },
+          { label: 'Dotaciones en servicio', value: operating, unit: 'unidades' },
+          ...(!works.length ? [] : [{ label: 'Ampliaciones en cartera', value: planned, unit: 'unidades' }])],
+      };
+    });
+  }
   if (service === 'transporte/conservacion-viaria' || service === 'transporte/conservacion-ferroviaria') {
     if (state.playerNationId !== '724') return [];
     const mode = service === 'transporte/conservacion-viaria' ? 'road' : 'rail';

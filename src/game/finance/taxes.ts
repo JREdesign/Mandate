@@ -7,6 +7,8 @@ import { SPAIN as profile } from './spain';
 import type { Posting } from './types';
 import { transportPurchasingSignal, transportReceipts } from '../transport/fiscal';
 import { migrationReceipts } from '../interior/model';
+import { ownAccountEmployment } from '../enterprises/selfEmployment';
+import { ECONOMY_LAWS } from '../economy/portfolioCatalog';
 
 export function fiscalSignals(s: GameState) {
   const change = (id: string, initial: number) => currentValue(s.civic, id) - initial;
@@ -41,11 +43,12 @@ export function householdAccounts(s: GameState) {
   const e = s.territorialEconomy!;
   const { employed, index, gross } = payroll(e);
   const covered = sum(gross.map((v,i) => Math.min(v, employed[i] * profile.wageCeiling * e.priceIndex / 1e9))) * profile.eligiblePayroll;
+  const ownCovered = covered * clamp(ownAccountEmployment(s) / Math.max(1, sum(employed)), 0, 1);
   const top = currentValue(s.civic,'irpf') / 100;
   const incomeTax = sum(gross.map((v,i) => v * Math.min(top, profile.withholding[i] + (i === 2 ? (top - .45) * profile.upperShare : 0))));
   const households = sum((s.exchange?.products ?? []).map(p => (p.goods?.consumption ?? 0) * clamp(1-p.shortage,0,1))) * e.priceIndex;
   const travel = sum(Object.values(s.exchange?.tourism?.regions ?? {}).map(r => r.domesticSpend + r.foreignSpend));
-  return { households, travel, incomeTax, gross: sum(gross), covered, index };
+  return { households, travel, incomeTax, gross: sum(gross), covered, ownCovered, index };
 }
 
 const vatReceipts = (consumption: number, rate: number) => consumption * profile.vatShare * rate / 100;
@@ -58,7 +61,7 @@ export function annualVatRevenueChange(consumption: number, currentRate: number,
 /** Customs and business taxation are posted by the markets and the company close respectively. */
 export function ordinaryReceipts(s: GameState, accounts = householdAccounts(s)): Posting[] {
   const e = s.territorialEconomy!;
-  const { households, travel, incomeTax, covered } = accounts;
+  const { households, travel, incomeTax, covered, ownCovered } = accounts;
   const rate = (id: string) => currentValue(s.civic,id);
   const physical = e.resources && latestResources(e.resources);
   const businesses = s.enterprises;
@@ -72,8 +75,9 @@ export function ordinaryReceipts(s: GameState, accounts = householdAccounts(s)):
   const bases: Record<string,number> = {
     iva: vatReceipts(households + travel, rate('iva')),
     irpf: incomeTax * (1 + antifraud),
-    'cotizacion-trabajador': covered * rate('cotizacion-trabajador') / 100,
-    'cotizacion-patronal': covered * rate('cotizacion-patronal') / 100,
+    'cotizacion-trabajador': (covered - ownCovered) * rate('cotizacion-trabajador') / 100,
+    'cotizacion-patronal': (covered - ownCovered) * rate('cotizacion-patronal') / 100,
+    [ECONOMY_LAWS.contribution]: ownCovered * rate(ECONOMY_LAWS.contribution) / 100,
     patrimonio: wealth * profile.wealthyShare * rate('patrimonio') / 1200,
     alcohol: households * profile.drinkShare * rate('alcohol') / 100,
     tabaco: households * profile.tobaccoShare * rate('tabaco') / 100,

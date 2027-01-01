@@ -2,6 +2,7 @@ import { fiscalSignals } from '../finance/taxes';
 import { post } from '../finance/ledger';
 import { emptyCapital } from './history';
 import { latestEconomy } from '../economy/accounts';
+import { economicConditions } from '../economy/economicServices';
 import { demandFor, exportOrientation, goods, inputAccess, purchasingPower } from './demand';
 import { ACTIVITY_BY_ID } from '../economy/activities';
 import { staffingRatio } from '../economy/labor';
@@ -196,6 +197,7 @@ function settleGoods(state: GameState, plan: Plan, receipts: Map<string, Deliver
   power.households *= fiscalSignals(state).purchasing;
   const prices=e.priceIndex;
   const basket=state.exchange!.basket!;
+  const support = economicConditions(state);
   for (const act of goods) {
     const {id,sector} = act;
     const service = sector==='servicios' || sector==='construccion';
@@ -212,7 +214,7 @@ function settleGoods(state: GameState, plan: Plan, receipts: Map<string, Deliver
     const q = quotation(state,key,sector,plan.pools[sector],plan.freight,100,last,{
       purchases:importLimit*12, sales:foreignMarket*12, technology:act.minTechnology,
     });
-    let saleable = 0, competitiveness = 0, investment=0;
+    let saleable = 0, competitiveness = 0, investment=0, promotion = 0;
     const flows = areas.map(r=>{
       const row = r.activities[id];
       const sales = row ? Math.max(0,realValueAdded(row)/act.valueAddedShare/12-(plan.allocation[r.id][id]??0)/prices) : 0;
@@ -225,10 +227,12 @@ function settleGoods(state: GameState, plan: Plan, receipts: Map<string, Deliver
       investment+=state.enterprises?.investment[r.id]?.[id]?.capacity??0;
       saleable += sales;
       competitiveness += sales*edge;
+      promotion += sales * (.17 * (support.service('comercial', r.id) - 1) + .13 * support.facility('centros-promocion-comercial', r.id));
       return {id:r.id,sales,edge,offer:0,need:0};
     });
     const edge=competitiveness/Math.max(.000001,saleable);
-    const orientation=exportOrientation(act,last,edge,q.demand,saleable,reference,investment/Math.max(.001,saleable));
+    const commercialAccess = q.demand * clamp(1 + promotion / Math.max(.001, saleable), .75, 1.35);
+    const orientation=exportOrientation(act,last,edge,commercialAccess,saleable,reference,investment/Math.max(.001,saleable));
     const marketLimit=foreignMarket*q.demand*clamp(edge,.25,1.35);
     const addressable=Math.min(marketLimit,orientation*saleable);
     let sold = 0, needed = 0;

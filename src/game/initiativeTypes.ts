@@ -19,6 +19,7 @@ export interface InitiativeActor {
 export type InitiativeObjective =
   | { kind: 'interior'; topicId: string }
   | { kind: 'justicia'; topicId: string }
+  | { kind: 'economic-advice'; id: string }
   | ({ kind: 'territorial-service' } & TerritorialTarget)
   | { kind: 'finance'; actor: string; id: string }
   | { kind: 'power'; measure: 'deficit' | 'dependence' | 'margin'; limit: number }

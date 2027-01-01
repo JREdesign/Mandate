@@ -65,15 +65,15 @@ export function earn(balance: BusinessBalance, figures: BusinessFigures, prices:
   const operatingCash = valueAdded - unpaidSales - compensation - overhead - commercialDebt * .003;
   const depreciation = balance.assets * .002;
   const taxable = Math.max(0, operatingCash - depreciation);
-  const relief = taxable * Math.min(taxRate, reliefRate);
-  const tax = taxable * taxRate - relief;
+  const relief = taxable * clamp(reliefRate, 0, taxRate);
+  const tax = taxable * clamp(taxRate - reliefRate, 0, .85);
   const netCash = balance.cash + operatingCash - tax;
   const drawn=Math.min(Math.max(0,-netCash),creditAvailable(balance,operatingCash,stability));
   const uncovered=Math.max(0,-netCash-drawn);
   const repayment=Math.min(Math.max(0,netCash)*.1,Math.max(0,commercialDebt)*.008,Math.max(0,operatingCash)*.18);
   return { balance: { assets: Math.max(0,balance.assets-depreciation-uncovered), cash: Math.max(0,netCash+drawn-repayment),
     debt: balance.debt + drawn - repayment, revenue, profit: operatingCash - depreciation - tax, investment: 0,
-    ...(uncovered>0 && { uncovered }) }, tax, relief };
+    ...(uncovered>0 && { uncovered }), ...(relief > 0 && { retainedTax: relief }) }, tax, relief, taxable };
 }
 
 export function recordBusiness(history: BusinessHistory, record: BusinessRecord, opening = false): BusinessHistory {

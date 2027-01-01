@@ -1,4 +1,6 @@
 import { addMonths } from '../calendar';
+import { economicServiceLevel } from '../economy/economicServices';
+import type { EconomyArea } from '../economy/portfolioCatalog';
 import { interiorRegions } from '../interior/security';
 import { addNews, nationalNews } from '../news';
 import { formatSpanishDateLong, formatSpanishNumber } from '../concepts';
@@ -11,6 +13,12 @@ export interface ServiceMeasure { label: string; value: number; unit: string; co
 
 /** Use live fields shared with the regional indicators, never a separate score for the territory editor. */
 export function territorialMeasure(state: GameState, { service, regionId }: TerritorialTarget): ServiceMeasure | undefined {
+  const definition = territorialServices[service];
+  if (definition.ministry === 'economia' && state.enterprises) {
+    const paid = economicServiceLevel(state, definition.area as EconomyArea, regionId);
+    return { label: 'Capacidad respecto al servicio ordinario', unit: '%', value: paid * 100,
+      concern: clamp((1 - paid) * 2, 0, 1), higherIsBetter: true };
+  }
   if (service === 'justicia/tribunales' || service === 'justicia/prisiones') {
     const row = state.justice?.regions[regionId];
     if (!row) return;

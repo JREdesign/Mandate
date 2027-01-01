@@ -20,6 +20,8 @@ export const MAP_LAYER_GROUPS = [
     { id: 'borders', label: 'Divisiones territoriales' }, { id: 'capitals', label: 'Capitales' }, { id: 'cities', label: 'Ciudades' },
   ] },
   { id: 'business', title: 'Empresas', kind: 'business', categoryId: 'economia', ministryId: 'economia', source: 'enterprises', entries: [{ id: 'companies', label: 'Empresas destacadas' }] },
+  { id: 'productive-infrastructure', title: 'Infraestructuras económicas', kind: 'physical', categoryId: 'economia', ministryId: 'economia', source: 'construction.projects',
+    entries: [{ id: 'economicSites', label: 'Complejos de desarrollo' }] },
   { id: 'personal', title: 'Patrimonio personal', kind: 'personal', categoryId: 'patrimonio', source: 'personalFinances.properties', entries: [{ id: 'properties', label: 'Propiedades personales' }] },
   { id: 'energy', title: 'Generación eléctrica', kind: 'physical', categoryId: 'energia-y-recursos', ministryId: 'industria', source: 'territorialEconomy.resources', entries: [
     { id: 'nuclear', label: 'Centrales nucleares' }, { id: 'thermal', label: 'Centrales térmicas' }, { id: 'wind', label: 'Parques eólicos' },

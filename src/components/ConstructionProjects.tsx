@@ -1,5 +1,8 @@
 import { CalendarClock, CircleCheck, CircleX, Gauge, Landmark, Pause, Play, Trash2, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { formatCalendarDateShort } from '../game/calendar';
+import { economicServiceLevel } from '../game/economy/economicServices';
+import { SECTOR_LABELS } from '../game/economy/activities';
+import { economicWorkIcons, economySectorMarks } from './economicIcons';
 import { setConstructionStatus, type ConstructionProject } from '../game/construction';
 import { canExerciseExecutive } from '../game/constitution/rules';
 import type { MinistryId } from '../game/ministries';
@@ -110,6 +113,7 @@ function PublicProject({ project, state, update, focused, onReference }: {
 }) {
   const Icon = project.ministry === 'exteriores' ? Landmark : project.ministry === 'interior' ? interiorWorkIcons[project.aggregate.id]
     : project.ministry === 'justicia' ? justiceWorkIcons[project.aggregate.id]
+    : project.ministry === 'economia' ? project.aggregate ? economicWorkIcons[project.aggregate.id] : economySectorMarks[project.economySite].Icon
     : project.aggregate ? ordinaryIcons[project.aggregate.id] : strategicIcons[project.asset.kind];
   const status = states[project.status];
   const latestStatus = project.history.at(-1)?.date ?? project.approved;
@@ -150,6 +154,10 @@ function PublicProject({ project, state, update, focused, onReference }: {
         <time dateTime={project.approved}>{formatCalendarDateShort(project.approved)}</time>
       </ConstructionMetric>
       <ConstructionMetric label={deadlineLabel} explanation={deadlineDetail}>{deadline}</ConstructionMetric>
+      {project.ministry === 'economia' && project.economySite && project.status === 'finalizado' && <ConstructionMetric label="Funcionamiento"
+        explanation={`Los pagos de mantenimiento determinan cuánto se aprovecha el complejo. Facilita las inversiones de ${SECTOR_LABELS[project.economySite].toLocaleLowerCase('es')} en su región y comparte parte de ese apoyo con el resto del país.`}>
+        {quantity(Math.min(1, economicServiceLevel(state, 'mantenimiento', project.regionId)) * 100)} % de su capacidad de apoyo
+      </ConstructionMetric>}
     </dl>
     <ProjectDetails project={project} state={state} focused={focused} onReference={onReference} />
     <ProjectActions project={project} state={state} update={update} />

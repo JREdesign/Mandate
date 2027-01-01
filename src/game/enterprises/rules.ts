@@ -1,6 +1,7 @@
 import type { GameState } from '../types';
 import { ACTIVITY_BY_ID } from '../economy/activities';
-import { clamp } from '../policies';
+import { ECONOMY_LAWS } from '../economy/portfolioCatalog';
+import { clamp, currentValue } from '../policies';
 import type { BusinessDirection, BusinessTarget } from './types';
 
 /** Simulation calibration, independent of the corporate reference data. */
@@ -35,8 +36,14 @@ export function privateFramework(state: GameState, activityId: string) {
   const economic = { libre: 1.22, mixta: 1, dirigida: .74, socialista_mercado: .66, planificada: .24 }[p['modelo-economico']];
   const permissions = { garantizada: 1, autorizada: .72, limitada: .42, prohibida: 0 }[p['libertad-empresa']];
   const title = { garantizada: 1, subordinada: .84, limitada: .58, colectiva: 0 }[p['propiedad-privada']];
-  return { lawful, strategic, confidence: lawful ? economic * permissions * title : 0 };
+  const regulation = currentValue(state.civic, ECONOMY_LAWS.regulation);
+  const protection = currentValue(state.civic, ECONOMY_LAWS.strategic);
+  const compliance = [1.12, 1.06, 1, .84, .64][regulation] ?? 1;
+  const strategicEntry = strategic ? [1.08, 1, .82, .56, .28][protection] ?? 1 : 1;
+  return { lawful, strategic, confidence: lawful ? economic * permissions * title * compliance * strategicEntry : 0 };
 }
+
+export const complianceCost = (state: GameState) => [ .955, .978, 1, 1.055, 1.12 ][currentValue(state.civic, ECONOMY_LAWS.regulation)] ?? 1;
 
 export function initialPublicShare(id: string) {
   if (isAdministration(id)) return 1;

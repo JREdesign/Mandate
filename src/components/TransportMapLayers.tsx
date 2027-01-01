@@ -1,4 +1,4 @@
-import { Anchor, HardHat, Plane, Route, TrainFront, X } from 'lucide-react';
+import { Anchor, HardHat, Landmark, Plane, Route, TrainFront, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { TRANSPORT_CATALOG } from '../game/transportInfrastructure';
 import type { MapInfrastructureTarget, ProjectedRoute } from './transportMapGeometry';
@@ -73,8 +73,8 @@ export function TransportMarkers({ markers, selected, onSelect }: {
         <line key={key} x1={x} y1={y} x2={display.x} y2={display.y} stroke="#b1cce0" strokeWidth="1" strokeOpacity=".7" />)}
     </svg>
     {markers.map(({ key, target, mode, name, inactive, display }) => {
-      const Icon = mode === 'works' ? HardHat : TRANSPORT_ICONS[mode];
-      const label = (mode === 'works' ? 'Obra pública' : TRANSPORT_CATALOG[mode].name) + ' · ' + name;
+      const Icon = mode === 'works' ? HardHat : mode === 'economicSites' ? Landmark : TRANSPORT_ICONS[mode];
+      const label = mode === 'economicSites' ? name : (mode === 'works' ? 'Obra pública' : TRANSPORT_CATALOG[mode].name) + ' · ' + name;
       return <button key={key} type="button" data-map-ui="true" className="transport-terminal-marker" data-transport-marker={mode}
         data-inactive={inactive || undefined} aria-label={label} title={label}
         aria-pressed={selected?.kind === target.kind && selected.id === target.id} style={{ left: display.x, top: display.y }}

@@ -21,6 +21,7 @@ import { pruneTerritorialReinforcements } from '../territory/orders';
 import { reportTerritorialBalance } from '../territory/outcomes';
 import { startForeignService } from '../diplomacy/service';
 import { closeForeignService } from '../diplomacy/operations';
+import { closeEconomicServices } from '../economy/economicServices';
 
 export function closeFinance(input: GameState, geography?: TransportGeography) {
   const initialized = startForeignService(startJustice(startInterior(startFinance(input))));
@@ -42,7 +43,7 @@ export function closeFinance(input: GameState, geography?: TransportGeography) {
     ? accounts.households / economy.priceIndex : undefined;
   const { sources } = paid.finance!.current;
   const workers = count(latestEconomy(economy).national.employed);
-  const netPayroll = accounts.gross - (sources.irpf ?? 0) - (sources['cotizacion-trabajador'] ?? 0);
+  const netPayroll = accounts.gross - (sources.irpf ?? 0) - (sources['cotizacion-trabajador'] ?? 0) - (sources['cotizacion-autonomos'] ?? 0);
   const realTakeHomePay = workers > 0 && netPayroll > 0 ? netPayroll * 1e9 / economy.priceIndex / workers : undefined;
   const current = {...paid.finance!.current,planned,commitments:commitments(s),householdConsumption,realTakeHomePay};
   const f = closePeriod({...paid.finance!,current},date);
@@ -64,6 +65,7 @@ export function closeFinance(input: GameState, geography?: TransportGeography) {
   }
   if (plans.justicia?.justice) next = closeJustice(next, plans.justicia.justice, paidOrdinary, geography, true, deviations);
   if (plans.exteriores?.exterior) next = closeForeignService(next, plans.exteriores.exterior, foreignPayments);
+  if (plans.economia?.economy) next = closeEconomicServices(next, plans.economia.economy, paidOrdinary, deviations);
   const assessment = assessCredit(next);
   if (assessment) {
     f.confidence = assessment.value;

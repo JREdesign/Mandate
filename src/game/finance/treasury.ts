@@ -36,7 +36,7 @@ export function treasuryMilestones(state: GameState) {
 const incomeGroups = [
   ['IRPF', ['irpf']],
   ['IVA', ['iva']],
-  ['Cotizaciones', ['cotizacion-patronal', 'cotizacion-trabajador']],
+  ['Cotizaciones', ['cotizacion-patronal', 'cotizacion-trabajador', 'cotizacion-autonomos']],
   ['Sociedades', ['sociedades']],
 ] as const;
 const expenseGroups = [

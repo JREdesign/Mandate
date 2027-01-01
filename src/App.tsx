@@ -1703,6 +1703,9 @@ export default function App() {
               focusForeignCountry={contextual?.foreignCountry}
               focusForeignAction={contextual?.foreignAction}
               prepareForeignAgreement={contextual?.prepareForeignAgreement}
+              economicProgram={contextual?.economicProgram}
+              economicActivity={contextual?.economicActivity}
+              economicRegion={contextual?.economicRegion}
               onThematic={showConsultationLayer}
               focusLawId={contextual?.lawId ?? focus}
               constructionFocus={construction}

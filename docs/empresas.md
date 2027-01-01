@@ -79,6 +79,8 @@ Una dirección general nacional puede negociar un cargo del Ejecutivo si reúne 
 
 ## Inversión, financiación e instrumentos
 
+Los programas selectivos nacionales y regionales amplían el mismo registro de intervenciones. La financiación desembolsada pasa por las órdenes de inversión y las reservas comunes. El ahorro de una exoneración se incorpora a la caja y los beneficios de quien tributa. Las empresas pueden reinvertir una parte si disponen de clientes, insumos y personal. El trabajo autónomo usa una estimación dentro del empleo y los negocios de las celdas ordinarias. [Política económica](economia.md#programas-económicos)
+
 La reinversión local se financia con caja empresarial o del tejido agregado. El retorno, la demanda, la estabilidad, la competencia de la dirección, la tecnología, la red de suministros y los puestos disponibles orientan la decisión. Las actividades ordinarias reservan el trabajo disponible después de las obras y usan las mismas entregas físicas de electricidad, áridos, derivados y cobre. El desembolso se ajusta al trabajo que se puede ejecutar. La capacidad y la productividad financiadas entran en la evolución territorial del siguiente cierre.
 
 Industria planifica minas, centrales y otras instalaciones catalogadas mediante el motor de obras. Las compañías con instalaciones vinculadas pueden financiar autonomamente actuaciones factibles de rehabilitación y modernización. Los proyectos industriales pagados por el Tesoro se reflejan como inversión pública empresarial, con efecto sobre la titularidad cuando se incorpora capacidad. El mismo inventario físico abastece la economía, cualquiera que sea el financiador. [Construcción](construccion-infraestructuras.md) · [Recursos y energía](recursos-energia-medioambiente.md)

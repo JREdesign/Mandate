@@ -34,7 +34,7 @@ export interface ProjectedInfrastructureMarker {
   key: string;
   target: MapInfrastructureTarget;
   name: string;
-  mode: 'aeropuerto' | 'puerto' | 'works';
+  mode: 'aeropuerto' | 'puerto' | 'works' | 'economicSites';
   x: number;
   y: number;
   inactive?: boolean;
