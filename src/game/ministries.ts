@@ -23,9 +23,10 @@ export const MINISTRIES = [
 export type MinistryId = (typeof MINISTRIES)[number]['id'];
 
 /** Orden visible del menú ministerial. No altera el orden interno de la simulación. */
+const priorityMinistries: readonly MinistryId[] = ['hacienda', 'economia', 'justicia', 'interior', 'exteriores', 'transporte'];
 export const MINISTRY_PRESENTATION_ORDER: readonly MinistryId[] = [
-  'hacienda', 'economia', 'justicia', 'interior', 'exteriores', 'transporte',
-  ...MINISTRIES.map(({ id }) => id).filter(id => !['hacienda', 'economia', 'justicia', 'interior', 'exteriores', 'transporte'].includes(id)),
+  ...priorityMinistries,
+  ...MINISTRIES.map(({ id }) => id).filter(id => !priorityMinistries.includes(id)),
 ];
 
 export function getMinistryById(id: MinistryId) {

@@ -65,12 +65,21 @@ interface MinistryPlan {
   monthly: number;
   reference: number;
   /** Common administrative service lines. New detailed portfolios expose these once. */
-  serviceLines?: readonly (ServiceBudgetLine & { id: string })[];
+  serviceLines?: readonly (ServiceBudgetLine & { id: string; planned: number })[];
   transport?: TransportBudgetPlan;
   interior?: InteriorBudgetPlan;
   justice?: JusticeBudgetPlan;
   exterior?: ForeignBudgetPlan;
   economy?: ReturnType<typeof economicBudgetPlan>;
+}
+
+/** Partidas de la dotación ordinaria mensual, antes de pagos y refuerzos territoriales. */
+export function ministryPlannedLines(ministry: MinistryId, plan: MinistryPlan): Amounts {
+  const lines = { ...plan.fixed };
+  if (plan.serviceLines) {
+    for (const line of plan.serviceLines) increment(lines, line.item, line.planned);
+  } else increment(lines, namedServices[ministry] ?? 'Servicios', plan.service);
+  return lines;
 }
 
 export function ministryPlans(s: GameState, transportDraft?: TransportLevels, closesOn?: string, interiorDraft?: InteriorLevels,

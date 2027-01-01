@@ -6,6 +6,7 @@ import { canTakeDirectExecutiveDecision } from '../game/constitution/rules';
 import { FOREIGN_LAWS } from '../game/diplomacy/laws';
 import { foreignAdviceReference, foreignRecommendations, type ForeignAdvice } from '../game/diplomacy/advice';
 import type { ForeignAction } from '../game/diplomacy/actions';
+import type { ForeignBudgetPlan } from '../game/diplomacy/budget';
 import { activeAgreement, bilateralRelation } from '../game/diplomacy/relations';
 import { internationalAgreements, particularInternationalAgreements } from '../game/diplomacy/scenario';
 import { foreignSelectionExpenses } from '../game/diplomacy/selection';
@@ -26,7 +27,6 @@ import { constructionMonth, money, quantity } from './ConstructionEstimate';
 import type { ConstructionControls, ConstructionFocus } from './ConstructionPanel';
 import { DiplomaticRelation } from './DiplomaticRelation';
 import type { BusinessNavigation } from './EnterprisePanels';
-import { ForeignAccounts } from './ForeignAccounts';
 import { foreignAdviceActionLabel, ForeignMinisterAdvice } from './ForeignMinisterAdvice';
 import { CountryChoice } from './CountryChoice';
 import { ForeignNegotiationDialog } from './ForeignNegotiationDialog';
@@ -53,9 +53,8 @@ const groups = [
 const agreementTypes = Object.entries(agreementLabels).filter(([kind]) => kind !== 'embargo' && kind !== 'arancel')
   .sort((a, b) => a[1].localeCompare(b[1], 'es'));
 
-function ForeignBudget({ state, update, focused }: { state: GameState; update?: FinanceUpdate; focused?: ForeignArea }) {
+function ForeignBudget({ state, plan, update, focused }: { state: GameState; plan: ForeignBudgetPlan; update?: FinanceUpdate; focused?: ForeignArea }) {
   const [dialog, open] = useState<ForeignArea>();
-  const plan = ministryPlans(state).exteriores.exterior!;
   const selected = plan.lines.find(line => line.id === dialog);
   const editable = !!update && canTakeDirectExecutiveDecision(state);
   const last = state.finance?.monthly.at(-1);
@@ -63,7 +62,6 @@ function ForeignBudget({ state, update, focused }: { state: GameState; update?: 
   return <section className="transport-section foreign-section">
     <h3>Asignaciones del servicio exterior</h3>
     <dl className="construction-objective-totals">
-      <ConstructionMetric label="Gasto ordinario previsto" explanation="Suma doce asignaciones mensuales y doce nóminas con la plantilla y los precios actuales. Las obras se aprueban y contabilizan por separado.">{money(plan.monthly * 12)} al año</ConstructionMetric>
       <ConstructionMetric label="Nómina estimada" explanation="Incluye los salarios de la plantilla y el complemento de los diplomáticos del Servicio Exterior. Cada persona cuenta una sola vez.">{money(plan.payroll)} al mes</ConstructionMetric>
       {last && <ConstructionMetric label="Último mes contabilizado" explanation="Gasto que ha registrado Hacienda en esta cartera. Incluye la nómina, las asignaciones ejecutadas y las obras realizadas durante el periodo.">
         {money(last.ministries.exteriores ?? 0)} · {constructionMonth(last.date)}
@@ -106,6 +104,8 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
   const initialTab = focusBudgetArea ? 'presupuestos' : constructionFocus ? 'construccion'
     : focusLawId ? 'legislacion' : tabs.find(([id]) => id === focusTab)?.[0] ?? 'resumen';
   const [tab, chooseTab] = useState<Tab>(initialTab);
+  const financialTab = tab === 'resumen' || tab === 'presupuestos';
+  const plan = useMemo(() => financialTab ? ministryPlans(state).exteriores : undefined, [financialTab, state]);
   const [visited, setVisited] = useState({ diplomacy: initialTab === 'diplomacia', works: initialTab === 'construccion' });
   const setTab = (next: Tab) => {
     chooseTab(next);
@@ -150,10 +150,16 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
   };
   return <>
     <MinisterialWindow state={state} ministry="exteriores" icon={<Globe2 size={23} />} modal={modal} tabs={tabs} active={tab} onTab={setTab}
-      brief={{ assessment, advice: lead }} onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting}
-      onAdvice={() => showQuickAdvice(true)}>
-      {tab === 'resumen' && <>
-        <section className="transport-section foreign-section">
+      brief={{ assessment, advice: lead }} onReference={references}
+      onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting}
+      onAdvice={() => showQuickAdvice(true)}
+      accounts={{ plan, details: (period, currentPeriod) => currentPeriod && !!(period.months || period.expense || period.income) &&
+        <ConstructionMetric label="Obras diplomáticas pagadas" explanation={period.paidLines
+          ? 'Pagos de obras en el extranjero realizados al contabilizar el gasto en el ejercicio en curso. Ya están incluidos en el importe abonado por la cartera.'
+          : 'El libro de Hacienda no conserva un desglose completo de los pagos de Exteriores para este ejercicio.'}>
+          {period.paidLines ? money(period.paidLines['Obras en el extranjero'] ?? 0) : 'Sin desglose'}
+        </ConstructionMetric> }}
+      summary={{ areas: <section className="transport-section foreign-section">
           <h3>Relaciones con el mundo</h3>
           <div className="foreign-overview">
             <button type="button" className="foreign-overview-item" onClick={() => { setAgreementCountry(''); setAgreementType(''); setTab('acuerdos'); }}>
@@ -166,14 +172,7 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
               <UsersRound size={20} /><span><b>{quantity(office.workforce.trained, 0)} profesionales en el servicio exterior</b><small>{envoys.filter(person => !busy.has(person.id) && !person.custodyCaseId).length} diplomáticos disponibles · {missions.length} misiones en curso</small></span>
             </button>
           </div>
-          <div className="foreign-links">
-            {onThematic && <button type="button" className="treasury-action" onClick={() => onThematic('relaciones-diplomaticas')}>Ver mapa diplomático</button>}
-            <button type="button" className="treasury-action" onClick={() => setTab('presupuestos')}>Consultar financiación</button>
-            {businessNavigation?.openProductionTrade && <button type="button" className="treasury-action"
-              onClick={() => businessNavigation.openProductionTrade?.()}>Producción y comercio</button>}
-          </div>
-        </section>
-        <ForeignAccounts state={state} openTreasury={references && (() => references({ kind: 'treasury-spending', id: 'exteriores' }))} />
+        </section>, followUp: <>
         {standings.length > 0 && <section className="transport-section foreign-section"><h3>Relaciones destacadas</h3>
           <div className="foreign-standings">
             {[...standings.filter(row => row.relation > 60).slice(-3).reverse(), ...standings.filter(row => row.relation < 45).slice(0, 3)]
@@ -194,9 +193,14 @@ export function ForeignAffairsWindow({ focusLawId, focusBudgetArea, focusTab, fo
             <p>{deal.deliveries?.at(-1)?.reason ? 'La última entrega fue incompleta.' : `Vence el ${formatCalendarDateShort(deal.end)}.`}</p>
           </li>)}</ul> : <p className="civic-muted">No hay vencimientos durante los próximos seis meses ni entregas incompletas en el último cierre.</p>}
         </section>
-      </>}
+      </>, related: <div className="foreign-links">
+        {onThematic && <button type="button" className="treasury-action" onClick={() => onThematic('relaciones-diplomaticas')}>Ver mapa diplomático</button>}
+        <button type="button" className="treasury-action" onClick={() => setTab('presupuestos')}>Consultar financiación</button>
+        {businessNavigation?.openProductionTrade && <button type="button" className="treasury-action"
+          onClick={() => businessNavigation.openProductionTrade?.()}>Producción y comercio</button>}
+      </div> }}>
       {tab === 'legislacion' && <LawCatalogue {...actions} groups={groups} focusLawId={focusLawId} ministry="exteriores" onHistory={setHistoryId} />}
-      {tab === 'presupuestos' && <ForeignBudget state={state} update={onFinanceAction} focused={focusBudgetArea} />}
+      {tab === 'presupuestos' && plan?.exterior && <ForeignBudget state={state} plan={plan.exterior} update={onFinanceAction} focused={focusBudgetArea} />}
       {visited.works && <div hidden={tab !== 'construccion'} className="foreign-work-sections">
         <ForeignWorks state={state} countries={countries} country={country} setCountry={setCountry}
           controls={constructionControls} focus={constructionFocus} onSchedule={onScheduleMeeting} onReference={references} visible={!suspended && tab === 'construccion'} />

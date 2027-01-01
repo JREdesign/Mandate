@@ -1,9 +1,9 @@
 import { addMonths } from '../calendar';
 import { TAX_BASES } from '../finance/catalog';
 import { budgetChange, publishBudgetChange, rememberBudgetChange } from '../finance/budgetRepercussions';
-import { consolidate } from '../finance/ledger';
+import { ministryFiscalPeriods } from '../finance/reports';
 import { commitments, ministryPlans, territorialExtraForecast } from '../finance/spending';
-import type { Amounts, Period } from '../finance/types';
+import type { Amounts } from '../finance/types';
 import type { MinisterAdvice } from '../finance/treasuryAdvice';
 import { canTakeDirectExecutiveDecision } from '../constitution/rules';
 import { nationalNews } from '../news';
@@ -78,36 +78,17 @@ export function setTransportBudget(state: GameState, id: TransportArea, level: n
   });
 }
 
-function spendingRows(period: Period) {
-  return Object.fromEntries(Object.entries(period.lines).filter(([id]) => id.startsWith('transporte/'))
-    .map(([id, value]) => [id.replace(/^transporte\/(?:Transporte · )?/, ''), value]));
-}
-
-export function transportPeriod(period: Period): Period {
-  const income = period.ministryIncome?.transporte ?? 0;
-  const expense = period.ministries.transporte ?? 0;
-  const lines = spendingRows(period);
-  const ids = ['peajes', 'matriculacion', 'circulacion'];
-  const sources = Object.fromEntries(ids.filter(id => id in period.sources).map(id => [id, period.sources[id]]));
-  return { ...period, income, expense, balance: income - expense, sources, lines,
-    taxes: income - (sources.peajes ?? 0), interest: 0 };
-}
-
 export type TransportAdviceTarget = { tab: 'presupuestos'; area?: TransportArea } | { tab: 'construccion'; projectId?: string };
 
 export function transportOverview(state: GameState) {
   const f = state.finance!;
-  const year = state.currentDate.slice(0, 4);
   const plans = ministryPlans(state);
   const plan = plans.transporte;
-  const plannedRows: Amounts = { ...plan.fixed };
-  for (const line of plan.transport?.lines ?? []) plannedRows[TRANSPORT_AREAS[line.id].name] = line.planned;
-  const closed = f.monthly.filter(period => period.date.startsWith(year));
-  const current = transportPeriod(consolidate([...closed, f.current])!);
+  const { current, history } = ministryFiscalPeriods(state, 'transporte');
   const currentReceipts: Amounts = transportReceipts(state)?.amount ?? {};
-  const upcoming = 12 - closed.length;
+  const upcoming = 12 - current.months;
   const territorialExtra = territorialExtraForecast(state, upcoming, plans).transporte ?? 0;
-  const recent = f.monthly.slice(-3).map(transportPeriod);
+  const recent = history.monthly.slice(-3);
   const workRate = recent.length === 3 ? sum(recent.map(period => period.lines.Obras ?? 0)) / 3 : undefined;
   const committed = commitments(state).transporte ?? 0;
   const services = transportServices(state);
@@ -138,8 +119,7 @@ export function transportOverview(state: GameState) {
     consequence: 'Una vez en servicio, las ampliaciones seguirán necesitando fondos para mantenerse en buenas condiciones.',
     recommendation: 'Antes de encargar una ampliación, conviene valorar cuánto costará mantenerla junto con la red que ya tenemos.',
     action: { label: 'Consultar conservación viaria', target: { tab: 'presupuestos', area: 'conservacion-viaria' } } });
-  return { current, plan, plannedRows, currentReceipts, upcoming, committed, advice, attention, assessment, services,
-    history: { monthly: f.monthly.map(transportPeriod), annual: f.annual.map(transportPeriod) },
+  return { current, plan, currentReceipts, upcoming, committed, advice, attention, assessment, services, history,
     forecast: upcoming ? { income: current.income + sum(Object.values(currentReceipts)) * upcoming,
       expense: current.expense + (plan.monthly - plan.service + (plan.transport?.execution ?? plan.service)) * upcoming
         + Math.min(committed, (workRate ?? 0) * upcoming) + territorialExtra, workRate, territorialExtra } : undefined,

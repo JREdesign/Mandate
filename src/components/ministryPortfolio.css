@@ -29,8 +29,6 @@
 .portfolio-portrait-link { position: absolute; right: 2px; bottom: 3px; color: #e9d8b8; }
 
 .general-ministry-content { display: grid; min-width: 0; gap: .75rem; }
-.portfolio-budget-breakdown { padding-block-start: .6rem; border-top: 1px solid var(--treasury-line); }
-.portfolio-budget-breakdown h4 { color: var(--treasury-muted); font-size: .82rem; }
 .portfolio-budget-breakdown dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.1rem; }
 .portfolio-budget-breakdown dl > div { display: flex; justify-content: space-between; gap: .6rem; padding-block: .3rem; font-size: .83rem; }
 .portfolio-budget-breakdown dd { font-variant-numeric: tabular-nums; white-space: nowrap; }

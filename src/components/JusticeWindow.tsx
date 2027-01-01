@@ -4,10 +4,9 @@ import { LAW_BY_ID } from '../game/civicData';
 import { formatDataPeriod, formatSpanishInteger, formatSpanishNumber } from '../game/concepts';
 import { formatCalendarDateShort } from '../game/calendar';
 import { canExerciseExecutive } from '../game/constitution/rules';
-import { consolidate } from '../game/finance/ledger';
+import { ministryFiscalPeriods } from '../game/finance/reports';
 import { commitments, ministryPlans, territorialExtraForecast } from '../game/finance/spending';
 import type { MinisterAdvice } from '../game/finance/treasuryAdvice';
-import type { Period } from '../game/finance/types';
 import { JUDGE_GOAL, JUSTICE_ADMINISTRATION, JUSTICE_CIVIL, JUSTICE_PENAL, JUSTICE_TRANSPARENCY, ORGANIZATION_REGULATION } from '../game/justice/laws';
 import { judgeTarget } from '../game/justice/budget';
 import { justiceCut, justiceService, prisonOccupancy } from '../game/justice/model';
@@ -20,6 +19,7 @@ import { ConstructionMetric } from './ConstructionAssessment';
 import { money, quantity } from './ConstructionEstimate';
 import type { ConstructionControls, ConstructionFocus } from './ConstructionPanel';
 import { Explain } from './Explain';
+import type { BusinessNavigation } from './EnterprisePanels';
 import { LawCatalogue } from './LawCatalogue';
 import { JusticeBudget } from './JusticeBudget';
 import { JusticeOperations } from './JusticeOperations';
@@ -30,8 +30,6 @@ import { leadingMinisterAdvice, MinisterAdviceWindow } from './MinisterAdviceWin
 import { MinisterialWindow, ministerialTabs, ministerIdentity } from './MinisterialWindow';
 import type { FinanceUpdate } from './PublicFinance';
 import { ServiceWorks } from './ServiceWorks';
-import { MinistryAccounts } from './MinistryAccounts';
-import { TreasuryTrend } from './TreasuryTrend';
 import { TerritorialBudgetLink } from './TerritorialBudgetLink';
 import { justiceWorkIcons } from './transportWorksIcons';
 import './transportPortfolio.css';
@@ -48,57 +46,20 @@ const groups = [
 ];
 const icons = [Scale, Clock3, LockKeyhole, UsersRound];
 
-function justicePeriod(period: Period): Period {
-  const lines = Object.fromEntries(Object.entries(period.lines).filter(([id]) => id.startsWith('justicia/'))
-    .map(([id, value]) => [id.replace(/^justicia\/(?:Justicia · )?/, ''), value]));
-  const income = period.sources['tasas-judiciales'] ?? 0;
-  const expense = period.ministries.justicia ?? 0;
-  return { ...period, income, expense, balance: income - expense, lines, taxes: 0, interest: 0, sources: income ? { 'tasas-judiciales': income } : {} };
-}
-
 function financeOverview(state: GameState) {
-  const finance = state.finance!;
   const plans = ministryPlans(state);
   const plan = plans.justicia;
-  const closed = finance.monthly.filter(period => period.date.startsWith(state.currentDate.slice(0, 4)));
-  const current = justicePeriod(consolidate([...closed, finance.current])!);
-  const history = { monthly: finance.monthly.map(justicePeriod), annual: finance.annual.map(justicePeriod) };
-  const months = Math.max(0, 12 - closed.length);
+  const { current, history } = ministryFiscalPeriods(state, 'justicia');
+  const months = Math.max(0, 12 - current.months);
   const committed = commitments(state).justicia ?? 0;
   const last = history.monthly.slice(-3);
   const rate = last.length === 3 ? sum(last.map(row => row.lines.Obras ?? 0)) / 3 : 0;
   const ordinary = sum(Object.values(plan.fixed)) + sum(plan.justice?.lines.map(line => line.executable) ?? []);
   const territorialExtra = territorialExtraForecast(state, months, plans).justicia ?? 0;
-  return { plan, current, history, committed, months, territorialExtra,
+  const lastFees = last.at(-1)?.sources['tasas-judiciales'];
+  return { plan, current, history, months, territorialExtra,
     expense: current.expense + months * ordinary + Math.min(committed, months * rate) + territorialExtra,
-    income: current.income + (last.at(-1)?.income ?? 0) * months };
-}
-
-function JusticeAccounts({ accounts }: { accounts: ReturnType<typeof financeOverview> }) {
-  const opening = !accounts.current.months && !accounts.current.expense;
-  const items = opening ? { ...accounts.plan.fixed, ...Object.fromEntries(accounts.plan.justice?.lines.map(line => [line.name, line.planned]) ?? []) }
-    : accounts.current.lines;
-  const expenses = Object.entries(items).map(([label, amount]) => ({ id: label, label, amount: opening ? amount * 12 : amount }));
-  const scope = { label: 'Ejercicio en curso', origin: 'Proviene de las cuentas de Hacienda de este año.', inherited: false };
-  return <>
-    <MinistryAccounts title="Cuentas del Ministerio de Justicia" period={opening ? 'Primer cierre pendiente' : scope.label}
-      expense={{ title: opening ? 'Distribución de las asignaciones' : 'Distribución del gasto', rows: expenses,
-        total: sum(expenses.map(row => row.amount)),
-        scope: opening ? { label: 'Plan anual de apertura', origin: 'Estimación de doce meses de gasto según las asignaciones iniciales.', inherited: false } : scope,
-        totalOrigin: opening ? 'Suma estimada de las asignaciones y obligaciones ordinarias.' : 'Suma del gasto de las partidas de Justicia en las cuentas del Estado.' }}
-      income={{ title: 'Ingresos del Ministerio de Justicia', rows: [{ id: 'tasas-judiciales', label: 'Tasas judiciales', amount: accounts.current.income }],
-        total: accounts.current.income, scope }}>
-      <dl className="construction-objective-totals">
-      <ConstructionMetric label="Gasto registrado" explanation="Reúne lo que Hacienda ha contabilizado este año en servicios y obras de Justicia.">{money(accounts.current.expense)}</ConstructionMetric>
-      <ConstructionMetric label="Ingresos por tasas" explanation="Total que se ha cobrado este año en tasas judiciales. Los demás ingresos del Estado se consultan en Hacienda.">{money(accounts.current.income)}</ConstructionMetric>
-      <ConstructionMetric label="Inversión en obras" explanation="Pagos que Hacienda ha contabilizado este año en las obras de Justicia. Ya forman parte del gasto registrado.">{money(accounts.current.lines.Obras ?? 0)}</ConstructionMetric>
-      <ConstructionMetric label="Gasto previsto al cierre" explanation={`Suma lo ya registrado y el gasto que el Ministerio podría asumir en los ${accounts.months} meses por contabilizar. La previsión de obras se limita al dinero comprometido que queda por desembolsar e incluye hasta ${money(accounts.territorialExtra)} para refuerzos territoriales vigentes si hay dinero en caja.`}>{money(accounts.expense)}</ConstructionMetric>
-      <ConstructionMetric label="Ingresos previstos al cierre" explanation="Proyecta lo que queda de año al ritmo de recaudación de tasas del último mes registrado y lo suma a lo ya recaudado.">{money(accounts.income)}</ConstructionMetric>
-      <ConstructionMetric label="Compromisos de obra" explanation="Dinero que todavía queda por desembolsar en las obras de Justicia ya aprobadas y abiertas.">{money(accounts.committed)}</ConstructionMetric>
-      </dl>
-    </MinistryAccounts>
-    <TreasuryTrend history={accounts.history} title="Evolución de las cuentas de Justicia" />
-  </>;
+    fees: lastFees === undefined ? undefined : (current.sources['tasas-judiciales'] ?? 0) + lastFees * months };
 }
 
 type Destination = { tab: 'presupuestos'; area: JusticeArea } | { tab: 'construccion'; facility: JusticeFacilityId };
@@ -160,10 +121,11 @@ function justiceBriefing(state: GameState, cut: NonNullable<ReturnType<typeof ju
 }
 
 type Props = LegislationActions & { focusLawId?: string; focusBudgetArea?: JusticeArea; focusTab?: import('../game/navigation').MinistryFocusTab; onFinanceAction?: FinanceUpdate; onScheduleMeeting: (id: string) => void; judicialNavigation?: JudicialNavigation; modal?: boolean;
-  onPickCandidate: (target: AppointmentTarget) => void; onClose: () => void; constructionControls?: ConstructionControls; constructionFocus?: ConstructionFocus };
+  onPickCandidate: (target: AppointmentTarget) => void; onClose: () => void; constructionControls?: ConstructionControls; constructionFocus?: ConstructionFocus;
+  businessNavigation?: BusinessNavigation };
 
 export function JusticeWindow({ focusLawId, focusBudgetArea, focusTab, onFinanceAction, onScheduleMeeting, onPickCandidate, onClose, constructionControls,
-  constructionFocus, judicialNavigation, modal, ...actions }: Props) {
+  constructionFocus, judicialNavigation, businessNavigation, modal, ...actions }: Props) {
   const { state, onMeet } = actions;
   const { minister, office } = ministerIdentity(state, 'justicia');
   const [tab, setTab] = useState<Tab>(focusBudgetArea ? 'presupuestos' : constructionFocus ? 'construccion'
@@ -187,26 +149,29 @@ export function JusticeWindow({ focusLawId, focusBudgetArea, focusTab, onFinance
   return <>
     <MinisterialWindow state={state} ministry="justicia" icon={<Scale size={23} />} institutionalPosts={JUSTICE_POSTS} modal={modal}
       brief={{ assessment, advice: leadingMinisterAdvice(advice[0], follow) }} tabs={tabs} active={tab} onTab={setTab}
-      onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => setAdviceOpen(true)}>
-      {tab === 'resumen' && <>
-        <JusticeAccounts accounts={accounts} />
-        <ul className="treasury-indicators interior-indicators">{judicialDigits(cut, !state.justice!.monthly.length).map((metric, index) => {
-          const Icon = icons[index];
-          return <li key={metric.key}><Icon size={20} aria-hidden="true" /><span>{metric.title}</span>
-            <Explain title={metric.title} content={<span className="tooltip-copy">{displayPeriod}. {metric.explanation}</span>}>
-              <strong className="treasury-indicator-value">{metric.label}</strong>
-            </Explain>
-            {metric.key === 'prisoners' && occupancy !== undefined ? <small>{quantity(occupancy)} % de {quantity(cut.places, 0)} plazas físicas</small> : <small>{displayPeriod}</small>}
-          </li>;
-        })}</ul>
-        <JusticeOperations cut={cut} period={displayPeriod} goal={judgeTarget(state)} onBudget={area => follow({ tab: 'presupuestos', area })}
-          onStaffing={() => { setLawId(JUDGE_GOAL); setTab('legislacion'); }} onWork={facility => follow({ tab: 'construccion', facility })} />
-      </>}
+      onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => setAdviceOpen(true)}
+      onReference={businessNavigation?.reference}
+      accounts={{ plan: accounts.plan, periods: accounts, details: (period, current) => <>
+        <ConstructionMetric label="Gasto en obras" explanation="Gastos que Hacienda ha contabilizado en obras de Justicia durante el periodo elegido. Ya forman parte del gasto de la cartera.">{money(period.lines.Obras ?? 0)}</ConstructionMetric>
+        {current && <ConstructionMetric label="Gasto previsto al acabar el año" explanation={`Suma el gasto registrado y el previsto para los ${accounts.months} meses que quedan. En obras, la previsión se limita a los compromisos pendientes. También incluye hasta ${money(accounts.territorialExtra)} en refuerzos territoriales si hay fondos.`}>{money(accounts.expense)}</ConstructionMetric>}
+        {current && accounts.fees !== undefined && <ConstructionMetric label="Tasas previstas al acabar el año"
+          explanation="Suma las tasas ya cobradas y una previsión para los meses restantes con el ritmo del último cierre. Las multas se contabilizan al cobrarse.">{money(accounts.fees)}</ConstructionMetric>}
+      </> }}
+      summary={{ indicators: <ul className="treasury-indicators" aria-label="Situación de Justicia">{judicialDigits(cut, !state.justice!.monthly.length).map((metric, index) => {
+        const Icon = icons[index];
+        return <li key={metric.key}><Icon size={20} aria-hidden="true" /><span>{metric.title}</span>
+          <Explain title={metric.title} content={<span className="tooltip-copy">{displayPeriod}. {metric.explanation}</span>}>
+            <strong className="treasury-indicator-value">{metric.label}</strong>
+          </Explain>
+          {metric.key === 'prisoners' && occupancy !== undefined ? <small>{quantity(occupancy)} % de {quantity(cut.places, 0)} plazas físicas</small> : <small>{displayPeriod}</small>}
+        </li>;
+      })}</ul>, areas: <JusticeOperations cut={cut} period={displayPeriod} goal={judgeTarget(state)} onBudget={area => follow({ tab: 'presupuestos', area })}
+        onStaffing={() => { setLawId(JUDGE_GOAL); setTab('legislacion'); }} onWork={facility => follow({ tab: 'construccion', facility })} /> }}>
       {tab === 'legislacion' && <LawCatalogue key={lawId} {...actions} groups={groups} focusLawId={lawId} ministry="justicia" onHistory={setHistoryId} />}
       {tab === 'presupuestos' && accounts.plan.justice && <>
-        <TerritorialBudgetLink ministry="justicia" area={area ?? focusBudgetArea} open={constructionControls?.openTerritorial} />
         <JusticeBudget key={area ?? 'budget'} state={state} plan={accounts.plan.justice} update={onFinanceAction} initialArea={area}
           focusedArea={area ? undefined : focusBudgetArea} />
+        <TerritorialBudgetLink ministry="justicia" area={area ?? focusBudgetArea} open={constructionControls?.openTerritorial} />
       </>}
       {tab === 'construccion' && constructionControls && <ServiceWorks ministry="justicia" facilities={facilities} state={state} controls={constructionControls}
         focus={facility ? { tab: 'construccion', facilityId: facility } : constructionFocus} />}

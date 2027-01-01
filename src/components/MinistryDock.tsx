@@ -38,7 +38,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { MinistryId } from '../game/ministries';
-import { SPECIALIZED_MINISTRY_TABS } from '../game/ministryCapabilities';
 import { GAME_MENUS, type GameMenuId, type GameWindowTarget } from '../game/navigation';
 import type { MapLayers } from '../game/resources/mapLayers';
 import { MapLayerSelector } from './PhysicalMapLayers';
@@ -46,9 +45,6 @@ import type { ThematicLayerId } from '../game/thematicLayers';
 import type { GameState } from '../game/types';
 
 export type DockMenuId = GameMenuId | 'capas';
-
-const specializedOrder = new globalThis.Map<string, number>(Object.keys(SPECIALIZED_MINISTRY_TABS).map((id, index) => [id, index]));
-const ministryPosition = (id: string) => specializedOrder.get(id) ?? specializedOrder.size;
 
 interface MinistryDockProps {
   state: GameState;
@@ -148,9 +144,7 @@ export function MinistryDock({ state, activeMenu, openWindow, onSelectMenu, onSe
     >
       {GAME_MENUS.map(menu => {
         const Icon = menuIcons[menu.id];
-        const sections = menu.id === 'ministerios'
-          ? [...menu.sections].sort((a, b) => ministryPosition(a.target.id) - ministryPosition(b.target.id))
-          : menu.sections;
+        const { sections } = menu;
         const isDirect = menu.sections.length === 1;
         const expanded = !isDirect && activeMenu === menu.id;
         const triggerId = `${dockId}-${menu.id}`;

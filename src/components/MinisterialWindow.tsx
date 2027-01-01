@@ -1,14 +1,16 @@
 import { useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { ArrowUpRight, BookOpen, CalendarDays, ClipboardList, Globe2, Handshake, HardHat, LockKeyhole, MessageCircle, ScrollText, SlidersHorizontal, UsersRound, Wallet, X, type LucideIcon } from 'lucide-react';
 import { isAvailableInterlocutor, isMeetingSlotOpen } from '../game/appointments';
+import { canTakeDirectExecutiveDecision } from '../game/constitution/rules';
 import { getMinistryTitle, type MinistryId } from '../game/ministries';
 import { COMMON_MINISTRY_TABS, MINISTRY_TAB_LABELS, SPECIALIZED_MINISTRY_TABS } from '../game/ministryCapabilities';
 import { ministryManagement } from '../game/policyExecution';
-import type { AppointmentTarget, GameState } from '../game/types';
+import type { AppointmentTarget, GameState, NewsReference } from '../game/types';
 import { PersonalityPortraitButton } from './ContactPortrait';
 import { Explain } from './Explain';
-import { quantity } from './IndicatorCharts';
+import { quantity, usd } from './IndicatorCharts';
 import { MinisterAdviceSummary, type MinisterAdviceLead } from './MinisterAdviceWindow';
+import { MinistryAccounts, type MinistryAccountOptions } from './MinistryAccounts';
 import { MinistryPeople } from './MinistryPeople';
 import { useDraggableWindow } from './useDraggableWindow';
 import { VacantPortrait } from './VacantPortrait';
@@ -33,7 +35,7 @@ type Props<Tab extends string> = {
   state: GameState;
   ministry: MinistryId;
   icon: ReactNode;
-  brief: { assessment?: ReactNode; advice?: MinisterAdviceLead; indicators?: ReactNode };
+  brief: { assessment: ReactNode; advice?: MinisterAdviceLead };
   institutionalPosts?: Readonly<Record<string, string>>;
   tabs: readonly (readonly [Tab, string, LucideIcon])[];
   active: Tab;
@@ -43,6 +45,10 @@ type Props<Tab extends string> = {
   onScheduleMeeting: (id: string) => void;
   onPickCandidate: (target: AppointmentTarget) => void;
   onAdvice: () => void;
+  accounts?: MinistryAccountOptions;
+  treasuryAccounts?: ReactNode;
+  onReference?: (reference: NewsReference) => void;
+  summary?: { indicators?: ReactNode; areas?: ReactNode; followUp?: ReactNode; related?: ReactNode };
   modal?: boolean;
   children: ReactNode;
 };
@@ -54,7 +60,7 @@ export function ministerIdentity(state: GameState, ministry: MinistryId) {
 }
 
 export function MinisterialWindow<Tab extends string>({ state, ministry, icon, brief, institutionalPosts, tabs, active, onTab,
-  onClose, onMeet, onScheduleMeeting, onPickCandidate, onAdvice, modal, children }: Props<Tab>) {
+  onClose, onMeet, onScheduleMeeting, onPickCandidate, onAdvice, modal, accounts, treasuryAccounts, onReference, summary, children }: Props<Tab>) {
   const titleId = useId();
   const paneId = useId();
   const { windowRef, dragHandle } = useDraggableWindow<HTMLElement>();
@@ -134,10 +140,10 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
               <div className="treasury-minister-info"><strong>Sin titular</strong></div>
             </>}
           </section>
-          {brief.assessment !== undefined && <section className="treasury-assessment">
+          <section className="treasury-assessment">
             <h3>Valoración del Ministerio</h3>
             <p>{brief.assessment}</p>
-          </section>}
+          </section>
           {active === 'resumen' && <MinisterAdviceSummary lead={brief.advice} assessment={brief.assessment} onOpen={onAdvice} />}
         </div>
         <div className="treasury-tabs-start" ref={tabStart} />
@@ -146,8 +152,25 @@ export function MinisterialWindow<Tab extends string>({ state, ministry, icon, b
             onClick={() => { if (id !== active) onTab(id); }}><Icon size={24} aria-hidden="true" />{label}</button>)}
         </nav>
         <section className="treasury-pane" id={paneId} aria-label={tabs.find(([id]) => id === active)?.[1]}>
+          {(active === 'resumen' || ministry === 'hacienda' && treasuryAccounts) &&
+            <div className="ministerial-summary" hidden={active !== 'resumen'}>
+              {ministry === 'hacienda' ? treasuryAccounts ?? <p className="treasury-quiet">Las cuentas generales del Estado aún no están disponibles.</p>
+                : <MinistryAccounts state={state} ministry={ministry} options={accounts}
+                  openTreasury={state.finance && onReference && (() => onReference({ kind: 'treasury-spending', id: ministry }))} />}
+              {summary?.indicators}
+              {summary?.areas}
+              {summary?.followUp}
+              {institutionalPosts && <MinistryPeople state={state} institutionalPosts={institutionalPosts} onMeet={onMeet} />}
+              {summary?.related}
+            </div>}
+          {active === 'presupuestos' && accounts?.plan && <section aria-label="Situación presupuestaria" className="treasury-assessment">
+            <h3>Situación presupuestaria</h3>
+            <p className="treasury-quiet"><Explain title="Dotación ordinaria prevista" content={<span className="tooltip-copy">
+              Previsión de doce meses con las asignaciones, los costes y las obligaciones vigentes. Los pagos dependen de la ejecución efectiva y de los fondos disponibles en Hacienda.
+            </span>}><strong>{usd(accounts.plan.monthly * 12)} al año</strong> de dotación ordinaria</Explain>.</p>
+            {!canTakeDirectExecutiveDecision(state) && <small className="treasury-quiet">El Gobierno en ejercicio puede modificar las partidas que admiten ajustes.</small>}
+          </section>}
           {children}
-          {active === 'resumen' && institutionalPosts && <MinistryPeople state={state} institutionalPosts={institutionalPosts} onMeet={onMeet} />}
         </section>
       </div>
     </Frame>

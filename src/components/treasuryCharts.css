@@ -164,3 +164,9 @@
   .treasury-distribution-detail { grid-template-columns: 8.5rem minmax(0, 1fr); gap: .35rem .65rem; }
   .treasury-distribution-detail .treasury-ring-legend { grid-template-columns: minmax(0, 1fr); }
 }
+.ministry-accounts { display: grid; min-width: 0; gap: .55rem; }
+.ministry-accounts > .treasury-section-head { flex-wrap: wrap; }
+.ministry-accounts > h4 { font-weight: 650; color: var(--treasury-ink); }
+.ministry-account-charts { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: .8rem; }
+.ministry-account-charts .treasury-distribution-detail { min-inline-size: 0; }
+.ministry-account-charts .treasury-ring-legend { max-block-size: 15rem; overflow: auto; overscroll-behavior: contain; }

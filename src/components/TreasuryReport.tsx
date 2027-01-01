@@ -39,7 +39,7 @@ export function TreasuryReport({ id, state, overview, section, spendingFocus, on
   const { currentDate } = state;
   const { report, history } = overview;
   const previous = history.annual.at(-1);
-  const [rangeKey, setRangeKey] = useState<string>(() => previous && !report.ytd.months ? 'previous' : 'ytd');
+  const [rangeKey, setRangeKey] = useState<string>(() => previous && !report.ytd.months && !spendingFocus ? 'previous' : 'ytd');
   const [pointDate, setPointDate] = useState<string>();
   const named = { latest: history.monthly.at(-1), ytd: report.ytd, previous, recent: report.recent ?? previous };
   const archives = history.annual.slice(0, -1).reverse();

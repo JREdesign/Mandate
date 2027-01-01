@@ -27,12 +27,12 @@ import { TransportStrategicChoices } from './TransportConstruction';
 import { TransportOperations } from './TransportOperations';
 import { ConstructionProjects } from './ConstructionProjects';
 import { ConstructionSections } from './ConstructionSections';
+import { Explain } from './Explain';
 import { usd } from './IndicatorCharts';
 import { LawCatalogue } from './LawCatalogue';
 import { LawHistoryWindow } from './LawHistoryWindow';
 import { MinisterAdviceWindow } from './MinisterAdviceWindow';
 import { commonMinisterialTabs, ministerIdentity, MinisterialWindow } from './MinisterialWindow';
-import { TreasuryDistribution } from './TreasuryDistribution';
 import { TreasuryWindow } from './TreasuryWindow';
 import { TransportWindow } from './TransportWindow';
 import { ForeignAffairsWindow } from './ForeignAffairsWindow';
@@ -54,29 +54,23 @@ const BILL_STATUS: Record<BillRecord['status'], string> = {
 
 const percent = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
 
-function PortfolioBudget({ state, ministryId, sectionId }: { state: GameState; ministryId: MinistryId; sectionId?: string }) {
+function PortfolioBudgetShare({ state, ministryId, sectionId }: { state: GameState; ministryId: MinistryId; sectionId?: string }) {
   const budget = ministryBudget(state, ministryId);
   const selected = budget.sections.find(section => section.id === sectionId);
   const scopeAnnual = selected?.annual ?? budget.annual;
   const scopeShare = budget.stateAnnual > 0 ? 100 * scopeAnnual / budget.stateAnnual : 0;
   const ministryShare = budget.stateAnnual > 0 ? 100 * budget.annual / budget.stateAnnual : 0;
   const scopeName = selected?.name ?? getMinistryTitle(ministryId);
-  const rows = [
-    { id: 'scope', label: scopeName, amount: scopeAnnual },
-    ...(selected ? [{ id: 'ministry', label: 'Resto del ministerio', amount: budget.annual - scopeAnnual }] : []),
-    { id: 'state', label: 'Resto del Estado', amount: budget.stateAnnual - budget.annual },
-  ];
-
-  return <>
-    <TreasuryDistribution title="Previsión de gasto anual" rows={rows} total={budget.stateAnnual} kind="expense" interactive
-      scope={{ label: 'Estimación a costes actuales', origin: 'Aplica las asignaciones ordinarias vigentes durante doce meses. El reparto por sección es orientativo.', inherited: false }} />
-    <p className="treasury-quiet">{scopeName} representa el {percent.format(scopeShare)} % del gasto previsto del Estado.
+  return <details className="treasury-detail portfolio-budget-breakdown" open={selected ? true : undefined}>
+    <summary>{selected ? `Previsión de ${scopeName}` : 'Reparto orientativo por sección'}</summary>
+    <p className="treasury-caption"><Explain title="Previsión de gasto ordinario" content={<span className="tooltip-copy">
+      Estima doce meses de gasto según las asignaciones y los costes vigentes. El reparto por sección sigue las proporciones de referencia de esta cartera. Hacienda conserva la ejecución de cada partida.
+    </span>}>{usd(scopeAnnual)} al año · {percent.format(scopeShare)} % de la previsión ordinaria del Estado.</Explain>
       {selected && ` El conjunto de la cartera representa el ${percent.format(ministryShare)} %.`}</p>
-    {!selected && <div className="portfolio-budget-breakdown">
-      <h4>Reparto por sección</h4>
-      <dl>{budget.sections.map(section => <div key={section.id}><dt>{section.name}</dt><dd>{usd(section.annual)}</dd></div>)}</dl>
-    </div>}
-  </>;
+    {!selected && <dl>{budget.sections.map(section => <div key={section.id}><dt>{section.name}</dt><dd><Explain title={section.name}
+      content={<span className="tooltip-copy">Cuota orientativa del gasto ordinario anual de la cartera. Puede consultar las partidas pagadas en las cuentas ministeriales.</span>}>
+      {usd(section.annual)}</Explain></dd></div>)}</dl>}
+  </details>;
 }
 
 interface MinistryPortfolioProps extends LegislationActions {
@@ -137,14 +131,14 @@ function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusTab, focusLa
   const businessFocus = focusLawId && ACTIVITY_BY_ID[focusLawId.split('/').at(-1)!]?.ministry === ministryId ? focusLawId : undefined;
   const hasBusinesses = state.enterprises && businessNavigation && ACTIVITIES.some(activity => activity.ministry === ministryId);
   const [tab, setTab] = useState<PortfolioTab>(constructionFocus?.tab
-    ?? (businessFocus && hasBusinesses ? 'empresas' : focusLawId ? 'legislacion' : focusTab === 'legislacion' || focusTab === 'presupuestos' || focusTab === 'construccion' || focusTab === 'physical'
+    ?? (businessFocus && hasBusinesses ? 'empresas' : focusLawId ? 'legislacion' : focusTab === 'legislacion' || focusTab === 'presupuestos' || focusTab === 'construccion' && ministryId !== 'hacienda' || focusTab === 'physical'
       ? focusTab : 'resumen'));
   const [historyLaw, showHistoryLaw] = useState<string>();
   const [adviceOpen, showAdvice] = useState(false);
   const economyLabel = state.territorialEconomy && ministryEconomyLabel(ministryId);
   const physical = state.territorialEconomy?.resources && physicalNavigation
     ? PHYSICAL_TABS[ministryId as keyof typeof PHYSICAL_TABS] : undefined;
-  const tabs = [...TABS,
+  const tabs = [...TABS.filter(([id]) => id !== 'construccion' || ministryId !== 'hacienda'),
     ...(businessNavigation && economicPortfolios.includes(ministryId) ? [['mercados', 'Mercados', ChartColumn] as const] : []),
     ...(economyLabel ? [['economia', economyLabel, ChartColumn] as const] : []),
     ...(hasBusinesses ? [['empresas', 'Empresas', Briefcase] as const] : []),
@@ -180,6 +174,24 @@ function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusTab, focusLa
     })),
   ].sort((a, b) => b.date.localeCompare(a.date));
 
+  const sectionPicker = <section className="transport-section" aria-labelledby={sectionsId}>
+    <h3 id={sectionsId}>Secciones principales</h3>
+    <div className="treasury-periods" role="group" aria-label="Ámbito de la cartera">
+      <button type="button" className="treasury-action" aria-pressed={!currentSection} onClick={() => setSectionId(undefined)}>Todo el ministerio</button>
+      {sections.map(section => <button key={section.id} type="button" className="treasury-action" aria-pressed={sectionId === section.id}
+        onClick={() => setSectionId(current => current === section.id ? undefined : section.id)}>{section.name}</button>)}
+    </div>
+  </section>;
+  const budgetShare = state.territorialEconomy && <PortfolioBudgetShare state={state} ministryId={ministryId} sectionId={sectionId} />;
+  const history = <details className="treasury-detail">
+    <summary>Historial de la cartera</summary>
+    {historyRows.length ? <ul className="portfolio-activity">
+      {historyRows.map(row => <li key={row.id} data-tone={row.tone}><h4>{row.title}</h4>
+        <div className="portfolio-activity-meta">{row.status} · <time dateTime={row.date}>{formatCalendarDateShort(row.date)}</time></div>
+      </li>)}
+    </ul> : <p className="treasury-quiet">{currentSection ? 'Esta sección aún no tiene historial.' : 'Todavía no hay actuaciones en el historial.'}</p>}
+  </details>;
+
   useEffect(() => {
     if (tab !== 'construccion' || !constructionFocus?.projectId) return;
     const row = Array.from(content.current?.querySelectorAll<HTMLElement>('[data-project-id]') ?? [])
@@ -190,23 +202,16 @@ function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusTab, focusLa
   return <>
     <MinisterialWindow state={state} ministry={ministryId} icon={renderMinistryIcon(ministryId, 'size-6')} modal={modal}
       brief={{ assessment }} tabs={tabs} active={tab} onTab={setTab} onClose={onClose} onMeet={onMeet}
-      onScheduleMeeting={onScheduleMeeting} onPickCandidate={onPickCandidate} onAdvice={() => showAdvice(true)}>
-      <section className="transport-section" aria-labelledby={sectionsId}>
-        <h3 id={sectionsId}>Secciones principales</h3>
-        <div className="treasury-periods" role="group" aria-label="Ámbito de la cartera">
-          <button type="button" className="treasury-action" aria-pressed={!currentSection} onClick={() => setSectionId(undefined)}>Todo el ministerio</button>
-          {sections.map(section => <button key={section.id} type="button" className="treasury-action" aria-pressed={sectionId === section.id}
-            onClick={() => setSectionId(current => current === section.id ? undefined : section.id)}>{section.name}</button>)}
-        </div>
-      </section>
-      <div className="general-ministry-content" ref={content}>
-        {tab === 'resumen' && <PortfolioBudget state={state} ministryId={ministryId} sectionId={sectionId} />}
-        {tab === 'legislacion' && (laws.length ? <LawCatalogue key={sectionId ?? 'all'} {...actions} focusLawId={focusLawId}
+      onScheduleMeeting={onScheduleMeeting} onPickCandidate={onPickCandidate} onAdvice={() => showAdvice(true)}
+      onReference={businessNavigation?.reference}
+      summary={{ areas: sectionPicker, followUp: <>{budgetShare}{history}</> }}>
+      {tab !== 'resumen' && <div className="general-ministry-content" ref={content}>
+        {tab === 'legislacion' && <>{sectionPicker}{laws.length ? <LawCatalogue key={sectionId ?? 'all'} {...actions} focusLawId={focusLawId}
           groups={[{ label: currentSection?.name ?? 'Leyes disponibles', laws }]} ministry={ministryId} onHistory={showHistoryLaw} />
-          : <p className="treasury-quiet">{currentSection ? 'Esta sección aún no tiene leyes disponibles.' : 'Este ministerio aún no tiene leyes disponibles.'}</p>)}
+          : <p className="treasury-quiet">{currentSection ? 'Esta sección aún no tiene leyes disponibles.' : 'Este ministerio aún no tiene leyes disponibles.'}</p>}</>}
         {tab === 'presupuestos' && <>
-          {state.finance && <Funding state={state} id={ministryId} update={onFinanceAction} />}
-          <PortfolioBudget state={state} ministryId={ministryId} sectionId={sectionId} />
+          {state.finance && state.territorialEconomy && <Funding state={state} id={ministryId} update={onFinanceAction} />}
+          {sectionPicker}{budgetShare}
         </>}
         {tab === 'mercados' && businessNavigation && <MinistryMarket state={state} navigation={businessNavigation} ministry={ministryId} suspended={suspended} />}
         {tab === 'empresas' && businessNavigation && <MinistryBusinesses state={state} ministry={ministryId} focus={businessFocus} navigation={businessNavigation} />}
@@ -223,8 +228,8 @@ function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusTab, focusLa
               <ConstructionProjects state={state} update={constructionControls.update} ministry="transporte" focusedId={constructionFocus?.projectId} />
             </>} />}
         {(tab === 'construccion' || tab === 'operaciones') && (ministryId !== 'industria' && ministryId !== 'transporte' || !constructionControls) && <>
-          {activityRows.length ? <>
-            <h3>{tab === 'construccion' ? 'Seguimiento de actuaciones y obras' : 'Operaciones registradas'}</h3>
+          {activityRows.length ? <ConstructionSections followUp={<>
+            {sectionPicker}
             <ul className="portfolio-activity">
             {activityRows.map(({ event, sectionId: activitySectionId }) => <li key={event.id}>
               <div className="portfolio-activity-meta">
@@ -234,17 +239,13 @@ function GeneralPortfolioWindow({ ministryId, onFinanceAction, focusTab, focusLa
               <h4>{newsHeadline(event)}</h4><p>{newsLead(event)}</p>
             </li>)}
             </ul>
-          </> : <p className="treasury-quiet">Aún no hay {tab === 'construccion' ? 'obras' : 'operaciones'} registradas {currentSection ? 'en esta sección' : 'en este ministerio'}.</p>}
+          </>} /> : <>
+            {sectionPicker}
+            <p className="treasury-quiet">Aún no hay {tab === 'construccion' ? 'obras' : 'operaciones'} registradas {currentSection ? 'en esta sección' : 'en este ministerio'}.</p>
+          </>}
         </>}
-      </div>
-      <details className="treasury-detail">
-        <summary>Historial de la cartera</summary>
-        {historyRows.length ? <ul className="portfolio-activity">
-          {historyRows.map(row => <li key={row.id} data-tone={row.tone}><h4>{row.title}</h4>
-            <div className="portfolio-activity-meta">{row.status} · <time dateTime={row.date}>{formatCalendarDateShort(row.date)}</time></div>
-          </li>)}
-        </ul> : <p className="treasury-quiet">{currentSection ? 'Esta sección aún no tiene historial.' : 'Todavía no hay actuaciones en el historial.'}</p>}
-      </details>
+        {history}
+      </div>}
     </MinisterialWindow>
     {adviceOpen && <MinisterAdviceWindow state={state} minister={minister} office={office} returnLabel="Volver al ministerio"
       onProfile={onMeet} title={`Consejo rápido · ${title}`} assessment={assessment} advice={[]}

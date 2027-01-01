@@ -1,5 +1,5 @@
 import { LAW_BY_ID } from './civicData';
-import { MINISTRIES, type MinistryId } from './ministries';
+import type { MinistryId } from './ministries';
 import { MINISTRY_PROFILES, sectionForLaw } from './ministrySections';
 import { ministryPlans } from './finance/spending';
 import { sum } from './policies';
@@ -39,15 +39,12 @@ export function ministryActivity(news: SimulatedNewsEvent[], scope: MinistryScop
 
 export function ministryBudget(state: GameState, ministryId: MinistryId) {
   const planned = ministryPlans(state);
-  const budgets = MINISTRIES.map(({id}) => {
-    const annual = planned[id].monthly * 12;
-    const sections = MINISTRY_PROFILES[id].sections.map(section => ({
-      id: section.id, name: section.name, annual: annual * section.spendingShare / 100,
-    }));
-    return { id, sections, annual };
-  });
+  const annual = planned[ministryId].monthly * 12;
   return {
-    ...budgets.find(budget => budget.id === ministryId)!,
-    stateAnnual: sum(budgets.map(budget => budget.annual)),
+    annual,
+    sections: MINISTRY_PROFILES[ministryId].sections.map(section => ({
+      id: section.id, name: section.name, annual: annual * section.spendingShare / 100,
+    })),
+    stateAnnual: 12 * sum(Object.values(planned).map(plan => plan.monthly)),
   };
 }

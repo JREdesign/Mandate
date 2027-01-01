@@ -155,11 +155,24 @@ En [Hacienda](hacienda-publica.md) una decisión sencilla debe permitir anticipa
 
 La actividad ordinaria de Justicia será agregada, con casos individuales excepcionales para personalidades. No imponer cuotas de escándalos o condenas. La responsabilidad sigue a las personas y hechos, no al Gobierno por asociación. Mantener un elenco activo acotado por cargos y relevancia, archivar identidades históricas sin simularlas innecesariamente. Dos indicadores de corrupción, tres fases judiciales y cuatro resoluciones; patrimonio agregado de los demás y bienes detallados solo del jugador. [Justicia](justicia.md#seccion-justicia-diseno)
 
+## Simplicidad y mantenimiento técnico
+
+**Mandate debe ser complejo por lo que simula, no por cómo está programado.**
+
+**No construir sobre defectos existentes. Corregir la base, reutilizar lo válido y eliminar lo sustituido.**
+
+- Localiza el origen de cada problema en el cálculo, la función, el componente o el estilo que lo produce. Corrige allí la regla común y comprueba sus consumidores. Retira las sobrescrituras y excepciones que pierdan su función.
+- Busca primero una implementación que puedas reutilizar directamente o ampliar en su origen. Conserva una única fuente para cada dato y comparte la lógica, los componentes y los estilos equivalentes. Crea archivos, capas y abstracciones cuando tengan una responsabilidad propia que justifique su coste de mantenimiento.
+- Mantén el repositorio compacto. Codex es la herramienta principal de desarrollo. Gemini AI Studio permite continuar tareas acotadas de desarrollo y pulido cuando se agota la cuota de Codex. Procura que ambas herramientas puedan abarcar el código y retomar el trabajo. Agrupa responsabilidades próximas cuando resulte más claro y conserva los módulos que necesiten un límite propio.
+- Comprueba las dependencias antes de eliminar funciones, propiedades, archivos o estilos. Incluye la limpieza comprobada dentro del alcance autorizado. La compatibilidad, la claridad y la integridad de la simulación tienen prioridad sobre la cifra de archivos.
+
 ## Modelo ministerial común
 
 **Los ministerios comparten la arquitectura de gestión, navegación y presentación.** Cada cartera aporta sus competencias, su información y una identidad temática moderada. Los elementos con la misma función comparten componentes, estilos y comportamiento. Al especializar una cartera, se adapta el patrón aprobado y se retiran los estilos sustituidos una vez comprobado su uso. Las interfaces provisionales evolucionan conforme sus sistemas estén operativos, conservando las identidades institucionales y los accesos vigentes.
 
-El **Consejo del ministro** aparece en Resumen después de la valoración. Destaca una recomendación fundamentada y abre el Consejo rápido completo. La disponibilidad, la prioridad y el contenido de la asistencia proceden de las condiciones de la partida y se mantienen con cualquier competencia ministerial ante los mismos datos. [Principio de asistencia](#calidad-de-la-información-y-competencia-de-los-personajes)
+La plantilla universal presenta el ministerio, su titular y la valoración. En Resumen, sitúa el **Consejo del ministro** inmediatamente después de la valoración y antes de las pestañas. El Consejo destaca una recomendación fundamentada, con acceso contextual y a la consulta completa. Ante las mismas condiciones, cualquier titular ofrece la misma asistencia. [Principio de asistencia](#calidad-de-la-información-y-competencia-de-los-personajes)
+
+Después de las pestañas, Resumen empieza con las cuentas comunes de la cartera. Siguen sus indicadores, áreas de competencia, seguimiento y consultas relacionadas. Las cuentas proceden de Hacienda y distinguen previsiones, compromisos, movimientos contabilizados y pagos. Hacienda abre su tesorería general en ese mismo lugar porque administra las cuentas consolidadas del Estado. Las carteras provisionales y las futuras heredan la misma jerarquía. [Presentación](interfaz.md#patrón-ministerial-común)
 
 Legislación establece las reglas, Presupuestos financia los servicios, Construcción transforma el territorio y Resumen explica los resultados. Cada cartera adopta las pestañas de su competencia y comparte los mecanismos de interlocución, fichas legislativas y explicaciones contextuales. Una asignación administrativa complementa las obligaciones de la ley y se liquida en el libro de Hacienda. Construcción presenta primero las infraestructuras estratégicas localizadas, después las dotaciones agregadas y, al final, el seguimiento de las obras y operaciones. Cada cartera muestra las modalidades que puede gestionar. El inventario, la capacidad efectiva y la valoración del Gobierno evolucionan con lo que entra en servicio. [Transporte](transporte.md) · [D-144](decisiones.md) · [D-227](decisiones.md#d-227) · [Incorporación de carteras](arquitectura.md#incorporar-una-cartera-especializada)
 

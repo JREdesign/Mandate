@@ -3,6 +3,7 @@ import { Fingerprint, ShieldCheck, Siren, UsersRound } from 'lucide-react';
 import { LAW_BY_ID } from '../game/civicData';
 import { canTakeDirectExecutiveDecision } from '../game/constitution/rules';
 import { ASYLUM_ADMIN_WEIGHTS_NOTE, INTERIOR_CONCEPTS, formatDataPeriod, formatSpanishDateLong } from '../game/concepts';
+import type { Amounts } from '../game/finance/types';
 import { officerTarget } from '../game/interior/budget';
 import { activeEmergency, declareEmergency, emergencyDuration, emergencyExtensionUnavailable, emergencyStartUnavailable, endEmergency } from '../game/interior/emergency';
 import { EMERGENCY_EXTENSION, INTERIOR_MIGRATION_LAWS, INTERIOR_PUBLIC_ORDER, INTERIOR_SOCIAL_LAWS } from '../game/interior/laws';
@@ -19,6 +20,7 @@ import { ConstructionMetric } from './ConstructionAssessment';
 import { money } from './ConstructionEstimate';
 import type { ConstructionControls, ConstructionFocus } from './ConstructionPanel';
 import { Explain } from './Explain';
+import type { BusinessNavigation } from './EnterprisePanels';
 import { LawCatalogue } from './LawCatalogue';
 import { InteriorBudget } from './InteriorBudget';
 import { JudicialDirectory, type JudicialNavigation } from './JudicialCases';
@@ -30,9 +32,6 @@ import { ministerialTabs, ministerIdentity, MinisterialWindow } from './Minister
 import { renderMinistryIcon } from './MinistryDock';
 import type { FinanceUpdate } from './PublicFinance';
 import { TreasuryDialog } from './TreasuryDialog';
-import { MinistryAccounts } from './MinistryAccounts';
-import { fiscalScope } from './treasuryFigures';
-import { TreasuryTrend } from './TreasuryTrend';
 import { interiorWorkIcons } from './transportWorksIcons';
 import { TerritorialBudgetLink } from './TerritorialBudgetLink';
 import './transportPortfolio.css';
@@ -61,6 +60,7 @@ const groups = [
 ];
 
 type Props = LegislationActions & {
+  businessNavigation?: BusinessNavigation;
   judicialNavigation?: JudicialNavigation;
   focusTab?: MinistryFocusTab;
   focusEmergency?: boolean;
@@ -121,7 +121,7 @@ function InteriorIndicators({ state, overview }: { state: GameState; overview: R
       source: `${INTERIOR_CONCEPTS.policeTrust.definition} Factores: ${INTERIOR_CONCEPTS.policeTrust.factors.join(' ')}`,
     },
   ];
-  return <ul className="treasury-indicators interior-indicators" aria-label="Situación de Interior">
+  return <ul className="treasury-indicators" aria-label="Situación de Interior">
     {rows.map(({ Icon, label, figure, before, unit, subline, source }) => <li key={label}>
       <Icon aria-hidden="true" size={22} /><span>{label}</span>
       <Explain title={label} content={<span className="tooltip-copy">{period}. {source}</span>}>
@@ -264,14 +264,7 @@ function InteriorOperationsStrip({
   );
 }
 
-function InteriorAccounts({ state, overview }: { state: GameState; overview: ReturnType<typeof interiorOverview> }) {
-  const [cut, setCut] = useState('current');
-  const years = overview.history.annual.filter(row => row.months === 12);
-  const p = years.find(period => period.date === cut) ?? overview.current;
-  const opening = p === overview.current && !p.months && !p.expense;
-  const spending = opening ? Object.fromEntries(Object.entries(overview.plannedRows).map(([id, value]) => [id, value * 12])) : p.lines;
-  const source = (items: Record<string, number>) =>
-    Object.entries(items).map(([id, amount]) => ({ id, label: id, amount })).sort((a, b) => b.amount - a.amount);
+function interiorExpenseRows(spending: Amounts) {
   const allocations = new Map<string, string>([
     ...(['migratoria', 'fronteras'] as const).map(id => [INTERIOR_BY_AREA[id][1], 'Migración y fronteras'] as const),
     ...(['bomberos', 'proteccion', '112'] as const).map(id => [INTERIOR_BY_AREA[id][1], 'Emergencias'] as const),
@@ -282,34 +275,7 @@ function InteriorAccounts({ state, overview }: { state: GameState; overview: Ret
       : /Obras|Mantenimiento|Conservación|ampliaciones/.test(id) ? 'Inversión y conservación' : 'Policía y seguridad');
     grouped.set(destination, [...(grouped.get(destination) ?? []), [id, value]]);
   }
-  const expense = [...grouped].map(([label, parts]) => ({ id: label, label, amount: sum(parts.map(([, value]) => value)), parts }));
-  const scope = opening ? { label: 'Previsión anual inicial de gasto', origin: 'Estimación de doce meses de gasto según el presupuesto vigente y los precios actuales.', inherited: false }
-    : p === overview.current ? fiscalScope(p, 'current', state.currentDate) : fiscalScope(p, 'year');
-  const forecast = overview.forecast;
-  return <>
-    <MinistryAccounts title="Cuentas del Ministerio del Interior" period={scope.label}
-      actions={years.length > 0 && <label>Ejercicio <select value={cut} onChange={event => setCut(event.currentTarget.value)}>
-        <option value="current">En curso</option>{[...years].reverse().map(row => <option key={row.date} value={row.date}>{row.date.slice(0, 4)}</option>)}
-      </select></label>}
-      expense={{ title: 'Gasto por áreas', rows: expense, total: sum(Object.values(spending)), scope,
-        totalOrigin: 'Partidas de Interior registradas en Hacienda.' }}
-      income={{ title: 'Ingresos de Interior', rows: source(p.sources), total: p.income, scope,
-        totalOrigin: 'Tasas administrativas de extranjería y licencias de mercados regulados.' }} />
-    <TreasuryTrend history={overview.history} title="Evolución mensual de Interior" />
-    <section className="transport-section">
-      <h3>Previsión financiera del ejercicio</h3>
-      <dl className="budget-costs">
-        <ConstructionMetric label="Inversión ejecutada" explanation="Pagos realizados en obras de Interior durante el periodo seleccionado.">{money(p.lines.Obras ?? 0)}</ConstructionMetric>
-        <ConstructionMetric label="Comprometido en obras" explanation="Coste pendiente de las obras de Interior ya aprobadas que siguen abiertas.">{money(overview.committed)}</ConstructionMetric>
-        <ConstructionMetric label="Ingresos previstos en el año" explanation={'Se estima cuánto se recaudará por tasas y licencias durante los ' + overview.upcoming + ' meses que quedan, suponiendo que se mantenga el ritmo del último mes completo. Ya incluye lo ingresado en el año.'}>
-          {forecast?.income === undefined ? '—' : money(forecast.income)}
-        </ConstructionMetric>
-        <ConstructionMetric label="Gasto previsto en el año" explanation={'Se suma el gasto ya registrado al previsto para las ' + overview.upcoming + ' mensualidades restantes, según los medios disponibles. Para estimar el gasto en obras hacen falta tres meses completos. Incluye hasta ' + money(forecast?.territorialExtra ?? 0) + ' en refuerzos territoriales mientras duren y Hacienda disponga de dinero para pagarlos.'}>
-          {forecast ? money(forecast.expense) : '—'}
-        </ConstructionMetric>
-      </dl>
-    </section>
-  </>;
+  return [...grouped].map(([label, parts]) => ({ id: label, label, amount: sum(parts.map(([, value]) => value)), parts }));
 }
 
 function EmergencyActions({ state, update, onExtension, focused }: { state: GameState; update?: FinanceUpdate; onExtension: () => void; focused?: boolean }) {
@@ -347,7 +313,7 @@ function EmergencyActions({ state, update, onExtension, focused }: { state: Game
 }
 
 export function InteriorWindow({ focusTab, focusLawId, focusBudgetArea, focusEmergency, modal, onFinanceAction, onScheduleMeeting, onPickCandidate, onClose,
-  constructionControls, constructionFocus, judicialNavigation, ...actions }: Props) {
+  constructionControls, constructionFocus, judicialNavigation, businessNavigation, ...actions }: Props) {
   const { state, onMeet } = actions;
   const [tab, setTab] = useState<Tab>(
     focusBudgetArea ? 'presupuestos'
@@ -371,17 +337,29 @@ export function InteriorWindow({ focusTab, focusLawId, focusBudgetArea, focusEme
   }
   const focusedArea = destination ? (destination.tab === 'presupuestos' ? destination.area : undefined) : focusBudgetArea;
   const workFocus = destination?.tab === 'construccion' ? { tab: 'construccion' as const, projectId: destination.projectId } : constructionFocus;
+  const { forecast } = overview;
 
   return <>
     <MinisterialWindow state={state} ministry="interior" icon={renderMinistryIcon('interior', 'size-6')} modal={Boolean(modal)}
       brief={{ assessment: overview.assessment, advice: leadingMinisterAdvice(overview.advice[0], follow) }}
+      onReference={businessNavigation?.reference}
+      accounts={{ plan: overview.plan, periods: overview, expenseRows: interiorExpenseRows, details: (period, current) => <>
+        <ConstructionMetric label="Gasto en obras" explanation="Importe que Hacienda ha contabilizado en obras de Interior durante el periodo seleccionado. Ya forma parte del gasto de la cartera.">{money(period.lines.Obras ?? 0)}</ConstructionMetric>
+        {current && forecast && <>
+          <ConstructionMetric label="Ingresos previstos al acabar el año" explanation={forecast.income === undefined
+            ? 'La previsión de tasas y licencias estará disponible con el primer cierre mensual.'
+            : `Suma lo ya ingresado y la recaudación que se espera por tasas y licencias en los ${overview.upcoming} meses que quedan, con la actividad actual.`}>
+            {forecast.income === undefined ? 'Sin previsión' : money(forecast.income)}
+          </ConstructionMetric>
+          <ConstructionMetric label="Gasto previsto al acabar el año" explanation={`Suma el gasto registrado y el previsto para los ${overview.upcoming} meses restantes. Incluye hasta ${money(forecast.territorialExtra)} en refuerzos territoriales si hay fondos para pagarlos. ${forecast.workRate === undefined ? 'Para prever el gasto restante en obras hacen falta tres meses completos.' : 'La previsión de obras se calcula con el ritmo de gasto de los últimos tres meses y se limita a los compromisos pendientes.'}`}>
+            {money(forecast.expense)}
+          </ConstructionMetric>
+        </>}
+      </> }}
+      summary={{ indicators: <InteriorIndicators state={state} overview={overview} />,
+        areas: <InteriorOperationsStrip state={state} overview={overview} onFollow={follow} /> }}
       tabs={tabs} active={tab} onTab={setTab}
       onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => setAdviceOpen(true)}>
-      {tab === 'resumen' && <>
-        <InteriorAccounts state={state} overview={overview} />
-        <InteriorIndicators state={state} overview={overview} />
-        <InteriorOperationsStrip state={state} overview={overview} onFollow={follow} />
-      </>}
       {tab === 'legislacion' && <LawCatalogue {...actions} focusLawId={selectedLaw} groups={groups} ministry="interior" onHistory={setHistoryId}
         key={selectedLaw ?? 'catalogue'}>
         <section className="transport-section interior-leg-callout">
@@ -400,9 +378,9 @@ export function InteriorWindow({ focusTab, focusLawId, focusBudgetArea, focusEme
       {tab === 'legislacion' && selectedLaw === EMERGENCY_EXTENSION
         && <LawDossier {...actions} lawId={EMERGENCY_EXTENSION} onClose={() => setSelectedLaw(undefined)} />}
       {tab === 'presupuestos' && overview.plan.interior && <>
-        <TerritorialBudgetLink ministry="interior" area={focusedArea} open={constructionControls?.openTerritorial} />
         <InteriorBudget key={focusedArea ?? 'budget'} state={state} plan={overview.plan.interior}
           update={onFinanceAction} focusedArea={focusedArea} />
+        <TerritorialBudgetLink ministry="interior" area={focusedArea} open={constructionControls?.openTerritorial} />
       </>}
       {tab === 'construccion' && constructionControls && <ServiceWorks ministry="interior" facilities={facilities} state={state} controls={constructionControls} focus={workFocus} />}
     </MinisterialWindow>

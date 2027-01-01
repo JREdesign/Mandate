@@ -189,11 +189,15 @@ El acceso a una ley se resuelve por su identificador. El catálogo centralizado 
 
 ### Patrón ministerial común
 
-Las diecisiete carteras comparten cabecera, retrato, valoración, pestañas y ventanas de consulta. La navegación emplea hasta cuatro pestañas por fila y conserva los accesos de cada cartera. Las de alcance provisional tienen también Resumen, con sus secciones, su previsión ordinaria y su historial.
+Las diecisiete carteras comparten cabecera, titular, valoración y navegación. Las pestañas comunes mantienen el orden **Resumen**, **Legislación**, **Presupuestos** y **Construcción** cuando corresponden. Las herramientas especializadas aparecen después. Cada fila contiene hasta cuatro pestañas. Hacienda conserva **Resumen**, **Legislación** y **Financiación**.
 
 **Consejo del ministro** aparece en Resumen inmediatamente después de la valoración. Incluye la recomendación destacada, su fundamento y un enlace directo cuando la consulta o la actuación está disponible. **Consultar Consejo rápido** abre los diagnósticos completos. Ante idénticos datos y condiciones, cualquier titular ofrece la misma asistencia. [Principio](principios-diseno.md#calidad-de-la-información-y-competencia-de-los-personajes)
 
-Las carteras reutilizan las tarjetas, los anillos contables, las leyendas, los estados de expediente y las explicaciones aprobadas según los datos que tienen. Se aplican matices temáticos a los iconos y los énfasis. **Construcción** sitúa primero las infraestructuras estratégicas localizadas, luego las dotaciones agregadas y, al final, el seguimiento de las obras y operaciones. Las modalidades aparecen según la capacidad de cada cartera. [D-227](decisiones.md#d-227)
+**Resumen** comienza con las cuentas de la cartera. A continuación muestra los indicadores, las áreas de competencia, la información de seguimiento y las consultas relacionadas. Las cuentas comparten anillos, leyendas y evolución. La previsión inicial explica su carácter estimado, los ingresos ausentes se indican con texto y las series aparecen al cerrar el primer mes. **Consultar en Hacienda** abre el gasto de esa cartera y permite regresar a la consulta. Hacienda empieza con el movimiento de caja del Estado y conserva sus herramientas financieras consolidadas.
+
+**Legislación** comparte el catálogo, la ficha y los expedientes. **Presupuestos** empieza con la situación de la financiación y conserva los ajustes y accesos territoriales que corresponden. **Construcción** muestra primero las infraestructuras estratégicas localizadas, luego las dotaciones agregadas y, al final, el seguimiento de obras y operaciones. Cada cartera aporta sus modalidades y aplica sus matices temáticos a las tarjetas, indicadores y expedientes compartidos. [D-227](decisiones.md#d-227)
+
+El orden provisional del menú **Ministerios** es **Hacienda, Economía, Justicia, Interior, Exteriores y Transporte**. Después aparecen Defensa, Educación, Trabajo, Medio ambiente, Sanidad, Agricultura, Industria, Ciencia, Cultura, Asuntos sociales y Vivienda, en su orden relativo anterior.
 
 ### Ministerio de Economía
 
@@ -487,11 +491,3 @@ El acceso **Actividades económicas** forma parte de **Producción y comercio**.
 En Exteriores, **Consejo rápido** abre un diálogo con recomendaciones y acceso a preparar una negociación. La consulta de un producto o país permite volver al consejo o mensaje. **Sanciones** presenta la exposición del último balance, el requisito concreto aplicable y el resultado de la tramitación. El inventario propio conserva las medidas en vigor y pendientes. [Guía de Exteriores](asuntos-exteriores.md#sanciones-y-asesoramiento)
 
 Comercio exterior usa banderas y barras para mostrar compras y ventas por socio. Turismo presenta el origen de las llegadas y la distribución de las estancias. Inversión muestra cómo se financia y dónde se ejecuta. Empresas reúne altas, bajas y distribución por actividad. Desarrollo combina los índices existentes con comparaciones territoriales y productivas.
-### Jerarquía ministerial universal
-
-Todas las carteras utilizan `MinisterialWindow` como marco común. La cabecera presenta el ministerio y su titular, seguida de la valoración, el Consejo del ministro y la botonera. En Resumen, las cuentas constituyen siempre el primer bloque, seguidas de los indicadores y contenidos propios de la cartera. Los indicadores especializados no se muestran antes de las pestañas. Las pestañas comunes conservan el orden Resumen, Legislación, Presupuestos y Construcción, y las especializadas se añaden después cuando existen capacidades reales.
-
-La construcción mantiene el orden de infraestructuras estratégicas localizadas, dotaciones agregadas y seguimiento de actuaciones. La personalidad temática se expresa mediante iconografía y matices moderados sobre los componentes compartidos, no mediante ventanas paralelas.
-
-El menú ministerial usa una ordenación de presentación independiente del orden interno de la simulación. Durante esta intervención comienza por Hacienda, Economía, Justicia, Interior, Asuntos Exteriores y Transportes. El resto conserva su orden relativo anterior.
-

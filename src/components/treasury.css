@@ -129,10 +129,10 @@ dialog.treasury-window::backdrop { background: #080f177a; }
 .treasury-assessment p, .minister-advice-identity p { color: var(--treasury-gold); font-size: .88rem; line-height: 1.42; font-style: italic; }
 
 .treasury-indicators { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; text-align: center; }
-.treasury-indicators > li { display: grid; align-content: start; justify-items: center; gap: .1rem; padding: .16rem .25rem .25rem; }
+.treasury-indicators > li { display: grid; min-width: 0; align-content: start; justify-items: center; gap: .1rem; padding: .16rem .25rem .25rem; }
 .treasury-indicators > li > svg { color: var(--treasury-gold); margin-bottom: .12rem; }
 .treasury-indicators li > span { color: var(--treasury-muted); font-size: .79rem; }
-.treasury-indicator-value { display: flex; align-items: center; gap: .28rem; color: var(--treasury-ink); font: 700 1.45rem/1.16 var(--treasury-display); }
+.treasury-indicator-value { display: flex; align-items: center; gap: .28rem; color: var(--treasury-ink); font: 700 1.45rem/1.16 var(--treasury-display); font-variant-numeric: tabular-nums; }
 .treasury-indicators small { color: var(--treasury-muted); font-size: .72rem; line-height: 1.25; }
 .treasury-surface [data-tone="opportunity"] { color: var(--treasury-positive); }
 .treasury-surface [data-tone="risk"] { color: var(--treasury-warning); }
@@ -182,6 +182,7 @@ dialog.treasury-window::backdrop { background: #080f177a; }
     - var(--treasury-tab-gap) * (var(--ministerial-tab-rows) - 1) - var(--treasury-tab-padding) - 1px);
   padding-block: .9rem 1.4rem;
 }
+.ministerial-summary:not([hidden]) { display: contents; }
 .treasury-pane h3, .minister-advice-list h3, .minister-advice-summary h3 { color: var(--treasury-ink); font: 700 1.22rem/1.25 var(--treasury-display); }
 .minister-advice-summary { display: grid; gap: .42rem; padding-block: .2rem .55rem; border-bottom: 1px solid var(--treasury-line); }
 .minister-advice-summary h3 svg { display: inline-block; vertical-align: text-bottom; color: var(--treasury-gold); }

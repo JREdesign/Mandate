@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { TAX_BASES } from '../game/finance/catalog';
 import { MINISTRIES } from '../game/ministries';
 import { Explain, ExplanationTooltip } from './Explain';
@@ -37,9 +37,9 @@ function ringArc(start: number, share: number) {
   return `M ${onRing(start + gap)} A ${radius} ${radius} 0 ${share - gap * 2 > 50 ? 1 : 0} 1 ${onRing(start + share - gap)}`;
 }
 
-export function TreasuryDistribution({ title, rows, total, kind, scope, interactive = false, totalOrigin, initialSelection }: {
+export function TreasuryDistribution({ title, rows, total, kind, scope, interactive = false, totalOrigin, initialSelection, empty }: {
   title: string; rows: Row[]; total: number; kind: TreasuryDistributionKind;
-  scope: ReturnType<typeof fiscalScope>; interactive?: boolean; totalOrigin?: string; initialSelection?: string;
+  scope: ReturnType<typeof fiscalScope>; interactive?: boolean; totalOrigin?: string; initialSelection?: string; empty?: ReactNode;
 }) {
   const titleId = useId();
   const [selectedId, setSelectedId] = useState(initialSelection);
@@ -112,6 +112,6 @@ export function TreasuryDistribution({ title, rows, total, kind, scope, interact
           {name(id)} <b>{exactUsd(amount)}</b>
         </span>)}{rest > 0 && <span className="treasury-tooltip-row">Resto <b>{exactUsd(rest)}</b></span>}</span>}
       </>} />}
-    </> : <p className="treasury-quiet">No se han registrado {kind === 'income' ? 'ingresos' : 'gastos'} en este periodo.</p>}
+    </> : <p className="treasury-quiet">{empty ?? <>No se han registrado {kind === 'income' ? 'ingresos' : 'gastos'} en este periodo.</>}</p>}
   </figure>;
 }

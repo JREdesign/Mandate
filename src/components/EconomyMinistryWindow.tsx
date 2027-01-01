@@ -5,15 +5,18 @@ import { ACTIVITY_BY_ID } from '../game/economy/activities';
 import { economicBriefing } from '../game/economy/economicAdvice';
 import { ECONOMY_LAWS, type EconomyArea } from '../game/economy/portfolioCatalog';
 import type { EconomicSector } from '../game/economy/types';
-import { reports } from '../game/finance/reports';
+import { PROGRAM_ACCOUNT } from '../game/enterprises/programs';
+import { ministryPlans } from '../game/finance/spending';
 import type { MinistryFocusTab } from '../game/navigation';
 import type { AppointmentTarget, NewsReference } from '../game/types';
 import type { LegislationActions } from './CivicWorkspace';
+import { ConstructionMetric } from './ConstructionAssessment';
+import { money } from './ConstructionEstimate';
 import type { ConstructionControls, ConstructionFocus } from './ConstructionPanel';
 import { EconomicPolicy, type EconomicPolicyFocus } from './EconomicPolicy';
 import { EconomicWorks } from './EconomicWorks';
 import { EconomyMinistryOverview } from './EconomyMinistryOverview';
-import { EconomyAccounts, EconomyBudget } from './EconomyBudget';
+import { EconomyBudget } from './EconomyBudget';
 import { MinistryBusinesses, type BusinessNavigation } from './EnterprisePanels';
 import { LawCatalogue } from './LawCatalogue';
 import { LawHistoryWindow } from './LawHistoryWindow';
@@ -59,11 +62,10 @@ export function EconomyMinistryWindow({ onClose, onScheduleMeeting, onPickCandid
   });
   const [policyKey, resetPolicy] = useState(0);
   const [businessesOpen, showBusinesses] = useState(!!businessFocus);
-  const accounts = useMemo(() => reports(state), [state]);
+  const plan = useMemo(() => ministryPlans(state).economia, [state]);
   const briefing = useMemo(() => economicBriefing(state), [state]);
   const { minister, office } = ministerIdentity(state, 'economia');
   const open = (reference: NewsReference) => businessNavigation?.reference(reference);
-  const treasury = () => open({ kind: 'treasury-spending', id: 'economia' });
   const finance = (sector: EconomicSector) => { setPolicyFocus({ scope: { sector }, compose: true }); resetPolicy(key => key + 1); select('politica-economica'); };
   function showLaw(id: string) {
     focusLaw(id);
@@ -74,12 +76,15 @@ export function EconomyMinistryWindow({ onClose, onScheduleMeeting, onPickCandid
   return <>
     <MinisterialWindow state={state} ministry="economia" icon={<ChartNoAxesCombined size={25} aria-hidden="true" />} modal={modal}
       brief={{ assessment: briefing.assessment, advice: leadingMinisterAdvice(briefing.advice[0], open) }} tabs={tabs} active={tab} onTab={select}
-      onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => showAdvice(true)}>
-      {tab === 'resumen' && <>
-        <EconomyAccounts state={state} accounts={accounts} treasury={treasury} />
-        <EconomyMinistryOverview state={state} open={open} onProgram={finance} suspended={suspended}
-          onBuild={() => { focusFacility('centros-apoyo-autonomos'); select('construccion'); }} />
-        {businessNavigation && <section className="transport-section">
+      onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => showAdvice(true)}
+      onReference={businessNavigation?.reference}
+      accounts={{ plan, details: period => <ConstructionMetric label="Financiación ejecutada"
+        explanation="Desembolsos de los programas de financiación selectiva en el periodo elegido. El importe ya está incluido en el gasto de Economía.">
+        {money(period.lines[PROGRAM_ACCOUNT] ?? 0)}
+      </ConstructionMetric> }}
+      summary={{ areas: <EconomyMinistryOverview state={state} open={open} onProgram={finance} suspended={suspended}
+        onBuild={() => { focusFacility('centros-apoyo-autonomos'); select('construccion'); }} />,
+        related: businessNavigation && <section className="transport-section">
           <h3>Estado de la nación</h3>
           <div className="treasury-actions">
             <button type="button" className="treasury-action" onClick={() => open({ kind: 'nation-subject', id: 'economia' })}>
@@ -95,13 +100,11 @@ export function EconomyMinistryWindow({ onClose, onScheduleMeeting, onPickCandid
               <BriefcaseBusiness size={17} aria-hidden="true" /> Tejido empresarial
             </button>
           </div>
-        </section>}
-      </>}
+        </section> }}>
       {tab === 'legislacion' && <LawCatalogue key={law} {...actions} focusLawId={law} groups={lawGroups} ministry="economia" onHistory={showHistory} />}
       {tab === 'presupuestos' && <>
-        <EconomyAccounts state={state} accounts={accounts} treasury={treasury} />
+        <EconomyBudget state={state} plan={plan} update={onFinanceAction} initialArea={focusBudgetArea} />
         <TerritorialBudgetLink ministry="economia" area={focusBudgetArea} open={constructionControls?.openTerritorial} />
-        <EconomyBudget state={state} accounts={accounts} update={onFinanceAction} initialArea={focusBudgetArea} />
       </>}
       {tab === 'construccion' && constructionControls && <EconomicWorks state={state} controls={constructionControls} open={open}
         focus={facility ? { tab: 'construccion', facilityId: facility } : constructionFocus} />}

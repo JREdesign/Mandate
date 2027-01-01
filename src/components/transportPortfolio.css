@@ -4,11 +4,6 @@
 .transport-inventory select {
   background: #182934; color: inherit; border: 1px solid #536474; padding: .3rem .48rem; border-radius: 2px;
 }
-.ministry-account-charts {
-  display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: .8rem; margin-block-start: .45rem;
-}
-.ministry-account-charts .treasury-distribution-detail { min-inline-size: 0; }
-.ministry-account-charts .treasury-ring-legend { max-block-size: 15rem; overflow: auto; overscroll-behavior: contain; }
 .transport-goals small { display: block; color: var(--treasury-muted); }
 .transport-fixed-lines li, .transport-inventory dl > div {
   display: flex; gap: .58rem; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--treasury-line, var(--color-mandate-border));

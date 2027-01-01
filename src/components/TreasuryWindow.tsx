@@ -90,17 +90,16 @@ export function TreasuryWindow({ focusTab, focusLawId, treasurySection, treasury
 
   return <><MinisterialWindow state={state} ministry="hacienda" icon={<Landmark size={26} aria-hidden="true" />}
     brief={{ assessment: overview.assessment, advice: leadingMinisterAdvice(overview.advice[0], followAdvice) }}
+    treasuryAccounts={<TreasuryCash current={overview.current} today={currentDate} onAccounts={() => showReport('accounts')}
+      onPayments={() => setView({ tab: 'financiacion', dialog: 'calendar' })} />}
+    summary={{ indicators: <TreasuryIndicators overview={overview} date={currentDate} />, followUp: <>
+      <TreasuryTrend history={overview.history} />
+      <TreasuryBudget overview={overview} date={currentDate} />
+      <TreasuryReport id={reportId} state={state} overview={overview} section={reportSection} spendingFocus={spendingFocus}
+        onSection={setReportSection} onLaw={setHistoryLawId} onNews={businessNavigation?.openNews} />
+    </> }}
     tabs={tabs} active={view.tab} onTab={tab => setView({ tab })}
     onClose={onClose} onMeet={onMeet} onPickCandidate={onPickCandidate} onScheduleMeeting={onScheduleMeeting} onAdvice={() => setAdviceOpen(true)}>
-          <div hidden={view.tab !== 'resumen'} className="treasury-summary-content">
-            <TreasuryCash current={overview.current} today={currentDate} onAccounts={() => showReport('accounts')}
-              onPayments={() => setView({ tab: 'financiacion', dialog: 'calendar' })} />
-            <TreasuryIndicators overview={overview} date={currentDate} />
-            <TreasuryTrend history={overview.history} />
-            <TreasuryBudget overview={overview} date={currentDate} />
-            <TreasuryReport id={reportId} state={state} overview={overview} section={reportSection} spendingFocus={spendingFocus}
-              onSection={setReportSection} onLaw={setHistoryLawId} onNews={businessNavigation?.openNews} />
-          </div>
           {view.tab === 'legislacion' && <FinanceLegislation key={view.lawId ?? 'catalogue'} {...actions} focusLawId={view.lawId}
             businessNavigation={businessNavigation} onHistory={setHistoryLawId} />}
           {view.tab === 'financiacion' && <DebtPanel key={view.visit ?? 0} state={state} meet={onMeet} update={onFinanceAction}

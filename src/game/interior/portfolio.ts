@@ -1,8 +1,7 @@
-import { consolidate } from '../finance/ledger';
+import { ministryFiscalPeriods } from '../finance/reports';
 import { commitments, ministryPlans, territorialExtraForecast } from '../finance/spending';
 import { financeNews } from '../finance/news';
 import { budgetChange, rememberBudgetChange } from '../finance/budgetRepercussions';
-import type { Period } from '../finance/types';
 import { type MinisterAdvice } from '../finance/treasuryAdvice';
 import { INTERIOR_CONCEPTS, formatSpanishDateLong, formatSpanishInteger, formatSpanishNumber } from '../concepts';
 import { clamp, sum } from '../policies';
@@ -169,34 +168,19 @@ export function interiorAdvice(s: GameState) {
   return advice;
 }
 
-export const INTERIOR_INCOME = ['Tasas administrativas de Interior', 'Licencias de mercado regulado'] as const;
-export function interiorPeriod(period: Period): Period {
-  const income = period.ministryIncome?.interior ?? 0;
-  const expense = period.ministries.interior ?? 0;
-  const lines = Object.fromEntries(Object.entries(period.lines).filter(([id]) => id.startsWith('interior/'))
-    .map(([id, value]) => [id.replace(/^interior\/(?:Interior · )?/, ''), value]));
-  const sources = Object.fromEntries(INTERIOR_INCOME.filter(id => id in period.sources).map(id => [id, period.sources[id]]));
-  return { ...period, income, expense, balance: income - expense, lines, sources, taxes: 0, interest: 0 };
-}
-
 export function interiorOverview(state: GameState) {
-  const f = state.finance!;
   const plans = ministryPlans(state);
   const plan = plans.interior;
   const cut = interiorCut(state)!;
   const advice = interiorAdvice(state);
-  const closed = f.monthly.filter(period => period.date.startsWith(state.currentDate.slice(0, 4)));
-  const current = interiorPeriod(consolidate([...closed, f.current])!);
-  const history = { monthly: f.monthly.map(interiorPeriod), annual: f.annual.map(interiorPeriod) };
-  const upcoming = 12 - closed.length;
+  const { current, history } = ministryFiscalPeriods(state, 'interior');
+  const upcoming = 12 - current.months;
   const territorialExtra = territorialExtraForecast(state, upcoming, plans).interior ?? 0;
   const recent = history.monthly.slice(-3);
   const committed = commitments(state).interior ?? 0;
   const workRate = recent.length === 3 ? sum(recent.map(period => period.lines.Obras ?? 0)) / 3 : undefined;
   const receipts = migrationReceipts(state, Infinity);
-  const plannedRows = { ...plan.fixed };
-  for (const line of plan.interior?.lines ?? []) plannedRows[line.name] = line.planned;
-  return { plan, cut, advice, current, history, committed, upcoming, plannedRows,
+  return { plan, cut, advice, current, history, committed, upcoming,
     assessment: advice[0]?.finding ?? (cut === state.interior!.opening
       ? 'En este informe puede consultar cómo se encuentran la seguridad ciudadana, la inmigración y los servicios de emergencia. El primer parte mensual permitirá ver qué ha cambiado.'
       : 'El último parte reúne la situación de la policía, la tramitación de solicitudes y los servicios de emergencia. Por ahora no tenemos una alerta que elevarle.'),

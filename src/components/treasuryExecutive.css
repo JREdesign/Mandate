@@ -1,4 +1,3 @@
-.treasury-summary-content:not([hidden]) { display: grid; gap: .85rem; }
 .treasury-cash {
   padding: .8rem 1rem;
   border: 1px solid #47756d;
